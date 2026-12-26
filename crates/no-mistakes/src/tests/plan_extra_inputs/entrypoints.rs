@@ -1,5 +1,3 @@
-use crate::tests::configured_plan_candidates::traverse_playwright_spec;
-
 pub(crate) fn trace_entrypoints(
     entrypoints: &[String],
     entrypoint_symbols: &[Option<String>],
@@ -60,8 +58,7 @@ pub(crate) fn trace_entrypoints(
                 entry.reasons.push(reason);
             }
             if !test_filter.trace_test_consumers(root, &normalized)
-                && (symbol.is_some()
-                    || !traverse_playwright_spec(graph, test_filter, &normalized, &rel_changed))
+                && (symbol.is_some() || !graph.is_playwright_prerequisite(&normalized))
             {
                 continue;
             }

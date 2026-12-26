@@ -29,7 +29,11 @@ pub(super) struct TestSuiteFilter {
 impl TestFileFilter {
     #[doc(hidden)]
     pub fn fallback_only() -> Self {
-        Self::with_filters(None, Vec::new())
+        Self {
+            always_include: None,
+            config_filter: None,
+            suites: Vec::new(),
+        }
     }
 
     pub fn new(root: &Path, config: &NoMistakesConfig) -> Self {
@@ -124,12 +128,6 @@ impl TestFileFilter {
             matches!(suite.runner, TestRunner::Swift | TestRunner::Dotnet)
                 && suite.filter.is_match(&rel)
         })
-    }
-
-    pub(crate) fn is_playwright_member(&self, relative: &str) -> bool {
-        self.suites
-            .iter()
-            .any(|suite| suite.runner == TestRunner::Playwright && suite.filter.is_match(relative))
     }
 
     pub fn is_configured_suite_match(&self, root: &Path, path: &Path) -> bool {

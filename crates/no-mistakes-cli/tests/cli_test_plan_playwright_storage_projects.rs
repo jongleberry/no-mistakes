@@ -43,6 +43,12 @@ fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() 
             expected.insert(0, "sand/beak/wing.spec.ts");
         }
         assert_eq!(files, expected, "{plan}");
+        if !configured {
+            let bridge = &selected[1];
+            assert_eq!(bridge["confidence"], "high");
+            assert_eq!(bridge["reasons"][0]["via"], json!(["dependency"]));
+            assert_eq!(plan["warnings"], json!([]));
+        }
         let leaf = selected.last().unwrap();
         assert_eq!(leaf["confidence"], "high");
         if configured {

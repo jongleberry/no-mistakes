@@ -4,7 +4,6 @@ use super::{
     DepGraph, HashMap, HashSet, ImpactReason, NodeId, Path, PathBuf, PlanArgs, SelectedTest,
     TestFileFilter, Warning, WarningKey,
 };
-use crate::tests::configured_plan_candidates::traverse_playwright_spec;
 
 pub(super) struct TraceChangedContext<'a> {
     pub args: &'a PlanArgs,
@@ -72,7 +71,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                 entry.reasons.push(reason);
             }
             if !test_filter.trace_test_consumers(root, changed)
-                && !traverse_playwright_spec(graph, test_filter, changed, &rel_changed)
+                && !graph.is_playwright_prerequisite(changed)
             {
                 continue;
             }

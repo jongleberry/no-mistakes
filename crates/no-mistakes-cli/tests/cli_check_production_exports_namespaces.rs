@@ -263,3 +263,35 @@ fn selector_advisory_default_check_json_snapshot() {
         .collect();
     crate::check_json_snapshot::assert_saved_fixture("production_exports_advisory_default", &cases);
 }
+
+#[test]
+fn regular_namespace_type_reads_check_json_snapshot() {
+    for case in ["yarn-type", "yarn-mixed", "yarn-split"] {
+        let result = report(case);
+        assert_eq!(result["advisories"], serde_json::json!([]), "{result}");
+        assert_eq!(result["rules"], serde_json::json!([]), "{result}");
+    }
+    let alias = report("yarn-alias");
+    assert_eq!(alias["rules"], serde_json::json!([]), "{alias}");
+    let missing = report("yarn-missing");
+    let rows = missing["advisories"].as_array().unwrap();
+    assert_eq!(rows.len(), 1, "{missing}");
+    assert!(
+        rows[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("unresolved symbol `Spindle`"),
+        "{missing}"
+    );
+    let cases: Vec<_> = [
+        "yarn-type",
+        "yarn-mixed",
+        "yarn-missing",
+        "yarn-split",
+        "yarn-alias",
+    ]
+    .into_iter()
+    .map(|case| (case, root(case), root(case).join(".no-mistakes.yml")))
+    .collect();
+    crate::check_json_snapshot::assert_saved_fixture("production_exports_namespace_types", &cases);
+}

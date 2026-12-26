@@ -122,7 +122,10 @@ fn caller_files(list: &Value) -> Vec<&str> {
 
 #[test]
 fn rust_parent_glob_uses_the_recorded_import_line() {
-    let root = no_mistakes_invocation::RepoPath::resolve_os_path(&root(), "rust-import");
+    let root = no_mistakes_invocation::RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/symbols/rust-import",
+    );
     let mut args = symbol_args(&root, "src/outer/child.rs");
     args.files.push(PathBuf::from("src/outer/control.rs"));
     args.include = Include::Imports;

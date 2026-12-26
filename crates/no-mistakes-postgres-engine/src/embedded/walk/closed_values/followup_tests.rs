@@ -43,3 +43,26 @@ fn early_poison_and_nested_member_escapes_keep_residuals_and_known_mutations() {
         + 1;
     assert_eq!(drop.line as usize, return_line, "{drop:#?}");
 }
+
+#[test]
+fn find_exit_with_additional_rejection_preserves_paired_columns() {
+    let facts = extract_embedded_sql_from_source(
+        &fixture("find-exit.ts"),
+        &read_fixture("find-exit.ts"),
+        &EmbeddedSqlOptions::configured("@example/db", &[]),
+    );
+    assert_eq!(facts.calls.len(), 2);
+    let accepted = &facts.calls[0];
+    assert!(!accepted.is_unanalyzable(), "{accepted:#?}");
+    let mut texts: Vec<_> = accepted
+        .variants
+        .iter()
+        .map(|v| v.sql_text.as_str())
+        .collect();
+    texts.sort_unstable();
+    assert_eq!(
+        texts,
+        ["SELECT cat_id FROM cats", "SELECT dog_id FROM dogs"]
+    );
+    assert!(facts.calls[1].is_unanalyzable());
+}

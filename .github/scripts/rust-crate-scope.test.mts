@@ -77,7 +77,7 @@ const fullScope = () => scopeOutput(null, { all: true });
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -154,6 +154,10 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
     [
       "crates/no-mistakes-rules-queues/src/queue_rate_limit_error_delay/mod.rs",
       withNapi("rust-queues-rules"),
+    ],
+    [
+      "crates/no-mistakes-testing-engine/src/vitest_project_merge.rs",
+      withNapi("rust-testing-rules"),
     ],
     ["crates/no-mistakes-rules-testing/src/lib.rs", withNapi("rust-testing-rules")],
     ["crates/no-mistakes-playwright/src/lib.rs", withNapi("rust-playwright")],

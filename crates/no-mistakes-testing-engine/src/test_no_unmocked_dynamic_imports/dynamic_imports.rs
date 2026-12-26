@@ -7,8 +7,6 @@ pub use bindings::{framework_export, ReceiverImport};
 pub use setup::Rejected;
 pub use setup::SetupReachability;
 
-pub const RULE_ID: &str = "test-no-unmocked-dynamic-imports";
-
 use oxc_ast::ast::{
     Argument, CallExpression, Expression, ImportExpression, Program, TSImportEqualsDeclaration,
     TemplateLiteral, VariableDeclarator,

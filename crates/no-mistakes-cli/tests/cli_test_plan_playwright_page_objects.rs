@@ -233,6 +233,31 @@ fn import_only_dependents_never_lowers_playwright_navigations() {
 }
 
 #[test]
+fn vitest_plan_with_integration_routes_skips_playwright_navigation_lowering() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/playwright/integration-route-coverage");
+    let output = run(&[
+        "tests",
+        "plan",
+        "vitest",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "web/app/healthz/page.tsx",
+        "--json",
+        "--verbose-timings",
+    ]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    assert!(
+        !stderr.contains("[work] playwright.navigation_files:"),
+        "vitest integration route plan must not lower playwright navigations:\n{stderr}"
+    );
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert!(selected(&report).contains(&"integration/web.test.ts"));
+}
+
+#[test]
 fn a_removed_route_selects_the_spec_whose_page_object_still_opens_it() {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/playwright-page-objects-gaps");

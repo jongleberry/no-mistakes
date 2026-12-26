@@ -1,7 +1,7 @@
 use super::state::ANY_MEMBER;
 use super::values::TestCall;
 use super::{Arguments, Cell, Evaluator, Site, TextId, Value, Values};
-use crate::navigation::ir::Key;
+use crate::navigation::ir::{Expr, Key};
 
 impl Evaluator<'_> {
     pub(super) fn call_test(
@@ -49,7 +49,11 @@ impl Evaluator<'_> {
             let Value::Object(object) = object else {
                 continue;
             };
-            for &(key, value) in self.properties(object) {
+            let Expr::Object(list) = self.expression(object.0, object.1) else {
+                continue;
+            };
+            let facts = self.facts_arc(object.0);
+            for &(key, value) in facts.properties(list) {
                 let value = (object.0, value);
                 match key {
                     Key::Named(name) => found.push((self.text_id(object.0, name), value)),

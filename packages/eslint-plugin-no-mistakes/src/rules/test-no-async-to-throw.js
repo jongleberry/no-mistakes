@@ -13,10 +13,15 @@ const modules = new Set([...EXPECT_MODULES, "@playwright/test"]);
 
 const patternList = { type: "array", minItems: 1, items: { type: "string", minLength: 1 } };
 
-function compileImports({ asyncImports = [], asyncImportPatterns = [] }) {
+function compileTargets({
+  asyncImports = [],
+  asyncImportPatterns = [],
+  asyncCallNamePatterns = [],
+}) {
   const label = "test-no-async-to-throw asyncImportPatterns";
   return {
     exact: asyncImports,
+    calls: requirePatterns(asyncCallNamePatterns, "test-no-async-to-throw asyncCallNamePatterns"),
     patterns: asyncImportPatterns.map((entry) => ({
       sourceSpecifierPatterns: requirePatterns(entry.sourceSpecifierPatterns, label),
       calleeNamePatterns: requirePatterns(entry.calleeNamePatterns, label),
@@ -67,12 +72,17 @@ function asyncSubject(subject, context, imports) {
   if (fn?.async) return true;
   const call = unwrapExpression(fn ? directCall(fn.body) : subject);
   if (call?.type !== "CallExpression") return !fn && importedOperation(subject, context, imports);
-  if (fn && !call.arguments.every(simpleArgument)) return false;
   const callee = unwrapExpression(call.callee);
   const target = isFunction(callee) ? callee : localFunction(callee, context);
-  return target
-    ? target.async && !target.generator
-    : promiseMethod(callee, context) || importedOperation(callee, context, imports);
+  // A project may reserve a call name even when its receiver is injected.
+  // A visible synchronous implementation is stronger evidence than that convention.
+  if (target && (!target.async || target.generator)) return false;
+  if (imports.calls.length) {
+    const name = callee.type === "Identifier" ? callee.name : memberName(callee);
+    if (name && imports.calls.some((pattern) => pattern.test(name))) return true;
+  }
+  if (fn && !call.arguments.every(simpleArgument)) return false;
+  return !!target || promiseMethod(callee, context) || importedOperation(callee, context, imports);
 }
 
 module.exports = rule(
@@ -87,6 +97,7 @@ module.exports = rule(
         type: "object",
         additionalProperties: false,
         properties: {
+          asyncCallNamePatterns: patternList,
           asyncImports: {
             type: "array",
             items: {
@@ -120,7 +131,7 @@ module.exports = rule(
     },
   },
   (context) => {
-    const imports = compileImports(context.options[0] ?? {});
+    const imports = compileTargets(context.options[0] ?? {});
     const suppressed = ruleSuppression(context, "test-no-async-to-throw");
     if (suppressed.file) return {};
     return {

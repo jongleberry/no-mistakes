@@ -2,7 +2,7 @@ use super::*;
 use std::fs::OpenOptions;
 use std::io::{Read, Write};
 
-#[path = "../../../../../no-mistakes-invocation/tests/support/blocked_watchdog.rs"]
+#[path = "../../../../no-mistakes-invocation/tests/support/blocked_watchdog.rs"]
 mod blocked_watchdog;
 
 const HELPER_NAME: &str = "blocked_check_subprocess_helper";

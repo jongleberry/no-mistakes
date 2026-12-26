@@ -331,7 +331,7 @@ fn skipped_import_plans_preserve_direct_importers_with_test_impact() {
         ),
         (
             Some("enabled.yml"),
-            vec!["app/fixtures/stem.ts"],
+            vec!["app/fixtures/stem.ts", "app/target/ash.ts"],
             vec!["app/canopy.test.ts", "app/grove.test.ts"],
         ),
         (Some("excluded.yml"), vec![], vec![]),

@@ -24,9 +24,9 @@ fn mounted_captures_preserve_values_and_cardinality() {
         |program, _| super::collect(std::path::Path::new("next.config.ts"), Some(program)),
     )
     .unwrap();
-    assert!(mappings.possible_capture(None));
-    assert!(mappings.possible_capture(Some("/market/old/${id}")));
-    assert!(!mappings.possible_capture(Some("/elsewhere/${id}")));
+    assert!(mappings.possible_source(None));
+    assert!(mappings.possible_source(Some("/market/old/${id}")));
+    assert!(!mappings.possible_source(Some("/elsewhere/${id}")));
     for (path, target) in [
         ("/market/stall", "/fruit/42"),
         ("/market/OLD/Pear", "/fruit/Pear"),

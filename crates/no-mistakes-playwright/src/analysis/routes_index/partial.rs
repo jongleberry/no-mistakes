@@ -7,15 +7,12 @@ impl RouteIndex {
         if !browser.contains("${") {
             return Vec::new();
         }
-        let folded = browser.to_ascii_lowercase();
-        let reference = matcher::reference_segments(&folded);
         let mut pages = Vec::new();
-        for (source, (destination, _)) in &self.aliases.entries {
-            if matcher::can_match_segments(&reference, &matcher::pattern_segments(source)) {
-                pages.extend(self.filesystem_matches(destination));
+        for target in self.aliases.possible_targets(browser) {
+            if !target.contains(':') {
+                pages.extend(self.filesystem_matches(target));
+                continue;
             }
-        }
-        for target in self.aliases.capture_targets(Some(browser)) {
             let prefix: Vec<_> = matcher::pattern_segments(target)
                 .into_iter()
                 .take_while(|part| !part.starts_with(':'))

@@ -65,24 +65,6 @@ impl Mappings {
         })
     }
 
-    pub fn possible_capture(&self, url: Option<&str>) -> bool {
-        self.capture_targets(url).next().is_some()
-    }
-
-    pub(crate) fn capture_targets<'a>(
-        &'a self,
-        url: Option<&'a str>,
-    ) -> impl Iterator<Item = &'a str> {
-        self.rules.iter().filter_map(move |rule| {
-            rule.capture.as_ref()?;
-            let source = rule.source.as_deref()?;
-            if url.is_some_and(|path| !possible(source, path)) {
-                return None;
-            }
-            rule.destination.as_deref()
-        })
-    }
-
     /// A matched source with no target remains a possible config dependency.
     pub fn resolve(&self, path: &str) -> Option<(Phase, Option<String>)> {
         if self.rules.is_empty() {
@@ -122,15 +104,6 @@ impl Mappings {
             _ => None,
         }
     }
-}
-
-// Compare only the known prefix when a visit contains interpolations.
-fn possible(source: &str, path: &str) -> bool {
-    source
-        .split('/')
-        .zip(path.split('/'))
-        .take_while(|(part, segment)| !part.starts_with(':') && !segment.contains("${"))
-        .all(|(part, segment)| part.eq_ignore_ascii_case(segment))
 }
 
 // A sample URL cannot prove a redirect owns every value of a dynamic page.

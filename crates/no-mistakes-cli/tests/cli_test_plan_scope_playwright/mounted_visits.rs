@@ -188,3 +188,17 @@ fn unresolved_mount_tails_and_constraints_keep_filesystem_candidates() {
         );
     }
 }
+
+#[test]
+fn partial_chains_warn_about_downstream_pages_even_with_a_cycle() {
+    let plan = super::change_plan("quince-chain", "app/fruit/[id]/page.tsx");
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["type"] == "playwright-navigation-unresolved"
+                && w["file"] == "specs/partial.spec.ts"),
+        "{plan}"
+    );
+}

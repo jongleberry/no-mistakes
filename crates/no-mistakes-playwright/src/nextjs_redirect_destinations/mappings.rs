@@ -2,6 +2,7 @@
 use super::static_values::{Environment, Evaluator, Value};
 use oxc_ast::ast::Program;
 use std::collections::BTreeMap;
+mod candidates;
 mod capture;
 mod config;
 mod resolve;

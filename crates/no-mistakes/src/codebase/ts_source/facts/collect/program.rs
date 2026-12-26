@@ -86,7 +86,13 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         Vec::new()
     };
     let react_components = if plan.react {
-        (super::super::react_analysis::hooks().extract_components)(path, source, program, context)
+        (super::super::react_analysis::hooks().extract_components)(
+            path,
+            source,
+            program,
+            context,
+            semantic.map(|s| s.semantic.scoping()),
+        )
     } else {
         Default::default()
     };

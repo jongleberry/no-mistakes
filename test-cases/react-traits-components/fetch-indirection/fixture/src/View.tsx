@@ -52,7 +52,20 @@ const pour = function* () {
   yield fetch("/pour");
 };
 
+function reset(load, refill) {
+  load = undefined;
+  ({ refill } = {});
+}
+
+function model() {
+  return class {
+    data = fetch("/later");
+    more = refill();
+  };
+}
+
 export function Clean() {
+  model();
   brew();
   pour();
   return <button onClick={refill}><Mint /></button>;

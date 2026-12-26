@@ -12,8 +12,7 @@ pub(super) struct Followed {
     /// The names that are bound inside each component. A use of one of them
     /// there is not the module-level declaration.
     bound: Vec<HashSet<String>>,
-    calls: Vec<Vec<String>>,
-    pub(super) writes: HashSet<String>,
+    calls: Vec<Vec<(String, Span)>>,
     depth: usize,
     active: Vec<usize>,
 }
@@ -24,7 +23,6 @@ impl Followed {
             found: vec![Vec::new(); components],
             bound: vec![HashSet::new(); components],
             calls: vec![Vec::new(); components],
-            writes: HashSet::new(),
             depth: 0,
             active: Vec::new(),
         }
@@ -73,14 +71,8 @@ impl Followed {
         }
         if let oxc_ast::ast::Expression::Identifier(id) = call.callee.get_inner_expression() {
             for &index in &self.active {
-                self.calls[index].push(id.name.to_string());
+                self.calls[index].push((id.name.to_string(), call.span));
             }
-        }
-    }
-
-    pub(super) fn write(&mut self, target: &oxc_ast::ast::SimpleAssignmentTarget<'_>) {
-        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) = target {
-            self.writes.insert(id.name.to_string());
         }
     }
 
@@ -88,17 +80,30 @@ impl Followed {
         &self,
         program: &oxc_ast::ast::Program<'_>,
         hits: &mut super::FileTraitHits,
+        scoping: Option<&oxc_semantic::Scoping>,
     ) {
+        let fallback = std::cell::OnceCell::new();
         let helpers = helpers::declarations(program);
         for (index, (calls, bound)) in self.calls.iter().zip(&self.bound).enumerate() {
-            for name in calls {
+            for (name, call) in calls {
                 let Some(span) = helpers.get(name) else {
                     continue;
                 };
-                if bound.contains(name) {
+                if bound.contains(name) || !hits.direct(*call) {
                     continue;
                 }
-                if self.writes.contains(name) {
+                let scope = scoping.unwrap_or_else(|| {
+                    fallback.get_or_init(|| {
+                        oxc_semantic::SemanticBuilder::new()
+                            .build(program)
+                            .semantic
+                            .into_scoping()
+                    })
+                });
+                if scope
+                    .get_root_binding(name.as_str().into())
+                    .is_none_or(|id| scope.symbol_is_mutated(id))
+                {
                     hits.uncertain[index].push(*span);
                 } else {
                     hits.helpers[index].push(*span);

@@ -134,20 +134,14 @@ impl<'a> Visit<'a> for FileTraitVisitor<'a> {
         walk::walk_jsx_element(self, elem);
     }
 
-    fn visit_simple_assignment_target(
-        &mut self,
-        target: &oxc_ast::ast::SimpleAssignmentTarget<'a>,
-    ) {
-        self.followed.write(target);
-        walk::walk_simple_assignment_target(self, target);
+    fn visit_property_definition(&mut self, field: &oxc_ast::ast::PropertyDefinition<'a>) {
+        self.hits.field(field.r#static, field.value.as_ref());
+        walk::walk_property_definition(self, field);
     }
 
-    fn visit_assignment_target_property_identifier(
-        &mut self,
-        prop: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
-    ) {
-        self.followed.writes.insert(prop.binding.name.to_string());
-        walk::walk_assignment_target_property_identifier(self, prop);
+    fn visit_accessor_property(&mut self, field: &oxc_ast::ast::AccessorProperty<'a>) {
+        self.hits.field(field.r#static, field.value.as_ref());
+        walk::walk_accessor_property(self, field);
     }
 
     fn visit_binding_identifier(&mut self, id: &oxc_ast::ast::BindingIdentifier<'a>) {
@@ -163,6 +157,7 @@ pub(crate) fn collect_file_trait_hits(
     imports: &ImportTable,
     file_path: &Path,
     same_file: &SameFile<'_>,
+    scoping: Option<&oxc_semantic::Scoping>,
 ) -> FileTraitHits {
     crate::diagnostics::record_ast_walk();
     let spans: Vec<Span> = defs.iter().map(|def| def.span).collect();
@@ -182,7 +177,7 @@ pub(crate) fn collect_file_trait_hits(
     };
     visitor.visit_program(program);
     let mut hits = visitor.hits;
-    visitor.followed.helpers(program, &mut hits);
+    visitor.followed.helpers(program, &mut hits, scoping);
     hits.followed = visitor.followed.finish(defs, same_file);
     declaration::fill_declaration_traits(program, defs, &mut hits);
     hits

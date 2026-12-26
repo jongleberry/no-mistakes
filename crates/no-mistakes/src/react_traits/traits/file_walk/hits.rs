@@ -1,11 +1,12 @@
 use crate::codebase::ts_source::facts::react_analysis::component::RenderedChild;
-use oxc_span::Span;
+use oxc_span::{GetSpan, Span};
 
 /// What one walk of a file found, per component.
 pub(crate) struct FileTraitHits {
     pub null_only: crate::fx::FxHashSet<Span>,
     pub uncertain: Vec<Vec<Span>>,
     pub helpers: Vec<Vec<Span>>,
+    deferred: Vec<Span>,
     pub(super) nested: Vec<Span>,
     pub has_state: Vec<bool>,
     pub passes_props: Vec<bool>,
@@ -19,8 +20,21 @@ pub(crate) struct FileTraitHits {
 }
 
 impl FileTraitHits {
+    pub(super) fn field(&mut self, is_static: bool, value: Option<&oxc_ast::ast::Expression<'_>>) {
+        if let Some(value) = value.filter(|_| !is_static) {
+            self.deferred.push(value.span());
+        }
+    }
+
     /// Calls in a nested callback need not run when its outer function runs.
     pub(crate) fn direct(&self, span: Span) -> bool {
+        if self
+            .deferred
+            .iter()
+            .any(|field| field.contains_inclusive(span))
+        {
+            return false;
+        }
         let end = self.nested.partition_point(|f| f.start <= span.start);
         self.nested[..end]
             .last()
@@ -32,6 +46,7 @@ impl FileTraitHits {
             null_only: crate::fx::fx_set(),
             uncertain: vec![Vec::new(); components],
             helpers: vec![Vec::new(); components],
+            deferred: Vec::new(),
             nested: Vec::new(),
             has_state: vec![false; components],
             passes_props: vec![false; components],

@@ -39,7 +39,7 @@ pub(crate) fn analyze_file(
         })?;
     session.read_program(abs_path, &source, |program, text| FileAnalysis {
         forwards: FileAnalysis::forwards(program),
-        components: analyze_program(abs_path, root, text, program),
+        components: analyze_program(abs_path, root, text, program, None),
     })
 }
 
@@ -48,8 +48,9 @@ pub(crate) fn collect_components(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
     context: &TsFactContext,
+    scoping: Option<&oxc_semantic::Scoping>,
 ) -> Arc<Vec<ComponentFacts>> {
-    analyze_program(path, &context.root, source, program)
+    analyze_program(path, &context.root, source, program, scoping)
 }
 
 pub(crate) fn analyze_program(
@@ -57,6 +58,7 @@ pub(crate) fn analyze_program(
     root: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
+    scoping: Option<&oxc_semantic::Scoping>,
 ) -> Arc<Vec<ComponentFacts>> {
     let component_defs = extract_components(program);
     if component_defs.is_empty() && allow_empty_component_return!() {
@@ -88,6 +90,7 @@ pub(crate) fn analyze_program(
             &imports,
             abs_path,
             &same_file,
+            scoping,
         );
         let fetches = traits::fetch::collect_fetch_calls_in_file(program, source, &rel_path);
 

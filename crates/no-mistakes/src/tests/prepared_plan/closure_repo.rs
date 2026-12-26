@@ -89,8 +89,13 @@ pub(super) fn build_repository_graph(
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });
-    let skipped_warning =
-        super::skipped::warning(request, &graph_files, &graph_files, facts.as_ref());
+    let skipped_warning = super::skipped::warning(
+        request,
+        fact_plan,
+        &graph_files,
+        &graph_files,
+        facts.as_ref(),
+    );
     let graph = build_dep_graph(
         request,
         &graph_files,

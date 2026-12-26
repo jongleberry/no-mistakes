@@ -1,5 +1,5 @@
 use super::resolve::TargetPair;
-use super::resolve_helpers::{match_decl, RustDeclLookup};
+use super::resolve_helpers::{lookup_use, match_decl, RustDeclLookup};
 use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
 use super::resolve_target::{named_functions, same_target};
@@ -16,6 +16,48 @@ pub(super) enum HeadExpansion {
 }
 
 impl RustCallIndex<'_> {
+    /// A body import can hide a signature parameter only in the type namespace.
+    pub(super) fn generic_head(&self, scope: ResolveScope<'_>, head: &str, depth: usize) -> bool {
+        let Some(parsed) = self
+            .files
+            .get(scope.file)
+            .filter(|p| !p.type_parameters.is_empty())
+        else {
+            return false;
+        };
+        let mut block = Some(scope.block_id);
+        while let Some(id) = block {
+            block = parsed.block_parents[id];
+            if !parsed
+                .type_parameters
+                .get(&id)
+                .is_some_and(|names| names.iter().any(|n| n == head))
+            {
+                continue;
+            }
+            // Lookup only returns ancestors. Parents are allocated first,
+            // so a larger block id means the import is nearer the call.
+            let binding = self
+                .uses_by_file
+                .get(scope.file)
+                .and_then(|index| lookup_use(parsed, index, scope.mod_path, scope.block_id, head));
+            return !binding.is_some_and(|binding| {
+                binding.block_id > id
+                    && matches!(
+                        self.expand_type_use(
+                            scope.file,
+                            binding,
+                            &[],
+                            depth,
+                            &mut ResolveState::default()
+                        ),
+                        TypeLookup::Found(_)
+                    )
+            });
+        }
+        false
+    }
+
     /// The method of an imported type, when this module has the `impl`.
     pub(super) fn imported_type_method(
         &self,

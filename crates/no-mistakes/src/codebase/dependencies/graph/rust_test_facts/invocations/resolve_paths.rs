@@ -21,33 +21,15 @@ impl RustCallIndex<'_> {
         absolute: bool,
         depth: usize,
     ) -> TargetPair {
-        // Type parameters occupy the type namespace. A same-named concrete
-        // item cannot prove either T::method() or a method on a value of T.
-        if !absolute && segments.len() > 1 {
-            if let Some(parsed) = self
-                .files
-                .get(file)
-                .filter(|p| !p.type_parameters.is_empty())
-            {
-                let mut block = Some(block_id);
-                while let Some(id) = block {
-                    if parsed
-                        .type_parameters
-                        .get(&id)
-                        .is_some_and(|names| names.contains(&segments[0]))
-                    {
-                        return (ResolvedCallTarget::Unknown, None);
-                    }
-                    block = parsed.block_parents[id];
-                }
-            }
-        }
         let mut state = ResolveState::default();
         let scope = ResolveScope {
             file,
             mod_path,
             block_id,
         };
+        if !absolute && segments.len() > 1 && self.generic_head(scope, &segments[0], depth) {
+            return (ResolvedCallTarget::Unknown, None);
+        }
         self.resolve_path_inner(scope, segments, absolute, depth, &mut state)
     }
 

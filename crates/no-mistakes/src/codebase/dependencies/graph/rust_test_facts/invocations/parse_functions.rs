@@ -72,6 +72,11 @@ impl WalkCtx<'_> {
         }
         record_fn_parameters(node, self.source, self.block_id, &mut self.out.locals);
         if let Some(body) = node.child_by_field_name("body") {
+            // Body imports can hide a type parameter, but cannot change the
+            // type of an argument declared in the signature.
+            if self.out.type_parameters.contains_key(&self.block_id) {
+                self.push_block();
+            }
             self.walk_children(body);
         }
         (

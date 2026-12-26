@@ -18,6 +18,16 @@ fn rust_generic_calls_require_a_concrete_receiver() {
         ));
     }
     let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    let imported = sites_in_caller(&graph, &file, "nearer_import");
+    assert_eq!(imported.len(), 2);
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "nearer_import",
+        &file,
+        "Service::create"
+    ));
+    assert_eq!(imported[1].target, ResolvedCallTarget::Unknown);
     assert!(concrete
         .iter()
         .any(|site| site.source_callee == "value.select::<u8>"));

@@ -34,6 +34,12 @@ pub fn generic_factory<Service: Dispatch>() -> Service {
     Service::create()
 }
 
+pub fn nearer_import<Service: Dispatch>(value: &Service) {
+    use crate::call_scopes::Service;
+    Service::create();
+    value.select::<u8>();
+}
+
 pub fn generic_result<T: Dispatch>() {
     generic_factory::<T>().select::<u8>();
 }

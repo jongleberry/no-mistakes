@@ -61,6 +61,7 @@ pub(crate) fn check_with_graph(
         })?;
         let policy = config.effective_rule_analysis(application)?.unanalyzable;
         let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
+        let mut callers = findings::CallerFindings::default();
         for (setups, roots, root_files) in selected.groups(graph, resolution, graph_files, roots, root_files) {
             let mut scope = trace("test-no-live-repository-scan.reachability", || {
                 reachable::sources(graph, &roots, &root_files, graph_files, &setups)
@@ -168,7 +169,8 @@ pub(crate) fn check_with_graph(
                         Verdict::Unresolved(why) => {
                             let finding = match ownership {
                                 Some(owned::Ownership::Parameter(cause)) => {
-                                    findings::parameter(&root, application, site, &cause)
+                                    callers.record(&root, application, site, &cause);
+                                    continue;
                                 }
                                 Some(owned::Ownership::Environment(cause)) => {
                                     findings::environment(&root, application, site, &cause)
@@ -184,10 +186,9 @@ pub(crate) fn check_with_graph(
             for finding in sites.unresolved_requires(&root, application, facts, &options.enumerators) {
                 findings::unresolved_findings(&mut diagnostics, options.unresolved_root).push(finding);
             }
-            if let Some(owners) = owners.get() {
-                owners.report_scan_stats();
-            }
+            if let Some(owners) = owners.get() { owners.report_scan_stats(); }
         }
+        findings::unresolved_findings(&mut diagnostics, options.unresolved_root).extend(callers.into_findings());
     }
     for list in [&mut diagnostics.findings, &mut diagnostics.advisories] {
         super::sort_findings(list);

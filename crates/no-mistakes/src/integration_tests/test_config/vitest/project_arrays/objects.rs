@@ -171,7 +171,11 @@ fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Exp
     if !ctx.test_scope.is_nested() && may_set("resolve") {
         options.aliases = RuntimeAliases::Unknown;
     }
-    if may_set(if ctx.test_scope.is_nested() { "alias" } else { "test" }) {
+    if may_set(if ctx.test_scope.is_nested() {
+        "alias"
+    } else {
+        "test"
+    }) {
         options.test_aliases = RuntimeAliases::Unknown;
     }
 }

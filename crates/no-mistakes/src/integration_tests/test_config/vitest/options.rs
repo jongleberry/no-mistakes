@@ -1,5 +1,6 @@
 use super::merge::default_include;
 use crate::integration_tests::types::VitestSetupDependency;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -197,5 +198,3 @@ pub(super) fn combined_aliases(
         }
     }
 }
-
-use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;

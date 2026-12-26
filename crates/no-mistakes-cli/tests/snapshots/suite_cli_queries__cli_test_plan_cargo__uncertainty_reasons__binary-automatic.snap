@@ -8,7 +8,7 @@ expression: "selection(\"unlisted-binary\", &[\"--changed-file\", changed])"
     "starts/tests/cli.rs"
   ],
   "reasons": [
-    "`binonly/src/bin/x.rs` contains a macro invocation Cargo cannot judge statically at line 2",
+    "`binonly/src/bin/x.rs` changed",
     "crate `binonly`, which is not in `tests.rust.packages`, owns it, and a test can start its binary, so the configured Cargo suite is selected"
   ]
 }

@@ -34,9 +34,16 @@ pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManife
     if before == after {
         return Ok(PackageManifestChange::FormattingOnly);
     }
-    if ["exports", "imports", "main", "module", "types", "workspaces"]
-        .iter()
-        .any(|key| before.get(*key) != after.get(*key))
+    if [
+        "exports",
+        "imports",
+        "main",
+        "module",
+        "types",
+        "workspaces",
+    ]
+    .iter()
+    .any(|key| before.get(*key) != after.get(*key))
     {
         return Ok(PackageManifestChange::Resolution);
     }

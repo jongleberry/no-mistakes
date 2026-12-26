@@ -21,6 +21,7 @@ impl Warning {
             self.r#type.as_str(),
             "dotnet-msbuild-fallback"
                 | crate::tests::configured_plan::UNTRACED_DELETED_FILE_WARNING
+                | "kotlin-task-unresolved"
                 | crate::tests::entrypoint_diagnostics::SYMBOL_WARNING
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"

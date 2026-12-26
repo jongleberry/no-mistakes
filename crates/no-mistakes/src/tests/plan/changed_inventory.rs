@@ -96,6 +96,7 @@ pub(crate) fn generate_plan_with_prepared(
         );
         let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
+        resolve_kotlin_tasks(prepared, &mut plan);
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);
         Ok(())
@@ -146,6 +147,26 @@ fn warn_about_truncation(plan: &mut TestPlan, framework: crate::tests::TestFrame
                     group.r#type, cut.selected_count, cut.candidate_count
                 ),
             });
+        }
+    }
+}
+
+fn resolve_kotlin_tasks(
+    prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
+    plan: &mut TestPlan,
+) {
+    let sources = prepared.source_store();
+    let mut tasks = no_mistakes::codebase::test_discovery::KotlinTasks::default();
+    for test in &mut plan.selected_tests {
+        for target in test.targets.iter_mut().filter(|t| t.runner == "kotlin") {
+            if let Some(message) = tasks.resolve(&prepared.root, sources, &test.test_file, target) {
+                plan.warnings.push(Warning {
+                    r#type: "kotlin-task-unresolved".into(),
+                    file: test.test_file.clone(),
+                    line: None,
+                    message,
+                });
+            }
         }
     }
 }

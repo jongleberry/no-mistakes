@@ -150,6 +150,7 @@ fn paths_with_prefix<'a>(paths: &'a [PathBuf], prefix: &Path) -> &'a [PathBuf] {
     &paths[..end]
 }
 
+include!("skipped_visible.rs");
 include!("skipped_prefilter_paths.rs");
 include!("skipped_prefilter.rs");
 include!("skipped_state.rs");

@@ -148,9 +148,11 @@ is a parameter) also reports `unanalyzable`, because the missing head might
 be `chat`. A dynamic member after that tail (`chat.completions[method]()`)
 is the same report. Destructuring that tail (`const { completions } = chat`)
 or using a computed key in destructuring (`const { [key]: { chat: { completions } } } = source`)
-is the same report. A rest element on a proper prefix of the path, such as
-`const { ...rest } = client.chat`, or reading from a rest binding later
-(`const { ...copied } = obj; copied.chat.completions.create()`) reports `unanalyzable`.
+is the same report. A rest binding on an unknown value stays quiet when no part
+of the configured path is visible, as in `function card({ title, ...props }) {}`.
+A later `props.chat.completions` access still reports `unanalyzable`.
+A rest copy of a known SDK client or a prefix such as `client.chat` still
+reports `unanalyzable` at the binding.
 
 A value traced to a different bare package stays quiet, including a direct
 `require("other-library")` call or `new` on an external package export. A

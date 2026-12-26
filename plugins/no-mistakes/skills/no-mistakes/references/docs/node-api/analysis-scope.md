@@ -95,8 +95,10 @@ TypeScript or JavaScript extension: then a missing script is `unresolved`. A pat
 same visible `exports`/`main` resolver as dependency `workspace` edges; missing or
 blocked workspace subpaths are `unresolved`. Third-party and unmatched packages
 remain `external`. The same classification applies to `resolveCheckDependencies`
-without rediscovering files or parsing its prepared closure again. Configured
-aliases keep precedence, and declaration files satisfy only type imports.
+without rediscovering files or parsing its prepared closure again. An alias with a
+file keeps precedence. One without a file does not end the lookup: a builtin or an
+installed package is then `external`. Declaration files satisfy only imports that
+TypeScript removes from its output.
 `importUsages` omits those computed rows and keeps string literals, including
 expression-free templates such as ``require(`./mod`)``.
 Reports with the same effective scope share

@@ -47,6 +47,9 @@ fn audit_accepts_file_object_and_text_artifacts_and_batches_equivalently() {
     );
 }
 
+#[path = "audit_document_tests/file_inputs.rs"]
+mod file_inputs;
+
 #[test]
 fn audit_options_reject_missing_conflicting_invalid_and_unknown_inputs() {
     for options in [
@@ -102,23 +105,6 @@ fn audit_options_reject_missing_conflicting_invalid_and_unknown_inputs() {
     .unwrap_err()
     .reason
     .contains("schema_version"));
-}
-
-#[test]
-fn audit_inline_errors_name_the_artifact_and_repair() {
-    for field in ["plan", "observations"] {
-        for artifact in [json!("invalid"), json!({})] {
-            let mut options = request();
-            options.as_object_mut().unwrap().remove(field);
-            options[format!("{field}Json")] = artifact;
-            let reason = tests_audit_json_impl(options).unwrap_err().reason;
-            assert!(reason.contains(&format!("{field}Json")), "{reason}");
-            assert!(
-                reason.contains("regenerate a schema_version 1 artifact"),
-                "{reason}"
-            );
-        }
-    }
 }
 
 #[test]

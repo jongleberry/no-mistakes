@@ -605,7 +605,7 @@ per-language surface when those stacks are configured.
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
 | PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
-| Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`                                                      | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
+| Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Dart / Flutter          | `dart-import`, `dart-ref`                      | `tests plan dart`                                                        | no Dart server graph; `tree-sitter-dart` client `http` edges to TS routes               | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + AST client)        |
 
@@ -828,7 +828,7 @@ Follow the Swift and .NET adapter shape, not a second analysis session.
 5. Test discovery reads the language's explicit package/project config and
    emits `TestExecutionTarget` rows (`pytest`, `go test`, `cargo test`,
    `bin/rails test` / `rspec`, `phpunit` / `artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
-   `gradle [-p <package>] test --tests`).
+   `gradle [-p <package>] TASK --tests`).
 6. Ship CLI, N-API, `docs/cli/*`, `docs/graph-edges.md`,
    `docs/configuration/tests.md`, and fixtures in the same change.
 
@@ -1316,7 +1316,7 @@ globs.
 ## Kotlin, Spring
 
 Kotlin support is a language frontend for configured `tests.kotlin.packages`.
-Empty lists disable the extractor; there is no Gradle inference and the list
+Empty lists disable the extractor; Gradle does not determine package ownership and the list
 is not folded into `tests.java`. Exact `import com.example.User` statements
 emit `kotlin-import`. Star imports are non-edges. Optional `as` aliases still
 record the original fully-qualified class name. Class/interface/object names plus capitalized
@@ -1329,7 +1329,7 @@ Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
 | Module graph     | `import`            | exact `import com.example.User`                                                                    |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
-| Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] test --tests` |
+| Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |
 | HTTP clients     | `fetch` `http` edge | `getForObject` / `.uri` static literals; computed URLs are non-edges                               |
 | Queues           | BullMQ              | declined: no documented language-specific producer or worker; Kafka static topics                  |
@@ -1353,7 +1353,9 @@ top-level functions/properties, extra types in the same file, multi-class
 non-edges. The Kotlin queue cell is declined because no language-specific producer or
 worker is documented. Native fallback is `build.gradle` / `build.gradle.kts` plus
 non-test `.kt` files; `settings.gradle*` is not a trigger. `--tests` uses the
-file stem, matching Java `-Dtest`.
+file stem, matching Java `-Dtest`. The task follows a direct JVM declaration in
+`build.gradle.kts` for Multiplatform source sets. If the declaration is
+ambiguous, the planner warns and keeps `test`.
 
 ## Elixir, Phoenix
 

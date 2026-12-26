@@ -8,9 +8,9 @@ test(
   "UNNEST reads and bindings agree in single and batch reports",
   { skip: !compiled },
   async () => {
-    const api = require("../index.js");
+    const api = require("../../index.js");
     const sql = readFileSync(
-      join(__dirname, "../../../fixtures/postgres-facts/source/unnest.sql"),
+      join(__dirname, "../../../../fixtures/postgres-facts/source/unnest.sql"),
       "utf8",
     );
     const facts = await api.parsePostgresSql({ sql });

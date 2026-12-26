@@ -63,7 +63,7 @@ require("./postgres-predicate-api.test.js");
 require("./postgres-cte-api.test.js");
 require("./postgres-cte-conflict-target.test.js");
 require("./postgres-wrapper-api.test.js");
-require("./postgres-unnest-api.test.js");
+require("./api-tests/postgres-unnest-native");
 require("./postgres-wrapper-option-api.test.js");
 require("./postgres-wrapper-with-conflict-api.test.js");
 require("./postgres-comment-alias-api.test.js");

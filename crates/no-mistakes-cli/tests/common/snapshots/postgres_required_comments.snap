@@ -1,0 +1,717 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "all_objects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: table:events: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE events (",
+          "target": "table:events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: table:blank_rows: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE blank_rows (",
+          "target": "table:blank_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: table:short_rows: table comment is shorter than 10 characters. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE short_rows ();",
+          "target": "table:short_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 20,
+          "message": "schema.sql: table:schema_migrations: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE schema_migrations (",
+          "target": "table:schema_migrations"
+        },
+        {
+          "file": "schema.sql",
+          "line": 21,
+          "message": "schema.sql: column:schema_migrations.version: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "version text NOT NULL",
+          "target": "column:schema_migrations.version"
+        },
+        {
+          "file": "schema.sql",
+          "line": 24,
+          "message": "schema.sql: view:open_orders: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW open_orders AS select 1;",
+          "target": "view:open_orders"
+        },
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: materialized-view:paid_orders: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW paid_orders AS select 1;",
+          "target": "materialized-view:paid_orders"
+        },
+        {
+          "file": "schema.sql",
+          "line": 27,
+          "message": "schema.sql: view:tiny_view: view comment is shorter than 10 characters. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW tiny_view AS select 1;",
+          "target": "view:tiny_view"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: view:blank_view: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW blank_view AS select 1;",
+          "target": "view:blank_view"
+        },
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:orders.secret: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "secret text,",
+          "target": "column:orders.secret"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:orders.code: column comment is shorter than 10 characters. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "code text,",
+          "target": "column:orders.code"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:orders.title: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "title text",
+          "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allow_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/allow.yml",
+          "line": 22,
+          "message": "stale postgres-required-comments allow entry: table:not_real; nothing needs it, so remove the entry",
+          "rule": "postgres-required-comments",
+          "sourceLine": "- object: \"table:not_real\"",
+          "target": "table:not_real"
+        },
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: table:events: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE events (",
+          "target": "table:events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: table:blank_rows: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE blank_rows (",
+          "target": "table:blank_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: table:short_rows: table comment is shorter than 10 characters. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE short_rows ();",
+          "target": "table:short_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 21,
+          "message": "schema.sql: column:schema_migrations.version: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "version text NOT NULL",
+          "target": "column:schema_migrations.version"
+        },
+        {
+          "file": "schema.sql",
+          "line": 27,
+          "message": "schema.sql: view:tiny_view: view comment is shorter than 10 characters. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW tiny_view AS select 1;",
+          "target": "view:tiny_view"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: view:blank_view: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW blank_view AS select 1;",
+          "target": "view:blank_view"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:orders.code: column comment is shorter than 10 characters. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "code text,",
+          "target": "column:orders.code"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:orders.title: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "title text",
+          "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "column_name_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:orders.secret: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "secret text,",
+          "target": "column:orders.secret"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:orders.code: column comment is shorter than 10 characters. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "code text,",
+          "target": "column:orders.code"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:orders.title: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "title text",
+          "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default_tables": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: table:events: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE events (",
+          "target": "table:events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: table:blank_rows: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE blank_rows (",
+          "target": "table:blank_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 20,
+          "message": "schema.sql: table:schema_migrations: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE schema_migrations (",
+          "target": "table:schema_migrations"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty_column_patterns": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 21,
+          "message": "schema.sql: column:schema_migrations.version: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "version text NOT NULL",
+          "target": "column:schema_migrations.version"
+        },
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:orders.secret: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "secret text,",
+          "target": "column:orders.secret"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:orders.title: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "title text",
+          "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include_misses_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "materialized_views": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 25,
+          "message": "schema.sql: materialized-view:paid_orders: materialized view has no COMMENT ON MATERIALIZED VIEW. Add COMMENT ON MATERIALIZED VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE MATERIALIZED VIEW paid_orders AS select 1;",
+          "target": "materialized-view:paid_orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "min_length_10": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: table:events: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE events (",
+          "target": "table:events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: table:blank_rows: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE blank_rows (",
+          "target": "table:blank_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: table:short_rows: table comment is shorter than 10 characters. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE short_rows ();",
+          "target": "table:short_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 20,
+          "message": "schema.sql: table:schema_migrations: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE schema_migrations (",
+          "target": "table:schema_migrations"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "payload_columns": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "quoted_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-allow.yml",
+          "line": 22,
+          "message": "stale postgres-required-comments allow entry: table:\"Events\"; nothing needs it, so remove the entry",
+          "rule": "postgres-required-comments",
+          "sourceLine": "- object: 'table:\"Events\"'",
+          "target": "table:\"Events\""
+        },
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: table:events: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE events (",
+          "target": "table:events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: table:blank_rows: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE blank_rows (",
+          "target": "table:blank_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: table:short_rows: table comment is shorter than 10 characters. Add COMMENT ON TABLE with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE short_rows ();",
+          "target": "table:short_rows"
+        },
+        {
+          "file": "schema.sql",
+          "line": 21,
+          "message": "schema.sql: column:schema_migrations.version: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "version text NOT NULL",
+          "target": "column:schema_migrations.version"
+        },
+        {
+          "file": "schema.sql",
+          "line": 27,
+          "message": "schema.sql: view:tiny_view: view comment is shorter than 10 characters. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW tiny_view AS select 1;",
+          "target": "view:tiny_view"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: view:blank_view: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW blank_view AS select 1;",
+          "target": "view:blank_view"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:orders.code: column comment is shorter than 10 characters. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "code text,",
+          "target": "column:orders.code"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:orders.title: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 10 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "title text",
+          "target": "column:orders.title"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_dot_both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:\"\"\"audit\".log\".id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "\"log\"\".id\" integer",
+          "target": "column:\"\"\"audit\".log\".id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_dot_neighbor": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-required-comments/configs/quoted-dot-column.yml",
+          "line": 11,
+          "message": "stale postgres-required-comments allow entry: column:\"audit.log\".id; nothing needs it, so remove the entry",
+          "rule": "postgres-required-comments",
+          "sourceLine": "- object: 'column:\"audit.log\".id'",
+          "target": "column:\"audit.log\".id"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:\"\"\"audit\".log\".id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "\"log\"\".id\" integer",
+          "target": "column:\"\"\"audit\".log\".id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "quoted_table_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unsuppressed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:orders: table has no COMMENT ON TABLE. Add COMMENT ON TABLE with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE TABLE orders (",
+          "target": "table:orders"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "views": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 24,
+          "message": "schema.sql: view:open_orders: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW open_orders AS select 1;",
+          "target": "view:open_orders"
+        },
+        {
+          "file": "schema.sql",
+          "line": 28,
+          "message": "schema.sql: view:blank_view: view has no COMMENT ON VIEW. Add COMMENT ON VIEW with at least 1 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "CREATE VIEW blank_view AS select 1;",
+          "target": "view:blank_view"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -27,6 +27,7 @@ impl Warning {
                 | crate::tests::entrypoint_diagnostics::UNSUPPORTED_SYMBOL
                 | "python-import-unresolved"
                 | "unreadable-launch-folder"
+                | "unknown-types-version"
                 | "unplaced-rust-name"
                 | crate::tests::queue_globs::WARNING_TYPE
                 | crate::tests::unread_markdown::WARNING_TYPE

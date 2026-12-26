@@ -1,5 +1,38 @@
 use no_mistakes_ts_facts::extract::ImportKind;
 
+/// Keep the syntax kind for graph edges, but select package conditions
+/// using the emitted operation. Dynamic imports stay ESM in CommonJS.
+#[doc(hidden)]
+pub fn workspace_import_kind(
+    resolver: &dyn ImportResolverFacade,
+    workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+    importer: &Path,
+    kind: ImportKind,
+) -> ImportKind {
+    if kind != ImportKind::Static
+        || !matches!(
+            resolver.compiler_module(importer),
+            Some("node16" | "nodenext")
+        )
+    {
+        return kind;
+    }
+    node_static_import_kind(workspace, importer)
+}
+
+#[doc(hidden)]
+pub fn node_static_import_kind(
+    workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+    importer: &Path,
+) -> ImportKind {
+    match importer.extension().and_then(|ext| ext.to_str()) {
+        Some("cts" | "cjs") => ImportKind::Require,
+        Some("mts" | "mjs") => ImportKind::Static,
+        _ if workspace.package_type_for_file(importer) == Some("module") => ImportKind::Static,
+        _ => ImportKind::Require,
+    }
+}
+
 impl ScopedImportResolver<'_> {
     fn conditions_for(&self, importer: &ScopedPath) -> &[String] {
         if !self.has_custom_conditions {
@@ -18,17 +51,44 @@ impl ScopedImportResolver<'_> {
         visible_files: &dyn VisiblePathLookup,
         kind: ImportKind,
     ) -> ImportClassification {
+        let mut result =
+            self.classify_target(specifier, importing_file, workspace, visible_files, kind);
+        if kind == ImportKind::Type
+            && result
+                .resolver_path()
+                .is_some_and(|path| path.extension().is_some_and(|ext| ext == "json"))
+            && !self
+                .importer_selection(importing_file)
+                .is_some_and(|i| self.catalog.configs[i].resolves_json)
+        {
+            result.resolver_target = None;
+        }
+        result
+    }
+
+    fn classify_target(
+        &self,
+        specifier: &str,
+        importing_file: &ScopedPath,
+        workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
+        visible_files: &dyn VisiblePathLookup,
+        kind: ImportKind,
+    ) -> ImportClassification {
+        let mut kind = kind;
         if !specifier.starts_with('.') {
+            kind = workspace_import_kind(self, workspace, importing_file, kind);
             let conditions = self.conditions_for(importing_file);
             if !conditions.is_empty() {
-                let workspace_target = workspace.resolve_with_conditions(
+                let resolver_target = self.resolve(specifier, importing_file);
+                let workspace_target = workspace.classify_workspace_load(
                     specifier,
                     importing_file,
                     visible_files,
                     kind.into(),
                     conditions,
+                    || resolver_target.is_some(),
                 );
-                let resolver_target = self.resolve(specifier, importing_file).or_else(|| {
+                let resolver_target = resolver_target.or_else(|| {
                     (kind == ImportKind::Type && workspace_target.is_none())
                         .then(|| self.type_declaration(specifier, importing_file))
                         .flatten()

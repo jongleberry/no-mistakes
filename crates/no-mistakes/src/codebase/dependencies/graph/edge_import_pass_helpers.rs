@@ -101,6 +101,7 @@ fn keeps_workspace_target(kind: EdgeKind, import: ImportKind) -> bool {
 /// other asset file keeps its conditional kind.
 fn links_target(kind: EdgeKind, target: &Path) -> bool {
     is_indexable(target)
+        || (kind == EdgeKind::TypeImport && target.extension().is_some_and(|ext| ext == "json"))
         || matches!(
             kind,
             EdgeKind::RequireResolve

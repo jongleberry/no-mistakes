@@ -22,7 +22,9 @@ impl Projections {
         let mut result = Self::default();
         for facts in shared.integration_runner_configs.values() {
             for framework in [Framework::Jest, Framework::Vitest] {
-                let Some(Ok(projects)) = facts.projects_for(framework) else { continue };
+                let Some(Ok(projects)) = facts.projects_for(framework) else {
+                    continue;
+                };
                 for project in projects {
                     let filter = compile_project_filter(&project)?;
                     result.projects.push((filter, Aliases::new(root, &project)));
@@ -34,15 +36,24 @@ impl Projections {
 
     pub(super) fn select(&self, graph: &DepGraph, root: &Path, file: &Path) -> Arc<Projection> {
         let relative = relative_slash_path(root, file);
-        let selected = self.projects.iter().enumerate()
+        let selected = self
+            .projects
+            .iter()
+            .enumerate()
             .filter_map(|(i, (filter, _))| filter.is_match(&relative).then_some(i))
             .collect::<Vec<_>>();
-        self.by_selection.entry(selected.clone()).or_insert_with(|| {
-            let policies = selected.iter().map(|&i| self.projects[i].1.clone()).collect::<Vec<_>>();
-            Arc::new(Projection {
-                edges: runtime_aliases::project(graph, &policies),
-                cache: DashMap::new(),
+        self.by_selection
+            .entry(selected.clone())
+            .or_insert_with(|| {
+                let policies = selected
+                    .iter()
+                    .map(|&i| self.projects[i].1.clone())
+                    .collect::<Vec<_>>();
+                Arc::new(Projection {
+                    edges: runtime_aliases::project(graph, &policies),
+                    cache: DashMap::new(),
+                })
             })
-        }).clone()
+            .clone()
     }
 }

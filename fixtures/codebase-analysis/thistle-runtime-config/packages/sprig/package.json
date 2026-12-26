@@ -1,0 +1,5 @@
+{
+  "name": "@thistle/sprig",
+  "type": "module",
+  "main": "index.js"
+}

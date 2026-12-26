@@ -11,13 +11,14 @@ impl ScopeVisitor<'_> {
         &self,
         call: &CallExpression<'_>,
         depth: u8,
+        position: Option<u32>,
     ) -> Option<Vec<QueryStart>> {
         let Expression::StaticMemberExpression(member) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
         match member.property.name.as_str() {
             "trim" | "trimStart" | "trimEnd" => {
-                let starts = self.composed_start(&member.object, depth)?;
+                let starts = self.composed_start(&member.object, depth, position)?;
                 let one = |start: &QueryStart| {
                     !(start.sql.trim_end().trim_end_matches(';')).contains(';')
                 };
@@ -32,11 +33,11 @@ impl ScopeVisitor<'_> {
                     None => ",".to_string(),
                 };
                 let (first, rest) = list.elements.split_first()?;
-                let mut starts = self.composed_start(first.as_expression()?, depth)?;
+                let mut starts = self.composed_start(first.as_expression()?, depth, position)?;
                 let mut after = String::new();
                 for part in rest {
                     after.push_str(&separator);
-                    after.push_str(&self.joined_part(part.as_expression(), depth));
+                    after.push_str(&self.joined_part(part.as_expression(), depth, position));
                     if after.len() > MAX_JOINED {
                         return Some(vec![unread()]);
                     }
@@ -63,14 +64,19 @@ impl ScopeVisitor<'_> {
 
     /// The text of a joined part, or a marker when it is not read. A part that can
     /// be left out counts as there.
-    fn joined_part(&self, part: Option<&Expression<'_>>, depth: u8) -> String {
+    fn joined_part(
+        &self,
+        part: Option<&Expression<'_>>,
+        depth: u8,
+        position: Option<u32>,
+    ) -> String {
         let part = part.map(|part| match unwrap_ts_wrappers(part) {
             Expression::LogicalExpression(logic) if logic.operator == LogicalOperator::And => {
                 &logic.right
             }
             _ => part,
         });
-        let texts = part.and_then(|part| self.composed_start(part, depth));
+        let texts = part.and_then(|part| self.composed_start(part, depth, position));
         match texts.as_deref() {
             Some([one]) => one.sql.clone(),
             // Any of them may end the statement.

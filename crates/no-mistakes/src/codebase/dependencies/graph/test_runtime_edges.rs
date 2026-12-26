@@ -7,20 +7,21 @@ pub(crate) struct TestRuntimeEdges {
 }
 
 impl DepGraph {
-    fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
-        self.test_runtime.get_or_init(|| self.project_test_runtime(|_, _| Some(true)))
+    pub(crate) fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
+        self.test_runtime
+            .get_or_init(|| self.project_test_runtime(|_, _| Some(true)))
     }
 
     pub(crate) fn project_test_runtime(
         &self,
         load: impl Fn(&str, &Path) -> Option<bool>,
     ) -> TestRuntimeEdges {
-            let mut uncertain = fx_set();
-            // The rules supply their setup roots and follow only load edges.
-            let mut edges = Vec::new();
-            let mut entries_by_source: FxHashMap<PathBuf, Vec<FileNode>> = fx_map();
-            for (path, file) in &self.import_targets {
-                for (specifier, spec) in &file.records {
+        let mut uncertain = fx_set();
+        // The rules supply their setup roots and follow only load edges.
+        let mut edges = Vec::new();
+        let mut entries_by_source: FxHashMap<PathBuf, Vec<FileNode>> = fx_map();
+        for (path, file) in &self.import_targets {
+            for (specifier, spec) in &file.records {
                 for record in spec.by_kind.values() {
                     let (Some(entry), ImportTarget::File(mapped)) =
                         (&record.workspace_entry, &record.target)
@@ -57,16 +58,16 @@ impl DepGraph {
                     }
                 }
             }
-            }
-            TestRuntimeEdges {
-                uncertain,
-                overlay: crate::edge_index::SetupEdgeOverlay::from_setup_edges(
-                    &self.edges,
-                    edges,
-                    |(node, kind)| adjacency_sort_key(node, *kind),
-                ),
-                entries_by_source,
-            }
+        }
+        TestRuntimeEdges {
+            uncertain,
+            overlay: crate::edge_index::SetupEdgeOverlay::from_setup_edges(
+                &self.edges,
+                edges,
+                |(node, kind)| adjacency_sort_key(node, *kind),
+            ),
+            entries_by_source,
+        }
     }
 
     pub(crate) fn test_runtime_edges<'a>(
@@ -75,7 +76,11 @@ impl DepGraph {
     ) -> crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind> {
         crate::edge_index::TraversalEdges::new(
             &self.edges,
-            Some(&projection.unwrap_or_else(|| self.test_runtime_overlay()).overlay),
+            Some(
+                &projection
+                    .unwrap_or_else(|| self.test_runtime_overlay())
+                    .overlay,
+            ),
         )
     }
 
@@ -88,7 +93,9 @@ impl DepGraph {
         excluded: Option<&HashSet<PathBuf>>,
     ) -> Vec<NodeEntry> {
         // A mock of the mapped source replaces the package body as well.
-        let aliases = &projection.unwrap_or_else(|| self.test_runtime_overlay()).entries_by_source;
+        let aliases = &projection
+            .unwrap_or_else(|| self.test_runtime_overlay())
+            .entries_by_source;
         let expanded = excluded
             .filter(|cuts| cuts.iter().any(|p| aliases.contains_key(p)))
             .map(|cuts| {

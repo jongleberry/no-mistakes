@@ -14,7 +14,7 @@ pub(super) fn scoped_tests(
         config,
         all_tests,
         discovered,
-        visible_paths,
+        dotnet_facts,
         ..
     } = scope;
     match framework {
@@ -28,7 +28,7 @@ pub(super) fn scoped_tests(
                 trigger_file,
                 all_tests,
                 discovered,
-                visible_paths,
+                dotnet_facts,
             );
             if !fallback.files.is_empty() {
                 owners.projects.extend(fallback.projects);

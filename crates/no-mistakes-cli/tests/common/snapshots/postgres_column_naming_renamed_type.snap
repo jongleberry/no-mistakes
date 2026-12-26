@@ -1,0 +1,171 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "type-renamed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001_tables.sql",
+          "line": 4,
+          "message": "migrations/0001_tables.sql: column:public.orders.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "status mood,",
+          "target": "column:public.orders.status"
+        },
+        {
+          "file": "migrations/0001_tables.sql",
+          "line": 9,
+          "message": "migrations/0001_tables.sql: column:public.events.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "status mood",
+          "target": "column:public.events.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 1,
+          "message": "migrations/0003_copies.sql: column:public.orders_archive.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE orders_archive (LIKE orders);",
+          "target": "column:public.orders_archive.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 2,
+          "message": "migrations/0003_copies.sql: column:public.orders_archive_old.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE orders_archive_old (LIKE orders_archive);",
+          "target": "column:public.orders_archive_old.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 3,
+          "message": "migrations/0003_copies.sql: column:public.urgent_orders.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE urgent_orders () INHERITS (orders);",
+          "target": "column:public.urgent_orders.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 5,
+          "message": "migrations/0003_copies.sql: column:public.vip_orders.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE vip_orders (status feeling) INHERITS (orders);",
+          "target": "column:public.vip_orders.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 8,
+          "message": "migrations/0003_copies.sql: column:public.refunds_archive.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE refunds_archive (LIKE refunds);",
+          "target": "column:public.refunds_archive.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  },
+  "type-renamed-error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001_tables.sql",
+          "line": 4,
+          "message": "migrations/0001_tables.sql: column:public.orders.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "status mood,",
+          "target": "column:public.orders.status"
+        },
+        {
+          "file": "migrations/0001_tables.sql",
+          "line": 9,
+          "message": "migrations/0001_tables.sql: column:public.events.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "status mood",
+          "target": "column:public.events.status"
+        },
+        {
+          "file": "migrations/0002_rename_type.sql",
+          "line": 1,
+          "message": "PostgreSQL schema replay could not verify postgres-column-naming: ALTER TYPE RENAME may change dependent column and index types. Use static DDL or supply a catalog with the missing schema evidence.",
+          "rule": "postgres-column-naming",
+          "sourceLine": "ALTER TYPE mood RENAME TO feeling;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 1,
+          "message": "migrations/0003_copies.sql: column:public.orders_archive.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE orders_archive (LIKE orders);",
+          "target": "column:public.orders_archive.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 2,
+          "message": "migrations/0003_copies.sql: column:public.orders_archive_old.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE orders_archive_old (LIKE orders_archive);",
+          "target": "column:public.orders_archive_old.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 3,
+          "message": "migrations/0003_copies.sql: column:public.urgent_orders.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE urgent_orders () INHERITS (orders);",
+          "target": "column:public.urgent_orders.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 5,
+          "message": "migrations/0003_copies.sql: column:public.vip_orders.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE vip_orders (status feeling) INHERITS (orders);",
+          "target": "column:public.vip_orders.status"
+        },
+        {
+          "file": "migrations/0003_copies.sql",
+          "line": 8,
+          "message": "migrations/0003_copies.sql: column:public.refunds_archive.status: feeling column name does not match _mood$",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE refunds_archive (LIKE refunds);",
+          "target": "column:public.refunds_archive.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with incomplete migration evidence; supply --connection-env or schemaCatalogPath to resolve unknown facts"
+      ]
+    }
+  }
+}

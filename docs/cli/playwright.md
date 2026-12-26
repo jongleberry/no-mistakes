@@ -3,9 +3,15 @@
 Browser coverage depends on the relationship between application behavior and
 assertions. The reports connect tests to routes, selectors and network calls.
 
+For a literal local redirect or rewrite in a Next.js configuration, a visit
+to the source URL can exercise the destination page. The edge keeps the URL
+the test opened. The alias itself adds no new coverage requirement.
+An earlier pattern can take precedence over a literal URL. Unrelated patterns
+and options such as `compress` and `images` preserve the other mappings.
+
 A direct, awaited call to an imported helper can cover the route it opens.
-The reports preserve the calling test and its describe path inside
-`test.describe`. A test can also store a page object in a local constant
+The reports preserve the calling test and its describe path through named
+re-exports and barrels. A test can also store a page object in a local constant
 before calling its navigation method. The constructor must bind the supplied
 page to the field used for navigation.
 

@@ -49,6 +49,7 @@ impl ScopeCollector {
                 continue;
             };
             let annotated = &annotation.type_annotation;
+            let opaque = self.opaque_intersection(annotated);
             match &param.pattern {
                 BindingPattern::BindingIdentifier(ident) => {
                     if self.typed {
@@ -64,28 +65,18 @@ impl ScopeCollector {
                         annotated,
                     );
                     let span = Span::new(ident.span.start, scope.end);
+                    let hit = owners::type_hit(&self.types, &self.provisional_types, annotated);
+                    if opaque || self.shadowed_readonly(annotated) {
+                        self.record_opaque(ident.span.start, hit);
+                        continue;
+                    }
                     if !self.transaction_types.is_empty()
                         && !param.optional
                         && param.initializer.is_none()
                     {
-                        if let TSType::TSTypeReference(reference) = annotated {
-                            if let TSTypeName::IdentifierReference(ty) = &reference.type_name {
-                                if self.transaction_types.contains(ty.name.as_str()) {
-                                    self.transaction_parameters.push((
-                                        ty.name.to_string(),
-                                        ident.name.to_string(),
-                                        span,
-                                    ));
-                                }
-                            }
-                        }
+                        self.transaction_annotation(annotated, ident.name.as_str(), span);
                     }
-                    let hit = owners::type_hit(&self.types, &self.provisional_types, annotated);
-                    self.record(
-                        ident.name.as_str(),
-                        Span::new(param.pattern.span().start, scope.end),
-                        hit,
-                    );
+                    self.record(ident.name.as_str(), span, hit);
                 }
                 BindingPattern::ObjectPattern(object) => {
                     self.bind_object_properties(
@@ -99,15 +90,36 @@ impl ScopeCollector {
         }
     }
 
+    fn record_opaque(&mut self, start: u32, hit: NameHit) {
+        if hit.confirmed || !hit.owners.is_empty() {
+            self.found.opaque_parameters.insert(start);
+        }
+    }
+
+    fn transaction_annotation(&mut self, ty: &TSType<'_>, name: &str, span: Span) {
+        if let Some(parts) = crate::executor_types::parts(ty) {
+            for part in parts {
+                self.transaction_annotation(part, name, span);
+            }
+        } else if let TSType::TSTypeReference(reference) = ty {
+            if let TSTypeName::IdentifierReference(id) = &reference.type_name {
+                if self.transaction_types.contains(id.name.as_str()) {
+                    self.transaction_parameters
+                        .push((id.name.to_string(), name.to_string(), span));
+                }
+            }
+        }
+    }
+
     pub(super) fn bind_object_properties(
         &mut self,
         object: &ObjectPattern<'_>,
         annotated: &TSType<'_>,
         scope: Span,
     ) {
-        let TSType::TSTypeLiteral(literal) = annotated else {
-            return;
-        };
+        let mut members = Vec::new();
+        // An uninspected constituent can redeclare any inline property.
+        let complete = literal_members(annotated, &mut members);
         for property in &object.properties {
             let (Some(key), BindingPattern::BindingIdentifier(local)) = (
                 no_mistakes_ts_facts::ast::property_key_name(&property.key),
@@ -115,37 +127,54 @@ impl ScopeCollector {
             ) else {
                 continue;
             };
-            let mut hit = NameHit {
-                confirmed: false,
-                owners: Vec::new(),
-            };
-            let typed = literal.members.iter().any(|member| {
+            let mut uncertain = !complete || self.shadowed_readonly(annotated);
+            let mut types = Vec::new();
+            for member in &members {
                 let TSSignature::TSPropertySignature(signature) = member else {
-                    return false;
+                    continue;
                 };
                 if no_mistakes_ts_facts::ast::property_key_name(&signature.key).as_deref()
                     != Some(key.as_ref())
                 {
-                    return false;
+                    continue;
                 }
                 let Some(annotation) = &signature.type_annotation else {
-                    return false;
+                    continue;
                 };
                 self.record_undeclared(
                     local.name.as_str(),
                     scope.start,
                     &annotation.type_annotation,
                 );
-                hit = owners::type_hit(
-                    &self.types,
-                    &self.provisional_types,
-                    &annotation.type_annotation,
-                );
-                hit.confirmed || !hit.owners.is_empty()
-            });
-            if typed {
+                let ty = &annotation.type_annotation;
+                uncertain |= self.opaque_intersection(ty) || self.shadowed_readonly(ty);
+                types.push(ty);
+            }
+            if types.len() > 1 {
+                uncertain |= types.iter().any(|ty| !self.known_constituent(ty));
+            }
+            let hit = owners::members_hit(&self.types, &self.provisional_types, types);
+            if uncertain {
+                self.record_opaque(local.span.start, hit);
+            } else if hit.confirmed || !hit.owners.is_empty() {
                 self.record(local.name.as_str(), scope, hit);
             }
         }
     }
+}
+
+fn literal_members<'t, 'a>(ty: &'t TSType<'a>, members: &mut Vec<&'t TSSignature<'a>>) -> bool {
+    if let Some(parts) = crate::executor_types::parts(ty) {
+        let mut complete = true;
+        for part in parts {
+            // Keep collecting candidates after a gap so their calls are reported.
+            complete &= literal_members(part, members);
+        }
+        return complete;
+    }
+    let TSType::TSTypeLiteral(literal) = ty else {
+        return false;
+    };
+    members.extend(literal.members.iter());
+    true
 }

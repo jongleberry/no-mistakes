@@ -3,6 +3,16 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+Changing a Playwright storage state file selects the projects that can read
+it. The generic plan and impact report show a proven read as `resource`.
+Possible reads and project-scoped Playwright selections use
+`playwright-storage-state` so a shared spec can retain its affected projects.
+
+When a Playwright matcher or test directory is uncertain, plans and impact
+reports retain possible consumers of the config and resolved global hooks.
+The low-confidence `playwright-setup` step records that uncertainty without
+claiming a proven graph edge.
+
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
 `desktop` runs `desktopTest`. A shared test needs a single identifiable JVM
@@ -217,13 +227,19 @@ them.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
-listed packages that depend on it, since only those can use its library. With no
-listed dependent it adds nothing, as an ordinary file there does. The configured
-suite is still selected when the dependents do not bound the file: a dependency
-override can hide some of them, a test of any package can read a fixture, and a
-test of any package can start the binary of the package, or of a package that
-depends on it, when either has a binary. That last case needs the file itself to
-be changed.
+listed packages that depend on it. With no listed dependent it adds nothing
+unless the planner selects the whole configured suite.
+
+In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
+the whole configured suite if no test traces it, regardless of its extension.
+A deleted `.rs` file that no test traces also selects the whole suite.
+
+Even when Cargo can judge a changed `.rs` file in an unlisted package, the
+planner selects the whole suite if a dependency override can hide dependents
+or if the package or any of its dependents has a binary. A test can start
+that binary without declaring a dependency. For files Cargo cannot judge, a
+dependency override or an untraced fixture selects the suite even if the file
+did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one
@@ -248,6 +264,17 @@ If a target gate depends on a platform-specific dependency, the plan keeps
 the package and lets Cargo select runnable targets for the build platform.
 A scope limited to an unconditional sibling keeps its named selector.
 
+Standard printing, writing and panic macros can contain calls and fixture
+reads. Cargo follows their arguments, including the single payload expression
+that `panic!` accepted before Rust 2021. An empty `println!()` adds no
+dependencies. A shadowed name, incomplete argument parse or unknown nested
+macro still widens the plan because the expansion may read other files.
+A write can also call a user-defined `write_fmt` or a lower-level writer.
+Formatting a value can invoke its `Display` or `Debug` implementation.
+When a workspace package in reach defines a matching method, the planner
+keeps possible readers because argument syntax alone cannot prove the
+receiver type.
+
 An exact reference explains why one test needs to run. It cannot rule out
 another reader whose macro arguments or fixture path the planner could
 not resolve. Those readers keep their package in the plan without a module
@@ -263,6 +290,17 @@ consumers in scope when a build script or exported macro changes. It also
 includes examples and benchmarks that opt into testing. An opaque source
 include can hide a test, so an exact reference from another test does not
 rule out running the including target.
+
+A deleted Cargo file tracked in Git selects its fallback scope whether reported
+by a diff or passed with `--changed-file` (or Node `changedFiles`). Deleting a
+library source file (including under `fixtures/` or `test-cases/`) includes
+downstream workspace crates, while deleting a file under a package's `tests/`
+directory stays scoped to that package. Deleting a file still referenced by
+`include_str!`, `include_bytes!`, `include!`, or manifest-relative fixture
+paths selects every package that compiles a referencing source (and its
+dependents when read outside `tests/`, bounded for unlisted crates by configured
+dependents, dependency overrides, and workspace binaries) alongside any fixture
+or rebuild fallback.
 
 When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a

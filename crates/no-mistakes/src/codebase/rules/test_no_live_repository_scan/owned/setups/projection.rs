@@ -3,9 +3,16 @@ use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::rules::runtime_aliases;
 
 impl ConfiguredSetups {
-    pub(in crate::codebase::rules::test_no_live_repository_scan) fn project(mut self, graph: &DepGraph) -> Self {
+    pub(in crate::codebase::rules::test_no_live_repository_scan) fn project(
+        mut self,
+        graph: &DepGraph,
+    ) -> Self {
         let policies: Vec<_> = self.projects.iter().map(|p| p.aliases.clone()).collect();
-        self.runtime = runtime_aliases::project(graph, &policies);
+        self.runtime = if self.known {
+            runtime_aliases::project(graph, &policies)
+        } else {
+            Some(std::sync::Arc::new(graph.project_test_runtime(|_, _| None)))
+        };
         self
     }
 
@@ -17,7 +24,10 @@ impl ConfiguredSetups {
     ) {
         if let Some(runtime) = &self.runtime {
             for file in runtime.uncertain.intersection(files) {
-                diagnostics.unanalyzable(policy, runtime_aliases::finding(&self.root, super::super::super::RULE_ID, file));
+                diagnostics.unanalyzable(
+                    policy,
+                    runtime_aliases::finding(&self.root, super::super::super::RULE_ID, file),
+                );
             }
         }
     }
@@ -30,5 +40,4 @@ impl ConfiguredSetups {
             .flat_map(|project| project.setups.clone())
             .collect()
     }
-
 }

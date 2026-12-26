@@ -33,7 +33,8 @@ pub(super) struct UntraceableLockfileDependency {
 
 pub(crate) fn first_untraceable_lockfile_dependency(
     prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
-    discovered_tests: &[PathBuf],
+    discovered: &DiscoveredTests,
+    include_playwright: bool,
 ) -> Option<String> {
     if prepared.lockfile_changed_packages.is_empty() {
         return None;
@@ -41,14 +42,15 @@ pub(crate) fn first_untraceable_lockfile_dependency(
     let Ok(graph) = prepared.graph() else {
         return Some("Failed to build dependency graph for lockfile check".to_string());
     };
-    let all_test_set: HashSet<PathBuf> = discovered_tests.iter().cloned().collect();
+    let all_test_set: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
     let result = lockfile_seed_candidates(
         &prepared.root,
         &prepared.lockfile_changed_packages,
         &prepared.workspace_map,
         graph,
+        prepared.source_store(),
         &all_test_set,
-        &HashSet::new(),
+        include_playwright.then_some(discovered),
     );
     result.untraceable_dependencies.into_iter().next().map(|dep| {
         format!(
@@ -63,13 +65,14 @@ pub(super) fn lockfile_seed_candidates(
     lockfile_changed_packages: &[crate::tests::prepared_plan::LockfileChangedPackage],
     workspace_map: &WorkspaceMap,
     graph: &DepGraph,
+    sources: &crate::codebase::ts_source::SourceStore,
     all_test_set: &HashSet<PathBuf>,
-    used: &HashSet<String>,
+    playwright: Option<&DiscoveredTests>,
 ) -> LockfileSeedResult {
     let mut candidates_map: std::collections::BTreeMap<String, SelectedTest> =
         std::collections::BTreeMap::new();
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
-    let subpaths = package_scope::PackageSubpaths::of(graph, lockfile_changed_packages);
+    let subpaths = package_scope::PackageSubpaths::of(graph, sources, lockfile_changed_packages);
 
     for change in lockfile_changed_packages {
         let pkg_name = &change.package_name;
@@ -100,15 +103,26 @@ pub(super) fn lockfile_seed_candidates(
                     bfs_path_find_set_prefixed(graph, prefixed, all_test_set)
                 }
             };
+            if let Some(discovered) = playwright {
+                let trace = crate::tests::setup_candidates::Trace::package(
+                    &start_node,
+                    &path_parents,
+                    lockfile_rel,
+                );
+                for test in trace.candidates(root, graph, Some(discovered), None) {
+                    seeded_any_test = true;
+                    candidates_map
+                        .entry(test.test_file.clone())
+                        .and_modify(|prior| merge::merge_seed(prior, &test))
+                        .or_insert(test);
+                }
+            }
             for (test_node, edge_path) in reachable_tests {
                 let NodeId::File(test_path) = &test_node else {
                     continue;
                 };
                 seeded_any_test = true;
                 let rel_test = relative_path(root, test_path);
-                if used.contains(&rel_test) {
-                    continue;
-                }
                 let mut node_chain = Vec::new();
                 let mut curr = test_node.clone();
                 node_chain.push(slash_node_name(&curr, root));
@@ -140,40 +154,8 @@ pub(super) fn lockfile_seed_candidates(
     }
 }
 
-fn insert_lockfile_candidate(
-    candidates: &mut BTreeMap<String, SelectedTest>,
-    test_file: String,
-    lockfile_rel: &str,
-    path: Vec<String>,
-    edges: Vec<no_mistakes::codebase::dependencies::graph::EdgeKind>,
-) {
-    let confidence = path_confidence(&edges);
-    let reason = ImpactReason {
-        changed_file: lockfile_rel.to_string(),
-        path,
-        via: edges
-            .iter()
-            .map(|kind| impact_reason_label(*kind).to_string())
-            .collect(),
-        via_details: via_details_from_edges(&edges),
-    };
-    let entry = candidates
-        .entry(test_file.clone())
-        .or_insert_with(|| SelectedTest {
-            kind: None,
-            native_scope: Default::default(),
-            test_file,
-            confidence,
-            targets: Vec::new(),
-            reasons: Vec::new(),
-        });
-    if confidence > entry.confidence {
-        entry.confidence = confidence;
-    }
-    if !entry.reasons.contains(&reason) {
-        entry.reasons.push(reason);
-    }
-}
+mod insert;
+use insert::insert_lockfile_candidate;
 
 #[path = "lockfile_seeds/dotnet.rs"]
 mod dotnet;

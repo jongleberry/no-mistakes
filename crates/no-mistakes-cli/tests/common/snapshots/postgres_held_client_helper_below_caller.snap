@@ -1,0 +1,224 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "helper_below_caller": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/below-factory.ts",
+          "import": "fetch",
+          "line": 5,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url); // held by the factory below",
+          "target": "external-call"
+        },
+        {
+          "file": "src/below-getter.ts",
+          "import": "<unknown>.query",
+          "line": 6,
+          "message": "This call uses the pool while a client from that pool is still checked out. Use the checked-out client, or release it first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await getPool().query(\"select 1\"); // same pool, from the getter below",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/below-helper.ts",
+          "import": "fetch",
+          "line": 7,
+          "message": "This awaited call runs while a pooled client is checked out. Move it outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fetch(url); // held by the helper below",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "arrowAbove",
+          "line": 17,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await arrowAbove(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "arrowAbove",
+          "line": 24,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await arrowAbove(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "arrowBelow",
+          "line": 31,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await arrowBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "arrowBelow",
+          "line": 41,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await arrowBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "declaredBelow",
+          "line": 33,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await declaredBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "declaredBelow",
+          "line": 43,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await declaredBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "exportedBelow",
+          "line": 34,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await exportedBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "exportedBelow",
+          "line": 44,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await exportedBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "expressionAbove",
+          "line": 18,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await expressionAbove(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "expressionAbove",
+          "line": 25,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await expressionAbove(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "expressionBelow",
+          "line": 32,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await expressionBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "expressionBelow",
+          "line": 42,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await expressionBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "fn",
+          "line": 104,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fn(client);",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "fn",
+          "line": 95,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await fn(client);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "letBelow",
+          "line": 68,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await letBelow(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "notifyAs",
+          "line": 113,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await notifyAs(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "notifySatisfies",
+          "line": 112,
+          "message": "This helper performs an external call while a pooled client is checked out. Move the external call outside the transaction or release the client first.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await notifySatisfies(url);",
+          "target": "external-call"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "queryBelow",
+          "line": 35,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await queryBelow();",
+          "target": "held-pool-query"
+        },
+        {
+          "file": "src/reported.ts",
+          "import": "queryBelow",
+          "line": 45,
+          "message": "This helper queries or connects on the held pool while a client from that pool is checked out. Pass the transaction client into the helper, or run it after the transaction finishes.",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "await queryBelow();",
+          "target": "held-pool-query"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

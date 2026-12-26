@@ -7,8 +7,8 @@ if (process.argv.includes("--version")) {
   process.exit(0);
 }
 const profile = process.env.RUNNER_OS === "macOS" ? [
-  "--config", "profile.dev.package.no-mistakes.codegen-units=64",
-  "--config", "profile.test.package.no-mistakes.codegen-units=64",
+  "--config", "profile.dev.package.no-mistakes-core.codegen-units=64",
+  "--config", "profile.test.package.no-mistakes-core.codegen-units=64",
 ] : [];
 if (JSON.stringify(process.argv.slice(2)) !== JSON.stringify([
   "build", ...profile, "--locked", "-p", "no-mistakes", "-p", "no-mistakes-napi", "--timings", "--verbose", "--message-format=json-render-diagnostics",

@@ -13,7 +13,8 @@ pub(crate) mod http_evidence;
 pub(super) mod http_routes;
 mod java;
 mod jvm;
-mod kafka;
+#[doc(hidden)]
+pub mod kafka;
 mod kafka_csharp;
 mod kafka_csharp_calls;
 mod kafka_csharp_scopes;
@@ -98,7 +99,8 @@ pub(crate) use http_evidence::{
     NativeRouteFact,
 };
 pub(crate) use java::collect_java_facts;
-pub(crate) use kafka::{scan_file as scan_kafka_file, topic_identity};
+pub(crate) use kafka::scan_file as scan_kafka_file;
+pub use kafka::topic_identity;
 pub(crate) use kotlin::collect_kotlin_facts;
 pub(crate) use php::collect_php_facts;
 pub(crate) use python::collect_python_facts;

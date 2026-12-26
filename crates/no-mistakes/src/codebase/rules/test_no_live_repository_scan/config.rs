@@ -36,6 +36,7 @@ pub(crate) fn graph_plan(config: &NoMistakesConfig) -> Option<GraphBuildPlan> {
     has_typescript_application(config).then(|| {
         let mut plan = GraphBuildPlan::imports_and_workspace();
         plan.calls = true;
+        plan.mock_boundaries = true;
         plan.value_import_selectors = true;
         plan
     })

@@ -104,9 +104,14 @@ pub(super) fn rust_re_exports_of(
         .iter()
         .filter(|item| {
             item.original == original_name
-                // A cfg sibling can still select the ordinary module file.
                 && (item.source_paths.contains(&source.path)
-                    || re_export_source_matches(item.source_module.as_deref(), source, lang_facts))
+                    || (!item.resolved
+                        && !item.absolute
+                        && re_export_source_matches(
+                            item.source_module.as_deref(),
+                            source,
+                            lang_facts,
+                        )))
         })
         .map(|item| (item.exported.clone(), item.line))
         .collect();
@@ -130,14 +135,13 @@ fn re_export_source_matches(
     }
 }
 
-pub(super) fn capture_line(facts: &Facts, path: &Path, name: &str) -> Option<u32> {
+pub(super) fn capture_line(facts: &Facts, path: &Path, target: &Path, name: &str) -> Option<u32> {
     let Facts::Lang(collected, project, _) = facts else {
         return None;
     };
-    project(collected)
-        .files
-        .get(path)?
-        .capture_lines
-        .get(name)
-        .copied()
+    let map = project(collected);
+    if let Some(lines) = map.reference_lines.get(path) {
+        return lines.get(target)?.get(name).copied();
+    }
+    map.files.get(path)?.capture_lines.get(name).copied()
 }

@@ -1,5 +1,5 @@
 pub(crate) fn trace_deleted_files(
-    deleted_files: &[PathBuf],
+    prepared: &super::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     test_filter: &TestFileFilter,
     root: &Path,
@@ -7,7 +7,8 @@ pub(crate) fn trace_deleted_files(
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
-    for deleted in deleted_files {
+    for deleted in &import_deletions(prepared) {
+        crate::tests::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);
         if let Some(neighbors) = graph.dependents_of_node(&start_node) {
@@ -15,9 +16,16 @@ pub(crate) fn trace_deleted_files(
                 let NodeId::File(neighbor_path) = neighbor else {
                     continue;
                 };
-                trace_deleted_importer(neighbor_path, &rel_deleted, graph, test_filter, root, selected_map);
+                trace_deleted_importer(
+                    neighbor_path, &rel_deleted, graph, test_filter, root, selected_map,
+                    &mut deleted_imports::HookScope::Generic,
+                );
             }
         }
+    }
+    // A manual input has no diff status, even when its tracked file is missing.
+    for deleted in &prepared.collected.deleted {
+        let rel_deleted = relative_path(root, deleted);
         let warn = Warning {
             r#type: "deleted-file".to_string(),
             message: format!("File `{}` was deleted.", rel_deleted),
@@ -37,24 +45,28 @@ fn trace_deleted_importer(
     test_filter: &TestFileFilter,
     root: &Path,
     selected: &mut HashMap<PathBuf, SelectedTest>,
+    hooks: &mut deleted_imports::HookScope<'_>,
 ) {
     if test_filter.is_match(root, importer) {
         add_deleted_direct(importer, deleted, root, selected);
     }
-    add_deleted_transitive(importer, deleted, graph, test_filter, root, selected);
+    add_deleted_transitive(importer, deleted, graph, test_filter, root, selected, hooks);
 }
 
 fn owner_widened_neighbor_allowed(
     root: &Path,
     test_filter: &TestFileFilter,
     graph: &DepGraph,
-    neighbor: &NodeId,
+    (owner, neighbor): (&NodeId, &NodeId),
     neighbors: crate::codebase::dependencies::graph::DepNeighbors<'_>,
 ) -> bool {
-    let NodeId::File(path) = neighbor else {
+    let (NodeId::File(declaration), NodeId::File(path)) = (owner, neighbor) else {
         return false;
     };
+    // An intermediate declaration may re-export the changed symbol. Its
+    // possible reader has only a file link, even when it exports a function.
     test_filter.is_match(root, path)
+        || graph.may_read_versioned_declaration(path, declaration)
         || (!has_symbol_neighbor_for_file(path, neighbors) && !file_has_owned_symbol(graph, path))
 }
 
@@ -113,13 +125,20 @@ fn add_deleted_transitive(
     test_filter: &TestFileFilter,
     root: &Path,
     selected_map: &mut HashMap<PathBuf, SelectedTest>,
+    hooks: &mut deleted_imports::HookScope<'_>,
 ) {
-    let (reachable, parents) = bfs_path_find(
-        graph,
-        &NodeId::file(neighbor_path),
-        test_filter,
-        root,
-    );
+    let start = NodeId::file(neighbor_path);
+    let (reachable, parents) = bfs_path_find(graph, &start, test_filter, root);
+    let trace = crate::tests::setup_candidates::Trace::from_node(&start, &parents, rel_deleted).deleted();
+    match hooks {
+        deleted_imports::HookScope::Generic => {
+            trace.merge(root, graph, test_filter, selected_map);
+        }
+        deleted_imports::HookScope::Playwright(discovered, targeted) => {
+            targeted.extend(trace.candidates(root, graph, Some(discovered), None));
+        }
+        deleted_imports::HookScope::Other => {}
+    }
     for (test_node, edge_path) in reachable {
         let NodeId::File(test_path) = &test_node else {
             continue;

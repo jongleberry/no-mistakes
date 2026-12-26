@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { copyFileSync, existsSync, mkdtempSync, readFileSync, rmSync } from "node:fs";
 import os from "node:os";
 import path from "node:path";
 import { test } from "node:test";
@@ -9,6 +9,25 @@ import { readWorkflow } from "./workflow-contract.mts";
 const root = path.resolve(import.meta.dirname, "../..");
 const workflow = readWorkflow(path.join(root, ".github/workflows/release.yml"));
 const step = workflow.jobs.prepare.steps.find(({ id }) => id === "bump");
+
+test("release bump updates all exact workspace crate pins including dependencies with features", (t) => {
+  const directory = mkdtempSync(path.join(os.tmpdir(), "release-bump-"));
+  t.after(() => rmSync(directory, { recursive: true, force: true }));
+  const manifest = path.join(directory, "Cargo.toml");
+  copyFileSync(path.join(root, "Cargo.toml"), manifest);
+  const script = step.run.split(`node - "$version" <<'NODE'\n`)[1].split("\nNODE")[0];
+  const result = spawnSync(process.execPath, ["-", "1.2.3"], {
+    cwd: directory,
+    input: script,
+    encoding: "utf8",
+  });
+  assert.equal(result.status, 0, result.stderr);
+  const updated = readFileSync(manifest, "utf8");
+  assert.match(updated, /^version = "1\.2\.3"$/m);
+  assert.match(updated, /^no-mistakes-core = .*version = "=1\.2\.3"/m);
+  assert.doesNotMatch(updated, /^no-mistakes-.*version = "=(?!1\.2\.3")/m);
+});
+
 const commands = [
   "pnpm() { :; }",
   "cargo() { :; }",

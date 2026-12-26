@@ -1,0 +1,1 @@
+{"name":"estuary","exports":{"import":"./tide.mjs","require":"./tide.cjs"}}

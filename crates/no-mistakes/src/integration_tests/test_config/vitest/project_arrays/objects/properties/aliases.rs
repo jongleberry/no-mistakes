@@ -11,7 +11,9 @@ pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Result<Vec<(Str
         let ObjectPropertyKind::ObjectProperty(field) = field else {
             return Err(());
         };
-        if field.key.static_name().ok_or(())? != "alias" { continue; }
+        if field.key.static_name().ok_or(())? != "alias" {
+            continue;
+        }
         let value = shared::expression_value(&field.value, &ctx.bindings);
         let Expression::ObjectExpression(map) = unwrap_ts_wrappers(value) else {
             return Err(());
@@ -23,7 +25,13 @@ pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Result<Vec<(Str
             };
             let key = property.key.static_name().ok_or(())?;
             let value = shared::expression_value(&property.value, &ctx.bindings);
-            aliases.push((key.as_str().ok_or(())?.to_owned(), shared::optional_string(value, ctx.source).ok_or(())?));
+            aliases.push((
+                key.as_str().ok_or(())?.to_owned(),
+                super::super::config_root::config_root(value, ctx)?
+                    .ok_or(())?
+                    .to_string_lossy()
+                    .into_owned(),
+            ));
         }
     }
     Ok(aliases)

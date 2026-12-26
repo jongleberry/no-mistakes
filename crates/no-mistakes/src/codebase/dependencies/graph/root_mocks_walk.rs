@@ -87,7 +87,7 @@ impl DepGraph {
         &self,
         roots: &[NodeId],
         max_depth: Option<usize>,
-        runtime: Option<Option<&TestRuntimeEdges>>,
+        runtime: Option<&TestRuntimeEdges>,
     ) -> std::collections::BTreeSet<PathBuf> {
         let mut groups: FxHashMap<Vec<&PathBuf>, Vec<NodeId>> = fx_map();
         for root in roots {
@@ -107,14 +107,13 @@ impl DepGraph {
             .map(|(blocked, roots)| {
                 let mut files = std::collections::BTreeSet::new();
                 let mut blocked: FxHashSet<_> = blocked.into_iter().map(PathBuf::as_path).collect();
-                if let Some(projection) = runtime {
-                    let overlay = projection.unwrap_or_else(|| self.test_runtime_overlay());
+                if let Some(overlay) = runtime {
                     let entries: Vec<_> = blocked.iter()
                         .filter_map(|path| overlay.entries_by_source.get(*path))
                         .flatten().map(|entry| entry.as_ref()).collect();
                     blocked.extend(entries);
                 }
-                let edges = runtime.map(|projection| self.test_runtime_edges(projection));
+                let edges = runtime.map(|projection| self.test_runtime_edges(Some(projection)));
                 let mut seen = fx_set();
                 let mut queue = VecDeque::new();
                 for node in roots {

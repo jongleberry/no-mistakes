@@ -1,5 +1,6 @@
 use super::{Extends, Options};
 use crate::integration_tests::types::VitestSetupDependency;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeMap;
 use std::path::PathBuf;
 
@@ -31,7 +32,10 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             _ => root.concurrent,
         });
     Options {
-        aliases: project.aliases.clone().or_else(|| root.aliases.clone()),
+        aliases: match &project.aliases {
+            RuntimeAliases::Absent => root.aliases.clone(),
+            other => other.clone(),
+        },
         hidden_fields: root.hidden_fields || project.hidden_fields,
         hidden_root: project.hidden_root,
         moved_root: root.can_hide_root() && project.moves_with_config(),

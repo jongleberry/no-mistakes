@@ -18,8 +18,13 @@ pub(crate) fn collect_route_import_edges(
     // Route imports intentionally resolve through the real filesystem before
     // mapping symlink targets back to the visible universe. Keep that `None`
     // scope distinct from ordinary graph resolution.
-    let scoped_resolver =
-        tsconfig_catalog.map(crate::codebase::ts_resolver::ScopedImportResolver::unbounded);
+    let scoped_resolver = tsconfig_catalog.map(|catalog| {
+        let resolver = crate::codebase::ts_resolver::ScopedImportResolver::unbounded(catalog);
+        match no_mistakes_ts_analysis::ts_resolver::ResolverSession::resolver_sources(session) {
+            Some(sources) => resolver.with_sources(sources),
+            None => resolver,
+        }
+    });
     let legacy_resolver = if tsconfig_catalog.is_none() {
         Some(ImportResolver::new_in_session(tsconfig, None, session))
     } else {

@@ -1,0 +1,81 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "global_objects": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/forbidden.ts",
+          "import": "global.setTimeout",
+          "line": 6,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "global.setTimeout(() => {}, 1);",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/forbidden.ts",
+          "import": "globalThis.Math.random",
+          "line": 8,
+          "message": "forbidden call: global `Math.random`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "return globalThis.Math.random();",
+          "target": "global `Math.random`"
+        },
+        {
+          "file": "src/forbidden.ts",
+          "import": "globalThis.setTimeout",
+          "line": 4,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "globalThis.setTimeout(() => {}, 1);",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/forbidden.ts",
+          "import": "self.setTimeout",
+          "line": 5,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "self.setTimeout(() => {}, 1);",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/forbidden.ts",
+          "import": "setTimeout",
+          "line": 2,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "setTimeout(() => {}, 1);",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/forbidden.ts",
+          "import": "window.setTimeout",
+          "line": 3,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "window.setTimeout(() => {}, 1);",
+          "target": "global `setTimeout`"
+        },
+        {
+          "file": "src/forbidden.ts",
+          "import": "window.setTimeout",
+          "line": 7,
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "rule": "forbidden-calls",
+          "sourceLine": "window[\"setTimeout\"](() => {}, 1);",
+          "target": "global `setTimeout`"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

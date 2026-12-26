@@ -1,9 +1,10 @@
 use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
-use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders;
 use crate::codebase::ts_source::builtin_receivers;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
 use std::{path::Path, sync::Arc};
 mod ancestry;
+mod imports;
+mod manual_mocks;
 mod mapper;
 mod module_initialization;
 mod modules;
@@ -25,6 +26,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         .then(|| domain::collect_playwright_navigation(plan, program, source))
         .flatten();
     let needs_semantic = semantic.is_none();
+    let next_mappings =
+        domain::next_mappings(path, program, plan.next_mappings && parse_error.is_none());
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
     let (additional_semantic, mapper_bindings_needed) = mapper::prepare(
@@ -44,27 +47,21 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let full = plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) =
         modules::collect(program, semantic, plan, full, parse_error.is_none());
-    let import_facts = if plan.needs_import_facts() {
-        let forwarders = modules::forwarders(module_bindings.as_deref(), program, semantic);
-        crate::diagnostics::hot_files::with_file(path, || {
-            let mapper_bindings = mapper::binding_spans(semantic, mapper_bindings_needed);
-            extract_import_facts_with_forwarders(
-                program,
-                source,
-                plan,
-                (context, path),
-                forwarders,
-                mapper_bindings,
-            )
-        })
+    let import_facts = imports::collect(
+        program,
+        source,
+        plan,
+        (context, path),
+        semantic,
+        module_bindings.as_deref(),
+        mapper_bindings_needed,
+    );
+    let (resources, may_mock) = if plan.resources {
+        crate::codebase::ts_resources::extract_with_mock_candidate(program, source)
     } else {
         Default::default()
     };
-    let resources = if plan.resources {
-        crate::codebase::ts_resources::extract(program, source)
-    } else {
-        Default::default()
-    };
+    let mocks = manual_mocks::specifiers(program, may_mock, semantic, module_bindings.as_deref());
     let symbols = plan.symbols.then(|| {
         let symbols = extract_planned_symbols(program, source, plan.member_reads);
         Arc::new(symbols)
@@ -116,10 +113,12 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,
         ancestry: ancestry::collect(plan, program, source, &import_facts),
+        manual_mock_specifiers: mocks,
         module_bindings,
         module_reads,
         operational_error: None,
         parse_error,
+        next_mappings,
         fatal_parse_error: false,
         source: stored_source.or_else(|| plan.source.then(|| Arc::<str>::from(source))),
         imports: import_facts.imports,

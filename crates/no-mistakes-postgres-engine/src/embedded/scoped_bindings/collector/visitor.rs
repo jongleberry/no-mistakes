@@ -30,14 +30,6 @@ impl<'a> Visit<'a> for ScopeCollector {
         self.delayed.write = target.binding.span;
         walk::walk_assignment_target_property_identifier(self, target);
     }
-    fn visit_statements(
-        &mut self,
-        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
-    ) {
-        self.record_delayed_statements(statements);
-        walk::walk_statements(self, statements);
-    }
-
     scope_visits!();
 
     fn visit_function(&mut self, function: &Function<'a>, flags: ScopeFlags) {

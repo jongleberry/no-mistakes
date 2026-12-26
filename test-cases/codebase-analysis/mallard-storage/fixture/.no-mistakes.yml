@@ -1,0 +1,3 @@
+tests:
+  playwright:
+    configs: [playwright.config.ts, e2e/pond/playwright.config.ts, e2e/reef/playwright.config.ts]

@@ -3,6 +3,7 @@ use super::{shared, Ctx, Options};
 use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::Result;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -79,7 +80,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
     options.name = options.name.take().or(inherited.name);
-    if options.aliases.is_none() {
+    if matches!(options.aliases, RuntimeAliases::Absent) {
         options.aliases = inherited.aliases;
     }
     if options.root.is_none() && !options.unread_root {

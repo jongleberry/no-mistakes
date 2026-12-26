@@ -1,8 +1,11 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::dependencies::graph::{DepGraph, TestRuntimeEdges};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::integration_tests::test_config::jest::mapper::{apply_compiled_mapper, compile_mapper, CompiledModuleNameMapping};
+use crate::integration_tests::test_config::jest::mapper::{
+    apply_compiled_mapper, compile_mapper, CompiledModuleNameMapping,
+};
 use crate::integration_tests::types::ConfigProject;
+use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
@@ -10,7 +13,7 @@ use std::sync::Arc;
 pub(super) struct Aliases {
     config: PathBuf,
     jest: Vec<CompiledModuleNameMapping>,
-    vite: Result<Vec<(String, String)>, ()>,
+    aliases: RuntimeAliases,
 }
 
 impl Aliases {
@@ -18,23 +21,33 @@ impl Aliases {
         Self {
             config: root.join(project.config.as_deref().unwrap_or_default()),
             jest: compile_mapper(&project.module_name_mapper).unwrap_or_default(),
-            vite: project.vitest_aliases.clone().unwrap_or_else(|| Ok(Vec::new())),
+            aliases: project.runtime_aliases.clone(),
         }
     }
 
     fn loads(&self, specifier: &str, entry: &Path) -> Option<bool> {
         let mapped = apply_compiled_mapper(&self.jest, specifier);
-        let aliases = self.vite.as_ref().ok()?;
+        let aliases = match &self.aliases {
+            RuntimeAliases::Unknown => return None,
+            RuntimeAliases::Absent => &[][..],
+            RuntimeAliases::Vite(aliases) => aliases.as_slice(),
+        };
         let replacement = mapped.first().cloned().or_else(|| {
             aliases.iter().find_map(|(key, target)| {
                 let rest = specifier.strip_prefix(key)?;
                 (rest.is_empty() || rest.starts_with('/')).then(|| format!("{target}{rest}"))
             })
         });
-        let Some(target) = replacement else { return Some(true) };
-        if target == specifier { return Some(true); }
+        let Some(target) = replacement else {
+            return Some(true);
+        };
+        if target == specifier {
+            return Some(true);
+        }
         let path = normalize_path(&self.config.parent()?.join(&target));
-        if path == entry { return Some(true); }
+        if path == entry {
+            return Some(true);
+        }
         if mapped.len() > 1 || (!target.starts_with('.') && !Path::new(&target).is_absolute()) {
             return None;
         }
@@ -43,7 +56,10 @@ impl Aliases {
 }
 
 pub(super) fn project(graph: &DepGraph, projects: &[Aliases]) -> Option<Arc<TestRuntimeEdges>> {
-    if projects.iter().all(|p| p.jest.is_empty() && matches!(&p.vite, Ok(v) if v.is_empty())) {
+    if projects
+        .iter()
+        .all(|p| p.jest.is_empty() && matches!(p.aliases, RuntimeAliases::Absent))
+    {
         return None;
     }
     Some(Arc::new(graph.project_test_runtime(|name, entry| {

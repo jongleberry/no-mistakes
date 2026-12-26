@@ -1,0 +1,485 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "binds": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/reported.py",
+          "line": 23,
+          "message": "src/reported.py:23: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "OFFSET %(skip)s",
+          "target": "offset#3"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 30,
+          "message": "src/reported.py:30: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\"%s, %s, %s, %s, %s, %s, %s, %s) ORDER BY email LIMIT 5 OFFSET\"",
+          "target": "offset#4"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 35,
+          "message": "src/reported.py:35: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\"SELECT email FROM accounts WHERE email IN (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s) ORDER BY email LIMIT 5 OFFSET\"",
+          "target": "offset#5"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 43,
+          "message": "src/reported.py:43: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "\"OFFSET 5\",",
+          "target": "offset#6"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 5,
+          "message": "src/reported.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts ORDER BY id LIMIT 5 OFFSET 5\", (after,))",
+          "target": "offset"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 52,
+          "message": "src/reported.py:52: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(f\"SELECT email FROM {table} WHERE id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 52,
+          "message": "src/reported.py:52: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(f\"SELECT email FROM {table} WHERE id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 52,
+          "message": "src/reported.py:52: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(f\"SELECT email FROM {table} WHERE id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 52,
+          "message": "src/reported.py:52: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(f\"SELECT email FROM {table} WHERE id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 53,
+          "message": "src/reported.py:53: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM {} WHERE id = %s\".format(table), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 53,
+          "message": "src/reported.py:53: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM {} WHERE id = %s\".format(table), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 53,
+          "message": "src/reported.py:53: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM {} WHERE id = %s\".format(table), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 53,
+          "message": "src/reported.py:53: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM {} WHERE id = %s\".format(table), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 54,
+          "message": "src/reported.py:54: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(sql.SQL(\"SELECT email FROM accounts WHERE id = %s\"), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 54,
+          "message": "src/reported.py:54: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(sql.SQL(\"SELECT email FROM accounts WHERE id = %s\"), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 54,
+          "message": "src/reported.py:54: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(sql.SQL(\"SELECT email FROM accounts WHERE id = %s\"), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 54,
+          "message": "src/reported.py:54: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(sql.SQL(\"SELECT email FROM accounts WHERE id = %s\"), (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 55,
+          "message": "src/reported.py:55: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", *args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 55,
+          "message": "src/reported.py:55: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", *args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 55,
+          "message": "src/reported.py:55: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", *args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 55,
+          "message": "src/reported.py:55: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", *args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 56,
+          "message": "src/reported.py:56: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", **options)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 56,
+          "message": "src/reported.py:56: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", **options)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 56,
+          "message": "src/reported.py:56: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", **options)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 56,
+          "message": "src/reported.py:56: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", **options)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 57,
+          "message": "src/reported.py:57: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", (order_id,), cache=True)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 57,
+          "message": "src/reported.py:57: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", (order_id,), cache=True)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 57,
+          "message": "src/reported.py:57: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", (order_id,), cache=True)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 57,
+          "message": "src/reported.py:57: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s\", (order_id,), cache=True)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 58,
+          "message": "src/reported.py:58: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE name LIKE 'a%' AND id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 58,
+          "message": "src/reported.py:58: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE name LIKE 'a%' AND id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 58,
+          "message": "src/reported.py:58: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE name LIKE 'a%' AND id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 58,
+          "message": "src/reported.py:58: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE name LIKE 'a%' AND id = %s\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 59,
+          "message": "src/reported.py:59: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s OR name = %(name)s\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 59,
+          "message": "src/reported.py:59: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s OR name = %(name)s\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 59,
+          "message": "src/reported.py:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s OR name = %(name)s\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 59,
+          "message": "src/reported.py:59: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %s OR name = %(name)s\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 6,
+          "message": "src/reported.py:6: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts ORDER BY id LIMIT 5 OFFSET %s\", (after,))",
+          "target": "offset#2"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 60,
+          "message": "src/reported.py:60: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %d\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 60,
+          "message": "src/reported.py:60: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %d\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 60,
+          "message": "src/reported.py:60: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %d\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 60,
+          "message": "src/reported.py:60: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %d\", (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 61,
+          "message": "src/reported.py:61: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(statement, (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 61,
+          "message": "src/reported.py:61: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(statement, (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 61,
+          "message": "src/reported.py:61: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(statement, (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 61,
+          "message": "src/reported.py:61: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(statement, (order_id,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 62,
+          "message": "src/reported.py:62: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %(id)s OR id = %(id)t\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 62,
+          "message": "src/reported.py:62: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %(id)s OR id = %(id)t\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 62,
+          "message": "src/reported.py:62: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %(id)s OR id = %(id)t\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 62,
+          "message": "src/reported.py:62: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id = %(id)s OR id = %(id)t\", args)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 7,
+          "message": "src/reported.py:7: SELECT * reads all columns of accounts, which is configured in relations; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT * FROM accounts WHERE id = %s\", (order_id,))",
+          "target": "accounts"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 70,
+          "message": "src/reported.py:70: cannot determine whether this predicate transforms a UUID column; use statically recoverable SQL and an unambiguous catalog-backed column reference, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id IN %s LIMIT 5 OFFSET 5\", (ids,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 70,
+          "message": "src/reported.py:70: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id IN %s LIMIT 5 OFFSET 5\", (ids,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 70,
+          "message": "src/reported.py:70: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id IN %s LIMIT 5 OFFSET 5\", (ids,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 70,
+          "message": "src/reported.py:70: executed SQL is not statically recoverable, so an OFFSET in a dynamic SELECT cannot be ruled out; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id IN %s LIMIT 5 OFFSET 5\", (ids,))",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 8,
+          "message": "src/reported.py:8: UPDATE can change every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "conn.execute(\"UPDATE accounts SET name = %(name)s\", {\"name\": name})",
+          "target": "table:accounts"
+        },
+        {
+          "file": "src/reported.py",
+          "line": 9,
+          "message": "src/reported.py:9: WHERE applies cast to UUID column accounts.id; keep the UUID column bare so an ordinary column index can support the predicate. Cast the parameter to uuid, or compare the UUID column to a precomputed bound that preserves the intended semantics",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "conn.execute(\"SELECT email FROM accounts WHERE id::text = %s LIMIT 1\", (order_id,))",
+          "target": "accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-explicit-columns",
+            "postgres-no-offset",
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

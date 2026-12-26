@@ -8,19 +8,19 @@ crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/fixture_config.r
 crates/no-mistakes-invocation/src/platform/fs/tests.rs	runtime	Creates files, hard links, and symlinks at runtime to prove planning-lock identity and executable checks.
 crates/no-mistakes/src/postgres_catalog/tests.rs	runtime	Serializes the catalog this test just generated so the reader loads that contract.
 crates/no-mistakes-invocation/tests/cli_invocation/fsmonitor.rs	runtime	Creates the live helper stderr file while two processes contend for the invocation lock.
-crates/no-mistakes/tests/cli_tests_plan_from_git_diff.rs	copy	Copies saved tests-plan fixtures into a tempdir.
-crates/no-mistakes/tests/cli_tests_plan_lockfile2.rs	copy	Copies saved lockfile fixtures into a tempdir.
-crates/no-mistakes/tests/cli_tests_plan_lockfile3.rs	copy	Copies saved lockfile fixtures into a tempdir.
-crates/no-mistakes/tests/common/git_tracked_rule.rs	copy	Copies a saved rule fixture into a tempdir and initializes git there.
-crates/no-mistakes/tests/common/gitignore_fixture.rs	copy	Copies a saved gitignore fixture into a tempdir.
-crates/no-mistakes/tests/common/saved_fixture.rs	runtime	Copies a saved fixture into a tempdir and rewrites tokenized control bytes that committed files cannot contain.
-crates/no-mistakes/tests/postgres_catalog_real/support.rs	copy	Copies a committed catalog fixture into a tempdir so a test can add generated files beside it.
+crates/no-mistakes-cli/tests/cli_tests_plan_from_git_diff.rs	copy	Copies saved tests-plan fixtures into a tempdir.
+crates/no-mistakes-cli/tests/cli_tests_plan_lockfile2.rs	copy	Copies saved lockfile fixtures into a tempdir.
+crates/no-mistakes-cli/tests/cli_tests_plan_lockfile3.rs	copy	Copies saved lockfile fixtures into a tempdir.
+crates/no-mistakes-cli/tests/common/git_tracked_rule.rs	copy	Copies a saved rule fixture into a tempdir and initializes git there.
+crates/no-mistakes-cli/tests/common/gitignore_fixture.rs	copy	Copies a saved gitignore fixture into a tempdir.
+crates/no-mistakes-cli/tests/common/saved_fixture.rs	runtime	Copies a saved fixture into a tempdir and rewrites tokenized control bytes that committed files cannot contain.
+crates/no-mistakes-cli/tests/postgres_catalog_real/support.rs	copy	Copies a committed catalog fixture into a tempdir so a test can add generated files beside it.
 crates/no-mistakes/src/tests/comment.rs	runtime	Production tests comment command writes the requested --out path.
 crates/no-mistakes/src/tests/git_diff/tests.rs	runtime	Creates tab, newline, and non-UTF-8 paths, NUL-containing binary bodies, and a line longer than MAX_DIFF_LINE_BYTES.
 crates/no-mistakes/src/tests/graph.rs	runtime	Production tests graph command writes the requested --out path.
-crates/no-mistakes/tests/cli_check_rules.rs	runtime	Substitutes the absolute fixture src path into .no-mistakes.yml.in.
-crates/no-mistakes/tests/cli_tests_plan_git_diff_hunks.rs	runtime	Generates a patch larger than 10 MB at runtime.
-crates/no-mistakes/tests/postgres_catalog_real/rules.rs	runtime	Derives a one-rule config from the committed catalog config.
-crates/no-mistakes/tests/support/docs_rule_snippets.rs	runtime	Writes documentation example fences, already stored in docs/, into a temp project.
-crates/no-mistakes/tests/cli_postgres_rust_rule_isolation.rs	runtime	Derives the with/without identifier-rule config variants from each committed fixture config into a temp copy.
-crates/no-mistakes/tests/cli_rrb_snapshot_playwright/registrars.rs	runtime	Derives the two registrar variants from each committed helper spec into a temp copy, so the pair cannot drift.
+crates/no-mistakes-cli/tests/cli_check_rules.rs	runtime	Substitutes the absolute fixture src path into .no-mistakes.yml.in.
+crates/no-mistakes-cli/tests/cli_tests_plan_git_diff_hunks.rs	runtime	Generates a patch larger than 10 MB at runtime.
+crates/no-mistakes-cli/tests/postgres_catalog_real/rules.rs	runtime	Derives a one-rule config from the committed catalog config.
+crates/no-mistakes-cli/tests/support/docs_rule_snippets.rs	runtime	Writes documentation example fences, already stored in docs/, into a temp project.
+crates/no-mistakes-cli/tests/cli_postgres_rust_rule_isolation.rs	runtime	Derives the with/without identifier-rule config variants from each committed fixture config into a temp copy.
+crates/no-mistakes-cli/tests/cli_rrb_snapshot_playwright/registrars.rs	runtime	Derives the two registrar variants from each committed helper spec into a temp copy, so the pair cannot drift.

@@ -16,9 +16,11 @@ pub mod filesystem_dispatch;
 mod finding;
 mod github_actions_host;
 mod graph_source_prerequisites;
-mod runtime_aliases;
+#[doc(hidden)]
+pub mod host;
 mod ids;
 mod lexical_mask;
+mod runtime_aliases;
 pub(crate) use lexical_mask::{csharp_code_mask, swift_code_mask, swift_declaration_mask};
 pub mod entry_messages;
 mod manifest_analysis;
@@ -34,6 +36,8 @@ pub mod rule_groups;
 #[doc(hidden)]
 pub mod rule_ids;
 pub mod rule_selectors;
+#[doc(hidden)]
+pub mod rule_set;
 pub mod rule_skills;
 mod run;
 mod runner_project_catalog;

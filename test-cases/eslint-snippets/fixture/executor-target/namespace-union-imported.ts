@@ -17,3 +17,6 @@ runtimeSubpath(db.read);
 typeOnlyType(db.read);
 importedParenthesizedType(db.read);
 shadowedNamespace(db, db.read);
+import { intersection, wrapped } from "./namespace-union-helper";
+intersection(db.read);
+wrapped(db.read);

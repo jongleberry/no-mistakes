@@ -171,9 +171,10 @@ fn to_project(
         unproven_include: prefix_globs(root, &project_root, &unproven_include),
         any_folder,
         matcher_warnings: Vec::new(),
-        vitest_aliases: options.aliases,
+        runtime_aliases: options.aliases,
         vitest_concurrent: options.concurrent.unwrap_or(false),
         module_name_mapper: Vec::new(),
+        playwright_storage_state: None,
         vitest_setup: options
             .setup_files
             .into_iter()

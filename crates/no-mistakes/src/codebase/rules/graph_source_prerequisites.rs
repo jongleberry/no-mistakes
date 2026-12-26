@@ -15,7 +15,7 @@ pub(super) fn require_sources(
     graph: &DepGraph,
     roots: &[NodeId],
     max_depth: Option<usize>,
-    runtime: Option<Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>>,
+    runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>,
 ) -> Result<()> {
     if graph.parse_errors().next().is_none() {
         return Ok(());

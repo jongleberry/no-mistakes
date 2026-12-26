@@ -26,4 +26,11 @@ export async function runChoices(
   const neither = flag ? otherQuery : fallback;
   await neither("SELECT id FROM ghost_choice");
   await neither(dynamicSql);
+
+  await (otherDb ?? db).read("SELECT id FROM choice_nullish_ns");
+  await (otherDb || db).read("SELECT id FROM choice_or_ns");
+  const fallbackNs = otherDb ?? db;
+  await fallbackNs.read("SELECT id FROM choice_fallback_ns");
+  await (otherDb ?? otherDb).read("SELECT id FROM ghost_nullish_ns");
+  await (db && otherDb).read("SELECT id FROM ghost_and_ns");
 }

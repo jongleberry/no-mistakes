@@ -122,6 +122,13 @@ impl<T> FileIdMap<T> {
         self.into_iter()
     }
 
+    pub(crate) fn values_mut(&mut self) -> impl Iterator<Item = &mut T> {
+        self.slots
+            .iter_mut()
+            .flatten()
+            .chain(self.overflow.values_mut())
+    }
+
     pub(crate) fn values(&self) -> impl Iterator<Item = &T> {
         self.slots
             .iter()

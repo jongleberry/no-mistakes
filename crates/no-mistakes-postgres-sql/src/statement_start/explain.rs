@@ -6,7 +6,7 @@
 //! is a string that runs, so it is read.
 
 mod block;
-mod execution;
+pub(crate) mod execution;
 
 use sqlparser::dialect::PostgreSqlDialect;
 use sqlparser::keywords::Keyword;

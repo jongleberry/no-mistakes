@@ -5,9 +5,10 @@ use tree_sitter::Node;
 pub(super) struct Parameter {
     label: String,
     defaulted: bool,
-    closure: bool,
+    pub(super) closure: bool,
+    pub(super) uncertain: bool,
     variadic: bool,
-    alias: Option<String>,
+    pub(super) alias: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -28,10 +29,12 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
         .filter(|n| n.kind() == "parameter")
         .map(|p| Parameter {
             label: label(p, source),
+            uncertain: false,
             alias: p
                 .child_by_field_name("type")
+                .map(closure_base)
                 .filter(|n| n.kind() == "user_type")
-                .map(|n| clean_ident(&source[n.byte_range()])),
+                .and_then(|n| super::parse_helpers::extract_type_name(n, source)),
             defaulted: p.next_sibling().is_some_and(|s| s.kind() == "="),
             closure: p.child_by_field_name("type").is_some_and(accepts_closure),
             variadic: p
@@ -41,7 +44,12 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
         .collect()
 }
 
-pub(super) fn accepts_closure(mut ty: Node<'_>) -> bool {
+pub(super) fn accepts_closure(ty: Node<'_>) -> bool {
+    closure_base(ty).kind() == "function_type"
+}
+
+// Optional and parenthesized aliases accept the same trailing closures as their expansion.
+fn closure_base(mut ty: Node<'_>) -> Node<'_> {
     while matches!(
         ty.kind(),
         "optional_type" | "tuple_type" | "tuple_type_item"
@@ -52,7 +60,7 @@ pub(super) fn accepts_closure(mut ty: Node<'_>) -> bool {
         };
         ty = inner;
     }
-    ty.kind() == "function_type"
+    ty
 }
 
 pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
@@ -86,13 +94,18 @@ pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
     args
 }
 
-fn accepts(p: &Parameter, arg: &Argument) -> bool {
-    (!arg.trailing || p.closure) && arg.label.as_ref().is_none_or(|name| name == &p.label)
+fn accepts(p: &Parameter, arg: &Argument, possible: bool) -> bool {
+    (!arg.trailing || p.closure || (possible && p.uncertain))
+        && arg.label.as_ref().is_none_or(|name| name == &p.label)
 }
 
-pub(super) fn matches(params: &[Parameter], args: &[Argument]) -> bool {
+pub(super) fn matches(params: &[Parameter], args: &[Argument], possible: bool) -> bool {
     if params.iter().all(|p| !p.defaulted && !p.variadic) {
-        return params.len() == args.len() && params.iter().zip(args).all(|(p, a)| accepts(p, a));
+        return params.len() == args.len()
+            && params
+                .iter()
+                .zip(args)
+                .all(|(p, a)| accepts(p, a, possible));
     }
     // A defaulted closure may need to leave the unlabeled trailing
     // argument for a later required parameter. Track every viable prefix.
@@ -103,7 +116,7 @@ pub(super) fn matches(params: &[Parameter], args: &[Argument]) -> bool {
         let mut previous = viable[0];
         viable[0] &= p.defaulted || p.variadic;
         for (arg, slot) in args.iter().zip(&mut viable[1..]) {
-            let consume = previous && accepts(p, arg);
+            let consume = previous && accepts(p, arg, possible);
             repeating = p.variadic && (consume || (repeating && arg.label.as_deref() == Some("_")));
             previous = *slot;
             *slot = consume || repeating || (previous && (p.defaulted || p.variadic));
@@ -147,6 +160,11 @@ pub(super) fn bind_closure_aliases(facts: &mut super::types::SwiftFileInvocation
                 }
                 name = &alias.target;
                 block = alias.block_id;
+            }
+            // Continue module lookup at the end of the lexical alias chain.
+            // A nested alias shadows a different file's top-level spelling.
+            if !param.closure && param.alias.as_deref() != Some(name) {
+                param.alias = Some(name.to_owned());
             }
         }
     }

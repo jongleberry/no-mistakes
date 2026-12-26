@@ -99,8 +99,9 @@ fn collect_projects(
             unproven_include: Vec::new(),
             any_folder: Default::default(),
             matcher_warnings: Vec::new(),
-            vitest_aliases: None,
+            runtime_aliases: Default::default(),
             vitest_concurrent: false,
+            playwright_storage_state: None,
             vitest_setup: Vec::new(),
             module_name_mapper: Vec::new(),
         });

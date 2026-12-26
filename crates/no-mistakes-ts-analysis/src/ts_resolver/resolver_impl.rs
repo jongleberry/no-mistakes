@@ -36,6 +36,7 @@ impl<'a> ImportResolver<'a> {
         resolver.session_scoped = true;
         resolver.observer = session.resolver_observer();
         resolver.interner = Some(session.path_interner_arc());
+        resolver.sources = session.resolver_sources();
         resolver
     }
 
@@ -63,6 +64,7 @@ impl<'a> ImportResolver<'a> {
             tsconfig,
             visible: None,
             alias_order,
+            bundler: false,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
             cache: std::sync::Arc::new(DashMap::with_hasher(rustc_hash::FxBuildHasher)),
@@ -71,6 +73,7 @@ impl<'a> ImportResolver<'a> {
             session_exact_visibility: false,
             observer,
             interner: None,
+            sources: None,
         }
     }
 
@@ -104,6 +107,7 @@ impl<'a> ImportResolver<'a> {
         resolver.visible = Some(ResolverVisible::Owned(visible));
         resolver.session_scoped = true;
         resolver.interner = Some(session.path_interner_arc());
+        resolver.sources = session.resolver_sources();
         resolver
     }
 
@@ -124,6 +128,7 @@ impl<'a> ImportResolver<'a> {
         resolver.visible = visible.map(ResolverVisible::Borrowed);
         resolver.session_scoped = true;
         resolver.interner = Some(session.path_interner_arc());
+        resolver.sources = session.resolver_sources();
         resolver
     }
 

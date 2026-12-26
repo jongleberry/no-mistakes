@@ -81,6 +81,7 @@ pub struct ScopedExecutors {
     pub(super) transactions: HashMap<String, Vec<Span>>,
     pub(super) transaction_isolation:
         HashMap<u32, no_mistakes_postgres_sql::statement_facts::SqlIsolation>,
+    pub(super) opaque_parameters: crate::fx::FxHashSet<u32>,
     pub(super) transaction_parameters: crate::fx::FxHashSet<u32>,
     pub(super) transaction_callback_starts: crate::fx::FxHashSet<u32>,
     pub(super) opaque_transaction_calls: crate::fx::FxHashSet<u32>,
@@ -125,6 +126,7 @@ pub fn collect(program: &Program<'_>, options: &EmbeddedSqlOptions) -> ScopedCol
     visitor.track_resource_transactions = options.track_transaction_helpers;
     let typed = !options.executor_type_names.is_empty() && !options.import_specifier.is_empty();
     visitor.typed = typed;
+    visitor.executor_names.clone_from(&options.executor_names);
     if visitor.needs_walk() || typed {
         visitor.visit_program(program);
         visitor.finish_callback_transactions();

@@ -8,10 +8,23 @@ impl PreparedTestProjects {
             .into_iter()
             .flat_map(|runner| {
                 let projects = self.prepared_projects(runner).unwrap_or_default();
-                let any_folder = self.any_folder_tests(projects);
-                projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
+                let any_folder = if runner == TestRunner::Playwright {
+                    projects.iter().map(|p| self.playwright_fallback_tests(p)).collect()
+                } else {
+                    self.any_folder_tests(projects)
+                };
+                projects.iter().zip(any_folder).enumerate().map(move |(index, (project, tests))| (runner, index, project, tests))
             })
-            .filter_map(|(runner, project, any_folder_tests)| {
+            .filter_map(|(runner, index, project, any_folder_tests)| {
+                let storage_state = project.playwright_storage_state.as_ref().map(|(paths, certain)| paths.iter().map(|path| {
+                    let absolute = no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, path);
+                    crate::codebase::dependencies::graph::StorageState {
+                        project: project.runner_project_arg.clone(),
+                        file: crate::codebase::ts_resolver::normalize_path(&absolute),
+                        certain: *certain && project.directory_fallback.is_none(),
+                        projected_by_target: false,
+                    }
+                }).collect());
                 let filter = compile_candidate_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
@@ -52,7 +65,7 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                (!setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
+                (runner == TestRunner::Playwright || !setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
                     let tests: Vec<_> = self
                         .discovery_files
                         .iter()
@@ -73,7 +86,10 @@ impl PreparedTestProjects {
                         tests,
                         any_folder_tests,
                         setups,
-                        module_name_mapper: project.module_name_mapper.clone(),
+                        storage_state,
+                        runner_project: project.runner_project_arg.clone(),
+                        needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
+                        module_name_mapper: self.bound_mappers.get(&(runner, index)).cloned().unwrap_or_default(),
                     })
                 }).flatten()
             })
@@ -97,5 +113,28 @@ impl PreparedTestProjects {
             }
         }
         tests
+    }
+
+    // An unknown testDir leaves no confirmed include globs. A test can still
+    // match relative to any ancestor, including a custom testMatch suffix.
+    fn playwright_fallback_tests(&self, project: &ConfigProject) -> BTreeSet<PathBuf> {
+        let Some(directory) = project.directory_fallback.as_ref()
+            .filter(|_| project.config.is_some() || project.playwright_storage_state.is_some() || !project.vitest_setup.is_empty()) else {
+            return BTreeSet::new();
+        };
+        let patterns = &directory.patterns;
+        let include = &patterns.test_match;
+        let globs = ProjectTestFilter::from_patterns(&include.globs, &[]).ok();
+        self.discovery_files.iter().filter(|path| {
+            if !patterns.may_match(path) {
+                return false;
+            }
+            let rel = crate::codebase::ts_source::relative_slash_path(&self.root, path);
+            include.regex_matches(path)
+                || (!include.warnings.is_empty() && filters::fallback_test_path(&rel))
+                || globs.as_ref().is_some_and(|filter| {
+                    filter.is_match(&rel) || rel.match_indices('/').any(|(i, _)| filter.is_match(&rel[i + 1..]))
+                })
+        }).cloned().collect()
     }
 }

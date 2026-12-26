@@ -1,0 +1,149 @@
+//! `react check --assert-no-fetch` follows the components that a page renders
+//! and that no export names.
+
+use std::path::PathBuf;
+use std::process::Command;
+
+#[test]
+fn named_barrel_and_helper_fetches() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/fetch-indirection/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["react", "check", "--root"])
+        .arg(root)
+        .args([
+            "--assert-no-fetch",
+            "src/View.tsx",
+            "src/index.ts",
+            "--json",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let rows: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    insta::assert_snapshot!(serde_json::to_string_pretty(&rows).unwrap());
+}
+
+/// The exit code, the findings (null when there are none) and stderr.
+fn check(page: &str) -> (Option<i32>, serde_json::Value, String) {
+    let root = no_mistakes::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/nextjs-fetches/react-same-file-child/fixture"),
+    );
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["react", "check", &format!("app/{page}/page.tsx"), "--root"])
+        .arg(root)
+        .args(["--assert-no-fetch", "--json"])
+        .output()
+        .unwrap();
+    (
+        output.status.code(),
+        serde_json::from_slice(&output.stdout).unwrap_or_default(),
+        String::from_utf8(output.stderr).unwrap(),
+    )
+}
+
+#[test]
+fn a_fetch_behind_a_child_that_is_not_exported_is_found() {
+    for page in [
+        "alias",
+        "chain",
+        "collision",
+        "dynamic",
+        "element",
+        "helper",
+        "lazy",
+        "template-dynamic",
+        "template-lazy",
+        "wrapped",
+    ] {
+        let (code, findings, stderr) = check(page);
+        assert_eq!(code, Some(1), "{page}: {stderr}");
+        let components: Vec<_> = findings
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|finding| finding["component"].as_str().unwrap())
+            .collect();
+        assert_eq!(components, ["default"], "{page}");
+    }
+}
+
+#[test]
+fn a_component_that_renders_the_named_default_export_is_found() {
+    let (code, findings, _) = check("default-name");
+    assert_eq!(code, Some(1));
+    assert_eq!(findings[1]["component"], "Preview");
+}
+
+#[test]
+fn an_unused_component_and_a_rebound_name_are_not_followed() {
+    let (code, findings, stderr) = check("clean");
+    assert_eq!(code, Some(0), "{stderr}");
+    assert_eq!(findings, serde_json::json!([]));
+}
+
+#[test]
+fn an_unread_file_below_a_child_that_is_not_exported_is_named() {
+    let (code, _, stderr) = check("unread");
+    assert_eq!(code, Some(2), "{stderr}");
+    assert!(stderr.contains("warning: ui/Broken.tsx:2:22: "), "{stderr}");
+}
+
+#[test]
+fn default_exported_helper_function_is_followed_and_generator_is_not() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-components/default-helper-fetch/fixture");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args([
+            "react",
+            "check",
+            "src/Ledger.tsx",
+            "src/LazyLedger.tsx",
+            "--root",
+        ])
+        .arg(root)
+        .args(["--assert-no-fetch", "--json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1));
+    let rows: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let pairs: Vec<_> = rows
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| {
+            (
+                r["file"].as_str().unwrap(),
+                r["component"].as_str().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        pairs,
+        [
+            ("src/LazyLedger.tsx", "default"),
+            ("src/Ledger.tsx", "default"),
+            ("src/Ledger.tsx", "LedgerPanel"),
+        ]
+    );
+}
+
+#[test]
+fn usages_outside_root_reports_exported_prop_types() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/react-traits-usages/outside-prepared-props/fixture/app");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["react", "usages", "../shared/Badge.tsx#Badge", "--root"])
+        .arg(root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(0));
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(
+        report["propTypes"],
+        serde_json::json!(["BadgeProps", "BadgeTone"])
+    );
+    assert!(report.get("incompleteFiles").is_none());
+}

@@ -1,0 +1,112 @@
+[package]
+name = "no-mistakes"
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+# Explicit suites avoid statically linking the analyzer once per test source.
+autotests = false
+license.workspace = true
+description = "Static analysis tools for codebase dependency and symbol queries"
+repository.workspace = true
+exclude = ["**/tests/**", "**/benches/**", "**/*_tests.rs", "**/tests.rs", "**/snapshots/**"]
+
+[lints]
+workspace = true
+
+[lib]
+test = false
+
+[features]
+default = ["mermaid-validation"]
+mermaid-validation = ["no-mistakes-core/mermaid-validation"]
+test-support = ["no-mistakes-core/test-support"]
+test-instrumentation = ["no-mistakes-core/test-instrumentation"]
+
+[dependencies]
+ruff_python_ast = "0.0.25"
+ruff_text_size = "0.0.25"
+tree-sitter = "=0.27.3"
+no-mistakes-dynamodb-engine.workspace = true
+no-mistakes-rules-queues.workspace = true
+no-mistakes-core.workspace = true
+no-mistakes-rule-kernel = { workspace = true, features = ["clap"] }
+no-mistakes-rules-tsconfig-gate.workspace = true
+anyhow = "1"
+clap = { version = "4", features = ["derive"] }
+ctor = { version = "1.0.6", default-features = false }
+rayon = "1.10"
+
+[target.'cfg(unix)'.dev-dependencies]
+libc = "0.2"
+nix = { version = "0.32", features = ["process", "signal"] }
+signal-hook = "0.4"
+
+[dev-dependencies]
+no-mistakes-invocation.workspace = true
+rustc-hash = "2.1.3"
+serde = { version = "1", features = ["derive", "rc"] }
+serde_json = { version = "1", features = ["preserve_order", "raw_value"] }
+serde_yaml = "0.9"
+wait-timeout = "0.2"
+no-mistakes-rules-quality.workspace = true
+no-mistakes-postgres-rules.workspace = true
+no-mistakes-postgres-sql.workspace = true
+git2 = "0.21"
+ignore = "0.4"
+no-mistakes-ts-facts = { workspace = true, features = ["keyset-sql"] }
+no-mistakes-ts-analysis = { workspace = true }
+oxc_allocator = "0.163.0"
+oxc_ast = "0.163.0"
+oxc_ast_visit = "0.163.0"
+oxc_parser = "0.163.0"
+oxc_span = "0.163.0"
+proc-macro2 = { version = "1", default-features = false, features = ["span-locations"] }
+url = "2.5"
+pulldown-cmark = { version = "0.13", default-features = false }
+regex = "1"
+sqlparser = { version = "0.64", features = ["visitor", "serde"] }
+syn = { version = "3", default-features = false, features = ["parsing", "printing", "full", "visit"] }
+toml = { version = "1.1", default-features = false, features = ["std", "parse", "serde"] }
+tempfile = "3"
+criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
+insta = "1.49.0"
+
+[[bench]]
+name = "sql_source_positions"
+harness = false
+required-features = ["test-instrumentation"]
+
+[[bench]]
+name = "sql_fetch"
+harness = false
+
+[[bench]]
+name = "sql_bound_scopes"
+harness = false
+
+[[bench]]
+name = "check_timeout"
+harness = false
+required-features = ["test-instrumentation"]
+
+# Test modules retain their original paths so fixture and include paths stay stable.
+
+[[test]]
+name = "suite_cli_queries"
+path = "tests/suite_cli_queries.rs"
+
+[[test]]
+name = "suite_cli_rules"
+path = "tests/suite_cli_rules.rs"
+
+[[test]]
+name = "suite_cli_postgres"
+path = "tests/suite_cli_postgres.rs"
+
+[[test]]
+name = "suite_cli_package_config"
+path = "tests/suite_cli_package_config.rs"
+
+[[test]]
+name = "suite_contracts"
+path = "tests/suite_contracts.rs"

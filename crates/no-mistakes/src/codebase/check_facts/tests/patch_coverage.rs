@@ -86,7 +86,7 @@ fn aggregate_resolves_deferred_selectors_from_precollected_exports() {
         },
     );
 
-    let (selectors, _) = (crate::codebase::playwright_hooks::hooks().aggregate_facts)(&facts);
+    let (selectors, _) = (crate::codebase::playwright_hooks::hooks().aggregate_facts)(&mut facts);
     let resolved = selectors
         .get(&(settings_key, false))
         .expect("settings cache is populated")

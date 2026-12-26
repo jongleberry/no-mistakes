@@ -146,6 +146,7 @@ fn probe_versioned_target(
     let suffixes: &[&str] = match extension {
         Some("cjs") => &["cts", "d.cts"],
         Some("mjs") => &["mts", "d.mts"],
+        Some("jsx") => &["tsx", "ts", "d.ts"],
         Some("ts" | "tsx" | "cts" | "mts" | "json") => return resolve(path),
         _ => &["ts", "tsx", "d.ts"],
     };
@@ -166,4 +167,24 @@ fn probe_versioned_target(
         }
     }
     resolve(path)
+}
+
+impl TypeVersions {
+    pub fn add_consumer_chain(
+        &mut self,
+        root: &Path,
+        directory: &Path,
+        sources: &dyn crate::source_access::SourceAccess,
+        seen: &mut std::collections::HashSet<PathBuf>,
+    ) {
+        if self.packages.is_empty() {
+            return;
+        }
+        for dir in directory.ancestors() {
+            if !dir.starts_with(root) || !seen.insert(dir.to_owned()) {
+                break;
+            }
+            self.add_consumer(dir, sources);
+        }
+    }
 }

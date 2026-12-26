@@ -33,6 +33,7 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/atoll/types/sub.d.ts",
         "modules/shoal/index.ts",
         "modules/shoal/modern/index.js",
+        "modules/shoal/modern/card.tsx",
     ]
     .iter()
     .enumerate()

@@ -33,8 +33,16 @@ mod type_versions {
         }
 
         fn parse_json_path(&self, path: &Path) -> JsonParseOutcome {
-            assert_eq!(path, self.0.join("node_modules/typescript/package.json"));
-            let manifest = self.read_path(&self.0.join("compiler.json")).unwrap();
+            let file = if path == self.0.join("node_modules/typescript/package.json") {
+                "legacy-compiler.json"
+            } else if path == self.0.join("modules/node_modules/typescript/package.json") {
+                "compiler.json"
+            } else {
+                return Err(no_mistakes_ts_analysis::source_access::JsonLoadError::Io(
+                    Arc::new(std::io::ErrorKind::NotFound.into()),
+                ));
+            };
+            let manifest = self.read_path(&self.0.join(file)).unwrap();
             Ok(Arc::new(serde_json::from_str(&manifest).unwrap()))
         }
     }
@@ -42,7 +50,7 @@ mod type_versions {
     #[test]
     fn installed_consumer_compiler_selects_a_declaration_without_changing_runtime_loads() {
         let root = crate::codebase::ts_resolver::normalize_path(&super::saved_workspace_fixture(
-            "types-versions-unknown",
+            "types-versions-nested",
         ));
         let files = discover_visible_paths(&root);
         let map = load_indexed_from_files(&root, &files).unwrap();
@@ -52,9 +60,19 @@ mod type_versions {
         let manifest = sources.read_path(&dir.join("package.json")).unwrap();
         let mut versions = TypeVersions::default();
         versions.add_package(&dir, &serde_json::from_str(&manifest).unwrap());
-        versions.add_consumer(&root, &sources);
+        let consumer = root.join("modules/tide");
+        versions.add_consumer_chain(&root, &consumer, &sources, &mut HashSet::new());
         let map = map.with_type_versions(versions);
-        let reader = root.join("reader.test.ts");
+        let reader = consumer.join("reader.ts");
+        assert_eq!(
+            map.resolve_specifier_from_file_visible_for_load(
+                "reef",
+                &root.join("reader.test.ts"),
+                &visible,
+                WorkspaceLoadKind::Type,
+            ),
+            Some(dir.join("index.d.ts"))
+        );
         let resolve = |kind| {
             map.resolve_specifier_from_file_visible_for_load("reef", &reader, &visible, kind)
         };

@@ -300,3 +300,52 @@ fn directory_manifest_changes_select_only_directory_consumers() {
     std::fs::copy(source.join(manifest), root.join(manifest)).unwrap();
     check(manifest, &consumers);
 }
+
+#[test]
+fn exported_main_change_preserves_configured_triggers() {
+    use crate::git_tracked_rule::{git, materialize_tracked};
+
+    let source = fixture_root().with_file_name("mallow-directory");
+    let fixture = materialize_tracked(&source);
+    let root = fixture.path();
+    git(
+        root,
+        &[
+            "-c",
+            "user.name=Tester",
+            "-c",
+            "user.email=test@example.org",
+            "commit",
+            "-qm",
+            "baseline",
+        ],
+    );
+    let manifest = "sealed/package.json";
+    std::fs::copy(root.join("sealed-switch.json"), root.join(manifest)).unwrap();
+
+    for (config, expected) in [
+        ("control.yml", &["direct.test.ts"][..]),
+        ("project.yml", &["direct.test.ts", "other.test.ts"]),
+        (
+            "full.yml",
+            &["direct.test.ts", "other.test.ts", "sealed.test.ts"],
+        ),
+    ] {
+        let (code, plan) = run_json(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            root.join(config).to_str().unwrap(),
+            "--base",
+            "HEAD",
+            "--changed-file",
+            manifest,
+            "--json",
+        ]);
+        assert_eq!(code, 0, "{config}: {plan}");
+        assert_eq!(planned_tests(&plan), expected, "{config}: {plan}");
+    }
+}

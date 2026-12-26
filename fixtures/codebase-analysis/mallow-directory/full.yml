@@ -1,0 +1,8 @@
+tests:
+  vitest:
+    configs: runner.mts
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      - name: package-files
+        paths: ["sealed/**"]

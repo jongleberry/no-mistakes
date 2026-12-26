@@ -195,7 +195,8 @@ of the plan.
 
 A workspace package can expose a different entry by name. When only `main`
 changes and the package entry resolves to its explicit root export, the plan
-selects directory consumers without selecting tests that use the export.
+selects directory consumers. The export alone does not select a test.
+Configured triggers still apply to the changed manifest.
 
 With complete `--base`/`--head` content, dependency-only `package.json`
 changes are analyzed before configured broad triggers. Changes to

@@ -1,0 +1,13 @@
+tests:
+  vitest:
+    configs: runner.mts
+projects:
+  library:
+    root: sealed
+testPlan:
+  vitest:
+    fullSuiteTriggers:
+      projects:
+        library:
+          paths: ["sealed/**"]
+          targets: [core]

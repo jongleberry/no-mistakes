@@ -87,7 +87,6 @@ pub(crate) fn analyze_package_manifest_changes(
                     // Directory imports still consult main even when package imports use exports.
                     analysis.seed_directory(manifest, &file);
                     if package.is_some_and(classify::uses_root_export) {
-                        analysis.handled_files.insert(manifest.clone());
                         continue;
                     }
                 }

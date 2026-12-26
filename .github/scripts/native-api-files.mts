@@ -5,6 +5,7 @@ const linuxFiles = [
   "packages/no-mistakes/scripts/real-napi-rules-api.test.js",
   "packages/no-mistakes/scripts/unused-disable-directives-api.test.js",
   "packages/no-mistakes/scripts/sql-verdicts-api.test.js",
+  "packages/no-mistakes/scripts/merge-joins.test.js",
   "packages/no-mistakes/scripts/foreign-receiver-declaration-order-api.test.js",
   "packages/no-mistakes/scripts/guarded-array-receiver-api.test.js",
   "packages/no-mistakes/scripts/forward-receiver-alias-api.test.js",

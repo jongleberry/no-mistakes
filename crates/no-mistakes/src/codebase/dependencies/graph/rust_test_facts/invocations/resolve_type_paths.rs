@@ -101,29 +101,31 @@ impl RustCallIndex<'_> {
                 return self.type_in_module(here, segments, depth, state);
             }
         }
+        if !absolute {
+            for level in self.glob_levels(scope) {
+                match self.type_in_globs(here, &level, head, depth, state) {
+                    TypeLookup::Missing => {}
+                    TypeLookup::Found(TypeTarget::Modules(modules)) => {
+                        return self.agreed_type(here, &modules, rest, depth, state);
+                    }
+                    TypeLookup::Found(_) if !rest.is_empty() => return TypeLookup::Undecided,
+                    TypeLookup::Found(target) => return TypeLookup::Found(target),
+                    TypeLookup::External | TypeLookup::Undecided => return TypeLookup::Undecided,
+                }
+            }
+        }
         match self.lookup_crate_dep(scope.file, head) {
             Some(CrateDepTarget::Local(root)) => {
-                return self.agreed_type(here, &[(root, Vec::new())], rest, depth, state);
+                self.agreed_type(here, &[(root, Vec::new())], rest, depth, state)
             }
-            Some(CrateDepTarget::External(_)) => return TypeLookup::External,
-            Some(CrateDepTarget::Ambiguous(_)) => return TypeLookup::Undecided,
+            Some(CrateDepTarget::External(_)) => TypeLookup::External,
+            Some(CrateDepTarget::Ambiguous(_)) => TypeLookup::Undecided,
             None if matches!(head.as_str(), "std" | "core" | "alloc" | "proc_macro") => {
-                return TypeLookup::External;
+                TypeLookup::External
             }
-            None if absolute => return TypeLookup::Undecided,
-            None => {}
+            None if absolute => TypeLookup::Undecided,
+            None => TypeLookup::Missing,
         }
-        for level in self.glob_levels(scope) {
-            match self.type_in_globs(here, &level, head, depth, state) {
-                TypeLookup::Missing => {}
-                TypeLookup::Found(TypeTarget::Modules(modules)) => {
-                    return self.agreed_type(here, &modules, rest, depth, state);
-                }
-                TypeLookup::Found(_) if !rest.is_empty() => return TypeLookup::Undecided,
-                other => return other,
-            }
-        }
-        TypeLookup::Missing
     }
 
     fn use_around(&self, scope: ResolveScope<'_>, name: &str) -> Option<&RustUseBinding> {

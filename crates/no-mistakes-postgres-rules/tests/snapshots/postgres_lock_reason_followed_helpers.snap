@@ -1614,10 +1614,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
-          "line": 169,
+          "line": 170,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await transaction(next, async ({ run }) => {",
+          "sourceLine": "await run('SELECT id FROM jobs')",
           "target": "unanalyzable"
         },
         {
@@ -2783,10 +2783,10 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/built-once.mts",
-          "line": 169,
+          "line": 170,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
-          "sourceLine": "await transaction(next, async ({ run }) => {",
+          "sourceLine": "await run('SELECT id FROM jobs')",
           "target": "unanalyzable"
         },
         {

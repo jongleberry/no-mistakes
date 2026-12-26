@@ -1,102 +1,56 @@
 //! A call into the configured library, inside a helper body.
 
 use super::body::{BodyWalker, ScopeBinding};
-use super::body_alias::resolve_tracked_expr;
-use super::library_built::{built, literal, query_of, Query};
+use super::library_built::built;
+use super::library_callback::{inline_executors, is_non_callback_value, is_opener, try_callback};
 use super::library_copy::{copied, holds_copy};
 use super::model::InventoryEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, BindingIdentifier, CallExpression, Expression, FormalParameters,
-    ObjectPropertyKind,
+    Argument, BindingIdentifier, CallExpression, Expression, FormalParameters, ObjectPropertyKind,
 };
 use oxc_ast_visit::Visit;
-use oxc_span::GetSpan;
 
 pub(super) fn library_call<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
     record_sql_passed(walker, call);
-    let mut read = false;
-    if let [first, second] = call.arguments.as_slice() {
-        if let (Some(arg), Some(callback)) = (first.as_expression(), second.as_expression()) {
-            let parts = match callback {
-                Expression::ArrowFunctionExpression(arrow) => {
-                    Some((&arrow.params, Ok(&arrow.body)))
-                }
-                Expression::FunctionExpression(function) => function
-                    .body
-                    .as_ref()
-                    .map(|body| (&function.params, Err(body))),
-                _ => None,
-            };
-            let parts = parts.and_then(|(params, body)| Some((only_parameter(params)?, body)));
-            if let Some((id, body)) = parts {
-                read = true;
-                let query = match literal(walker, arg) {
-                    Some(literal) => literal.query(),
-                    None => resolve_tracked_expr(walker, arg)
-                        .map_or(Query::Missing, |found| Query::One(query_of(found))),
-                };
-                match query {
-                    Query::One(binding) => {
-                        walker.note_opened_sql(callback.span());
-                        visit_options(walker, arg);
-                        walker.push_scope();
-                        walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(binding));
-                        match body {
-                            Ok(body) => {
-                                if let Some(expr) = body.as_expression() {
-                                    walker.visit_quiet(expr);
-                                } else if let ArrowFunctionBody::FunctionBody(block) = body {
-                                    walker.walk_statements(&block.statements);
-                                }
-                            }
-                            Err(block) => walker.walk_statements(&block.statements),
-                        }
-                        walker.pop_scope();
-                        return;
-                    }
-                    Query::Many(bindings) => {
-                        for binding in bindings {
-                            walker.mark_unresolved(binding, call.span);
-                        }
-                    }
-                    Query::Missing => {
-                        for binding in copied(walker, arg) {
-                            walker.mark_unresolved(binding, call.span);
-                        }
+    let opener = is_opener(walker, call);
+    if try_callback(walker, call, opener) {
+        return;
+    }
+    if opener {
+        mark_unread_opener(walker, call);
+    }
+    for arg in &call.arguments {
+        if let Some(expr) = arg.as_expression() {
+            walker.visit_quiet(expr);
+        } else {
+            walker.visit_argument(arg);
+        }
+    }
+}
+
+fn mark_unread_opener<'a>(walker: &mut BodyWalker<'a, '_>, call: &CallExpression<'a>) {
+    let has_callback = call.arguments.len() == 2
+        && !call.arguments[1]
+            .as_expression()
+            .map(unwrap_ts_wrappers)
+            .is_some_and(is_non_callback_value);
+    for expr in call.arguments.iter().filter_map(Argument::as_expression) {
+        if let Some(built) = built(walker, expr).cloned() {
+            walker.mark_built_unresolved(&built, call.span);
+        } else if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
+            for prop in &obj.properties {
+                if let ObjectPropertyKind::SpreadProperty(spread) = prop {
+                    if let Some(inner) = built(walker, &spread.argument).cloned() {
+                        walker.mark_built_unresolved(&inner, call.span);
                     }
                 }
             }
         }
-    }
-    // Only a transaction whose callback is not read can run SQL nothing sees.
-    let unread = !read
-        && match unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(id) => walker.ctx.openers.contains(id.name.as_str()),
-            Expression::StaticMemberExpression(member) if !member.optional => {
-                matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(ns)
-                    if walker.ctx.openers.contains(&format!("{}.{}", ns.name, member.property.name)))
+        if has_callback {
+            for binding in inline_executors(walker, expr) {
+                walker.mark_unresolved(binding, call.span);
             }
-            _ => false,
-        };
-    for arg in &call.arguments {
-        if let Some(expr) = arg.as_expression() {
-            if unread {
-                if let Some(built) = built(walker, expr).cloned() {
-                    walker.mark_built_unresolved(&built, call.span);
-                } else if let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(expr) {
-                    for prop in &obj.properties {
-                        if let ObjectPropertyKind::SpreadProperty(spread) = prop {
-                            if let Some(inner) = built(walker, &spread.argument).cloned() {
-                                walker.mark_built_unresolved(&inner, call.span);
-                            }
-                        }
-                    }
-                }
-            }
-            walker.visit_quiet(expr);
-        } else {
-            walker.visit_argument(arg);
         }
     }
 }
@@ -120,7 +74,7 @@ fn only_parameter<'b, 'a>(params: &'b FormalParameters<'a>) -> Option<&'b Bindin
 }
 
 /// The other options are still code the helper runs.
-fn visit_options<'a>(walker: &mut BodyWalker<'a, '_>, options: &Expression<'a>) {
+pub(super) fn visit_options<'a>(walker: &mut BodyWalker<'a, '_>, options: &Expression<'a>) {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(options) else {
         return;
     };

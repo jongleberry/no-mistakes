@@ -38,6 +38,7 @@ mod collect;
 mod invocation;
 mod invocation_callee;
 mod library_built;
+mod library_callback;
 mod library_copy;
 mod library_sql;
 mod library_statements;
@@ -45,6 +46,7 @@ mod model;
 mod model_slot;
 mod object_changes;
 mod opened;
+mod opened_callbacks;
 mod opened_calls;
 mod opened_derived;
 mod opened_sql;
@@ -121,6 +123,13 @@ pub struct InventoryHelpers {
     /// Slots of a call whose executor a later entry of the object may replace, with
     /// `true` when it does.
     pub left_slots: FxHashMap<((u32, u32), ExecutorSlot), bool>,
+    /// Direct SQL calls inside destructured `{ query }` callbacks of transactions
+    /// opened in this file.
+    pub(in crate::embedded::walk) opened_destructured_sql: FxHashSet<(u32, u32)>,
+    /// Destructured callback spans inside opened transactions, kept apart from
+    /// `opened_sql` so single-identifier callbacks and library statements keep
+    /// their own path.
+    pub(in crate::embedded::walk) opened_destructured_cbs: Vec<(u32, u32)>,
     /// Library calls and callbacks whose SQL runs on a transaction opened in this
     /// file and is not recorded as an executor call.
     pub opened_sql: Vec<(u32, u32)>,

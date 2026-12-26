@@ -290,7 +290,11 @@ spread) and given to the transaction function (one of `executorFactoryNames`,
 imported by name or through a library namespace such as `db.transaction`) with a
 missing or unread callback is reported as not resolved, plain or not:
 `{ query, label }` and `{ query: options.query }` included. Returning the object
-or its `.query` member (`return next`, `return next.query`) is also reported.
+or its `.query` member (`return next`, `return next.query`) is also reported. A
+transaction callback passed to a configured executor factory is followed when it
+is passed by name or takes a destructured `{ query }` parameter, and reported as
+not resolved when it cannot be read; non-opener hooks such as `onCommit` stay
+quiet.
 
 In the options written at the call of the transaction function, a later `query`
 wins over an earlier spread, and where two or more properties can supply

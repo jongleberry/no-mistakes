@@ -90,10 +90,14 @@ fn collect_batches(
                             && call.execution_range == span
                             && !call.is_unanalyzable()
                     });
-                let library = chunk[0]
-                    .callee
-                    .as_ref()
-                    .is_some_and(|c| c.library(&embedded.inventory_helpers.library));
+                let is_library = |item: &InventoryHelperInvocation| {
+                    item.callee
+                        .as_ref()
+                        .is_some_and(|c| c.library(&embedded.inventory_helpers.library))
+                };
+                let library = chunk.iter().any(is_library);
+                let non_library: Vec<_> =
+                    chunk.iter().filter(|i| !is_library(i)).cloned().collect();
                 let mut gaps = Vec::new();
                 let mut unread = Vec::new();
                 let mut receiver_escaped = false;
@@ -111,16 +115,11 @@ fn collect_batches(
                     profile,
                     span,
                     line: chunk[0].call.line,
-                    calls: if proven || (library && !chunk.iter().any(is_statement)) {
+                    calls: if proven || non_library.is_empty() {
                         Vec::new()
                     } else {
-                        resolve_chunk(
-                            shared,
-                            path,
-                            options,
-                            chunk,
-                            (&mut gaps, &mut unread, &mut receiver_escaped),
-                        )
+                        let args = (&mut gaps, &mut unread, &mut receiver_escaped);
+                        resolve_chunk(shared, path, options, &non_library, args)
                     },
                     gaps,
                     unread,

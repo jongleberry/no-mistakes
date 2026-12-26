@@ -4,6 +4,7 @@ use super::relation::{ConditionKey, MemberRoot};
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, IdentifierReference};
+use rustc_hash::FxHashMap;
 
 impl<'ast> Collector<'_, 'ast> {
     pub(super) fn comparable_member(
@@ -36,10 +37,25 @@ impl<'ast> Collector<'_, 'ast> {
             return None;
         };
         let init = decl.init.as_ref()?;
-        let prop = pattern.properties.iter().find(|prop| {
-            matches!(&prop.value, BindingPattern::BindingIdentifier(bound) if bound.symbol_id.get() == Some(symbol))
-        })?;
-        Some((init, property_key_name(&prop.key)?.into_owned()))
+        let prop = self.read_constants.lookup_destructured_member(
+            std::ptr::from_ref(decl).addr(),
+            symbol,
+            || {
+                let mut map = FxHashMap::default();
+                for prop in &pattern.properties {
+                    self.read_constants.record_destructured_prop_visit();
+                    if let BindingPattern::BindingIdentifier(bound) = &prop.value {
+                        if let (Some(sym), Some(key)) =
+                            (bound.symbol_id.get(), property_key_name(&prop.key))
+                        {
+                            map.insert(sym, key.into_owned());
+                        }
+                    }
+                }
+                map
+            },
+        )?;
+        Some((init, prop))
     }
 
     pub(super) fn resolve_member_root(

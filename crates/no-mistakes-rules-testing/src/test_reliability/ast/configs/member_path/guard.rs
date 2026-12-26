@@ -1,7 +1,8 @@
 use super::super::super::Collector;
 use super::super::choices::{Choice, Choices};
 use super::is_transparent_wrapper;
-use oxc_ast::ast::IfStatement;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{ArrayExpressionElement, Expression, IfStatement};
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
@@ -101,12 +102,16 @@ fn stmt_guard(parent: AstKind<'_>, child: Span) -> Option<(Option<Choice<'_>>, S
     }
 }
 
+fn is_non_empty_array(expr: &Expression<'_>) -> bool {
+    matches!(unwrap_ts_wrappers(expr), Expression::ArrayExpression(arr)
+        if arr.elements.iter().any(|el| !matches!(el, ArrayExpressionElement::SpreadElement(_))))
+}
+
 fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<Span> {
     let ok = match parent {
         AstKind::BlockStatement(_) | AstKind::SwitchStatement(_) => true,
         AstKind::DoWhileStatement(s) => s.body.span() == child,
-        AstKind::ForInStatement(s) => s.body.span() == child,
-        AstKind::ForOfStatement(s) => s.body.span() == child,
+        AstKind::ForOfStatement(s) => s.body.span() == child && is_non_empty_array(&s.right),
         AstKind::LabeledStatement(s) => s.body.span() == child,
         AstKind::TryStatement(s) => {
             s.block.span == child
@@ -168,7 +173,10 @@ impl<'ast> Collector<'_, 'ast> {
                 child_span = span;
             } else if let Some(span) = passthrough_stmt_span(parent, child_span) {
                 child_span = span;
-            } else if matches!(parent, AstKind::SwitchCase(_) | AstKind::CatchClause(_)) {
+            } else if matches!(parent, AstKind::SwitchCase(_) | AstKind::CatchClause(_))
+                || matches!(parent, AstKind::ForInStatement(s) if s.body.span() == child_span)
+                || matches!(parent, AstKind::ForOfStatement(s) if s.body.span() == child_span)
+            {
                 (uncertain, child_span) = (true, parent.span());
             } else if matches!(parent, AstKind::FunctionBody(_)) {
                 let Some(span) = self.enclosing_describe_call(&mut parents) else {

@@ -62,3 +62,7 @@ const reverseOpts = { retries: 2 };
 const reverseAlias = reverseOpts;
 reverseOpts.retries = 0;
 test.describe.configure(reverseAlias);
+
+for (const ci of [false]) {
+  test.describe.configure({ mode: ci ? "serial" : "parallel" });
+}

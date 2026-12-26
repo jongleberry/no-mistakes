@@ -125,7 +125,72 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
             "const ci = Boolean(process.env.CI); while (ci) { test.describe.configure({ mode: ci ? \"serial\" : \"parallel\" }); break; }",
             (true, false),
         ),
+        (
+            "for (const ci of [false]) { test.describe.configure({ mode: ci ? \"serial\" : \"parallel\" }); }",
+            (false, true),
+        ),
+        (
+            "for (const k in { a: 1 }) { test.describe.configure({ mode: k ? \"parallel\" : \"serial\" }); }",
+            (false, true),
+        ),
+        (
+            "for (const x of []) { test.describe.configure({ mode: \"serial\" }); }",
+            (false, true),
+        ),
+        (
+            "for (const ci of [false]) { if (process.env.CI === ci) { test.describe.configure({ mode: \"serial\" }); } }",
+            (false, true),
+        ),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }
+}
+
+#[test]
+fn destructured_condition_properties_are_indexed_once_per_declaration() {
+    let run = |source: &str, filename: &str| {
+        let path = Path::new(filename);
+        let allocator = Allocator::default();
+        let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+        let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+        let built = oxc_semantic::SemanticBuilder::new()
+            .with_build_nodes(true)
+            .build(&parsed.program);
+        let demand = pw_tests();
+        let line_starts = std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(o, _)| o + 1))
+            .collect();
+        let mut collector = super::Collector {
+            bindings: super::bindings::Bindings::new(&parsed.program, &built.semantic, false, true),
+            demand,
+            line_starts,
+            locations: Vec::new(),
+            read_constants: super::configs::ReadConstants::default(),
+        };
+        collector.collect_calls();
+        (
+            collector.read_constants.destructured_prop_visits.get(),
+            collector.locations,
+        )
+    };
+    let clean = include_str!(
+        "../../../../../test-cases/rules/test-no-retries/fixture/configure-and-exports/tests/configure-destructured-env-clean.spec.ts"
+    );
+    let (clean_visits, clean_locs) = run(clean, "configure-destructured-env-clean.spec.ts");
+    assert_eq!(clean_visits, 32);
+    assert!(clean_locs.is_empty());
+    let keys: String = (0..31).map(|i| format!("K{i}, ")).collect();
+    let calls = "test.describe.configure({ mode: CI ? \"serial\" : \"parallel\" });\n".repeat(32);
+    let serial_src = format!(
+        "import {{ test }} from \"@playwright/test\";\nconst {{ {keys}CI }} = process.env;\n{calls}"
+    );
+    let (serial_visits, serial_locs) = run(&serial_src, "spec.ts");
+    assert_eq!(serial_visits, 32);
+    assert_eq!(
+        serial_locs
+            .iter()
+            .filter(|l| matches!(l.shape, Shape::Serial(_)))
+            .count(),
+        32
+    );
 }

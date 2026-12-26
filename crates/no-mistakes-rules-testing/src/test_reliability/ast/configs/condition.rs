@@ -152,9 +152,12 @@ impl<'ast> Collector<'_, 'ast> {
                 .is_some_and(|key| is_independent_root(&key))
         };
         if is_env(left) {
-            !is_env(right) && self.is_supported_runtime_condition(right, depth + 1)
+            !is_env(right)
+                && (self.is_supported_runtime_condition(right, depth + 1)
+                    || self.is_string_literal_iter_binding(right))
         } else if is_env(right) {
             self.is_supported_runtime_condition(left, depth + 1)
+                || self.is_string_literal_iter_binding(left)
         } else {
             false
         }

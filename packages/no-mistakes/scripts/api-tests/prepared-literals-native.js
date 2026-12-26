@@ -31,7 +31,7 @@ for (const [fixture, snapshot, cases] of [
       const { check, analyzeProject } = require("../../index.js");
       const root = join(repository, "test-cases/rules", fixture);
       const saved = await readFile(
-        join(repository, "crates/no-mistakes/tests/common/snapshots", `${snapshot}.snap`),
+        join(repository, "crates/no-mistakes-cli/tests/common/snapshots", `${snapshot}.snap`),
         "utf8",
       );
       const expected = JSON.parse(saved.slice(saved.indexOf("{")));

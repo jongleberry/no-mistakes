@@ -1,0 +1,63 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "low": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "access-paths/outer-unnest.mts",
+          "line": 2,
+          "message": "access-paths/outer-unnest.mts:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "max": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "access-paths/outer-unnest.mts",
+          "line": 2,
+          "message": "access-paths/outer-unnest.mts:2: a UUID predicate inside an outer-join filter could not be proven indexable; rewrite the predicate against the bare UUID column or verify the join plan, or set unanalyzable: ignore",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "query(`",
+          "target": "uuid-predicates"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-transformed-uuid-predicates"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

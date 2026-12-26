@@ -45,6 +45,9 @@ def source_tree(variant, revision):
 
 
 def provenance(tree, variant, base, head, revision):
+    manifests = ["Cargo.lock", "Cargo.toml", "crates/no-mistakes/Cargo.toml"]
+    if (tree / "crates/no-mistakes-cli/Cargo.toml").exists():
+        manifests.append("crates/no-mistakes-cli/Cargo.toml")
     return {
         "variant": variant, "source": revision, "base": base, "head": head,
         "compiler": command("rustc", "+stable", "-Vv"), "profile": PROFILE,
@@ -58,8 +61,7 @@ def provenance(tree, variant, base, head, revision):
         "system": platform.system(), "machine": platform.machine(),
         "os": platform.platform(), "runnerImage": os.environ.get("ImageVersion"),
         "sourceTree": str(tree), "cargoHome": os.environ.get("CARGO_HOME", str(Path.home() / ".cargo")),
-        "sourceManifests": {name: digest(tree / name) for name in
-                            ("Cargo.lock", "Cargo.toml", "crates/no-mistakes/Cargo.toml")},
+        "sourceManifests": {name: digest(tree / name) for name in manifests},
     }
 
 

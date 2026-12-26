@@ -1,0 +1,400 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "hidden": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "hidden.sql",
+          "line": 10,
+          "message": "hidden.sql:10: DELETE can remove every row of accounts; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM accounts a",
+          "target": "table:accounts"
+        },
+        {
+          "file": "hidden.sql",
+          "line": 3,
+          "message": "hidden.sql:3: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM (public.accounts JOIN other.accounts ON other.accounts.id = 1) AS j",
+          "target": "table:accounts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "join-path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "join-path.sql",
+          "line": 13,
+          "message": "join-path.sql:13: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "join-path.sql",
+          "line": 16,
+          "message": "join-path.sql:16: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE $1::text IS NOT NULL AND j.id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "join-path.sql",
+          "line": 3,
+          "message": "join-path.sql:3: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "join-path.sql",
+          "line": 4,
+          "message": "join-path.sql:4: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (public.accounts a CROSS JOIN (SELECT 1 AS id) s) AS j WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "join-path.sql",
+          "line": 7,
+          "message": "join-path.sql:7: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "join-path.sql",
+          "line": 9,
+          "message": "join-path.sql:9: SELECT can return every row of pg_namespace; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (pg_namespace a CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.id = 1;",
+          "target": "table:pg_namespace"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "keys.sql",
+          "line": 10,
+          "message": "keys.sql:10: SELECT can return every row of codes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (codes c CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.code = 'abc';",
+          "target": "table:codes"
+        },
+        {
+          "file": "keys.sql",
+          "line": 12,
+          "message": "keys.sql:12: SELECT can return every row of pg_namespace; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "(SELECT 1 AS marker FROM pg_namespace WHERE public.pg_namespace.id = 1) q WHERE public.pg_namespace.id = 1;",
+          "target": "table:pg_namespace"
+        },
+        {
+          "file": "keys.sql",
+          "line": 14,
+          "message": "keys.sql:14: DELETE can remove every row of codes; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM codes WHERE public.codes.code = $1;",
+          "target": "table:codes"
+        },
+        {
+          "file": "keys.sql",
+          "line": 15,
+          "message": "keys.sql:15: SELECT can return every row of codes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (codes c CROSS JOIN (SELECT 1 AS marker) s) AS j WHERE j.code = $1;",
+          "target": "table:codes"
+        },
+        {
+          "file": "keys.sql",
+          "line": 16,
+          "message": "keys.sql:16: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM accounts WHERE public.accounts.id = 4294967296;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 19,
+          "message": "keys.sql:19: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "(SELECT id FROM accounts WHERE public.accounts.id = $1) q WHERE public.accounts.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 3,
+          "message": "keys.sql:3: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM accounts AS accounts WHERE public.accounts.id = $1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 6,
+          "message": "keys.sql:6: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (accounts a CROSS JOIN (SELECT 1 AS marker) s) AS j(parent, id) WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 7,
+          "message": "keys.sql:7: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (accounts a CROSS JOIN (SELECT 1 AS id) s) AS j WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 8,
+          "message": "keys.sql:8: SELECT can return every row of accounts; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT 1 FROM (accounts a FULL JOIN (SELECT 1 AS id) s USING (id)) AS j WHERE j.id = 1;",
+          "target": "table:accounts"
+        },
+        {
+          "file": "keys.sql",
+          "line": 9,
+          "message": "keys.sql:9: DELETE can remove every row of codes; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM codes WHERE public.codes.code = 'abc';",
+          "target": "table:codes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ownership": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "ownership.sql",
+          "line": 6,
+          "message": "ownership.sql:6: SELECT can return every row of sales; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "FROM public.sales",
+          "target": "table:sales"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "text": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "text-proof.json",
+          "line": 9,
+          "message": "text-proof.json:9: column sales.document_sha256 matches fingerprintNamePattern and is part of UNIQUE key one_digest; confirm a relational key exists, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "\"document_sha256\": { \"dataType\": \"text\", \"nullable\": true, \"ordinalPosition\": 2 },",
+          "target": "column:sales.document_sha256"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "text-queries.sql",
+          "line": 1,
+          "message": "text-queries.sql:1: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 13,
+          "message": "text-queries.sql:13: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND (phase::text = 'paid'::text OR phase IS NULL);",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 15,
+          "message": "text-queries.sql:15: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 17,
+          "message": "text-queries.sql:17: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "PREPARE purge AS DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 23,
+          "message": "text-queries.sql:23: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 27,
+          "message": "text-queries.sql:27: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 3,
+          "message": "text-queries.sql:3: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase = 'paid';",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 34,
+          "message": "text-queries.sql:34: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 39,
+          "message": "text-queries.sql:39: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 4,
+          "message": "text-queries.sql:4: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 42,
+          "message": "text-queries.sql:42: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 49,
+          "message": "text-queries.sql:49: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 6,
+          "message": "text-queries.sql:6: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid';",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 7,
+          "message": "text-queries.sql:7: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'void'::text;",
+          "target": "table:sales"
+        },
+        {
+          "file": "text-queries.sql",
+          "line": 9,
+          "message": "text-queries.sql:9: DELETE can remove every row of sales; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "DELETE FROM sales WHERE tenant_id = 7 AND phase::text = 'paid'::text;",
+          "target": "table:sales"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements",
+            "postgres-json-relation-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

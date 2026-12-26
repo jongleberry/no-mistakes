@@ -1,0 +1,310 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "custom_message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "use the shared names: schema.sql: table:order_line_items: table name does not match pattern ^widgets$",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE order_line_items (",
+          "target": "table:order_line_items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include_misses_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "prepared_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "replacement_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:ses_bounce_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE ses_bounce_events ();",
+          "target": "table:ses_bounce_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 11,
+          "message": "schema.sql: table:xamazon_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE xamazon_ses_events ();",
+          "target": "table:xamazon_ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 13,
+          "message": "schema.sql: table:amazon__ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon__ses_events ();",
+          "target": "table:amazon__ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: table:bounce_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE bounce_ses_events ();",
+          "target": "table:bounce_ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: table:amazon_x_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon_x_ses_events ();",
+          "target": "table:amazon_x_ses_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: table:app_cfg_values: name uses denied token \"cfg\"; use \"configuration\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE app_cfg_values ();",
+          "target": "table:app_cfg_values"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: table:amazon_ses_ses_events: name uses denied token \"ses\"; use \"amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon_ses_ses_events ();",
+          "target": "table:amazon_ses_ses_events"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replacement_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "replacement_position_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:ses_amazon_events: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE ses_amazon_events ();",
+          "target": "table:ses_amazon_events"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: table:amazon_ses: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE amazon_ses ();",
+          "target": "table:amazon_ses"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "schema.sql: table:ses_amazon_sesx: name uses denied token \"ses\"; use \"ses_amazon_ses\"",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE ses_amazon_sesx ();",
+          "target": "table:ses_amazon_sesx"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "replacement_position_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "undecided_endings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: table:order_status: table name must end in a plural word; \"status\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE order_status (id bigint);",
+          "target": "table:order_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: table:chart_axis: table name must end in a plural word; \"axis\" is singular (plural: \"axes\")",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE chart_axis (id bigint);",
+          "target": "table:chart_axis"
+        },
+        {
+          "file": "schema.sql",
+          "line": 8,
+          "message": "schema.sql: table:home_address: table name must end in a plural word; \"address\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE home_address (id bigint);",
+          "target": "table:home_address"
+        },
+        {
+          "file": "schema.sql",
+          "line": 9,
+          "message": "schema.sql: table:order_line: table name must end in a plural word; \"line\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE order_line (id bigint);",
+          "target": "table:order_line"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unsuppressed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 1,
+          "message": "schema.sql: table:invoice_line: table name must end in a plural word; \"line\" is singular",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE invoice_line (",
+          "target": "table:invoice_line"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

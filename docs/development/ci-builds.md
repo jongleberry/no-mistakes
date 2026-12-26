@@ -350,8 +350,8 @@ producer uses `CARGO_BUILD_JOBS=2`. The library/all-targets producer
 
 The coverage build keeps default debug info and default `codegen-units` for
 dependency crates (preserving warm `coverage-workspace-v3` fingerprints), while
-setting `profile.dev.package.no-mistakes.codegen-units=64` and
-`profile.test.package.no-mistakes.codegen-units=64` in
+setting `profile.dev.package.no-mistakes-core.codegen-units=64` and
+`profile.test.package.no-mistakes-core.codegen-units=64` in
 [`.github/scripts/rust-coverage-shards.mts`](../../.github/scripts/rust-coverage-shards.mts).
 PR coverage gates (`coverage-patch` in the `Enforce patch coverage` step of
 `Rust tests and coverage`, and CRAP) consume line coverage
@@ -1071,11 +1071,11 @@ guarantee moved:
   with the other ast-grep rules, and `ast-grep test` locks its cases.
 - Default-feature compilation of library and test code stays in the
   `default-feature Clippy` entry of `Rust quality`
-  (`cargo clippy --locked -p no-mistakes --all-targets -- -D warnings`), which
+  (`cargo clippy --locked -p no-mistakes-core -p no-mistakes --all-targets -- -D warnings`), which
   already compiled every target, tests included, with default features.
   `ci-no-serialization.test.mts` locks that command.
 - Running the default-feature library tests stays available locally with
-  `cargo test -p no-mistakes --lib`. The instrumented suites still run the same
+  `cargo test -p no-mistakes-core --lib`. The instrumented suites still run the same
   tests with every feature. The `Rust backstop` workflow
   ([#5791](https://github.com/jongleberry/no-mistakes/pull/5791)) runs the
   default-feature library tests on matching pushes to main in three
@@ -1722,7 +1722,7 @@ and archives both groups once (`rust-tests-build` and
 `rust-tests-build-integration`) and runs the same four `lib` and five
 `integration` weighted partitions over `--workspace` on matching pushes to main (and
 on manual dispatch), plus three `Library tests (default features, no CLI, N/3)`
-shards. Each runs `cargo nextest run --locked -p no-mistakes --lib` with default
+shards. Each runs `cargo nextest run --locked -p no-mistakes-core --lib` with default
 features, `NM_TEST_SHARD` set to its compile shard, `CARGO_BUILD_JOBS=4`, 4096 codegen
 units, a 20-minute step timeout and no cache save. One compile of the whole target peaks at
 12.5 to 14.7 GiB (see [Library test compile shards](#library-test-compile-shards)),
@@ -1861,7 +1861,7 @@ binary. For individual library test timings under coverage, run the following
 locally with the same toolchain and a dedicated target directory:
 
 ```sh
-RUSTC_BOOTSTRAP=1 cargo llvm-cov --locked -p no-mistakes --all-features --lib --no-report -- \
+RUSTC_BOOTSTRAP=1 cargo llvm-cov --locked -p no-mistakes-core --all-features --lib --no-report -- \
   -Z unstable-options --report-time --skip test_run_without_test_argv_uses_real_cli_args
 ```
 

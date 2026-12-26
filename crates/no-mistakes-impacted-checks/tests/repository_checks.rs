@@ -181,7 +181,7 @@ fn repository_quality_checks_stay_scoped_and_skip_empty_changes() {
     assert_eq!(
         command_strings(&repository_report(&["crates/no-mistakes/src/cli.rs"])),
         [
-            "cargo test --locked -p no-mistakes --lib architecture",
+            "cargo test --locked -p no-mistakes-core --lib architecture",
             "pnpm run lint:duplicates"
         ]
     );
@@ -200,7 +200,7 @@ fn repository_duplicate_gate_excludes_test_helpers_but_keeps_production_analyzer
         "crates/no-mistakes/src/codebase/dependencies/root_dependency_test_helpers.rs",
         "crates/no-mistakes/src/codebase/ts_resolver/scoped_test_support.rs",
         "crates/no-mistakes/src/codebase/dependencies/graph/test_support/graph_files.rs",
-        "crates/no-mistakes/tests/cli.rs",
+        "crates/no-mistakes-cli/tests/cli.rs",
         "packages/eslint-plugin-no-mistakes/test/helpers.mjs",
     ] {
         assert!(
@@ -216,7 +216,7 @@ fn repository_duplicate_gate_excludes_test_helpers_but_keeps_production_analyzer
         assert_eq!(
             command_strings(&repository_report(&[file])),
             [
-                "cargo test --locked -p no-mistakes --lib architecture",
+                "cargo test --locked -p no-mistakes-core --lib architecture",
                 "pnpm run lint:duplicates"
             ],
             "{file}"
@@ -268,7 +268,7 @@ fn repository_lockfile_changes_select_the_crate_and_native_contract() {
     for file in &route_cases().lockfile {
         let mut expected = vec![
             "cargo test --locked -p no-mistakes-lockfile",
-            "node --test crates/no-mistakes/tests/lockfile-contract.cjs",
+            "node --test crates/no-mistakes-cli/tests/lockfile-contract.cjs",
         ];
         if file.ends_with("npm.rs") {
             expected.push("pnpm run lint:duplicates");
@@ -338,7 +338,7 @@ fn repository_coverage_changes_select_the_crate_and_consumer_contract() {
         if file.ends_with("invalid_utf8.lcov") {
             expected.insert(
                 0,
-                "cargo test --locked -p no-mistakes --lib codebase::rules::crap",
+                "cargo test --locked -p no-mistakes-core --lib codebase::rules::crap",
             );
         }
         assert_eq!(cargo_command_strings(file), expected, "{file}");
@@ -390,7 +390,7 @@ fn repository_impacted_checks_changes_select_the_crate_and_consumer_contract() {
     let crate_suite = "cargo test --locked -p no-mistakes-impacted-checks";
     let contract =
         "cargo test --locked -p no-mistakes --test suite_contracts impacted_checks_contract::";
-    let arch = "cargo test --locked -p no-mistakes --lib architecture";
+    let arch = "cargo test --locked -p no-mistakes-core --lib architecture";
     for (file, expected) in [
         (
             "crates/no-mistakes-impacted-checks/src/generic.rs",
@@ -406,10 +406,10 @@ fn repository_impacted_checks_changes_select_the_crate_and_consumer_contract() {
         ),
         (
             "crates/no-mistakes/src/impacted_checks/mod.rs",
-            vec![arch, contract],
+            vec![contract, arch],
         ),
         (
-            "crates/no-mistakes/tests/impacted_checks_contract.rs",
+            "crates/no-mistakes-cli/tests/impacted_checks_contract.rs",
             vec![contract],
         ),
     ] {

@@ -1,0 +1,226 @@
+---
+source: crates/no-mistakes-cli/tests/cargo_reader_safety.rs
+expression: "serde_json::to_string_pretty(&plan).unwrap()"
+---
+{
+  "changed_files": [
+    "fixtures/data.txt"
+  ],
+  "selected_tests": [
+    {
+      "test_file": "macros/src/lib.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "macros",
+          "path": [
+            "macros",
+            "macros/src/lib.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": "macros",
+          "project": "subject-macros",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "macros/Cargo.toml",
+            "-p",
+            "subject-macros",
+            "--lib"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "src/lib.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "",
+          "path": [
+            "",
+            "src/lib.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--lib"
+          ]
+        }
+      ]
+    },
+    {
+      "test_file": "tests/exact.rs",
+      "confidence": "high",
+      "reasons": [
+        {
+          "changed_file": "",
+          "path": [
+            "",
+            "tests/exact.rs"
+          ],
+          "via": [
+            "cargo package fallback"
+          ]
+        },
+        {
+          "changed_file": "fixtures/data.txt",
+          "path": [
+            "fixtures/data.txt",
+            "tests/exact.rs"
+          ],
+          "via": [
+            "resource"
+          ]
+        }
+      ],
+      "targets": [
+        {
+          "runner": "cargo",
+          "config": ".",
+          "project": "subject",
+          "base_command": [
+            "cargo",
+            "test"
+          ],
+          "runner_args": [
+            "--manifest-path",
+            "Cargo.toml",
+            "-p",
+            "subject",
+            "--test",
+            "exact"
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "type": "direct",
+      "selected": [],
+      "remaining": 2,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [
+        "tests/exact.rs"
+      ],
+      "remaining": 1,
+      "limit": null
+    },
+    {
+      "type": "dependencies",
+      "selected": [
+        "macros/src/lib.rs",
+        "src/lib.rs"
+      ],
+      "remaining": 0,
+      "limit": null
+    }
+  ],
+  "warnings": [],
+  "fallback_triggered": true,
+  "fallback_reason": "`macros/src/lib.rs` requires dependent crate rebuild; `src/lib.rs` contains a macro invocation Cargo cannot judge statically at line 4",
+  "execution_targets": [
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "subject",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "subject",
+        "--lib"
+      ],
+      "test_files": [
+        "src/lib.rs"
+      ]
+    },
+    {
+      "runner": "cargo",
+      "config": ".",
+      "project": "subject",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "Cargo.toml",
+        "-p",
+        "subject",
+        "--test",
+        "exact"
+      ],
+      "test_files": [
+        "tests/exact.rs"
+      ]
+    },
+    {
+      "runner": "cargo",
+      "config": "macros",
+      "project": "subject-macros",
+      "base_command": [
+        "cargo",
+        "test"
+      ],
+      "runner_args": [
+        "--manifest-path",
+        "macros/Cargo.toml",
+        "-p",
+        "subject-macros",
+        "--lib"
+      ],
+      "test_files": [
+        "macros/src/lib.rs"
+      ]
+    }
+  ],
+  "inventory": {
+    "scope": "repository",
+    "total_files": 7,
+    "skipped_files": 0,
+    "sources": {
+      "repository": 6,
+      "projects": 0,
+      "runner_tests": 0,
+      "runner_setups": 0,
+      "framework_scope": 0,
+      "imports": 0,
+      "explicit_inputs": 1
+    }
+  }
+}

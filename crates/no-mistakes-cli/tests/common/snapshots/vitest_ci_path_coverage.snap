@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 1,
+          "message": "ts-shared/utils/index.mts: Vitest project `ts-shared` full-suite trigger path is not covered by CI path filters: .github/workflows/ci.yml:backend; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "ts-shared/utils/index.mts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-ci-path-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file_suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/sibling.yml",
+          "line": 1,
+          "message": "src/sibling.ts: Vitest project `sibling` configured source path is not covered by CI path filters: .github/workflows/sibling.yml:sibling; add the path to one of these filters, or map the project to its own filter in `projectFilters`",
+          "rule": "vitest-ci-path-coverage",
+          "sourceLine": "name: CI",
+          "target": "src/sibling.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "vitest-ci-path-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

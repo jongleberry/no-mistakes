@@ -79,31 +79,18 @@ pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarge
             at += 1;
             break;
         }
-        if matches!(text, "-a" | "--arg-file") {
-            match args.get(at + 1) {
-                Some(file) if file.literal && reads_stdin_path(file.text()) => {
-                    at += 2;
-                    continue;
-                }
-                Some(file) if file.literal => return None,
-                _ => {
-                    complex = true;
-                    at += 2;
-                    continue;
-                }
+        match arg_file_step(args, at) {
+            ArgFile::None => {}
+            ArgFile::External => return None,
+            ArgFile::Stdin(width) => {
+                at += width;
+                continue;
             }
-        }
-        if let Some(path) = text
-            .strip_prefix("--arg-file=")
-            .or_else(|| text.strip_prefix("-a").filter(|p| !p.is_empty()))
-        {
-            if !word.literal {
+            ArgFile::Dynamic(width) => {
                 complex = true;
-            } else if !reads_stdin_path(path) {
-                return None;
+                at += width;
+                continue;
             }
-            at += 1;
-            continue;
         }
         match spec.step(text) {
             Step::Command => break,
@@ -131,8 +118,36 @@ pub(super) fn xargs_consumer(source: &Text, node: Node<'_>) -> Option<XargsTarge
     Some(XargsTarget::Append(target.to_vec()))
 }
 
-fn reads_stdin_path(path: &str) -> bool {
-    matches!(path, "-" | "/dev/stdin" | "/dev/fd/0")
+enum ArgFile {
+    None,
+    External,
+    Stdin(usize),
+    Dynamic(usize),
+}
+
+fn arg_file_step(args: &[Word], at: usize) -> ArgFile {
+    let word = &args[at];
+    let text = word.text();
+    let (width, literal, path) = if matches!(text, "-a" | "--arg-file") {
+        let Some(file) = args.get(at + 1) else {
+            return ArgFile::Dynamic(1);
+        };
+        (2, file.literal, file.text())
+    } else if let Some(path) = text
+        .strip_prefix("--arg-file=")
+        .or_else(|| text.strip_prefix("-a").filter(|p| !p.is_empty()))
+    {
+        (1, word.literal, path)
+    } else {
+        return ArgFile::None;
+    };
+    if !literal {
+        ArgFile::Dynamic(width)
+    } else if matches!(path, "-" | "/dev/stdin" | "/dev/fd/0") {
+        ArgFile::Stdin(width)
+    } else {
+        ArgFile::External
+    }
 }
 
 fn is_safe_xargs_flag(text: &str) -> bool {

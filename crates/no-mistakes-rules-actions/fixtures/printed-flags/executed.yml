@@ -30,3 +30,4 @@ jobs:
       - run: bash -c 'check "$@"' check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
       - run: printf 'check --base %q --head %q\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
       - run: echo -e 'echo ok\ncheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: echo --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} | xargs -a /dev/stdin tool

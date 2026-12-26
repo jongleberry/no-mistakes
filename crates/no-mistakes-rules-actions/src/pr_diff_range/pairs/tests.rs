@@ -302,7 +302,7 @@ fn reports_executed_revision_flags_including_pipes_and_eval() {
         lines,
         vec![
             6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 27, 29, 30, 31,
-            32
+            32, 33
         ],
         "{findings:#?}"
     );
@@ -321,7 +321,7 @@ fn reports_unmodeled_shell_fed_formatting_as_unanalyzable() {
     let lines: Vec<_> = unknown.iter().map(|item| item.line).collect();
     assert_eq!(
         lines,
-        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+        vec![6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24],
         "{unknown:#?}"
     );
 }

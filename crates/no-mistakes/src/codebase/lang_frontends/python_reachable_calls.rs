@@ -3,7 +3,11 @@ enum EffectBody<'a> {
     Function(&'a StmtFunctionDef),
     Class(&'a ruff_python_ast::StmtClassDef),
     Constructor(&'a ruff_python_ast::StmtClassDef),
-    Lambda(&'a ruff_python_ast::ExprLambda),
+    Lambda(
+        &'a ruff_python_ast::ExprLambda,
+        Option<&'a str>,
+        Option<&'a ruff_python_ast::Arguments>,
+    ),
 }
 
 impl<'a> EffectBody<'a> {
@@ -26,15 +30,21 @@ impl<'a> EffectBody<'a> {
                     return;
                 }
                 body.visit_body(&f.body);
-                Some((Some(f.name.as_str()), &*f.parameters))
+                Some((Some(f.name.as_str()), &*f.parameters, None))
             }
-            Self::Lambda(lambda) => {
+            Self::Lambda(lambda, name, args) => {
                 body.visit_expr(&lambda.body);
-                lambda.parameters.as_deref().map(|params| (None, params))
+                lambda
+                    .parameters
+                    .as_deref()
+                    .map(|params| (name, params, args))
             }
         };
-        if let Some((name, params)) = params {
-            let calls = parent.and_then(|p| p.arguments.get(name?));
+        if let Some((name, params, args)) = params {
+            let calls = parent
+                .and_then(|p| p.arguments.get(name?))
+                .map(Vec::as_slice)
+                .unwrap_or(args.as_slice());
             for (index, param) in params.iter().enumerate() {
                 let local = param.name().as_str();
                 body.writes.insert(local.to_owned());
@@ -43,7 +53,7 @@ impl<'a> EffectBody<'a> {
                 }
                 // A default is evaluated in the defining scope. Arguments of
                 // direct calls in that scope can override it independently.
-                if let Some(calls) = calls {
+                if !calls.is_empty() {
                     for args in calls {
                         if let Some(value) =
                             args.find_argument_value(local, index).or(param.default())
@@ -62,7 +72,7 @@ impl<'a> EffectBody<'a> {
         match self {
             Self::Function(f) => f.start(),
             Self::Class(c) | Self::Constructor(c) => c.start(),
-            Self::Lambda(l) => l.start(),
+            Self::Lambda(l, ..) => l.start(),
         }
     }
 }

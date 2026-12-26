@@ -12,7 +12,7 @@ fn unpacked_values<'a>(expr: &'a Expr, values: &mut Vec<&'a Expr>) -> Option<()>
 }
 
 impl<'a> BodyEffects<'a> {
-    fn assignment(&mut self, target: &Expr, value: &'a Expr) {
+    fn assignment(&mut self, target: &'a Expr, value: &'a Expr) {
         match value {
             Expr::If(branch) => {
                 self.assignment(target, &branch.body);
@@ -41,7 +41,7 @@ impl<'a> BodyEffects<'a> {
                 .nested
                 .entry(target.id.to_string())
                 .or_default()
-                .push(EffectBody::Lambda(lambda)),
+                .push(EffectBody::Lambda(lambda, Some(target.id.as_str()), None)),
             Expr::Name(source) => {
                 self.aliases
                     .entry(target.id.to_string())
@@ -52,7 +52,7 @@ impl<'a> BodyEffects<'a> {
         }
     }
 
-    fn unpack(&mut self, targets: &[Expr], values: &[&'a Expr]) {
+    fn unpack(&mut self, targets: &'a [Expr], values: &[&'a Expr]) {
         let star = targets.iter().position(|t| matches!(t, Expr::Starred(_)));
         let prefix = star.unwrap_or(targets.len());
         let suffix = star.map_or(0, |index| targets.len() - index - 1);
@@ -74,7 +74,7 @@ impl<'a> BodyEffects<'a> {
             Expr::Name(name) => {
                 self.outer_calls.insert(name.id.to_string());
             }
-            Expr::Lambda(lambda) => self.eager.push(EffectBody::Lambda(lambda)),
+            Expr::Lambda(lambda) => self.eager.push(EffectBody::Lambda(lambda, None, None)),
             _ => {}
         }
     }
@@ -89,7 +89,11 @@ impl<'a> BodyEffects<'a> {
         }
     }
 
-    fn iteration_targets(&mut self, target: &Expr, iter: &'a Expr) {
+    fn iteration_targets(&mut self, target: &'a Expr, iter: &'a Expr) {
+        if let Expr::Generator(generator) = iter {
+            self.comprehension(&generator.generators, [&*generator.elt]);
+            return;
+        }
         let mut items = Vec::new();
         if unpacked_values(iter, &mut items).is_some() {
             for item in items {

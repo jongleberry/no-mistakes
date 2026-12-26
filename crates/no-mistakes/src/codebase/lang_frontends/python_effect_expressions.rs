@@ -23,7 +23,8 @@ impl<'a> BodyEffects<'a> {
             }
             Expr::Call(call) => {
                 if let Expr::Lambda(lambda) = &*call.func {
-                    self.eager.push(EffectBody::Lambda(lambda));
+                    self.eager
+                        .push(EffectBody::Lambda(lambda, None, Some(&call.arguments)));
                 }
                 if let Expr::Name(name) = &*call.func {
                     self.arguments

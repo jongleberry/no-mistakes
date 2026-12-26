@@ -50,6 +50,7 @@ pub(super) fn emit_special_rust_edges(
         .map(|(file, refs)| (file.as_path(), root, refs));
     let mut readers = ordinary
         .chain(literals)
+        .chain(facts.target_owners.shared_readers())
         .filter(|(_, _, refs)| !refs.is_empty())
         .peekable();
     let mut possible: FxHashMap<PathBuf, PathSet> = fx_map();

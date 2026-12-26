@@ -245,3 +245,17 @@ fn cargo_script_shared_root_keeps_library_module_resolution() {
     );
     assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
 }
+
+#[test]
+fn cargo_script_shared_helper_keeps_both_readers() {
+    let root = cargo_workspace_fixture().with_file_name("script-shared");
+    let plan = plan_cargo_in(&root, &["--changed-file", "cove/fixtures/shared.rs"]);
+    let selected = selected_files(&plan);
+    for test in [
+        "cove/reader/src/lib.rs",
+        "cove/second/src/lib.rs",
+        "kite/src/lib.rs",
+    ] {
+        assert!(selected.contains(&test), "{plan:#}");
+    }
+}

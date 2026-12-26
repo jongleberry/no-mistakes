@@ -3806,14 +3806,22 @@ script-paths reed/src/lib.rs
 script-shared Cargo.toml
   --manifest-path cove/Cargo.toml -p cove --lib
   --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
   --manifest-path dune/Cargo.toml -p dune --lib
   --manifest-path kite/Cargo.toml -p kite --lib
   reason: `Cargo.toml` affects Cargo workspace dependencies
 script-shared cove/Cargo.toml
   --manifest-path cove/Cargo.toml -p cove --lib
   --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
   --manifest-path kite/Cargo.toml -p kite --lib
   reason: `cove/Cargo.toml` manifest changed
+script-shared cove/fixtures/shared.rs
+  --manifest-path cove/Cargo.toml -p cove --lib
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/fixtures/shared.rs` is read by the build script in `cove/reader`; `cove/fixtures/shared.rs` is read by the build script in `cove/second`; fixture `cove/fixtures/shared.rs` matched no static Cargo test reference
 script-shared cove/reader/Cargo.toml
   --manifest-path cove/reader/Cargo.toml -p reader --lib
   --manifest-path kite/Cargo.toml -p kite --lib
@@ -3828,6 +3836,23 @@ script-shared cove/reader/inputs.rs
   reason: `cove/reader/inputs.rs` requires dependent crate rebuild
 script-shared cove/reader/src/lib.rs
   --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/reader/src/lib.rs` requires dependent crate rebuild
+script-shared cove/second/Cargo.toml
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  reason: `cove/second/Cargo.toml` manifest changed
+script-shared cove/second/build.rs
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  reason: `cove/second/build.rs` requires dependent crate rebuild
+script-shared cove/second/src/lib.rs
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  reason: `cove/second/src/lib.rs` requires dependent crate rebuild
+script-shared cove/shared.rs
+  --manifest-path cove/Cargo.toml -p cove --lib
+  --manifest-path cove/reader/Cargo.toml -p reader --lib
+  --manifest-path cove/second/Cargo.toml -p second --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `cove/shared.rs` did not trace to any specific Cargo test; `cove/shared.rs` is also compiled by the package in `cove/reader`; `cove/shared.rs` is also compiled by the package in `cove/second`
 script-shared cove/src/lib.rs
   --manifest-path cove/Cargo.toml -p cove --lib
 script-shared dune/Cargo.toml

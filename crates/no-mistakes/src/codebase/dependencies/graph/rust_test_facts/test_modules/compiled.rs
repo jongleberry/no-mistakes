@@ -84,8 +84,8 @@ impl Compiled {
                 readers.push(dir.to_owned());
             }
             let Some((_, parsed)) = source else {
-                // A discovered non-module that passed classify_failed is a literal
-                // include fragment. Its fixture edges are emitted with ordinary reads.
+                // Shared modules and literal fragments supply their resource
+                // references alongside ordinary reads in the fixture pass.
                 if !modules.files.contains(file) || failed.contains(file) {
                     self.incomplete.insert(dir.to_owned());
                 }

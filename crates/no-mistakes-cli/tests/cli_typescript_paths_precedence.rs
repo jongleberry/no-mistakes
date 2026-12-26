@@ -53,7 +53,7 @@ fn jsx_type_import_prefers_sibling_tsx_over_declaration() {
 #[test]
 fn extends_dot_and_base_file_fixtures_resolve_expected_targets() {
     let fixtures = no_mistakes::codebase::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("fixtures/ts-resolver"),
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../no-mistakes/fixtures/ts-resolver"),
     );
     let report = |root: &std::path::Path, args: &[&str]| {
         let mut command = args.to_vec();

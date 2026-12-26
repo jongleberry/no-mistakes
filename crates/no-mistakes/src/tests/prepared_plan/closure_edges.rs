@@ -154,6 +154,16 @@ pub(super) fn extract_resolved_targets(
         );
         push_classification_targets(&classification, lookup, &mut targets);
     }
+    use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
+    let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);
+    targets.extend(lookup.manual_mock_targets(facts, |specifier| {
+        scope
+            .jest
+            .iter()
+            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, scope.session))
+            .chain(mock_resolver.resolve(specifier, path))
+            .collect::<Vec<_>>()
+    }));
     targets.extend(paths::module_url_scripts(
         path, facts, resolver, workspace, lookup,
     ));

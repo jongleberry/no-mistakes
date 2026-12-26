@@ -18,8 +18,10 @@ pub(super) struct CargoTriggerContext<'a> {
     pub(super) changed: &'a [PathBuf],
 }
 
+mod helpers;
 mod scope;
-pub(super) use scope::record_pkg_trigger;
+pub(super) use helpers::record_pkg_trigger;
+use helpers::{is_unjudgeable_file, requires_crate_rebuild};
 
 pub(super) fn classify_cargo_trigger(
     ctx: &CargoTriggerContext<'_>,
@@ -72,7 +74,7 @@ pub(super) fn classify_cargo_trigger(
         ))
     } else if is_unjudgeable_file(facts, path) {
         if owner.is_none() {
-            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, pkg_triggers));
+            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, Some(pkg_triggers)));
             return;
         }
         let why = ctx.unjudgeable(path, &rel);
@@ -81,6 +83,9 @@ pub(super) fn classify_cargo_trigger(
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
         let self_only = !(deleted && is_rs) || deleted_rs_self_only(owner.as_deref(), path);
         Some((msg.clone(), msg, self_only))
+    } else if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {
+        full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, None));
+        return;
     } else if is_rs && (deleted || owner.is_some()) && !traced.contains(&rel) {
         let (pkg, global) = ctx.untraced(path, &rel);
         let self_only = !deleted || deleted_rs_self_only(owner.as_deref(), path);
@@ -165,29 +170,4 @@ pub(super) fn tests_or_entries_in_packages(
         }
     }
     out
-}
-
-fn requires_crate_rebuild(
-    f: &RustTestFacts,
-    owner: Option<&Path>,
-    p: &Path,
-    n: Option<&str>,
-) -> bool {
-    let d = &f.workspace_deps;
-    f.macro_export_files.contains(p)
-        || owner.is_some_and(|dir| {
-            n == Some("build.rs")
-                || d.ambiguous_dependencies.contains(dir)
-                || d.packages
-                    .get(dir)
-                    .is_some_and(|m| m.proc_macro || m.build_script.as_deref() == Some(p))
-        })
-}
-
-fn is_unjudgeable_file(f: &RustTestFacts, p: &Path) -> bool {
-    f.macro_def_files.contains(p)
-        || f.unresolved_fixture_readers.contains(p)
-        || f.unjudgeable_include_files.contains(p)
-        || f.unjudgeable_test_macro_files.contains(p)
-        || f.failed.contains(p)
 }

@@ -5,6 +5,7 @@ const test = globalThis.test || require("node:test").test;
 
 require("./postgres-boolean-stringification-api.test.js");
 require("./postgres-conditional-executors-api.test.js");
+require("./api-tests/view-collation-native");
 require("./postgres-executor-names-api.test.js");
 require("./api-tests/subscript-relations-native");
 

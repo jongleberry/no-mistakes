@@ -102,10 +102,8 @@ pub(crate) fn load_with_directory_policy(
         return Ok(Vec::new());
     }
     let mut listed = unread::ListedProjects::default();
-    let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
-        tsconfig_catalog,
-        &visible_files,
-    );
+    let resolver =
+        crate::integration_tests::runner_config::scoped_resolver(tsconfig_catalog, &visible_files);
     // A closed list in one file cannot rule out policies in another config.
     let single_config = configs.is_some() && config_values.len() == 1;
     for raw in &config_values {

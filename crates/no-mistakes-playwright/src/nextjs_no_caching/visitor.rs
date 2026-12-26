@@ -1,6 +1,6 @@
 use super::ast::is_cache_directive;
 use super::bindings::TopLevelBindings;
-use super::const_values::{record_const, ConstMap};
+use super::const_values::{record_const, ConstScopes};
 use super::fetch_options::{evaluate_summary, resolve_fetch_options, MAX_UNANALYZABLE_MESSAGE};
 use super::patterns::{banned_segment_config, single_binding_name};
 use super::NextjsCachingFinding;
@@ -20,7 +20,7 @@ pub struct NextjsCachingVisitor<'a> {
     local_fetch: bool,
     segment_config: bool,
     next_config: bool,
-    pub(super) const_scopes: Vec<ConstMap>,
+    pub(super) const_scopes: ConstScopes,
     pub(super) mutated_objects: FxHashSet<u32>,
 }
 

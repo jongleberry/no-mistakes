@@ -1,4 +1,4 @@
-use super::const_values::{static_value, ConstMap, StaticValue};
+use super::const_values::{static_value, ConstScopes, StaticValue};
 use oxc_ast::ast::{BindingPattern, Expression};
 
 pub(super) fn banned_next_cache_import(name: &str) -> bool {
@@ -16,7 +16,7 @@ pub(super) fn banned_next_cache_import(name: &str) -> bool {
 pub(super) fn banned_segment_config(
     name: &str,
     value: &Expression<'_>,
-    scopes: &[ConstMap],
+    scopes: &ConstScopes,
 ) -> bool {
     match name {
         "revalidate" => banned_revalidate_value(value, scopes),
@@ -32,7 +32,7 @@ pub(super) fn banned_segment_config(
     }
 }
 
-fn banned_revalidate_value(value: &Expression<'_>, scopes: &[ConstMap]) -> bool {
+fn banned_revalidate_value(value: &Expression<'_>, scopes: &ConstScopes) -> bool {
     match static_value(value, scopes) {
         Some(StaticValue::Bool(enabled)) => !enabled,
         Some(StaticValue::Number(number)) => number > 0.0,
@@ -40,7 +40,7 @@ fn banned_revalidate_value(value: &Expression<'_>, scopes: &[ConstMap]) -> bool 
     }
 }
 
-fn resolved_string(value: &Expression<'_>, scopes: &[ConstMap]) -> Option<String> {
+fn resolved_string(value: &Expression<'_>, scopes: &ConstScopes) -> Option<String> {
     match static_value(value, scopes)? {
         StaticValue::String(text) => Some(text),
         _ => None,

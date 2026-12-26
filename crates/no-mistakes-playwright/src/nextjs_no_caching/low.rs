@@ -36,7 +36,7 @@ impl<'a> Collector<'a> {
                 next_config: HashMap::new(),
                 segment_config: HashMap::new(),
                 local_fetch,
-                static_consts: Vec::new(),
+                static_consts: super::const_values::ConstScopes::empty(),
                 mutated_objects: rustc_hash::FxHashSet::default(),
             },
             false,
@@ -84,7 +84,9 @@ impl<'a> Collector<'a> {
         let Some(argument) = call.arguments.get(1) else {
             return;
         };
-        let Some(summary) = super::fetch_options::resolve_fetch_options(argument, &[]) else {
+        let Some(summary) =
+            super::fetch_options::resolve_fetch_options(argument, &self.base.const_scopes)
+        else {
             self.unknown(call.span.start);
             return;
         };
@@ -120,7 +122,8 @@ impl<'a> Collector<'a> {
             }
             if let Some(value) = &declaration.init {
                 if literal(value) {
-                    if super::patterns::banned_segment_config(&name, value, &[]) {
+                    if super::patterns::banned_segment_config(&name, value, &self.base.const_scopes)
+                    {
                         self.base.push(
                             declaration.span.start,
                             super::visitor::segment_config_message(&name),
@@ -170,7 +173,7 @@ impl<'a> Collector<'a> {
         }
     }
     fn config_object(&mut self, object: &ObjectExpression<'a>) {
-        for (offset, message) in super::config::object_findings(object, &[]) {
+        for (offset, message) in super::config::object_findings(object, &self.base.const_scopes) {
             self.base.push(offset, message);
         }
         self.object(object);

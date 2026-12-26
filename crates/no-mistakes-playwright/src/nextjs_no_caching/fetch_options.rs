@@ -1,4 +1,4 @@
-use super::const_values::ConstMap;
+use super::const_values::ConstScopes;
 use oxc_ast::ast::Argument;
 
 mod classify;
@@ -112,7 +112,7 @@ pub(super) struct FetchEvaluation {
 
 pub(super) fn resolve_fetch_options(
     argument: &Argument<'_>,
-    scopes: &[ConstMap],
+    scopes: &ConstScopes,
 ) -> Option<FetchObjectSummary> {
     classify::resolve_object_expr(argument.as_expression()?, scopes)
 }

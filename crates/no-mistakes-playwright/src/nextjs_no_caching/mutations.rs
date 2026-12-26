@@ -23,21 +23,33 @@ enum UseKind {
     Deep,
 }
 
+#[derive(Default)]
+pub(super) struct SemanticFacts {
+    pub(super) mutated_objects: FxHashSet<u32>,
+    pub(super) bound_undefined_spans: FxHashSet<u32>,
+}
+
 /// Collect declaration `span.start` offsets for bindings whose object/array
-/// contents may be mutated or escape outside read-only `fetch` option uses.
-pub(super) fn collect_mutated_objects(program: &Program<'_>) -> FxHashSet<u32> {
+/// contents may be mutated or escape outside read-only `fetch` option uses,
+/// plus reference spans for semantically bound `undefined` identifiers.
+pub(super) fn collect_semantic_facts(program: &Program<'_>) -> SemanticFacts {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
     let nodes = built.semantic.nodes();
     let scoping = built.semantic.scoping();
     let mut shallow = FxHashSet::default();
     let mut deep = FxHashSet::default();
+    let mut bound_undefined_spans = FxHashSet::default();
     let mut edges = RefEdges::default();
 
     for sym in scoping.symbol_ids() {
+        let is_undefined = scoping.symbol_name(sym) == "undefined";
         if is_exported(nodes, scoping.symbol_declaration(sym)) {
             deep.insert(sym);
         }
         for reference in scoping.get_resolved_references(sym) {
+            if is_undefined {
+                bound_undefined_spans.insert(nodes.kind(reference.node_id()).span().start);
+            }
             match classify_use(nodes, scoping, reference.node_id(), sym, &mut edges) {
                 UseKind::Safe => {}
                 UseKind::Shallow => {
@@ -49,7 +61,10 @@ pub(super) fn collect_mutated_objects(program: &Program<'_>) -> FxHashSet<u32> {
             }
         }
     }
-    edges.propagate(scoping, shallow, deep)
+    SemanticFacts {
+        mutated_objects: edges.propagate(scoping, shallow, deep),
+        bound_undefined_spans,
+    }
 }
 
 fn is_exported(nodes: &AstNodes<'_>, decl_id: NodeId) -> bool {

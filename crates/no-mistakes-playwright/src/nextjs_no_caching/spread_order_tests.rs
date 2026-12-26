@@ -116,3 +116,40 @@ export function load() { return fetch('/x', { cache: 'force-cache', ...undefined
     assert_eq!(harmless_findings[0].line, 3);
     assert!(!harmless_findings[0].unanalyzable);
 }
+
+#[test]
+fn extract_verifies_global_undefined_against_semantic_bindings() {
+    let hoisted = "if (true) { var undefined = { cache: 'no-store' }; }\n\
+fetch('/x', { ...{ cache: 'force-cache', ...undefined } });\n";
+    let hoisted_findings = extract(Path::new("app/hoisted.tsx"), hoisted).unwrap();
+    assert_eq!(hoisted_findings.len(), 1, "{hoisted_findings:?}");
+    assert!(hoisted_findings[0].unanalyzable);
+
+    let forward = "const opts = { cache: 'force-cache', ...undefined };\n\
+if (true) { var undefined = { cache: 'no-store' }; }\n\
+fetch('/x', opts);\n";
+    let forward_findings = extract(Path::new("app/forward.tsx"), forward).unwrap();
+    assert_eq!(forward_findings.len(), 1, "{forward_findings:?}");
+    assert!(forward_findings[0].unanalyzable);
+
+    let default_fn = "export default function undefined() {}\n\
+fetch('/x', { cache: 'force-cache', ...undefined });\n";
+    let default_fn_findings = extract(Path::new("app/default_fn.tsx"), default_fn).unwrap();
+    assert_eq!(default_fn_findings.len(), 1, "{default_fn_findings:?}");
+    assert!(default_fn_findings[0].unanalyzable);
+
+    let per_span = "export function shadowed(undefined: RequestInit) {\n\
+  return fetch('/shadowed', { cache: 'force-cache', ...undefined });\n\
+}\n\
+export function globalCase() {\n\
+  return fetch('/global', { cache: 'force-cache', ...undefined });\n\
+}\n";
+    let per_span_findings = extract(Path::new("app/per_span.tsx"), per_span).unwrap();
+    assert_eq!(per_span_findings.len(), 2, "{per_span_findings:?}");
+    assert!(per_span_findings
+        .iter()
+        .any(|f| f.line == 2 && f.unanalyzable));
+    assert!(per_span_findings
+        .iter()
+        .any(|f| f.line == 5 && !f.unanalyzable));
+}

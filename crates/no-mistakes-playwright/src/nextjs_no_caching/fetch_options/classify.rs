@@ -2,12 +2,14 @@ use super::{
     FetchEvaluation, FetchObjectSummary, FieldState, NextObjectSummary, NextValue, SettingValue,
     FORCE_CACHE_MESSAGE, REVALIDATE_MESSAGE, TAGS_MESSAGE,
 };
-use crate::nextjs_no_caching::const_values::{property_name, static_value, ConstMap, StaticValue};
+use crate::nextjs_no_caching::const_values::{
+    property_name, static_value, ConstScopes, StaticValue,
+};
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind, PropertyKey};
 
 pub(in crate::nextjs_no_caching) fn summarize_object(
     object: &ObjectExpression<'_>,
-    scopes: &[ConstMap],
+    scopes: &ConstScopes,
 ) -> FetchObjectSummary {
     let mut summary = FetchObjectSummary::default();
     for entry in &object.properties {
@@ -40,7 +42,7 @@ fn set_property(
     summary: &mut FetchObjectSummary,
     key: &PropertyKey<'_>,
     value: Option<&Expression<'_>>,
-    scopes: &[ConstMap],
+    scopes: &ConstScopes,
 ) {
     let Some(name) = property_name(key) else {
         summary.apply_computed_key();
@@ -106,7 +108,7 @@ fn record_setting(
 
 pub(super) fn resolve_object_expr(
     expr: &Expression<'_>,
-    scopes: &[ConstMap],
+    scopes: &ConstScopes,
 ) -> Option<FetchObjectSummary> {
     match static_value(expr, scopes) {
         Some(StaticValue::Object(summary)) => Some(summary),
@@ -114,7 +116,7 @@ pub(super) fn resolve_object_expr(
     }
 }
 
-fn cache(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
+fn cache(expr: &Expression<'_>, scopes: &ConstScopes) -> SettingValue {
     match static_value(expr, scopes) {
         Some(StaticValue::String(value)) if value == "force-cache" => SettingValue::Banned,
         Some(
@@ -127,7 +129,7 @@ fn cache(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
     }
 }
 
-fn revalidate(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
+fn revalidate(expr: &Expression<'_>, scopes: &ConstScopes) -> SettingValue {
     match static_value(expr, scopes) {
         Some(StaticValue::Bool(enabled)) if !enabled => SettingValue::Banned,
         Some(StaticValue::Number(value)) if value > 0.0 => SettingValue::Banned,
@@ -141,7 +143,7 @@ fn revalidate(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
     }
 }
 
-fn tags(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
+fn tags(expr: &Expression<'_>, scopes: &ConstScopes) -> SettingValue {
     match static_value(expr, scopes) {
         Some(StaticValue::Array) => SettingValue::Banned,
         Some(StaticValue::NullOrUndefined) => SettingValue::Safe,
@@ -149,7 +151,7 @@ fn tags(expr: &Expression<'_>, scopes: &[ConstMap]) -> SettingValue {
     }
 }
 
-fn next_value(expr: &Expression<'_>, scopes: &[ConstMap]) -> NextValue {
+fn next_value(expr: &Expression<'_>, scopes: &ConstScopes) -> NextValue {
     match static_value(expr, scopes) {
         Some(StaticValue::Object(obj)) => NextValue::Object(NextObjectSummary {
             revalidate: obj.revalidate,

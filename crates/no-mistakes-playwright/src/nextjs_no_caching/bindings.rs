@@ -1,4 +1,4 @@
-use super::const_values::{record_const, record_unknown, ConstMap};
+use super::const_values::{record_const, record_unknown, ConstScopes};
 use super::patterns::{banned_segment_config, single_binding_name};
 use oxc_ast::ast::{
     BindingPattern, Declaration, ImportDeclarationSpecifier, Program, Statement,
@@ -12,21 +12,21 @@ pub(super) struct TopLevelBindings {
     pub(super) next_config: HashMap<String, Vec<(u32, String)>>,
     pub(super) segment_config: HashMap<String, String>,
     pub(super) local_fetch: bool,
-    pub(super) static_consts: Vec<ConstMap>,
+    pub(super) static_consts: ConstScopes,
     pub(super) mutated_objects: FxHashSet<u32>,
 }
 
 pub(super) fn top_level_bindings(
     program: &Program<'_>,
     segment_config: bool,
-    mutated_objects: FxHashSet<u32>,
+    semantic: super::mutations::SemanticFacts,
 ) -> TopLevelBindings {
     let mut bindings = TopLevelBindings {
         next_config: HashMap::new(),
         segment_config: HashMap::new(),
         local_fetch: false,
-        static_consts: vec![ConstMap::default()],
-        mutated_objects,
+        static_consts: ConstScopes::with_root(semantic.bound_undefined_spans),
+        mutated_objects: semantic.mutated_objects,
     };
     for statement in &program.body {
         match statement {
@@ -125,7 +125,7 @@ fn collect_top_level_var(
     }
 }
 
-fn record_pattern_unknown(scopes: &mut [ConstMap], pattern: &BindingPattern<'_>) {
+fn record_pattern_unknown(scopes: &mut ConstScopes, pattern: &BindingPattern<'_>) {
     for id in pattern.get_binding_identifiers() {
         record_unknown(scopes, id.name.as_str());
     }

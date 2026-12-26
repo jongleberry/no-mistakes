@@ -226,16 +226,32 @@ fn logged_values_and_collections() {
         let config = crate::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();
         let (findings, incomplete) = run_flow_fixture(&root, &config);
         assert!(findings.is_empty(), "{name}: {findings:?}");
-        let lines = ["direct", "indirect", "screen", "writes", "nested"]
-            .map(|file| parse_incomplete_lines(&incomplete, &format!("{file}.spec.mts")));
+        let lines = [
+            "direct",
+            "indirect",
+            "screen",
+            "writes",
+            "nested",
+            "expressions",
+            "storage",
+        ]
+        .map(|file| parse_incomplete_lines(&incomplete, &format!("{file}.spec.mts")));
         (lines, incomplete)
     });
     for (lines, incomplete) in &results {
         assert_eq!(
             lines,
-            &[vec![], vec![], vec![], vec![29, 37], vec![7, 15, 31, 39]],
+            &[
+                vec![],
+                vec![],
+                vec![],
+                vec![29, 37],
+                vec![7, 15, 31, 39],
+                vec![37, 44, 51, 58, 65, 72, 80, 89, 106],
+                vec![21, 43, 65, 87, 109, 131, 153, 175, 197, 219, 241, 263, 285, 307]
+            ],
             "{results:#?}"
         );
-        assert_eq!(incomplete.len(), 6);
+        assert_eq!(incomplete.len(), 29);
     }
 }

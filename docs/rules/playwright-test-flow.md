@@ -87,6 +87,18 @@ a destination (in either order, waiter first or navigation first), the rule
 reports `incomplete` because concurrent completion order cannot be established.
 `test.step(...)` stays `incomplete`.
 
+Logging ordinary values such as `console.log({ hasRows: rows.length > 0 })`
+or `console.log([user?.name])` stays clean. The rule checks nested expressions,
+including computed keys and spreads, for page operations and calls that could
+run a navigating callback. An operation it cannot follow makes the test
+`incomplete`.
+
+In synchronous and asynchronous callbacks, storing a parameter in a local
+array (`push` or `unshift`), Set (`add`) or Map (`set`) is safe on its own.
+The rule tracks the whole collection after a write. For example,
+`tabs.push(p)` followed by `tabs[0].goto('/garden')` makes the test
+`incomplete`. The rule cannot distinguish individual slots or keys.
+
 Safe inline callback methods (`continue`, `fulfill`, `abort`, `fallback`,
 `fetch`, `request`, `status`, `ok`, `method`, `accept`, and `dismiss`) are
 matched by name without receiver type information. A callback parameter whose

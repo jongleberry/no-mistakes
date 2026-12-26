@@ -1,6 +1,7 @@
-use super::{LowerError, Syntax, Value};
+use super::{LowerError, Syntax, Trial, Value};
 use crate::test_flow::ContainerFacts;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
+use oxc_ast_visit::Visit;
 
 impl Syntax<'_, '_> {
     /// A log discards its arguments, so it needs the values in evaluation order
@@ -35,11 +36,54 @@ impl Syntax<'_, '_> {
                     }
                 }
             }
-            _ => return self.value(expr),
+            _ => {
+                return self.value(expr).or_else(|_| {
+                    // The result is discarded. Keep operation checks and inspect calls
+                    // whose callbacks can use their own parameters without capturing a page.
+                    let mut facts =
+                        crate::test_flow::containers::collect(self, expr, Trial::Absent);
+                    let mut calls = LoggedCalls {
+                        syntax: self,
+                        values: Vec::new(),
+                    };
+                    calls.visit_expression(expr);
+                    facts.elements = Some(calls.values.into_iter().collect::<Result<_, _>>()?);
+                    Ok(Value::Container(Box::new(facts)))
+                });
+            }
         }
         Ok(Value::Container(Box::new(ContainerFacts {
             elements: Some(elements),
             ..Default::default()
         })))
+    }
+}
+
+struct LoggedCalls<'a, 'b, 'ast> {
+    syntax: &'a Syntax<'b, 'ast>,
+    values: Vec<Result<Value, LowerError>>,
+}
+
+impl<'ast> Visit<'ast> for LoggedCalls<'_, '_, 'ast> {
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'ast>) {
+        self.values
+            .push(self.syntax.lower_call(call, false).or_else(|_| {
+                // One opaque argument must not hide a callback in another argument.
+                let callee = self.syntax.logged_value(&call.callee)?;
+                let args = self
+                    .syntax
+                    .lower_arguments(&call.arguments, Syntax::logged_value)?;
+                Ok(Value::Call(Box::new(callee), args, false))
+            }));
+    }
+
+    fn visit_new_expression(&mut self, new: &oxc_ast::ast::NewExpression<'ast>) {
+        self.values
+            .push(self.syntax.logged_value(&new.callee).and_then(|callee| {
+                let args = self
+                    .syntax
+                    .lower_arguments(&new.arguments, Syntax::logged_value)?;
+                Ok(Value::New(Box::new(callee), args))
+            }));
     }
 }

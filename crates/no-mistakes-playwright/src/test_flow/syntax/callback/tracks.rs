@@ -82,6 +82,15 @@ impl CallbackParamFinder<'_, '_> {
         self.any_arg(args, TrackMode::Handle)
     }
 
+    pub(super) fn track_write(&mut self, receiver: oxc_semantic::SymbolId, args: &[Argument<'_>]) {
+        if self.args_track_handle(args) {
+            self.tracked.insert(receiver);
+            if self.any_arg(args, TrackMode::Constructed) {
+                self.constructed.insert(receiver);
+            }
+        }
+    }
+
     fn any_arg(&self, args: &[Argument<'_>], mode: TrackMode) -> bool {
         args.iter().any(|arg| match arg {
             Argument::SpreadElement(spread) => self.expr_matches(&spread.argument, mode),

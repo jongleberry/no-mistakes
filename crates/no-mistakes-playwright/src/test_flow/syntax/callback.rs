@@ -143,12 +143,17 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
+        // Repeated writes are still storage, even once the receiver is tracked.
+        if let Some(receiver) = collections::local_write(call, self.semantic) {
+            self.track_write(receiver, &call.arguments);
+            walk::walk_call_expression(self, call);
+            return;
+        }
         let is_console = console_method(call, self.semantic).is_some();
         let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console);
         let receiver_callback_pending = self.track_receiver_callback_args(call);
         let tracked_non_builtin_arg = self.args_track_handle(&call.arguments)
-            && !builtins::is_sync_builtin_call(call, self.semantic)
-            && !collections::is_local_write(call, self.semantic);
+            && !builtins::is_sync_builtin_call(call, self.semantic);
         if self.callee_may_navigate(call, unawaited_async)
             || (unawaited_async && tracked_non_builtin_arg)
         {

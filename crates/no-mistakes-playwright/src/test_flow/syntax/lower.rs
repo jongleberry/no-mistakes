@@ -163,7 +163,7 @@ impl Syntax<'_, '_> {
         self.lower_arguments(arguments, Self::value)
     }
 
-    fn lower_arguments(
+    pub(super) fn lower_arguments(
         &self,
         arguments: &[Argument<'_>],
         lower: impl Fn(&Self, &Expression<'_>) -> Result<Value, LowerError>,

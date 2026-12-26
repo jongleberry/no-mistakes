@@ -63,7 +63,7 @@ function launchNative(
     try {
       const addon = loadAddon(resolved.addonPath);
       if (typeof addon.runCli === "function") {
-        return Promise.resolve(addon.runCli(["no-mistakes", ...argv])).then(
+        return Promise.resolve(addon.runCli(["no-mistakes", ...argv], true)).then(
           (code) => {
             io.exitCode = code;
           },

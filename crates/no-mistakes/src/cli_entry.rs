@@ -138,6 +138,10 @@ pub enum Command {
 }
 
 pub fn run_from_args(args: Vec<String>) -> u8 {
+    run_from_args_with_options(args, false)
+}
+
+pub fn run_from_args_with_options(args: Vec<String>, own_process: bool) -> u8 {
     let code = no_mistakes_invocation::with_cli_args(&args, || {
         let matches = match Cli::command().try_get_matches_from(&args) {
             Ok(matches) => matches,
@@ -148,7 +152,7 @@ pub fn run_from_args(args: Vec<String>) -> u8 {
         };
         let output = crate::invocation::CliErrorOutput::new(invocation::wants_json(&matches));
         let cli = Cli::from_arg_matches(&matches).expect("clap matches parsed from Cli::command()");
-        let code = match invocation::run_with_options(cli, output.clone(), false) {
+        let code = match invocation::run_with_options(cli, output.clone(), own_process) {
             Ok(code) => code,
             Err(error) => invocation::report_error(&error, &output),
         };

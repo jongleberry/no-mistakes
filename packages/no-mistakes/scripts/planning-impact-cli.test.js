@@ -355,13 +355,13 @@ test("runs the CLI in-process via addon.runCli when available", async () => {
     process.kill,
     () => ({ addonPath: "/virtual/no-mistakes.node", cliPath: undefined }),
     () => ({
-      runCli: async (args) => {
-        received.push(args);
+      runCli: async (args, ownProcess) => {
+        received.push({ args, ownProcess });
         return 0;
       },
     }),
   );
-  assert.deepEqual(received, [["no-mistakes", "--version"]]);
+  assert.deepEqual(received, [{ args: ["no-mistakes", "--version"], ownProcess: true }]);
   assert.equal(io.exitCode, 0);
 
   const rejectIo = { exitCode: undefined, stderr: { write: (value) => (rejectIo.error = value) } };

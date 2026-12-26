@@ -159,8 +159,8 @@ include!("dynamodb_bindings.rs");
 include!("skills_bindings.rs");
 
 #[cfg_attr(not(test), napi(js_name = "runCli"))]
-pub fn run_cli(args: Vec<String>) -> AsyncTask<run_cli::RunCliTask> {
-    AsyncTask::new(run_cli::RunCliTask::new(args))
+pub fn run_cli(args: Vec<String>, own_process: Option<bool>) -> AsyncTask<run_cli::RunCliTask> {
+    AsyncTask::new(run_cli::RunCliTask::new(args, own_process.unwrap_or(false)))
 }
 
 #[cfg(test)]

@@ -1,0 +1,44 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "asserted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/e2e/login.e2e.ts",
+          "import": "../src/chart",
+          "line": 5,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"../src/chart\");",
+          "target": "web/src/chart.ts"
+        },
+        {
+          "file": "web/src/runner-named.check.ts",
+          "import": "./chart",
+          "line": 5,
+          "message": "dynamic import dependency `web/src/chart.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "const { drawChart } = await import(\"./chart\");",
+          "target": "web/src/chart.ts"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

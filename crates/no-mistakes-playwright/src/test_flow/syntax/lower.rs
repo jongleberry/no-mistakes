@@ -84,7 +84,7 @@ impl Syntax<'_, '_> {
         if let Some(method) =
             super::callback::console_method(call, self.semantic).filter(|_| !awaited)
         {
-            let args = self.arguments(&call.arguments)?;
+            let args = self.lower_arguments(&call.arguments, Self::logged_value)?;
             return Ok(Value::ConsoleLog(method.into(), args));
         }
         if let Some(promise_all) = self.promise_all(call, awaited) {
@@ -160,17 +160,25 @@ impl Syntax<'_, '_> {
     }
 
     pub(super) fn arguments(&self, arguments: &[Argument<'_>]) -> Result<Vec<Value>, LowerError> {
+        self.lower_arguments(arguments, Self::value)
+    }
+
+    fn lower_arguments(
+        &self,
+        arguments: &[Argument<'_>],
+        lower: impl Fn(&Self, &Expression<'_>) -> Result<Value, LowerError>,
+    ) -> Result<Vec<Value>, LowerError> {
         arguments
             .iter()
             .map(|arg| match arg {
                 Argument::SpreadElement(spread) => {
-                    Ok(Value::Spread(Box::new(self.value(&spread.argument)?)))
+                    Ok(Value::Spread(Box::new(lower(self, &spread.argument)?)))
                 }
                 _ => {
                     let expr = arg.as_expression().ok_or_else(|| {
                         self.err(arg.span().start, "could not lower a call argument")
                     })?;
-                    self.value(expr)
+                    lower(self, expr)
                 }
             })
             .collect()

@@ -23,6 +23,18 @@ mod trial;
 
 pub const RULE_ID: &str = "playwright-test-flow";
 
+/// Logging a function does not call it. Only results of calls already made
+/// can be discarded, including those inside a logged array or object.
+fn contains_pending_callback<T: helpers::HelperValue>(value: &T) -> bool {
+    value.is_pending_callback()
+        || value
+            .as_sequence()
+            .is_some_and(|items| items.iter().any(contains_pending_callback))
+        || value
+            .as_record()
+            .is_some_and(|record| record.any(contains_pending_callback))
+}
+
 pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
     fn class(&self, importer: &'a Path, import: &ImportRef) -> Option<(&'a Path, &'a Class)>;

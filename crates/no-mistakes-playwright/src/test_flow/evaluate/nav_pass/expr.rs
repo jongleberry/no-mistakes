@@ -66,7 +66,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 if args
                     .evaluated
                     .iter()
-                    .any(|v| matches!(v, NavValue::PendingCallback))
+                    .any(super::super::contains_pending_callback)
                 {
                     return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
                 }

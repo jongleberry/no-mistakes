@@ -1,5 +1,5 @@
 use super::Modules;
-use crate::test_flow::{Function, Value};
+use crate::test_flow::{CallbackKind, Function, Value};
 use no_mistakes_ts_facts::fx::FxHashMap;
 use std::{cell::Cell, path::Path, rc::Rc, sync::Arc};
 
@@ -43,10 +43,7 @@ impl<T: Clone> Record<T> {
         test(&self.written) || self.fields.values().any(test)
     }
 
-    pub(super) fn max_callback_kind(
-        &self,
-        kind: fn(&T) -> crate::test_flow::CallbackKind,
-    ) -> crate::test_flow::CallbackKind {
+    pub(super) fn max_callback_kind(&self, kind: fn(&T) -> CallbackKind) -> CallbackKind {
         self.fields
             .values()
             .map(kind)
@@ -59,11 +56,12 @@ pub(super) trait HelperValue: Clone {
     /// A parameter the call left out, which JavaScript sees as `undefined`.
     fn absent() -> Self;
     fn is_absent(&self) -> bool;
+    fn is_pending_callback(&self) -> bool;
     fn is_unknown_event(&self) -> bool;
     fn opaque_fixture() -> Self;
     fn is_opaque_fixture(&self) -> bool;
-    fn callback_kind(&self) -> crate::test_flow::CallbackKind;
-    fn callback_marker(kind: crate::test_flow::CallbackKind) -> Self;
+    fn callback_kind(&self) -> CallbackKind;
+    fn callback_marker(kind: CallbackKind) -> Self;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
@@ -91,6 +89,9 @@ macro_rules! impl_helper_value {
             }
             fn absent() -> Self {
                 Self::Absent
+            }
+            fn is_pending_callback(&self) -> bool {
+                matches!(self, Self::PendingCallback)
             }
             fn is_absent(&self) -> bool {
                 matches!(self, Self::Absent)

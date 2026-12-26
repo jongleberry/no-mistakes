@@ -18,7 +18,7 @@ impl<'a> Frame<'a> {
         if args
             .evaluated
             .iter()
-            .any(|v| matches!(v, Runtime::PendingCallback))
+            .any(super::super::contains_pending_callback)
         {
             return Err(super::super::handles::INLINE_CALLBACK);
         }

@@ -215,3 +215,27 @@ fn discarded_callbacks_under_default_and_nav_configs() {
     });
     assert_eq!(results, [expected.clone(), expected]);
 }
+
+#[test]
+fn logged_values_and_collections() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/check-runner/playwright-test-flow/logged-values")
+        .canonicalize()
+        .unwrap();
+    let results = [".no-mistakes.yml", ".no-mistakes-nav.yml"].map(|name| {
+        let config = crate::config::v2::load_v2_config(&root, Some(&root.join(name))).unwrap();
+        let (findings, incomplete) = run_flow_fixture(&root, &config);
+        assert!(findings.is_empty(), "{name}: {findings:?}");
+        let lines = ["direct", "indirect", "screen", "writes", "nested"]
+            .map(|file| parse_incomplete_lines(&incomplete, &format!("{file}.spec.mts")));
+        (lines, incomplete)
+    });
+    for (lines, incomplete) in &results {
+        assert_eq!(
+            lines,
+            &[vec![], vec![], vec![], vec![29, 37], vec![7, 15, 31, 39]],
+            "{results:#?}"
+        );
+        assert_eq!(incomplete.len(), 6);
+    }
+}

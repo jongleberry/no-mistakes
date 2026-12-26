@@ -57,7 +57,7 @@ const SYNC_DATE_METHODS: &[&str] = &["parse", "UTC", "now"];
 const SYNC_STRING_METHODS: &[&str] = &["fromCharCode", "fromCodePoint", "raw"];
 const SYNC_URL_METHODS: &[&str] = &["canParse", "parse"];
 
-fn is_unshadowed_global(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> bool {
+pub(super) fn is_unshadowed_global(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> bool {
     id.reference_id.get().is_some_and(|ref_id| {
         semantic
             .scoping()

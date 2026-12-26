@@ -6,6 +6,7 @@ use oxc_semantic::{Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 mod callback;
+mod console;
 mod control_flow;
 mod lower;
 mod patterns;

@@ -1,5 +1,6 @@
 mod builtins;
 pub(super) use builtins::console_method;
+mod collections;
 mod formatter;
 mod methods;
 mod tracks;
@@ -146,7 +147,8 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
         let unawaited_async = self.await_depth > 0 || (self.is_async && !is_console);
         let receiver_callback_pending = self.track_receiver_callback_args(call);
         let tracked_non_builtin_arg = self.args_track_handle(&call.arguments)
-            && !builtins::is_sync_builtin_call(call, self.semantic);
+            && !builtins::is_sync_builtin_call(call, self.semantic)
+            && !collections::is_local_write(call, self.semantic);
         if self.callee_may_navigate(call, unawaited_async)
             || (unawaited_async && tracked_non_builtin_arg)
         {

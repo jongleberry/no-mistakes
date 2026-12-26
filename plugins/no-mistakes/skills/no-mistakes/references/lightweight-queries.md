@@ -163,7 +163,8 @@ git-ignored target with rule provenance under `ignoredBy`, which does not fail),
 or `unresolved` (a broken relative, aliased, or recognized workspace import). A
 `new URL("./file", import.meta.url)` row can also be `unknown`, which does not fail. Workspace
 `exports`/`main` targets agree with dependency `workspace` edges; missing or blocked
-subpaths fail closed. Exits non-zero when any are unresolved. Omit `--tsconfig`
+subpaths fail closed. An alias without a file, such as a catch-all `"*"`, does not make
+a package or builtin unresolved. Exits non-zero when any are unresolved. Omit `--tsconfig`
 to select the nearest tsconfig above the file; pass it only to force a resolver.
 
 ```bash

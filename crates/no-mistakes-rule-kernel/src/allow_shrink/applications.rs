@@ -1,6 +1,7 @@
 //! Rule applications declared in the config files of one revision.
 
 use super::base::BaseFile;
+use crate::config::rules::RuleDef;
 use anyhow::{bail, Context, Result};
 use serde_yaml::Value;
 use std::path::Path;
@@ -54,9 +55,8 @@ pub fn applications_in(
         };
         let mut ordinal = 0;
         for row in rows {
-            let Value::Mapping(row) = row else { continue };
             let enabled = row.get("enabled").and_then(Value::as_bool).unwrap_or(true);
-            if !enabled || row.get("rule").and_then(Value::as_str) != Some(rule_id) {
+            if !enabled || RuleDef::raw_id(&row) != Some(rule_id) {
                 continue;
             }
             found.push(Application {

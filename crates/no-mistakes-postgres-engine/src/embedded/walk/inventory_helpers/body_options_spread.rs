@@ -117,8 +117,8 @@ pub(super) fn resolve_tracked_conditional<'a>(
 ) -> Option<TrackedBinding> {
     if is_executor_fallback(walker, &cond.alternate) {
         let test = resolve_tracked_expr(walker, &cond.test)?;
-        let cons = resolve_tracked_expr(walker, &cond.consequent)?;
-        return (test.origin == cons.origin).then_some(cons);
+        let then_branch = resolve_tracked_expr(walker, &cond.consequent)?;
+        return (test.origin == then_branch.origin).then_some(then_branch);
     }
     if is_executor_fallback(walker, &cond.consequent) {
         let Expression::UnaryExpression(unary) = unwrap_ts_wrappers(&cond.test) else {

@@ -3,6 +3,7 @@ impl DepGraph {
     /// canonical graph. Expansion is deferred until adjacency is requested.
     pub(crate) fn with_vitest_setup_projects(mut self, projects: Vec<VitestSetupProject>) -> Self {
         self.vitest_setup_projects = projects;
+        self.playwright_owners = OnceLock::new();
         self.effective_edges = OnceLock::new();
         self
     }

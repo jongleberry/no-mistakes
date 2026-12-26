@@ -21,7 +21,7 @@ pub(crate) use changed_inventory::{generate_plan_with_prepared, merge_selected_b
 mod deleted_imports;
 mod dependency_seeds;
 pub(super) use deleted_imports::{
-    configured_deleted_imports, deleted_group_candidates, deleted_import_tests,
+    configured_deleted_imports, deleted_group_candidates, deleted_import_tests, import_deletions,
 };
 pub(crate) mod dotnet_warnings;
 mod fallback;
@@ -131,7 +131,7 @@ fn generate_plan_with_prepared_inner(
 
         // 5. Trace deleted files (phantom node lookup in reverse map)
         trace_deleted_files(
-            deleted_files,
+            prepared,
             graph,
             &test_filter,
             root,

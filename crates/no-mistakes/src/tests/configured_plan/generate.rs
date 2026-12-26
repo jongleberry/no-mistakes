@@ -123,11 +123,12 @@ pub(super) fn generate_configured_plan_with_prepared(
         let native_semantic_seeds = native_semantic_seed_candidates(root, prepared, graph, &all_test_set, Some(framework));
         let mut targeted_candidates = targeted_dependency_candidates(root, &all_tests, discovered_tests, &dependency_triggers.targeted);
         if framework == TestFramework::Playwright {
-            targeted_candidates.extend(changed_files.iter().chain(deleted_files).flat_map(
+            let removed = super::plan::import_deletions(prepared);
+            targeted_candidates.extend(changed_files.iter().chain(&removed).flat_map(
                 |file| super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None),
             ));
             targeted_candidates.extend(storage_state::candidates(
-                root, graph, discovered_tests, changed_files.iter().chain(deleted_files),
+                root, graph, discovered_tests, changed_files.iter().chain(&removed),
             ));
         }
         let mut groups = configured_groups(&env, framework);

@@ -27,6 +27,7 @@ impl DepGraph {
             class_ancestry: Default::default(),
             call_sites_by_file: fx_map(),
             vitest_setup_projects: Vec::new(),
+            playwright_owners: Default::default(),
             effective_edges: OnceLock::new(),
             go: Default::default(),
             swift_warnings: Vec::new(),

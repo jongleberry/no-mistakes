@@ -76,7 +76,7 @@ pub(in crate::tests) fn deleted_import_tests(
 /// Explicit paths have no diff status. The prepared request already separated
 /// live files and warned about missing paths unknown to Git. Reuse both facts
 /// without assigning Git diff provenance to the caller's input.
-fn import_deletions(prepared: &PreparedTestPlanRequest) -> Vec<PathBuf> {
+pub(in crate::tests) fn import_deletions(prepared: &PreparedTestPlanRequest) -> Vec<PathBuf> {
     let collected = &prepared.collected;
     let mut deleted = collected.deleted.clone();
     if collected.manual_files.is_empty() || collected.files.len() == prepared.changed_files.len() {

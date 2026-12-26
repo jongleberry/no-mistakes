@@ -68,9 +68,7 @@ impl DepGraph {
             if project.matches_setup(&relative) {
                 return false;
             }
-            let owners = self.vitest_setup_projects.iter()
-                .filter(|other| other.matches_setup(&relative)).collect::<Vec<_>>();
-            !vitest_project_is_dominated(project, &owners)
+            !self.has_nested_playwright_owner(project, test)
         })
     }
 
@@ -84,9 +82,7 @@ impl DepGraph {
             if project.matches_setup(&relative) && project.storage_state.iter().flatten().any(|s| s.certain && s.file == file) {
                 return None;
             }
-            let owners = self.vitest_setup_projects.iter()
-                .filter(|other| other.matches_setup(&relative)).collect::<Vec<_>>();
-            (!vitest_project_is_dominated(project, &owners)).then(|| (test, project.any_folder_tests.contains(test)))
+            (!self.has_nested_playwright_owner(project, test)).then(|| (test, project.any_folder_tests.contains(test)))
         }))
     }
 

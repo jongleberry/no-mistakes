@@ -1,5 +1,5 @@
 pub(crate) fn trace_deleted_files(
-    deleted_files: &[PathBuf],
+    prepared: &super::prepared_plan::PreparedTestPlanRequest,
     graph: &DepGraph,
     test_filter: &TestFileFilter,
     root: &Path,
@@ -7,7 +7,7 @@ pub(crate) fn trace_deleted_files(
     warnings: &mut Vec<Warning>,
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
-    for deleted in deleted_files {
+    for deleted in &import_deletions(prepared) {
         crate::tests::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);
@@ -22,6 +22,10 @@ pub(crate) fn trace_deleted_files(
                 );
             }
         }
+    }
+    // A manual input has no diff status, even when its tracked file is missing.
+    for deleted in &prepared.collected.deleted {
+        let rel_deleted = relative_path(root, deleted);
         let warn = Warning {
             r#type: "deleted-file".to_string(),
             message: format!("File `{}` was deleted.", rel_deleted),

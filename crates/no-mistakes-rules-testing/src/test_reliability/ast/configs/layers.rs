@@ -10,9 +10,9 @@ pub(super) enum Source<'ast> {
     Entries(&'ast [ObjectPropertyKind<'ast>]),
     /// A value that may set anything.
     Unread(Unread<'ast>),
-    /// A mutation that invalidates `Some(prop)` or every property (`None`) on
+    /// An unconditional direct overwrite/delete that invalidates `prop` on
     /// earlier layers of the same object.
-    Invalidates(Option<&'ast str>),
+    Invalidates(&'ast str),
 }
 
 impl Source<'_> {
@@ -68,8 +68,8 @@ impl<'ast> Config<'ast> {
     pub(super) fn settings(&self, name: &str) -> Vec<Setting<'ast>> {
         let mut found: Vec<Setting<'ast>> = Vec::new();
         for layer in self.layers.iter().rev() {
-            if let Source::Invalidates(target) = layer.source {
-                if target.is_none_or(|prop| prop == name) {
+            if let Source::Invalidates(prop) = layer.source {
+                if prop == name {
                     break;
                 }
                 continue;
@@ -107,8 +107,8 @@ impl<'ast> Config<'ast> {
             .iter()
             .rev()
             .filter(|layer| {
-                if let Source::Invalidates(target) = layer.source {
-                    if target.is_none_or(|prop| prop == name) && layer.certain {
+                if let Source::Invalidates(prop) = layer.source {
+                    if prop == name && layer.certain {
                         replaced.push(layer.object);
                     }
                     return false;

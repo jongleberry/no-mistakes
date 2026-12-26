@@ -75,9 +75,11 @@ impl<'ast> Collector<'_, 'ast> {
                     .min_by_key(|s| s.start)
                 {
                     Some(span) => {
-                        let properties: Vec<_> =
-                            writes.iter().map(|write| write.property).collect();
-                        configs.changed(span, &properties)
+                        let invalidated: Vec<_> = writes
+                            .iter()
+                            .filter_map(|write| write.invalidates)
+                            .collect();
+                        configs.changed(span, &invalidated)
                     }
                     None => configs,
                 }

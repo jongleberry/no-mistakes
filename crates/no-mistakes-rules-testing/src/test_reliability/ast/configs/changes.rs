@@ -1,4 +1,5 @@
 use super::super::Collector;
+use super::member_path::{is_transparent_wrapper, MemberPath};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
 use oxc_ast::AstKind;
@@ -6,87 +7,29 @@ use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
 
-/// The list methods that change the list itself.
-pub(super) const CHANGING: [&str; 9] = [
-    "push",
-    "unshift",
-    "splice",
-    "pop",
-    "shift",
-    "sort",
-    "reverse",
-    "fill",
-    "copyWithin",
-];
-
-pub(super) fn is_transparent_wrapper(parent: AstKind<'_>) -> bool {
-    matches!(
-        parent,
-        AstKind::TSAsExpression(_)
-            | AstKind::TSNonNullExpression(_)
-            | AstKind::TSSatisfiesExpression(_)
-            | AstKind::TSTypeAssertion(_)
-            | AstKind::ParenthesizedExpression(_)
-            | AstKind::ChainExpression(_)
-    )
-}
-
-pub(super) fn computed_key_str<'ast>(expr: &'ast Expression<'ast>) -> Option<&'ast str> {
-    match unwrap_ts_wrappers(expr) {
-        Expression::StringLiteral(text) => text.value.as_str(),
-        _ => None,
+fn is_unconditional_in_scope<'a>(
+    mut parents: impl Iterator<Item = AstKind<'a>>,
+    same_scope: bool,
+    write_span: Span,
+    use_span: Span,
+) -> bool {
+    if !same_scope || write_span.end > use_span.start {
+        return false;
     }
-}
-
-pub(super) struct MemberPath<'ast> {
-    first: Option<Option<&'ast str>>,
-    last: Option<&'ast str>,
-    depth: usize,
-}
-
-impl<'ast> MemberPath<'ast> {
-    pub(super) fn new() -> Self {
-        Self {
-            first: None,
-            last: None,
-            depth: 0,
-        }
+    let Some(first) = parents.find(|kind| !is_transparent_wrapper(*kind)) else {
+        return false;
+    };
+    if !matches!(first, AstKind::ExpressionStatement(_)) {
+        return false;
     }
-
-    pub(super) fn step(&mut self, parent: AstKind<'ast>, span: Span) -> bool {
+    for parent in parents {
         match parent {
-            AstKind::StaticMemberExpression(read) if read.object.span() == span => {
-                let name = read.property.name.as_str();
-                self.first.get_or_insert(Some(name));
-                self.last = Some(name);
-                self.depth += 1;
-                true
-            }
-            AstKind::ComputedMemberExpression(read) if read.object.span() == span => {
-                self.first.get_or_insert(computed_key_str(&read.expression));
-                self.last = Some("");
-                self.depth += 1;
-                true
-            }
-            _ => false,
+            AstKind::BlockStatement(_) => continue,
+            AstKind::Program(_) | AstKind::FunctionBody(_) => return true,
+            _ => return false,
         }
     }
-
-    pub(super) fn target(&self, is_call: bool) -> Option<&'ast str> {
-        if is_call && self.depth == 1 {
-            None
-        } else {
-            self.first.flatten()
-        }
-    }
-
-    pub(super) fn is_mutating_call(&self) -> bool {
-        self.last.is_some_and(|name| CHANGING.contains(&name))
-    }
-
-    pub(super) fn has_member(&self) -> bool {
-        self.depth > 0
-    }
+    false
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -105,22 +48,27 @@ impl<'ast> Collector<'_, 'ast> {
         uses.any(|reference| self.changes(reference.node_id()).is_some())
     }
 
-    /// Top-level properties written on `name`'s binding (`None` means any
-    /// property may have changed).
-    pub(super) fn const_writes(&self, name: &IdentifierReference<'ast>) -> Vec<Option<&'ast str>> {
-        let Some(symbol) = self.bindings.symbol(name) else {
-            return Vec::new();
-        };
+    /// Returns `None` if no reference writes `name`'s binding, or `Some(invalidated)`
+    /// containing the top-level properties unconditionally overwritten or deleted
+    /// in the same scope before `name.span`.
+    pub(super) fn const_writes(&self, name: &IdentifierReference<'ast>) -> Option<Vec<&'ast str>> {
+        let symbol = self.bindings.symbol(name)?;
         let scope = self.bindings.semantic.scoping();
-        let mut writes = Vec::new();
+        let symbol_scope = scope.symbol_scope_id(symbol);
+        let mut saw_write = false;
+        let mut invalidated = Vec::new();
         for reference in scope.get_resolved_references(symbol) {
-            if let Some(prop) = self.changes(reference.node_id()) {
-                if !writes.contains(&prop) {
-                    writes.push(prop);
+            let same_scope = reference.scope_id() == symbol_scope;
+            if let Some(Some(prop)) = self.const_write(reference.node_id(), same_scope, name.span) {
+                saw_write = true;
+                if !invalidated.contains(&prop) {
+                    invalidated.push(prop);
                 }
+            } else if self.changes(reference.node_id()).is_some() {
+                saw_write = true;
             }
         }
-        writes
+        saw_write.then_some(invalidated)
     }
 
     /// Whether the file changes what `value` reads from: `base` in `base.test`.
@@ -132,9 +80,33 @@ impl<'ast> Collector<'_, 'ast> {
         matches!(value, Expression::Identifier(name) if self.is_changed(name))
     }
 
-    /// Whether the statement around one use of a constant changes its value,
-    /// returning the invalidated top-level property (`None` for any property).
-    fn changes(&self, reference: NodeId) -> Option<Option<&'ast str>> {
+    /// Returns `Some(Some(prop))` only for an unconditional direct (`depth == 1`)
+    /// overwrite or delete of `prop` in the same scope before `use_span`,
+    /// `Some(None)` for any other write, or `None` if `reference` is not a write.
+    fn const_write(
+        &self,
+        reference: NodeId,
+        same_scope: bool,
+        use_span: Span,
+    ) -> Option<Option<&'ast str>> {
+        let nodes = self.bindings.semantic.nodes();
+        let mut span = nodes.kind(reference).span();
+        let mut path = MemberPath::new();
+        let mut parents = nodes.ancestor_kinds(reference);
+        for parent in parents.by_ref() {
+            if is_transparent_wrapper(parent) || path.step(parent, span) {
+                span = parent.span();
+                continue;
+            }
+            let (write_span, direct_prop) = self.write_target(parent, span, &path)?;
+            let invalidated = direct_prop
+                .filter(|_| is_unconditional_in_scope(parents, same_scope, write_span, use_span));
+            return Some(invalidated);
+        }
+        None
+    }
+
+    fn changes(&self, reference: NodeId) -> Option<(Span, Option<&'ast str>)> {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(reference).span();
         let mut path = MemberPath::new();
@@ -153,20 +125,22 @@ impl<'ast> Collector<'_, 'ast> {
         parent: AstKind<'ast>,
         span: Span,
         path: &MemberPath<'ast>,
-    ) -> Option<Option<&'ast str>> {
+    ) -> Option<(Span, Option<&'ast str>)> {
         match parent {
             AstKind::AssignmentExpression(set) if path.has_member() && set.left.span() == span => {
-                Some(path.target(false))
+                Some((set.span, path.direct_property()))
             }
-            AstKind::UpdateExpression(_) if path.has_member() => Some(path.target(false)),
+            AstKind::UpdateExpression(upd) if path.has_member() => {
+                Some((upd.span, path.direct_property()))
+            }
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                Some(path.target(false))
+                Some((unary.span, path.direct_property()))
             }
             AstKind::CallExpression(call) if call.callee.span() == span => {
-                path.is_mutating_call().then(|| path.target(true))
+                path.is_mutating_call().then_some((call.span, None))
             }
             AstKind::CallExpression(call) => {
-                self.assigns_to(call, span).then(|| path.target(false))
+                self.assigns_to(call, span).then_some((call.span, None))
             }
             _ => None,
         }

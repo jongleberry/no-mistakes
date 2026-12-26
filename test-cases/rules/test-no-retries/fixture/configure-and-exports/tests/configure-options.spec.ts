@@ -26,3 +26,7 @@ mutatedReset.retries = 0;
 test.describe.configure(mutatedReset);
 
 test.describe.configure({ mode: "serial", retries: 2, ...remoteOptions });
+
+const condMutated = { retries: 2 };
+if (process.env.CI) condMutated.retries = 0;
+test.describe.configure(condMutated);

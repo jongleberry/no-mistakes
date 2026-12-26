@@ -13,6 +13,7 @@ mod exported_lists;
 mod exports;
 mod functions;
 mod layers;
+mod member_path;
 mod origins;
 mod project_list;
 mod projects;

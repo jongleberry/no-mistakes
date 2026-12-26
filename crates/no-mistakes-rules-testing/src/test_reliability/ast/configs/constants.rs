@@ -36,11 +36,9 @@ impl<'ast> Collector<'_, 'ast> {
         let configs = self.once(value, runner, Configs::unread(value), || {
             self.configs(value, runner)
         });
-        let writes = self.const_writes(name);
-        Some(if writes.is_empty() {
-            configs
-        } else {
-            configs.changed(name.span, &writes)
+        Some(match self.const_writes(name) {
+            Some(invalidated) => configs.changed(name.span, &invalidated),
+            None => configs,
         })
     }
 

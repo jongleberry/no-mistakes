@@ -64,20 +64,25 @@ impl<'ast> Configs<'ast> {
         self
     }
 
-    /// These configurations after a change at `span` that invalidates
-    /// `properties` (`None` invalidates every property) and may set anything.
-    pub(super) fn changed(mut self, span: Span, properties: &[Option<&'ast str>]) -> Self {
+    /// These configurations after a change at `span` that unconditionally
+    /// overwrites or deletes each property in `invalidated` and may set
+    /// anything else.
+    pub(super) fn changed(mut self, span: Span, invalidated: &[&'ast str]) -> Self {
         for config in &mut self.0 {
             let object = config
                 .layers
                 .last()
                 .map_or(span.start, |layer| layer.object);
-            for &property in properties {
-                config.layers.push(Layer {
-                    source: Source::Invalidates(property),
-                    object,
-                    certain: true,
-                });
+            let mut seen = Vec::new();
+            for &property in invalidated {
+                if !seen.contains(&property) {
+                    seen.push(property);
+                    config.layers.push(Layer {
+                        source: Source::Invalidates(property),
+                        object,
+                        certain: true,
+                    });
+                }
             }
             config.layers.push(Layer {
                 source: Source::Unread(Unread::at(span)),

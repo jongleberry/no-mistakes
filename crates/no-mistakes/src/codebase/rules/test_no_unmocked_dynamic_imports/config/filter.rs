@@ -1,6 +1,6 @@
 use super::discovery::{
-    build_globset, build_regexes, config_files, extract_property_strings,
-    extract_test_property_strings, extract_test_regexes, ConfigFile,
+    build_globset, build_regexes, extract_property_strings, extract_test_property_strings,
+    extract_test_regexes, ConfigFile,
 };
 use super::rule_targets::PreparedTargets;
 use crate::config::v2::NoMistakesConfig;
@@ -8,13 +8,6 @@ use anyhow::Result;
 use std::path::{Path, PathBuf};
 
 pub use crate::codebase::testing_analysis::runner_filter::TestFilter;
-
-/// The test files that the runner configs name. Every command and every other
-/// rule classifies files with this filter, so no rule entry has a say in it.
-pub(crate) fn runner_test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {
-    let files = config_files(root, config);
-    test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
-}
 
 /// Match visible runner configs, omitting Vitest when prepared projects
 /// already supply its test patterns and suite-specific exclusions.

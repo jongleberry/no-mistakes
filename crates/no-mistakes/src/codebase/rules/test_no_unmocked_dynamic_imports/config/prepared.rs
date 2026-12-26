@@ -20,8 +20,14 @@ impl PreparedConfig {
     /// as unread. Its imports are not judged then, because their mocks are not known.
     pub(in super::super) fn setups_unknown(&self, root: &Path, file: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, file);
-        self.unreadable.unjudged.iter().any(|tests| tests.may_name(file, &rel))
-            && !self.setup_data.iter().any(|data| data.filter.is_match(&rel))
+        self.unreadable
+            .unjudged
+            .iter()
+            .any(|tests| tests.may_name(file, &rel))
+            && !self
+                .setup_data
+                .iter()
+                .any(|data| data.filter.is_match(&rel))
     }
 
     pub(in super::super) fn test_filter(&self) -> &TestFilter {
@@ -82,11 +88,20 @@ pub(super) fn prepare_inner(
         &visible_files,
     )?);
     setup_data.extend(targets.playwright_setup_data()?);
-    // The parser has read the Jest configs, so only the others are left to the text reader.
+    // Prepared projects already supply Vitest matchers. The text reader
+    // would flatten coverage.include into the set of test entrypoints.
+    let prepared_vitest = facts.is_some()
+        && config_files
+            .iter()
+            .any(|file| file.runner == super::discovery::Runner::Vitest);
     let (jest, others): (Vec<_>, Vec<_>) = config_files
         .into_iter()
+        .filter(|file| !prepared_vitest || file.runner != super::discovery::Runner::Vitest)
         .partition(|file| file.runner == super::discovery::Runner::Jest && facts.is_some());
-    let jest = jest.iter().map(|file| file.path.as_path()).collect::<Vec<_>>();
+    let jest = jest
+        .iter()
+        .map(|file| file.path.as_path())
+        .collect::<Vec<_>>();
     let mut unreadable = facts.map_or_else(
         || Ok(Default::default()),
         |facts| {
@@ -109,8 +124,8 @@ pub(super) fn prepare_inner(
         .filter(adds_candidates)
         .map(|data| data.filter.clone())
         .collect();
-    let default_names =
-        !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
+    let default_names = !prepared_vitest
+        && !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
     let test_filter = super::filter::rule_filter(
         root,
         &others,

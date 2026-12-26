@@ -1,5 +1,6 @@
 mod visible;
 
+#[cfg(test)]
 use crate::config::v2::NoMistakesConfig;
 
 pub(crate) use crate::codebase::testing_analysis::matcher_properties::{
@@ -7,7 +8,7 @@ pub(crate) use crate::codebase::testing_analysis::matcher_properties::{
 };
 pub(crate) use crate::codebase::testing_analysis::runner_filter::build_globset;
 
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 pub(super) use visible::{config_files_from_visible, runner_config_files_from_visible};
 
@@ -45,7 +46,8 @@ impl ConfigFile {
     }
 }
 
-pub(super) fn config_files(root: &Path, config: &NoMistakesConfig) -> Vec<ConfigFile> {
+#[cfg(test)]
+pub(super) fn config_files(root: &std::path::Path, config: &NoMistakesConfig) -> Vec<ConfigFile> {
     let visible_files = crate::codebase::ts_source::discover_files(root, &[]);
     config_files_from_visible(root, config, &visible_files)
 }

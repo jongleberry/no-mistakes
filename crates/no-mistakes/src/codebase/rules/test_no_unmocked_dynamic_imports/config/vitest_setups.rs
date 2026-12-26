@@ -55,7 +55,12 @@ pub(super) fn from_facts(
                 .filter(|policy| !policy.include.is_empty())
                 .map(|policy| {
                     let include = policy.include.clone();
-                    (include, Vec::new(), policy.exclude.clone(), Default::default())
+                    (
+                        include,
+                        Vec::new(),
+                        policy.exclude.clone(),
+                        Default::default(),
+                    )
                 })
                 .unwrap_or_else(|| {
                     (
@@ -105,6 +110,12 @@ pub(super) fn from_facts(
             .filter(|(include, _)| !include.is_empty())
             .map(|(include, exclude)| data(include, exclude, true));
             std::iter::once(data(&include, &exclude, false))
+                .chain(
+                    project
+                        .additional_suites
+                        .iter()
+                        .map(|suite| data(&suite.include, &suite.exclude, false)),
+                )
                 .chain(possible)
                 .collect::<Vec<_>>()
         })

@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
 
 use discovery::{extract_property_strings, extract_test_regexes};
 pub use filter::TestFilter;
-pub(crate) use filter::{runner_test_filter, runner_test_filter_from_visible};
+pub(crate) use filter::runner_test_filter_from_visible;
 pub(super) use prepared::prepare_with_runner_facts;
 pub(super) use project_setups::{
     explicit_project_setup_data, setup_contexts_for_test_precomputed, SelectedRunners,

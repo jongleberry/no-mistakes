@@ -71,7 +71,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
             // check at goto rejects any shadowing parameter in that callback.
             if let Some(page) = project_base::bound_page(
                 call,
-                &self.project_bindings.direct,
+                &self.project_bindings,
                 self.scope,
                 index,
                 &self.fixture_writes,
@@ -165,7 +165,7 @@ pub fn extract_with_static_templates(
         current_test_name: None,
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
-        has_base_override: project_bindings.direct.is_empty(),
+        has_base_override: project_bindings.is_empty(),
         project_page: None,
         project_bindings,
         fixture_writes: fixture_writes::collect(program, scope),

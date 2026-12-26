@@ -29,7 +29,7 @@ impl ProjectPage {
 
 pub(super) fn bound_page(
     call: &CallExpression<'_>,
-    bindings: &[SymbolId],
+    bindings: &Receivers,
     scope: &Scoping,
     index: usize,
     writes: &super::fixture_writes::Writes,
@@ -46,8 +46,7 @@ pub(super) fn bound_page(
         }
         callee => callee,
     };
-    let receiver = stable_symbol(test, scope)?;
-    if !bindings.contains(&receiver) {
+    if !bindings.matches(test.get_inner_expression(), scope) {
         return None;
     }
     let params = match call.arguments.get(index)? {

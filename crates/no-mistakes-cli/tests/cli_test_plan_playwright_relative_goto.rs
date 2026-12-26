@@ -39,6 +39,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/fixture-neighbors.spec.ts",
                 "specs/foreign-clean.spec.ts",
                 "specs/independent-page.spec.ts",
+                "specs/namespace-native.spec.ts",
                 "specs/native-active.spec.ts",
                 "specs/steps.spec.ts",
                 "specs/suites.spec.ts",
@@ -375,6 +376,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
     for case in [
         "orchard-known",
         "orchard-other",
+        "orchard-reflect-clean",
         "orchard-branch-plain",
         "orchard-named",
         "orchard-named-function",
@@ -411,6 +413,8 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-renamed",
         "orchard-combined",
         "orchard-common",
+        "orchard-reflect",
+        "orchard-descriptor",
         "orchard-named-write",
         "orchard-setting",
     ] {

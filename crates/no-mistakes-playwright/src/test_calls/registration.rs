@@ -20,7 +20,11 @@ pub(crate) struct Registration(Vec<String>);
 impl Registration {
     pub(crate) fn bound(call: &CallExpression<'_>) -> Option<Self> {
         let mut path = crate::ast::expression_path(&call.callee)?;
-        "test".clone_into(path.first_mut()?);
+        if path.get(1).is_some_and(|name| name == "test") {
+            path.remove(0);
+        } else {
+            "test".clone_into(path.first_mut()?);
+        }
         Some(Self(path))
     }
 

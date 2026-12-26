@@ -162,20 +162,14 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if object_assign(call) {
-            if let Some(Expression::Identifier(target)) =
-                call.arguments.first().and_then(|arg| arg.as_expression())
+        if crate::property_writes::mutates(call, "basePath") {
+            if let Some(Expression::Identifier(target)) = call
+                .arguments
+                .first()
+                .and_then(|arg| arg.as_expression())
+                .map(Expression::get_inner_expression)
             {
-                for value in call
-                    .arguments
-                    .iter()
-                    .skip(1)
-                    .filter_map(|arg| arg.as_expression())
-                {
-                    if let Some(start) = self.result(value) {
-                        self.write(target.name.as_str(), start);
-                    }
-                }
+                self.write(target.name.as_str(), call.span.start);
             }
         }
         oxc_ast_visit::walk::walk_call_expression(self, call);

@@ -150,6 +150,7 @@ impl ImportCheck<'_> {
             invalid: BTreeMap::new(),
             name_only: self.name_only && !strict_all,
             strict_all,
+            next_mount: false,
             pending: Vec::new(),
             aliases: BTreeMap::new(),
             maps: Default::default(),

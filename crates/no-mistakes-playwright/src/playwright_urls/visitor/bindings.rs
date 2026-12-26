@@ -9,6 +9,10 @@ pub(super) struct Receivers {
 }
 
 impl Receivers {
+    pub(super) fn is_empty(&self) -> bool {
+        self.direct.is_empty() && self.namespaces.is_empty()
+    }
+
     pub(super) fn matches(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         let Some(member) = value.as_member_expression() else {
             return stable_symbol(value, scope).is_some_and(|id| self.direct.contains(&id));
@@ -42,6 +46,9 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
                     spec.local.symbol_id.get()
                 }
                 ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
+                    if playwright {
+                        native.namespaces.extend(spec.local.symbol_id.get());
+                    }
                     suite.namespaces.extend(spec.local.symbol_id.get());
                     continue;
                 }

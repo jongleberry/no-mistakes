@@ -7,7 +7,7 @@ use std::path::Path;
 // declare a target with that name. Use the target's ordinal in this fact map.
 pub(super) struct Modules<'a> {
     owners: FxHashMap<&'a Path, Vec<usize>>,
-    external: FxHashMap<&'a Path, FxHashSet<&'a str>>,
+    external: FxHashMap<&'a Path, FxHashSet<(&'a str, Option<&'a str>)>>,
     names: FxHashSet<&'a str>,
     targets: Vec<&'a SwiftTargetFacts>,
     imports: Vec<Vec<usize>>,
@@ -83,16 +83,22 @@ impl<'a> Modules<'a> {
         let mut external = fx_map();
         for file in facts.files.values() {
             let imports = &file.invocations;
-            for module in imports
+            for (module, symbol) in imports
                 .whole_module_imports
                 .iter()
-                .chain(imports.scoped_imports.iter().map(|s| &s.module))
+                .map(|m| (m, None))
+                .chain(
+                    imports
+                        .scoped_imports
+                        .iter()
+                        .map(|s| (&s.module, Some(s.symbol.as_str()))),
+                )
             {
                 if !names.contains(module.as_str()) || binaries.contains(module.as_str()) {
                     external
                         .entry(file.path.as_path())
                         .or_insert_with(crate::fx::fx_set)
-                        .insert(module.as_str());
+                        .insert((module.as_str(), symbol));
                 }
             }
         }

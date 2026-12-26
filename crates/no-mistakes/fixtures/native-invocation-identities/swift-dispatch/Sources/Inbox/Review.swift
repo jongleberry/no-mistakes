@@ -26,3 +26,8 @@ struct Dispatcher {
     func execute(block: () -> Void) {}
     func test() { self.execute {} }
 }
+
+struct Outer { struct Value {} }
+func choose(value: Outer.Value) {}
+func choose(done: () -> Void) {}
+func nestedChoice() { choose {} }

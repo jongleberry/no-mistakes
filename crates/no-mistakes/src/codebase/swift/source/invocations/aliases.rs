@@ -67,6 +67,13 @@ impl<'a> Aliases<'a> {
         loop {
             let (module, name) = raw
                 .split_once('.')
+                .filter(|(prefix, _)| {
+                    index
+                        .modules
+                        .for_symbol(file, &context, raw)
+                        .iter()
+                        .any(|&id| index.modules.name(id) == *prefix)
+                })
                 .map_or((None, raw), |(m, n)| (Some(m), n));
             let ids = index.modules.for_symbol(file, &context, name);
             let mut found = None;

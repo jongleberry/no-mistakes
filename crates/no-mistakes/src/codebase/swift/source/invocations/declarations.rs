@@ -144,7 +144,7 @@ impl WalkCtx<'_> {
                 .and_then(|body| body.parent())
                 .and_then(|decl| decl.child_by_field_name("declaration_kind"))
                 .is_some_and(|kind| kind.kind() == "extension"),
-            private,
+            private: super::parse_helpers::file_only(node, self.source),
             dynamic: modifier(node, self.source, "dynamic") || modifier(node, self.source, "@objc"),
             fixed: is_init || is_static || private || modifier(node, self.source, "final"),
             is_static: type_method,

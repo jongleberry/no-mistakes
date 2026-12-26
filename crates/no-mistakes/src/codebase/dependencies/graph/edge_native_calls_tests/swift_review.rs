@@ -17,6 +17,7 @@ fn swift_review() {
         "Worker.start",
         "review",
         "Dispatcher.test",
+        "nestedChoice",
     ]
     .into_iter()
     .flat_map(|caller| sites_in_caller(&graph, &file, caller))
@@ -38,7 +39,8 @@ fn swift_review() {
             "String.projectHelper",
             "receive",
             "export",
-            "Dispatcher.execute(block:)"
+            "Dispatcher.execute(block:)",
+            "choose(done:)"
         ]
     );
 }
@@ -91,6 +93,14 @@ fn swift_binary_imports() {
     );
     let file = rel(&root, "VendorCase/Sources/Consumer/Another.swift");
     let calls = sites_in_caller(&graph, &file, "another");
-    println!("Other binary = {:?}", calls[0].target);
+    let scoped = rel(&root, "VendorCase/Sources/Consumer/Scoped.swift");
+    let imported = sites_in_caller(&graph, &scoped, "scoped");
+    let separate = sites_in_caller(&graph, &file, "separate");
+    println!(
+        "Other binary = {:?}, fileprivate = {:?}, scoped = {:?}",
+        separate[0].target, calls[0].target, imported[0].target
+    );
+    assert_eq!(separate[0].target, ResolvedCallTarget::Unknown);
+    assert_eq!(imported[0].target, ResolvedCallTarget::Unknown);
     assert_eq!(calls[0].target, ResolvedCallTarget::Unknown);
 }

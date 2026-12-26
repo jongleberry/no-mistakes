@@ -103,8 +103,11 @@ pub(super) fn framework_graph_plan(framework: TestFramework) -> GraphBuildPlan {
     }
     let mut plan = GraphBuildPlan::test_impact();
     plan.dotnet = framework == TestFramework::Dotnet;
-    // JVM tests can use types in their own package without importing them.
-    plan.correspondence_frontends = matches!(framework, TestFramework::Java | TestFramework::Kotlin);
+    // Same-namespace references need the parsed symbols even without an import.
+    plan.correspondence_frontends = matches!(
+        framework,
+        TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+    );
     plan.swift = framework == TestFramework::Swift;
     let playwright = framework == TestFramework::Playwright;
     plan.playwright_routes = playwright;

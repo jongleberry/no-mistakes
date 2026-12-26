@@ -44,20 +44,36 @@ fn merged(starts: impl IntoIterator<Item = QueryStart>) -> Vec<QueryStart> {
 
 impl ScopeVisitor<'_> {
     /// Every way the text of `expr` can be written, or `None` when one is not known.
-    fn composed_start(&self, expr: &Expression<'_>, depth: u8) -> Option<Vec<QueryStart>> {
+    fn composed_start(
+        &self,
+        expr: &Expression<'_>,
+        depth: u8,
+        position: Option<u32>,
+    ) -> Option<Vec<QueryStart>> {
         let depth = depth.checked_sub(1)?;
         match unwrap_ts_wrappers(expr) {
             Expression::ConditionalExpression(choice) => {
-                let first = self.arm_start(&choice.consequent, depth).into_iter();
-                Some(merged(
-                    first.chain(self.arm_start(&choice.alternate, depth)),
-                ))
+                let first = self
+                    .arm_start(&choice.consequent, depth, position)
+                    .into_iter();
+                Some(merged(first.chain(self.arm_start(
+                    &choice.alternate,
+                    depth,
+                    position,
+                ))))
             }
             Expression::LogicalExpression(logic) if logic.operator != LogicalOperator::And => {
-                let first = self.arm_start(&logic.left, depth).into_iter();
-                Some(merged(first.chain(self.arm_start(&logic.right, depth))))
+                let first = self.arm_start(&logic.left, depth, position).into_iter();
+                Some(merged(first.chain(self.arm_start(
+                    &logic.right,
+                    depth,
+                    position,
+                ))))
             }
             Expression::Identifier(id) => {
+                if position.is_some_and(|position| self.is_written(id.name.as_str(), position)) {
+                    return None;
+                }
                 let key = (self.lookup_scope(&id.name)?, id.name.to_string());
                 self.query_starts.texts.get(&key).cloned()
             }
@@ -66,7 +82,7 @@ impl ScopeVisitor<'_> {
                     let owner = self.plain_key(&callee.name);
                     self.query_starts.returns.get(&owner).cloned()
                 }
-                _ => self.called_start(call, depth),
+                _ => self.called_start(call, depth, position),
             },
             text @ (Expression::StringLiteral(_)
             | Expression::TemplateLiteral(_)
@@ -82,8 +98,8 @@ impl ScopeVisitor<'_> {
 
     /// How a query is written when it is this arm of a choice. An arm that is not
     /// read may be any statement, so the other arms do not stand for it.
-    fn arm_start(&self, arm: &Expression<'_>, depth: u8) -> Vec<QueryStart> {
-        (self.composed_start(arm, depth))
+    fn arm_start(&self, arm: &Expression<'_>, depth: u8, position: Option<u32>) -> Vec<QueryStart> {
+        (self.composed_start(arm, depth, position))
             .or_else(|| self.traced_start(arm))
             .or_else(|| self.recovered_start(arm))
             .unwrap_or_else(|| vec![unread()])

@@ -163,6 +163,10 @@ triggers a full suite run. The plan also sets `incomplete` to
 means dependency coverage is unfinished; `fallback_triggered` alone does not. See
 [tests plan](../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/tests-plan.md#dependency-manifests-and-lockfiles).
 
+A package manifest can also be an input to application code. Vitest and Jest
+plans follow explicit JSON reads of `package.json` even when the previous
+manifest is unavailable. The baseline warning still applies to version changes.
+
 Binary lockfiles (`bun.lockb`) cannot be parsed and always trigger a warning. Full-suite
 selection still requires explicit global fallback opt-in.
 
@@ -187,7 +191,9 @@ changes are analyzed before configured broad triggers. Changes to
 `dependencies`, `devDependencies`, `optionalDependencies`, and
 `peerDependencies` seed only the package names whose declarations changed.
 Mixed edits, including `peerDependenciesMeta`, retain the configured broad
-trigger behavior. Formatting-only edits select no causal tests.
+trigger behavior. Formatting-only edits seed no package names. Tests that
+read `package.json` directly or transitively through the graph remain selected
+for both formatting-only and dependency-only edits.
 
 For pnpm, importer ownership includes all four dependency maps and workspace
 links. A changed transitive package walks back through the lock graph to every
@@ -196,9 +202,9 @@ manifest and lockfile, selected tests are deduplicated and retain both reasons.
 `pnpm-workspace.yaml` remains a broad configuration input.
 
 Malformed manifests and changes without a readable baseline emit typed
-warnings. They select only the configured safety groups unless
-`globalConfigFallback` is enabled, in which case the framework suite is
-selected.
+warnings. Tests that reach the manifest through the graph still run alongside
+the configured safety groups. Enabling `globalConfigFallback` selects the
+framework suite.
 
 Swift and Dotnet dependency files use the same policy. Static `Package.swift`
 dependency declarations, `Package.resolved` pins, `.csproj` package references,

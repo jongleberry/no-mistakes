@@ -87,9 +87,9 @@ pub fn batch_report_from_prepared_facts(
                 sources: source_store,
             };
             let mut rows = Vec::new();
-            for imp in &file_facts.imports {
+            for (imp, source) in file_facts.imports_with_source() {
                 rows.extend(classify_resolution_operations(imp, |operation| {
-                    classify(operation, importer, &resolver, workspace, visible)
+                    classify(operation, source, importer, &resolver, workspace, visible)
                 }));
             }
             rows.extend(unresolved_glob_alias_rows(

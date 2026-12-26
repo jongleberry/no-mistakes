@@ -1,0 +1,83 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "oriole": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/app/page.tsx",
+          "line": 10,
+          "message": "selector [data-pw=\"draft\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<p data-pw={ids.save}>Local</p>",
+          "target": "data-pw=draft"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 10,
+          "message": "selector [data-pw=\"draft\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<p data-pw={ids.save}>Local</p>",
+          "target": "data-pw=draft"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 11,
+          "message": "selector [data-pw=\"draft\"] may be duplicated, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<p data-pw={save}>Destructured</p>",
+          "target": "data-pw=draft"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 12,
+          "message": "selector [data-pw=\"publish\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<p data-pw={actions.save}>Imported</p>",
+          "target": "data-pw=publish"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 8,
+          "message": "selector [data-pw=\"first\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<p data-pw={labels[field]}>Field</p>",
+          "target": "data-pw=first"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 8,
+          "message": "selector [data-pw=\"last\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<p data-pw={labels[field]}>Field</p>",
+          "target": "data-pw=last"
+        },
+        {
+          "file": "web/app/page.tsx",
+          "line": 9,
+          "message": "selector [data-pw=\"note\"] is not covered by a Playwright locator, but this is unanalyzable: a call, a computed key or a later write decides whether the element gets this value; use a literal or a constant",
+          "rule": "playwright-coverage",
+          "sourceLine": "<p data-pw={escaped.note}>Note</p>",
+          "target": "data-pw=note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage",
+            "playwright-unique-test-ids"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

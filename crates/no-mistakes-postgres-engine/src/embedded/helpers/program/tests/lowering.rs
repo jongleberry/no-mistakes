@@ -1,6 +1,6 @@
 //! Which helpers lower to a program, and how their parameters are typed.
 
-use super::{exec, lit, load};
+use super::{exec, exec_as, lit, load};
 use crate::embedded::helpers::SiteArg;
 
 #[test]
@@ -37,6 +37,15 @@ fn supported_declarations_lower() {
             &[SiteArg::Bool(false), SiteArg::Bool(true)]
         ),
         Some(vec!["sql:SELECT 2".to_string()])
+    );
+}
+
+#[test]
+fn a_scalar_annotation_proves_a_plain_argument_in_a_strict_run() {
+    let programs = load("lower.ts");
+    assert_eq!(
+        exec_as(&programs, "plain", &[SiteArg::Plain], true),
+        Some(vec!["sql:SELECT $1".to_string()])
     );
 }
 

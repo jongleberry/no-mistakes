@@ -144,14 +144,14 @@ pub(crate) fn extract_test_file_occurrences(
         .context(format!("reading test file {}", test_file.path.display()))?;
     let test_id_attributes = test_file.test_id_attributes();
     crate::playwright::ast::with_program(&test_file.path, &source, |program, source| {
-        let (selectors, wrapper_calls) = crate::playwright::selectors::extract_playwright_selector_occurrences_and_wrapper_calls_from_program(
+        let (selectors, wrapper_calls, _) = crate::playwright::selectors::extract_playwright_selector_occurrences_and_wrapper_calls_from_program(
             program,
             source,
             selector_regexes,
             &test_id_attributes,
             selector_wrappers,
             Some(&test_file.path),
-            module_resolution.map(|m| m as &dyn crate::playwright::selectors::ModuleMatcher),
+            (module_resolution.map(|m| m as &dyn crate::playwright::selectors::ModuleMatcher), None),
         );
         TestFileOccurrences {
             variant: Arc::new(VariantOccurrences {

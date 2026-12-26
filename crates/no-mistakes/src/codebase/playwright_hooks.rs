@@ -154,7 +154,7 @@ type CollectTestFacts = fn(
     &Option<SemanticBuilderReturn<'_>>,
 ) -> Option<PlaywrightTestFacts>;
 type AggregateFacts =
-    fn(&FileIdMap<CheckFileFacts>) -> (AppSelectorOccurrencesCache, AppTextTargetsCache);
+    fn(&mut FileIdMap<CheckFileFacts>) -> (AppSelectorOccurrencesCache, AppTextTargetsCache);
 type RunnerPlan = fn(&Path, &mut CheckFactPlan, &PlaywrightFactPlan, &Arc<SourceStore>);
 type RouteLinks = fn(
     &Path,

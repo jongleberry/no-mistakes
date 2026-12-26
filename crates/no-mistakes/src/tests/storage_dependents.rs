@@ -4,6 +4,39 @@ use crate::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
+pub(super) fn entry_files<'a>(
+    root: &'a Path,
+    inputs: &'a [String],
+    symbols: &'a [Option<String>],
+) -> impl Iterator<Item = PathBuf> + 'a {
+    inputs.iter().enumerate().filter_map(move |(index, raw)| {
+        let (path, symbol) =
+            super::entrypoint_diagnostics::parse(raw, symbols.get(index).and_then(Option::as_ref));
+        symbol.is_none().then(|| {
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, &path))
+        })
+    })
+}
+
+pub(super) fn for_plan(
+    prepared: &super::prepared_plan::PreparedTestPlanRequest,
+    args: &super::PlanArgs,
+    changed: &[PathBuf],
+    selected: &mut HashMap<PathBuf, SelectedTest>,
+) -> anyhow::Result<()> {
+    let files = entry_files(&prepared.root, &args.entrypoints, &args.entrypoint_symbols)
+        .chain(changed.iter().cloned())
+        .chain(plan::import_deletions(prepared));
+    extend(
+        &prepared.root,
+        prepared.graph()?,
+        prepared.test_filter(),
+        selected,
+        files,
+    );
+    Ok(())
+}
+
 /// Proven reads already participate in graph traversal. Both kinds of reader
 /// can have consumers whose dependency list is not statically known.
 pub(super) fn extend(
@@ -11,32 +44,27 @@ pub(super) fn extend(
     graph: &DepGraph,
     filter: &TestFileFilter,
     selected: &mut HashMap<PathBuf, SelectedTest>,
+    files: impl Iterator<Item = PathBuf>,
 ) {
     if graph.playwright_setup_projects().next().is_none() {
         return;
     }
-    let states = graph
-        .storage_state_projects()
-        .map(|(_, state)| plan::relative_path(root, &state.file))
-        .collect::<std::collections::BTreeSet<_>>();
+    // An asset import can win the shortest path to a proven reader.
+    // Use prepared ownership independently of the selected reason and scope.
+    let requested = files.collect::<std::collections::HashSet<_>>();
     let mut seeds = BTreeMap::<_, (Vec<_>, Vec<_>)>::new();
-    for (test, selection) in selected.iter() {
-        for reason in &selection.reasons {
-            if !states.contains(&reason.changed_file) {
-                continue;
-            }
-            if reason.via == ["playwright-storage-state"] {
-                seeds
-                    .entry(reason.changed_file.clone())
-                    .or_default()
-                    .0
-                    .push(NodeId::file(test));
-            } else if reason.via == ["resource"] {
-                seeds
-                    .entry(reason.changed_file.clone())
-                    .or_default()
-                    .1
-                    .push(NodeId::file(test));
+    for (project, state) in graph.storage_state_projects() {
+        if !requested.contains(&state.file) {
+            continue;
+        }
+        let group = seeds
+            .entry(plan::relative_path(root, &state.file))
+            .or_default();
+        for test in &project.tests {
+            if state.certain && project.matches_setup(&plan::relative_path(root, test)) {
+                group.1.push(NodeId::file(test));
+            } else {
+                group.0.push(NodeId::file(test));
             }
         }
     }

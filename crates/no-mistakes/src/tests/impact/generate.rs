@@ -4,7 +4,7 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
-use crate::tests::{setup_candidates::Trace, storage_candidates};
+use crate::tests::{setup_candidates::Trace, storage_candidates, storage_dependents};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.
@@ -18,7 +18,6 @@ pub(crate) fn generate_impact_plan_with_prepared(
     let graph = &impact_graph.graph;
     let test_filter = &impact_graph.test_filter;
     let registry_set = compile_registry_globset(&config.tests.impact.registries);
-
     let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
     let mut warnings = std::mem::take(&mut impact_graph.config_warnings);
     let inputs = crate::tests::entrypoint_diagnostics::warnings(
@@ -188,7 +187,8 @@ pub(crate) fn generate_impact_plan_with_prepared(
             }
         }
     }
-    crate::tests::storage_dependents::extend(root, graph, test_filter, &mut selected_map);
+    let files = storage_dependents::entry_files(root, &args.entrypoints, &args.entrypoint_symbols);
+    storage_dependents::extend(root, graph, test_filter, &mut selected_map, files);
     Ok(finish::finish(
         (root, config),
         &impact_graph,

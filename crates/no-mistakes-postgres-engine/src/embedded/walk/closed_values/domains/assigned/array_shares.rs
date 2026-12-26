@@ -27,6 +27,26 @@ fn has_spread(elements: &[Element<'_>]) -> bool {
         .any(|element| matches!(element, Element::SpreadElement(_)))
 }
 
+/// Everything a positional element of an inline array may hold: positions
+/// before every spread match exactly; one at or after a spread may hold
+/// what any element holds, since the expansion count is unknown.
+pub(super) fn positional_sources(array: &ArrayExpression<'_>, index: usize) -> Vec<String> {
+    let mut shared = Vec::new();
+    let unknowable = array
+        .elements
+        .iter()
+        .take(index + 1)
+        .any(|element| matches!(element, Element::SpreadElement(_)));
+    if unknowable {
+        collect_elements_shared(&array.elements, &mut shared);
+    } else if let Some(element) = array.elements.get(index) {
+        if let Some(value) = element.as_expression() {
+            collect_shared(value, &mut shared);
+        }
+    }
+    shared
+}
+
 pub(super) fn note_array_literal_shares(
     scan: &mut Assigned,
     pattern: &oxc_ast::ast::ArrayPattern<'_>,
@@ -37,27 +57,16 @@ pub(super) fn note_array_literal_shares(
     // holds. Positions before every spread still match exactly.
     let spreaded = has_spread(&array.elements);
     for (index, element) in pattern.elements.iter().enumerate() {
-        let Some(local) = element
-            .as_binding_pattern()
-            .and_then(super::pattern_shares::defaulted_binding)
-        else {
+        let Some(binding) = element.as_binding_pattern() else {
             continue;
         };
-        let mut shared = Vec::new();
-        let unknowable = array
-            .elements
-            .iter()
-            .take(index + 1)
-            .any(|element| matches!(element, Element::SpreadElement(_)));
-        if unknowable {
-            collect_elements_shared(&array.elements, &mut shared);
-        } else if let Some(element) = array.elements.get(index) {
-            if let Some(value) = element.as_expression() {
-                collect_shared(value, &mut shared);
+        let shared = positional_sources(array, index);
+        if let Some(local) = super::pattern_shares::defaulted_binding(binding) {
+            for source in shared {
+                scan.note_share(local, &source);
             }
-        }
-        for source in shared {
-            scan.note_share(local, &source);
+        } else {
+            super::pattern_shares::share_nested_sources(scan, binding, &shared);
         }
     }
     // A rest binding collects the positions past the named ones into a new

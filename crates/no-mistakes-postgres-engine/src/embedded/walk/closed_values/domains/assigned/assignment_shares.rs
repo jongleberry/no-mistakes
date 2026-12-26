@@ -45,5 +45,96 @@ impl Assigned {
                 &mut |name| self.note_share(name, source.name.as_str()),
             );
         }
+        note_target_literal_shares(self, &assign.left, unwrap_ts_wrappers(&assign.right));
+    }
+}
+
+use oxc_ast::ast::{
+    ArrayAssignmentTarget, ArrayExpression, AssignmentTarget, AssignmentTargetMaybeDefault,
+    ObjectAssignmentTarget, ObjectExpression,
+};
+
+/// An inline container destructured by assignment shares exactly as the
+/// declaration form does: the keyed and positional sources connect to the
+/// names the target rebinds.
+fn note_target_literal_shares(
+    scan: &mut Assigned,
+    target: &AssignmentTarget<'_>,
+    right: &Expression<'_>,
+) {
+    match (target, right) {
+        (
+            AssignmentTarget::ObjectAssignmentTarget(pattern),
+            Expression::ObjectExpression(object),
+        ) => {
+            note_object_target_shares(scan, pattern, object);
+        }
+        (AssignmentTarget::ArrayAssignmentTarget(pattern), Expression::ArrayExpression(array)) => {
+            note_array_target_shares(scan, pattern, array);
+        }
+        _ => {}
+    }
+}
+
+/// The target a position writes, through any default layer, when it is a
+/// plain identifier.
+fn target_identifier<'t>(target: &'t AssignmentTargetMaybeDefault<'_>) -> Option<&'t str> {
+    use oxc_ast::ast::SimpleAssignmentTarget as Simple;
+    let binding = match target {
+        AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) => &default.binding,
+        _ => target.as_assignment_target()?,
+    };
+    match binding.as_simple_assignment_target() {
+        Some(Simple::AssignmentTargetIdentifier(local)) => Some(local.name.as_str()),
+        _ => None,
+    }
+}
+
+fn note_object_target_shares(
+    scan: &mut Assigned,
+    pattern: &ObjectAssignmentTarget<'_>,
+    object: &ObjectExpression<'_>,
+) {
+    use oxc_ast::ast::AssignmentTargetProperty as Property;
+    for property in &pattern.properties {
+        let (key, binding) = match property {
+            Property::AssignmentTargetPropertyIdentifier(identifier) => {
+                (identifier.binding.name.to_string(), None)
+            }
+            Property::AssignmentTargetPropertyProperty(property) => {
+                let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.name) else {
+                    continue;
+                };
+                (key.into_owned(), Some(&property.binding))
+            }
+        };
+        let shared = super::pattern_shares::keyed_sources(object, &key);
+        let local = match &binding {
+            Some(binding) => target_identifier(binding),
+            None => Some(key.as_str()),
+        };
+        if let Some(local) = local {
+            for source in shared {
+                scan.note_share(local, &source);
+            }
+        }
+    }
+}
+
+fn note_array_target_shares(
+    scan: &mut Assigned,
+    pattern: &ArrayAssignmentTarget<'_>,
+    array: &ArrayExpression<'_>,
+) {
+    for (index, element) in pattern.elements.iter().enumerate() {
+        let Some(element) = element.as_assignment_target_maybe_default() else {
+            continue;
+        };
+        let Some(local) = target_identifier(element) else {
+            continue;
+        };
+        for source in super::array_shares::positional_sources(array, index) {
+            scan.note_share(local, &source);
+        }
     }
 }

@@ -2,6 +2,10 @@
 
 Runs Playwright route and selector coverage from `no-mistakes check`.
 
+A test that calls `page.getByTestId(saveId)` can cover a button even when
+`saveId` is a string constant imported from a nearby module. A local binding
+of the same name takes precedence. Several possible values do not prove coverage.
+
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling
 project definitely selects that spec, the same navigation covers the route.

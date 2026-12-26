@@ -62,6 +62,10 @@ scans IDs independently so it can detect duplicates without widening
 
 ## `getByTestId` and `testIdAttribute`
 
+At max effort, `getByTestId(saveId)` and `getByTestId(ids.save)` can use a
+local constant or a named export from a relative import. Use one definite
+string per call. A mutable binding with several possible values cannot prove coverage.
+
 Coverage matching is attribute-aware: a `page.getByTestId('save')` assertion only
 covers an app selector whose attribute matches the test's effective
 `testIdAttribute`. `no-mistakes` resolves that attribute from the Playwright

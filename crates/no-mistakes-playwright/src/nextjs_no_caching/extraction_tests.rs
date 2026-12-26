@@ -346,4 +346,29 @@ export async function load() {\n\
 }\n";
     let shadowed_findings = extract(Path::new("app/shadowed.tsx"), shadowed).unwrap();
     assert!(shadowed_findings.is_empty(), "{shadowed_findings:?}");
+
+    // 8. Mutations through member-expression and destructured aliases invalidate owners.
+    let member_alias = "const a = { next: { revalidate: 60 } };\n\
+const nextA = a.next;\n\
+nextA.revalidate = 0;\n\
+const b = { next: { revalidate: 60 } };\n\
+const { next: nextB } = b;\n\
+nextB.revalidate = 0;\n\
+const c = { next: { revalidate: 60 } };\n\
+let nextC;\n\
+nextC = c.next;\n\
+nextC.revalidate = 0;\n\
+const d = { next: { revalidate: 60 } };\n\
+const dCopy = { ...d };\n\
+const nextD = dCopy.next;\n\
+nextD.revalidate = 0;\n\
+export async function load() {\n\
+  await fetch('/a', { cache: 'no-store', ...a });\n\
+  await fetch('/b', { cache: 'no-store', ...b });\n\
+  await fetch('/c', { cache: 'no-store', ...c });\n\
+  await fetch('/d', { cache: 'no-store', ...d });\n\
+}\n";
+    let member_findings = extract(Path::new("app/member_alias.tsx"), member_alias).unwrap();
+    assert_eq!(member_findings.len(), 4, "{member_findings:?}");
+    assert!(member_findings.iter().all(|f| f.unanalyzable));
 }

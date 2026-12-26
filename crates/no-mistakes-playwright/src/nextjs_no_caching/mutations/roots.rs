@@ -1,5 +1,5 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ChainElement, Expression, IdentifierReference};
+use oxc_ast::ast::{BindingPattern, ChainElement, Expression, IdentifierReference};
 use oxc_semantic::{Scoping, SymbolId};
 use rustc_hash::{FxHashMap, FxHashSet};
 
@@ -106,6 +106,33 @@ impl RefEdges {
         Self::add(&mut self.nested_targets, owner, target);
     }
 
+    pub(super) fn add_rhs_ref(&mut self, scoping: &Scoping, lhs: SymbolId, rhs: &Expression<'_>) {
+        if let Expression::Identifier(id) = unwrap_ts_wrappers(rhs) {
+            if let Some(sym) = symbol_for_ref(scoping, id) {
+                self.add_alias(lhs, sym);
+            }
+        } else if let Some(member) = member_root(rhs) {
+            if let Some(owner) = symbol_for_ref(scoping, member.ident) {
+                self.add_nested_ref(owner, lhs);
+            }
+        }
+    }
+
+    pub(super) fn add_pattern_refs(
+        &mut self,
+        scoping: &Scoping,
+        pattern: &BindingPattern<'_>,
+        init: &Expression<'_>,
+    ) {
+        if let Some(owner) = root_ident(init).and_then(|id| symbol_for_ref(scoping, id)) {
+            for id in pattern.get_binding_identifiers() {
+                if let Some(sym) = id.symbol_id.get() {
+                    self.add_nested_ref(owner, sym);
+                }
+            }
+        }
+    }
+
     pub(super) fn propagate(
         &self,
         scoping: &Scoping,
@@ -114,32 +141,38 @@ impl RefEdges {
     ) -> FxHashSet<u32> {
         shallow.extend(deep.iter().copied());
         let mut deep_queue: Vec<SymbolId> = deep.iter().copied().collect();
-        while let Some(sym) = deep_queue.pop() {
-            for &next in self
-                .aliases
-                .get(&sym)
-                .into_iter()
-                .flatten()
-                .chain(self.spread_copies.get(&sym).into_iter().flatten())
-                .chain(self.nested_targets.get(&sym).into_iter().flatten())
-            {
-                if deep.insert(next) {
-                    shallow.insert(next);
-                    deep_queue.push(next);
+        let mut shallow_queue: Vec<SymbolId> = shallow.iter().copied().collect();
+        while !deep_queue.is_empty() || !shallow_queue.is_empty() {
+            while let Some(sym) = deep_queue.pop() {
+                for &next in self
+                    .aliases
+                    .get(&sym)
+                    .into_iter()
+                    .flatten()
+                    .chain(self.spread_copies.get(&sym).into_iter().flatten())
+                    .chain(self.nested_targets.get(&sym).into_iter().flatten())
+                {
+                    if deep.insert(next) {
+                        deep_queue.push(next);
+                        if shallow.insert(next) {
+                            shallow_queue.push(next);
+                        }
+                    }
                 }
             }
-        }
-        let mut shallow_queue: Vec<SymbolId> = shallow.iter().copied().collect();
-        while let Some(sym) = shallow_queue.pop() {
-            for &next in self
-                .aliases
-                .get(&sym)
-                .into_iter()
-                .flatten()
-                .chain(self.nested_owners.get(&sym).into_iter().flatten())
-            {
-                if shallow.insert(next) {
-                    shallow_queue.push(next);
+            while let Some(sym) = shallow_queue.pop() {
+                for &next in self.aliases.get(&sym).into_iter().flatten() {
+                    if shallow.insert(next) {
+                        shallow_queue.push(next);
+                    }
+                }
+                for &owner in self.nested_owners.get(&sym).into_iter().flatten() {
+                    if deep.insert(owner) {
+                        deep_queue.push(owner);
+                    }
+                    if shallow.insert(owner) {
+                        shallow_queue.push(owner);
+                    }
                 }
             }
         }

@@ -59,11 +59,6 @@ impl MutationCollector<'_> {
             self.mark_ref(id, false);
         }
     }
-    fn add_sym_alias(&mut self, lhs: SymbolId, rhs: &IdentifierReference<'_>) {
-        if let Some(rhs_sym) = symbol_for_ref(self.scoping, rhs) {
-            self.edges.add_alias(lhs, rhs_sym);
-        }
-    }
     fn record_object_refs(&mut self, lhs: SymbolId, object: &ObjectExpression<'_>) {
         for entry in &object.properties {
             let (spread, expr) = match entry {
@@ -138,24 +133,28 @@ impl MutationCollector<'_> {
 
 impl<'a> Visit<'a> for MutationCollector<'_> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
-        if let (BindingPattern::BindingIdentifier(lhs), Some(init)) = (&decl.id, &decl.init) {
-            if let Some(lhs_sym) = lhs.symbol_id.get() {
-                match unwrap_ts_wrappers(init) {
-                    Expression::Identifier(rhs) => self.add_sym_alias(lhs_sym, rhs),
-                    Expression::ObjectExpression(obj) => self.record_object_refs(lhs_sym, obj),
-                    _ => {}
+        if let Some(init) = &decl.init {
+            match (&decl.id, unwrap_ts_wrappers(init)) {
+                (BindingPattern::BindingIdentifier(lhs), Expression::ObjectExpression(obj)) => {
+                    if let Some(lhs_sym) = lhs.symbol_id.get() {
+                        self.record_object_refs(lhs_sym, obj);
+                    }
                 }
+                (BindingPattern::BindingIdentifier(lhs), _) => {
+                    if let Some(lhs_sym) = lhs.symbol_id.get() {
+                        self.edges.add_rhs_ref(self.scoping, lhs_sym, init);
+                    }
+                }
+                (pattern, _) => self.edges.add_pattern_refs(self.scoping, pattern, init),
             }
         }
         walk::walk_variable_declarator(self, decl);
     }
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
         self.visit_target(&assign.left);
-        if let (AssignmentTarget::AssignmentTargetIdentifier(lhs), Expression::Identifier(rhs)) =
-            (&assign.left, unwrap_ts_wrappers(&assign.right))
-        {
+        if let AssignmentTarget::AssignmentTargetIdentifier(lhs) = &assign.left {
             if let Some(l) = symbol_for_ref(self.scoping, lhs) {
-                self.add_sym_alias(l, rhs);
+                self.edges.add_rhs_ref(self.scoping, l, &assign.right);
             }
         }
         walk::walk_assignment_expression(self, assign);

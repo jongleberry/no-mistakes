@@ -1768,12 +1768,19 @@ jobs:
         timeout-minutes: 5
         run: pnpm install --frozen-lockfile --ignore-scripts
 
+      - name: Install Bun
+        timeout-minutes: 2
+        uses: oven-sh/setup-bun@0c5077e51419868618aeaa5fe8019c62421857d6 # v2.2.0
+        with:
+          bun-version: 1.5.0
+          token: ""
+
       - name: Check plugin
         timeout-minutes: 10
         run: |
           pnpm exec oxfmt --check packages/eslint-plugin-no-mistakes
           pnpm exec oxlint packages/eslint-plugin-no-mistakes
-          pnpm --filter eslint-plugin-no-mistakes test
+          pnpm exec vitest run --coverage.enabled=false packages/eslint-plugin-no-mistakes/test
           pnpm --filter eslint-plugin-no-mistakes pack --dry-run
 
       - name: Check shared disable syntax with the published CLI
@@ -1781,7 +1788,8 @@ jobs:
         timeout-minutes: 3
         run: |
           cli="$(npm view no-mistakes dist-tags.latest)"
-          npm exec --yes --package="no-mistakes@$cli" -- no-mistakes check --root "$RUNNER_TEMP/eslint-release"
+          cd "$RUNNER_TEMP/eslint-release"
+          npm exec --yes --package="no-mistakes@$cli" -- no-mistakes check --root .
           echo "cli=$cli" >> "$GITHUB_OUTPUT"
 
   prepare-eslint:

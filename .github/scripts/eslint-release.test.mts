@@ -77,6 +77,11 @@ test("one release lock, independent preparation, checks and publication", () => 
   assert.equal(plugin.permissions.contents, "read");
   assert.equal(plugin.steps.find((s) => s.name === "Checkout").with["persist-credentials"], false);
   assert.doesNotMatch(JSON.stringify(plugin), /RELEASE_APP/);
+  const bun = plugin.steps.findIndex((s) => s.uses?.startsWith("oven-sh/setup-bun@"));
+  const tests = plugin.steps.findIndex((s) => s.run?.includes("pnpm exec vitest run"));
+  assert.ok(bun >= 0 && bun < tests);
+  const smoke = plugin.steps.find((s) => s.id === "smoke").run;
+  assert.match(smoke, /cd "\$RUNNER_TEMP\/eslint-release"\s+npm exec/);
   const push = jobs["prepare-eslint"];
   assert.equal(push.needs, "check-eslint");
   assert.doesNotMatch(JSON.stringify(push), /pnpm|npm exec/);

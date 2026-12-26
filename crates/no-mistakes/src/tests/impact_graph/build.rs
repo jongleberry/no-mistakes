@@ -59,7 +59,7 @@ pub(super) fn finish(
     let vitest_discovered = optional(TestRunner::Vitest)?;
     let jest_discovered = optional(TestRunner::Jest)?;
     let cargo_discovered = graph_plan
-        .rust_test_plan
+        .rust_impact
         .then(|| discover(TestRunner::Cargo))
         .transpose()?;
     let prepared_graph_config =

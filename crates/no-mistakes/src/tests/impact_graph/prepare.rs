@@ -79,7 +79,7 @@ pub(super) fn build_test_impact_graph_for_request(
     let cargo = !config.tests.rust.packages.is_empty() || visible_paths.contains(&manifest);
     let graph_plan = GraphBuildPlan {
         rust_test_facts: cargo,
-        rust_test_plan: cargo,
+        rust_impact: cargo,
         ..GraphBuildPlan::test_impact().with_symbols(include_symbols)
     };
     let codebase_config =

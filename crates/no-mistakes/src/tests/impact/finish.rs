@@ -94,8 +94,14 @@ pub(super) fn finish(
 
     let mut selected_tests: Vec<SelectedTest> = selected_map.into_values().collect();
     for test in &mut selected_tests {
-        test.reasons
-            .sort_by(|a, b| a.changed_file.cmp(&b.changed_file));
+        // A package fallback adds its directory as a synthetic trigger. Keep
+        // the actual path from a queried file first when both are available.
+        test.reasons.sort_by(|a, b| {
+            queried
+                .contains(&b.changed_file)
+                .cmp(&queried.contains(&a.changed_file))
+                .then_with(|| a.changed_file.cmp(&b.changed_file))
+        });
     }
     selected_tests.sort_by(|a, b| a.test_file.cmp(&b.test_file));
     warnings.sort_by(|a, b| {

@@ -262,9 +262,13 @@ fn cargo_impact_keeps_runnable_tests_and_reports_manifest_fallback() {
 #[test]
 fn cargo_impact_tracks_a_literal_read_independently_of_the_fixture_contents() {
     let plan = cargo_impact("cargo-impact-clean", "fern/data/growth.txt");
-    assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");
-    let test = &plan.selected_tests[0];
-    assert_eq!(test.test_file, "fern/tests/sprout.rs");
+    // Ordinary Rust package edges may reach other runnable targets. The
+    // fixture reader must still have a direct resource explanation.
+    let test = plan
+        .selected_tests
+        .iter()
+        .find(|test| test.test_file == "fern/tests/sprout.rs")
+        .expect("literal fixture reader");
     assert!(test
         .reasons
         .iter()

@@ -45,8 +45,14 @@ fn cli_parity_document_errors_match_the_cli_for_invalid_and_missing_plans() {
     use no_mistakes::tests::{comment, graph, CommentArgs, GraphArgs, GraphFormat};
     use serde_json::json;
 
-    let fixture =
-        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/node-api/planning-parity");
+    let fixture = PathBuf::from_iter([
+        env!("CARGO_MANIFEST_DIR"),
+        "..",
+        "..",
+        "fixtures",
+        "node-api",
+        "planning-parity",
+    ]);
     for name in ["fern.ts", "missing-plan.json"] {
         let plan = fixture.join(name);
         let options = json!({"plan": plan});

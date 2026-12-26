@@ -315,9 +315,26 @@ export function load() { return fetch('/x', { cache: 'force-cache', ...undefined
     let harmless = "export async function load() {\n\
   await fetch('/clean', { cache: 'no-store', ...[], ...false, ...0, ...'' });\n\
   await fetch('/cached', { cache: 'force-cache', ...[], ...false, ...0, ...'' });\n\
+  await fetch('/numeric-key', { cache: 'no-store', ...{ 0: 'value' } });\n\
 }\n";
     let harmless_findings = extract(Path::new("app/harmless.tsx"), harmless).unwrap();
     assert_eq!(harmless_findings.len(), 1, "{harmless_findings:?}");
     assert_eq!(harmless_findings[0].line, 3);
     assert!(!harmless_findings[0].unanalyzable);
+
+    // 6. Shallow write on a spread copy does not invalidate the source; deep writes do.
+    let copies = "const original = { cache: 'no-store' };\n\
+const copy = { ...original };\n\
+copy.cache = 'force-cache';\n\
+const shared = { next: { revalidate: 0 } };\n\
+const sharedCopy = { ...shared };\n\
+sharedCopy.next.revalidate = 60;\n\
+export async function load() {\n\
+  await fetch('/clean-source', { cache: 'no-store', ...original });\n\
+  await fetch('/mutated-deep', { cache: 'no-store', ...shared });\n\
+}\n";
+    let copy_findings = extract(Path::new("app/copies.tsx"), copies).unwrap();
+    assert_eq!(copy_findings.len(), 1, "{copy_findings:?}");
+    assert_eq!(copy_findings[0].line, 9);
+    assert!(copy_findings[0].unanalyzable);
 }

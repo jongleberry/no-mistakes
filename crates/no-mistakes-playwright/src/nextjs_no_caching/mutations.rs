@@ -7,77 +7,71 @@ use oxc_ast::ast::{
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::operator::UnaryOperator;
-use rustc_hash::{FxHashMap, FxHashSet};
+use rustc_hash::FxHashSet;
 
 mod roots;
 
-use roots::{is_non_mutating_call, member_root_identifier, root_identifier};
+use roots::{is_non_mutating_call, member_root, root_identifier, RefEdges};
 
 pub(super) fn collect_mutated_objects(program: &Program<'_>) -> FxHashSet<String> {
     let mut collector = MutationCollector::default();
     collector.visit_program(program);
-    collector.propagate()
+    collector.edges.propagate(collector.shallow, collector.deep)
 }
 
 #[derive(Default)]
 struct MutationCollector {
-    mutated: FxHashSet<String>,
-    aliases: FxHashMap<String, Vec<String>>,
+    shallow: FxHashSet<String>,
+    deep: FxHashSet<String>,
+    edges: RefEdges,
 }
 
 impl MutationCollector {
-    fn mark_mutated(&mut self, name: &str) {
-        self.mutated.insert(name.to_string());
-    }
-
-    fn mark_member_root(&mut self, expr: &Expression<'_>) {
-        if let Some(root) = member_root_identifier(expr) {
-            self.mark_mutated(root);
+    fn mark(&mut self, name: &str, deep: bool) {
+        if deep {
+            self.deep.insert(name.to_string());
+        } else {
+            self.shallow.insert(name.to_string());
         }
     }
-
-    fn mark_root(&mut self, expr: &Expression<'_>) {
-        if let Some(root) = root_identifier(expr) {
-            self.mark_mutated(root);
+    fn mark_member(&mut self, expr: &Expression<'_>) {
+        if let Some(root) = member_root(expr) {
+            self.mark(root.name, root.deep);
         }
     }
-
-    fn add_alias(&mut self, left: &str, right: &str) {
-        if left == right {
-            return;
+    fn mark_member_object(&mut self, obj: &Expression<'_>) {
+        if let Some(root) = member_root(obj) {
+            self.mark(root.name, true);
+        } else if let Some(name) = root_identifier(obj) {
+            self.mark(name, false);
         }
-        self.aliases
-            .entry(left.to_string())
-            .or_default()
-            .push(right.to_string());
-        self.aliases
-            .entry(right.to_string())
-            .or_default()
-            .push(left.to_string());
     }
-
-    fn record_object_aliases(&mut self, lhs: &str, object: &ObjectExpression<'_>) {
+    fn record_object_refs(&mut self, lhs: &str, object: &ObjectExpression<'_>) {
         for entry in &object.properties {
-            let expr = match entry {
-                ObjectPropertyKind::SpreadProperty(spread) => &spread.argument,
-                ObjectPropertyKind::ObjectProperty(prop) => &prop.value,
-                ObjectPropertyKind::MethodProperty(_) => continue,
-            };
-            if let Some(rhs) = root_identifier(expr) {
-                self.add_alias(lhs, rhs);
+            match entry {
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    if let Some(rhs) = root_identifier(&spread.argument) {
+                        self.edges.add_spread_copy(lhs, rhs);
+                    }
+                }
+                ObjectPropertyKind::ObjectProperty(prop) => {
+                    if let Some(rhs) = root_identifier(&prop.value) {
+                        self.edges.add_nested_ref(lhs, rhs);
+                    }
+                }
+                ObjectPropertyKind::MethodProperty(_) => {}
             }
         }
     }
-
     fn visit_target(&mut self, target: &AssignmentTarget<'_>) {
         match target {
-            AssignmentTarget::StaticMemberExpression(m) => self.mark_root(&m.object),
-            AssignmentTarget::ComputedMemberExpression(m) => self.mark_root(&m.object),
-            AssignmentTarget::PrivateFieldExpression(m) => self.mark_root(&m.object),
-            AssignmentTarget::TSAsExpression(e) => self.mark_member_root(&e.expression),
-            AssignmentTarget::TSSatisfiesExpression(e) => self.mark_member_root(&e.expression),
-            AssignmentTarget::TSNonNullExpression(e) => self.mark_member_root(&e.expression),
-            AssignmentTarget::TSTypeAssertion(e) => self.mark_member_root(&e.expression),
+            AssignmentTarget::StaticMemberExpression(m) => self.mark_member_object(&m.object),
+            AssignmentTarget::ComputedMemberExpression(m) => self.mark_member_object(&m.object),
+            AssignmentTarget::PrivateFieldExpression(m) => self.mark_member_object(&m.object),
+            AssignmentTarget::TSAsExpression(e) => self.mark_member(&e.expression),
+            AssignmentTarget::TSSatisfiesExpression(e) => self.mark_member(&e.expression),
+            AssignmentTarget::TSNonNullExpression(e) => self.mark_member(&e.expression),
+            AssignmentTarget::TSTypeAssertion(e) => self.mark_member(&e.expression),
             AssignmentTarget::ObjectAssignmentTarget(obj) => self.visit_object_target(obj),
             AssignmentTarget::ArrayAssignmentTarget(arr) => self.visit_array_target(arr),
             AssignmentTarget::AssignmentTargetIdentifier(_) => {}
@@ -115,26 +109,17 @@ impl MutationCollector {
             }
         }
     }
-    fn propagate(mut self) -> FxHashSet<String> {
-        let mut queue: Vec<String> = self.mutated.iter().cloned().collect();
-        while let Some(name) = queue.pop() {
-            for neighbor in self.aliases.get(&name).into_iter().flatten() {
-                if self.mutated.insert(neighbor.clone()) {
-                    queue.push(neighbor.clone());
-                }
-            }
-        }
-        self.mutated
-    }
 }
 
 impl<'a> Visit<'a> for MutationCollector {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         if let (BindingPattern::BindingIdentifier(lhs), Some(init)) = (&decl.id, &decl.init) {
             match unwrap_ts_wrappers(init) {
-                Expression::Identifier(rhs) => self.add_alias(lhs.name.as_str(), rhs.name.as_str()),
+                Expression::Identifier(rhs) => {
+                    self.edges.add_alias(lhs.name.as_str(), rhs.name.as_str());
+                }
                 Expression::ObjectExpression(obj) => {
-                    self.record_object_aliases(lhs.name.as_str(), obj);
+                    self.record_object_refs(lhs.name.as_str(), obj);
                 }
                 _ => {}
             }
@@ -145,29 +130,33 @@ impl<'a> Visit<'a> for MutationCollector {
         self.visit_target(&assign.left);
         if let AssignmentTarget::AssignmentTargetIdentifier(lhs) = &assign.left {
             if let Expression::Identifier(rhs) = unwrap_ts_wrappers(&assign.right) {
-                self.add_alias(lhs.name.as_str(), rhs.name.as_str());
+                self.edges.add_alias(lhs.name.as_str(), rhs.name.as_str());
             }
         }
         walk::walk_assignment_expression(self, assign);
     }
     fn visit_update_expression(&mut self, update: &UpdateExpression<'a>) {
         match &update.argument {
-            SimpleAssignmentTarget::StaticMemberExpression(m) => self.mark_root(&m.object),
-            SimpleAssignmentTarget::ComputedMemberExpression(m) => self.mark_root(&m.object),
-            SimpleAssignmentTarget::PrivateFieldExpression(m) => self.mark_root(&m.object),
-            SimpleAssignmentTarget::TSAsExpression(e) => self.mark_member_root(&e.expression),
-            SimpleAssignmentTarget::TSSatisfiesExpression(e) => {
-                self.mark_member_root(&e.expression);
+            SimpleAssignmentTarget::StaticMemberExpression(m) => {
+                self.mark_member_object(&m.object);
             }
-            SimpleAssignmentTarget::TSNonNullExpression(e) => self.mark_member_root(&e.expression),
-            SimpleAssignmentTarget::TSTypeAssertion(e) => self.mark_member_root(&e.expression),
+            SimpleAssignmentTarget::ComputedMemberExpression(m) => {
+                self.mark_member_object(&m.object);
+            }
+            SimpleAssignmentTarget::PrivateFieldExpression(m) => {
+                self.mark_member_object(&m.object);
+            }
+            SimpleAssignmentTarget::TSAsExpression(e) => self.mark_member(&e.expression),
+            SimpleAssignmentTarget::TSSatisfiesExpression(e) => self.mark_member(&e.expression),
+            SimpleAssignmentTarget::TSNonNullExpression(e) => self.mark_member(&e.expression),
+            SimpleAssignmentTarget::TSTypeAssertion(e) => self.mark_member(&e.expression),
             SimpleAssignmentTarget::AssignmentTargetIdentifier(_) => {}
         }
         walk::walk_update_expression(self, update);
     }
     fn visit_unary_expression(&mut self, unary: &UnaryExpression<'a>) {
         if unary.operator == UnaryOperator::Delete {
-            self.mark_member_root(&unary.argument);
+            self.mark_member(&unary.argument);
         }
         walk::walk_unary_expression(self, unary);
     }
@@ -185,11 +174,11 @@ impl<'a> Visit<'a> for MutationCollector {
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         let callee = unwrap_ts_wrappers(&call.callee);
-        self.mark_member_root(callee);
+        self.mark_member(callee);
         if !is_non_mutating_call(callee) {
             for arg in &call.arguments {
-                if let Some(expr) = arg.as_expression() {
-                    self.mark_root(expr);
+                if let Some(name) = arg.as_expression().and_then(root_identifier) {
+                    self.mark(name, true);
                 }
             }
         }

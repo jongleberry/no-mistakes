@@ -115,16 +115,7 @@ pub(super) fn resolved_bool(expr: &Expression<'_>, scopes: &[ConstMap]) -> Optio
 }
 
 pub(super) fn property_name(key: &PropertyKey<'_>) -> Option<String> {
-    if let Some(name) = no_mistakes_ts_facts::syntax_helpers::static_property_key_name(key) {
-        return Some(name.to_string());
-    }
-    let PropertyKey::TemplateLiteral(template) = key else {
-        return None;
-    };
-    if !template.expressions.is_empty() {
-        return None;
-    }
-    Some(template_text(template))
+    no_mistakes_ts_facts::ast::property_key_name(key).map(std::borrow::Cow::into_owned)
 }
 
 fn template_text(template: &TemplateLiteral<'_>) -> String {

@@ -124,6 +124,8 @@ function unverifiedNames(option, names, key) {
   return new Set(option);
 }
 
+const stringList = { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true };
+
 module.exports = rule(
   {
     type: "problem",
@@ -132,25 +134,12 @@ module.exports = rule(
       {
         type: "object",
         properties: {
-          names: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
-          bounds: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
-          rowProperties: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            uniqueItems: true,
-          },
+          names: stringList,
+          bounds: stringList,
+          rowProperties: stringList,
           literalFetchSizes: { type: "boolean" },
-          checkUnverifiedBindings: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            uniqueItems: true,
-          },
-          checkUnverifiedLengths: {
-            anyOf: [
-              { type: "boolean" },
-              { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
-            ],
-          },
+          checkUnverifiedBindings: stringList,
+          checkUnverifiedLengths: { anyOf: [{ type: "boolean" }, stringList] },
         },
         additionalProperties: false,
       },

@@ -179,3 +179,26 @@ fn resolved_call_site_sort_preserves_stable_occurrence_order() {
     assert_eq!(sites, expected);
     sort_resolved_call_sites(&mut []);
 }
+
+#[test]
+fn resolved_call_site_sort_moves_only_misplaced_payloads_and_skips_sorted_scratch() {
+    let mut sites: Vec<_> = (0..1024)
+        .map(|offset| {
+            let mut site = test_call_site("/a.ts");
+            site.offset = offset;
+            site
+        })
+        .collect();
+    sites.swap(17, 999);
+    CALL_SITE_SWAPS.set(0);
+    sort_resolved_call_sites(&mut sites);
+    assert_eq!(CALL_SITE_SWAPS.get(), 1);
+    assert!(sites.iter().enumerate().all(|(i, site)| site.offset as usize == i));
+
+    CALL_SITE_SWAPS.set(0);
+    let (_, allocations) = crate::test_support::allocations::observe(|| {
+        sort_resolved_call_sites(&mut sites);
+    });
+    assert_eq!(allocations, 0);
+    assert_eq!(CALL_SITE_SWAPS.get(), 0);
+}

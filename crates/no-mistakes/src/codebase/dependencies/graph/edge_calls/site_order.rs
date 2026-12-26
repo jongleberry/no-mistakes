@@ -16,6 +16,8 @@ fn sort_resolved_call_sites(sites: &mut [ResolvedCallSite]) {
                 break;
             }
             sites.swap(slot, source);
+            #[cfg(test)]
+            CALL_SITE_SWAPS.set(CALL_SITE_SWAPS.get() + 1);
             slot = source;
         }
     }
@@ -37,4 +39,9 @@ fn compare_call_sites(left: &ResolvedCallSite, right: &ResolvedCallSite) -> std:
             &right.source_callee,
         ))
     })
+}
+
+#[cfg(test)]
+thread_local! {
+    static CALL_SITE_SWAPS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
 }

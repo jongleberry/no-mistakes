@@ -58,7 +58,7 @@ checks:
         - crates/no-mistakes-cli/tests/ts_facts_contract.rs
         - crates/no-mistakes-cli/tests/tsconfig_gate_contract.rs
         - crates/no-mistakes-cli/tests/workflow_topology_contract.rs
-      command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
+      command: [cargo, test, --locked, -p, no-mistakes-core, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-workspace-validation
       supersedes: [rust-integration-validation, rust-invocation-cli-validation, rust-invocation-macos-smoke]

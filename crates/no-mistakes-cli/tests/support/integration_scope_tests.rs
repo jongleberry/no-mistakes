@@ -8,13 +8,14 @@ fn core_suite_modules_and_root_cargo_inputs_select_their_own_scopes() {
         "crates/no-mistakes-cli/Cargo.toml",
         "crates/no-mistakes-cli/tests/cli_test_plan_dotnet.rs",
         "crates/no-mistakes-cli/tests/postgres_catalog_real/bounded.rs",
+        "crates/no-mistakes/Cargo.toml",
     ];
     let shared = [".no-mistakes.yml", "Cargo.lock", "Cargo.toml"];
     for (name, files, package_flags) in [
         (
             "rust-integration-validation",
             &modules[..],
-            &["-p", "no-mistakes"][..],
+            &["-p", "no-mistakes-core", "-p", "no-mistakes"][..],
         ),
         (
             "rust-workspace-validation",

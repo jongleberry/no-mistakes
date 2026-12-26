@@ -271,7 +271,7 @@ survives with the gate closed and cleans up the helper on failure.
 
 Mermaid validation tests require the default `mermaid-validation` feature. The
 suites gate only those modules, so other tests remain available without default
-features. CI runs `cargo check --locked --tests --no-default-features -p no-mistakes`
+features. CI runs `cargo check --locked --tests --no-default-features -p no-mistakes-core -p no-mistakes`
 to prevent integration tests from importing feature-disabled APIs. Default-feature
 Clippy and all-feature validation retain the Mermaid fixture and snapshot tests.
 
@@ -292,7 +292,7 @@ An explicit `[[test]]` target can group several source modules, so the configure
 package route covers edits to those modules.
 Run the returned package test command or the suite commands above. Core
 integration-suite edits and edits to either the core or CLI manifest select
-`cargo test --locked -p no-mistakes --all-features --lib --bins --tests`.
+`cargo test --locked -p no-mistakes-core -p no-mistakes --all-features --lib --bins --tests`.
 The thin consumer contracts have their own routes. The root `Cargo.toml`,
 `Cargo.lock`, check configuration, and quality fixtures shared with N-API
 select the workspace command, as do edits to `.cargo/workspace-validation.toml`.

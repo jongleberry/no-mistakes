@@ -2,13 +2,13 @@ use super::{awaited, Target};
 use oxc_ast::ast::{Argument, BindingPattern, Expression, Function, Statement};
 use oxc_semantic::Semantic;
 
-/// Retain the function only until the shared semantic pass populates its
-/// references. The linked facts own just the names and destinations.
 enum Source<'a> {
     Function(&'a Function<'a>, usize),
     Factory(&'a Expression<'a>),
 }
 
+/// Retain the function only until the shared semantic pass populates its
+/// references. The linked facts own just the names and destinations.
 pub struct Candidate<'a> {
     pub local: &'a str,
     export: String,

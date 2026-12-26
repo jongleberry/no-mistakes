@@ -29,11 +29,7 @@ pub(super) struct TestSuiteFilter {
 impl TestFileFilter {
     #[doc(hidden)]
     pub fn fallback_only() -> Self {
-        Self {
-            always_include: None,
-            config_filter: None,
-            suites: Vec::new(),
-        }
+        Self::with_filters(None, Vec::new())
     }
 
     pub fn new(root: &Path, config: &NoMistakesConfig) -> Self {

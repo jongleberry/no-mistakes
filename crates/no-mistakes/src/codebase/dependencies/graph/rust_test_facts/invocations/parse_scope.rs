@@ -77,7 +77,7 @@ impl WalkCtx<'_> {
         let ty = node
             .child_by_field_name("type")
             .and_then(|t| extract_type_path(t, self.source))
-            .map(|s| s.join("::"));
+            .map(|s| s.segments.join("::"));
         if let Some(ref name) = ty {
             self.record_container_scope(node.id(), name);
         }

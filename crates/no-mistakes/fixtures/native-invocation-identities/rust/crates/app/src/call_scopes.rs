@@ -1,5 +1,29 @@
 use crate::safe_api;
 
+mod concrete {
+    pub struct Gauge;
+    impl Gauge {
+        pub fn create() {}
+    }
+}
+
+pub fn nearer_glob<Gauge: Dispatch>() {
+    {
+        use crate::call_scopes::concrete::*;
+        Gauge::create();
+    }
+    Gauge::create();
+}
+
+#[allow(non_camel_case_types)]
+fn absolute_factory<parser>() -> ::parser::Lens {
+    ::parser::Lens
+}
+
+pub fn absolute_result() {
+    absolute_factory::<()>().read();
+}
+
 pub struct Service;
 
 impl Service {

@@ -38,7 +38,7 @@ impl WalkCtx<'_> {
         let return_type = node
             .child_by_field_name("return_type")
             .and_then(|t| extract_type_path(t, self.source))
-            .filter(|path| !parameters.contains(&path[0]));
+            .filter(|path| path.absolute || !parameters.contains(&path.segments[0]));
         self.out.decls.push(RustCallableDecl {
             mod_path: self.mod_path.clone(),
             owner_type,

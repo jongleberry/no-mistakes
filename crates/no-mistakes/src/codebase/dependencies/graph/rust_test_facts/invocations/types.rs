@@ -22,7 +22,7 @@ pub(crate) struct RustCallableDecl {
     pub owner_type: Option<String>,
     pub name: String,
     pub canonical_scope: String,
-    pub return_type: Option<Vec<String>>,
+    pub return_type: Option<RustTypePath>,
     pub block_id: usize,
     pub start_byte: usize,
     pub is_local_fn: bool,
@@ -51,9 +51,15 @@ pub(crate) struct ResolveScope<'a> {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct RustTypePath {
+    pub segments: Vec<String>,
+    pub absolute: bool,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum RustTypeRef {
     /// Directly proven type path (type annotation, parameter type, or struct literal).
-    Path(Vec<String>),
+    Path(RustTypePath),
     /// Return type of a path call expression, resolved via the callee's declared return type.
     CallReturn {
         segments: Vec<String>,

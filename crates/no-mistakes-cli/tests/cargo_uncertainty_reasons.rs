@@ -172,6 +172,7 @@ fn cargo_script_modules_rebuild_dependents() {
     for changed in [
         "glint/src/build.rs",
         "glint/local/build.rs",
+        "glint/assets/build.rs",
         "loom/build/build.rs",
         "loom/build/emit.rs",
     ] {
@@ -181,6 +182,8 @@ fn cargo_script_modules_rebuild_dependents() {
         }
     }
     assert!(missed.is_empty(), "missing dependent for {missed:?}");
+    let sibling = plan_cargo_in(&root, &["--changed-file", "glint/assets-other/build.rs"]);
+    assert!(!selected_files(&sibling).contains(&"kite/src/lib.rs"));
 }
 
 #[test]

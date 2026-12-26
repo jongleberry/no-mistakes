@@ -19,7 +19,10 @@ impl super::super::RustTestFacts {
     /// A removed module may no longer have a declaration in the current tree.
     pub fn build_input(&self, dir: &Path, path: &Path, deleted: bool) -> bool {
         self.compiled.builds.get(dir).is_some_and(|files| {
-            deleted || files.contains(path) || self.compiled.incomplete.contains(dir)
+            // A read_dir input covers descendants, including files added since discovery.
+            deleted
+                || path.ancestors().any(|input| files.contains(input))
+                || self.compiled.incomplete.contains(dir)
         })
     }
 }

@@ -1,0 +1,3 @@
+tests:
+  playwright:
+    configs: unknown-name.config.ts

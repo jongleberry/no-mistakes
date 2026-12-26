@@ -5,6 +5,38 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+/// Only inferred consumers need a plan reason. Literal paths belong to the graph.
+pub(in crate::tests) fn setup_consumers<'a>(
+    index: &super::ProjectConsumers<'a>,
+    file: &'a PathBuf,
+) -> BTreeSet<&'a PathBuf> {
+    let Some(owners) = index.owners.get(file.as_path()) else {
+        return BTreeSet::new();
+    };
+    let origins = owners.iter().map(|&(key, _)| key).collect();
+    let pending = owners
+        .iter()
+        .map(|&((config, name), uncertain)| (config, name, uncertain))
+        .collect();
+    let mut possible = AffectedProjects::default();
+    expand_dependents(
+        index,
+        file,
+        &origins,
+        &mut BTreeSet::new(),
+        pending,
+        &mut AffectedProjects::default(),
+        &mut possible,
+    );
+    possible
+        .files
+        .keys()
+        .filter_map(|key| index.tests.get(key))
+        .flatten()
+        .copied()
+        .collect()
+}
+
 /// The configured planner knows project names even when a prerequisite
 /// cannot contribute a canonical edge. Keep the evidence in the plan.
 pub(in crate::tests) fn storage_consumers<'a>(

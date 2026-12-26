@@ -4,6 +4,8 @@ use crate::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeMap, HashMap};
 use std::path::{Path, PathBuf};
 
+mod setup;
+
 pub(super) fn entry_files<'a>(
     root: &'a Path,
     inputs: &'a [String],
@@ -22,7 +24,10 @@ pub(super) fn for_plan(
     prepared: &super::prepared_plan::PreparedTestPlanRequest,
     args: &super::PlanArgs,
     changed: &[PathBuf],
-    selected: &mut HashMap<PathBuf, SelectedTest>,
+    output: (
+        &mut HashMap<PathBuf, SelectedTest>,
+        &mut Vec<super::Warning>,
+    ),
 ) -> anyhow::Result<()> {
     let files = entry_files(&prepared.root, &args.entrypoints, &args.entrypoint_symbols)
         .chain(changed.iter().cloned())
@@ -31,7 +36,7 @@ pub(super) fn for_plan(
         &prepared.root,
         prepared.graph()?,
         prepared.test_filter(),
-        selected,
+        output,
         files,
     );
     Ok(())
@@ -43,7 +48,10 @@ pub(super) fn extend(
     root: &Path,
     graph: &DepGraph,
     filter: &TestFileFilter,
-    selected: &mut HashMap<PathBuf, SelectedTest>,
+    (selected, warnings): (
+        &mut HashMap<PathBuf, SelectedTest>,
+        &mut Vec<super::Warning>,
+    ),
     files: impl Iterator<Item = PathBuf>,
 ) {
     if graph.playwright_setup_projects().next().is_none() {
@@ -68,10 +76,16 @@ pub(super) fn extend(
             }
         }
     }
-    if seeds.is_empty() {
+    let opaque = graph
+        .playwright_setup_projects()
+        .any(|(_, setup)| setup.name.is_none() || setup.dependencies.iter().any(Option::is_none));
+    if seeds.is_empty() && !opaque {
         return;
     }
     let index = super::configured_plan::ProjectConsumers::new(graph);
+    if opaque {
+        setup::select(root, &index, filter, selected, warnings, &requested);
+    }
     for (file, (mut starts, confirmed)) in seeds {
         starts.sort();
         starts.dedup();

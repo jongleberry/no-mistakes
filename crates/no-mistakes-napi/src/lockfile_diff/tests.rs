@@ -102,7 +102,10 @@ fn lockfile_diff_json_impl_root_with_no_lockfiles_returns_empty_array() {
     git_init(dir.path());
     empty_commit(dir.path());
     let error = invoke(dir.path(), r#""base": "mistyped""#).unwrap_err();
-    assert_eq!(error.reason, "base ref `mistyped` does not exist");
+    assert_eq!(
+        error.reason,
+        "base ref `mistyped` does not exist or does not resolve to a tree"
+    );
     let result = invoke(dir.path(), r#""base": "HEAD""#).unwrap();
     let parsed: serde_json::Value = serde_json::from_str(&result).unwrap();
     assert_eq!(parsed.as_array().unwrap().len(), 0);

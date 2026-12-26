@@ -107,10 +107,10 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             if let Some(source) = commonjs_source.as_deref() {
                 self.record_commonjs_module(&name, source);
             }
-            self.bind_hono_chain(&name, init);
             if let Some(binding) = self.binding_from_expr(init) {
-                self.facts.bindings.insert(name, binding);
+                self.facts.bindings.insert(name.clone(), binding);
             }
+            self.bind_hono_chain(&name, init);
         }
         walk::walk_variable_declarator(self, decl);
     }

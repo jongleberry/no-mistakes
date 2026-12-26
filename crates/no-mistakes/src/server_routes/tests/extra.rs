@@ -162,3 +162,10 @@ fn hono_audit_negated_query_guard_reads_the_key() {
     let report = analyze_project(&fixture("hono-guard"), None, &[]).unwrap();
     assert_eq!(report.routes[0].query_params, ["zone"]);
 }
+
+#[test]
+fn hono_audit_named_parent_contributes_mount_only_once() {
+    let report = analyze_project(&fixture("hono-bound"), None, &[]).unwrap();
+    assert_eq!(report.routes.len(), 1);
+    assert_eq!(report.routes[0].route, "/north/fish");
+}

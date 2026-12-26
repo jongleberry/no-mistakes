@@ -1,0 +1,125 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "queues",
+          "file": "src/legacy.ts",
+          "message": "16:29: syntax error: Expected `,` or `]` but found `;` (Opened here: 16:24)"
+        }
+      ],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/billing.ts",
+          "job": null,
+          "kind": "queue-cycle",
+          "line": 4,
+          "message": "queue cycle invoices -> receipts -> invoices has no declared terminator; review it before shipping",
+          "queueFile": null,
+          "queueName": "invoices",
+          "sourceLine": "export const invoiceWorker = new Worker(\"invoices\", async (job) => {"
+        },
+        {
+          "file": "src/emails.ts",
+          "job": null,
+          "kind": "worker-rate-limit-per-process",
+          "line": 11,
+          "message": "`.rateLimit()` on the `emails` worker applies per process only, so N worker processes run at N times the intended rate. Use the queue-level limiter or a provider-side wait.",
+          "queueFile": "src/queues.ts",
+          "queueName": "emails",
+          "sourceLine": "export const slowDown = () => emailWorker.rateLimit(1000);"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "keep",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call",
+          "queueFile": "src/queues.ts",
+          "queueName": "orders",
+          "sourceLine": "keep({ id }, { attempts: 2, priority: 1, removeOnComplete: false });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/emails.ts:8 shared-queue-rate-limit was not judged because src/legacy.ts could not be read",
+        "queues-check: src/orders.ts:6 missing-job-option was not judged because src/legacy.ts could not be read",
+        "queues-check: src/orders.ts:6 unbounded-job-retention was not judged because src/legacy.ts could not be read",
+        "queues-check: src/orders.ts:6 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because src/legacy.ts could not be read",
+        "queues-check: src/orders.ts:8 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/parcels.ts:3 mixed-priority was not judged because src/legacy.ts could not be read",
+        "queues-check: src/parcels.ts:3 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/parcels.ts:4 mixed-priority was not judged because src/legacy.ts could not be read",
+        "queues-check: src/parcels.ts:4 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/recount.ts:7 unbounded-job-retention was not judged because src/legacy.ts could not be read",
+        "queues-check: src/recount.ts:7 unmatched-producer was not judged because src/legacy.ts could not be read",
+        "queues-check: src/refunds.ts:3 unmatched-worker was not judged because src/legacy.ts could not be read"
+      ]
+    }
+  },
+  "fixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 6,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "export const placeOrder = (id: string) => place({ id }, { priority: 1 });",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [
+        {
+          "file": "src/billing.ts",
+          "job": null,
+          "kind": "queue-cycle",
+          "line": 4,
+          "message": "queue cycle invoices -> receipts -> invoices has no declared terminator; review it before shipping",
+          "queueFile": null,
+          "queueName": "invoices",
+          "sourceLine": "export const invoiceWorker = new Worker(\"invoices\", async (job) => {"
+        },
+        {
+          "file": "src/emails.ts",
+          "job": null,
+          "kind": "worker-rate-limit-per-process",
+          "line": 11,
+          "message": "`.rateLimit()` on the `emails` worker applies per process only, so N worker processes run at N times the intended rate. Use the queue-level limiter or a provider-side wait.",
+          "queueFile": "src/queues.ts",
+          "queueName": "emails",
+          "sourceLine": "export const slowDown = () => emailWorker.rateLimit(1000);"
+        },
+        {
+          "file": "src/orders.ts",
+          "job": "keep",
+          "kind": "unbounded-job-retention",
+          "line": 8,
+          "message": "unbounded job retention: removeOnComplete kept without a bound; set a count or an age on this call",
+          "queueFile": null,
+          "queueName": "orders",
+          "sourceLine": "keep({ id }, { attempts: 2, priority: 1, removeOnComplete: false });"
+        }
+      ],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: src/orders.ts:6 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: src/orders.ts:8 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known",
+        "queues-check: src/recount.ts:7 unbounded-job-retention was not judged for missing options because defaultJobOptions is not statically known"
+      ]
+    }
+  }
+}

@@ -1,0 +1,154 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "ordinary-code": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 9,
+          "message": "directive for `github-actions-job-timeouts` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "timeout-minutes: 5 # no-mistakes-disable-line github-actions-job-timeouts: no longer needed",
+          "target": "github-actions-job-timeouts"
+        },
+        {
+          "file": "db/function.sql",
+          "line": 3,
+          "message": "directive for `postgres-no-offset` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "PERFORM id FROM users; -- no-mistakes-disable-line postgres-no-offset: no longer needed",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "db/users.sql",
+          "line": 4,
+          "message": "directive for `postgres-no-offset` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "SELECT id FROM users; -- no-mistakes-disable-line postgres-no-offset: no longer needed",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "db/users.sql",
+          "line": 5,
+          "message": "db/users.sql:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT * FROM users WHERE note = '-- no-mistakes-disable-line postgres-no-offset' OFFSET 5;",
+          "target": "offset#3"
+        },
+        {
+          "file": "docs/guide.md",
+          "line": 7,
+          "message": "directive for `markdown-link-display-text` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "Text <!-- no-mistakes-disable-line markdown-link-display-text: no longer needed -->",
+          "target": "markdown-link-display-text"
+        },
+        {
+          "file": "docs/links.md",
+          "line": 3,
+          "message": "directive for `markdown-link-display-text` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "<!-- no-mistakes-disable-next-line markdown-link-display-text-->",
+          "target": "markdown-link-display-text"
+        },
+        {
+          "file": "jobs/page.py",
+          "line": 7,
+          "message": "directive for `postgres-no-offset` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "conn.execute(\"SELECT id FROM users ORDER BY id LIMIT 5\")  # no-mistakes-disable-line postgres-no-offset: no longer needed",
+          "target": "postgres-no-offset"
+        },
+        {
+          "file": "scripts/issues.sh",
+          "line": 7,
+          "message": "directive for `gh-api-argument-safety` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "echo done # no-mistakes-disable-line gh-api-argument-safety: no longer needed",
+          "target": "gh-api-argument-safety"
+        },
+        {
+          "file": "src/Paths.cs",
+          "line": 11,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "int One() { // no-mistakes-disable-line complexity: no longer needed",
+          "target": "complexity"
+        },
+        {
+          "file": "src/View.swift",
+          "line": 11,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "func one() -> Int { // no-mistakes-disable-line complexity: no longer needed",
+          "target": "complexity"
+        },
+        {
+          "file": "src/name.rs",
+          "line": 13,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "pub fn one() -> u8 { // no-mistakes-disable-line complexity: no longer needed",
+          "target": "complexity"
+        },
+        {
+          "file": "src/name.rs",
+          "line": 17,
+          "message": "function `text` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "pub fn text(open: bool) -> &'static str { if open { \"// no-mistakes-disable-line complexity: an example\" } else { \"\" } }",
+          "target": "text"
+        },
+        {
+          "file": "src/orders.tsx",
+          "line": 13,
+          "message": "directive names unknown rule `complexty`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line complexty: misspelled",
+          "target": "complexty"
+        },
+        {
+          "file": "src/orders.tsx",
+          "line": 18,
+          "message": "function `pick` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "const example = \"// no-mistakes-disable-line complexity: an example\"; export const pick = (a: boolean) => (a ? 1 : 2);",
+          "target": "pick"
+        },
+        {
+          "file": "src/orders.tsx",
+          "line": 9,
+          "message": "directive for `complexity` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "export function one() { // no-mistakes-disable-line complexity: no longer needed",
+          "target": "complexity"
+        },
+        {
+          "file": "tools.toml",
+          "line": 3,
+          "message": "directive for `version-pin-consistency` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "other = \"1.0\" # no-mistakes-disable-line version-pin-consistency: no longer needed",
+          "target": "version-pin-consistency"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

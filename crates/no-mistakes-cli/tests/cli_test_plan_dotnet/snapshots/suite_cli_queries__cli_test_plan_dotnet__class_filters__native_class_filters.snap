@@ -1,0 +1,204 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_dotnet/class_filters.rs
+expression: "serde_json::to_string_pretty(&rows).unwrap()"
+---
+[
+  [
+    "suite/Tests/OrbitChecks/Pair.swift",
+    false,
+    null,
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "^OrbitChecks\\.(RiseTests|SetSpecs)/"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/More.swift",
+    false,
+    null,
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "^OrbitChecks\\.(SetSpecs)/"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Mixed.swift",
+    false,
+    null,
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "^OrbitChecks\\.(DawnChecks/|LunarChecks/|dusk\\(|eclipse\\()"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Unnamed.swift",
+    true,
+    "Unresolved Swift Testing identifier",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Shared.swift",
+    true,
+    "No test class resolved in this file",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "managed/Pair.cs",
+    false,
+    null,
+    [
+      "managed/Checks.csproj",
+      "--no-restore",
+      "--filter",
+      "FullyQualifiedName~RiseTests|FullyQualifiedName~SetSpecs"
+    ]
+  ],
+  [
+    "managed/Shared.cs",
+    true,
+    "No test class resolved in this file",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Broken.cs",
+    true,
+    "Incomplete C# syntax tree",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Inherited.cs",
+    true,
+    "Inherited tests may run under another class",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Parent.cs",
+    true,
+    "Inherited tests may run under another class",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Parent.swift",
+    true,
+    "XCTest cases may run under a subclass",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Combined.swift",
+    true,
+    "Class may inherit XCTest cases",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ],
+  [
+    "managed/AssemblyHooks.cs",
+    true,
+    "MSTest assembly hooks can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Partial.cs",
+    true,
+    "Inherited tests may run under another class",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/Setup.cs",
+    true,
+    "NUnit setup can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/AliasedSetup.cs",
+    true,
+    "NUnit setup can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/ConditionalSetup.cs",
+    true,
+    "NUnit setup can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/ConditionalLocalAlias.cs",
+    true,
+    "NUnit setup can affect other classes",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "managed/ConditionalHelper.cs",
+    true,
+    "Conditional C# alias binding",
+    [
+      "managed/Checks.csproj",
+      "--no-restore"
+    ]
+  ],
+  [
+    "suite/Tests/OrbitChecks/Alias.swift",
+    true,
+    "XCTest owner may be a type alias",
+    [
+      "--package-path",
+      "suite",
+      "--filter",
+      "OrbitChecks"
+    ]
+  ]
+]

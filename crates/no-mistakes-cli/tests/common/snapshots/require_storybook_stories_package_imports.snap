@@ -1,0 +1,90 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "package_and_relative": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/app/src/components/Unlisted.tsx",
+          "line": 1,
+          "message": "React component `Unlisted` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Unlisted() {",
+          "target": "packages/app/src/components/Unlisted.tsx#Unlisted"
+        },
+        {
+          "file": "packages/app/src/components/missed.tsx",
+          "line": 1,
+          "message": "React component `Mocked` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Mocked() {",
+          "target": "packages/app/src/components/missed.tsx#Mocked"
+        },
+        {
+          "file": "packages/app/src/components/missed.tsx",
+          "line": 5,
+          "message": "React component `Unused` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Unused() {",
+          "target": "packages/app/src/components/missed.tsx#Unused"
+        },
+        {
+          "file": "packages/app/src/components/missed.tsx",
+          "line": 9,
+          "message": "React component `Dialog` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Dialog() {",
+          "target": "packages/app/src/components/missed.tsx#Dialog"
+        },
+        {
+          "file": "packages/ui/src/Graph.tsx",
+          "line": 1,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default function Graph() {",
+          "target": "packages/ui/src/Graph.tsx#default"
+        },
+        {
+          "file": "packages/ui/src/Unlisted.tsx",
+          "line": 1,
+          "message": "React component `Unlisted` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Unlisted() {",
+          "target": "packages/ui/src/Unlisted.tsx#Unlisted"
+        },
+        {
+          "file": "packages/ui/src/missed.tsx",
+          "line": 1,
+          "message": "React component `Mocked` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Mocked() {",
+          "target": "packages/ui/src/missed.tsx#Mocked"
+        },
+        {
+          "file": "packages/ui/src/missed.tsx",
+          "line": 5,
+          "message": "React component `Unused` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Unused() {",
+          "target": "packages/ui/src/missed.tsx#Unused"
+        },
+        {
+          "file": "packages/ui/src/missed.tsx",
+          "line": 9,
+          "message": "React component `Dialog` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export function Dialog() {",
+          "target": "packages/ui/src/missed.tsx#Dialog"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

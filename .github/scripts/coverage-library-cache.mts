@@ -17,7 +17,8 @@ import {
 } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 
-const harnessPath = /^debug\/(?:deps\/|build\/no-mistakes\/[a-f0-9]+\/out\/)no_mistakes-[a-f0-9]+$/;
+const harnessPath =
+  /^debug\/(?:deps\/|build\/no-mistakes-core\/[a-f0-9]+\/out\/)no_mistakes_core-[a-f0-9]+$/;
 const copy = (from, to) =>
   copyFileSync(from, to, constants.COPYFILE_EXCL | constants.COPYFILE_FICLONE);
 
@@ -72,7 +73,7 @@ function save(target, temp, archive) {
   );
   if (metadata.error) throw metadata.error;
   if (metadata.status !== 0) throw new Error(metadata.stderr);
-  const binary = JSON.parse(metadata.stdout)["rust-binaries"]["no-mistakes"];
+  const binary = JSON.parse(metadata.stdout)["rust-binaries"]["no-mistakes-core"];
   if (binary?.kind !== "lib") throw new Error("No coverage library test executable in archive");
   const root = realpathSync(target);
   const path = relative(root, realpathSync(binary["binary-path"]));

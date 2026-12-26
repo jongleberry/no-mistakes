@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Build the CLI binary (no-mistakes) and Node N-API addon (no-mistakes-napi) in
-# one Cargo invocation so no-mistakes rlib compiles once. --timings writes
+# one Cargo invocation so no-mistakes-core rlib compiles once. --timings writes
 # target/cargo-timings/cargo-timing-<stamp>.html next to that compile.
 set -euo pipefail
 

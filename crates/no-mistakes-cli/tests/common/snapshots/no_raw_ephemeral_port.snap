@@ -1,0 +1,1042 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_binder": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "allow_oauth_loopback": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "allow_oauth_loopback_counter": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/test-listener.ts",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_binding_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 10,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "globalThis.Bun.serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 18,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 26,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "serveFn({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "runtime.serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 37,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({ port: 0 });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun_binding_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun_serve_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "bun_serve_zero": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 14,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun[`serve`]({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 8,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun[\"serve\"]({"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "custom_message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.jsx",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator. use a configured allocator",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        },
+        {
+          "file": "escaped.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator. use a configured allocator",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server[\"\\x6cisten\"](0);"
+        },
+        {
+          "file": "options.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator. use a configured allocator",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen({ host: \"127.0.0.1\", port: 0 }, () => {});"
+        },
+        {
+          "file": "server.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator. use a configured allocator",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        },
+        {
+          "file": "trailing.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator. use a configured allocator",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "app.listen(0, \"127.0.0.1\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "disable_file": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include_miss": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include_py_on_listen": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "js_bind_listen": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "server.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "handler.bind((context, 0)); server.listen(0);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "js_function_bind": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "listen_zero": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app.jsx",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        },
+        {
+          "file": "escaped.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server[\"\\x6cisten\"](0);"
+        },
+        {
+          "file": "options.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen({ host: \"127.0.0.1\", port: 0 }, () => {});"
+        },
+        {
+          "file": "server.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        },
+        {
+          "file": "trailing.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "app.listen(0, \"127.0.0.1\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal_recall": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "server.py",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", 0))"
+        },
+        {
+          "file": "server.py",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", +0))"
+        },
+        {
+          "file": "server.py",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", -0))"
+        },
+        {
+          "file": "server.py",
+          "line": 5,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((host, + 0x0))"
+        },
+        {
+          "file": "server.py",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((host, - 0_0))"
+        },
+        {
+          "file": "server.py",
+          "line": 7,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"::1\", -0b0, 0, 0))"
+        },
+        {
+          "file": "server.ts",
+          "line": 10,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server[`li\\u0073ten`](+0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 11,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "(server[\"listen\"])(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "(server.listen)(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "(server.listen as typeof server.listen)(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 5,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server[`listen`](0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "(server.listen satisfies typeof server.listen)(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 7,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "(server.listen!)(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 8,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "(<typeof server.listen>server.listen)(0);"
+        },
+        {
+          "file": "server.ts",
+          "line": 9,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server[(`listen` as string)]({ port: -0 });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal_recall_allow_ts": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "disabled.ts",
+          "line": 1,
+          "message": "directive for `no-raw-ephemeral-port` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file no-raw-ephemeral-port",
+          "target": "no-raw-ephemeral-port"
+        },
+        {
+          "file": "server.ts",
+          "line": 20,
+          "message": "directive for `no-raw-ephemeral-port` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "(server.listen)(0); // no-mistakes-disable-line no-raw-ephemeral-port",
+          "target": "no-raw-ephemeral-port"
+        },
+        {
+          "file": "server.ts",
+          "line": 21,
+          "message": "directive for `no-raw-ephemeral-port` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-raw-ephemeral-port",
+          "target": "no-raw-ephemeral-port"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "server.py",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", 0))"
+        },
+        {
+          "file": "server.py",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", +0))"
+        },
+        {
+          "file": "server.py",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", -0))"
+        },
+        {
+          "file": "server.py",
+          "line": 5,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((host, + 0x0))"
+        },
+        {
+          "file": "server.py",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((host, - 0_0))"
+        },
+        {
+          "file": "server.py",
+          "line": 7,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"::1\", -0b0, 0, 0))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal_recall_py": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "disabled.ts",
+          "line": 1,
+          "message": "directive for `no-raw-ephemeral-port` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file no-raw-ephemeral-port",
+          "target": "no-raw-ephemeral-port"
+        },
+        {
+          "file": "server.ts",
+          "line": 20,
+          "message": "directive for `no-raw-ephemeral-port` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "(server.listen)(0); // no-mistakes-disable-line no-raw-ephemeral-port",
+          "target": "no-raw-ephemeral-port"
+        },
+        {
+          "file": "server.ts",
+          "line": 21,
+          "message": "directive for `no-raw-ephemeral-port` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line no-raw-ephemeral-port",
+          "target": "no-raw-ephemeral-port"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "server.py",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", 0))"
+        },
+        {
+          "file": "server.py",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", +0))"
+        },
+        {
+          "file": "server.py",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", -0))"
+        },
+        {
+          "file": "server.py",
+          "line": 5,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((host, + 0x0))"
+        },
+        {
+          "file": "server.py",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((host, - 0_0))"
+        },
+        {
+          "file": "server.py",
+          "line": 7,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"::1\", -0b0, 0, 0))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Socket.cs",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var listener = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);"
+        },
+        {
+          "file": "Socket.cs",
+          "line": 7,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var hex = new TcpListener(IPAddress.Any, 0x0);"
+        },
+        {
+          "file": "Socket.swift",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let listener = bootstrap.bind(host: \"localhost\", port: 0)"
+        },
+        {
+          "file": "Socket.swift",
+          "line": 8,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let binary = bootstrap.bind(host: \"localhost\", port: 0b0_000)"
+        },
+        {
+          "file": "socket.rs",
+          "line": 14,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "UdpSocket::bind((\"localhost\", 0u16));"
+        },
+        {
+          "file": "socket.rs",
+          "line": 15,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "TcpListener::bind((\"localhost\", 0x00_00_u16));"
+        },
+        {
+          "file": "socket.rs",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "std::net::TcpListener::bind((\"localhost\", 0));"
+        },
+        {
+          "file": "socket.rs",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "UdpSocket::bind(\"127.0.0.1:0\");"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native_cutoff": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Cut.cs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var socket = new TcpListener",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Cut.swift",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "func start() { let server = bootstrap.bind",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "cut.rs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn start() { let socket = TcpListener::bind",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native_invalid": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Recovered.cs",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var listener = new TcpListener(address, 0);"
+        },
+        {
+          "file": "Recovered.swift",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let server = bootstrap.bind(host: \"localhost\", port: 0)"
+        },
+        {
+          "file": "Truncated.cs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var listener = new TcpListener(address, 0",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Unknown.cs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "var listener = new /* local */ TcpListener(address, ???);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Unknown.swift",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let server = bootstrap.bind(host: \"localhost\", port: 0",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "Unknown.swift",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "let server = bootstrap.bind(host: \"localhost\", port: 0"
+        },
+        {
+          "file": "recovered.rs",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn run() { let broken = ; UdpSocket::bind(\"localhost:0\"); }"
+        },
+        {
+          "file": "unknown.rs",
+          "line": 1,
+          "message": "cannot check socket binds completely; fix invalid source syntax",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "fn run() { TcpListener::bind((\"localhost\", ???)); }",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "next_line_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "options_updates_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve(options);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 9,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(listenOptions);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "options_updates_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "options_variable_fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/server.ts",
+          "line": 12,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({ ...base, fetch });"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 15,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(listenOptions);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 16,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(ephemeralPort);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 6,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve(options);"
+        },
+        {
+          "file": "src/server.ts",
+          "line": 9,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "Bun.serve({ port: ephemeralPort, fetch });"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "options_variable_pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "pass": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "python_shell_yaml": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "compose.yml",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "command: python -c 's.bind((\"127.0.0.1\", 0))'"
+        },
+        {
+          "file": "script.sh",
+          "line": 2,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "python -c 's.bind((\"0.0.0.0\", 0))'"
+        },
+        {
+          "file": "server.py",
+          "line": 3,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"127.0.0.1\", 0))"
+        },
+        {
+          "file": "server.py",
+          "line": 4,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "sock.bind((\"::1\", 0, 0, 0))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "same_line_bind": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "server.py",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "s.bind((\"127.0.0.1\", 0)); s.bind((host, 0x0))"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unavailable_advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "bad.ts",
+          "line": 1,
+          "message": "cannot verify no-raw-ephemeral-port: cannot read source: invalid utf-8 sequence of 1 bytes from index 0; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "no-raw-ephemeral-port",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "definite.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unavailable_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "definite.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unavailable_report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "bad.ts",
+          "line": 1,
+          "message": "cannot verify no-raw-ephemeral-port: cannot read source: invalid utf-8 sequence of 1 bytes from index 0; restore read access and save valid UTF-8 source so this check can verify the file",
+          "rule": "no-raw-ephemeral-port",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "definite.ts",
+          "line": 1,
+          "message": "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.",
+          "rule": "no-raw-ephemeral-port",
+          "sourceLine": "server.listen(0);"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

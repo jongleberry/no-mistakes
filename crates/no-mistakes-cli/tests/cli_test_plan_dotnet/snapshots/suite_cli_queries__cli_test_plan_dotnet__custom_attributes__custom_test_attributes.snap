@@ -1,0 +1,184 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_dotnet/custom_attributes.rs
+expression: "serde_json::to_string_pretty(&report).unwrap()"
+---
+{
+  "source": {
+    "changed": "src/Shop/Price.cs",
+    "selected": [
+      [
+        "tests/Shop.Scenarios/CheckoutSteps.cs",
+        true,
+        "Scenarios in .feature files have no class to list"
+      ],
+      [
+        "tests/Shop.Specs/RoundingTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Specs/Steps/PriceSteps.cs",
+        true,
+        "Scenarios in .feature files have no class to list"
+      ],
+      [
+        "tests/Shop.Tests/DockerApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/GenericCasesTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/HealthApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/LiveApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/MatrixApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/NUnitCasesTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/NightlyApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/PriceApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/PricePropertyTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/PriceTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/SqlApiTests.cs",
+        false,
+        null
+      ]
+    ],
+    "commands": [
+      "dotnet test tests/Shop.Scenarios/Shop.Scenarios.csproj --no-restore",
+      "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore",
+      "dotnet test tests/Shop.Tests/Shop.Tests.csproj --no-restore --filter 'FullyQualifiedName~DockerApiTests|FullyQualifiedName~GenericCasesTests|FullyQualifiedName~HealthApiTests|FullyQualifiedName~LiveApiTests|FullyQualifiedName~MatrixApiTests|FullyQualifiedName~NUnitCasesTests|FullyQualifiedName~NightlyApiTests|FullyQualifiedName~PriceApiTests|FullyQualifiedName~PricePropertyTests|FullyQualifiedName~PriceTests|FullyQualifiedName~SqlApiTests'"
+    ]
+  },
+  "one_fact_class": {
+    "changed": "tests/Shop.Specs/RoundingTests.cs",
+    "selected": [
+      [
+        "tests/Shop.Specs/RoundingTests.cs",
+        false,
+        null
+      ]
+    ],
+    "commands": [
+      "dotnet test tests/Shop.Specs/Shop.Specs.csproj --no-restore --filter 'FullyQualifiedName~RoundingTests'"
+    ]
+  },
+  "shared_attribute": {
+    "changed": "tests/Shop.Testing/LiveAttribute.cs",
+    "selected": [
+      [
+        "tests/Shop.Testing/LiveAttribute.cs",
+        true,
+        "Inherited tests may run under another class"
+      ],
+      [
+        "tests/Shop.Tests/DockerApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/GenericCasesTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/HealthApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/LiveApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/MatrixApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/NUnitCasesTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/NightlyApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/PriceApiTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/PricePropertyTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/PriceTests.cs",
+        false,
+        null
+      ],
+      [
+        "tests/Shop.Tests/SqlApiTests.cs",
+        false,
+        null
+      ]
+    ],
+    "commands": [
+      "dotnet test tests/Shop.Testing/Shop.Testing.csproj --no-restore",
+      "dotnet test tests/Shop.Tests/Shop.Tests.csproj --no-restore --filter 'FullyQualifiedName~DockerApiTests|FullyQualifiedName~GenericCasesTests|FullyQualifiedName~HealthApiTests|FullyQualifiedName~LiveApiTests|FullyQualifiedName~MatrixApiTests|FullyQualifiedName~NUnitCasesTests|FullyQualifiedName~NightlyApiTests|FullyQualifiedName~PriceApiTests|FullyQualifiedName~PricePropertyTests|FullyQualifiedName~PriceTests|FullyQualifiedName~SqlApiTests'"
+    ]
+  },
+  "dependents": [
+    "tests/Shop.Scenarios/CheckoutSteps.cs",
+    "tests/Shop.Specs/RoundingTests.cs",
+    "tests/Shop.Specs/Steps/PriceSteps.cs",
+    "tests/Shop.Tests/DockerApiTests.cs",
+    "tests/Shop.Tests/GenericCasesTests.cs",
+    "tests/Shop.Tests/HealthApiTests.cs",
+    "tests/Shop.Tests/LiveApiTests.cs",
+    "tests/Shop.Tests/MatrixApiTests.cs",
+    "tests/Shop.Tests/NUnitCasesTests.cs",
+    "tests/Shop.Tests/NightlyApiTests.cs",
+    "tests/Shop.Tests/PriceApiTests.cs",
+    "tests/Shop.Tests/PricePropertyTests.cs",
+    "tests/Shop.Tests/PriceTests.cs",
+    "tests/Shop.Tests/SqlApiTests.cs"
+  ]
+}

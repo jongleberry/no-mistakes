@@ -1,7 +1,7 @@
 import { spawnSync } from "node:child_process";
 import path from "node:path";
 
-function profileArgs(platform, pkg = "no-mistakes") {
+function profileArgs(platform, pkg = "no-mistakes-core") {
   return platform === "macOS"
     ? [
         "--config",

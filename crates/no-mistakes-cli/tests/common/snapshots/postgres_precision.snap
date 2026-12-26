@@ -1,0 +1,498 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "aggregate-scalar": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 5,
+          "message": "query.sql:5: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT count(*), public.many(count(*)) FROM public.items;",
+          "target": "table:items"
+        },
+        {
+          "file": "query.sql",
+          "line": 6,
+          "message": "query.sql:6: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT count(*), public.make_pair(public.many(count(*))) FROM public.items;",
+          "target": "table:items"
+        },
+        {
+          "file": "query.sql",
+          "line": 7,
+          "message": "query.sql:7: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT count(*), public.unknown_fn(count(*)) FROM public.items;",
+          "target": "table:items"
+        },
+        {
+          "file": "query.sql",
+          "line": 8,
+          "message": "query.sql:8: SELECT can return every row of items; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT count(*), public.make_pair(count(*)), generate_series(1::bigint, count(*)) FROM public.items;",
+          "target": "table:items"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "merge-returning": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 12,
+          "message": "src/queries.ts:12: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING (w).*, i.*",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 12,
+          "message": "src/queries.ts:12: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING (w).*, i.*",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 16,
+          "message": "src/queries.ts:16: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING i.*, (w).*`;",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 16,
+          "message": "src/queries.ts:16: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING i.*, (w).*`;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 4,
+          "message": "src/queries.ts:4: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`DELETE FROM widgets RETURNING *`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 7,
+          "message": "src/queries.ts:7: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "RETURNING *`);",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 7,
+          "message": "src/queries.ts:7: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "RETURNING *`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING w.*, (i).*`);",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING w.*, (i).*`);",
+          "target": "widgets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "returning-aliases": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/queries.ts",
+          "line": 57,
+          "message": "src/queries.ts:57: unresolved relation `unrelated` for RETURNING * in SQL fragment",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "unrelated.*`);",
+          "target": "returning-star"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/queries.ts",
+          "line": 10,
+          "message": "src/queries.ts:10: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`UPDATE widgets SET id = 1 FROM incoming AS old RETURNING old.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 11,
+          "message": "src/queries.ts:11: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 12,
+          "message": "src/queries.ts:12: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 13,
+          "message": "src/queries.ts:13: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`DELETE FROM widgets USING incoming AS new RETURNING old.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 14,
+          "message": "src/queries.ts:14: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 15,
+          "message": "src/queries.ts:15: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 16,
+          "message": "src/queries.ts:16: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`UPDATE widgets SET id = 1 RETURNING WITH (OLD AS before_row, NEW AS after_row) before_row.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 17,
+          "message": "src/queries.ts:17: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "after_row.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 18,
+          "message": "src/queries.ts:18: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`DELETE FROM widgets RETURNING old.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 19,
+          "message": "src/queries.ts:19: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`INSERT INTO widgets VALUES (1) RETURNING new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 20,
+          "message": "src/queries.ts:20: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`MERGE INTO widgets w USING incoming i ON w.id = i.id WHEN MATCHED THEN DELETE RETURNING old.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 24,
+          "message": "src/queries.ts:24: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "WHEN MATCHED THEN DELETE RETURNING old.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 25,
+          "message": "src/queries.ts:25: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 26,
+          "message": "src/queries.ts:26: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "i.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 27,
+          "message": "src/queries.ts:27: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`;",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 27,
+          "message": "src/queries.ts:27: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 33,
+          "message": "src/queries.ts:33: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`UPDATE widgets SET id = u.id FROM unnest(ARRAY[1]) AS u(id) RETURNING new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 34,
+          "message": "src/queries.ts:34: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`DELETE FROM widgets USING (SELECT 1) RETURNING old.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 38,
+          "message": "src/queries.ts:38: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING old.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 39,
+          "message": "src/queries.ts:39: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 4,
+          "message": "src/queries.ts:4: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`MERGE INTO widgets w USING incoming i ON w.id = i.id WHEN MATCHED THEN DELETE RETURNING old.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 47,
+          "message": "src/queries.ts:47: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING old.*,",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 48,
+          "message": "src/queries.ts:48: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 5,
+          "message": "src/queries.ts:5: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 55,
+          "message": "src/queries.ts:55: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING WITH (OLD AS prior) prior.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 56,
+          "message": "src/queries.ts:56: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 6,
+          "message": "src/queries.ts:6: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`);",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 6,
+          "message": "src/queries.ts:6: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 64,
+          "message": "src/queries.ts:64: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "q.append(sql` RETURNING WITH (OLD AS prior) prior.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 65,
+          "message": "src/queries.ts:65: RETURNING * returns every column of incoming, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*`);",
+          "target": "incoming"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 7,
+          "message": "src/queries.ts:7: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`INSERT INTO widgets VALUES (1) RETURNING old.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 8,
+          "message": "src/queries.ts:8: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "new.*,",
+          "target": "widgets"
+        },
+        {
+          "file": "src/queries.ts",
+          "line": 9,
+          "message": "src/queries.ts:9: RETURNING * returns every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "*`);",
+          "target": "widgets"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "standalone-index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.sql",
+          "line": 2,
+          "message": "query.sql:2: SELECT can return every row of other; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.other WHERE id = $1;",
+          "target": "table:other"
+        },
+        {
+          "file": "query.sql",
+          "line": 3,
+          "message": "query.sql:3: SELECT can return every row of pending; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.pending WHERE id = $1;",
+          "target": "table:pending"
+        },
+        {
+          "file": "query.sql",
+          "line": 4,
+          "message": "query.sql:4: SELECT can return every row of subset; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "SELECT id FROM public.subset WHERE id = $1;",
+          "target": "table:subset"
+        },
+        {
+          "file": "query.sql",
+          "line": 9,
+          "message": "query.sql:9: UPDATE can change every row of lookup; pick the target rows in a CTE or subquery with a LIMIT, or match a primary or unique key",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "UPDATE public.lookup l SET id = req.id FROM req",
+          "target": "table:lookup"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

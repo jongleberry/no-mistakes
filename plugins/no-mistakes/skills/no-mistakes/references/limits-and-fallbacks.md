@@ -119,6 +119,13 @@ the `.js` file or its TypeScript source is used. A file of an installed package 
 edge, and neither does an alias that only the bundler config declares: declare it in
 tsconfig `paths` too.
 
+## JSON type imports
+
+Use `--relationship import-type` for erased JSON imports and re-exports.
+The selected tsconfig's `resolveJsonModule` overrides the TypeScript 6 default
+(enabled for bundler resolution, Node20 and NodeNext). Runtime JSON reads
+remain visible under `--relationship asset` even when the option is false.
+
 ## CJS require()
 
 String-literal `require("...")` calls, including expression-free templates such

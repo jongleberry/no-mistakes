@@ -156,6 +156,8 @@ fn incoming_rewrites_can_serve_a_redirected_page() {
     )
     .unwrap();
     assert!(!mappings.shadows_page("/old/:id"));
+    assert!(mappings.shadows_page("/alias/:id"));
+    assert!(!mappings.shadows_page("/alias/*"));
     assert_eq!(
         mappings.resolve("/alias/42").unwrap().1.as_deref(),
         Some("/old/42")

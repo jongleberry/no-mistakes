@@ -49,25 +49,17 @@ impl Mappings {
         }
         let browser = format!("{}{}", self.mount, page);
         let browser = crate::matcher::reference_path(&browser);
-        // Literal redirects and beforeFiles rewrites can also leave the app.
-        // A conditional rule still permits the source page to be served.
-        if self.rules.iter().any(|rule| {
+        // Only unconditional rules before filesystem routing can hide a page.
+        self.rules.iter().any(|rule| {
             !rule.conditional
                 && matches!(rule.phase, Phase::Redirect | Phase::Before)
                 && rule.source.as_deref().is_some_and(|source| {
-                    super::literal_path(source)
-                        && crate::matcher::reference_path(source).eq_ignore_ascii_case(browser)
+                    if super::literal_path(source) {
+                        crate::matcher::reference_path(source).eq_ignore_ascii_case(browser)
+                    } else {
+                        rule.capture.is_some() && covers(source, browser)
+                    }
                 })
-        }) {
-            return true;
-        }
-        self.rules.iter().any(|rule| {
-            rule.phase == Phase::Redirect
-                && rule.capture.is_some()
-                && rule
-                    .source
-                    .as_deref()
-                    .is_some_and(|source| covers(source, browser))
         })
     }
 

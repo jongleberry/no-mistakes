@@ -31,11 +31,23 @@ pub(super) fn discover_plan_scope_files(
             &config.filesystem.skip_directories,
             visible_paths.paths_for(root).as_ref(),
         );
-    // Include non-skipped deleted resources so reverse impact can follow their phantom nodes.
+    let unknown: std::collections::HashSet<&str> = collected
+        .unknown_files
+        .iter()
+        .map(|warning| warning.file.as_str())
+        .collect();
+    // Include non-skipped deleted resources (and working-tree missing manual
+    // files known to Git) so reverse impact can follow their phantom nodes.
     resource_candidates.extend(
         collected
             .deleted
             .iter()
+            .chain(collected.manual_files.iter().filter(|path| {
+                !path.exists()
+                    && !unknown.contains(
+                        no_mistakes::codebase::ts_source::relative_slash_path(root, path).as_str(),
+                    )
+            }))
             .filter(|path| {
                 !no_mistakes::codebase::ts_source::is_under_configured_skip_directories(
                     root,

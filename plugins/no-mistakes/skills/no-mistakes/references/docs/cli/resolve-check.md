@@ -82,8 +82,8 @@ also checked when recognized.
 
 A declaration file (`.d.ts`) resolves an import that needs no runtime module: an
 `import type`, any import in a file that is a declaration file itself, and an
-import without `type` whose names the TypeScript file uses only as types, because
-TypeScript removes it from the output. It does not resolve an import whose name is
+ordinary import used only in type positions when `verbatimModuleSyntax` is off.
+With that option on, use explicit `import type` to avoid loading the module. It does not resolve an import whose name is
 used as a value, an import for its effects (`import "./shapes"`), or a re-export
 without `type`: write `export type { Shape } from "./shapes"`. The same holds for an
 imported type that a separate `export { Shape }` passes on: write

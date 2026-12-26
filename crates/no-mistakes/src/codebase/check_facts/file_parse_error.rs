@@ -58,11 +58,8 @@ pub(crate) fn ts_facts(
         program,
         None,
     );
-    let erased_imports = if plan.graph.erased_imports {
-        no_mistakes_ts_facts::erased_imports::collect(program)
-    } else {
-        Default::default()
-    };
+    let erased_imports =
+        no_mistakes_ts_facts::erased_imports::for_plan(program, plan.graph.erased_imports);
     if !(plan.imports
         || plan.graph.imports
         || plan.graph.function_calls

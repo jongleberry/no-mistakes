@@ -96,6 +96,9 @@ fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
         "src/shape-types.ts",
         "src/shape-values.ts",
         "src/unjudged.ts",
+        "strict/kept.ts",
+        "strict/typed.ts",
+        "strict/erase/erased.ts",
     ];
     let standalone: Value = serde_json::from_str(
         &crate::queries::resolve_check_json_impl(crate::options::test_json_arg(
@@ -114,7 +117,12 @@ fn derived_resolve_check_matches_standalone_where_an_alias_has_no_file() {
     .unwrap();
     let value: Value = serde_json::from_str(&output).unwrap();
     let derived = &value["reports"][1]["result"];
-    let unresolved = json!(["src/ambient.d.ts", "src/missing.ts", "src/shape-values.ts"]);
+    let unresolved = json!([
+        "src/ambient.d.ts",
+        "src/missing.ts",
+        "src/shape-values.ts",
+        "strict/kept.ts"
+    ]);
     assert_eq!(standalone["unresolvedFiles"], unresolved);
     assert_eq!(derived["unresolvedFiles"], unresolved);
     for expected in standalone["results"].as_array().unwrap() {

@@ -154,3 +154,15 @@ fn a_declaration_file_does_not_answer_an_import_that_runs() {
     );
     assert_eq!(code, Some(1));
 }
+
+#[test]
+fn verbatim_emit_preserves_ordinary_imports_and_respects_overrides() {
+    let (code, rows) = check("strict/kept.ts");
+    assert_eq!(code, Some(1));
+    assert_eq!(rows, [row("./shapes", "unresolved", Value::Null)]);
+    for file in ["strict/typed.ts", "strict/erase/erased.ts"] {
+        let (code, rows) = check(file);
+        assert_eq!(code, Some(0), "{file}");
+        assert_eq!(rows[0].1, "resolved", "{file}");
+    }
+}

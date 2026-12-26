@@ -179,6 +179,7 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
     let row = classify(
         import,
         Importer {
+            verbatim: false,
             file: &target.abs_file,
             root: &root,
             facts: file_facts,

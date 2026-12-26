@@ -12,7 +12,7 @@ use rayon::prelude::*;
 pub struct PreparedResolveCheckResolution<'a> {
     pub visible: &'a dyn VisiblePathLookup,
     pub source_store: &'a crate::codebase::ts_source::SourceStore,
-    pub explicit_tsconfig: Option<&'a crate::codebase::ts_resolver::TsConfig>,
+    pub explicit_tsconfig: Option<&'a std::path::Path>,
     pub session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub workspace: &'a crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 }
@@ -44,9 +44,17 @@ pub fn batch_report_from_prepared_facts(
         .map(|path| crate::codebase::ts_resolver::normalize_path(path))
         .collect::<crate::fx::PathSet>();
     let resolver_caches = dashmap::DashMap::new();
+    let configs = super::import_configs(
+        root,
+        session,
+        explicit_tsconfig,
+        files.iter().map(|file| file.as_path()),
+        &normalized_visible,
+    )?;
     let rows = files
         .par_iter()
-        .map(|file| {
+        .zip(configs)
+        .map(|(file, (tsconfig, verbatim))| {
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -61,23 +69,6 @@ pub fn batch_report_from_prepared_facts(
                 let file = super::super::super::shared::rel_str(file, root);
                 anyhow::bail!(no_mistakes_ts_facts::syntax_error::located(file, error));
             }
-            // The derived check keeps the same nearest-config selection as a
-            // standalone resolve check so both report one import identically.
-            let tsconfig = match explicit_tsconfig {
-                Some(config) => config.clone(),
-                None => crate::codebase::ts_resolver::resolve_tsconfig_from_normalized_visible_and_sources(
-                    None,
-                    file,
-                    &normalized_visible,
-                    source_store,
-                )
-                .unwrap_or_else(|_| crate::codebase::ts_resolver::TsConfig {
-                    dir: root.to_path_buf(),
-                    paths: Vec::new(),
-                    paths_dir: root.to_path_buf(),
-                    base_url: None,
-                }),
-            };
             let resolver_cache = resolver_caches
                 .entry(tsconfig.clone())
                 .or_insert_with(|| session.resolver_cache(&tsconfig, Some(&visible_cache_key)))
@@ -91,6 +82,7 @@ pub fn batch_report_from_prepared_facts(
             let importer = Importer {
                 file,
                 root,
+                verbatim,
                 facts: file_facts,
                 sources: source_store,
             };

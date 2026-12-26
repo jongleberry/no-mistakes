@@ -96,7 +96,7 @@ impl PreparedScope {
             no_mistakes::codebase::queries::resolve_check::PreparedResolveCheckResolution {
                 visible: &visible,
                 source_store: &source_store,
-                explicit_tsconfig: self.options.tsconfig.as_deref().map(|_| self.traversal.tsconfig()),
+                explicit_tsconfig: self.options.tsconfig.as_deref().map(std::path::Path::new),
                 session: &session,
                 workspace: &self.traversal.workspace_arc(),
             },

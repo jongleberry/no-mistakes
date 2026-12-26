@@ -13,6 +13,15 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
+/// Collect only when a resolve check requested this projection.
+pub fn for_plan(program: &Program<'_>, requested: bool) -> BTreeSet<String> {
+    if requested {
+        collect(program)
+    } else {
+        BTreeSet::new()
+    }
+}
+
 /// Specifiers whose imported names, over all their declarations, are never used
 /// as a value.
 pub fn collect(program: &Program<'_>) -> BTreeSet<String> {

@@ -3,6 +3,14 @@ name: Release
 on:
   workflow_dispatch:
     inputs:
+      package:
+        description: Release channel
+        type: choice
+        required: true
+        default: rust
+        options:
+          - rust
+          - eslint
       bump:
         description: Semver bump type
         type: choice
@@ -31,6 +39,7 @@ env:
 
 jobs:
   prepare:
+    if: inputs.package == 'rust'
     name: Prepare release
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -118,7 +127,7 @@ jobs:
             exit 0
           fi
 
-          pnpm version "${{ inputs.bump }}" --recursive --no-git-tag-version
+          pnpm version "${{ inputs.bump }}" --no-git-tag-version
           version="$(node -p "require('./package.json').version")"
           node packages/no-mistakes/scripts/sync-native-package-versions.js "$version"
           pnpm install --lockfile-only --ignore-scripts
@@ -287,6 +296,7 @@ jobs:
           const files = [
             "package.json",
             ...fs.readdirSync("packages")
+              .filter((name) => name !== "eslint-plugin-no-mistakes")
               .map((name) => path.join("packages", name, "package.json"))
               .filter((file) => fs.existsSync(file)),
             "plugins/no-mistakes/.claude-plugin/plugin.json",
@@ -594,9 +604,7 @@ jobs:
       - name: Check npm packages
         timeout-minutes: 2
         run: |
-          for pkg in no-mistakes eslint-plugin-no-mistakes; do
-            pnpm --filter "$pkg" pack --dry-run
-          done
+          pnpm --filter no-mistakes pack --dry-run
 
   validate:
     name: Validate
@@ -604,7 +612,7 @@ jobs:
       - validate-rust
       - validate-packages
       - validate-js
-    if: ${{ always() }}
+    if: ${{ always() && inputs.package == 'rust' }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
     permissions: {}
@@ -1180,7 +1188,7 @@ jobs:
           if gh release view "$tag" >/dev/null 2>&1; then
             gh release upload "$tag" dist/* --clobber
           else
-            gh release create "$tag" dist/* --title "$tag" --generate-notes
+            gh release create "$tag" dist/* --title "$tag" --notes "CLI, N-API and Cargo release. The ESLint plugin is versioned independently."
           fi
 
   # One package per job: publish and tarball confirmation run in parallel,
@@ -1676,7 +1684,6 @@ jobs:
 
   verify-npm-root-darwin:
     name: Verify npm no-mistakes (macos-15)
-    # Does not gate publish-eslint. release-complete still requires this job.
     needs:
       - prepare
       - publish-js
@@ -1699,13 +1706,111 @@ jobs:
 
       - *verify-npm-install-and-load-published-package
 
+  prepare-eslint:
+    name: Prepare ESLint release
+    if: inputs.package == 'eslint'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    outputs:
+      version: ${{ steps.plan.outputs.version }}
+      tag: ${{ steps.plan.outputs.tag }}
+      previous: ${{ steps.plan.outputs.previous }}
+      release-sha: ${{ steps.commit.outputs.sha }}
+      cli: ${{ steps.smoke.outputs.cli }}
+    steps:
+      - name: Create release app token
+        id: release-app-token
+        timeout-minutes: 2
+        uses: actions/create-github-app-token@acaece7d8da19e4b5d04e168913c70a76932682e # v3.5.0
+        with:
+          app-id: ${{ secrets.RELEASE_APP_ID }}
+          private-key: ${{ secrets.RELEASE_APP_PRIVATE_KEY }}
+          permission-contents: write
+
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: main
+          token: ${{ steps.release-app-token.outputs.token }}
+
+      - name: Install Node.js
+        timeout-minutes: 5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Set up pnpm
+        timeout-minutes: 2
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          install: false
+
+      - name: Configure git
+        timeout-minutes: 1
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Plan plugin release
+        id: plan
+        timeout-minutes: 2
+        env:
+          BUMP: ${{ inputs.bump }}
+          RESUME_VERSION: ${{ inputs.resume_version }}
+        run: |
+          cp -R .github/scripts/fixtures/eslint-release "$RUNNER_TEMP/eslint-release"
+          node .github/scripts/eslint-release.mts
+
+      - name: Select tagged source
+        if: steps.plan.outputs.sha != ''
+        timeout-minutes: 2
+        env:
+          SHA: ${{ steps.plan.outputs.sha }}
+        run: git checkout --detach "$SHA"
+
+      - name: Install dependencies
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Check plugin
+        timeout-minutes: 10
+        run: |
+          pnpm exec oxfmt --check packages/eslint-plugin-no-mistakes
+          pnpm exec oxlint packages/eslint-plugin-no-mistakes
+          pnpm --filter eslint-plugin-no-mistakes test
+          pnpm --filter eslint-plugin-no-mistakes pack --dry-run
+
+      - name: Check shared disable syntax with the published CLI
+        id: smoke
+        timeout-minutes: 3
+        run: |
+          cli="$(npm view no-mistakes dist-tags.latest)"
+          npm exec --yes --package="no-mistakes@$cli" -- no-mistakes check --root "$RUNNER_TEMP/eslint-release"
+          echo "cli=$cli" >> "$GITHUB_OUTPUT"
+
+      - name: Commit plugin release
+        id: commit
+        timeout-minutes: 2
+        env:
+          TAG: ${{ steps.plan.outputs.tag }}
+          SHA: ${{ steps.plan.outputs.sha }}
+        run: |
+          if [ -z "$SHA" ]; then
+            git add .github/eslint-release.json packages/eslint-plugin-no-mistakes/package.json
+            git commit -m "chore(release): $TAG"
+            git tag -a "$TAG" -m "$TAG"
+            bash .github/scripts/release-push.sh "$TAG"
+          fi
+          echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+
   publish-eslint:
     name: Publish ESLint package
-    needs:
-      - prepare
-      - verify-npm-root-linux-x64
-      - verify-npm-root-linux-arm
-      - verify-npm-root-windows
+    needs: prepare-eslint
     runs-on: ubuntu-latest
     timeout-minutes: 85
     permissions:
@@ -1718,7 +1823,7 @@ jobs:
         with:
           fetch-depth: 1
           persist-credentials: false
-          ref: ${{ needs.prepare.outputs.release-sha }}
+          ref: ${{ needs.prepare-eslint.outputs.release-sha }}
 
       - name: Checkout publish tooling
         timeout-minutes: 5
@@ -1749,16 +1854,69 @@ jobs:
       - name: Publish ESLint package with OIDC
         timeout-minutes: 70
         shell: bash
-        run: bash "$RUNNER_TEMP/publish-tools/.github/scripts/publish-one-npm.sh" "${{ needs.prepare.outputs.version }}" eslint-plugin-no-mistakes
+        run: bash "$RUNNER_TEMP/publish-tools/.github/scripts/publish-one-npm.sh" "${{ needs.prepare-eslint.outputs.version }}" eslint-plugin-no-mistakes
+
+  github-eslint:
+    name: Publish ESLint release notes
+    needs: [prepare-eslint, publish-eslint]
+    # Old shared tags already have a GitHub release with native assets.
+    if: needs.prepare-eslint.outputs.previous != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+      pull-requests: read
+    steps:
+      - name: Checkout
+        timeout-minutes: 5
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          ref: ${{ github.workflow_sha }}
+          persist-credentials: false
+
+      - name: Install Node.js
+        timeout-minutes: 5
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+
+      - name: Set up pnpm
+        timeout-minutes: 2
+        uses: pnpm/setup@731dfb6463bbd11c11fd0ee11fe00ed0e36d48a1 # v3.2.0
+        with:
+          install: false
+
+      - name: Install release tooling
+        timeout-minutes: 5
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Create plugin release
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ needs.prepare-eslint.outputs.tag }}
+          PREVIOUS: ${{ needs.prepare-eslint.outputs.previous }}
+          CLI: ${{ needs.prepare-eslint.outputs.cli }}
+        run: |
+          if gh release view "$TAG" >/dev/null 2>&1; then exit 0; fi
+          node .github/scripts/release-notes.mts "$PREVIOUS" "$TAG" entries.md
+          echo "The ESLint plugin and CLI now have independent versions. Disable comments were tested with CLI $CLI." > notes.md
+          echo >> notes.md
+          cat entries.md >> notes.md
+          gh release create "$TAG" --verify-tag --latest=false --title "$TAG" --notes-file notes.md
 
   release-complete:
     name: Release complete
     needs:
-      - publish-eslint
+      - verify-npm-root-linux-x64
+      - verify-npm-root-linux-arm
+      - verify-npm-root-windows
       - verify-npm-root-darwin
       - publish-cargo
       - publish-github-release
-    if: ${{ always() }}
+    if: ${{ always() && inputs.package == 'rust' }}
     runs-on: ubuntu-slim
     timeout-minutes: 2
     permissions: {}
@@ -1766,12 +1924,16 @@ jobs:
       - name: Require every release channel
         timeout-minutes: 1
         env:
-          ESLINT_RESULT: ${{ needs.publish-eslint.result }}
+          X64: ${{ needs.verify-npm-root-linux-x64.result }}
+          ARM: ${{ needs.verify-npm-root-linux-arm.result }}
+          WINDOWS: ${{ needs.verify-npm-root-windows.result }}
           MACOS_RESULT: ${{ needs.verify-npm-root-darwin.result }}
           CARGO_RESULT: ${{ needs.publish-cargo.result }}
           GITHUB_RELEASE_RESULT: ${{ needs.publish-github-release.result }}
         run: |
-          test "$ESLINT_RESULT" = success
+          test "$X64" = success
+          test "$ARM" = success
+          test "$WINDOWS" = success
           test "$MACOS_RESULT" = success
           test "$CARGO_RESULT" = success
           test "$GITHUB_RELEASE_RESULT" = success

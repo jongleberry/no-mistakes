@@ -50,3 +50,32 @@ fn collect_resource_edges(
     )
     .0
 }
+
+#[test]
+fn resource_only_graph_keeps_configured_snapshot_owner_edges() {
+    let saved = fixture("external-snapshot-owner");
+    let fixture = crate::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let plan = GraphBuildPlan::from_allowed(Some(&[EdgeKind::Resource].into()));
+    assert!(!plan.tests);
+    let graph = DepGraph::build_with_plan(&root, &config, plan).unwrap();
+    let file = |name: &str| {
+        NodeId::file(no_mistakes_invocation::RepoPath::resolve_os_path(
+            &root, name,
+        ))
+    };
+    for (name, expected) in [("reader", true), ("excluded", false)] {
+        let owner = file(&format!("{name}.test.ts"));
+        let snapshot = file(&format!("__snapshots__/{name}.test.ts.snap"));
+        let found = graph
+            .dependencies_of_node(&owner)
+            .is_some_and(|edges| edges.contains(&(snapshot, EdgeKind::Resource)));
+        assert_eq!(found, expected, "{name}");
+    }
+}

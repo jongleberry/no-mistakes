@@ -79,20 +79,20 @@ pub fn evaluate(catalog: &SchemaCatalog, compiled: &Compiled, path: &str) -> Eva
             &literal_text(item.data_type, &item.values, &peers_for(&peers, item)),
         ));
     }
-    if let Some(message) = compiled
-        .message
-        .as_deref()
-        .filter(|message| !message.trim().is_empty())
-    {
-        for (_, finding) in &mut findings {
-            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
-        }
-    }
     let mut findings = compiled
         .allow
         .clone()
         .bind_catalog_columns(catalog)
         .apply_objects_with_deferred(findings, &deferred);
+    if let Some(message) = compiled
+        .message
+        .as_deref()
+        .filter(|message| !message.trim().is_empty())
+    {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
     sort_findings(&mut findings);
     Evaluation {
         findings,

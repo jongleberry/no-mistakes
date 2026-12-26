@@ -80,6 +80,31 @@ impl TsConfigCatalog {
         self.configs.iter().any(|entry| !entry.config.paths.is_empty())
     }
 
+    #[doc(hidden)]
+    pub fn map_config_scopes<T>(
+        &self,
+        mut f: impl FnMut(&TsConfig, &Path, &Path, bool) -> T,
+    ) -> Vec<T> {
+        self.configs
+            .iter()
+            .enumerate()
+            .map(|(index, entry)| {
+                let unrestricted = self.forced || self.unrestricted_ownership.contains(&index);
+                f(
+                    &entry.config,
+                    &entry.matcher.dir,
+                    &entry.matcher.real_dir,
+                    unrestricted,
+                )
+            })
+            .collect()
+    }
+
+    #[doc(hidden)]
+    pub fn silent_resolver_scope_index_for(&self, importing_file: &Path) -> Option<usize> {
+        self.silent_selection(importing_file)
+    }
+
     pub fn config_for(&self, importing_file: &Path) -> &TsConfig {
         self.selection(importing_file)
             .map(|index| &self.configs[index].config)

@@ -1,5 +1,7 @@
 # PostgreSQL source API
 
+<!-- cspell:ignore ordinality -->
+
 `parsePostgresSql` returns versioned, typed facts from SQL text. It runs on the
 native async worker without repository discovery, filesystem reads, invocation
 locks, PostgreSQL connections, or a database catalog.
@@ -82,6 +84,28 @@ call retains its captured SQL and source order, and each rule's existing
 `unanalyzableSql` policy handles subsequent branching calls. This reuses the
 same prepared facts and does not change Node types or JSON contracts.
 
+## Table and index DDL
+
+Migration readers can inspect typed tables, `CREATE TABLE AS`, partition
+definitions and attachment changes, column storage and identity changes, and
+constraint changes in a single source batch. A mixed `ALTER TABLE` keeps the
+order of its actions. An action such as `ALTER COLUMN a SET STATISTICS 100`
+retains its SQL as `other` alongside typed additions or type changes.
+
+Temporal primary and unique keys with `WITHOUT OVERLAPS` and foreign keys
+with `PERIOD` retain the participating column names. Their source spans
+preserve the modifiers. A selective `ON DELETE SET NULL (a)` or
+`ON DELETE SET DEFAULT (a)` keeps the action name in `onDelete` and the
+column list in the constraint span. These facts describe syntax. They do
+not establish that a referenced key exists or that periods are covered.
+
+Index parsing accepts storage placement clauses, parameterized operator classes,
+`ALTER INDEX` maintenance actions and `DROP INDEX CONCURRENTLY`. Rename
+and partition attachment have typed index operations. Maintenance actions
+such as setting statistics remain `other` statements. Index identities
+distinguish each key's operator-class arguments. Unquoted parameter names
+fold to lowercase, while quoted names and string contents retain their case.
+
 ## Contract
 
 Index `structuralIdentity` strings, including their nested expression identities,
@@ -143,7 +167,7 @@ raw parser nodes or internal imports.
   bodies remain bodies; the API does not infer their execution or interpret an
   embedded procedural language.
 - DROP facts preserve object names, behavior, function signatures, trigger
-  relations and statement order. Schema replay, collision handling and
+  and policy relations, domain name lists and statement order. Schema replay, collision handling and
   application naming rules remain consumer policies.
 
 ## Coordinates and partial results
@@ -347,6 +371,12 @@ HAVING, GROUP BY, ORDER BY, LIMIT or OFFSET. Set operations own separate ordered
 branch scopes and expose their operator and quantifier. Names preserve quoted
 identifier identity and schema qualification; relation aliases hide their
 underlying table names. Joined-group aliases hide the individual participants.
+A FROM `UNNEST` has kind `unnest`, implicit lateral visibility, a
+`withOrdinality` flag, and the declared relation and column aliases. Each
+array argument is visited before the alias becomes visible, so a nested
+SELECT owns its reads and the surrounding join can bind the output columns.
+Unsupported expressions still leave coverage incomplete.
+
 Derived tables expose their child scope, lateral status, and declared column
 aliases. This is syntactic ownership, not catalog-backed column lineage.
 
@@ -653,6 +683,7 @@ original source order. Each child includes `sql`, byte `span`,
 slice of `span`, including comments, quoted identifiers, and nested parentheses.
 Spans are UTF-8 byte offsets, so
 <!-- cspell:ignore subarray -->
+
 `Buffer.from(source).subarray(span.start.offset, span.end.offset).toString() === sql`. A child whose
 exact slice cannot be recovered is incomplete and does not keep truncated SQL.
 All IDs refer to the containing query report.

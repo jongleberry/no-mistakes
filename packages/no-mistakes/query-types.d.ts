@@ -29,7 +29,8 @@ export type QueryIncompleteReason =
   | "incomplete-cjs-exports"
   | "computed-import"
   | "unread-include"
-  | "unresolved-glob";
+  | "unresolved-glob"
+  | "build-output-imports-skipped";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */
@@ -83,7 +84,7 @@ export interface DeadExportResult {
   name: string;
   referenced: boolean;
   importerCount: number;
-  /** Set when no use is known, but unread code could be one. Not counted in anyDead. */
+  /** Set when no use is known, but unread code or an incomplete export index prevents ruling one out. Not counted in anyDead. */
   uncertain?: boolean;
 }
 

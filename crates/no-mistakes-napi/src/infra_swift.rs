@@ -50,6 +50,9 @@ pub(crate) fn infra_resource_refs_json_impl(options: serde_json::Value) -> napi:
         .clone()
         .ok_or_else(|| napi::Error::from_reason("address is required".to_string()))?;
     let report = infra_report(&options)?;
+    report
+        .validate_resource_address(&address)
+        .map_err(to_napi_error)?;
     to_pretty(&report.resource_refs(&address))
 }
 
@@ -61,6 +64,9 @@ pub(crate) fn infra_outputs_json_impl(options: serde_json::Value) -> napi::Resul
         .clone()
         .ok_or_else(|| napi::Error::from_reason("moduleDir is required".to_string()))?;
     let report = infra_report(&options)?;
+    report
+        .validate_module_dir(&module_dir)
+        .map_err(to_napi_error)?;
     to_pretty(&report.outputs(&module_dir))
 }
 
@@ -72,6 +78,7 @@ pub(crate) fn infra_test_for_json_impl(options: serde_json::Value) -> napi::Resu
         .clone()
         .ok_or_else(|| napi::Error::from_reason("tfFile is required".to_string()))?;
     let report = infra_report(&options)?;
+    report.validate_test_file(&tf_file).map_err(to_napi_error)?;
     to_pretty(&report.test_for(&tf_file))
 }
 
@@ -88,6 +95,7 @@ pub(crate) fn swift_importers_json_impl(options: serde_json::Value) -> napi::Res
         .clone()
         .ok_or_else(|| napi::Error::from_reason("file is required".to_string()))?;
     let report = swift_report(&options)?;
+    report.validate_query_file(&file).map_err(to_napi_error)?;
     to_pretty(&report.importers_report(&file))
 }
 
@@ -98,6 +106,7 @@ pub(crate) fn swift_test_targets_json_impl(options: serde_json::Value) -> napi::
         .clone()
         .ok_or_else(|| napi::Error::from_reason("file is required".to_string()))?;
     let report = swift_report(&options)?;
+    report.validate_query_file(&file).map_err(to_napi_error)?;
     to_pretty(&report.test_targets_report(&file))
 }
 

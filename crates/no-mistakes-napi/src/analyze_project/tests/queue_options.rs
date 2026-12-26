@@ -350,6 +350,55 @@ fn queue_glob_that_does_not_compile_rejects_every_queue_report() {
     }
 }
 
+#[test]
+fn playwright_test_glob_that_does_not_compile_rejects_every_reader() {
+    let fixtures = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/queue-ast-hop");
+    for (directory, expected) in [
+        (
+            "invalid-playwright-test-include",
+            ".no-mistakes.yml:5: tests.playwright.testInclude[0]: contains invalid glob `src/[mail.ts`",
+        ),
+        (
+            "invalid-playwright-test-exclude",
+            ".no-mistakes.yml:6: tests.playwright.testExclude[0]: contains invalid glob `src/[mail.ts`",
+        ),
+    ] {
+        let root = fixtures.join(directory).join("fixture").canonicalize().unwrap();
+        let options = |extra: Value| {
+            let mut value = json!({ "root": root });
+            for (k, v) in extra.as_object().unwrap() {
+                value[k] = v.clone();
+            }
+            crate::options::test_json_arg(value.to_string())
+        };
+        let batch = |report: Value| {
+            analyze_project_json_impl(options(json!({ "reports": [report] })))
+        };
+        let mut first_error = None;
+        for (call, result) in [
+            ("queueCheck()", crate::queue_check_json_impl(options(json!({})))),
+            ("queues()", crate::queues_json_impl(options(json!({})))),
+            ("queueEdges()", crate::queue_edges_json_impl(options(json!({})))),
+            ("queueRelated()", crate::queue_related_json_impl(options(json!({ "files": ["src/mail.ts"] })))),
+            ("check()", crate::check_json_impl(options(json!({})))),
+            ("playwrightCheck()", crate::playwright_check_json_impl(options(json!({})))),
+            ("testsPlan()", crate::tests_plan_json_impl(options(json!({ "framework": "playwright", "changedFiles": ["src/mail.ts"] })))),
+            ("dataPw()", crate::data_pw_json_impl(options(json!({ "value": "welcome" })))),
+            ("batched queueCheck", batch(json!({ "type": "queueCheck" }))),
+            ("batched check", batch(json!({ "type": "check" }))),
+            ("batched playwrightCheck", batch(json!({ "type": "playwrightCheck" }))),
+            ("batched testsPlan", batch(json!({ "type": "testsPlan", "framework": "playwright", "changedFiles": ["src/mail.ts"] }))),
+        ] {
+            let error = result.unwrap_err().reason;
+            assert_eq!(error.matches(expected).count(), 1, "{directory} {call}: {error}");
+            match &first_error {
+                Some(first) => assert_eq!(&error, first, "{directory} {call}"),
+                None => first_error = Some(error),
+            }
+        }
+    }
+}
+
 /// `check()` and the `check` report of `analyzeProject()` keep the findings of
 /// the files that parse, and treat the unread file as the CLI does.
 #[test]

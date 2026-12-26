@@ -34,6 +34,11 @@ pub fn evaluate(compiled: &Compiled, catalog: &SchemaCatalog) -> Vec<RuleFinding
         .clone()
         .bind_catalog_columns(catalog)
         .apply_objects_with_deferred(findings, &deferred);
+    if let Some(message) = compiled.message.as_deref() {
+        for finding in &mut findings {
+            finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
+        }
+    }
     sort_findings(&mut findings);
     findings
 }
@@ -48,9 +53,7 @@ fn table_finding(
         "table stores status column {status} next to lifecycle timestamps {}; {ADVICE}",
         timestamps.join(", ")
     );
-    let mut finding = catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text);
-    finding.message = with_message(compiled.message.as_deref(), finding.message);
-    finding
+    catalog_finding(RULE_ID, &compiled.schema_catalog_path, object, &text)
 }
 
 pub fn first_unknown_type(

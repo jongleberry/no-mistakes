@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    configs:
+      - cove/playwright.config.ts
+      - ridge/playwright.config.ts

@@ -14,7 +14,25 @@ pub fn discover_tests(root: &Path, config: &NoMistakesConfig, runner: TestRunner
             &snapshot.source_store_for(root),
         );
     }
-    discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)
+    let mut discovered = discover_tests_from_visible(root, config, runner, &visible_paths, &tsconfig)?;
+    if runner == TestRunner::Python {
+        split_python_support(root, &snapshot.source_store_for(root), &mut discovered);
+    }
+    if runner == TestRunner::Kotlin {
+        let sources = snapshot.source_store_for(root);
+        let mut tasks = KotlinTasks::default();
+        for (path, targets) in &mut discovered.targets_by_path {
+            let file = crate::codebase::ts_source::relative_slash_path(root, path);
+            for target in targets {
+                if let Some(message) = tasks.resolve(root, &sources, &file, target) {
+                    discovered.warnings.push(crate::codebase::testing_analysis::discovered_tests::DiscoveryProjectWarning {
+                        r#type: "kotlin-task-unresolved".into(), file: file.clone(), message
+                    });
+                }
+            }
+        }
+    }
+    Ok(discovered)
 }
 
 #[doc(hidden)]

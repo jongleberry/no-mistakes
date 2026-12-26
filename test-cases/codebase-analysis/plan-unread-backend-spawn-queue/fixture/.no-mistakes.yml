@@ -1,0 +1,25 @@
+version: 2
+projects:
+  dispatch:
+    type: server
+    root: .
+    queues:
+      cluster: shop
+      enqueues:
+        - python/producers/**
+      workers:
+        - go/workers/**
+tests:
+  python:
+    packages: [python]
+  go:
+    modules: [go]
+  vitest:
+    configs: [vitest.config.ts]
+test_plan:
+  vitest:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

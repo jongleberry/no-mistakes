@@ -39,7 +39,14 @@ pub(super) fn collect(
         )?;
         let policy = request.config.effective_rule_analysis(rule)?.unanalyzable;
         for path in files {
-            let Some((source, module)) = input(sources, request.root, &path, policy, output) else {
+            let Some((source, module)) = input(
+                sources,
+                request.root,
+                &path,
+                policy,
+                rule.message.as_deref(),
+                output,
+            ) else {
                 continue;
             };
             for (line, method, kind) in walk::violations(&module, &source, &targets) {
@@ -111,19 +118,21 @@ fn input(
     root: &Path,
     path: &Path,
     policy: crate::config::v2::Unanalyzable,
+    rule_message: Option<&str>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<(Arc<str>, Arc<ModModule>)> {
     let reason = match sources.read_source_path(path) {
         Ok(source) => {
-            if let Some(module) = sources.python_module(path, &source) {
+            if let Ok(module) = sources.python_module(path, &source) {
                 return Some((source, module));
             }
             "failed to parse Python source".to_owned()
         }
         Err(error) => format!("failed to read Python source ({error})"),
     };
-    let message = format!(
-        "Cannot check Celery enqueues because analysis {reason}. Fix the file and rerun the check."
+    let message = with_message(
+        rule_message,
+        format!("Cannot check Celery enqueues because analysis {reason}. Fix the file and rerun the check."),
     );
     output.unanalyzable(
         policy,

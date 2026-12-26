@@ -20,6 +20,7 @@ pub(super) fn collect_program(
         diagnostics: Vec::new(),
     };
     super::adjacent_strings::prepare(&mut prepared.tokens);
+    crate::parse::prepare_source_referential_actions(&mut prepared.tokens);
     let create_index_only = super::index_only::prepare(&mut prepared.tokens);
     super::wrappers::prepare(&mut prepared.tokens);
     let procedures = super::procedure_head::prepare(&mut prepared.tokens);
@@ -73,9 +74,13 @@ pub(super) fn collect_program(
         } else if super::wrappers::starts(&parser) {
             Ok(super::wrappers::collect(&mut parser, &wrapper_context))
         } else {
-            super::insert::parsing::parse(&mut parser, &conflicts.markers)
+            super::dialect::alter_ddl(&mut parser, locations, &conflicts.markers)
                 .map_err(|error| error.to_string())
-                .and_then(|(mut statement, conflict_predicate)| {
+                .and_then(|parsed| {
+                    let (mut statement, conflict_predicate) = match parsed {
+                        std::ops::ControlFlow::Break(facts) => return Ok(facts),
+                        std::ops::ControlFlow::Continue(native) => native,
+                    };
                     prepared
                         .recursive_views
                         .validate(&statement)

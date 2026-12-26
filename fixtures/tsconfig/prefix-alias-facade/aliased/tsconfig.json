@@ -1,0 +1,9 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@widgets/button": ["./src/button.tsx"],
+      "@widgets/icons/*": ["./src/icons/*", "./fallback/icons/*"],
+      "@widgets/badge": ["./src/badge-dir/"]
+    }
+  }
+}

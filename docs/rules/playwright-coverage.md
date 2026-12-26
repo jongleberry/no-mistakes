@@ -2,6 +2,10 @@
 
 Runs Playwright route and selector coverage from `no-mistakes check`.
 
+An imported function that awaits `page.goto("/orders")` on its page parameter
+can establish coverage when a test calls it. Importing the function alone
+leaves the route uncovered.
+
 A spec visiting `/orders` through an unresolved `testMatch` alone leaves
 coverage uncertain. The finding identifies the candidate file. If a sibling
 project definitely selects that spec, the same navigation covers the route.
@@ -14,6 +18,11 @@ Counterexample: a page or selector is reachable in the app but has no matching
 Playwright coverage.
 
 ## Why and when
+
+A direct visit to a photo URL can render a standalone page. Following a link
+in the feed can render that photo in an intercepted slot instead. The URL
+alone cannot prove that the test exercised the slot, so the rule treats
+coverage of that file as unanalyzable.
 
 Use this rule on a Next.js or Playwright surface so it helps prevent
 shipping a new App Router page or stable selector that no test navigates to

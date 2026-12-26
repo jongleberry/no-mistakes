@@ -272,9 +272,20 @@ fn nested_discovery_case_matrix() {
 }
 
 #[test]
-fn flow_keeps_legacy_rooted_resolution_outside_dependency_traversal() {
+fn flow_uses_the_covering_config_unless_the_root_config_is_forced() {
     let root = nested_discovery_fixture_root("issue");
-    let report = flow_dependencies(&root, "it/a.test.mts");
+    let automatic = flow_dependencies(&root, "it/a.test.mts", None);
+    let nodes = automatic["nodes"].as_array().unwrap();
+    assert!(
+        nodes.iter().any(|node| node["file"] == "web/lib/a.ts"),
+        "{automatic}"
+    );
+    assert!(
+        !nodes.iter().any(|node| node["module"] == "@/lib/a"),
+        "{automatic}"
+    );
+
+    let report = flow_dependencies(&root, "it/a.test.mts", Some("tsconfig.json"));
     let nodes = report["nodes"].as_array().unwrap();
 
     assert!(

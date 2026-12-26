@@ -2,7 +2,7 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 #[path = "module_paths.rs"]
 mod module_paths;
-use crate::codebase::dependencies::graph::rust_test_facts::UnreadInclude;
+use crate::codebase::dependencies::graph::rust_test_facts::{BuildTargetGap, UnreadInclude};
 pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFileFacts {
@@ -12,6 +12,7 @@ pub(crate) struct LangFileFacts {
     pub package: Option<String>,
     pub module: Option<String>,
     pub imports: Vec<String>,
+    pub import_lines: BTreeMap<String, u32>,
     pub resolved_imports: Vec<PathBuf>,
     /// Files found by following a used name to its declaration, without those
     /// in `resolved_imports`. Written module paths can lead to some of them too.
@@ -52,7 +53,9 @@ pub(crate) struct KotlinSymbols {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
-    pub pytest: BTreeMap<PathBuf, super::pytest::Fixtures>,
+    /// Visible Dart declarations, keyed by source file and referenced type.
+    pub dart_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
+    pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
     pub files_by_module: HashMap<String, BTreeSet<PathBuf>>,
@@ -69,6 +72,8 @@ pub(crate) struct LangFactMap {
     pub scanned_files: usize,
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
+    /// Rust build-script files or includes that could not be parsed or located.
+    pub build_target_gaps: BTreeMap<PathBuf, BuildTargetGap>,
     /// Rust files without a loaded package manifest or a parsed syntax tree, and
     /// files that code in no package compiles. A shared name involving one is not
     /// judged by its package.

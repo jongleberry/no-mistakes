@@ -1,6 +1,6 @@
 use super::{BinaryOperator, PostgresSqlPredicateContext};
 
-pub(super) fn opaque_context(
+pub(in super::super) fn opaque_context(
     mut context: PostgresSqlPredicateContext,
 ) -> PostgresSqlPredicateContext {
     context.mandatory = false;

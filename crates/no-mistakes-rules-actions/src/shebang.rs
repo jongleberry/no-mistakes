@@ -16,11 +16,52 @@ pub fn interpreter(source: &str) -> Option<String> {
     let base = basename(first)?;
     if base == "env" {
         let rest = header.strip_prefix(first)?.trim_start();
-        let words = split_quoted_words(rest, Whitespace::Ascii)?;
+        let words = split_quoted_words(strip_env_comment(rest), Whitespace::Ascii)?;
         env_interpreter(&words)
     } else {
         Some(base.to_owned())
     }
+}
+
+/// Drop an unquoted word-initial `#` comment before quote splitting so an
+/// apostrophe inside a shebang comment does not break `env -S` parsing.
+fn strip_env_comment(rest: &str) -> &str {
+    let mut quote = None;
+    let mut escaped = false;
+    let mut at_word_start = true;
+    for (idx, ch) in rest.char_indices() {
+        if escaped {
+            escaped = false;
+            at_word_start = false;
+            continue;
+        }
+        match quote {
+            Some('\'') => {
+                if ch == '\'' {
+                    quote = None;
+                }
+            }
+            Some(_) => match ch {
+                '\\' => escaped = true,
+                '"' => quote = None,
+                _ => {}
+            },
+            None => match ch {
+                '\\' => {
+                    escaped = true;
+                    at_word_start = false;
+                }
+                '\'' | '"' => {
+                    quote = Some(ch);
+                    at_word_start = false;
+                }
+                '#' if at_word_start => return &rest[..idx],
+                _ if ch.is_ascii_whitespace() => at_word_start = true,
+                _ => at_word_start = false,
+            },
+        }
+    }
+    rest
 }
 
 fn env_interpreter(words: &[String]) -> Option<String> {

@@ -201,6 +201,21 @@ fn run_sources_check(config: &str) -> (std::process::ExitStatus, String, serde_j
 }
 
 #[test]
+fn finite_set_registry_members_respect_overrides_and_reject_incomplete_sets() {
+    use super::check_json_case::case;
+    use super::check_json_snapshot::assert_saved_fixture;
+
+    let dir = "test-cases/rules/finite-set-consistency/sources";
+    assert_saved_fixture(
+        "finite_set_registry_members",
+        &[
+            case("known", dir, "grove.yml"),
+            case("unknown", dir, "grove-unknown.yml"),
+        ],
+    );
+}
+
+#[test]
 fn finite_set_reads_long_json_keys_same_file_constants_and_named_unions() {
     let (status, body, json) = run_sources_check("pass.yml");
     assert!(status.success(), "{body}");

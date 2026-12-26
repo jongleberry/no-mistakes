@@ -43,7 +43,7 @@ impl<'a> Trace<'_, 'a> {
     pub(super) fn lookup(
         &mut self,
         node: usize,
-        name: &str,
+        name: &'a str,
         kind: Kind,
         importer: Option<usize>,
         above: &mut Vec<usize>,
@@ -61,11 +61,11 @@ impl<'a> Trace<'_, 'a> {
                 }
                 Entry::Item(file, visible) if visible_here(visible) && kind.fits(false) => {
                     self.files.push(file);
-                    found.push(Found::Item(file));
+                    found.push(Found::Item(file, name));
                 }
                 Entry::Macro(file, visible) if visible_here(visible) && kind.fits(true) => {
                     self.files.push(file);
-                    found.push(Found::Item(file));
+                    found.push(Found::Item(file, name));
                 }
                 Entry::Import(file, path, visible)
                     if visible_here(visible) && !self.is_open(path) =>

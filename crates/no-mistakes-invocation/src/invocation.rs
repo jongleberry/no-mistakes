@@ -4,12 +4,16 @@
 mod acquisition;
 #[path = "invocation/child.rs"]
 mod child;
+#[path = "invocation/cli_args.rs"]
+mod cli_args;
 #[path = "invocation/cli_output.rs"]
 mod cli_output;
 #[path = "invocation/clock.rs"]
 mod clock;
 #[path = "invocation/deadline.rs"]
 mod deadline;
+#[doc(hidden)]
+pub use cli_args::{current_cli_args, with_cli_args};
 #[doc(hidden)]
 pub use cli_output::CliErrorOutput;
 #[path = "invocation/error.rs"]

@@ -37,8 +37,9 @@ pub(crate) fn analyze_file(
         SourceStore::read_prepared_or_open(sources, abs_path).map_err(|error| {
             Unread::source(format!("failed to read {}: {error}", abs_path.display()))
         })?;
-    session.read_program(abs_path, &source, |program, text| {
-        analyze_program(abs_path, root, text, program)
+    session.read_program(abs_path, &source, |program, text| FileAnalysis {
+        forwards: FileAnalysis::forwards(program),
+        components: analyze_program(abs_path, root, text, program, None),
     })
 }
 
@@ -47,8 +48,9 @@ pub(crate) fn collect_components(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
     context: &TsFactContext,
+    scoping: Option<&oxc_semantic::Scoping>,
 ) -> Arc<Vec<ComponentFacts>> {
-    analyze_program(path, &context.root, source, program).components
+    analyze_program(path, &context.root, source, program, scoping)
 }
 
 pub(crate) fn analyze_program(
@@ -56,12 +58,11 @@ pub(crate) fn analyze_program(
     root: &Path,
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
-) -> FileAnalysis {
+    scoping: Option<&oxc_semantic::Scoping>,
+) -> Arc<Vec<ComponentFacts>> {
     let component_defs = extract_components(program);
     if component_defs.is_empty() && allow_empty_component_return!() {
-        return FileAnalysis {
-            components: Arc::new(Vec::new()),
-        };
+        return Arc::new(Vec::new());
     }
     record_react_detail_pass!();
     let rel_path = relative_string(root, abs_path);
@@ -89,6 +90,7 @@ pub(crate) fn analyze_program(
             &imports,
             abs_path,
             &same_file,
+            scoping,
         );
         let fetches = traits::fetch::collect_fetch_calls_in_file(program, source, &rel_path);
 
@@ -102,7 +104,12 @@ pub(crate) fn analyze_program(
             let uses_suspense = hits.uses_suspense_jsx[i];
             let component_fetches = fetches
                 .iter()
-                .filter(|(span, _)| span.start >= def.span.start && span.end <= def.span.end)
+                .filter(|(span, _)| {
+                    def.span.contains_inclusive(*span)
+                        || hits.helpers[i]
+                            .iter()
+                            .any(|helper| helper.contains_inclusive(*span) && hits.direct(*span))
+                })
                 .map(|(_, f)| FetchCall {
                     file: f.file.clone(),
                     exported_name: f.cached_function.clone(),
@@ -128,7 +135,16 @@ pub(crate) fn analyze_program(
                 locals: Default::default(),
                 import_specifiers: Arc::clone(&import_specifiers),
                 returns_only_null: hits.null_only.contains(&def.span),
-                inherited_from_children: None,
+                inherited_from_children: hits.uncertain[i].iter().any(|helper| {
+                    fetches.iter().any(|(span, _)| helper.contains_inclusive(*span) && hits.direct(*span))
+                }).then(|| crate::react_traits::report::types::AggregatedFacts {
+                    incomplete_files: vec![no_mistakes_ts_facts::unread::IncompleteFile {
+                        file: rel_path.clone(),
+                        reason: "missing-facts".into(),
+                        message: format!("{} calls a helper that may fetch. Use a stable binding and explicit arguments.", def.name),
+                    }],
+                    ..Default::default()
+                }),
             });
         }
 
@@ -139,7 +155,5 @@ pub(crate) fn analyze_program(
         components
     };
 
-    FileAnalysis {
-        components: components.into(),
-    }
+    components.into()
 }

@@ -44,6 +44,7 @@ pub(super) fn extract_rust_syn(
     let mut capture_lines = Default::default();
     let mut members = RustMembers {
         impl_members,
+        exports_complete: impls::file_exports_indexed(file),
         ..Default::default()
     };
     let (references, path_modules, paths, type_paths) = refs::collect_references(
@@ -120,7 +121,14 @@ fn collect_item_declaration(
         }
         Item::Use(item) if is_public(&item.vis) => {
             let mut prefix = Vec::new();
-            collect_use_exports(&item.tree, &mut prefix, module, out, re_exports);
+            collect_use_exports(
+                &item.tree,
+                &mut prefix,
+                module,
+                item.leading_colon.is_some(),
+                out,
+                re_exports,
+            );
         }
         Item::Macro(item) if item.mac.path.is_ident("macro_rules") => {
             if let Some(ident) = &item.ident {
@@ -142,7 +150,7 @@ fn collect_impl_declarations(items: &[ImplItem], out: &mut DeclarationRecords) {
     }
 }
 
-fn is_public(vis: &Visibility) -> bool {
+pub(super) fn is_public(vis: &Visibility) -> bool {
     !matches!(vis, Visibility::Inherited)
 }
 

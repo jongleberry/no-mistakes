@@ -67,6 +67,9 @@ impl ProjectTestFilter {
 }
 
 pub fn fallback_test_path(rel_path: &str) -> bool {
+    if rel_path.ends_with(".snap") && rel_path.split('/').any(|part| part == "__snapshots__") {
+        return false;
+    }
     rel_path
         .split('/')
         .any(|component| component == "__tests__")

@@ -336,3 +336,65 @@ fn broken_child_keeps_strict_errors() {
         assert!(err.to_string().contains(expected), "{err}");
     }
 }
+
+#[test]
+fn unreadable_cargo_toml_reports_manifest_failure() {
+    let base = fixture_root("unreadable-cargo-toml");
+    let root = base.join("fixture");
+    let config = load_v2_config(&root, None).expect("fixture config");
+    let files = load_fixture_files(&root, &["Cargo.toml", "src/lib.rs"]);
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
+    let err = check_prepared(&root, &config, &files, &sources, None, false)
+        .expect_err("unreadable Cargo.toml must fail strict check");
+    assert!(err.to_string().contains("failed to read Cargo manifest `Cargo.toml`"), "{err}");
+
+    let session = AnalysisSession::disabled();
+    session.enable_partial_checks();
+    let findings =
+        check_prepared(&root, &config, &files, &sources, Some(session.as_ref()), false).unwrap();
+    assert!(findings.is_empty(), "{findings:?}");
+    let failures = session.check_failures();
+    assert_eq!(failures.len(), 1, "{failures:?}");
+    assert!(failures[0].message.contains("failed to read Cargo manifest `Cargo.toml`"));
+
+    // Non-Rust files selected alongside Rust must not inherit a Cargo manifest gap.
+    let mixed_config: crate::config::v2::NoMistakesConfig = serde_yaml::from_str(
+        "rules:\n  - rule: test-no-skips\n    scope: repository\n    include:\n      - src/**/*.rs\n      - pkg/**/*.go\n",
+    )
+    .expect("mixed config");
+    let mixed_files = load_fixture_files(&root, &["Cargo.toml", "src/lib.rs", "pkg/ok_test.go"]);
+    let mixed_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&mixed_files)));
+    let mixed_session = AnalysisSession::disabled();
+    mixed_session.enable_partial_checks();
+    let mixed_findings = check_prepared(
+        &root,
+        &mixed_config,
+        &mixed_files,
+        &mixed_sources,
+        Some(mixed_session.as_ref()),
+        false,
+    )
+    .unwrap();
+    assert!(mixed_findings.is_empty(), "{mixed_findings:?}");
+    let mixed_failures = mixed_session.check_failures();
+    assert_eq!(mixed_failures.len(), 1, "{mixed_failures:?}");
+    assert_eq!(mixed_failures[0].file.as_deref(), Some(Path::new("src/lib.rs")));
+
+    let clean = base.join("clean");
+    let clean_config = load_v2_config(&clean, None).expect("clean fixture config");
+    let clean_files = load_fixture_files(&clean, &["Cargo.toml", "src/lib.rs"]);
+    let clean_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&clean_files)));
+    let clean_session = AnalysisSession::disabled();
+    clean_session.enable_partial_checks();
+    let clean_findings = check_prepared(
+        &clean,
+        &clean_config,
+        &clean_files,
+        &clean_sources,
+        Some(clean_session.as_ref()),
+        false,
+    )
+    .unwrap();
+    assert!(clean_findings.is_empty(), "{clean_findings:?}");
+    assert!(clean_session.check_failures().is_empty());
+}

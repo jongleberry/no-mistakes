@@ -24,6 +24,7 @@ impl TsFactPlan {
             && (!required.function_calls || self.function_calls)
             && (!required.symbol_references || self.symbol_references)
             && (!required.string_literals || self.string_literals)
+            && (!required.erased_imports || self.erased_imports)
             && (!required.static_calls || self.static_calls)
             && (!required.sql_relations || self.sql_relations)
     }

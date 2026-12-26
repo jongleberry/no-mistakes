@@ -2,6 +2,52 @@
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[path = "cli_playwright_unread_settings/intercepted_routes.rs"]
+mod intercepted_routes;
+
+#[test]
+fn intercepted_photo_is_reached_by_link_but_not_a_direct_visit() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/playwright/intercept-depth");
+    let run_json = |args: &[&str]| {
+        let mut args = args.to_vec();
+        args.extend(["--root", root.to_str().unwrap(), "--config", "routes.yml"]);
+        let output = run(&args);
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let report = run_json(&["playwright", "check", "--json"]);
+    let routes = report["routes"].as_array().unwrap();
+    let modal = "app/feed/@modal/(..)photo/[id]/page.tsx";
+    let slot = routes.iter().find(|route| route["file"] == modal).unwrap();
+    assert_eq!(slot["route"], "/photo/:id");
+    assert_eq!(slot["covered"], false);
+    assert!(routes
+        .iter()
+        .any(|route| route["file"] == "app/photo/[id]/page.tsx" && route["covered"] == true));
+    let plan = run_json(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        modal,
+        "--format",
+        "json",
+    ]);
+    let tests = plan["selected_tests"].as_array().unwrap();
+    assert!(
+        tests
+            .iter()
+            .any(|test| test["test_file"] == "specs/navigation.spec.ts"),
+        "{plan}"
+    );
+    assert!(
+        !tests
+            .iter()
+            .any(|test| test["test_file"] == "specs/photo.spec.ts"),
+        "{plan}"
+    );
+}
+
 const LOST_BASE_URL: &str = "`baseURL` in `playwright.lost.config.ts` at line 6 cannot be read statically. Spec `e2e/lost/cart.spec.ts` uses `http://localhost:3000/cart?step=2` at line 4, whose path is a known route, but the URL matches nothing without `baseURL`. Also affected: `e2e/lost/help.spec.ts`. Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin.";
 const LOST_ATTRIBUTE: &str = "`testIdAttribute` in `playwright.lost.config.ts` at line 7 cannot be read statically. Spec `e2e/lost/help.spec.ts` calls `getByTestId(contact)` at line 5, which matches no selector in the app. Coverage and test plans can miss these tests. Use a literal value, or set `tests.playwright.testIdAttribute` in the no-mistakes config.";
 

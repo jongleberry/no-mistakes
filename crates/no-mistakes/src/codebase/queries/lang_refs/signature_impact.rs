@@ -62,6 +62,13 @@ fn collect_signature_impact(
             load::rel(first, &view.root)
         );
     }
+    if let Some((first, gap)) = view.build_target_gaps().first() {
+        bail!(
+            "signature-impact could not analyze `{}`: {}",
+            load::rel(first, &view.root),
+            gap.signature_impact_reason()
+        );
+    }
     build_report(file, symbol, &view)
 }
 

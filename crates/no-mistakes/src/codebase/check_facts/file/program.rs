@@ -1,4 +1,4 @@
-use super::super::CheckFileFacts;
+use super::super::{playwright_facts::Visits, CheckFileFacts};
 use super::{plan::ts_extract_plan, should_store_source, CheckFactVariant};
 use crate::codebase::playwright_hooks;
 use crate::codebase::ts_source::facts::react_analysis::{self, component::FileAnalysis};
@@ -66,6 +66,7 @@ pub(crate) fn collect_with_postgres(
         || plan.graph.react)
         .then(|| {
             Arc::new(FileAnalysis {
+                forwards: FileAnalysis::forwards(program),
                 components: Arc::clone(&ts.react_components),
             })
         });
@@ -96,6 +97,8 @@ pub(crate) fn collect_with_postgres(
         }
     });
     let playwright_fetch = prepared.playwright_fetch;
+    let evidence = (prepared.semantic.as_ref(), prepared.visit_targets);
+    let visits = Visits::collect(playwright, path, program, source, evidence);
     let (mut playwright_source, playwright) = playwright
         .map(|plan| {
             let hooks = playwright_hooks::hooks();
@@ -181,6 +184,7 @@ pub(crate) fn collect_with_postgres(
         server_route_client_boundary_error: None,
         playwright,
         playwright_test_flow,
+        visits,
         playwright_fetch,
         playwright_app_selectors: playwright_source.selectors,
         playwright_app_text_targets: playwright_source.text_targets,

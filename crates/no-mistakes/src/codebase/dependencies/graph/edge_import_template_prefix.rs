@@ -15,66 +15,7 @@ pub(crate) fn normalized_slash_path(path: &Path) -> String {
 fn strip_template_probe(path: &Path) -> Option<String> {
     let slash = normalized_slash_path(path);
     let (prefix, _) = slash.split_once(TEMPLATE_PROBE)?;
-    (!prefix.is_empty()).then(|| prefix.to_owned())
-}
-
-struct TemplatePathIndex<'a> {
-    graph_files: &'a GraphFiles,
-    visible: OnceLock<Vec<String>>,
-    indexable: OnceLock<Vec<String>>,
-}
-
-impl<'a> TemplatePathIndex<'a> {
-    fn new(graph_files: &'a GraphFiles) -> Self {
-        Self {
-            graph_files,
-            visible: OnceLock::new(),
-            indexable: OnceLock::new(),
-        }
-    }
-
-    fn visible_paths(&self) -> &[String] {
-        self.visible.get_or_init(|| {
-            let mut paths: Vec<String> = self
-                .graph_files
-                .iter_visible()
-                .map(|path| normalized_slash_path(path))
-                .collect();
-            paths.sort_unstable();
-            paths.dedup();
-            paths
-        })
-    }
-
-    fn indexable_paths(&self) -> &[String] {
-        self.indexable.get_or_init(|| {
-            let mut paths: Vec<String> = self
-                .graph_files
-                .indexable()
-                .iter()
-                .map(|path| normalized_slash_path(path))
-                .collect();
-            paths.sort_unstable();
-            paths.dedup();
-            paths
-        })
-    }
-
-    fn has_visible_prefix(&self, prefix: &str, exclude: &str) -> bool {
-        has_sorted_prefix(self.visible_paths(), prefix, exclude)
-    }
-
-    fn has_indexable_prefix(&self, prefix: &str, exclude: &str) -> bool {
-        has_sorted_prefix(self.indexable_paths(), prefix, exclude)
-    }
-}
-
-fn has_sorted_prefix(paths: &[String], prefix: &str, exclude: &str) -> bool {
-    let start = paths.partition_point(|path| path.as_str() < prefix);
-    paths[start..]
-        .iter()
-        .take_while(|path| path.starts_with(prefix))
-        .any(|path| path.as_str() != exclude)
+    (!prefix.is_empty() && prefix != "/").then(|| prefix.to_owned())
 }
 
 fn dir_prefix(dir: &Path) -> String {
@@ -83,6 +24,14 @@ fn dir_prefix(dir: &Path) -> String {
         slash.push('/');
     }
     slash
+}
+
+fn slash_prefix(path: &Path, is_dir: bool) -> String {
+    if is_dir {
+        dir_prefix(path)
+    } else {
+        normalized_slash_path(path)
+    }
 }
 
 fn classify_template_prefix(
@@ -98,13 +47,10 @@ fn classify_template_prefix(
     let conditions = resolver.custom_conditions(importer);
     let importer_slash = normalized_slash_path(importer);
     let mut prefixes = Vec::new();
-    let ts_prefix_paths: Vec<String> = resolver
-        .mapped_prefix_paths(prefix, importer)
-        .into_iter()
-        .map(|path| normalized_slash_path(&path))
-        .collect();
+    let ts_prefix_entries = resolver.mapped_prefix_paths(prefix, importer);
+    let has_ts_prefix_entries = !ts_prefix_entries.is_empty();
     let matches_wildcard_paths = resolver.matches_paths_alias(&probe, importer);
-    let is_paths_alias = matches_wildcard_paths || !ts_prefix_paths.is_empty();
+    let is_paths_alias = matches_wildcard_paths || has_ts_prefix_entries;
     let ts_wildcard_paths: Vec<String> = resolver
         .mapped_paths(&probe, importer)
         .into_iter()
@@ -120,8 +66,24 @@ fn classify_template_prefix(
                 .cloned(),
         );
     }
-    prefixes.extend(ts_prefix_paths);
-    let package_dir = if !workspace.imports_external_package(&probe, importer, load) {
+    let mut ts_prefix_unmatched = false;
+    for entry in ts_prefix_entries {
+        let entry_slashes: Vec<String> = entry
+            .targets
+            .into_iter()
+            .map(|(path, is_dir)| slash_prefix(&path, is_dir))
+            .collect();
+        if entry.exact
+            && !entry_slashes
+                .iter()
+                .any(|slash| template_index.has_visible_prefix(slash, &importer_slash))
+        {
+            ts_prefix_unmatched = true;
+        }
+        prefixes.extend(entry_slashes);
+    }
+    let external_import = workspace.imports_external_package(&probe, importer, load);
+    let package_dir = if !external_import {
         workspace
             .target_package_for_specifier(&probe, importer, load, conditions)
             .map(|pkg| {
@@ -138,23 +100,25 @@ fn classify_template_prefix(
                     prefixes.push(dir_prefix(&pkg_dir));
                 }
                 prefixes.extend(wildcard);
-                for (path, fallback_dir) in
-                    workspace.named_prefix_paths(prefix, importer, load, conditions)
-                {
-                    let slash = normalized_slash_path(&path);
-                    if let Some(dir) = fallback_dir
-                        .filter(|_| !template_index.has_visible_prefix(&slash, &importer_slash))
-                    {
-                        prefixes.push(dir_prefix(&dir));
-                    } else {
-                        prefixes.push(slash);
-                    }
-                }
                 pkg_dir
             })
     } else {
         None
     };
+    if !external_import || prefix.starts_with('#') {
+        for (path, is_dir, fallback_dir) in
+            workspace.named_prefix_paths(prefix, importer, load, conditions)
+        {
+            let slash = slash_prefix(&path, is_dir);
+            if let Some(dir) = fallback_dir
+                .filter(|_| !template_index.has_visible_prefix(&slash, &importer_slash))
+            {
+                prefixes.push(dir_prefix(&dir));
+            } else {
+                prefixes.push(slash);
+            }
+        }
+    }
     prefixes.extend(
         workspace
             .workspace_packages_with_prefix(prefix)
@@ -167,12 +131,17 @@ fn classify_template_prefix(
         let has_visible_match = prefixes
             .iter()
             .any(|mapped| template_index.has_visible_prefix(mapped, &importer_slash));
+        let only_catchall_paths = !has_ts_prefix_entries
+            && resolver.matches_only_catchall_paths_alias(&probe, importer);
+        if prefix.starts_with('/') && !has_visible_match && only_catchall_paths {
+            return TemplatePrefixTarget::Undeclared;
+        }
         let ts_wildcard_unmatched = matches_wildcard_paths
             && !ts_wildcard_paths
                 .iter()
                 .any(|mapped| template_index.has_visible_prefix(mapped, &importer_slash));
         let fallback_all = package_dir.is_none()
-            && (ts_wildcard_unmatched || !has_visible_match)
+            && (ts_wildcard_unmatched || ts_prefix_unmatched || !has_visible_match)
             && is_paths_alias
             && workspace.specifier_is_undeclared(&probe, importer, load)
             && !workspace.has_declared_dependency_with_prefix(prefix, importer);

@@ -8,11 +8,20 @@ no-mistakes dead-exports src/utils.mts --format json
 no-mistakes dead-exports src/utils.mts oldHelper legacyFn --format json
 ```
 
-With no names, every export of the file is checked. With names, only those are
-checked (the name need not still be an export, so this works before _and_ after a
-deletion). Each result reports `referenced` and an `importerCount`; the command
-exits non-zero when any checked export is dead, which is convenient in CI and
-agent loops.
+With no names, every export of the file is checked. A name the file is known
+not to export gives ``FILE exports no `NAME` `` and exit 2. Node `deadExports`
+rejects the same input. For TypeScript and JavaScript, an explicit importer
+still identifies a removed export (`referenced: true`); wildcard importers alone
+do not establish that a removed name existed. When a wildcard re-export,
+incomplete CommonJS definition, or partial language index (such as Python
+module assignments or Rust syntax outside the complete item-level index) leaves
+a name unresolved, the result sets `uncertain: true`, does not count toward
+`anyDead`, and exits 0.
+
+For a known export, `referenced` and `importerCount` describe its consumers.
+Exit 1 means at least one checked export is dead; exit 0 means no checked
+export is dead (including when rows are `uncertain: true`); exit 2 means an
+explicit name was ruled out as not exported.
 
 References are counted from import edges, including re-export barrels (named and
 `export *`), namespace imports (`import * as ns`), default imports, `import()`,
@@ -92,26 +101,45 @@ For a configured Swift, .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin,
 Elixir, or Dart file, `dead-exports` checks declarations from the language
 facts. `referenced` is true when another file has a proven reference of that
 name. `importerCount` is the number of distinct referencing files. With no
-names, every declaration is checked, sorted by name. A name that is not a
-current declaration stays `referenced: false`. On a language file, that result
-does not show whether a deleted declaration is still referenced, because a
-reference is kept only while the name is still declared. PHP references are
-`use` sites of the
-qualified name, so a short class name can be dead while `App.Greeter` is
-referenced. The command exits non-zero when any checked name is dead. It does
-not guess references the extractor did not record. There is no `--config`
-flag; the command reads the `.no-mistakes.yml` at `--root`.
+names, every indexed declaration is checked, sorted by name. On a language
+file, references are kept only while a declaration exists, so a removed
+declaration has no explicit importer evidence.
 
-A Rust result has `uncertain: true` when no use is known, but a package compiles
-a file that cannot be told, and a file that it could be, or a module below that
-one, contains the name. The same goes for
-a file of another package that takes the name from the crate root, when a macro
-writes the re-export there or the compiling package is not listed. The field is
-left out otherwise. An uncertain name does not count in `anyDead`, does not change the
-exit code, and is not in `--format paths`. A name with a known use can have more
-of them in such a file: the report is then partial too, and `importerCount` can be
-too low. `incompleteFiles` names the code with
-the reason `unread-include`: check by hand which file it compiles or which
-declaration it uses, or write the path as a literal and the re-export outside the
-macro. See
+For a Rust file whose export index is complete — item-level declarations (`fn`,
+`struct`, `enum`, `trait`, `type`, `const`, `static`, `mod`, `macro_rules!`),
+`pub` inherent `impl` members, `doc` attributes, and strictly private `use`
+items, with no non-doc attributes, macros, `pub use`, trait `impl`s, or public
+enum variants or trait items — an undeclared or removed name exits 2 with
+``FILE exports no `NAME` ``, and Node `deadExports` rejects the same input. For
+other configured languages (where the declaration index can be partial, such as
+Python module assignments) or a Rust file whose export index is incomplete, an
+undeclared or removed name with no known use returns `referenced: false` and
+`uncertain: true` (exit 0, not counted in `anyDead`, omitted from
+`--format paths`).
+
+For Rust, `dead-exports` indexes item-level declarations and `pub` inherent
+`impl` members, not enum variants or trait items (methods, associated types, or
+associated constants). Omitting names lists only indexed item-level and inherent
+`impl` exports. When a file declares a public `enum` with variants or a public
+`trait` with items, the index is treated as incomplete so querying a variant or
+trait item returns `uncertain: true` instead of exiting 2 or marking it dead.
+
+PHP references are `use` sites of the qualified name, so a short class name can
+be dead while `App.Greeter` is referenced. Exit 1 means at least one checked
+name is dead. The command does not guess references the extractor did not
+record. There is no `--config` flag; the command reads the `.no-mistakes.yml` at
+`--root`.
+
+A Rust result also has `uncertain: true` when no use is known, but a package
+compiles a file that cannot be told, and a file that it could be, or a module
+below that one, contains the name. The same goes for a file of another package
+that takes the name from the crate root, when a macro writes the re-export there
+or the compiling package is not listed. Outside those unread-code and
+incomplete-index cases, `uncertain` is omitted. An uncertain name does not count
+in `anyDead`, does not change the exit code, and is not in `--format paths`. A
+name with a known use can have more of them in such a file: the report is then
+partial too, and `importerCount` can be too low. `incompleteFiles` names the
+code with the reason `unread-include`: check by hand which file it compiles or
+which declaration it uses, or write the path as a literal and the re-export
+outside the macro. See
 [Names that repeat](../graph-edges.md#names-that-repeat).

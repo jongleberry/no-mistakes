@@ -29,14 +29,17 @@ pub(in crate::tests) fn deleted_import_tests(
             );
         }
     }
-    if include_setup_edges {
+    // Unconfigured plans already walk every deleted node. Runner plans need
+    // phantom resource edges too, even when setup recovery is disabled.
+    if catalog.is_some() {
         use no_mistakes::codebase::dependencies::graph::{EdgeKind, NodeId};
         for path in deleted {
             let relative = relative_path(&prepared.root, path);
             if let Some(neighbors) = graph.dependents_of_node(&NodeId::file(path)) {
                 for (neighbor, kind) in neighbors {
-                    if let (NodeId::File(neighbor_path), EdgeKind::VitestSetup(_)) =
-                        (neighbor, kind)
+                    if let (NodeId::File(neighbor_path), EdgeKind::Resource, _)
+                    | (NodeId::File(neighbor_path), EdgeKind::VitestSetup(_), true) =
+                        (neighbor, kind, include_setup_edges)
                     {
                         trace_deleted_importer(
                             neighbor_path,

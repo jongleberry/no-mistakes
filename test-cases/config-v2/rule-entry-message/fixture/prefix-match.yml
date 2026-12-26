@@ -1,0 +1,8 @@
+projects:
+  web:
+    root: web
+    type: nextjs
+rules:
+  - rule: nextjs-no-api-routes
+    projects: [web]
+    message: Next.js

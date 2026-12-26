@@ -73,8 +73,7 @@ pub fn finish_evaluation(
     for index in table_evaluation.used_ignore_patterns {
         used_ignore_patterns[index] = true;
     }
-    let mut findings = table_evaluation.findings;
-    apply_message(compiled, findings.iter_mut().map(|(_, finding)| finding));
+    let findings = table_evaluation.findings;
     let mut findings = compiled
         .allow
         .clone()
@@ -85,6 +84,7 @@ pub fn finish_evaluation(
         )
         .apply_objects(findings);
     findings.extend(stale_exempt(catalog, compiled));
+    apply_message(compiled, findings.iter_mut());
     sort_findings(&mut findings);
     Evaluation {
         findings,

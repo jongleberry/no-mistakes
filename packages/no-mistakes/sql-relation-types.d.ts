@@ -10,8 +10,27 @@ export interface SqlRelationsTag {
 export interface SqlRelationsOptions {
   /** A nonempty list of TS/JS files, relative to `root` or absolute. */
   files: [string, ...string[]];
-  /** The only tags trusted as SQL. A tag is matched by its import, not its spelling. */
-  sqlTags: [SqlRelationsTag, ...SqlRelationsTag[]];
+  /**
+   * The only tags trusted as SQL. A tag is matched by its import, not its spelling.
+   * At least one of `sqlTags` or `importSpecifier` is required.
+   */
+  sqlTags?: [SqlRelationsTag, ...SqlRelationsTag[]];
+  /**
+   * Module whose named imports provide configured SQL executors. Required when
+   * any other executor option is set. At least one of `sqlTags` or
+   * `importSpecifier` is required.
+   */
+  importSpecifier?: string;
+  /** Replaces default executor names (`query`, `read`, `write`); mutually exclusive with `extraExecutorNames`. */
+  executorNames?: string[];
+  /** Extends `query`/`read`/`write`; mutually exclusive with `executorNames`. */
+  extraExecutorNames?: string[];
+  /** Removes names after replacement/defaults and extras are selected. */
+  excludeExecutorNames?: string[];
+  /** Named imports whose call result bound to a local is an executor. */
+  executorFactoryNames?: string[];
+  /** Imported type names whose annotated parameters are executors. */
+  executorTypeNames?: string[];
   /**
    * Keep only these relations, each `name` or `schema.name`, read as SQL reads
    * them. `items` matches `items` in any schema or none. `public.items` matches
@@ -50,7 +69,8 @@ export type SqlRelationsUnresolvedReason =
   | "unread-statement"
   | "dynamic-relation"
   | "unread-interpolation"
-  | "unread-append";
+  | "unread-append"
+  | "unread-argument";
 
 export interface SqlRelationsUnresolved {
   file: string;

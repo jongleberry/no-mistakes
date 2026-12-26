@@ -125,8 +125,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         .filter(|path| !ts.contains_key(path))
         .cloned()
         .collect::<Vec<_>>();
-    // Runner-config helpers can overlap Playwright source files. Collect import
-    // facts while their cached AST is available so later demands never reparse.
+    // Collect imports while runner helpers still share the Playwright AST.
     let integration_runner_configs = crate::perf_trace::trace("parse", || {
         let runner_plan = with_imports(plan.clone());
         let graph_fact_plan = with_imports(graph_plan(&plan));
@@ -174,6 +173,7 @@ pub(super) fn collect_with_precollected_ts_sources_and_session(
         &ts,
         integration_runner_configs.clone(),
     );
+    super::playwright_facts::Visits::link(&mut ts, &playwright);
     let mut map = finish_map(FinishMapInput {
         integration_route_links,
         root: root.to_path_buf(),

@@ -1,8 +1,8 @@
-use std::sync::Arc;
 use super::*;
 use crate::codebase::check_facts::{
     collect_check_facts_with_graph_files_playwright_and_sources, CheckFactPlan,
 };
+use std::sync::Arc;
 
 #[test]
 fn duplication_and_complexity_share_scoped_parser_tokens() {
@@ -66,7 +66,16 @@ fn missing_prepared_tokens_report_unsuppressed_sources() {
         .into_iter()
         .next()
         .unwrap();
-    let result = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
+    let result = evaluate_application(
+        &root,
+        &config,
+        &files,
+        &Pass::new(None),
+        &sources,
+        None,
+        rule,
+    )
+    .unwrap();
     assert_eq!(result.findings.len(), 1, "{:?}", result.findings);
     assert_eq!(result.findings[0].file, "src/send.ts");
     assert!(result.findings[0]
@@ -108,9 +117,17 @@ fn duplication_reports_errors_from_direct_rule_applications() {
     let rules = config.rule_applications(RULE_ID);
     assert_eq!(rules.len(), expected.len());
     for (rule, detail) in rules.into_iter().zip(expected) {
-        let error = evaluate_application(&root, &config, &files, None, &sources, None, rule)
-            .err()
-            .expect("invalid application should fail");
+        let error = evaluate_application(
+            &root,
+            &config,
+            &files,
+            &Pass::new(None),
+            &sources,
+            None,
+            rule,
+        )
+        .err()
+        .expect("invalid application should fail");
         assert!(format!("{error:#}").contains(detail), "{error:#}");
     }
     assert!(add_demands(&root, &config, &files, &mut BTreeMap::new()).is_err());
@@ -134,17 +151,20 @@ fn standalone_duplication_retains_suppression_provenance() {
 }
 
 #[test]
-fn non_ts_duplication_reads_and_parses_each_file_once_in_source_store() {
+fn duplication_shares_rust_tokens_across_applications_until_the_pass_ends() {
     let root = fixture_root().with_file_name("languages").join("rust");
     let files = ["src/original.rs", "src/clone.rs"].map(|file| root.join(file));
     let sources = super::super::source_store_for_files(&files);
-    let first = sources
-        .duplication_tokens(&files[0], DuplicationLanguage::Rust)
+    let pass = Pass::new(None);
+    let first = pass
+        .tokens(&sources, &files[0], DuplicationLanguage::Rust)
         .unwrap();
-    let second = sources
-        .duplication_tokens(&files[0], DuplicationLanguage::Rust)
+    let second = pass
+        .tokens(&sources, &files[0], DuplicationLanguage::Rust)
         .unwrap();
     assert!(Arc::ptr_eq(&first, &second));
+    let retained = Arc::downgrade(&first);
+    drop((first, second));
     assert_eq!(sources.physical_read_count(), 1);
 
     let config = crate::config::v2::load_v2_config(&root, None).unwrap();
@@ -153,10 +173,15 @@ fn non_ts_duplication_reads_and_parses_each_file_once_in_source_store() {
         .into_iter()
         .next()
         .unwrap();
-    let run_one = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
-    let run_two = evaluate_application(&root, &config, &files, None, &sources, None, rule).unwrap();
+    let run_one =
+        evaluate_application(&root, &config, &files, &pass, &sources, None, rule).unwrap();
+    let run_two =
+        evaluate_application(&root, &config, &files, &pass, &sources, None, rule).unwrap();
     assert_eq!(run_one.findings.len(), 1);
     assert_eq!(run_one.findings, run_two.findings);
+    assert!(retained.upgrade().is_some());
+    drop(pass);
+    assert!(retained.upgrade().is_none());
     assert_eq!(sources.physical_read_count(), 2);
 }
 
@@ -183,10 +208,6 @@ fn duplication_languages_cover_display_names_and_errors() {
     assert!(collect_tree_sitter_tokens(JsTs, "").is_err());
     assert!(collect_tree_sitter_tokens(Rust, "").unwrap().is_empty());
     assert!(collect_tree_sitter_tokens(Rust, "pub fn broken( { let x = ; }").is_err());
-    let root = fixture_root().with_file_name("languages").join("rust");
-    let file = root.join("src/original.rs");
-    let sources = super::super::source_store_for_files(std::slice::from_ref(&file));
-    assert!(sources.duplication_tokens(&file, JsTs).is_err());
 
     let go_a =
         collect_tree_sitter_tokens(Go, "package p\nfunc f(x int) T { return T{ID: x} }").unwrap();
@@ -396,9 +417,11 @@ fn saved_rust_fixtures_ignore_docs_and_keep_path_segments_fixed() {
             .join("../../fixtures/metrics/duplication/rust-struct.rs"),
     )
     .unwrap();
-    assert!(!collect_tree_sitter_tokens(DuplicationLanguage::Rust, &source)
-        .unwrap()
-        .is_empty());
+    assert!(
+        !collect_tree_sitter_tokens(DuplicationLanguage::Rust, &source)
+            .unwrap()
+            .is_empty()
+    );
     let spaced = collect_tree_sitter_tokens(
         DuplicationLanguage::Rust,
         "fn a(x: &u32) -> &u32 { let v = &x; v }",

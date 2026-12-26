@@ -57,6 +57,9 @@ impl<'a> QueueVisitor<'a> {
             self.non_queue_declarations.insert(declaration);
         }
         if let Some(init) = &decl.init {
+            if self.function_stack.is_empty() {
+                crate::job_options::note_factory_variable(self, &name, init);
+            }
             if let Expression::NewExpression(new_expr) = init {
                 if self.is_queue_constructor(&new_expr.callee) {
                     self.fields.claimed.insert(new_expr.span.start);

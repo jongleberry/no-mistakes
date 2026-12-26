@@ -22,7 +22,7 @@ impl SharedTraversalContext {
                 return;
             }
         }
-        let remaining = self
+        let mut remaining = self
             .graph_files
             .indexable()
             .iter()
@@ -43,6 +43,10 @@ impl SharedTraversalContext {
             return;
         }
         let sources = self.dataset.sources_for(&self.root);
+        self.collect_playwright_navigation_closure(&mut remaining, &sources);
+        if remaining.is_empty() {
+            return;
+        }
         let collected =
             crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session(
                 &self.session,

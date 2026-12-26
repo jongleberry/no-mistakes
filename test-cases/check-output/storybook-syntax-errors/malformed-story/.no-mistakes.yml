@@ -1,0 +1,12 @@
+version: 2
+projects:
+  web:
+    root: .
+rules:
+  - rule: require-storybook-stories
+    projects: [web]
+    options:
+      include: ["src/HealthyCard.tsx"]
+      stories: ["src/**/*.stories.tsx"]
+      allowFiles:
+        "src/Broken.stories.tsx": "excluded broken story for coverage gap test"

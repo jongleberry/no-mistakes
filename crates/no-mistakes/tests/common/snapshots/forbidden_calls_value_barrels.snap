@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selected/view.ts",
           "import": "api.load",
           "line": 12,
-          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => api.load(), 100);",
           "target": "module export `src/api/**#*`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selected/view.ts",
           "import": "chained",
           "line": 11,
-          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => chained(), 100);",
           "target": "module export `src/api/**#*`"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selected/view.ts",
           "import": "forwarded",
           "line": 10,
-          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => forwarded(), 100);",
           "target": "module export `src/api/**#*`"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selected/view.ts",
           "import": "load",
           "line": 7,
-          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => load(), 100);",
           "target": "module export `src/api/**#*`"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selected/view.ts",
           "import": "read",
           "line": 8,
-          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => read(), 100);",
           "target": "module export `src/api/**#*`"
@@ -60,7 +60,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/selected/view.ts",
           "import": "star",
           "line": 9,
-          "message": "forbidden call (application #1): module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `src/api/**#*`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => star(), 100);",
           "target": "module export `src/api/**#*`"

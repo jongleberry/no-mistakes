@@ -114,6 +114,8 @@ pub(crate) struct SwiftFactMap {
     /// whose `members` contain `file_path`. Built once per request.
     pub xcode_target_owners: HashMap<(PathBuf, String), Vec<usize>>,
     pub unread_files: BTreeSet<PathBuf>,
+    /// Explicit tests.swift.packages entries without a usable manifest.
+    pub missing_package_roots: BTreeSet<PathBuf>,
     pub invocations_collected: bool,
     pub xcode_diagnostics: Vec<super::xcode::SwiftXcodeDiagnostic>,
 }

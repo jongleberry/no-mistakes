@@ -422,3 +422,42 @@ fn postgres_bounded_statements_scalar_subquery_key_snapshot() {
         &cases,
     );
 }
+
+#[test]
+fn postgres_bounded_statements_scalar_subquery_domain_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-bounded-statements",
+        "fixture",
+        "scalar-subquery-domain",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let cases = [("scalar_subquery_domain", root, config)];
+    check_json_snapshot::assert_saved_fixture(
+        "postgres_bounded_statements_scalar_subquery_domain",
+        &cases,
+    );
+}
+
+#[test]
+fn postgres_bounded_statements_scalar_subquery_bare_read_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-bounded-statements",
+        "fixture",
+        "scalar-subquery-bare-read",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let cases = [("scalar_subquery_bare_read", root, config)];
+    check_json_snapshot::assert_saved_fixture(
+        "postgres_bounded_statements_scalar_subquery_bare_read",
+        &cases,
+    );
+}
+
+#[test]
+fn postgres_poisoned_member_parse_boundary_snapshot() {
+    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/poisoned-member-parse-boundary");
+    let config = root.join(".no-mistakes.yml");
+    let cases = [("poisoned_member_parse_boundary", root, config)];
+    check_json_snapshot::assert_saved_fixture("postgres_poisoned_member_parse_boundary", &cases);
+}

@@ -30,7 +30,11 @@ impl Script<'_> {
             return None;
         }
         let literal = self.context.env.literal_backslash();
-        let parsed = words::parse_variadics_step(self.text, literal);
+        let parsed = if literal {
+            words::parse_variadics_step(self.text, true)
+        } else {
+            words::parse_bourne_variadics(self.text)
+        };
         env::first_change(&parsed.commands, compiled).map(|first| parsed.commands[first].anchor)
     }
 }

@@ -91,7 +91,9 @@ impl<'a> Evidence<'_, 'a> {
             _ => {}
         }
         let mut choices = Vec::new();
-        self.expand(value, &mut choices);
+        if let Some(start) = self.expand(value, &mut choices, keys) {
+            return Some(start);
+        }
         choices
             .into_iter()
             .find_map(|candidate| child.at(candidate, keys))

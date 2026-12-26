@@ -29,16 +29,32 @@ impl<'a> Evidence<'_, 'a> {
         &self,
         expr: &'v Expression<'a>,
         pending: &mut Vec<&'v Expression<'a>>,
-    ) {
+        keys: &[Option<String>],
+    ) -> Option<u32> {
         if let Expression::CallExpression(call) = expr {
-            if !call.arguments.is_empty()
-                && (matches!(call.callee.get_inner_expression(), Expression::Identifier(id) if self.functions.contains_key(id.name.as_str()))
-                    || super::super::calls::factory(self.program, self.bindings, call))
-            {
-                pending.push(&call.callee);
+            if !call.arguments.is_empty() {
+                if let Some(params) =
+                    super::super::calls::parameters(self.program, self.bindings, call)
+                {
+                    if self.active.contains(&call.span.end) || self.active.len() >= 32 {
+                        return None;
+                    }
+                    let mut bindings = self.bindings.clone();
+                    super::super::calls::bind_arguments(&mut bindings, params, call);
+                    let mut child = Evidence::new(self.program, &bindings, self.written);
+                    child.active.clone_from(&self.active);
+                    child.active.insert(call.span.end);
+                    child.functions.clone_from(&self.functions);
+                    return child.at(&call.callee, keys);
+                }
+                if matches!(call.callee.get_inner_expression(), Expression::Identifier(id) if self.functions.contains_key(id.name.as_str()))
+                {
+                    pending.push(&call.callee);
+                }
             }
         }
         super::results::expand(expr, pending);
+        None
     }
 
     /// Each branch has its own locals. Calls can refer back to a factory

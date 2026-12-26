@@ -61,14 +61,15 @@ pub fn mount_object<'a>(
         *evidence = Some(start);
         return None;
     }
-    let declared = |name: Option<&str>, evidence: &mut Option<u32>| {
-        declared_result(program, name, bindings, written, evidence)
-    };
+    let mut scope = bindings.clone();
     let (mut value, mut shadowed) =
-        declarations::initial(program, bindings, written, evidence, declared)?;
+        declarations::initial(program, bindings, written, evidence, |name, evidence| {
+            declared_result(program, name, bindings, written, evidence)
+        })?;
     let mut seen = BTreeSet::new();
     let mut selections = BTreeSet::new();
     loop {
+        let bindings = &scope;
         let inner = value.get_inner_expression();
         if let Some(start) = commonjs::module_load(inner) {
             *evidence = Some(start);
@@ -84,7 +85,13 @@ pub fn mount_object<'a>(
                 if let Some(binding) = bindings.get(id.name.as_str()) {
                     binding
                 } else {
-                    (value, shadowed) = declared(Some(id.name.as_str()), evidence)?;
+                    (value, shadowed) = declared_result(
+                        program,
+                        Some(id.name.as_str()),
+                        bindings,
+                        written,
+                        evidence,
+                    )?;
                     continue;
                 }
             }
@@ -109,8 +116,14 @@ pub fn mount_object<'a>(
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => match call.arguments.first() {
-                Some(_) if calls::factory(program, bindings, call) => &call.callee,
-                Some(argument) => argument.as_expression()?,
+                Some(argument) => {
+                    if let Some(params) = calls::parameters(program, bindings, call) {
+                        calls::bind_arguments(&mut scope, params, call);
+                        &call.callee
+                    } else {
+                        argument.as_expression()?
+                    }
+                }
                 None => &call.callee,
             },
             _ => {

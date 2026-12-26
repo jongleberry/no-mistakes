@@ -127,7 +127,11 @@ impl<'b, 'a> Evidence<'b, 'a> {
                         }
                     }
                 }
-                expression => self.expand(expression, &mut pending),
+                expression => {
+                    if let Some(start) = self.expand(expression, &mut pending, &[]) {
+                        return Some(start);
+                    }
+                }
             }
         }
         None
@@ -193,8 +197,4 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
         }
     }
 }
-
-pub(super) fn object_assign(call: &CallExpression<'_>) -> bool {
-    matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
-        if member.property.name == "assign" && matches!(member.object.get_inner_expression(), Expression::Identifier(id) if id.name == "Object"))
-}
+pub(super) use results::object_assign;

@@ -218,6 +218,29 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 rules_path(RULE, "issue-9267/unbuilt-exact-alias-clean", "check.yml"),
             ),
             (
+                "issue_9267_rooted_paths_alias",
+                rules_path(RULE, "issue-9267/rooted-paths-alias", "."),
+                rules_path(RULE, "issue-9267/rooted-paths-alias", "check.yml"),
+            ),
+            (
+                "issue_9267_external_wildcard_with_local_imports",
+                rules_path(RULE, "issue-9267/external-wildcard-with-local-imports", "."),
+                rules_path(
+                    RULE,
+                    "issue-9267/external-wildcard-with-local-imports",
+                    "check.yml",
+                ),
+            ),
+            (
+                "issue_9267_unbuilt_narrower_wildcard_clean",
+                rules_path(RULE, "issue-9267/unbuilt-narrower-wildcard-clean", "."),
+                rules_path(
+                    RULE,
+                    "issue-9267/unbuilt-narrower-wildcard-clean",
+                    "check.yml",
+                ),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

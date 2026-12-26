@@ -53,7 +53,7 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
         &self,
         prefix: &str,
         importing_file: &Path,
-    ) -> Vec<Vec<(PathBuf, bool)>> {
+    ) -> Vec<MappedPrefixEntry> {
         ScopedImportResolver::mapped_prefix_paths(self, prefix, importing_file)
     }
 }

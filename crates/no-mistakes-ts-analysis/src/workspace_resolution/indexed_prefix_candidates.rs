@@ -84,11 +84,7 @@ impl IndexedWorkspaceMap {
             };
             if target.starts_with("./") {
                 let (before, is_dir) = strip_prefix_probe_str(&target, probe);
-                results.push((
-                    normalize_path(&package.dir.join(before)),
-                    is_dir,
-                    Some(normalize_path(&package.dir)),
-                ));
+                results.push((normalize_path(&package.dir.join(before)), is_dir, None));
                 continue;
             }
             let Some((name, subpath)) = package_name_and_subpath(&target) else {

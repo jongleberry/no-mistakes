@@ -105,7 +105,7 @@ fn imports_prefix_paths_resolve_redirects_and_skip_unmatched_or_external_entries
         workspace.named_prefix_paths("#widgets/", &importer, WorkspaceLoadKind::Import, &[]);
     import_paths.sort();
     let mut expected_import = vec![
-        (populated.join("src/local"), true, Some(populated.clone())),
+        (populated.join("src/local"), true, None),
         (populated.join("src/ui"), true, Some(populated.clone())),
         (legacy.join("src"), true, Some(legacy.clone())),
         (kit.join("src/public"), true, Some(kit.clone())),
@@ -119,11 +119,7 @@ fn imports_prefix_paths_resolve_redirects_and_skip_unmatched_or_external_entries
         workspace.named_prefix_paths("#widgets/", &importer, WorkspaceLoadKind::Require, &[]);
     require_paths.sort();
     let mut expected_require = vec![
-        (
-            populated.join("src/local-cjs"),
-            true,
-            Some(populated.clone()),
-        ),
+        (populated.join("src/local-cjs"), true, None),
         (populated.join("src/ui"), true, Some(populated.clone())),
         (legacy.join("src"), true, Some(legacy)),
         (kit.join("src/public-cjs"), true, Some(kit.clone())),

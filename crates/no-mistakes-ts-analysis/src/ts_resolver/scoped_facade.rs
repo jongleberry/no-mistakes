@@ -5,6 +5,14 @@ use crate::ts_resolver::VisiblePathLookup;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+/// One tsconfig `paths` alias entry matched by a template prefix, tracking
+/// whether the alias pattern was exact (no wildcard) or a narrower wildcard.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MappedPrefixEntry {
+    pub exact: bool,
+    pub targets: Vec<(PathBuf, bool)>,
+}
+
 /// Import resolution whose configuration is selected from the importing file.
 /// This is the shared graph boundary during automatic workspace resolution.
 pub trait ImportResolverFacade: Sync {
@@ -95,7 +103,7 @@ pub trait ImportResolverFacade: Sync {
         &self,
         _prefix: &str,
         _importing_file: &Path,
-    ) -> Vec<Vec<(PathBuf, bool)>> {
+    ) -> Vec<MappedPrefixEntry> {
         Vec::new()
     }
 }
@@ -148,7 +156,7 @@ impl ImportResolverFacade for ImportResolver<'_> {
         &self,
         prefix: &str,
         _importing_file: &Path,
-    ) -> Vec<Vec<(PathBuf, bool)>> {
+    ) -> Vec<MappedPrefixEntry> {
         ImportResolver::mapped_prefix_paths(self, prefix)
     }
 }

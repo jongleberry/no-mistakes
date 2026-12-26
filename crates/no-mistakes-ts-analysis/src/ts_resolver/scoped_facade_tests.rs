@@ -33,26 +33,35 @@ fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty(
     let aliased_fallback = WorkspaceFallbackResolver::new(&aliased_scoped, &workspace, &visible);
 
     let mut expected = vec![
-        vec![(
-            crate::ts_resolver::normalize_path(&aliased_root.join("src/button.tsx")),
-            false,
-        )],
-        vec![
-            (
-                crate::ts_resolver::normalize_path(&aliased_root.join("src/icons")),
+        MappedPrefixEntry {
+            exact: true,
+            targets: vec![(
+                crate::ts_resolver::normalize_path(&aliased_root.join("src/button.tsx")),
+                false,
+            )],
+        },
+        MappedPrefixEntry {
+            exact: false,
+            targets: vec![
+                (
+                    crate::ts_resolver::normalize_path(&aliased_root.join("src/icons")),
+                    true,
+                ),
+                (
+                    crate::ts_resolver::normalize_path(&aliased_root.join("fallback/icons")),
+                    true,
+                ),
+            ],
+        },
+        MappedPrefixEntry {
+            exact: true,
+            targets: vec![(
+                crate::ts_resolver::normalize_path(&aliased_root.join("src/badge-dir")),
                 true,
-            ),
-            (
-                crate::ts_resolver::normalize_path(&aliased_root.join("fallback/icons")),
-                true,
-            ),
-        ],
-        vec![(
-            crate::ts_resolver::normalize_path(&aliased_root.join("src/badge-dir")),
-            true,
-        )],
+            )],
+        },
     ];
-    expected.sort();
+    expected.sort_by(|a, b| a.targets.cmp(&b.targets));
 
     for facade in [
         &aliased_legacy as &dyn ImportResolverFacade,
@@ -60,7 +69,7 @@ fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty(
         &aliased_fallback as &dyn ImportResolverFacade,
     ] {
         let mut actual = facade.mapped_prefix_paths("@widgets/", &aliased_entry);
-        actual.sort();
+        actual.sort_by(|a, b| a.targets.cmp(&b.targets));
         assert_eq!(actual, expected);
     }
 

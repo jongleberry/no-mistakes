@@ -255,6 +255,18 @@ fn napi_matches_cli_for_issue_9237_cases() {
                 "packages/link/src/link-button.tsx",
             ],
         ),
+        (
+            "../issue-9267/rooted-paths-alias",
+            vec!["src/ui-kit/controls/kit-button.tsx"],
+        ),
+        (
+            "../issue-9267/external-wildcard-with-local-imports",
+            vec!["src/icons/icon-button.tsx", "src/primary-button.tsx"],
+        ),
+        (
+            "../issue-9267/unbuilt-narrower-wildcard-clean",
+            vec!["src/gen/ok-button.tsx", "src/icons/icon-button.tsx"],
+        ),
         ("quiet-loads", vec![]),
     ] {
         let mut options = json!({

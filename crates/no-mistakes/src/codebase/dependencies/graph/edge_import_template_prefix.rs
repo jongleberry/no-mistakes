@@ -15,7 +15,7 @@ pub(crate) fn normalized_slash_path(path: &Path) -> String {
 fn strip_template_probe(path: &Path) -> Option<String> {
     let slash = normalized_slash_path(path);
     let (prefix, _) = slash.split_once(TEMPLATE_PROBE)?;
-    (!prefix.is_empty()).then(|| prefix.to_owned())
+    (!prefix.is_empty() && prefix != "/").then(|| prefix.to_owned())
 }
 
 fn dir_prefix(dir: &Path) -> String {
@@ -42,9 +42,6 @@ fn classify_template_prefix(
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
     template_index: &TemplatePathIndex<'_>,
 ) -> TemplatePrefixTarget {
-    if prefix.starts_with('/') {
-        return TemplatePrefixTarget::Undeclared;
-    }
     let probe = format!("{prefix}{TEMPLATE_PROBE}");
     let load = WorkspaceLoadKind::from(kind);
     let conditions = resolver.custom_conditions(importer);
@@ -71,19 +68,22 @@ fn classify_template_prefix(
     let mut ts_prefix_unmatched = false;
     for entry in ts_prefix_entries {
         let entry_slashes: Vec<String> = entry
+            .targets
             .into_iter()
             .map(|(path, is_dir)| slash_prefix(&path, is_dir))
             .collect();
-        if !entry_slashes
-            .iter()
-            .any(|slash| template_index.has_visible_prefix(slash, &importer_slash))
+        if entry.exact
+            && !entry_slashes
+                .iter()
+                .any(|slash| template_index.has_visible_prefix(slash, &importer_slash))
         {
             ts_prefix_unmatched = true;
         }
         prefixes.extend(entry_slashes);
     }
-    let package_dir = if !workspace.imports_external_package(&probe, importer, load) {
-        let resolved_pkg = workspace
+    let external_import = workspace.imports_external_package(&probe, importer, load);
+    let package_dir = if !external_import {
+        workspace
             .target_package_for_specifier(&probe, importer, load, conditions)
             .map(|pkg| {
                 let pkg_dir = crate::codebase::ts_resolver::normalize_path(&pkg.dir);
@@ -100,7 +100,11 @@ fn classify_template_prefix(
                 }
                 prefixes.extend(wildcard);
                 pkg_dir
-            });
+            })
+    } else {
+        None
+    };
+    if !external_import || prefix.starts_with('#') {
         for (path, is_dir, fallback_dir) in
             workspace.named_prefix_paths(prefix, importer, load, conditions)
         {
@@ -113,10 +117,7 @@ fn classify_template_prefix(
                 prefixes.push(slash);
             }
         }
-        resolved_pkg
-    } else {
-        None
-    };
+    }
     prefixes.extend(
         workspace
             .workspace_packages_with_prefix(prefix)
@@ -129,6 +130,9 @@ fn classify_template_prefix(
         let has_visible_match = prefixes
             .iter()
             .any(|mapped| template_index.has_visible_prefix(mapped, &importer_slash));
+        if prefix.starts_with('/') && !has_visible_match {
+            return TemplatePrefixTarget::Undeclared;
+        }
         let ts_wildcard_unmatched = matches_wildcard_paths
             && !ts_wildcard_paths
                 .iter()

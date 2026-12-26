@@ -113,7 +113,7 @@ impl ImportResolution for ProjectImportResolver<'_> {
         &self,
         prefix: &str,
         importing_file: &Path,
-    ) -> Vec<Vec<(PathBuf, bool)>> {
+    ) -> Vec<MappedPrefixEntry> {
         match self {
             Self::Scoped(resolver) => resolver.mapped_prefix_paths(prefix, importing_file),
             Self::Legacy(resolver) => resolver.mapped_prefix_paths(prefix),

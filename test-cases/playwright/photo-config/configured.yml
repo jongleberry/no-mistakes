@@ -1,0 +1,12 @@
+projects:
+  web:
+    type: nextjs
+    root: .
+    rewrites:
+      - source: /alias
+        destination: /photo/42
+tests:
+  playwright:
+    configs: playwright.config.ts
+    frontendRoot: app
+    selectorRoots: [app]

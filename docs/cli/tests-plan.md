@@ -192,6 +192,14 @@ names that spec, also when a page object, fixture or helper opens the page. The
 [same evidence](playwright-check.md#settings-that-cannot-be-read) as in
 `playwright check` keeps specs that check another site out of the warning.
 
+Changing only `next.config.ts` selects Playwright specs that reach a page through
+a literal local redirect or rewrite in that file. The coverage reason has
+`via: ["route"]`. A spec that visits the same destination directly has no
+dependency on that rule. An existing static page takes precedence over an array
+rewrite, so a visit to that page also stays out of the config-only plan.
+Registered integration tests link to the canonical page they exercise, even
+when a browser would follow a redirect at that path.
+
 Playwright plans follow navigation through the page objects, fixtures, helpers and
 route constants a spec uses. A changed page or layout therefore selects the spec
 even when the spec file itself holds no URL. So does a diff that removes a route

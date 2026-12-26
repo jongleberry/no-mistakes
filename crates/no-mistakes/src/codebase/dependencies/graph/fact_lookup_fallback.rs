@@ -171,13 +171,12 @@ impl TsFactLookup for FallbackTsFactLookup<'_> {
             .get_or_compute_app_selector_occurrences(settings, scan_html_ids, compute)
     }
 
-    fn get_or_compute_playwright_routes(
+    fn playwright_route_scan(
         &self,
         settings: &crate::codebase::playwright_facts::Settings,
-        compute: &dyn Fn() -> Vec<crate::routes::Route>,
-    ) -> Arc<Vec<crate::routes::Route>> {
+    ) -> Option<Arc<crate::codebase::playwright_facts::PlaywrightRouteScan>> {
         self.playwright_scan_lookup()
-            .get_or_compute_playwright_routes(settings, compute)
+            .playwright_route_scan(settings)
     }
 
     fn get_or_compute_app_text_targets(

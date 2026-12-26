@@ -232,6 +232,12 @@ specs whose navigation path interpolates an unresolvable value (e.g.
 `` `/user/${userId}` `` or `'/user/' + id`), which matches the page's dynamic
 `[param]` segment.
 
+For a change to a literal local Next.js redirect or rewrite, run
+`no-mistakes tests plan playwright --changed-file next.config.ts`. Look in the
+coverage group for specs that visit a mapped source. Their path starts at the
+config with `via: ["route"]`. Use the destination page as the changed file when
+you also need specs that visit it directly.
+
 Node API: `testsPlan(options)`.
 
 JSON plans and `testsPlan()` results expose `changed_files`, the complete

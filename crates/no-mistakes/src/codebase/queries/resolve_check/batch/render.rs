@@ -24,7 +24,9 @@ impl Report for BatchResolveCheckReport {
                         writeln!(w, "- ok: `{}` → `{target}`", row.specifier)?;
                     }
                     (Status::Unresolved, _) => writeln!(w, "- **MISSING:** `{}`", row.specifier)?,
-                    (Status::Unknown, _) => writeln!(w, "- unknown: `{}`", row.specifier)?,
+                    (Status::Unknown | Status::UnknownAlias, _) => {
+                        writeln!(w, "- unknown: `{}`", row.specifier)?;
+                    }
                     (Status::Ignored, _) => {
                         if let Some(by) = &row.ignored_by {
                             writeln!(

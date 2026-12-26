@@ -15,3 +15,33 @@ locally bootstrapped module, a global prefix and URI version precede each
 controller path. The handler keeps its query keys on every path. Fastify
 route objects in inline plugins inherit the registration prefix, so callers
 can match the public endpoint without adding an unmounted alias.
+
+Hono chains follow registration order on both constructors and named apps.
+For example, `app.get("/fern", show).basePath("/pine").get("/seed", show).post(save)`
+registers GET `/fern` and both GET and POST `/pine/seed`. Each `basePath`
+adds to the prefix for later registrations and resets the current path to
+`/`. The original app keeps its own prefix. An unresolved prefix produces
+a warning and leaves affected routes out of the inventory.
+
+A verb with only handlers reuses the current path. The last path in `on`
+becomes current, as does the middleware path in `use` (default `*`).
+For example, `app.use(cors()).post(auth, save)` registers middleware and
+POST at the wildcard path. A lone unresolved path identifier clears the
+current path, so later handlers cannot be attributed to a stale endpoint.
+
+A bracketed literal such as `app["get"]` keeps the same prefix as
+`app.get`. A new app declared inside a block has its own current path.
+For a leading import, a resolved string export selects the path and a
+resolved function export registers a handler. An unresolved value produces
+a warning instead of a route at the previous path.
+
+Hono v4 registers `use` for all methods and `mount` for all methods under
+a wildcard. Neither `route` nor `mount` changes the current path. Ending
+a chain with `onError` or `notFound` preserves earlier registrations.
+A lookup such as `params.get("color")` on a `URLSearchParams` instance
+does not declare an endpoint.
+
+A Koa router mounted inside another router inherits the full chain of
+prefixes. For example, a router with prefix `/birds` mounted at `/east`
+under `/grove` exposes `/grove/east/birds`. Reporting `/east/birds` as
+well would let a client appear to match an endpoint the app never serves.

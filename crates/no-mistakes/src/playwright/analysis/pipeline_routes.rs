@@ -1,14 +1,18 @@
-use super::routes_index::{route_index, route_specificity};
+use super::routes_index::route_index;
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::routes;
+use no_mistakes_playwright::nextjs_redirect_destinations::mappings::Phase;
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod cache;
+pub(crate) use cache::mapped_index;
+
 /// Resolve browser paths without adding coverage requirements for aliases.
-pub(crate) fn mapped_index(
+fn prepare_index(
     root: &Path,
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
@@ -19,6 +23,21 @@ pub(crate) fn mapped_index(
     if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
+        let path = &entries.path;
+        index.next_config = Some(path.clone());
+        if entries.incomplete {
+            let file = crate::codebase::ts_source::relative_slash_path(root, path);
+            index.config_warning = Some(format!("{file}: could not resolve all Next.js redirects or rewrites. Use unconditional literal local paths."));
+        }
+        for (source, phase) in &entries.unresolved {
+            index.mappings.insert(source.clone(), None);
+            if *phase == Phase::Fallback {
+                index.fallback.insert(source.clone());
+            }
+        }
+        if entries.entries.is_empty() && entries.unresolved.is_empty() {
+            return index;
+        }
         let exists = |file: &Path| {
             classifier
                 .classification_for(file)
@@ -33,7 +52,15 @@ pub(crate) fn mapped_index(
         // Custom routes ignore case. Filesystem matches before array
         // rewrites still require the exact spelling of the requested URL.
         let mut record = |path: &str, page| {
-            if matches!(entries.get(&path.to_ascii_lowercase()), Some((_, false))) {
+            let key = path.to_ascii_lowercase();
+            if matches!(
+                entries
+                    .entries
+                    .get(&key)
+                    .map(|(_, phase)| phase)
+                    .or_else(|| entries.unresolved.get(&key)),
+                Some(Phase::After | Phase::Fallback)
+            ) {
                 index.before_rewrites.insert(path.to_owned(), page);
             }
         };
@@ -63,18 +90,20 @@ pub(crate) fn mapped_index(
         }
         let handlers = route_index(root, &handlers);
         let public = |url: &str| exists(&package.join("public").join(url.trim_start_matches('/')));
-        for (source, (destination, _)) in entries {
-            let best = |index: &super::context::RouteIndex| {
-                index
-                    .matching(destination)
-                    .iter()
-                    .map(|r| route_specificity(&r.segments))
-                    .max()
-            };
-            let non_page = public(destination) || best(&handlers) > best(&index);
+        for (source, (destination, phase)) in &entries.entries {
+            if *phase == Phase::Fallback {
+                index.fallback.insert(source.clone());
+            }
+            index.proven_aliases.insert(source.clone());
+            let non_page = public(destination)
+                || handlers.best_filesystem_match(destination)
+                    > index.best_filesystem_match(destination);
             index
                 .mappings
                 .insert(source.clone(), (!non_page).then(|| destination.clone()));
+        }
+        if !index.fallback.is_empty() {
+            index.fallback_handlers = Some(Box::new(handlers));
         }
     }
     index
@@ -121,14 +150,8 @@ pub(crate) fn retain_browser_routes(
     routes: &mut Arc<Vec<routes::Route>>,
 ) {
     if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
-        // Integration sources use the unfiltered page catalog. Only browser
-        // coverage obligations exclude pages owned by literal redirects.
-        Arc::make_mut(routes).retain(|route| {
-            !matches!(
-                entries.get(&route.pattern.to_ascii_lowercase()),
-                Some((_, true))
-            )
-        });
+        // Integration sources still use the unfiltered filesystem catalog.
+        Arc::make_mut(routes).retain(|route| !entries.shadows_page(&route.pattern));
     }
 }
 

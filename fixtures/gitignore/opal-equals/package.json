@@ -1,0 +1,1 @@
+{"name":"opal-reader","private":true,"workspaces":["packages/*"],"imports":{"#opal":{"require":"opal-external"},"#hue":{"types":"opal-types"}}}

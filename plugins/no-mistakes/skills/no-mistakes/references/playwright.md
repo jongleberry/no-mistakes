@@ -1,5 +1,17 @@
 # `playwright` command reference
 
+Run `no-mistakes tests plan playwright --root . --changed-file next.config.ts`
+to find specs that follow config redirects or rewrites. Inspect
+`playwright edges --root . --json` for the original URL and destination page.
+Check `nextConfigWarnings` and the plan warning `playwright-next-config-unreadable`
+before relying on missing edges. Use a direct default or CommonJS object
+export, optionally through a const declared immediately before the export.
+Return literal local paths from methods or arrows. Rewrites accept an array
+or groups named `beforeFiles`, `afterFiles` and `fallback`. Explicit project
+rewrites take precedence. Static export, plugin wrappers, `basePath` prefixes,
+request conditions (`has` or `missing`), chained mappings and patterns cannot
+establish an unconditional local destination.
+
 For explicitly scoped route tests in Vitest, configure
 [`tests.playwright.routeCoverageSources`](docs/configuration/integration-route-coverage.md).
 Use imported helper ownership, exact routes, and the real runner project.

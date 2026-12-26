@@ -1,0 +1,16 @@
+import { Hono } from "hono";
+const sing = c => c.text("pip");
+const veil = readVeil();
+const drift = new Hono().basePath(veil).get("/hidden", sing);
+drift.post("/lost", sing);
+const fog = new Hono();
+fog.get("/clear", sing).basePath(veil).all("/murky", sing);
+fog.on("GET", veil, sing).delete(sing);
+fog.get(veil, sing).patch(sing);
+fog.mount(veil, relay);
+const glen = new Hono().get("/fern", sing);
+drift.route("/wood", glen);
+const rill = new Hono().get("/pebble", sing);
+const dell = new Hono().route("/creek", rill);
+fog.route(veil, dell);
+fog.route("/haze", makeFog());

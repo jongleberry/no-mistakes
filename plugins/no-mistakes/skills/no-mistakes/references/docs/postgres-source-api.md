@@ -84,6 +84,28 @@ call retains its captured SQL and source order, and each rule's existing
 `unanalyzableSql` policy handles subsequent branching calls. This reuses the
 same prepared facts and does not change Node types or JSON contracts.
 
+## Table and index DDL
+
+Migration readers can inspect typed tables, `CREATE TABLE AS`, partition
+definitions and attachment changes, column storage and identity changes, and
+constraint changes in a single source batch. A mixed `ALTER TABLE` keeps the
+order of its actions. An action such as `ALTER COLUMN a SET STATISTICS 100`
+retains its SQL as `other` alongside typed additions or type changes.
+
+Temporal primary and unique keys with `WITHOUT OVERLAPS` and foreign keys
+with `PERIOD` retain the participating column names. Their source spans
+preserve the modifiers. A selective `ON DELETE SET NULL (a)` or
+`ON DELETE SET DEFAULT (a)` keeps the action name in `onDelete` and the
+column list in the constraint span. These facts describe syntax. They do
+not establish that a referenced key exists or that periods are covered.
+
+Index parsing accepts storage placement clauses, parameterized operator classes,
+`ALTER INDEX` maintenance actions and `DROP INDEX CONCURRENTLY`. Rename
+and partition attachment have typed index operations. Maintenance actions
+such as setting statistics remain `other` statements. Index identities
+distinguish each key's operator-class arguments. Unquoted parameter names
+fold to lowercase, while quoted names and string contents retain their case.
+
 ## Contract
 
 Index `structuralIdentity` strings, including their nested expression identities,

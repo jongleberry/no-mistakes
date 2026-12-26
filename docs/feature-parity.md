@@ -1687,6 +1687,14 @@ Node CJS/ESM parity. Supported inline and table constraints retain exact source
 ranges; unavailable boundaries are null rather than inferred from formatted SQL.
 See [constraint source spans](postgres-source-api.md#constraint-source-spans).
 
+The PostgreSQL source parser shares table and index DDL support across Rust,
+`postgres parse-sql`, and asynchronous Node CJS/ESM calls. This includes
+partition changes, temporal keys, selective foreign-key delete actions and
+parameterized index operator classes. Mixed `ALTER TABLE` statements retain
+typed facts for recognized operations alongside SQL for other actions.
+The [source contract](postgres-source-api.md#table-and-index-ddl) explains
+which details remain in the original SQL and how index identities compare.
+
 TypeScript/JavaScript and the shipped language frontends support the opt-in
 [`query-reached-per-item`](rules/query-reached-per-item.md) rule through CLI and
 asynchronous Node checks. TypeScript combines per-item AST positions with

@@ -1,4 +1,4 @@
-use super::scan_document_runs;
+use super::{scan_document_runs, ScanInput};
 use crate::container_image_policy::tests::compiled;
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
@@ -13,13 +13,15 @@ fn scan_kind(source: &str, action: bool) -> AnalysisDiagnostics {
     assert_eq!(incomplete, None);
     let mut diagnostics = AnalysisDiagnostics::default();
     scan_document_runs(
-        &document,
+        ScanInput {
+            document: &document,
+            source,
+            rel: ".github/workflows/ci.yml",
+            opts: &compiled(&["ghcr.io/acme/"], false),
+            audit: AuditContext::new(Unanalyzable::Report, None, None),
+        },
         0,
-        source,
         action,
-        ".github/workflows/ci.yml",
-        &compiled(&["ghcr.io/acme/"], false),
-        AuditContext::new(Unanalyzable::Report, None, None),
         &mut diagnostics,
     );
     diagnostics
@@ -190,4 +192,102 @@ fn composite_action_run_steps_are_checked() {
     let diagnostics = scan_kind(source, true);
     assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
     assert_eq!(diagnostics.findings[0].line, 4);
+}
+
+#[test]
+fn dynamic_job_env_overrides_remove_the_inherited_literal() {
+    let source = concat!(
+        "env:\n  IMAGE: ghcr.io/acme/inherited:1\n",
+        "on: push\njobs:\n  test:\n    env:\n      IMAGE: ${{ matrix.image }}\n",
+        "    steps:\n",
+        "      - run: docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(diagnostics.findings[0].message.contains("$IMAGE"));
+}
+
+#[test]
+fn literal_shell_assignments_replace_env_and_conditional_ones_invalidate_it() {
+    let source = concat!(
+        "env:\n  IMAGE: redis:7\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          IMAGE=ghcr.io/acme/assigned:1\n",
+        "          docker run \"$IMAGE\"\n",
+        "          export EXPORTED_IMAGE=ghcr.io/acme/exported:1\n",
+        "          docker run \"$EXPORTED_IMAGE\"\n",
+        "      - run: |\n",
+        "          if true; then IMAGE=redis:7; fi\n",
+        "          docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(!diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:7")));
+}
+
+#[test]
+fn built_tags_are_stored_by_their_resolved_image() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - env:\n          IMAGE: local.test/built:1\n",
+        "        run: docker build -t \"$IMAGE\" .\n",
+        "      - run: docker run local.test/built:1\n",
+        "      - env:\n          IMAGE: redis:7\n",
+        "        run: docker run \"$IMAGE\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}
+
+#[test]
+fn multibyte_action_tag_text_does_not_panic() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n",
+        "          load: true\n",
+        "          tags: local.test/umläut:1\n",
+        "      - run: docker run local.test/umläut:1\n",
+    );
+    let diagnostics = scan(source);
+    assert!(
+        diagnostics.findings.is_empty(),
+        "{:?}",
+        diagnostics.findings
+    );
+}
+
+#[test]
+fn array_literals_are_not_docker_commands_but_their_substitutions_are() {
+    let source = workflow(&indented(
+        "args=(docker pull redis:7)\n\
+         more=(x $(docker pull redis:7))\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].target.as_deref(), Some("redis:7"));
+}
+
+#[test]
+fn flow_style_run_steps_report_their_yaml_line() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - { run: \"docker pull redis:7\" }\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings[0].line, 5);
 }

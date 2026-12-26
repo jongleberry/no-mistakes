@@ -1,7 +1,7 @@
 //! Literal environment values visible to one run step.
 
 use crate::docker_build_secrets::secret_expr::expr_close;
-use crate::shell_commands::RunStep;
+use crate::shell_commands::{Assignment, RunStep};
 use crate::yaml_document::Document;
 use rustc_hash::FxHashMap;
 
@@ -27,11 +27,35 @@ fn add_env(document: &Document, owner: usize, env: &mut FxHashMap<String, String
             continue;
         };
         if let Some(value) = document.scalar_or_primitive(value) {
-            if !value.contains("${{") {
+            if value.contains("${{") {
+                env.remove(name);
+            } else {
                 env.insert(name.to_owned(), value.to_owned());
             }
         }
     }
+}
+
+/// Apply earlier shell assignments. A literal assignment known to run replaces
+/// the inherited value; any other possible assignment invalidates it.
+pub(super) fn apply_shell_assignments(
+    base: &FxHashMap<String, String>,
+    assignments: &[Assignment],
+    before: usize,
+    allow_literals: bool,
+) -> FxHashMap<String, String> {
+    let mut env = base.clone();
+    for assignment in assignments
+        .iter()
+        .filter(|assignment| assignment.offset < before)
+    {
+        if allow_literals && assignment.resolvable {
+            env.insert(assignment.name.clone(), assignment.value.clone());
+        } else {
+            env.remove(&assignment.name);
+        }
+    }
+    env
 }
 
 /// Replace simple `$NAME` and `${NAME}` shell variables. Every other dynamic

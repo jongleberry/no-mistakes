@@ -81,7 +81,7 @@ fn split_tags(text: &str) -> Vec<String> {
     let mut start = 0;
     let mut index = 0;
     while index < bytes.len() {
-        if text[index..].starts_with("${{") {
+        if bytes[index..].starts_with(b"${{") {
             if let Some(close) = expr_close(&text[index + 3..]) {
                 index += 3 + close + 2;
                 continue;

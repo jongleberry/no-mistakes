@@ -2,9 +2,14 @@ name: Run step images
 on: push
 env:
   GLOBAL_IMAGE: registry.example.test/global:1
+  DIRECT_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  CONDITIONAL_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+  OVERRIDDEN_IMAGE: ghcr.io/acme/inherited:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
 jobs:
   scan:
     runs-on: ubuntu-latest
+    env:
+      OVERRIDDEN_IMAGE: ${{ matrix.image }}
     steps:
       - name: Pull external
         run: docker pull registry.example.test/pulled:1
@@ -18,9 +23,31 @@ jobs:
         run: docker run "$MISSING_IMAGE"
       - name: Unknown option
         run: docker run --mystery value registry.example.test/unknown:1
+      - name: Shell assignments
+        run: |
+          DIRECT_IMAGE=registry.example.test/assigned:1
+          docker run "$DIRECT_IMAGE"
+          if true; then CONDITIONAL_IMAGE=registry.example.test/conditional:1; fi
+          docker run "$CONDITIONAL_IMAGE"
+          docker run "$OVERRIDDEN_IMAGE"
+      - name: Array declarations
+        run: |
+          args=(docker pull registry.example.test/array-only:1)
+          more=(x $(docker pull registry.example.test/substituted:1))
+      - { name: Flow style, run: "docker pull registry.example.test/flow:1" }
   local:
     runs-on: ubuntu-latest
     steps:
+      - name: Build a tagged image through env
+        env:
+          LOCAL_REF: registry.example.test/env-built:1
+        run: docker build -t "$LOCAL_REF" .
+      - name: Use the resolved local tag
+        run: docker run registry.example.test/env-built:1
+      - name: Reused variable spelling is not local
+        env:
+          LOCAL_REF: registry.example.test/reassigned:1
+        run: docker run "$LOCAL_REF"
       - name: Build and use local images
         run: |
           docker build -t registry.example.test/built:1 .
@@ -36,8 +63,11 @@ jobs:
         uses: docker/build-push-action@v6
         with:
           load: true
-          tags: registry.example.test/action-local:1
+          tags: |
+            registry.example.test/action-local:1
+            registry.example.test/umläut-action:1
       - name: Use action image
         run: |
           docker run registry.example.test/action-local:1
+          docker run registry.example.test/umläut-action:1
           docker pull registry.example.test/action-local:1

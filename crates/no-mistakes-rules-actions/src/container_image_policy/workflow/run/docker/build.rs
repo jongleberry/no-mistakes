@@ -31,7 +31,7 @@ pub(super) fn build_fact(
         index += width;
     }
     (load && !tags.is_empty())
-        .then(|| Fact::Built(tags))
+        .then_some(Fact::Built(tags))
         .into_iter()
         .collect()
 }

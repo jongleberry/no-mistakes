@@ -12,6 +12,7 @@ pub struct RunStep {
     pub text: String,
     /// The bytes of the YAML scalar that holds the script.
     pub span: Range<usize>,
+    pub(crate) line: usize,
     /// The job key, or empty for a composite action.
     pub job: String,
     /// The index of the step in its job.
@@ -49,7 +50,7 @@ pub(crate) fn run_step_occurrences(
     for &root in document.roots().iter().skip(start_root) {
         if let Some(runs) = document.field(root, "runs") {
             collect(
-                &document,
+                document,
                 source,
                 runs,
                 None,
@@ -61,27 +62,27 @@ pub(crate) fn run_step_occurrences(
                 &mut steps,
             );
         }
-        let workflow_shell = default_shell(&document, root);
+        let workflow_shell = default_shell(document, root);
         let jobs = document
             .field(root, "jobs")
             .and_then(|id| document.mapping(id))
             .unwrap_or_default();
         for &[key, job] in jobs.as_chunks::<2>().0 {
-            let shell = default_shell(&document, job)
+            let shell = default_shell(document, job)
                 .or(workflow_shell)
                 .map(posix_template);
             let windows = document.field(job, "container").is_none()
                 && document
                     .field(job, "runs-on")
-                    .is_some_and(|id| names_windows(&document, id));
+                    .is_some_and(|id| names_windows(document, id));
             let fallback = shell.or(windows.then_some(false));
             collect(
-                &document,
+                document,
                 source,
                 job,
                 fallback,
                 Scope {
-                    job: key_name(&document, key),
+                    job: key_name(document, key),
                     job_node: Some(job),
                     root,
                 },
@@ -117,6 +118,7 @@ fn collect(
         if !is_bourne_step(shell, default_posix.unwrap_or(true)) {
             continue;
         }
+        let line = node.line;
         let Some(script) = mask_github_expressions(text) else {
             continue;
         };
@@ -125,6 +127,7 @@ fn collect(
                 script,
                 text: text.clone(),
                 span,
+                line,
                 job: scope.job.clone(),
                 step: index,
                 root: scope.root,

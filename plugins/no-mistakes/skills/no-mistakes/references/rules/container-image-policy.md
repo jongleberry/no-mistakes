@@ -63,9 +63,11 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
   Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
-  and workflow `env` values; an unresolved or otherwise dynamic reference
-  follows `options.unanalyzable`. A tag written earlier in the same job by
-  `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
+  and workflow `env` values and earlier unconditional literal shell assignments
+  in the same script. A dynamic override or possible shell assignment
+  invalidates the inherited value, and an unresolved or otherwise dynamic
+  reference follows `options.unanalyzable`. A tag written earlier in the same
+  job by `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
   `docker/build-push-action` with `load: true` is local and stays quiet unless
   the command is `docker pull` or uses `--pull=always`.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in
@@ -177,8 +179,9 @@ COPY --from=builder /app /app
   image in an earlier step of the same job before running it. `docker pull`
   always names a registry pull, so a locally built tag does not suppress it.
 - Write an image-bearing shell variable as a literal step, job, or workflow
-  `env` value. If it still cannot be resolved, write the image literally or
-  list the exact workflow expression in `allowedExpressions`.
+  `env` value, or assign it literally before use in the same shell script. If
+  it still cannot be resolved, write the image literally or list the exact
+  workflow expression in `allowedExpressions`.
 - For a `docker/setup-buildx-action` default BuildKit finding, name an allowed,
   pinned image (mirror BuildKit to an allowed registry, or add `docker.io/moby/`
   to `allowedRegistries`). Under `requireDigest: true`, allowing `docker.io/moby/`

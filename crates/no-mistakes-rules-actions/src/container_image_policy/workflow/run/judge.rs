@@ -8,100 +8,103 @@ use crate::shell_commands::{parse_script, RunStep};
 use crate::yaml_document::Document;
 use no_mistakes_rule_kernel::allow_usage::AuditContext;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+mod lines;
+
+pub(super) struct ScanContext<'a> {
+    pub document: &'a Document,
+    pub located: &'a [StepRun],
+    pub rel: &'a str,
+    pub opts: &'a CompiledOptions,
+    pub audit: AuditContext<'a>,
+}
 
 pub(super) fn scan_step(
-    document: &Document,
+    context: &ScanContext<'_>,
     step: &RunStep,
-    located: &[StepRun],
-    rel: &str,
-    opts: &CompiledOptions,
-    audit: AuditContext<'_>,
     diagnostics: &mut AnalysisDiagnostics,
     built: &mut FxHashSet<String>,
 ) -> bool {
     let Some(script) = parse_script(&step.script) else {
         if step.script.contains("docker") {
             unanalyzable(
-                rel,
+                context,
                 step,
-                located,
                 step.script.as_str(),
                 0,
                 "script",
                 "`run` script cannot be parsed as a POSIX shell command; cannot verify Docker image references.",
-                audit,
                 diagnostics,
             );
             return false;
         }
         return true;
     };
-    let env = env::literal_env(document, step);
+    let env = env::literal_env(context.document, step);
     let mut complete = true;
     for unread in &script.unread {
         if unread.value.text.contains("docker") {
             let offset = unread.value.offset(0);
             unanalyzable(
-                rel,
+                context,
                 step,
-                located,
                 &step.script,
                 offset,
                 "command",
                 "a nested shell command cannot be read; cannot verify Docker image references.",
-                audit,
                 diagnostics,
             );
             complete = false;
         }
     }
     for command in &script.commands {
+        let before = command
+            .range
+            .as_ref()
+            .map_or(usize::MAX, |range| range.start);
+        let effective = env::apply_shell_assignments(
+            &env,
+            &script.assignments,
+            before,
+            command.range.is_some(),
+        );
         for fact in docker::facts(command, &step.text) {
-            complete &= apply_fact(
-                fact,
-                step,
-                &env,
-                located,
-                rel,
-                opts,
-                audit,
-                diagnostics,
-                built,
-            );
+            complete &= apply_fact(context, fact, step, &effective, diagnostics, built);
         }
     }
     complete
 }
 
 fn apply_fact(
+    context: &ScanContext<'_>,
     fact: docker::Fact,
     step: &RunStep,
-    env: &rustc_hash::FxHashMap<String, String>,
-    located: &[StepRun],
-    rel: &str,
-    opts: &CompiledOptions,
-    audit: AuditContext<'_>,
+    env: &FxHashMap<String, String>,
     diagnostics: &mut AnalysisDiagnostics,
     built: &mut FxHashSet<String>,
 ) -> bool {
     match fact {
         docker::Fact::Built(tags) => {
-            built.extend(tags.iter().map(|tag| canonicalize_image(&tag.text)));
+            for tag in tags {
+                if let Ok(resolved) = env::resolve_shell(&tag.text, env) {
+                    if !resolved.contains("${{") {
+                        built.insert(canonicalize_image(&resolved));
+                    }
+                }
+            }
             true
         }
         docker::Fact::Unknown { option, offset } => {
             unanalyzable(
-                rel,
+                context,
                 step,
-                located,
                 &step.script,
                 offset,
                 &option,
                 &format!(
                     "a Docker option `{option}` cannot be read; cannot verify the image reference. Write the command with known literal options."
                 ),
-                audit,
                 diagnostics,
             );
             false
@@ -109,14 +112,14 @@ fn apply_fact(
         docker::Fact::Use(image) => {
             let written = image.reference.text;
             let resolved = env::resolve_shell(&written, env);
-            let line = source_line(
-                located,
+            let line = lines::source_line(
+                context.located,
                 step,
                 &step.script,
-                script_line(&step.script, image.reference.offset),
+                lines::script_line(&step.script, image.reference.offset),
                 &written,
             );
-            let context = format!("`run` step {}", image.kind);
+            let context_name = format!("`run` step {}", image.kind);
             let local = !image.pull_always
                 && (built.contains(&canonicalize_image(&written))
                     || resolved
@@ -127,19 +130,27 @@ fn apply_fact(
             }
             match resolved {
                 Ok(image) => {
-                    evaluate_image(rel, line, &context, &image, opts, diagnostics, audit);
+                    evaluate_image(
+                        context.rel,
+                        line,
+                        &context_name,
+                        &image,
+                        context.opts,
+                        diagnostics,
+                        context.audit,
+                    );
                     true
                 }
                 Err(()) => {
                     let item = finding(
-                        rel,
+                        context.rel,
                         line,
                         "unanalyzable",
                         format!(
-                            "{context} image `{written}` cannot be resolved from literal workflow, job, or step env; cannot verify registry or digest."
+                            "{context_name} image `{written}` cannot be resolved from literal workflow, job, step, or shell env; cannot verify registry or digest."
                         ),
                     );
-                    diagnostics.unanalyzable(audit.unanalyzable, item);
+                    diagnostics.unanalyzable(context.audit.unanalyzable, item);
                     false
                 }
             }
@@ -148,52 +159,23 @@ fn apply_fact(
 }
 
 fn unanalyzable(
-    rel: &str,
+    context: &ScanContext<'_>,
     step: &RunStep,
-    located: &[StepRun],
     script: &str,
     offset: usize,
     token: &str,
     detail: &str,
-    audit: AuditContext<'_>,
     diagnostics: &mut AnalysisDiagnostics,
 ) {
-    let line = source_line(located, step, script, script_line(script, offset), token);
-    diagnostics.unanalyzable(
-        audit.unanalyzable,
-        finding(rel, line, "unanalyzable", detail.to_owned()),
+    let line = lines::source_line(
+        context.located,
+        step,
+        script,
+        lines::script_line(script, offset),
+        token,
     );
-}
-
-fn script_line(script: &str, offset: usize) -> usize {
-    script.as_bytes()[..offset.min(script.len())]
-        .iter()
-        .filter(|byte| **byte == b'\n')
-        .count()
-        + 1
-}
-
-fn source_line(
-    located: &[StepRun],
-    step: &RunStep,
-    script: &str,
-    script_line: usize,
-    token: &str,
-) -> usize {
-    let Some(located) = located
-        .iter()
-        .find(|item| item.job == step.job && item.step == step.step + 1 && !item.lines.is_empty())
-    else {
-        return 1;
-    };
-    if script.lines().count() == located.lines.len() {
-        let index = script_line.saturating_sub(1);
-        return located.lines.get(index).map(|(line, _)| *line).unwrap_or(1);
-    }
-    located
-        .lines
-        .iter()
-        .find(|(_, text)| text.contains(token))
-        .map(|(line, _)| *line)
-        .unwrap_or(located.lines[0].0)
+    diagnostics.unanalyzable(
+        context.audit.unanalyzable,
+        finding(context.rel, line, "unanalyzable", detail.to_owned()),
+    );
 }

@@ -30,18 +30,23 @@ impl Event {
     }
 }
 
+pub(super) struct ScanInput<'a> {
+    pub document: &'a Document,
+    pub source: &'a str,
+    pub rel: &'a str,
+    pub opts: &'a CompiledOptions,
+    pub audit: AuditContext<'a>,
+}
+
 pub(super) fn scan_document_runs(
-    document: &Document,
+    input: ScanInput<'_>,
     start_root: usize,
-    source: &str,
     action: bool,
-    rel: &str,
-    opts: &CompiledOptions,
-    audit: AuditContext<'_>,
     diagnostics: &mut AnalysisDiagnostics,
 ) -> bool {
+    let document = input.document;
     let mut groups: BTreeMap<(usize, String), Vec<Event>> = BTreeMap::new();
-    for step in run_step_occurrences(document, source, start_root) {
+    for step in run_step_occurrences(document, input.source, start_root) {
         groups
             .entry((step.root, step.job.clone()))
             .or_default()
@@ -53,27 +58,25 @@ pub(super) fn scan_document_runs(
             .or_default()
             .push(Event::Build(build));
     }
-    let located = step_run_lines(source, action);
+    let located = step_run_lines(input.source, action);
+    let judge_context = judge::ScanContext {
+        document,
+        located: &located,
+        rel: input.rel,
+        opts: input.opts,
+        audit: input.audit,
+    };
     let mut complete = true;
     for (_, mut events) in groups {
         events.sort_by_key(Event::step);
         let mut built = FxHashSet::default();
         for event in events {
             match event {
-                Event::Build(build) => {
-                    built.extend(build.tags.iter().map(|tag| canonicalize_image(tag)));
+                Event::Build(action_build) => {
+                    built.extend(action_build.tags.iter().map(|tag| canonicalize_image(tag)));
                 }
                 Event::Run(step) => {
-                    complete &= judge::scan_step(
-                        document,
-                        &step,
-                        &located,
-                        rel,
-                        opts,
-                        audit,
-                        diagnostics,
-                        &mut built,
-                    );
+                    complete &= judge::scan_step(&judge_context, &step, diagnostics, &mut built);
                 }
             }
         }

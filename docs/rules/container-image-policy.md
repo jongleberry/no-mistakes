@@ -29,9 +29,11 @@ container builds.
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
   Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
-  and workflow `env` values; an unresolved or otherwise dynamic reference
-  follows `options.unanalyzable`. A tag written earlier in the same job by
-  `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
+  and workflow `env` values and earlier unconditional literal shell assignments
+  in the same script. A dynamic override or possible shell assignment
+  invalidates the inherited value, and an unresolved or otherwise dynamic
+  reference follows `options.unanalyzable`. A tag written earlier in the same
+  job by `docker build -t`, `docker buildx build --load -t`, `docker tag`, or
   `docker/build-push-action` with `load: true` is local and stays quiet unless
   the command is `docker pull` or uses `--pull=always`.
 - The BuildKit images of `docker/setup-buildx-action` steps: every `image=` in

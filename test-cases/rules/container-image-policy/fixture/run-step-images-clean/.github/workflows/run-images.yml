@@ -13,6 +13,10 @@ jobs:
           docker run registry.example.test/local-clean:1
           docker run "$CLEAN_IMAGE"
           docker run '${{ matrix.approved_image }}'
+          CLEAN_ASSIGNED=ghcr.io/acme/assigned-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run "$CLEAN_ASSIGNED"
+          export CLEAN_EXPORTED=ghcr.io/acme/exported-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef
+          docker run "$CLEAN_EXPORTED"
           docker run ghcr.io/acme/literal-clean:1@sha256:0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef echo registry.example.test/not-image:1
           echo "docker run registry.example.test/echoed:1"
           docker compose run registry.example.test/composed:1

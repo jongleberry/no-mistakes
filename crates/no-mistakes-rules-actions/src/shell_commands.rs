@@ -8,6 +8,7 @@ use crate::gh_api_shell::redirect_words::command_words;
 use std::ops::Range;
 use tree_sitter::{Node, Parser, Tree};
 
+mod assignments;
 mod consumer;
 mod nested;
 mod run_steps;
@@ -15,6 +16,7 @@ mod stdin;
 mod text;
 mod word;
 
+pub(crate) use assignments::Assignment;
 pub(crate) use run_steps::run_step_occurrences;
 pub use run_steps::{run_steps, RunStep};
 pub use text::Text;
@@ -71,6 +73,7 @@ pub struct Unread {
 }
 
 pub struct Script {
+    pub(crate) assignments: Vec<assignments::Assignment>,
     pub commands: Vec<Command>,
     pub comments: Vec<Range<usize>>,
     pub unread: Vec<Unread>,
@@ -79,6 +82,7 @@ pub struct Script {
 /// `None` when the grammar cannot read the script itself.
 pub fn parse_script(source: &str) -> Option<Script> {
     let mut script = Script {
+        assignments: Vec::new(),
         commands: Vec::new(),
         comments: Vec::new(),
         unread: Vec::new(),
@@ -89,6 +93,9 @@ pub fn parse_script(source: &str) -> Option<Script> {
         depth: 0,
     };
     walk(&Text::whole(source), tree.root_node(), place, &mut script);
+    script
+        .assignments
+        .sort_by_key(|assignment| assignment.offset);
     Some(script)
 }
 
@@ -124,13 +131,13 @@ fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
     while let Some(node) = pending.pop() {
         match node.kind() {
             "comment" if place.depth == 0 => script.comments.push(node.byte_range()),
-            "command" | "array" => {
-                let nodes: Vec<_> = if node.kind() == "command" {
-                    command_words(node)
-                } else {
-                    node.named_children(&mut node.walk()).collect()
-                };
-                let words = nodes
+            "variable_assignment" if place.depth == 0 => {
+                if let Some(assignment) = assignments::read(source, node) {
+                    script.assignments.push(assignment);
+                }
+            }
+            "command" => {
+                let words = command_words(node)
                     .into_iter()
                     .map(|child| word::decode(source, child))
                     .collect();

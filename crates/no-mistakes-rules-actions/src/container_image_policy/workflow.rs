@@ -61,13 +61,15 @@ pub(super) fn scan_workflow_file_with_custom_message(
     let mut scanned =
         scan_document_with_custom_message(&positional.document, 0, &scan_opts, &mut diagnostics);
     scanned &= run::scan_document_runs(
-        &positional.document,
+        run::ScanInput {
+            document: &positional.document,
+            source: &content,
+            rel,
+            opts,
+            audit,
+        },
         0,
-        &content,
         action,
-        rel,
-        opts,
-        audit,
         &mut diagnostics,
     );
     if positional.incomplete_line.is_some() {
@@ -80,13 +82,15 @@ pub(super) fn scan_workflow_file_with_custom_message(
                 &mut diagnostics,
             );
             scanned &= run::scan_document_runs(
-                recovery,
+                run::ScanInput {
+                    document: recovery,
+                    source: &content,
+                    rel,
+                    opts,
+                    audit,
+                },
                 start_root,
-                &content,
                 action,
-                rel,
-                opts,
-                audit,
                 &mut diagnostics,
             );
         }

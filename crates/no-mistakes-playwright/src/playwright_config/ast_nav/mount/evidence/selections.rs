@@ -54,7 +54,11 @@ impl<'a> Evidence<'_, 'a> {
         self.selected_block(body, keys)
     }
 
-    pub(super) fn at(&self, value: &super::Expression<'a>, keys: &[Option<String>]) -> Option<u32> {
+    pub(in super::super) fn at(
+        &self,
+        value: &super::Expression<'a>,
+        keys: &[Option<String>],
+    ) -> Option<u32> {
         if keys.is_empty() {
             return self.result(value);
         }

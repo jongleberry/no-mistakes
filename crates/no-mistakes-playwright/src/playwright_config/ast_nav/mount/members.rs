@@ -44,6 +44,28 @@ pub(super) fn with_keys<'a>(
                     *evidence = Some(id.span.start);
                     return None;
                 }
+                if let Some(key) = keys.last() {
+                    let name = id.name.as_str();
+                    if let Some(key) = key {
+                        if let Some(element) = bindings.get(&format!("{name}[{key}]")) {
+                            keys.pop();
+                            if keys.is_empty() {
+                                return Some(element);
+                            }
+                            value = element;
+                            continue;
+                        }
+                    } else {
+                        let prefix = format!("{name}[");
+                        *evidence = bindings
+                            .range(prefix.clone()..)
+                            .take_while(|(key, _)| key.starts_with(&prefix))
+                            .find_map(|(_, element)| visitor.at(element, &keys[..keys.len() - 1]));
+                        if evidence.is_some() {
+                            return None;
+                        }
+                    }
+                }
                 let Some(binding) = bindings.get(id.name.as_str()) else {
                     *evidence = visitor.named_selection(id.name.as_str(), &keys);
                     return None;

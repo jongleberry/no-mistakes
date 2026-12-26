@@ -116,4 +116,18 @@ pub(super) fn bind_arguments<'a>(
             super::patterns::bind(&param.pattern, value, bindings);
         }
     }
+    let Some(rest) = &params.rest else { return };
+    let Some(name) = super::super::binding_identifier_name(&rest.rest.argument) else {
+        return;
+    };
+    // Brackets cannot occur in a binding identifier. Store each virtual
+    // array element separately so unselected siblings carry no evidence.
+    for (index, arg) in call.arguments.iter().skip(params.items.len()).enumerate() {
+        if let Some(value) = arg.as_expression() {
+            bindings.insert(
+                format!("{name}[{index}]"),
+                super::patterns::resolve(value, &caller),
+            );
+        }
+    }
 }

@@ -6,6 +6,8 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
 
+mod helpers;
+
 pub(super) type Writes = HashSet<SymbolId>;
 
 // The fixture binding stays stable when code replaces its page property.
@@ -13,10 +15,12 @@ pub(super) type Writes = HashSet<SymbolId>;
 pub(super) fn collect(program: &Program<'_>, scope: &Scoping) -> Writes {
     let mut visitor = Visitor {
         scope,
+        helpers: helpers::Helpers::default(),
         aliases: HashMap::new(),
         written: Writes::new(),
     };
     visitor.visit_program(program);
+    visitor.helpers.connect(&mut visitor.aliases);
     let mut pending: Vec<_> = visitor.written.iter().copied().collect();
     while let Some(id) = pending.pop() {
         for &parent in visitor.aliases.get(&id).into_iter().flatten() {
@@ -30,6 +34,7 @@ pub(super) fn collect(program: &Program<'_>, scope: &Scoping) -> Writes {
 
 struct Visitor<'s> {
     scope: &'s Scoping,
+    helpers: helpers::Helpers,
     aliases: HashMap<SymbolId, Vec<SymbolId>>,
     written: Writes,
 }
@@ -86,10 +91,27 @@ impl Visitor<'_> {
 }
 
 impl<'a> Visit<'a> for Visitor<'_> {
+    fn visit_function(
+        &mut self,
+        function: &oxc_ast::ast::Function<'a>,
+        flags: oxc_semantic::ScopeFlags,
+    ) {
+        if let Some(id) = function.id.as_ref().and_then(|id| id.symbol_id.get()) {
+            self.helpers.register(id, &function.params);
+        }
+        walk::walk_function(self, function, flags);
+    }
+
     fn visit_variable_declarator(&mut self, node: &VariableDeclarator<'a>) {
         if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&node.id, &node.init) {
             if let Some(alias) = id.symbol_id.get() {
-                self.alias(alias, init);
+                match init.get_inner_expression() {
+                    Expression::ArrowFunctionExpression(f) => {
+                        self.helpers.register(alias, &f.params);
+                    }
+                    Expression::FunctionExpression(f) => self.helpers.register(alias, &f.params),
+                    _ => self.alias(alias, init),
+                }
             }
         }
         walk::walk_variable_declarator(self, node);
@@ -105,6 +127,17 @@ impl<'a> Visit<'a> for Visitor<'_> {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        if let Expression::Identifier(id) = call.callee.get_inner_expression() {
+            if let Some(callee) = self.symbol(id) {
+                for (index, arg) in call.arguments.iter().enumerate() {
+                    if let Some(value) = arg.as_expression() {
+                        for source in self.sources(value) {
+                            self.helpers.calls.push((callee, index, source));
+                        }
+                    }
+                }
+            }
+        }
         if crate::property_writes::mutates(call, "page") {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
                 self.written.extend(self.sources(target));

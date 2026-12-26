@@ -144,15 +144,16 @@ fn factory_result<'a>(
 ) -> Option<(&'a Expression<'a>, bool)> {
     let (body, parameters) = match value {
         Expression::ArrowFunctionExpression(arrow) => {
-            let parameters = !arrow.params.items.is_empty();
+            let parameters = arrow.params.rest.is_some() || !arrow.params.items.is_empty();
             match &arrow.body {
                 ArrowFunctionBody::FunctionBody(body) => (body.as_ref(), parameters),
                 body => return Some((body.as_expression()?, parameters)),
             }
         }
-        Expression::FunctionExpression(function) => {
-            (function.body.as_deref()?, !function.params.items.is_empty())
-        }
+        Expression::FunctionExpression(function) => (
+            function.body.as_deref()?,
+            function.params.rest.is_some() || !function.params.items.is_empty(),
+        ),
         _ => {
             *evidence = Evidence::new(program, bindings, written).result(value);
             return None;
@@ -179,5 +180,8 @@ fn declared_result<'a>(
         written,
         evidence,
     )?;
-    Some((value, !function.params.items.is_empty()))
+    Some((
+        value,
+        function.params.rest.is_some() || !function.params.items.is_empty(),
+    ))
 }

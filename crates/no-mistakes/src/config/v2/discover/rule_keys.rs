@@ -2,6 +2,7 @@
 use crate::codebase::rules::rule_ids::configurable_rule_ids;
 use crate::config::source_locations::{ConfigLocations, ConfigPath};
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::rules::RuleDef;
 use no_mistakes_rule_kernel::rule_ids::closest_rule_id;
 use serde_yaml::Value;
 use std::cell::OnceCell;
@@ -91,8 +92,8 @@ impl<'a> Validation<'a> {
                             self.rule_entry(entry, &origin, index)?;
                         }
                         Value::Mapping(entry) => {
-                            if let Some(id) = entry.get("rule").and_then(Value::as_str) {
-                                self.rule_id(id, &origin.clone().key("rule"))?;
+                            if let Some((key, id)) = RuleDef::id_field(entry) {
+                                self.rule_id(id, &origin.clone().key(key))?;
                             }
                         }
                         Value::String(id) if !applications => self.rule_id(id, &origin)?,
@@ -101,7 +102,7 @@ impl<'a> Validation<'a> {
                 }
             }
             Some(Value::Mapping(entries))
-                if !applications || !entries.get("rule").is_some_and(Value::is_string) =>
+                if !applications || RuleDef::id_field(entries).is_none() =>
             {
                 for id in entries.keys().filter_map(Value::as_str) {
                     self.rule_id(id, &origin.clone().key(id))?;

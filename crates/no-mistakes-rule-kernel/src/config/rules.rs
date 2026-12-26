@@ -6,6 +6,7 @@ pub mod entry_message;
 #[doc(hidden)]
 pub mod postgres_executors;
 mod postgres_polymorphic_target;
+mod raw_id;
 #[doc(hidden)]
 pub mod strict_rule_options;
 mod string_or_list;
@@ -16,6 +17,7 @@ pub mod unused_allow_policies;
 pub use postgres_polymorphic_target::{
     PostgresPolymorphicTargetAllowEntry, PostgresPolymorphicTargetOptions,
 };
+pub use raw_id::RawRuleId;
 pub use strict_rule_options::invalid_option;
 pub use string_or_list::StringOrList;
 pub use types::{DisableDirectivePolicy, RuleScope, RuleSeverity, RuleTestTargets};

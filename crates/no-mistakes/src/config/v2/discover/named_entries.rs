@@ -1,4 +1,5 @@
 use anyhow::Result;
+use no_mistakes_rule_kernel::config::rules::RuleDef;
 use serde_yaml::Value;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -73,10 +74,7 @@ impl NamedEntries {
                             .filter(|item| row_name(item) == Some(name))
                             .count();
                         let timeouts_row = key == "/rules"
-                            && value
-                                .as_mapping()
-                                .and_then(|map| map.get("rule").or_else(|| map.get("repository")))
-                                .and_then(Value::as_str)
+                            && RuleDef::raw_id(value)
                                 == Some(
                                     crate::codebase::rules::github_actions_job_timeouts::RULE_ID,
                                 );

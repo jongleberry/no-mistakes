@@ -9,7 +9,7 @@ impl Validation<'_> {
         origin: &ConfigPath,
         index: usize,
     ) -> Result<()> {
-        let key = if let Some(value) = entry.get("repository") {
+        if let Some(value) = entry.get("repository") {
             if entry.contains_key("rule")
                 || entry.contains_key("scope")
                 || value.as_str().is_none_or(|id| id.trim().is_empty())
@@ -17,12 +17,10 @@ impl Validation<'_> {
                 let line = self.line(&origin.clone().key("repository"));
                 anyhow::bail!("{}:{line}: rules[{index}] requires a nonempty rule ID in `repository` without `rule` or `scope`", self.path.display());
             }
-            "repository"
-        } else {
-            "rule"
-        };
-        let id = entry.get(key).and_then(Value::as_str);
-        if let Some(id) = id {
+        }
+        let field = RuleDef::id_field(entry);
+        let id = field.map(|(_, id)| id);
+        if let Some((key, id)) = field {
             self.rule_id(id, &origin.clone().key(key))?;
         }
         if id == Some("postgres-grouping-not-aggregation") {

@@ -4,7 +4,7 @@ use super::{
 use std::collections::BTreeSet;
 
 /// The policy reader borrows peeled DO statements before migration replay
-/// consumes them. Keep the three output orders separate, as before.
+/// consumes them. Keep the three output orders separate.
 pub(in crate::migration) struct Routines<'a> {
     pub(in crate::migration) sql: &'a str,
     pub(in crate::migration) peeled: Vec<DynamicSql>,

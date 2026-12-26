@@ -25,6 +25,16 @@ pub(super) fn candidates(
     if downstream.is_empty() {
         return Vec::new();
     }
+    let mut storage = BTreeMap::new();
+    for (config, state) in graph.storage_state_projects() {
+        if let Some(project) = state.project.as_deref() {
+            storage.entry(&state.file).or_insert_with(Vec::new).push((
+                config.as_deref(),
+                project,
+                false,
+            ));
+        }
+    }
     let mut affected = AffectedProjects::default();
     let mut possible = AffectedProjects::default();
     for file in changed {
@@ -37,6 +47,7 @@ pub(super) fn candidates(
                 Some((target.config.as_deref(), target.project.as_deref()?, false))
             })
             .collect::<Vec<_>>();
+        pending.extend(storage.get(file).into_iter().flatten().copied());
         let origins = pending
             .iter()
             .map(|&(config, name, _)| (config, name))

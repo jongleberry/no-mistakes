@@ -213,8 +213,13 @@ fn changed_playwright_storage_state_has_no_edge_for_an_uncertain_override() {
     assert!(output.status.success(), "{output:?}");
     let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
     let selected = plan["selected_tests"].as_array().unwrap();
-    assert_eq!(selected.len(), 1, "{plan}");
-    assert_eq!(selected[0]["test_file"], "feather/e2e/seed.spec.ts");
+    assert_eq!(selected.len(), 2, "{plan}");
+    assert_eq!(selected[0]["test_file"], "feather/e2e/robin.spec.ts");
+    assert_eq!(
+        selected[0]["reasons"][0]["via"],
+        json!(["resource", "playwright-project-dependency"])
+    );
+    assert_eq!(selected[1]["test_file"], "feather/e2e/seed.spec.ts");
 }
 
 #[test]
@@ -283,6 +288,10 @@ fn changed_playwright_storage_state_preserves_root_inheritance() {
         .collect::<Vec<_>>();
     assert_eq!(
         files,
-        ["feather/e2e/seed.spec.ts", "feather/e2e/wren.spec.ts"]
+        [
+            "feather/e2e/robin.spec.ts",
+            "feather/e2e/seed.spec.ts",
+            "feather/e2e/wren.spec.ts"
+        ]
     );
 }

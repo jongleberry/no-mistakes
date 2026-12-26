@@ -41,6 +41,7 @@ function scopedCase(name, option = SCOPED, filename = "app.ts") {
 
 const manual = {
   valid: [
+    scopedCase("member-overrides.ts", { ...SCOPED, executorNames: ["query", "write"] }),
     // does not match imports from another module.
     // Zero findings.
     scopedCase("different-module.ts"),
@@ -96,6 +97,7 @@ const manual = {
     // plain, optional, arrow, union, defaulted, destructured, destructured default.
     // Seven findings.
     scopedCase("typed-params.ts"),
+    scopedCase("intersections.ts"),
     // scans an aliased inline `type` specifier.
     // One finding.
     scopedCase("inline-type-specifier.ts"),

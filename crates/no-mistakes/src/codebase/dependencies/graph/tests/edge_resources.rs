@@ -86,10 +86,14 @@ fn resource_only_graph_keeps_jest_mapped_manual_mocks_without_imports() {
     project.tests = ["primary.test.ts", "sprig.test.ts", "plain.test.ts"]
         .map(|name| RepoPath::resolve_os_path(&root, name))
         .to_vec();
-    project.module_name_mapper = vec![ModuleNameMapping {
-        pattern: "^@src/(.*)$".to_owned(),
-        replacements: vec![expand_root_dir_in_value("<rootDir>/src/$1", &root)],
-    }];
+    bind_test_mapper(
+        &mut project,
+        &root,
+        ModuleNameMapping {
+            pattern: "^@src/(.*)$".to_owned(),
+            replacements: vec![expand_root_dir_in_value("<rootDir>/src/$1", &root)],
+        },
+    );
     let graph = DepGraph::build_with_plan(&root, &config, plan)
         .unwrap()
         .with_vitest_setup_projects(vec![project]);
@@ -232,10 +236,14 @@ fn resource_only_graph_retains_json_manual_mock_edges_and_ts_precedence() {
     ]
     .map(|name| RepoPath::resolve_os_path(&root, name))
     .to_vec();
-    project.module_name_mapper = vec![ModuleNameMapping {
-        pattern: "^@catalog/(.*)$".to_owned(),
-        replacements: vec![expand_root_dir_in_value("<rootDir>/mapped/$1", &root)],
-    }];
+    bind_test_mapper(
+        &mut project,
+        &root,
+        ModuleNameMapping {
+            pattern: "^@catalog/(.*)$".to_owned(),
+            replacements: vec![expand_root_dir_in_value("<rootDir>/mapped/$1", &root)],
+        },
+    );
     let graph = DepGraph::build_with_plan(&root, &config, plan)
         .unwrap()
         .with_vitest_setup_projects(vec![project]);
@@ -267,4 +275,21 @@ fn resource_only_graph_retains_json_manual_mock_edges_and_ts_precedence() {
             "{control}"
         );
     }
+}
+
+fn bind_test_mapper(
+    project: &mut VitestSetupProject,
+    root: &Path,
+    mapping: crate::integration_tests::types::ModuleNameMapping,
+) {
+    use crate::codebase::ts_resolver::ScopedImportResolver;
+    use crate::integration_tests::test_config::jest::mapper::ModuleNameMapperResolver;
+
+    let files = crate::codebase::ts_source::discover_visible_paths(root);
+    let catalog = TsConfigCatalog::from_visible(root, &[root.to_path_buf()], &files);
+    let visible = files.into_iter().collect::<crate::fx::PathSet>();
+    let resolver = ScopedImportResolver::from_visible(&catalog, &visible);
+    project.module_name_mapper = ModuleNameMapperResolver::new(&resolver, &[mapping])
+        .unwrap()
+        .bind_for_graph(&root.join("jest.config.js"));
 }

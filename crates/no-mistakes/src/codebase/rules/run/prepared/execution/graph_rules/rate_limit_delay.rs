@@ -1,7 +1,4 @@
-use super::{
-    no_single_enqueue_in_loop, queue_rate_limit_error_delay, rule_enabled, GraphRuleRequest,
-    Result, RuleFinding,
-};
+use super::{queue_rate_limit_error_delay, rule_enabled, GraphRuleRequest, Result, RuleFinding};
 
 pub(super) fn collect(
     request: &GraphRuleRequest<'_>,
@@ -22,17 +19,8 @@ pub(super) fn collect(
     let result = (|| -> Result<()> {
         let diagnostics =
             crate::perf_trace::rule("analysis.rules.queue-rate-limit-error-delay", || {
-                queue_rate_limit_error_delay::check_with_catalog(
-                    request.root,
-                    config,
-                    request.dependency_graph,
-                    request.shared,
-                    no_single_enqueue_in_loop::module_catalog(
-                        request.tsconfig_catalog,
-                        request.sources,
-                        session,
-                    ),
-                )
+                let rules = crate::codebase::rules::rule_set::installed();
+                (rules.queue_rate_limit_error_delay.check)(request, session)
             })?;
         findings.extend(diagnostics.findings);
         advisories.extend(diagnostics.advisories);

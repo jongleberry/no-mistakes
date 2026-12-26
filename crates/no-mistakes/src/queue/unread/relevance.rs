@@ -120,16 +120,16 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
         let Some(target) = self.resolve(&specifier, path) else {
             return Vec::new();
         };
-        let followed = no_mistakes_rules_queues::follow_export(
+        let followed = no_mistakes_queue_engine::follow_export(
             self.facts,
             self.resolver,
             &ExportRemap(&self.remapper),
             &target,
             &imported,
-            no_mistakes_rules_queues::FollowKind::Value,
+            no_mistakes_queue_engine::FollowKind::Value,
         );
         match followed.end {
-            Some(no_mistakes_rules_queues::ExportEnd::NoFacts { file }) => {
+            Some(no_mistakes_queue_engine::ExportEnd::NoFacts { file }) => {
                 let files = if followed.unread.is_empty() {
                     vec![file]
                 } else {
@@ -140,14 +140,14 @@ impl<'a, R: ImportResolverFacade> Relevance<'a, R> {
                     .filter(|file| unread.contains(file))
                     .collect()
             }
-            Some(no_mistakes_rules_queues::ExportEnd::Origin(_)) | None => Vec::new(),
+            Some(no_mistakes_queue_engine::ExportEnd::Origin(_)) | None => Vec::new(),
         }
     }
 }
 
 struct ExportRemap<'a>(&'a FrozenPathRemapper);
 
-impl no_mistakes_rules_queues::PathRemapper for ExportRemap<'_> {
+impl no_mistakes_queue_engine::PathRemapper for ExportRemap<'_> {
     fn remap(&self, path: &Path) -> Option<PathBuf> {
         self.0.remap(path)
     }

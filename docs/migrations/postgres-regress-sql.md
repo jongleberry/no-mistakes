@@ -37,8 +37,12 @@ The acceptance boundary is syntax, so a statement can be recognized even when
 PostgreSQL later rejects its table, role, option value, or other semantic state.
 The fixtures also retain malformed grammar controls.
 
-Full regression statements with index opclass parameters, quantified `VALUES`
-in a view, XML table columns, `TABLESAMPLE` with a null repeatable seed,
+In a view, quantified `VALUES` comparisons with `=`, `<>`, `<`, `<=`, `>` or `>=`
+are parsed and analyzed. For example, `CREATE VIEW flags AS SELECT 1 = ANY
+(VALUES (1), (2)) AS found` records a write to `flags`, even when a row
+itself contains another quantified comparison.
+
+Full regression statements with index opclass parameters, XML table columns, `TABLESAMPLE` with a null repeatable seed,
 recursive CTE `SEARCH`, and a whole-row cast in a CTE-backed `MERGE` receive
 the same syntax-based recognition. Recognition validates the original clauses
 before checking a parser copy; malformed variants remain findings.

@@ -16,9 +16,9 @@ impl PreparedTestProjects {
                 } else {
                     self.any_folder_tests(projects)
                 };
-                projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
+                projects.iter().zip(any_folder).enumerate().map(move |(index, (project, tests))| (runner, index, project, tests))
             })
-            .filter_map(|(runner, project, any_folder_tests)| {
+            .filter_map(|(runner, index, project, any_folder_tests)| {
                 let playwright_setup = (runner == TestRunner::Playwright && dependency_configs.contains(&project.config))
                     .then(|| crate::codebase::dependencies::graph::PlaywrightSetup {
                         name: project.runner_project_arg.clone().filter(|_| !project.playwright_name_unresolved),
@@ -101,7 +101,7 @@ impl PreparedTestProjects {
                         storage_state,
                         runner_project: project.runner_project_arg.clone(),
                         needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
-                        module_name_mapper: project.module_name_mapper.clone(),
+                        module_name_mapper: self.bound_mappers.get(&(runner, index)).cloned().unwrap_or_default(),
                     })
                 }).flatten()
             })

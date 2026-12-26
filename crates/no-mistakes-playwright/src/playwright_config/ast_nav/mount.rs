@@ -5,6 +5,7 @@ use crate::playwright_config::writes::MountWrites;
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody};
 
 use oxc_ast::ast::VariableDeclarationKind;
+mod arguments;
 mod calls;
 mod commonjs;
 mod declarations;
@@ -119,8 +120,11 @@ pub fn mount_object<'a>(
                 if let Some(params) = calls::parameters(program, bindings, call) {
                     calls::bind_arguments(&mut scope, params, call);
                     &call.callee
-                } else if let Some(argument) = call.arguments.first() {
-                    argument.as_expression()?
+                } else if !call.arguments.is_empty() {
+                    arguments::values(call, bindings)
+                        .first()
+                        .copied()
+                        .flatten()?
                 } else {
                     &call.callee
                 }

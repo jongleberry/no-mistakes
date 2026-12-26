@@ -11,9 +11,10 @@ pub(super) fn parameters<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     call: &'a CallExpression<'a>,
 ) -> Option<&'a FormalParameters<'a>> {
+    let arguments = super::arguments::values(call, bindings);
     let use_defaults = |params: &FormalParameters<'_>| {
         params.items.iter().enumerate().any(|(index, param)| {
-            param.initializer.is_some() && supplied(call, index, bindings).is_none()
+            param.initializer.is_some() && supplied(&arguments, index, bindings).is_none()
         })
     };
     let mut callee = call.callee.get_inner_expression();
@@ -90,11 +91,11 @@ fn factory_value(value: &Expression<'_>, params: &FormalParameters<'_>) -> bool 
 }
 
 fn supplied<'a>(
-    call: &'a CallExpression<'a>,
+    arguments: &[Option<&'a Expression<'a>>],
     index: usize,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> Option<&'a Expression<'a>> {
-    let arg = call.arguments.get(index)?.as_expression()?;
+    let arg = arguments.get(index).copied().flatten()?;
     super::patterns::supplied(arg, bindings)
 }
 
@@ -104,9 +105,10 @@ pub(super) fn bind_arguments<'a>(
     call: &'a CallExpression<'a>,
 ) {
     let caller = bindings.clone();
+    let arguments = super::arguments::values(call, &caller);
     for (index, param) in params.items.iter().enumerate() {
         // Arguments use caller scope. Defaults can refer to earlier parameters.
-        let value = supplied(call, index, &caller).or_else(|| {
+        let value = supplied(&arguments, index, &caller).or_else(|| {
             param
                 .initializer
                 .as_deref()
@@ -122,8 +124,8 @@ pub(super) fn bind_arguments<'a>(
     };
     // Brackets cannot occur in a binding identifier. Store each virtual
     // array element separately so unselected siblings carry no evidence.
-    for (index, arg) in call.arguments.iter().skip(params.items.len()).enumerate() {
-        if let Some(value) = arg.as_expression() {
+    for (index, arg) in arguments.iter().skip(params.items.len()).enumerate() {
+        if let Some(value) = arg {
             bindings.insert(
                 format!("{name}[{index}]"),
                 super::patterns::resolve(value, &caller),

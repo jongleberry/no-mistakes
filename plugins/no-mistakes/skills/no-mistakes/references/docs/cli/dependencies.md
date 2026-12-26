@@ -31,6 +31,9 @@ A language source that cannot be read appears in `diagnostics` as
 its encoding or permissions; see
 [source encodings](../../limits-and-fallbacks.md#source-encodings).
 
+If a configured Swift package has no usable manifest, `swift-manifest-incomplete`
+names its folder without a line number.
+
 When a scanned Swift package manifest cannot be read completely, JSON and YAML
 reports include a `swift-manifest-incomplete` diagnostic naming the manifest
 and, where known, the line of the unreadable declaration. Known edges remain

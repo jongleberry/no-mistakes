@@ -15,12 +15,13 @@ fn cli_command() -> Command {
 fn workspace_types_versions_patterns_and_redirects() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("fixtures/workspaces/types-versions-patterns");
-    let report = run_json(
-        cli_command()
-            .args(["resolve-check", "forms.ts", "--root"])
-            .arg(&root)
-            .args(["--format", "json"]),
-    );
+    let output = cli_command()
+        .args(["resolve-check", "forms.ts", "--root"])
+        .arg(&root)
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let report: Value = serde_json::from_slice(&output.stdout).unwrap();
     for (index, file) in [
         "modules/cove/modern/foo.d.ts",
         "modules/cove/modern/bar/index.d.ts",
@@ -44,12 +45,14 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/delta/lake/modern/index.d.ts",
         "modules/inlet/modern/index.d.ts",
         "modules/tarn/public.d.ts",
+        "modules/delta/modern/estuary/modern/index.d.ts",
     ]
     .iter()
     .enumerate()
     {
         assert_eq!(report["imports"][index]["resolved"], *file);
     }
+    assert_eq!(report["imports"][23]["status"], "unresolved");
     for file in [
         "modules/lagoon/index.d.ts",
         "modules/lagoon/modern/index.d.ts",

@@ -117,7 +117,12 @@ impl TypeVersions {
                 .then(|| mapped_paths(paths, key))
                 .flatten();
             let target = match mapped {
-                Some(paths) => versioned_replacement(dir, paths, &mut resolve),
+                Some(replacements) => {
+                    versioned_replacement(dir, replacements, subpath.map(|_| paths), &mut resolve)
+                }
+                None if subpath.is_some() => {
+                    probe_versioned_subpath(&fallback(), paths, &mut resolve)
+                }
                 None => versioned_default(&fallback(), dir, subpath, &mut resolve),
             };
             if version.is_some() || *universal {

@@ -1,3 +1,20 @@
+// Only the subpath loader reapplies the package map to a directory's index.
+// Its replacements use ordinary file/directory probing, ending the lookup.
+fn probe_versioned_subpath(
+    path: &Path,
+    map: &serde_json::Value,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    if let Some(file) = probe_versioned_file(path, resolve) {
+        return Some(file);
+    }
+    if let Some(paths) = mapped_paths(map, "index") {
+        return versioned_replacement(path, paths, None, resolve)
+            .or_else(|| resolve(path).filter(|file| !file.starts_with(path)));
+    }
+    probe_versioned_target(path, resolve)
+}
+
 // Probe the type pass before runtime fallbacks. A missing TypeScript entry
 // may still have a declaration, including a compound .d.mts or .d.cts name.
 fn probe_versioned_file(

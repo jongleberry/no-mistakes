@@ -115,6 +115,7 @@ fn explicit_replacement(path: &Path) -> bool {
 fn versioned_replacement(
     dir: &Path,
     paths: Vec<(String, bool)>,
+    directory_map: Option<&serde_json::Value>,
     resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     let mut runtime = None;
@@ -123,7 +124,11 @@ fn versioned_replacement(
         if explicit && resolve(&candidate).as_ref() == Some(&candidate) {
             return Some(candidate);
         }
-        if let Some(file) = probe_versioned_target(&candidate, resolve) {
+        let target = match directory_map {
+            Some(map) => probe_versioned_subpath(&candidate, map, resolve),
+            None => probe_versioned_target(&candidate, resolve),
+        };
+        if let Some(file) = target {
             if matches!(
                 file.extension().and_then(|s| s.to_str()),
                 Some("ts" | "tsx" | "cts" | "mts")

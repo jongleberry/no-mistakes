@@ -20,4 +20,6 @@ import type * as Data from 'delta/data';
 import type { Tag as S } from 'delta/lake';
 import type { Tag as T } from 'inlet';
 import type { Tag as U } from 'tarn/sub';
-export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | typeof Data;
+import type { Tag as V } from 'delta/estuary';
+import type { Tag as W } from 'delta/mouth';
+export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | U | V | W | typeof Data;

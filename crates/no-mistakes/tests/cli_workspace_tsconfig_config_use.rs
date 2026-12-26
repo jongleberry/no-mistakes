@@ -6,10 +6,13 @@ use super::cli_workspace_tsconfig::{
 };
 use serde_json::Value;
 
-/// `relative` is not here: its files import only relative paths. `alias` lost
+/// `relative` is not here: its .js specifiers resolve to TypeScript sources. `alias` lost
 /// the alias that links it to the target. A built-in such as `node:path` can be
 /// an alias as well, and a file that does not parse proves nothing.
-const REPORTED: [&str; 6] = ["actual", "alias", "builtin", "glob", "required", "unparsed"];
+// The missing literal in suffix may need bundler resolution to find dew.css.js.
+const REPORTED: [&str; 7] = [
+    "actual", "alias", "builtin", "glob", "required", "suffix", "unparsed",
+];
 
 fn broken_folders(problems: &Value, text: &str) -> Vec<String> {
     let mut folders = problems
@@ -74,4 +77,11 @@ fn a_plan_reports_the_config_of_a_caller_that_lends_its_require() {
     // A dependents walk does not follow such a call under any config.
     let report = dependents(&root, "src/shape.ts");
     assert_eq!(report["diagnostics"], serde_json::json!([]), "{report:#?}");
+}
+
+#[test]
+fn ignored_literal_asset_keeps_precedence_over_bundler_suffix() {
+    let root = super::gitignore_fixture::materialize("bundler-literal");
+    let report = dependents(root.path(), "cloud.css.js");
+    assert!(paths(&report).is_empty(), "{report:#?}");
 }

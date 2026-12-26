@@ -177,11 +177,16 @@ fn bundler_suffix_is_shared_by_reexports_and_deleted_candidates() {
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/codebase-analysis/bundler-suffix"),
     );
-    assert!(specifier_reads_config("./dew.css"));
-    assert!(!specifier_reads_config("./dew"));
     let importer = root.join("barrel.ts");
     let target = root.join("dew.css.js");
     let visible = vec![root.join("tsconfig.json"), importer.clone(), target.clone()];
+    let paths = visible
+        .iter()
+        .cloned()
+        .collect::<std::collections::HashSet<_>>();
+    assert!(specifier_reads_config("./dew.css", &importer, &paths));
+    assert!(!specifier_reads_config("./dew", &importer, &paths));
+    assert!(!specifier_reads_config("./dew.css.js", &importer, &paths));
     let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &visible);
     let resolver = ScopedImportResolver::unbounded(&catalog);
     assert_eq!(

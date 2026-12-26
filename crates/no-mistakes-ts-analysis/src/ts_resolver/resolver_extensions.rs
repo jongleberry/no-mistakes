@@ -33,9 +33,29 @@ fn is_relative_specifier(specifier: &str) -> bool {
 
 /// Bare names can match paths or baseUrl. Relative names with a recognized
 /// extension may need the bundler fallback when ordinary lookup misses.
-pub fn specifier_reads_config(specifier: &str) -> bool {
+pub fn specifier_reads_config(
+    specifier: &str,
+    importer: &Path,
+    visible: &dyn VisiblePathLookup,
+) -> bool {
     let path = Path::new(strip_specifier_query_fragment(specifier));
-    !path.is_absolute() && (!is_relative_specifier(specifier) || explicit_extension(path).is_some())
+    if !is_relative_specifier(specifier) {
+        return !path.is_absolute();
+    }
+    let Some(extension) = explicit_extension(path) else {
+        return false;
+    };
+    let base = normalize_path(&importer.with_file_name(path));
+    !visible.contains_visible(&base)
+        && !literal_asset_exists(&base)
+        && !emitted_source_candidates(extension)
+            .iter()
+            .chain(emitted_fallback_candidates(extension))
+            .any(|suffix| visible.contains_visible(&base.with_extension(&suffix[1..])))
+}
+
+fn literal_asset_exists(path: &Path) -> bool {
+    !no_mistakes_ts_facts::extract::is_indexable(path) && path.is_file()
 }
 
 fn is_directory_relative_specifier(specifier: &str) -> bool {
@@ -62,6 +82,10 @@ impl ImportResolver<'_> {
         }
         explicit_extension(target)?;
         let base = normalize_path(target);
+        // An ignored asset is outside the inventory but still loads literally.
+        if literal_asset_exists(&base) {
+            return None;
+        }
         [".ts", ".tsx", ".js", ".jsx", ".d.ts"]
             .into_iter()
             .find_map(|suffix| {

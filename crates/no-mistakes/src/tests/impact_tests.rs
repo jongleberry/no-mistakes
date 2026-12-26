@@ -109,10 +109,12 @@ fn impact_finish_preserves_backslash_test_names_under_vitest_fallback() {
         .join("setup")
         .join("deleted-runtime-helper.ts");
     let plan = super::finish::finish(
-        &base,
+        (&base, &config),
         &impact_graph,
-        &[],
-        &[deleted_helper],
+        &super::finish::Inputs {
+            deleted_files: vec![deleted_helper],
+            ..Default::default()
+        },
         HashMap::new(),
         Vec::new(),
         HashSet::new(),
@@ -189,5 +191,104 @@ fn merge_selected_by_test_file_merges_duplicate_and_preserves_backslash_key() {
         let slash_key = base.join("suite").join("a.test.ts");
         assert_eq!(selected_map[&slash_key].test_file, "suite/a.test.ts");
         assert_eq!(selected_map[&slash_key].reasons.len(), 3);
+    }
+}
+
+fn cargo_impact(fixture: &str, changed: &str) -> TestPlan {
+    generate_impact_plan(&ImpactArgs {
+        root: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan")
+            .join(fixture),
+        entrypoints: vec![changed.into()],
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        config: None,
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .unwrap()
+}
+
+#[test]
+fn cargo_impact_keeps_runnable_tests_and_reports_manifest_fallback() {
+    let suite = [
+        "fern/benches/frond.rs",
+        "fern/examples/sprig.rs",
+        "fern/src/lib.rs",
+        "fern/tests/sprout.rs",
+    ];
+    for (changed, expected) in [
+        ("fern/data/growth.txt", &suite[3..]),
+        ("fern/tests/common/mod.rs", &suite[3..]),
+        ("moss/src/lib.rs", &suite[3..]),
+        ("fern/src/leaf.rs", &suite[..]),
+        ("fern/Cargo.toml", &suite[..]),
+        ("fern/examples/sprig.rs", &suite[1..2]),
+        ("fern/benches/frond.rs", &suite[..1]),
+    ] {
+        let plan = cargo_impact("cargo-impact", changed);
+        for file in expected {
+            assert!(
+                plan.selected_tests
+                    .iter()
+                    .any(|test| test.test_file == *file
+                        && test.targets.iter().any(|target| target.runner == "cargo")),
+                "{changed} must select {file}: {plan:?}"
+            );
+        }
+        assert!(
+            plan.selected_tests.iter().all(|test| !matches!(
+                test.test_file.as_str(),
+                "fern/tests/common/mod.rs" | "opal/src/lib.rs"
+            )),
+            "{changed}: {plan:?}"
+        );
+        assert_eq!(
+            plan.fallback_triggered,
+            changed == "fern/Cargo.toml",
+            "{changed}: {plan:?}"
+        );
+        if plan.fallback_triggered {
+            assert!(plan
+                .fallback_reason
+                .as_deref()
+                .unwrap()
+                .contains("fern/Cargo.toml"));
+        }
+    }
+}
+
+#[test]
+fn cargo_impact_tracks_a_literal_read_independently_of_the_fixture_contents() {
+    let plan = cargo_impact("cargo-impact-clean", "fern/data/growth.txt");
+    assert_eq!(plan.selected_tests.len(), 1, "{plan:?}");
+    let test = &plan.selected_tests[0];
+    assert_eq!(test.test_file, "fern/tests/sprout.rs");
+    assert!(test
+        .reasons
+        .iter()
+        .any(|reason| reason.path == ["fern/data/growth.txt", "fern/tests/sprout.rs"]));
+    assert!(!plan.fallback_triggered);
+}
+
+#[test]
+fn cargo_impact_leaves_mixed_workspace_typescript_queries_scoped() {
+    for entry in ["web/frost.ts", "web/frost.ts#frost"] {
+        let plan = generate_impact_plan(&ImpactArgs {
+            root: PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/test-plan/cargo-impact-clean"),
+            entrypoints: vec![entry.into()],
+            entrypoint_symbols: Vec::new(),
+            include_symbols: entry.contains('#'),
+            config: None,
+            tsconfig: None,
+            format: None,
+            json: true,
+        })
+        .unwrap();
+        assert!(!plan.fallback_triggered, "{entry}: {plan:?}");
+        assert_eq!(plan.selected_tests.len(), 1, "{entry}: {plan:?}");
+        assert_eq!(plan.selected_tests[0].test_file, "web/frost.test.ts");
     }
 }

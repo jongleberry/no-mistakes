@@ -89,19 +89,33 @@ fn inferred_project_roots_reuse_inventory_and_keep_request_roots_distinct() {
 #[test]
 fn unreadable_vite_config_is_not_inferred_as_vitejs_or_remix() {
     use std::os::unix::fs::PermissionsExt;
-    let src = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/unreadable-vite-config");
+    let src = base.join("fixture");
     let copy = crate::test_support::materialize_saved_fixture(&src);
     let root = copy.path().canonicalize().unwrap();
     let vite = root.join("vite.config.ts");
-    let mut config =
-        crate::config::v2::load_v2_config(&root, None).unwrap_or_default();
+    let mut config = crate::config::v2::load_v2_config(&root, None).unwrap_or_default();
     let mut project = crate::config::v2::schema::Project::default();
     project.type_ = Some(ProjectType::Vitejs);
     config.projects.insert("web".into(), project);
-    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[vite.clone()])));
 
+    let clean = base.join("clean").canonicalize().unwrap();
+    let clean_vite = clean.join("vite.config.ts");
+    let clean_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[clean_vite])));
+    assert_eq!(
+        clean_sources
+            .inferred_roots_for_projects(&clean, config.projects.values())
+            .vitejs,
+        Some(Some(clean.clone()))
+    );
+
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[vite.clone()])));
     std::fs::set_permissions(&vite, std::fs::Permissions::from_mode(0o000)).unwrap();
+    if std::fs::read(&vite).is_ok() {
+        std::fs::set_permissions(&vite, std::fs::Permissions::from_mode(0o644)).unwrap();
+        return;
+    }
     let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
         assert_eq!(
             sources

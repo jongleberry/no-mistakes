@@ -214,10 +214,10 @@ fn dependents_reports_unread_files_of_the_languages_it_follows() {
 #[test]
 fn a_go_mod_that_cannot_be_decoded_is_reported() {
     let root = fixture("rejected-manifests");
-    for relationship in [&[][..], &["--relationship", "go"]] {
-        let report = dependents(&root, "money.go", relationship);
-        assert_eq!(unread(&report), ["go.mod"], "{report}");
-    }
+    let all = dependents(&root, "money.go", &[]);
+    assert_eq!(unread(&all), ["Cargo.toml", "go.mod"], "{all}");
+    let go = dependents(&root, "money.go", &["--relationship", "go"]);
+    assert_eq!(unread(&go), ["go.mod"], "{go}");
 }
 
 #[test]
@@ -399,4 +399,34 @@ fn queues_edges_reads_other_encodings() {
     ] {
         assert!(text.contains(file), "{file}: {report}");
     }
+}
+
+#[test]
+fn dart_http_reports_unreadable_caller_without_dropping_clean_caller() {
+    let base = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/unreadable-dart-http");
+    let broken = dependents(&base.join("fixture"), "server/routes.ts", &["--relationship", "http"]);
+    let broken_files: Vec<_> = broken["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(broken_files, ["dart_client/lib/ok_client.dart"], "{broken}");
+    assert_eq!(unread(&broken), ["dart_client/lib/broken_client.dart"], "{broken}");
+
+    let clean = dependents(&base.join("clean"), "server/routes.ts", &["--relationship", "http"]);
+    let mut clean_files: Vec<_> = clean["files"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|file| file["path"].as_str().unwrap())
+        .collect();
+    clean_files.sort_unstable();
+    assert_eq!(
+        clean_files,
+        ["dart_client/lib/broken_client.dart", "dart_client/lib/ok_client.dart"],
+        "{clean}"
+    );
+    assert_eq!(clean["diagnostics"], serde_json::json!([]), "{clean}");
 }

@@ -1,5 +1,2 @@
 # Shrink-only baseline for no-discarded-source-read (#8770).
 # Each entry is `<repo-relative-path> <count>`; entries and counts can only shrink.
-crates/no-mistakes/src/codebase/dependencies/graph/edge_dart_http.rs 1
-crates/no-mistakes/src/codebase/rules/dynamodb_access_budgets.rs 1
-crates/no-mistakes/src/codebase/rules/dynamodb_access_safety/factories.rs 1

@@ -87,6 +87,7 @@ test-cases/codebase-analysis/latin1-sources/** -text -whitespace
 test-cases/codebase-analysis/rejected-manifests/** -text -whitespace
 test-cases/codebase-analysis/rejected-sources/** -text -whitespace
 test-cases/codebase-analysis/unreadable-cargo-workspace/** -text -whitespace
+test-cases/codebase-analysis/unreadable-dart-http/** -text -whitespace
 test-cases/codebase-analysis/unread-http-callers/** -text -whitespace
 test-cases/rules/pnpm-overrides-ban/unreadable-root-workspace/** -text -whitespace
 test-cases/rules/test-no-skips/unreadable-cargo-toml/** -text -whitespace

@@ -5,12 +5,18 @@ mod unix {
 
     #[test]
     fn unreadable_source_is_listed_in_incomplete_files_and_skipped_when_excluded() {
-        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/data-pw/unreadable-source");
+        let source = base.join("fixture");
+        let clean_root = base.join("clean").canonicalize().unwrap();
         let copy = crate::test_support::materialize_saved_fixture(&source);
         let root = copy.path().canonicalize().unwrap();
         let locked = root.join("app/locked.tsx");
         std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::read(&locked).is_ok() {
+            std::fs::set_permissions(&locked, std::fs::Permissions::from_mode(0o644)).unwrap();
+            return;
+        }
 
         let result = std::panic::catch_unwind(|| {
             let both = run(&root, None, "checkout", &[], &[], &DataPwInclude::default()).unwrap();
@@ -52,7 +58,15 @@ mod unix {
             std::panic::resume_unwind(payload);
         }
 
-        let clean = run(&root, None, "checkout", &[], &[], &DataPwInclude::default()).unwrap();
+        let clean = run(
+            &clean_root,
+            None,
+            "checkout",
+            &[],
+            &[],
+            &DataPwInclude::default(),
+        )
+        .unwrap();
         assert!(clean.incomplete_files.is_empty());
         let json = serde_json::to_value(&clean).unwrap();
         assert!(json.get("incompleteFiles").is_none());

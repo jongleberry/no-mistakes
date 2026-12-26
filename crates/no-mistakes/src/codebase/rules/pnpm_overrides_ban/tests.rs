@@ -44,10 +44,11 @@ mod include_inputs;
 
 #[test]
 fn reports_unreadable_root_workspace_when_yaml_selected_and_skips_when_only_package_json() {
-    let root = crate::codebase::ts_resolver::normalize_path(
+    let base = crate::codebase::ts_resolver::normalize_path(
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/rules/pnpm-overrides-ban/unreadable-root-workspace"),
     );
+    let root = base.join("fixture");
     let overrides = root.join("config/overrides.yaml");
     let findings = check_with_files(&root, &config(), std::slice::from_ref(&overrides)).unwrap();
     assert_eq!(findings.len(), 1, "{findings:?}");
@@ -61,4 +62,12 @@ fn reports_unreadable_root_workspace_when_yaml_selected_and_skips_when_only_pack
     let pkg_only = vec![root.join("package.json")];
     let skipped = check_with_files(&root, &config(), &pkg_only).unwrap();
     assert!(skipped.is_empty(), "{skipped:?}");
+
+    let clean = base.join("clean");
+    let clean_overrides = clean.join("config/overrides.yaml");
+    let clean_findings =
+        check_with_files(&clean, &config(), std::slice::from_ref(&clean_overrides)).unwrap();
+    assert_eq!(clean_findings.len(), 1, "{clean_findings:?}");
+    assert_eq!(clean_findings[0].file, "config/overrides.yaml");
+    assert_ne!(clean_findings[0].target.as_deref(), Some("unanalyzable"));
 }

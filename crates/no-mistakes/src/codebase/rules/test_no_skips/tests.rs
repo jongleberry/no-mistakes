@@ -339,7 +339,8 @@ fn broken_child_keeps_strict_errors() {
 
 #[test]
 fn unreadable_cargo_toml_reports_manifest_failure() {
-    let root = fixture_root("unreadable-cargo-toml");
+    let base = fixture_root("unreadable-cargo-toml");
+    let root = base.join("fixture");
     let config = load_v2_config(&root, None).expect("fixture config");
     let files = load_fixture_files(&root, &["Cargo.toml", "src/lib.rs"]);
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));
@@ -355,4 +356,22 @@ fn unreadable_cargo_toml_reports_manifest_failure() {
     let failures = session.check_failures();
     assert_eq!(failures.len(), 1, "{failures:?}");
     assert!(failures[0].message.contains("failed to read Cargo manifest `Cargo.toml`"));
+
+    let clean = base.join("clean");
+    let clean_config = load_v2_config(&clean, None).expect("clean fixture config");
+    let clean_files = load_fixture_files(&clean, &["Cargo.toml", "src/lib.rs"]);
+    let clean_sources = SourceStore::new(Arc::new(FileInventory::from_paths(&clean_files)));
+    let clean_session = AnalysisSession::disabled();
+    clean_session.enable_partial_checks();
+    let clean_findings = check_prepared(
+        &clean,
+        &clean_config,
+        &clean_files,
+        &clean_sources,
+        Some(clean_session.as_ref()),
+        false,
+    )
+    .unwrap();
+    assert!(clean_findings.is_empty(), "{clean_findings:?}");
+    assert!(clean_session.check_failures().is_empty());
 }

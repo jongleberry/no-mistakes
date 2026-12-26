@@ -169,8 +169,8 @@ fn receive_or_terminate(
     match receive_reader(reader) {
         Ok(bytes) => Ok(bytes),
         Err(error) => {
-            let _ = process_tree.terminate(child);
-            Err(error)
+            let cleanup_error = process_tree.terminate(child).err();
+            Err(fold_cleanup_error(error, cleanup_error))
         }
     }
 }

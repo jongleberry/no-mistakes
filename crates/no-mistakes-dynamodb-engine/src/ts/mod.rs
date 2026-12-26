@@ -18,7 +18,7 @@ mod expr;
 mod factories;
 mod file;
 mod flow;
-pub use factories::{has_ts_dynamodb_hint, PreparedDynamoFile};
+pub use factories::{has_ts_dynamodb_hint, PreparedDynamoFile, ProviderLookup};
 pub(crate) use flow::{CursorCatch, CursorSwitch};
 mod imports;
 mod literals;

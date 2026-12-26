@@ -1,6 +1,6 @@
 use anyhow::Result;
 use clap::{Args, Subcommand};
-use no_mistakes::codebase::lockfile::{self, git_ref_exists, PackageManager};
+use no_mistakes::codebase::lockfile::{self, PackageManager};
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::process::ExitCode;

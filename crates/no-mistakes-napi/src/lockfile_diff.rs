@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 
 mod git;
 use git::find_git_root;
-use lockfile::{git_ref_exists, git_show_file};
+use lockfile::git_show_file;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, rename_all = "camelCase", deny_unknown_fields)]
@@ -105,11 +105,7 @@ fn git_lockfile_content(
         Ok(None) => {}
         Err(error) => return Err(git_io_to_napi(error)),
     }
-    if !git_ref_exists(git_root, reference).map_err(git_io_to_napi)? {
-        return Err(napi::Error::from_reason(format!(
-            "Could not retrieve `{lockfile}` at ref `{reference}`; ensure the {kind} ref exists in the git history"
-        )));
-    }
+    lockfile::validate_diff_revision(git_root, kind, reference).map_err(to_napi_error)?;
     Ok(None)
 }
 

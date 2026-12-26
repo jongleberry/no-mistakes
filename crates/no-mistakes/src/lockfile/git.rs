@@ -21,10 +21,10 @@ enum RefContent {
 fn git_content(git_root: &Path, git_ref: &str, rel: &str, kind: &str) -> Result<RefContent> {
     match lockfile::git_show_file(git_root, git_ref, rel) {
         Ok(Some(content)) => Ok(RefContent::Readable(Some(content))),
-        Ok(None) if git_ref_exists(git_root, git_ref)? => Ok(RefContent::Readable(None)),
-        Ok(None) => anyhow::bail!(
-            "Could not retrieve `{rel}` at ref `{git_ref}`; ensure the {kind} ref exists in the git history"
-        ),
+        Ok(None) => {
+            lockfile::validate_diff_revision(git_root, kind, git_ref)?;
+            Ok(RefContent::Readable(None))
+        }
         Err(error) if error.kind() == std::io::ErrorKind::InvalidData => {
             eprintln!("warning: {error}; skipping it");
             Ok(RefContent::Skip)

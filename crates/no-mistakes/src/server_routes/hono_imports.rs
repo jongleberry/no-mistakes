@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(super) struct ImportIndex<'a> {
     files: crate::fx::FxHashMap<&'a Path, crate::fx::FxHashMap<&'a str, &'a ImportBinding>>,
-    #[cfg(test)]
+    #[cfg(any(test, feature = "test-instrumentation"))]
     pub(super) indexed_bindings: usize,
 }
 
@@ -24,7 +24,7 @@ impl<'a> ImportIndex<'a> {
         let imports = self.files.entry(path).or_insert_with(|| {
             let mut imports = crate::fx::fx_map_with_capacity(file.imports.len());
             for import in &file.imports {
-                #[cfg(test)]
+                #[cfg(any(test, feature = "test-instrumentation"))]
                 {
                     self.indexed_bindings += 1;
                 }

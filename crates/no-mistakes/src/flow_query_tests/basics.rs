@@ -9,6 +9,8 @@ fn rust_flow_keeps_each_imported_symbol_separate() {
         ("src/lib.rs#sprout", vec!["src/actual.rs"]),
         ("src/actual.rs#branch", vec!["src/lib.rs"]),
         ("src/grove.rs#branch", vec![]),
+        ("src/meadow.rs#pluck", vec!["src/lib.rs", "src/picker.rs"]),
+        ("src/meadow.rs#rest", vec![]),
     ] {
         let report = run(&FlowOptions {
             target: target.to_owned(),

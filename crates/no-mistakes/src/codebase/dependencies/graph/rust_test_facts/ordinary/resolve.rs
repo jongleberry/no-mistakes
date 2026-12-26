@@ -84,7 +84,11 @@ fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Ta
         for &node in mounts.get(&path.scope).into_iter().flatten() {
             // Keep the declaration reached through the mounted module tree.
             // The final written segment can be an alias or an associated item.
-            if let [Found::Item(target, name)] = trace.use_path(node, file, path).as_slice() {
+            let mut found = trace.use_path(node, file, path);
+            // Several glob paths may reach the same declaration. Adjacent
+            // deduplication leaves one entry exactly when all hits agree.
+            found.dedup();
+            if let [Found::Item(target, name)] = found.as_slice() {
                 if *target != file {
                     items.insert((*target, *name));
                 }

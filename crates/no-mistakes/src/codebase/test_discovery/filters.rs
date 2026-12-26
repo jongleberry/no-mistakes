@@ -1,3 +1,4 @@
+use super::python_layout::is_python_test_name;
 use super::types::TestRunner;
 use crate::integration_tests::types::ConfigProject;
 
@@ -122,10 +123,7 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
 
 fn is_python_test_path(rel: &str) -> bool {
     let name = rel.rsplit('/').next().unwrap_or(rel);
-    name.starts_with("test_") && name.ends_with(".py")
-        || name.ends_with("_test.py")
-        || name == "tests.py"
-        || rel.contains("/tests/") && name.ends_with(".py")
+    name.ends_with(".py") && (is_python_test_name(name) || rel.contains("/tests/"))
 }
 
 fn is_cargo_test_path(rel: &str) -> bool {

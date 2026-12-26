@@ -29,7 +29,8 @@ export type QueryIncompleteReason =
   | "incomplete-cjs-exports"
   | "computed-import"
   | "unread-include"
-  | "unresolved-glob";
+  | "unresolved-glob"
+  | "build-output-imports-skipped";
 
 export interface QueryIncompleteFile {
   /** Root-relative candidate path; relevance can be unknown when imports are missing. */

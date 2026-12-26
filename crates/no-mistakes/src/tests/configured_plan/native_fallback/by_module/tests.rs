@@ -13,6 +13,7 @@ fn computed(framework: TestFramework, files: &[&str]) -> Vec<Module> {
         discovered: &DiscoveredTests::default(),
         visible_paths: &[],
         allow_full_suite_fallback: false,
+        unknown_users: None,
         graph: None,
     };
     let files: Vec<_> = files

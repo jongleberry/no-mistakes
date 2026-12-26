@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "domain_parity_tests/batch_independence.rs"]
 mod batch_independence;
+#[path = "domain_parity_tests/config_demand.rs"]
+mod config_demand;
 #[path = "domain_parity_tests/tsconfig_diagnostics.rs"]
 mod tsconfig_diagnostics;
 

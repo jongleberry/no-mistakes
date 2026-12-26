@@ -1,5 +1,11 @@
 # Parse PostgreSQL source without a repository
 
+Use `drop.names` for every domain named by DROP DOMAIN and `drop.table`
+for the table protected by a dropped policy. View check options, materialized
+view storage and function attributes without a dedicated field remain in
+`statement.sql`. An `other` statement records syntax and location only.
+Check `diagnostics` per source before treating a batch as complete.
+
 For executed TypeScript SQL, use `check` with configured
 `postgres-require-query-annotation` instead. At default `effort: max`, it traces straight-line local/imported
 helpers and callback forwarding, and reports unknown leading SQL by default.
@@ -40,6 +46,7 @@ so the builder head is unresolved and reported under `unanalyzable`.
 A returned parameter append chain qualifies only when its caller discards the
 result. Used aliases and nested captures stay unanalyzable.
 
+For JSON stdin, use [postgres parse-sql](docs/cli/postgres-parse-sql.md).
 Use the async Node `parsePostgresSql({ sql, fileName })` export for migration
 text and schema-authoring facts. Pass an array for a source batch. It needs no
 root, database, catalog, invocation lock, or raw AST traversal.
@@ -137,6 +144,15 @@ boundaries.
 `CREATE INDEX ... ON ONLY relation` is represented by `index.only: true`;
 quoted or expression-level `ONLY` identifiers remain part of their relation,
 key, or predicate facts.
+
+For [table and index DDL](docs/postgres-source-api.md#table-and-index-ddl),
+read each `alterTable.operations` entry in order. Keep `other.sql` for actions
+such as column statistics changes. For temporal keys and selective foreign-key
+deletes, slice the original SQL using the constraint span to recover
+`WITHOUT OVERLAPS`, `PERIOD` or the action's column list. Check for a null
+span before slicing. Compare `index.structuralIdentity` for parameterized
+operator classes. Unquoted `siglen` and `SIGLEN` compare equally, while
+quoted names and literal case can change the identity.
 
 Expression conflict arbiters expose an ordered `target.expressions` list.
 Subscripted assignments expose `target.base`, ordered `target.subscripts`, and

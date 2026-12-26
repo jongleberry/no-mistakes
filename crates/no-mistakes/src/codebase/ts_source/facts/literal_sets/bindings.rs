@@ -7,7 +7,7 @@ use oxc_span::GetSpan;
 use std::collections::{btree_map::Entry, BTreeMap};
 
 /// Module-level `const` bindings and non-generic type aliases in one file.
-/// `None` marks a binding that is mutable, generic, or declared more than once.
+/// `None` marks an imported, mutable, generic or duplicate binding.
 #[derive(Default)]
 pub(super) struct ModuleBindings<'a> {
     consts: BTreeMap<&'a str, Option<&'a Expression<'a>>>,
@@ -19,6 +19,15 @@ impl<'a> ModuleBindings<'a> {
         let mut bindings = Self::default();
         for statement in &program.body {
             let declaration = match statement {
+                Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
+                    for specifier in import.specifiers.iter().flatten() {
+                        // Only this name would otherwise look like a known non-string.
+                        if specifier.local().name == "undefined" {
+                            insert_unique(&mut bindings.consts, "undefined", None);
+                        }
+                    }
+                    continue;
+                }
                 Statement::ExportDeclaration(export) => Some(&export.declaration),
                 other => other.as_declaration(),
             };
@@ -46,37 +55,24 @@ impl<'a> ModuleBindings<'a> {
         bindings
     }
 
-    pub(super) fn resolve_string(&self, name: &str, helpers: &Helpers) -> Option<String> {
-        let mut visiting = Vec::new();
-        self.resolve_string_inner(name, helpers, &mut visiting)
-    }
-
-    fn resolve_string_inner(
-        &self,
-        name: &str,
-        helpers: &Helpers,
-        visiting: &mut Vec<&'a str>,
-    ) -> Option<String> {
-        if visiting.contains(&name) {
-            return None;
+    pub(super) fn resolve_string(&self, name: &str, helpers: &Helpers) -> Member {
+        if name == "undefined" && !self.consts.contains_key(name) {
+            return Member::NotText;
         }
-        let (key, init) = self.consts.get_key_value(name)?;
-        let expr = (*init)?;
-        visiting.push(key);
-        let resolved = match helpers.unwrap(expr) {
-            Expression::StringLiteral(value) => value.value.as_str().map(str::to_owned),
-            Expression::TemplateLiteral(template) => template
-                .single_quasi()
-                .as_ref()
-                .and_then(|value| value.as_str())
-                .map(str::to_owned),
-            Expression::Identifier(next) => {
-                self.resolve_string_inner(next.name.as_str(), helpers, visiting)
+        let mut visiting = std::collections::BTreeSet::new();
+        let mut current = name;
+        while let Some((key, Some(expr))) = self.consts.get_key_value(current) {
+            if !visiting.insert(key) {
+                break;
             }
-            _ => None,
-        };
-        visiting.pop();
-        resolved
+            match helpers.unwrap(expr) {
+                Expression::StringLiteral(value) => return text(value.value.as_str()),
+                Expression::TemplateLiteral(template) => return template_text(template),
+                Expression::Identifier(next) => current = next.name.as_str(),
+                _ => break,
+            }
+        }
+        Member::Unknown
     }
 }
 

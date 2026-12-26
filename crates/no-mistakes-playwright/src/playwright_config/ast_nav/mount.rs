@@ -4,7 +4,6 @@ use super::{
 use oxc_ast::ast::{ArrowFunctionBody, FunctionBody};
 
 use oxc_ast::ast::{Declaration, VariableDeclarationKind};
-use oxc_ast_visit::Visit;
 mod commonjs;
 mod declarations;
 mod evidence;
@@ -55,9 +54,7 @@ fn returned<'a>(
     }
     // A complex factory alone is no evidence of a mount. Retain explicit
     // keys and opaque spreads when control flow prevents a single result.
-    let mut visitor = Evidence::new(program, bindings, written);
-    visitor.visit_function_body(body);
-    *evidence = visitor.location;
+    *evidence = Evidence::new(program, bindings, written).block(body);
     None
 }
 

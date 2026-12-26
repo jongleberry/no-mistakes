@@ -9,7 +9,6 @@ fn abstains_on_literal_script_paths_not_matching_any_policy_command() {
         r#""$GITHUB_ACTION_PATH/build-images.sh" --tag "$TAG""#,
         r#"${GITHUB_ACTION_PATH}/scripts/deploy.sh --env staging"#,
         r#"${{ github.action_path }}/scripts/publish.sh"#,
-        r#"$ACTION_DIR\scripts\build.cmd --release"#,
     ] {
         let hits = scan_script(script, &compiled);
         assert!(
@@ -17,6 +16,13 @@ fn abstains_on_literal_script_paths_not_matching_any_policy_command() {
             "expected abstention for `{script}`, got {hits:?}"
         );
     }
+    // Windows steps keep backslashes literal (`literal_backslash = true`).
+    let win_script = r#"$ACTION_DIR\scripts\build.cmd --release"#;
+    let win_hits = scan_script_with_env(win_script, &compiled, &EnvState::default().reading(true));
+    assert!(
+        win_hits.is_empty(),
+        "expected abstention for `{win_script}`, got {win_hits:?}"
+    );
     for script in [
         r#"$BIN_DIR/gh api -f x=1 repos/my-org/my-repo/labels"#,
         r#"$BIN_DIR/bash -c "$SCRIPT""#,

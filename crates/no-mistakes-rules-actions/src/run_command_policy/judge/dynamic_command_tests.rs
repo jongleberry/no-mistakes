@@ -96,3 +96,22 @@ commands:
     assert_eq!(bad.len(), 1);
     assert!(matches!(bad[0].kind, HitKind::MissingRequired { .. }));
 }
+
+#[test]
+fn conditional_and_c_for_catch_trailing_commands_after_ampersand() {
+    let compiled = default_policy();
+    let cases = [
+        r#"if [[ -n "$CI" ]]; then echo ok & git commit -m x; fi"#,
+        r#"[[ -f x ]] && echo ok & git commit -m x"#,
+        r#"if (( 1 )); then echo ok & git commit -m x; fi"#,
+        r#"for (( i=0; i<1; i++ )); do echo ok & git commit -m x; done"#,
+    ];
+    for script in cases {
+        let hits = scan_script(script, &compiled);
+        assert!(
+            hits.iter()
+                .any(|hit| matches!(hit.kind, HitKind::MissingRequired { .. })),
+            "{script}: {hits:?}"
+        );
+    }
+}

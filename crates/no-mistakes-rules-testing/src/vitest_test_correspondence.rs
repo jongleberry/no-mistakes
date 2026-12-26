@@ -1,10 +1,11 @@
 mod helpers;
 mod messages;
+mod scopes;
 pub use helpers::source_candidates;
-use helpers::{
-    check_source_to_test, duplicate_group_base, in_scopes, normalized_scopes, stem_and_dir,
-};
+use helpers::{check_source_to_test, duplicate_group_base, stem_and_dir};
 use messages::missing_source_message;
+pub use scopes::scope_findings;
+use scopes::{in_scopes, normalized_scopes, normalized_tests_dir};
 
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -62,11 +63,7 @@ pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFi
     } else {
         opts.test_extensions.iter().map(String::as_str).collect()
     };
-    let tdir: &str = if opts.tests_dir.is_empty() {
-        DEFAULT_TESTS_DIR
-    } else {
-        &opts.tests_dir
-    };
+    let tdir = normalized_tests_dir(&opts.tests_dir);
     let sep = format!("/{tdir}/");
     let pre = format!("{tdir}/");
 
@@ -161,7 +158,7 @@ pub fn scan(root: &Path, opts: &Options, files: &[PathBuf]) -> Result<Vec<RuleFi
             scopes.as_deref(),
             &exts,
             &rel_set,
-            tdir,
+            &tdir,
         ));
     }
     findings.sort_by(|a, b| a.file.cmp(&b.file).then(a.message.cmp(&b.message)));

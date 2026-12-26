@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/through.mts",
           "import": "analyzeProject",
           "line": 3,
-          "message": "forbidden call (application #1): module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `external-analyzer#analyzeProject`"
@@ -37,7 +37,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/through.mts",
           "import": "analyzeProject",
           "line": 3,
-          "message": "forbidden call (application #1): module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `external-analyzer#analyzeProject`"
@@ -71,7 +71,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/through.mts",
           "import": "analyzeProject",
           "line": 3,
-          "message": "forbidden call (application #1): module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `external-analyzer#analyzeProject`"
@@ -93,7 +93,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/through.mts",
           "import": "analyzeProject",
           "line": 3,
-          "message": "forbidden call (application #1): module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `external-analyzer#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `external-analyzer#analyzeProject`"

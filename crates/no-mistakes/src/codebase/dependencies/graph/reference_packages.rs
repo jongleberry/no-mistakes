@@ -1,11 +1,13 @@
 // Which packages a referenced name is judged by.
 /// How a referenced name can lead from one file to another.
-#[derive(PartialEq)]
+#[derive(Clone, Copy, PartialEq, Eq)]
 enum NameMatch {
     /// By module, and by a name found anywhere in the imports.
     Open,
-    /// By module only: the same Rust package, or one in its closure.
+    /// By module only, inside the same Rust package.
     Module,
+    /// Along something the file writes that leads into another package.
+    Reached,
     /// Never: no package that compiles the source can use the target.
     Never,
 }
@@ -50,7 +52,7 @@ fn name_match(
             return NameMatch::Open;
         };
         if target.iter().any(|package| reach.contains(*package)) {
-            found = NameMatch::Module;
+            found = NameMatch::Reached;
         }
     }
     found
@@ -79,6 +81,16 @@ fn reference_target_allowed(
         NameMatch::Open => imports.allows(file, target, reference, true),
         NameMatch::Module => {
             written() || imports.allows(file, target, reference, false) || lost()
+        }
+        NameMatch::Reached => {
+            written()
+                || lost()
+                || Written::new(facts, file).links(
+                    target,
+                    facts.rust_members.get(&target.path),
+                    &imports,
+                    reference,
+                )
         }
         NameMatch::Never => written(),
     }

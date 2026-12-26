@@ -1,16 +1,22 @@
 //! Helpers that return one untagged template whose interpolations are their
-//! own parameters, e.g. `` (parent: string) => `(${parent} IS NULL)` ``.
+//! own parameters or calls to other template helpers, e.g.
+//! `` (parent: string) => `(${parent} IS NULL)` ``.
 //!
 //! The template is summarized once per file as structured data. A call whose
 //! every argument is a string literal splices the literals in as SQL text.
+
+mod nested;
 
 use super::split::{compose, plain, split, Marker};
 use crate::embedded::placeholders::INTERNAL_PLACEHOLDER;
 use crate::embedded::unpublished_sql_text;
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
+use nested::{assemble_expanded, summarize_hole, Hole};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters};
 use std::ops::Range;
+
+const MAX_TEMPLATE_SLOTS: usize = 64;
 
 #[derive(Clone, PartialEq, Eq)]
 pub struct TemplateHelper {
@@ -72,35 +78,49 @@ fn placeholder_ranges(sql: &str) -> Vec<Range<usize>> {
         .collect()
 }
 
-/// Summarizes one callable, or `None` when it is not a literal-identifier template.
+/// Summarizes one callable, or `None` when it is not a literal-identifier
+/// template (directly or by interpolating other template helpers).
 pub(crate) fn summarize(
     params: &FormalParameters<'_>,
     returned: &Expression<'_>,
     source: &str,
+    resolve_helper: &mut impl FnMut(&str) -> Option<TemplateHelper>,
 ) -> Option<TemplateHelper> {
     let names = parameter_names(params)?;
+    if names.is_empty() {
+        return None;
+    }
     let Expression::TemplateLiteral(template) = unwrap_ts_wrappers(returned) else {
         return None;
     };
     if template.expressions.is_empty() {
         return None;
     }
-    let slots = template
+    let holes = template
         .expressions
         .iter()
-        .map(|expression| match unwrap_ts_wrappers(expression) {
-            Expression::Identifier(ident) => {
-                names.iter().position(|name| *name == ident.name.as_str())
-            }
-            _ => None,
-        })
+        .map(|expression| summarize_hole(expression, &names, source, false, resolve_helper))
         .collect::<Option<Vec<_>>>()?;
     let sql = unpublished_sql_text(returned)?;
-    Some(TemplateHelper {
-        sql: RecoveredSql::literal(returned, source, sql),
-        slots,
-        parameters: names.len(),
-    })
+    let base = RecoveredSql::literal(returned, source, sql);
+    if holes.iter().all(|hole| matches!(hole, Hole::Param(_))) {
+        let slots: Vec<usize> = holes
+            .into_iter()
+            .map(|hole| match hole {
+                Hole::Param(slot) => slot,
+                _ => unreachable!(),
+            })
+            .collect();
+        if placeholder_ranges(&base.sql).len() != slots.len() {
+            return None;
+        }
+        return Some(TemplateHelper {
+            sql: base,
+            slots,
+            parameters: names.len(),
+        });
+    }
+    assemble_expanded(&base, holes, names.len())
 }
 
 /// Plain identifiers only: no default, rest, optional or destructured parameter.

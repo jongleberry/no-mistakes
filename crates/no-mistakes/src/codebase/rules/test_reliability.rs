@@ -18,6 +18,7 @@ use std::path::{Path, PathBuf};
 
 mod collectors;
 mod findings;
+mod imported_projects;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -171,6 +172,8 @@ pub(crate) fn check_prepared(
             })
             .collect();
         let mut findings: Vec<_> = findings?.into_iter().flatten().flatten().collect();
+        findings.sort();
+        findings.dedup();
         if let Some(message) = &rule.message {
             for finding in &mut findings {
                 finding.message = with_message(Some(message), std::mem::take(&mut finding.message));

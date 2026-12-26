@@ -155,6 +155,11 @@ impl<'a> Visit<'a> for Assigned {
         self.loop_target(&statement.left);
         walk::walk_for_in_statement(self, statement);
     }
+
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        self.note_call_escapes(call);
+        walk::walk_call_expression(self, call);
+    }
 }
 
 impl Assigned {

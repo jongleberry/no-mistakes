@@ -96,23 +96,38 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
     )
 }
 
-/// What a destructured property of a fragment-holding object holds. Each
-/// property present in the recorded object keeps its classification, so the
-/// completion settles it exactly as if the object had been given whole.
-pub(in crate::embedded::walk) fn destructured_holder(
+/// What a destructured property read proves about the binding it writes.
+pub(in crate::embedded::walk) enum Destructured {
+    /// The read classifies — the record it writes is this one.
+    Classified(Holder),
+    /// The read is proven plain or undefined: a replacement by it ends the
+    /// fragment the binding held, exactly as a plain assignment does.
+    Plain,
+    /// The read cannot be judged: a replacement by it leaves what the binding
+    /// held unproven, exactly as an unclassifiable assignment does.
+    Unproven,
+}
+
+/// What destructuring `key` out of `init` proves. Each property present in
+/// the recorded object keeps its classification, so the completion settles it
+/// exactly as if the object had been given whole.
+pub(in crate::embedded::walk) fn destructured_read(
     visitor: &ScopeVisitor<'_>,
     init: &Expression<'_>,
     key: &str,
-) -> Option<Holder> {
+) -> Destructured {
     let arg = match unwrap_ts_wrappers(init) {
         Expression::Identifier(ident) => {
-            let holder = visitor
+            let Some(holder) = visitor
                 .literal_objects
-                .holder(&visitor.scopes, ident.name.as_str())?;
+                .holder(&visitor.scopes, ident.name.as_str())
+            else {
+                return Destructured::Unproven;
+            };
             // A recorded but unreadable object leaves every property of it
             // unproven.
             let Some(arg) = holder else {
-                return Some(Holder::Unreadable);
+                return Destructured::Classified(Holder::Unreadable);
             };
             // Destructuring inside a nested function reads the source across
             // the boundary exactly as copying it does: when that read is
@@ -123,25 +138,37 @@ pub(in crate::embedded::walk) fn destructured_holder(
                 ident.name.as_str(),
                 ident.span.start,
             ) {
-                return Some(Holder::Unreadable);
+                return Destructured::Classified(Holder::Unreadable);
             }
             arg
         }
         // An inline literal is its own classification: destructuring it reads
-        // the properties it declares exactly as the object would.
-        Expression::ObjectExpression(_) => match const_holder(visitor, init)? {
-            Holder::Arg(arg) => arg,
-            Holder::Unreadable => return Some(Holder::Unreadable),
+        // the properties it declares exactly as the object would. One with
+        // nothing fragment-shaped in it holds no fragment anywhere, so every
+        // property read out of it is plain.
+        Expression::ObjectExpression(_) => match const_holder(visitor, init) {
+            Some(Holder::Arg(arg)) => arg,
+            Some(Holder::Unreadable) => return Destructured::Classified(Holder::Unreadable),
+            None => return Destructured::Plain,
         },
-        _ => return None,
+        _ => return Destructured::Unproven,
     };
-    let props = match &arg {
-        SiteArg::Object(props) | SiteArg::OpenObject(props) => props,
-        _ => return None,
+    let (props, open) = match &arg {
+        SiteArg::Object(props) => (props, false),
+        SiteArg::OpenObject(props) => (props, true),
+        _ => return Destructured::Unproven,
     };
     // A repeated property reads its last definition at runtime, exactly as
-    // the member read the helper evaluator settles does.
-    let at = props.iter().rposition(|(name, _)| name == key)?;
+    // the member read the helper evaluator settles does. A key a closed
+    // object does not declare reads as undefined — plain — while a spread
+    // may carry it under the same key.
+    let Some(at) = props.iter().rposition(|(name, _)| name == key) else {
+        return if open {
+            Destructured::Unproven
+        } else {
+            Destructured::Plain
+        };
+    };
     let mut value = props[at].1.clone();
     // A spread after the property may overwrite it: the read is what the two
     // agree on, and anything they disagree on is hidden.
@@ -150,5 +177,9 @@ pub(in crate::embedded::walk) fn destructured_holder(
             value = merge_arms(value, spread.clone());
         }
     }
-    (!matches!(value, SiteArg::Scalar | SiteArg::Plain)).then_some(Holder::Arg(value))
+    if matches!(value, SiteArg::Scalar | SiteArg::Plain) {
+        Destructured::Plain
+    } else {
+        Destructured::Classified(Holder::Arg(value))
+    }
 }

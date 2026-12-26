@@ -1,11 +1,56 @@
 //! Destructured object-pattern properties recorded into the holder table.
 
-use super::holder_arms::destructured_holder;
+use super::holder_arms::{destructured_read, Destructured};
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
+
+/// The frame a destructured binding's record belongs in: the innermost for a
+/// `let` or `const`, and for a `var` the function frame owning the binding —
+/// exactly as a plain-var assignment resolves it — since a nested block's
+/// frame pops away with everything written into it.
+pub(in crate::embedded::walk) fn owning_scope(
+    visitor: &ScopeVisitor<'_>,
+    name: &str,
+    hoisted: bool,
+) -> usize {
+    let innermost = visitor.scopes.len().saturating_sub(1);
+    if !hoisted {
+        return innermost;
+    }
+    visitor
+        .scopes
+        .iter()
+        .rposition(|scope| scope.contains_key(name))
+        .unwrap_or(innermost)
+}
+
+/// The bare identifier behind an inline literal's property, when destructuring
+/// reads that property out of the literal: `{ inner: copy } = { inner }`
+/// shares the one object behind `inner` exactly as copying it does.
+fn inline_shared_source<'e>(
+    init: &'e Expression<'e>,
+    key: &str,
+) -> Option<&'e oxc_ast::ast::IdentifierReference<'e>> {
+    let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
+        return None;
+    };
+    object.properties.iter().rev().find_map(|property| {
+        let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property else {
+            return None;
+        };
+        match &property.key {
+            oxc_ast::ast::PropertyKey::StaticIdentifier(name) if name.name.as_str() == key => {}
+            _ => return None,
+        }
+        match unwrap_ts_wrappers(&property.value) {
+            Expression::Identifier(ident) => Some(&**ident),
+            _ => None,
+        }
+    })
+}
 
 /// Each destructured property of an object pattern records what it holds, so
 /// `const { filter } = options` settles exactly as the object would.
@@ -13,14 +58,23 @@ pub(in crate::embedded::walk) fn note_destructured(
     visitor: &mut ScopeVisitor<'_>,
     pattern: &oxc_ast::ast::ObjectPattern<'_>,
     init: &Expression<'_>,
+    hoisted: bool,
 ) {
-    let scope_index = visitor.scopes.len().saturating_sub(1);
     // The destructuring read copies values out exactly as a copy does — the
     // records it writes are what track the sharing — so it must not poison
-    // what the source holds.
-    if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {
-        visitor.literal_objects.read_spans.push(source.span.start);
-    }
+    // what the source holds. The sources inside an inline literal initializer
+    // are the same kind of read a container copy makes: the alias edges are
+    // what track the sharing, so the references must not poison either.
+    super::holder_copy::for_each_shared_source(init, &mut |source| {
+        if !visitor.imported_names.contains(source.name.as_str())
+            && visitor
+                .literal_objects
+                .holder(&visitor.scopes, source.name.as_str())
+                .is_some()
+        {
+            visitor.literal_objects.read_spans.push(source.span.start);
+        }
+    });
     // A default evaluates when its property is undefined, before the
     // properties after it read: one that writes reorders what every sibling
     // captures, exactly as a writey object literal does for its own readers.
@@ -28,7 +82,7 @@ pub(in crate::embedded::walk) fn note_destructured(
     // Writes in the initializer's own evaluation reorder what it reads
     // exactly as writes in the pattern do: a property value read after the
     // write is not what the pre-evaluation classification saw.
-    let writey = pattern_writey(pattern)
+    let writey = super::pattern_writes::pattern_writey(pattern)
         || crate::embedded::walk::variants::switch::labels::contains_write(init);
     for property in &pattern.properties {
         let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
@@ -40,68 +94,77 @@ pub(in crate::embedded::walk) fn note_destructured(
             oxc_ast::ast::PropertyKey::StaticIdentifier(name) => name.name.as_str(),
             _ => continue,
         };
+        let target = owning_scope(visitor, local.name.as_str(), hoisted);
         if writey {
             visitor.literal_objects.note_holder(
-                scope_index,
+                target,
                 local.name.as_str(),
                 crate::embedded::walk::const_literals::Holder::Unreadable,
             );
             continue;
         }
-        if let Some(holder) = destructured_holder(visitor, init, key) {
-            // A destructured object or array is the one object behind the
-            // source's property, not a copy of it: a mutation reaching the
-            // source reaches what the local shares. Scalars copy by value and
-            // need no edge.
-            if matches!(
-                holder,
-                Holder::Arg(SiteArg::Object(_))
-                    | Holder::Arg(SiteArg::OpenObject(_))
-                    | Holder::Arg(SiteArg::Array(_))
-            ) {
-                if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {
-                    visitor
-                        .literal_objects
-                        .holder_aliases
-                        .push((local.name.to_string(), source.name.to_string()));
+        match destructured_read(visitor, init, key) {
+            Destructured::Classified(holder) => {
+                // A destructured object or array is the one object behind the
+                // source's property, not a copy of it: a mutation reaching the
+                // source reaches what the local shares. Scalars copy by value
+                // and need no edge.
+                if matches!(
+                    holder,
+                    Holder::Arg(SiteArg::Object(_))
+                        | Holder::Arg(SiteArg::OpenObject(_))
+                        | Holder::Arg(SiteArg::Array(_))
+                ) {
+                    let source = match unwrap_ts_wrappers(init) {
+                        Expression::Identifier(source) => Some(&**source),
+                        _ => inline_shared_source(init, key),
+                    };
+                    // An imported or untracked name is completion-owned, never
+                    // a local sharing participant: edging to one chains every
+                    // holder of the shared fragment together.
+                    if let Some(source) = source {
+                        if !visitor.imported_names.contains(source.name.as_str())
+                            && visitor
+                                .literal_objects
+                                .holder(&visitor.scopes, source.name.as_str())
+                                .is_some()
+                        {
+                            visitor
+                                .literal_objects
+                                .holder_aliases
+                                .push((local.name.to_string(), source.name.to_string()));
+                        }
+                    }
+                }
+                visitor
+                    .literal_objects
+                    .note_holder(target, local.name.as_str(), holder);
+            }
+            // A plain replacement is the end of the fragment exactly as a
+            // plain assignment is: the value is proven plain, so the use
+            // settles silent rather than unresolved.
+            Destructured::Plain => {
+                visitor
+                    .literal_objects
+                    .forget_holder(target, local.name.as_str());
+            }
+            // A replacement that cannot be judged leaves what the binding
+            // held unproven — but only a replacement has anything to
+            // invalidate: a first-time destructuring of an unjudgeable source
+            // holds an opaque value, exactly as any opaque input does.
+            Destructured::Unproven => {
+                if visitor
+                    .literal_objects
+                    .holder(&visitor.scopes, local.name.as_str())
+                    .is_some()
+                {
+                    visitor.literal_objects.note_holder(
+                        target,
+                        local.name.as_str(),
+                        crate::embedded::walk::const_literals::Holder::Unreadable,
+                    );
                 }
             }
-            visitor
-                .literal_objects
-                .note_holder(scope_index, local.name.as_str(), holder);
         }
-    }
-}
-
-/// Whether anything the pattern evaluates writes: a default or computed key
-/// at any depth, since nested patterns evaluate in pattern order interleaved
-/// with the reads exactly as the top level does.
-fn pattern_writey(pattern: &oxc_ast::ast::ObjectPattern<'_>) -> bool {
-    let scan = crate::embedded::walk::variants::switch::labels::contains_write;
-    pattern.properties.iter().any(|property| {
-        // A computed key evaluates in pattern order too, before the
-        // properties after it read, exactly as a default does.
-        property.key.as_expression().is_some_and(|key| scan(key)) || binding_writey(&property.value)
-    })
-}
-
-fn binding_writey(pattern: &oxc_ast::ast::BindingPattern<'_>) -> bool {
-    use oxc_ast::ast::BindingPattern as Pattern;
-    let scan = crate::embedded::walk::variants::switch::labels::contains_write;
-    match pattern {
-        Pattern::AssignmentPattern(default) => {
-            scan(&default.right) || binding_writey(&default.left)
-        }
-        Pattern::ObjectPattern(object) => pattern_writey(object),
-        Pattern::ArrayPattern(array) => {
-            array
-                .elements
-                .iter()
-                .any(|element| match element.as_binding_pattern() {
-                    Some(binding) => binding_writey(binding),
-                    None => false,
-                })
-        }
-        Pattern::BindingIdentifier(_) => false,
     }
 }

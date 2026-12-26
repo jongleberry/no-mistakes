@@ -118,16 +118,16 @@ pub(in crate::embedded::walk) fn note_visited_holder(
                 || visitor.loop_depth > 0
                 || visitor.caught_effect_depth > 0
             {
-                let scope_index = visitor.scopes.len() - 1;
                 crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
+                    let target = super::destructured::owning_scope(visitor, name, true);
                     visitor.literal_objects.note_holder(
-                        scope_index,
+                        target,
                         name,
                         crate::embedded::walk::const_literals::Holder::Unreadable,
                     );
                 });
             } else {
-                super::destructured::note_destructured(visitor, pattern, init);
+                super::destructured::note_destructured(visitor, pattern, init, true);
             }
         }
         return;
@@ -145,7 +145,7 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     let scope_index = visitor.scopes.len() - 1;
     if let (BindingPattern::ObjectPattern(pattern), Some(init)) = (&declarator.id, &declarator.init)
     {
-        super::destructured::note_destructured(visitor, pattern, init);
+        super::destructured::note_destructured(visitor, pattern, init, false);
         return;
     }
     let (BindingPattern::BindingIdentifier(ident), Some(init)) = (&declarator.id, &declarator.init)
@@ -160,7 +160,7 @@ pub(in crate::embedded::walk) fn note_visited_holder(
 /// conditional or logical initializer that selects a holder is that object
 /// exactly as a direct copy is — the same aliasing a whole-identifier copy
 /// gets, at any nesting depth inside them.
-fn for_each_shared_source<'e>(
+pub(super) fn for_each_shared_source<'e>(
     expression: &'e Expression<'e>,
     on_source: &mut impl FnMut(&'e oxc_ast::ast::IdentifierReference<'e>),
 ) {

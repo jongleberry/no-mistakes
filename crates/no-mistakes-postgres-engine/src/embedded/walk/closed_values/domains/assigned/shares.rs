@@ -64,6 +64,43 @@ impl Assigned {
             crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
                 self.note_share(name, source.name.as_str());
             });
+            return;
+        }
+        // An inline literal's properties share their own sources: the object
+        // behind `{ inner: copy } = { inner }` is the one behind `inner`,
+        // exactly as the walk-order alias edge records it.
+        let oxc_ast::ast::BindingPattern::ObjectPattern(pattern) = &declarator.id else {
+            return;
+        };
+        let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
+            return;
+        };
+        for property in &pattern.properties {
+            let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
+                (&property.value, &property.key)
+            else {
+                continue;
+            };
+            let oxc_ast::ast::PropertyKey::StaticIdentifier(key) = key else {
+                continue;
+            };
+            let value = object.properties.iter().rev().find_map(|candidate| {
+                let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(candidate) = candidate else {
+                    return None;
+                };
+                match &candidate.key {
+                    oxc_ast::ast::PropertyKey::StaticIdentifier(name) if name.name == key.name => {}
+                    _ => return None,
+                }
+                Some(&candidate.value)
+            });
+            let mut shared = Vec::new();
+            if let Some(value) = value {
+                collect_shared(value, &mut shared);
+            }
+            for source in shared {
+                self.note_share(local.name.as_str(), &source);
+            }
         }
     }
 

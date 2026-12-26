@@ -8,6 +8,7 @@ mod holder_arms;
 mod holder_copy;
 pub(in crate::embedded::walk) mod holders;
 mod literal;
+mod pattern_writes;
 mod shaped;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};

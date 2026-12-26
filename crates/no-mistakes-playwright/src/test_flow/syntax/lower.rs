@@ -84,18 +84,15 @@ impl Syntax<'_, '_> {
         if let Some(method) =
             super::callback::console_method(call, self.semantic).filter(|_| !awaited)
         {
-            let args = self.lower_arguments(&call.arguments, Self::logged_value)?;
+            let args = self.logged_arguments(call)?;
             return Ok(Value::ConsoleLog(method.into(), args));
         }
         if let Some(promise_all) = self.promise_all(call, awaited) {
             return promise_all;
         }
         let callee = Box::new(self.value(&call.callee)?);
-        Ok(Value::Call(
-            callee,
-            self.arguments(&call.arguments)?,
-            awaited,
-        ))
+        let args = self.arguments(&call.arguments)?;
+        Ok(Value::Call(callee, args, awaited))
     }
 
     pub(in crate::test_flow) fn is_promise_all(&self, call: &CallExpression<'_>) -> bool {
@@ -112,6 +109,10 @@ impl Syntax<'_, '_> {
     ) -> Option<Result<Value, LowerError>> {
         if !self.is_promise_all(call) {
             return None;
+        }
+        if super::super::containers::implicit::has_thenable(self, call) {
+            let err = self.err(call.span.start, "could not follow thenable resolution");
+            return Some(Err(err));
         }
         if let [Argument::Identifier(id)] = call.arguments.as_slice() {
             let symbol = self.symbol(id)?;

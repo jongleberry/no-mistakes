@@ -12,11 +12,11 @@ use std::sync::Arc;
 mod calls;
 mod conversions;
 mod execution;
+pub(super) mod implicit;
 mod members;
 mod stored;
 pub(super) use self::{calls::is_collection_method, stored::only_stored};
 mod reads;
-use reads::is_operation;
 pub(in crate::test_flow) use reads::is_state_read;
 
 #[derive(Clone, Copy, Default)]
@@ -158,7 +158,7 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     }
 
     fn enter_node(&mut self, kind: AstKind<'ast>) {
-        if is_operation(kind) {
+        if reads::is_operation(kind) {
             self.operation_depth += 1;
         }
         if matches!(kind, AstKind::AwaitExpression(_)) {
@@ -189,7 +189,7 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     }
 
     fn leave_node(&mut self, kind: AstKind<'ast>) {
-        if is_operation(kind) {
+        if reads::is_operation(kind) {
             self.operation_depth -= 1;
         }
         if matches!(kind, AstKind::AwaitExpression(_)) {

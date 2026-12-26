@@ -4,7 +4,7 @@ use oxc_ast::ast::{Argument, ArrayExpressionElement, ObjectPropertyKind};
 use crate::test_flow::syntax::{forwards_handle_call, is_sync_builtin_call};
 
 #[derive(Clone, Copy, PartialEq)]
-enum Conversion {
+pub(super) enum Conversion {
     Json,
     DeepRead,
     Primitive,
@@ -121,7 +121,7 @@ impl<'ast> References<'_, '_, 'ast> {
         self.converted(value, Conversion::Primitive);
     }
 
-    fn converted(&mut self, value: &Expression<'ast>, kind: Conversion) {
+    pub(super) fn converted(&mut self, value: &Expression<'ast>, kind: Conversion) {
         let value = value.get_inner_expression();
         match value {
             Expression::ObjectExpression(object) => {

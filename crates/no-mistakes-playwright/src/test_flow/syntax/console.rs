@@ -3,6 +3,17 @@ use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind};
 use oxc_ast_visit::Visit;
 
 impl Syntax<'_, '_> {
+    pub(super) fn logged_arguments(
+        &self,
+        call: &oxc_ast::ast::CallExpression<'_>,
+    ) -> Result<Vec<Value>, LowerError> {
+        let mut args = self.lower_arguments(&call.arguments, Self::logged_value)?;
+        if let Some(facts) = crate::test_flow::containers::implicit::formatted(self, call) {
+            args.push(Value::Container(Box::new(facts)));
+        }
+        Ok(args)
+    }
+
     /// A log discards its arguments, so it needs the values in evaluation order
     /// without the plain-value restriction used for binding helper parameters.
     pub(super) fn logged_value(&self, expr: &Expression<'_>) -> Result<Value, LowerError> {

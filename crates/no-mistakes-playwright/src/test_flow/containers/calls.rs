@@ -62,11 +62,11 @@ impl<'ast> References<'_, '_, 'ast> {
     fn record_invocations(&mut self, call: &CallExpression<'ast>) {
         use crate::test_flow::syntax::{console_method, is_sync_builtin_call};
         if self.syntax.is_promise_all(call) {
-            if let Some(input) = call
-                .arguments
-                .first()
-                .and_then(oxc_ast::ast::Argument::as_expression)
-            {
+            if super::implicit::has_thenable(self.syntax, call) {
+                self.facts.operations.invokes_inline = true;
+                self.facts.references.invokes_inline = true;
+            }
+            if let Some(input) = super::implicit::promise_input(self.syntax, call) {
                 self.iterate(input);
             }
             return;
@@ -81,6 +81,8 @@ impl<'ast> References<'_, '_, 'ast> {
             self.record_conversion(call);
         } else if console_method(call, self.syntax.semantic).is_none() {
             self.record_arguments(&call.arguments);
+        } else {
+            self.format_args(call, false);
         }
     }
 

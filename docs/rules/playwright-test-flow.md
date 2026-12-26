@@ -197,6 +197,11 @@ so an unresolved call target makes the flow incomplete. By contrast,
 mapping with a generator function and discarding the iterators does
 not run their bodies.
 
+A literal console format string can change what runs. For example,
+`console.log('%j', report)` can call `report.toJSON()`, while an
+escaped `%%j` does not consume an argument. Resolving an object with a
+`then` method in `Promise.all` can also run code without an explicit call.
+
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
 Calling the same callback with a page object could click a button, so the

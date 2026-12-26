@@ -2,5 +2,9 @@ cat <(bash scripts/input.sh) > >(bash scripts/output.sh)
 echo '<(bash scripts/literal.sh)'
 (cd scripts && ./inside.sh)
 ./scripts/outside.sh
+{ cd scripts; } >/dev/null | cat
+./scripts/after-redirect.sh
+< /dev/null | { cd scripts; }
+./scripts/after-input.sh
 if test -n "$CI"; then cd scripts; fi
 ./scripts/conditional.sh

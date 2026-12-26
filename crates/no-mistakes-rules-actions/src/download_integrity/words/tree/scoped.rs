@@ -16,7 +16,8 @@ pub(crate) fn scoped_commands(script: &str, root: Node<'_>) -> Option<Parse> {
             // A redirect alone consumes a pipeline stage. Without its marker
             // the next compound would inherit the pipe across a newline.
             "redirected_statement" if node.child_by_field_name("body").is_none() => {
-                walker.push_command(node, Vec::new(), false, false, false);
+                let (pipeline, outgoing) = pipeline_position(node);
+                walker.push_command(node, Vec::new(), false, pipeline, outgoing);
             }
             // The grammar can split a single argument at a backtick even
             // without whitespace. Its argv is unreliable in that case.
@@ -52,10 +53,7 @@ fn boundaries(walker: &mut Walker<'_>, node: Node<'_>) {
         } else {
             node
         };
-        let pipes = closing
-            && owner
-                .next_sibling()
-                .is_some_and(|n| matches!(n.kind(), "|" | "|&"));
+        let pipes = closing && pipeline_position(owner).1;
         walker.push_command(child, vec![word], false, false, pipes);
     }
 }
@@ -70,4 +68,22 @@ fn split_argument(node: Node<'_>) -> bool {
         end = Some(argument.end_byte());
     }
     false
+}
+
+// A redirect wraps its body, so the wrapper occupies the pipeline slot.
+fn pipeline_position(mut node: Node<'_>) -> (bool, bool) {
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "redirected_statement" | "negated_command" => node = parent,
+            "pipeline" => {
+                return (
+                    true,
+                    node.next_sibling()
+                        .is_some_and(|n| matches!(n.kind(), "|" | "|&")),
+                )
+            }
+            _ => break,
+        }
+    }
+    (false, false)
 }

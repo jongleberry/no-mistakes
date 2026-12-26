@@ -418,13 +418,20 @@ fn process_substitutions_and_subshells_keep_their_directory_scope() {
             WorkingDir::Known(String::new()),
             &dirs(),
         );
-        for name in ["input", "output", "inside", "outside"] {
+        for name in [
+            "input",
+            "output",
+            "inside",
+            "outside",
+            "after-redirect",
+            "after-input",
+        ] {
             assert!(
                 hits.iter().any(invocation(&format!("scripts/{name}.sh"))),
                 "{shell}: {hits:?}"
             );
         }
-        assert_eq!(hits.len(), 5, "{shell}: {hits:?}");
-        assert!(matches!(hits[4].kind, ScriptHitKind::Unanalyzable { .. }));
+        assert_eq!(hits.len(), 7, "{shell}: {hits:?}");
+        assert!(matches!(hits[6].kind, ScriptHitKind::Unanalyzable { .. }));
     }
 }

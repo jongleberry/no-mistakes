@@ -121,13 +121,14 @@ impl<'a> Frame<'a> {
             return Ok(Runtime::Sequence(values.into()));
         }
         let trial = super::trial::resolve_trial(&self.bindings, container.trial);
-        Ok(if self.references_tracked(&container.references) {
-            Runtime::ContainerWithFixture { trial }
-        } else {
-            Runtime::Options {
-                trial,
-                callback: self.references_callback_kind(&container.references),
-            }
+        if self.references_tracked(&container.references)
+            || container.getter_may_act(&self.bindings)
+        {
+            return Ok(Runtime::ContainerWithFixture { trial });
+        }
+        Ok(Runtime::Options {
+            trial,
+            callback: self.references_callback_kind(&container.references),
         })
     }
 

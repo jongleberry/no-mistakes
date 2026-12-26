@@ -39,6 +39,9 @@ impl CallbackParamFinder<'_, '_> {
                 _ => continue,
             };
             let symbols = super::super::patterns::collect_param_symbols(params, self.semantic);
+            if self.value_receiver(&member.object) {
+                self.value_params.extend(symbols.iter().copied());
+            }
             self.track_symbols(&member.object, symbols);
             pending |= is_async;
         }
@@ -109,7 +112,7 @@ impl CallbackParamFinder<'_, '_> {
         }
     }
 
-    fn ident_in(
+    pub(super) fn ident_in(
         &self,
         id: &oxc_ast::ast::IdentifierReference<'_>,
         set: &no_mistakes_ts_facts::fx::FxHashSet<oxc_semantic::SymbolId>,

@@ -20,6 +20,14 @@ impl ContainerReferences {
 }
 
 impl ContainerFacts {
+    // Reading a getter runs code. Keep its effects deferred until the object
+    // is accessed, including through aliases, destructuring and spreads.
+    pub(super) fn getter_may_act<T: HelperValue>(&self, bindings: &FxHashMap<SymbolId, T>) -> bool {
+        self.getters
+            .as_ref()
+            .is_some_and(|refs| refs.invokes_callback(bindings))
+    }
+
     pub(super) fn check_operations<T: HelperValue>(
         &self,
         bindings: &FxHashMap<SymbolId, T>,

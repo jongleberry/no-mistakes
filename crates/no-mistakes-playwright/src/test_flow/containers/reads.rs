@@ -68,6 +68,7 @@ pub(super) fn is_operation(kind: AstKind<'_>) -> bool {
         kind,
         AstKind::CallExpression(_)
             | AstKind::NewExpression(_)
+            | AstKind::SpreadElement(_)
             | AstKind::AwaitExpression(_)
             | AstKind::TaggedTemplateExpression(_)
             | AstKind::StaticMemberExpression(_)

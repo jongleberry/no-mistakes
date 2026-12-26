@@ -17,7 +17,9 @@ impl<'a> NavPass<'a, '_, '_> {
             let (values, nav) = self.eval_args(frame, elements, line)?;
             return Ok((NavValue::Sequence(values.into()), nav));
         }
-        let val = if frame.references_tracked(&container.references) {
+        let val = if frame.references_tracked(&container.references)
+            || container.getter_may_act(&frame.bindings)
+        {
             NavValue::ContainerWithFixture
         } else {
             match frame.references_callback_kind(&container.references) {

@@ -148,6 +148,15 @@ A template tag receives its substitutions as arguments and can invoke them
 too. Plain string interpolation, storing `{ act }` and logging the function
 stay clean.
 
+A getter runs on access, including through a local alias, destructuring
+or a spread. A getter that calls `act(sessionPage)` makes the flow
+`incomplete` when read. Returning the function itself stays clean.
+
+An operation named `find` or `trim` on a page object can navigate, even
+when the test awaits its result later. The rule checks the receiver before
+treating such a method as synchronous. For example, `(s: string) => s.trim()`
+is an ordinary formatter.
+
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
 Calling the same callback with a page object could click a button, so the

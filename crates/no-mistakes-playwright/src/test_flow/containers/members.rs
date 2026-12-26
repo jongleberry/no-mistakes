@@ -124,3 +124,33 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 }
+
+// A getter is deferred at object creation, but its body executes on a read.
+// Collect its calls separately so returning or storing a function stays inert.
+pub(super) fn getters<'ast>(
+    syntax: &super::Syntax<'_, 'ast>,
+    expr: &Expression<'ast>,
+) -> Option<Box<super::ContainerReferences>> {
+    use oxc_ast_visit::Visit;
+    let Expression::ObjectExpression(object) = expr else {
+        return None;
+    };
+    let mut visitor = References {
+        syntax,
+        facts: super::ContainerFacts::default(),
+        operation_depth: 0,
+        await_depth: 0,
+        execution: super::execution::Execution::default(),
+    };
+    for property in &object.properties {
+        if let ObjectPropertyKind::MethodProperty(method) = property {
+            if method.kind == ObjectMethodKind::Get {
+                if let Some(body) = &method.value.body {
+                    visitor.visit_function_body(body);
+                }
+            }
+        }
+    }
+    let refs = visitor.facts.operations;
+    (refs.invokes_inline || !refs.invoked_bindings.is_empty()).then(|| Box::new(refs))
+}

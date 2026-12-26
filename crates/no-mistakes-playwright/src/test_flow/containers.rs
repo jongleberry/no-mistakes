@@ -26,6 +26,7 @@ pub enum Trial {
 
 #[derive(Default)]
 pub struct ContainerFacts {
+    pub getters: Option<Box<ContainerReferences>>,
     pub references: ContainerReferences,
     pub operations: ContainerReferences,
     pub locator_receivers: Vec<SymbolId>,
@@ -80,6 +81,7 @@ pub(super) fn collect<'ast>(
         execution: execution::Execution::default(),
         facts: ContainerFacts {
             trial,
+            getters: members::getters(syntax, expression),
             literal_options: matches!(expression, Expression::ObjectExpression(object)
                 if object.properties.iter().all(|property| matches!(property,
                     ObjectPropertyKind::ObjectProperty(property)

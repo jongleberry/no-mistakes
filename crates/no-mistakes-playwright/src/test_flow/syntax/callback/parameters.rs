@@ -50,6 +50,7 @@ fn inspect<'ast>(
     let mut finder = CallbackParamFinder {
         semantic,
         tracked: symbols.into_iter().collect(),
+        value_params: super::methods::value_parameters(params, semantic),
         constructed: FxHashSet::default(),
         is_async,
         await_depth: 0,

@@ -34,6 +34,7 @@ fn is_safe_callback_method(name: &str, constructed: bool) -> bool {
 struct CallbackParamFinder<'a, 'ast> {
     semantic: &'a Semantic<'ast>,
     tracked: FxHashSet<SymbolId>,
+    value_params: FxHashSet<SymbolId>,
     constructed: FxHashSet<SymbolId>,
     is_async: bool,
     await_depth: usize,
@@ -84,7 +85,9 @@ impl CallbackParamFinder<'_, '_> {
         let constructed = self.expr_is_constructed(&member.object);
         self.expr_tracks_handle(&member.object)
             && !is_safe_callback_method(name, constructed)
-            && (constructed || !methods::is_sync_value_method(name))
+            && (constructed
+                || !methods::is_sync_value_method(name)
+                || !self.value_receiver(&member.object))
     }
 }
 

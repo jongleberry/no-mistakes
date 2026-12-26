@@ -25,3 +25,6 @@ export function start() { live(scanActive); }
 export function across(cb) { return cb(); }
 import { launch as delegate } from "./launch.js";
 export function launch() { delegate(); }
+function deliver(cb) { return cb(); }
+export function share(cb) { return deliver(cb); }
+function never() { deliver(scanUnused); }

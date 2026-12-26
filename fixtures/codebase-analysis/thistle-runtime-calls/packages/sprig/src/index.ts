@@ -19,3 +19,4 @@ export function live(cb) { return cb(); }
 export function start() {}
 export function across(cb) { return cb(); }
 export function launch() {}
+export function share(cb) { return cb(); }

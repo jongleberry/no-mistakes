@@ -3,7 +3,17 @@ use super::{
     locations::Locations,
     types::{PostgresSqlIndex, PostgresSqlIndexKey, PostgresSqlName},
 };
-use sqlparser::ast::{CreateIndex, IndexType, ObjectNamePart};
+use sqlparser::ast::{CreateIndex, FunctionArg, IndexType, ObjectNamePart};
+
+fn parameter_identity(argument: &FunctionArg) -> String {
+    let mut canonical = argument.clone();
+    if let FunctionArg::Named { name, .. } = &mut canonical {
+        if name.quote_style.is_none() {
+            name.value.make_ascii_lowercase();
+        }
+    }
+    canonical.to_string()
+}
 
 pub(super) fn index(
     value: &CreateIndex,
@@ -68,7 +78,7 @@ pub(super) fn index(
             projected.parts.push(identifier(&class.name));
             parameters.push((
                 position,
-                class.args.iter().map(ToString::to_string).collect(),
+                class.args.iter().map(parameter_identity).collect(),
             ));
         }
     }

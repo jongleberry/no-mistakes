@@ -20,7 +20,7 @@ pub(super) fn collect_program(
         diagnostics: Vec::new(),
     };
     super::adjacent_strings::prepare(&mut prepared.tokens);
-    crate::parse::rewrite_referential_set_column_lists_located(&mut prepared.tokens);
+    crate::parse::prepare_source_referential_actions(&mut prepared.tokens);
     let create_index_only = super::index_only::prepare(&mut prepared.tokens);
     super::wrappers::prepare(&mut prepared.tokens);
     let procedures = super::procedure_head::prepare(&mut prepared.tokens);

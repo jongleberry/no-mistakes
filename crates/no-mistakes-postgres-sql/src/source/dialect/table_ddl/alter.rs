@@ -36,9 +36,7 @@ pub(in crate::source) fn alter_ddl(
     })? {
         if let Statement::AlterTable(table) = &stmt {
             for operation in &table.operations {
-                if let AlterTableOperation::AddConstraint { constraint, .. } = operation {
-                    super::constraint::validate(constraint)?;
-                }
+                validate(operation)?;
             }
         }
         return Ok(ControlFlow::Continue((stmt, None)));
@@ -49,6 +47,13 @@ pub(in crate::source) fn alter_ddl(
         parser.next_token();
     }
     parse(parser, locations, index).map(ControlFlow::Break)
+}
+
+fn validate(operation: &AlterTableOperation) -> Result<(), ParserError> {
+    if let AlterTableOperation::AddConstraint { constraint, .. } = operation {
+        super::constraint::validate(constraint)?;
+    }
+    Ok(())
 }
 
 fn parse(
@@ -101,6 +106,7 @@ fn actions(
         } else {
             p.parse_alter_table_operation()?
         };
+        validate(&operation)?;
         let tokens = (first..p.index())
             .map(|i| p.token_at(i).clone())
             .collect::<Vec<_>>();

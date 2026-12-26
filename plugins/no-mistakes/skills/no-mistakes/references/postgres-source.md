@@ -139,6 +139,15 @@ boundaries.
 quoted or expression-level `ONLY` identifiers remain part of their relation,
 key, or predicate facts.
 
+For [table and index DDL](docs/postgres-source-api.md#table-and-index-ddl),
+read each `alterTable.operations` entry in order. Keep `other.sql` for actions
+such as column statistics changes. For temporal keys and selective foreign-key
+deletes, slice the original SQL using the constraint span to recover
+`WITHOUT OVERLAPS`, `PERIOD` or the action's column list. Check for a null
+span before slicing. Compare `index.structuralIdentity` for parameterized
+operator classes. Unquoted `siglen` and `SIGLEN` compare equally, while
+quoted names and literal case can change the identity.
+
 Expression conflict arbiters expose an ordered `target.expressions` list.
 Subscripted assignments expose `target.base`, ordered `target.subscripts`, and
 source spans while preserving base names in `columns` and RHS provenance. Use

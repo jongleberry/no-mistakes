@@ -35,7 +35,7 @@ pub mod operator_boundary;
 mod original_head;
 mod prepared;
 pub use lenient::parse_postgres_body_with_function_sources;
-pub(crate) use lenient::rewrite::rewrite_referential_set_column_lists_located;
+pub(crate) use lenient::rewrite::prepare_source_referential_actions;
 #[doc(hidden)]
 pub use lenient::routine_failures::statement_lines as statement_failure_lines;
 #[doc(hidden)]

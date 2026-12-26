@@ -1,5 +1,53 @@
 use super::super::{PostgresSqlAlterOperation as Operation, PostgresSqlStatementKind as Kind};
-use super::facts;
+use super::{facts, fixture};
+
+#[test]
+fn mixed_alter_rejects_incomplete_temporal_constraints() {
+    let parsed = facts("table-ddl-review.sql");
+    assert_eq!(parsed.diagnostics.len(), 2, "{parsed:?}");
+    assert!(parsed
+        .diagnostics
+        .iter()
+        .all(|d| d.message.contains("OVERLAPS")));
+    assert_eq!(parsed.statements.len(), 1);
+    assert!(matches!(parsed.statements[0].facts, Kind::Select { .. }));
+}
+
+#[test]
+fn selective_delete_spans_and_index_parameter_identity_preserve_source_distinctions() {
+    let file = "table-ddl-review-clean.sql";
+    let sql = fixture(file);
+    let parsed = facts(file);
+    assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
+    let Kind::CreateTable { constraints, .. } = &parsed.statements[0].facts else {
+        panic!("expected CREATE TABLE")
+    };
+    let span = constraints[0].span.as_ref().unwrap();
+    assert_eq!(
+        &sql[span.start.offset..span.end.offset],
+        "FOREIGN KEY (a) REFERENCES p(a) ON DELETE SET NULL (a)"
+    );
+    let Kind::AlterTable { operations, .. } = &parsed.statements[1].facts else {
+        panic!("expected ALTER TABLE")
+    };
+    let Operation::AddConstraint { constraint, .. } = &operations[0] else {
+        panic!("expected ADD FOREIGN KEY")
+    };
+    let span = constraint.span.as_ref().unwrap();
+    assert_eq!(
+        &sql[span.start.offset..span.end.offset],
+        "FOREIGN KEY (a) REFERENCES p(a) ON DELETE SET DEFAULT /* action */ (a)"
+    );
+    let identity = |position: usize| {
+        let Kind::CreateIndex { index } = &parsed.statements[position].facts else {
+            panic!("expected CREATE INDEX")
+        };
+        &index.structural_identity
+    };
+    assert_eq!(identity(3), identity(4));
+    assert_ne!(identity(3), identity(5));
+    assert_ne!(identity(6), identity(7));
+}
 
 #[test]
 fn table_ddl_preserves_typed_operations_and_index_facts() {

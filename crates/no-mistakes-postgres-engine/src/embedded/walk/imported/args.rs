@@ -159,7 +159,9 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             }
             // An import's export is the completion's to read: a proven scalar
             // binds, a fragment is read, anything else refuses the text.
-            if visitor.imported_names.contains(ident.name.as_str()) {
+            if visitor.imported_names.contains(ident.name.as_str())
+                && !visitor.shadowed_locally(ident.name.as_str())
+            {
                 return Some(SiteArg::Imported(ident.name.to_string()));
             }
             SiteArg::Scalar

@@ -53,7 +53,12 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                 {
                     SiteArg::Hidden
                 } else {
-                    SiteArg::Fragment(FragmentArg(Box::new(constant.sql.clone())))
+                    let sql =
+                        crate::codebase::postgres::embedded::helpers::split::with_origin_entry(
+                            constant.sql.clone(),
+                        )
+                        .with_source_file(&origin);
+                    SiteArg::Fragment(FragmentArg(Box::new(sql)))
                 }
             }
             _ => SiteArg::Scalar,

@@ -1,6 +1,7 @@
 //! What one arm of a conditional object or array may hand a helper.
 
 use super::holders::const_holder;
+use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;
@@ -77,8 +78,16 @@ pub(in crate::embedded::walk) fn destructured_holder(
         SiteArg::Object(props) | SiteArg::OpenObject(props) => props,
         _ => return None,
     };
-    let (_, value) = props.iter().find(|(name, _)| name == key)?;
-    (!matches!(value, SiteArg::Scalar | SiteArg::Plain)).then(|| Holder::Arg(value.clone()))
+    let at = props.iter().position(|(name, _)| name == key)?;
+    let mut value = props[at].1.clone();
+    // A spread after the property may overwrite it: the read is what the two
+    // agree on, and anything they disagree on is hidden.
+    for (name, spread) in &props[at + 1..] {
+        if name == SPREAD {
+            value = merge_arms(value, spread.clone());
+        }
+    }
+    (!matches!(value, SiteArg::Scalar | SiteArg::Plain)).then(|| Holder::Arg(value))
 }
 
 /// One assignment merged into the variable's record. Inside a branch the
@@ -92,7 +101,9 @@ pub(in crate::embedded::walk) fn merge_assigned(
     let classified = || -> Option<SiteArg> {
         match unwrap_ts_wrappers(right) {
             Expression::Identifier(ident) => {
-                if visitor.imported_names.contains(ident.name.as_str()) {
+                if visitor.imported_names.contains(ident.name.as_str())
+                    && !visitor.shadowed_locally(ident.name.as_str())
+                {
                     return Some(SiteArg::Imported(ident.name.to_string()));
                 }
                 visitor

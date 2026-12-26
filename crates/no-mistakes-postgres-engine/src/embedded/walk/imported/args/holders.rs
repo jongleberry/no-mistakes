@@ -169,7 +169,10 @@ fn shaped_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
         return true;
     }
     match unwrap_ts_wrappers(expr) {
-        Expression::Identifier(ident) => visitor.imported_names.contains(ident.name.as_str()),
+        Expression::Identifier(ident) => {
+            visitor.imported_names.contains(ident.name.as_str())
+                && !visitor.shadowed_locally(ident.name.as_str())
+        }
         Expression::ConditionalExpression(conditional) => {
             shaped_value(visitor, &conditional.consequent)
                 || shaped_value(visitor, &conditional.alternate)

@@ -150,6 +150,8 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
             "src/forms/conditional-object.mts",
             "src/forms/conditional-value.mts",
             "src/forms/reassigned.mts",
+            "src/forms/shadowed.mts",
+            "src/forms/spread-destructured.mts",
         ],
     );
 }

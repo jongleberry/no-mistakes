@@ -15,6 +15,7 @@ mod entrypoints;
 mod graph;
 pub use entrypoints::{check_with_facts, check_with_prepared_facts};
 mod per_test;
+mod receivers;
 mod request;
 mod runner_configs;
 pub(super) use request::check as check_standalone;
@@ -26,7 +27,9 @@ mod tsconfig_catalog;
 
 pub(crate) use graph::check_with_prepared_facts_and_session;
 
-use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{assemble, PerTestResult};
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::report::{
+    assemble, PerTestResult,
+};
 
 pub(crate) struct PreparedDynamicFindings {
     pub(crate) findings: Vec<RuleFinding>,
@@ -92,7 +95,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     let effort = setup_low::policy(config)?;
     let mut test_files = matching_test_files_with_filter(root, &files, prepared.test_filter());
     test_files.retain(|file| !prepared.setups_unknown(root, file));
+    let audit = receivers::ReceiverAudit::default();
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
+        audit: &audit,
         root,
         test_files,
         setup_data: prepared.setup_data(),
@@ -130,6 +135,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                             };
                             per_test::analyze(
                                 per_test::Request {
+                                    audit: &audit,
                                     root,
                                     config,
                                     resolver: &resolver,
@@ -152,6 +158,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         })?;
 
     let mut diagnostics = prepared_contexts.diagnostics;
+    for finding in audit.findings(root, graph, shared) {
+        diagnostics.unanalyzable(effort.unanalyzable, finding);
+    }
     for finding in prepared.unreadable_matchers() {
         diagnostics.unanalyzable(effort.unanalyzable, finding.clone());
     }

@@ -3,43 +3,102 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
 use oxc_ast::AstKind;
 use oxc_semantic::{ReferenceId, Semantic, SymbolId};
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
-/// Unresolved references may be runner globals. Only exclude references
-/// resolved to another binding, leaving sibling scopes unaffected.
-pub(super) fn shadowed(semantic: &Semantic<'_>) -> HashSet<ReferenceId> {
+#[derive(Clone)]
+pub struct ReceiverImport {
+    pub module: String,
+    pub imported: String,
+    pub receiver: String,
+}
+
+#[derive(Default)]
+pub(super) struct Bindings {
+    pub shadowed: HashSet<ReferenceId>,
+    pub pending: HashMap<ReferenceId, ReceiverImport>,
+}
+
+enum Origin {
+    Framework,
+    Imported(ReceiverImport),
+    Local,
+}
+
+pub(super) fn bindings(semantic: &Semantic<'_>) -> Bindings {
     let scopes = semantic.scoping();
-    scopes
-        .symbol_ids()
-        .filter(|&id| matches!(scopes.symbol_name(id), "vi" | "jest"))
-        .filter(|&id| !framework_import(semantic, id))
-        .flat_map(|id| scopes.get_resolved_reference_ids(id).iter().copied())
-        .collect()
-}
-
-fn framework_import(semantic: &Semantic<'_>, id: SymbolId) -> bool {
-    let node = semantic.scoping().symbol_declaration(id);
-    let binding = match semantic.nodes().kind(node) {
-        AstKind::ImportSpecifier(binding) => binding,
-        AstKind::VariableDeclarator(declaration) => {
-            return !semantic.scoping().symbol_is_mutated(id)
-                && commonjs_binding(semantic, declaration, id);
+    let mut result = Bindings::default();
+    for id in scopes.symbol_ids() {
+        let receiver = scopes.symbol_name(id);
+        if !matches!(receiver, "vi" | "jest") {
+            continue;
         }
-        _ => return false,
-    };
-    let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(node) else {
-        return false;
-    };
-    !import.import_kind.is_type()
-        && !binding.import_kind.is_type()
-        && framework_export(
-            no_mistakes_ts_facts::ast::js_literal(&import.source).as_ref(),
-            binding.imported.name().as_str(),
-            binding.local.name.as_str(),
-        )
+        // Unresolved runner globals have no symbol and remain accepted.
+        let refs = scopes.get_resolved_reference_ids(id);
+        match origin(semantic, id, receiver) {
+            Origin::Framework => {}
+            Origin::Local => result.shadowed.extend(refs.iter().copied()),
+            Origin::Imported(import) => {
+                result
+                    .pending
+                    .extend(refs.iter().map(|&r| (r, import.clone())));
+            }
+        }
+    }
+    result
 }
 
-fn framework_export(source: &str, imported: &str, local: &str) -> bool {
+fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
+    let scopes = semantic.scoping();
+    let mut visited = HashSet::new();
+    while visited.insert(id) {
+        let node = scopes.symbol_declaration(id);
+        match semantic.nodes().kind(node) {
+            AstKind::ImportSpecifier(binding) => {
+                let AstKind::ImportDeclaration(import) = semantic.nodes().parent_kind(node) else {
+                    break;
+                };
+                if import.import_kind.is_type() || binding.import_kind.is_type() {
+                    break;
+                }
+                let module = no_mistakes_ts_facts::ast::js_literal(&import.source);
+                let imported = binding.imported.name();
+                if framework_export(&module, imported.as_str(), receiver) {
+                    return Origin::Framework;
+                }
+                if !matches!(module.as_ref(), "vitest" | "@jest/globals") {
+                    return Origin::Imported(ReceiverImport {
+                        module: module.into_owned(),
+                        imported: imported.to_string(),
+                        receiver: receiver.to_string(),
+                    });
+                }
+                break;
+            }
+            AstKind::VariableDeclarator(decl) if !scopes.symbol_is_mutated(id) => {
+                if commonjs_binding(semantic, decl, id) {
+                    return Origin::Framework;
+                }
+                let Some(Expression::Identifier(alias)) =
+                    decl.init.as_ref().map(unwrap_ts_wrappers)
+                else {
+                    break;
+                };
+                let Some(target) = alias
+                    .reference_id
+                    .get()
+                    .and_then(|r| scopes.get_reference(r).symbol_id())
+                else {
+                    break;
+                };
+                id = target;
+            }
+            _ => break,
+        }
+    }
+    Origin::Local
+}
+
+pub fn framework_export(source: &str, imported: &str, local: &str) -> bool {
     matches!(
         (source, imported, local),
         ("vitest", "vi" | "vitest", "vi") | ("@jest/globals", "jest", "jest")

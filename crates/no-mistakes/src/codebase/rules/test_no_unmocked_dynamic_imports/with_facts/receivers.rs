@@ -1,0 +1,82 @@
+use super::{CheckFactMap, DepGraph, RuleFinding};
+use crate::codebase::ts_source::relative_slash_path;
+use dashmap::DashSet;
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::dynamic_imports::{
+    framework_export, ReceiverImport,
+};
+use std::path::{Path, PathBuf};
+
+/// Tentative registrations prevent a definitive "unmocked" finding. Audit
+/// only the files actually executed by the selected test and setup closures.
+#[derive(Default)]
+pub(super) struct ReceiverAudit(DashSet<PathBuf>);
+
+impl ReceiverAudit {
+    pub(super) fn record(&self, shared: &CheckFactMap, file: &Path) {
+        if shared
+            .ts
+            .get(file)
+            .and_then(|f| f.dynamic_imports.as_ref())
+            .is_some_and(|facts| !facts.receiver_imports.is_empty())
+        {
+            self.0.insert(file.to_path_buf());
+        }
+    }
+
+    pub(super) fn findings(
+        self,
+        root: &Path,
+        graph: &DepGraph,
+        shared: &CheckFactMap,
+    ) -> Vec<RuleFinding> {
+        let mut findings = Vec::new();
+        for path in self.0 {
+            let facts = shared
+                .ts
+                .get(&path)
+                .and_then(|f| f.dynamic_imports.as_ref())
+                .expect("only files with receiver imports were recorded");
+            for (line, origin) in &facts.receiver_imports {
+                if !reexported(graph, shared, &path, origin) {
+                    let file = relative_slash_path(root, &path);
+                    let receiver = &origin.receiver;
+                    findings.push(RuleFinding {
+                        causes: Vec::new(),
+                        uncovered_lines: Vec::new(),
+                        rule: super::super::RULE_ID.to_string(),
+                        line: *line,
+                        message: format!("{file}:{line}: cannot verify the imported `{receiver}` mock receiver from `{}`; import it directly from the test framework", origin.module),
+                        file,
+                        import: Some(origin.module.clone()),
+                        target: Some("unanalyzable".to_string()),
+                    });
+                }
+            }
+        }
+        findings.sort();
+        findings.dedup();
+        findings
+    }
+}
+
+fn reexported(
+    graph: &DepGraph,
+    shared: &CheckFactMap,
+    file: &Path,
+    origin: &ReceiverImport,
+) -> bool {
+    let Some(helper) = graph
+        .resolved_import_file(file, &origin.module)
+        .and_then(|path| shared.ts.get(path))
+    else {
+        return false;
+    };
+    helper.parse_error.is_none()
+        && helper.ts.exported_bindings.iter().any(|export| {
+            export.exported == origin.imported
+                && export
+                    .specifier
+                    .as_deref()
+                    .is_some_and(|module| framework_export(module, &export.local, &origin.receiver))
+        })
+}

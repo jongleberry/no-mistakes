@@ -2,6 +2,7 @@ mod aliases;
 mod bindings;
 pub mod setup;
 mod syntax;
+pub use bindings::{framework_export, ReceiverImport};
 
 pub use setup::Rejected;
 pub use setup::SetupReachability;
@@ -23,6 +24,8 @@ pub struct DynamicImport {
 
 #[derive(Clone, Default)]
 pub struct TestFacts {
+    /// Calls with imported receivers need the prepared graph to confirm a re-export.
+    pub receiver_imports: Vec<(usize, ReceiverImport)>,
     pub dynamic_imports: Vec<DynamicImport>,
     pub mock_specifiers: Vec<String>,
     /// Low-effort setup shapes recorded during the shared program walk.
@@ -93,6 +96,7 @@ impl<'s> Collector<'s> {
         let Some(first) = call.arguments.first() else {
             return;
         };
+        let previous = self.facts.mock_specifiers.len();
         if let Some(specifier) = string_arg(first) {
             self.facts.mock_specifiers.push(specifier);
         } else if matches!(method, "mock" | "doMock") {
@@ -102,6 +106,31 @@ impl<'s> Collector<'s> {
                     self.mock_import_starts.insert(import.span.start);
                 }
             }
+        }
+        if self.facts.mock_specifiers.len() != previous {
+            self.record_receiver(call);
+        }
+    }
+
+    fn record_receiver(&mut self, call: &CallExpression<'_>) {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return;
+        };
+        let Expression::Identifier(object) = &member.object else {
+            return;
+        };
+        if let Some(origin) = object
+            .reference_id
+            .get()
+            .and_then(|id| self.reachability.bindings.pending.get(&id))
+        {
+            let line = no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
+                self.source,
+                call.span.start as usize,
+            );
+            self.facts
+                .receiver_imports
+                .push((line as usize, origin.clone()));
         }
     }
 }

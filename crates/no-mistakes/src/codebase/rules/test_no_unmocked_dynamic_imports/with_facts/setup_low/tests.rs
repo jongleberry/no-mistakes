@@ -2,9 +2,9 @@ use super::classify::Classified;
 use super::{policy, REWRITE};
 use crate::codebase::check_facts::{CheckFactMap, CheckFileFacts};
 use crate::codebase::dependencies::graph::{test_support::from_raw_maps, GraphFiles};
-use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::dynamic_imports::setup::Scan;
 use crate::config::v2::schema::{RuleDef, RuleScope};
 use crate::config::v2::{EffectiveRuleAnalysis, Effort, NoMistakesConfig, Unanalyzable};
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::dynamic_imports::setup::Scan;
 use oxc_ast_visit::Visit;
 use std::cell::RefCell;
 use std::collections::HashMap;
@@ -206,15 +206,9 @@ fn execution_scope_policy_reads_only_the_selected_application() {
     config.rules.push(rule(analysis(Effort::Low), "{}"));
     config.rules.push(rule(analysis(Effort::Max), "{}"));
 
-    let low = config.scoped_for_rule_execution(
-        "test-no-unmocked-dynamic-imports",
-        Some(vec![1]),
-    );
+    let low = config.scoped_for_rule_execution("test-no-unmocked-dynamic-imports", Some(vec![1]));
     assert!(policy(&low).unwrap().low);
-    let max = config.scoped_for_rule_execution(
-        "test-no-unmocked-dynamic-imports",
-        Some(vec![2]),
-    );
+    let max = config.scoped_for_rule_execution("test-no-unmocked-dynamic-imports", Some(vec![2]));
     assert!(!policy(&max).unwrap().low);
 }
 
@@ -259,6 +253,7 @@ fn missing_setup_facts_and_cached_failures_keep_their_messages() {
     let graph = from_raw_maps(root.clone(), Default::default(), Default::default());
     let graph_files = GraphFiles::from_files(Vec::new());
     let group = super::Group {
+        audit: &Default::default(),
         files: &files,
         root: &root,
         resolver: &resolver,

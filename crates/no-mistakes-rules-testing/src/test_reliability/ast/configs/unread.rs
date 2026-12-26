@@ -64,29 +64,24 @@ impl<'ast> Configs<'ast> {
         self
     }
 
-    /// Drops layers before the last unread part of each configuration, since
-    /// that unread part may overwrite earlier settings.
-    pub(super) fn drop_before_unread(mut self) -> Self {
+    /// These configurations after a change at `span` that invalidates
+    /// `properties` (`None` invalidates every property) and may set anything.
+    pub(super) fn changed(mut self, span: Span, properties: &[Option<&'ast str>]) -> Self {
         for config in &mut self.0 {
-            if let Some(last_unread) = config
+            let object = config
                 .layers
-                .iter()
-                .rposition(|layer| matches!(layer.source, Source::Unread(_)))
-            {
-                config.layers.drain(..last_unread);
+                .last()
+                .map_or(span.start, |layer| layer.object);
+            for &property in properties {
+                config.layers.push(Layer {
+                    source: Source::Invalidates(property),
+                    object,
+                    certain: true,
+                });
             }
-        }
-        self
-    }
-
-    /// These configurations after a change at `span` that may set anything. It
-    /// belongs to the object that it changes.
-    pub(super) fn changed(mut self, span: Span) -> Self {
-        for config in &mut self.0 {
-            let object = config.layers.last().map(|layer| layer.object);
             config.layers.push(Layer {
                 source: Source::Unread(Unread::at(span)),
-                object: object.unwrap_or(span.start),
+                object,
                 certain: true,
             });
         }

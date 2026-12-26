@@ -29,11 +29,67 @@ assertion_line: 156
           "target": "unanalyzable"
         },
         {
+          "file": "playwright/cjs-full-reassign.config.cjs",
+          "line": 2,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/cjs-full-reassign.config.cjs",
+          "line": 2,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/cjs-imported-projects.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ projects });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "playwright/cjs-reassigned.config.cjs",
           "line": 2,
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
           "rule": "test-no-retries",
           "sourceLine": "if (process.env.CI) module.exports = { retries: 2 };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/cjs-reset-retries.config.cjs",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports.retries = 0;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 1,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 1,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports.testDir = \"./e2e\";",
           "target": "unanalyzable"
         },
         {
@@ -134,6 +190,30 @@ assertion_line: 156
         },
         {
           "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
           "line": 4,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
@@ -154,6 +234,22 @@ assertion_line: 156
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
           "rule": "test-no-retries",
           "sourceLine": "if (process.env.CI) module.exports.test.retry = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/cjs-workspace-write.config.cjs",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = [{ test: { retry: 2 } }];",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "vitest/cjs-workspace-write.config.cjs",
+          "line": 2,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports.push({ test: { retry: 0 } });",
           "target": "unanalyzable"
         }
       ],
@@ -195,11 +291,35 @@ assertion_line: 156
           "target": "unanalyzable"
         },
         {
+          "file": "playwright/cjs-imported-projects.config.ts",
+          "line": 4,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default defineConfig({ projects });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "playwright/cjs-reassigned.config.cjs",
           "line": 2,
           "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
           "rule": "test-no-retries",
           "sourceLine": "if (process.env.CI) module.exports = { retries: 2 };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/cjs-reset-retries.config.cjs",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports.retries = 0;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 2,
+          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports.testDir = \"./e2e\";",
           "target": "unanalyzable"
         },
         {
@@ -235,11 +355,27 @@ assertion_line: 156
           "target": "unanalyzable"
         },
         {
+          "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "cannot determine Playwright retries: the rule cannot read this argument to `test.describe.configure`, so a retry count above 0 in it would pass unseen. Pass an object literal or a local `const`, or set `retries` after it.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "unanalyzable"
+        },
+        {
           "file": "vitest/cjs-changed.config.cjs",
           "line": 2,
           "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
           "rule": "test-no-retries",
           "sourceLine": "if (process.env.CI) module.exports.test.retry = 2;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "vitest/cjs-workspace-write.config.cjs",
+          "line": 2,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports.push({ test: { retry: 0 } });",
           "target": "unanalyzable"
         }
       ],
@@ -248,6 +384,38 @@ assertion_line: 156
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "playwright/cjs-full-reassign.config.cjs",
+          "line": 2,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/cjs-full-reassign.config.cjs",
+          "line": 2,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 1,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 1,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright workers: 1"
+        },
         {
           "file": "playwright/serial-const-choice.config.ts",
           "line": 8,
@@ -314,6 +482,22 @@ assertion_line: 156
         },
         {
           "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
           "line": 4,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
@@ -327,6 +511,14 @@ assertion_line: 156
           "rule": "playwright-no-serial",
           "sourceLine": "const serialOpts = { mode: \"serial\" as const };",
           "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "vitest/cjs-workspace-write.config.cjs",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = [{ test: { retry: 2 } }];",
+          "target": "Vitest test.retry"
         }
       ],
       "skills": [
@@ -356,6 +548,38 @@ assertion_line: 156
       "react": [],
       "rules": [
         {
+          "file": "playwright/cjs-full-reassign.config.cjs",
+          "line": 2,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/cjs-full-reassign.config.cjs",
+          "line": 2,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 1,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright/cjs-unrelated-write.config.cjs",
+          "line": 1,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "module.exports = { workers: 1, retries: 2 };",
+          "target": "Playwright workers: 1"
+        },
+        {
           "file": "playwright/serial-const-choice.config.ts",
           "line": 8,
           "message": "Playwright fullyParallel: false limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
@@ -421,6 +645,22 @@ assertion_line: 156
         },
         {
           "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
+          "line": 28,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2, ...remoteOptions });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/configure-options.spec.ts",
           "line": 4,
           "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
@@ -434,6 +674,14 @@ assertion_line: 156
           "rule": "playwright-no-serial",
           "sourceLine": "const serialOpts = { mode: \"serial\" as const };",
           "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "vitest/cjs-workspace-write.config.cjs",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "module.exports = [{ test: { retry: 2 } }];",
+          "target": "Vitest test.retry"
         }
       ],
       "skills": [

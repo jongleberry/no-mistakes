@@ -29,6 +29,7 @@ pub fn collect_exported_project_lists<'a>(
         read_constants: ReadConstants::default(),
     };
     let mut result = ExportedProjectLists::default();
+    let mut last_cjs = None;
     for statement in &program.body {
         match statement {
             Statement::ExportDeclaration(e) => {
@@ -46,11 +47,16 @@ pub fn collect_exported_project_lists<'a>(
                 record_expr(&mut collector, &mut result, "default", &e.expression);
             }
             Statement::ExpressionStatement(s) => {
-                if let Some((_, expr)) = collector.commonjs_export(&s.expression) {
-                    record_expr(&mut collector, &mut result, "default", expr);
+                if let Some((span, expr)) = collector.commonjs_export(&s.expression) {
+                    last_cjs = Some((span, expr));
                 }
             }
             _ => {}
+        }
+    }
+    if let Some((span, expr)) = last_cjs {
+        if collector.commonjs_export_writes(span).is_empty() {
+            record_expr(&mut collector, &mut result, "default", expr);
         }
     }
     changed::collect_changed_imports(&collector, program, &mut result);

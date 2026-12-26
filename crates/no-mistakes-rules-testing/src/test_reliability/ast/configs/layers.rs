@@ -10,6 +10,9 @@ pub(super) enum Source<'ast> {
     Entries(&'ast [ObjectPropertyKind<'ast>]),
     /// A value that may set anything.
     Unread(Unread<'ast>),
+    /// A mutation that invalidates `Some(prop)` or every property (`None`) on
+    /// earlier layers of the same object.
+    Invalidates(Option<&'ast str>),
 }
 
 impl Source<'_> {
@@ -19,6 +22,7 @@ impl Source<'_> {
             (Self::Unread(unread), Self::Unread(known)) => {
                 unread.span == known.span && unread.position == known.position
             }
+            (Self::Invalidates(prop), Self::Invalidates(known)) => prop == known,
             _ => false,
         }
     }
@@ -39,7 +43,7 @@ impl<'ast> Layer<'ast> {
     pub(super) fn property(&self, name: &str) -> Option<ConfigProperty<'ast>> {
         match self.source {
             Source::Entries(entries) => super::super::entry(entries, name),
-            Source::Unread(_) => None,
+            Source::Unread(_) | Source::Invalidates(_) => None,
         }
     }
 }
@@ -64,6 +68,12 @@ impl<'ast> Config<'ast> {
     pub(super) fn settings(&self, name: &str) -> Vec<Setting<'ast>> {
         let mut found: Vec<Setting<'ast>> = Vec::new();
         for layer in self.layers.iter().rev() {
+            if let Source::Invalidates(target) = layer.source {
+                if target.is_none_or(|prop| prop == name) {
+                    break;
+                }
+                continue;
+            }
             if let Some(mut property) = layer.property(name) {
                 property.value = property.value.map(|value| self.choices.branch(value));
                 let certain = layer.certain && found.is_empty();
@@ -83,7 +93,7 @@ impl<'ast> Config<'ast> {
             .take_while(|layer| !layer.certain || layer.property(name).is_none())
             .filter_map(|layer| match layer.source {
                 Source::Unread(unread) => Some(unread),
-                Source::Entries(_) => None,
+                Source::Entries(_) | Source::Invalidates(_) => None,
             })
             .collect()
     }
@@ -97,6 +107,12 @@ impl<'ast> Config<'ast> {
             .iter()
             .rev()
             .filter(|layer| {
+                if let Source::Invalidates(target) = layer.source {
+                    if target.is_none_or(|prop| prop == name) && layer.certain {
+                        replaced.push(layer.object);
+                    }
+                    return false;
+                }
                 let sets = layer.property(name).is_some();
                 let kept = !replaced.contains(&layer.object);
                 if sets && layer.certain {

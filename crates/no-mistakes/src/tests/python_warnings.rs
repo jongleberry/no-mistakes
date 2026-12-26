@@ -1,0 +1,53 @@
+//! What the Python analysis of a prepared request could not prove.
+
+use super::plan::relative_path;
+use super::prepared_plan::PreparedTestPlanRequest;
+use super::{TestFramework, Warning};
+use std::path::Path;
+
+impl PreparedTestPlanRequest {
+    /// First-party imports without an edge, once the graph is built.
+    ///
+    /// A prepared request keeps them off stderr, so a report that can build
+    /// the graph returns them, or prints them itself when it has no field for
+    /// them, as `tests why` does. That includes other frameworks' plans: an edge
+    /// between two languages can run through such an import.
+    pub(crate) fn python_import_warnings(&self) -> Vec<Warning> {
+        let gaps = self.source_store().python_import_gaps().iter();
+        gaps.map(|(path, message)| self.warning("python-import-unresolved", path, message.clone()))
+            .collect()
+    }
+
+    /// The warnings of a plan for `framework`, or for no framework.
+    pub(crate) fn python_warnings(&self, framework: Option<TestFramework>) -> Vec<Warning> {
+        let sources = self.source_store();
+        let errors = match framework {
+            Some(TestFramework::Python) => sources.python_fixture_errors(),
+            None => {
+                use no_mistakes::codebase::lang_frontends::source_text::SourceLanguage;
+                let unread =
+                    sources.unread_sources(|_, language| language == SourceLanguage::Python);
+                sources
+                    .python_fixture_errors()
+                    .into_iter()
+                    .filter(|(path, _)| !unread.contains_key(path))
+                    .collect()
+            }
+            Some(_) => Default::default(),
+        };
+        let fixtures = errors.iter().map(|(path, error)| {
+            let message = format!("Could not analyze pytest fixtures: {error}");
+            self.warning("python-fixture-unanalyzable", path, message)
+        });
+        fixtures.chain(self.python_import_warnings()).collect()
+    }
+
+    fn warning(&self, kind: &str, path: &Path, message: String) -> Warning {
+        Warning {
+            r#type: kind.to_owned(),
+            file: relative_path(&self.root, path),
+            message,
+            line: None,
+        }
+    }
+}

@@ -76,7 +76,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             config,
             rules.findings.iter().chain(&filesystem_rules.findings),
         );
-    advisories::merge_sql(
+    let unprefixed_advisories = advisories::merge_sql_unprefixed(
         &mut advisories,
         root,
         sources,
@@ -125,9 +125,8 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     } else {
         advisories.extend(directive_audit.findings);
     }
-    // The public `rules` list has historically contained both codebase and
-    // filesystem findings in that domain order. Preserve it while retaining
-    // the distinct adapter identity in optional suppression accounting.
+    // Keep codebase then filesystem order in public `rules` while retaining
+    // distinct adapter identities in suppression accounting.
     rules.findings.extend(filesystem_rules.findings);
     advisories::demote(
         config,
@@ -186,6 +185,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         analysis_warning_count,
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
+        unprefixed_advisories,
         postgres_lock_inventory_configured_once: config.postgres_lock_inventory_configured_once,
         sql_verdicts,
         sql_skipped_statements: facts.sql_skipped_statements(),

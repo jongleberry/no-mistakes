@@ -93,17 +93,22 @@ pub(in crate::codebase::postgres::catalog_checks) fn finding(
 }
 
 fn replay_finding(rule: &RuleDef, gap: &ReplayGap) -> RuleFinding {
+    let text = format!(
+        "PostgreSQL schema replay could not verify {}: {}. Use static DDL or supply a catalog with the missing schema evidence.",
+        rule.rule, gap.reason
+    );
+    let message =
+        if crate::codebase::rules::entry_messages::applies_entry_message_itself(&rule.rule) {
+            rule.with_message(text)
+        } else {
+            text
+        };
     RuleFinding {
         causes: Vec::new(),
         rule: rule.rule.clone(),
         file: gap.file.clone(),
         line: gap.line,
-        message: rule.with_message({
-            format!(
-                "PostgreSQL schema replay could not verify {}: {}. Use static DDL or supply a catalog with the missing schema evidence.",
-                rule.rule, gap.reason
-            )
-        }),
+        message,
         import: None,
         target: Some("unanalyzable".into()),
         uncovered_lines: Vec::new(),

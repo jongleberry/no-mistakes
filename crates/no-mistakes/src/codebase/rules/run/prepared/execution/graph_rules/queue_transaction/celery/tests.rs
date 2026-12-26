@@ -14,7 +14,17 @@ fn celery_input_failures_leave_valid_sources_available() {
     let mut output = AnalysisDiagnostics::default();
     let valid: Vec<_> = files
         .iter()
-        .filter(|path| input(&sources, root, path, Unanalyzable::Advise, &mut output).is_some())
+        .filter(|path| {
+            input(
+                &sources,
+                root,
+                path,
+                Unanalyzable::Advise,
+                None,
+                &mut output,
+            )
+            .is_some()
+        })
         .collect();
     assert_eq!(valid, [&files[2]]);
     assert!(output.findings.is_empty());

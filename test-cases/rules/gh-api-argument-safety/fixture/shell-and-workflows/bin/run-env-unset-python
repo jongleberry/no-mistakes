@@ -1,0 +1,2 @@
+#!/usr/bin/env -S -u FOO python3
+gh api repos/a/b/issues?page=2

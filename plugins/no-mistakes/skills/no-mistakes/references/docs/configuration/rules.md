@@ -56,13 +56,18 @@ instead of `: `.
   record which one reported it, the different messages are all shown, in
   config order. If one of those entries has no message, none is added.
 - Suppressions and current-format baselines match the rule's own text, so
-  changing `message` does not bring back a baselined finding. Older-format
-  baselines (0.117.0 or earlier) compare the finding text, so any entry with a
-  `message` can show new and stale rows after upgrading — including where
-  `message` used to replace the rule's text (and previously collapsed findings
-  on one line separate into distinct rows), where only the separator or
-  placement changed, or where the rule previously ignored `message`. Review them
-  and run `no-mistakes check --write-baseline --allow-growth`.
+  changing `message` does not bring back a baselined finding. Where a
+  replacing `message` previously collapsed several findings on one line into a
+  single row (such as `workflow-topology-policy`, which can also show stale
+  joined targets), current-format baselines can gain new rows after upgrading
+  and need review and `no-mistakes check --write-baseline --allow-growth`.
+  Older-format baselines (0.117.0 or earlier) compare the finding text, so any
+  entry with a `message` can show new and stale rows after upgrading —
+  including where `message` used to replace the rule's text (and previously
+  collapsed findings on one line separate into distinct rows), where only the
+  separator or placement changed, or where the rule previously ignored
+  `message`. Review them and run
+  `no-mistakes check --write-baseline --allow-growth`.
 
 ### Targets
 

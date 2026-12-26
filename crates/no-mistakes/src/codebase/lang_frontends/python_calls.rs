@@ -34,7 +34,6 @@ impl<'a> Reader<'a> {
         let Some(position) = self.file.functions.get(name.id.as_str()) else {
             if self.possible.contains_key(name.id.as_str()) && self.in_deferred_body() {
                 self.visit_arguments(&call.arguments);
-                self.file.uncertain.extend(self.writable.iter().cloned());
                 self.invalidate_globals();
                 return true;
             }

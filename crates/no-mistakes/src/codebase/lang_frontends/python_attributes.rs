@@ -7,6 +7,18 @@ impl Reader<'_> {
     ) {
         let (root, owner) = self.lookup_binding(local);
         let root = root.cloned();
+        if owner == 0
+            && root.is_none()
+            && self.in_deferred_body()
+            && self
+                .scopes
+                .iter()
+                .rev()
+                .find(|scope| scope.global_writes.contains_key(local))
+                .is_some_and(|scope| scope.uncertain_globals.contains(local))
+        {
+            self.file.uncertain.insert(local.to_owned());
+        }
         let start = self.file.bound.get(local).copied().unwrap_or_default();
         let offset = attr.attr.start().to_usize();
         let name = attr.attr.to_string();

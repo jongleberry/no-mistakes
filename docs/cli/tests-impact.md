@@ -3,7 +3,7 @@
 The impact report connects changed files or symbols to affected tests. It helps
 explain the reach of an edit before a run.
 
-When a Playwright setup spec changes, frameworkless `tests plan` and
+When a Playwright setup spec changes, `tests plan` without a framework and
 `tests impact` keep possible consumers at low confidence if the prerequisite
 name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies

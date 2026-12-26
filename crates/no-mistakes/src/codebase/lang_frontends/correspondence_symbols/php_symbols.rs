@@ -47,7 +47,6 @@ fn collect_namespace(
     source: &str,
     symbols: &mut SubjectSymbols,
 ) {
-    phpunit::collect(nodes, namespace, source, symbols);
     let mut imported = BTreeSet::new();
     for declaration in nodes
         .iter()
@@ -108,6 +107,7 @@ fn collect_namespace(
             }
         });
     }
+    phpunit::collect(nodes, namespace, source, symbols);
 }
 
 fn resolve_qualified(namespace: &str, value: &str, imported: &BTreeSet<String>) -> Option<String> {

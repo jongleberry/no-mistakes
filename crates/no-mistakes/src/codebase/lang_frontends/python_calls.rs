@@ -39,6 +39,14 @@ impl<'a> Reader<'a> {
         let Some(position) = self.file.functions.get(name.id.as_str()) else {
             return false;
         };
+        // A nested call can replace the function before the outer call returns.
+        if self
+            .scopes
+            .iter()
+            .any(|scope| scope.global_writes.contains_key(name.id.as_str()))
+        {
+            return false;
+        }
         let position = *position;
         // Star providers are linked after parsing. Until then the local
         // function may have been replaced, just like a decorated callable.
@@ -79,6 +87,7 @@ impl<'a> Reader<'a> {
         self.visit_arguments(&call.arguments);
         let pending = self.deferred.len();
         self.active_calls.insert(position);
+        self.call_names.push(name.id.to_string());
         let exports = self.file.exports.clone();
         self.scopes.push(Scope {
             executing: true,
@@ -99,6 +108,7 @@ impl<'a> Reader<'a> {
         }
         self.finish_nested(pending);
         self.active_calls.remove(&position);
+        self.call_names.pop();
         let decorated = shadowed || !function.decorator_list.is_empty();
         if decorated && self.file.exports != exports {
             self.file.exports = super::exports::Exports::Unknown;
@@ -120,8 +130,11 @@ impl<'a> Reader<'a> {
             return;
         }
         for (name, binding) in scope.global_writes {
-            let changed = self.global_binding(&name).and_then(Option::as_ref) != binding.as_ref();
-            let uncertain = scope.uncertain_globals.contains(&name) || (decorated && changed);
+            let old = self.visible_global(&name, self.scopes.len());
+            let new = Global::written(&binding, scope.global_imports.get(&name));
+            let changed = old != new;
+            let uncertain = scope.uncertain_globals.contains(&name)
+                || (decorated && old.ambiguous_provider(&new));
             if self.scopes.len() > 1 {
                 if changed || uncertain {
                     let parent = self.scopes.last_mut().expect("executing scope");
@@ -154,15 +167,6 @@ impl<'a> Reader<'a> {
 impl Reader<'_> {
     fn executing(&self) -> bool {
         self.scopes.len() == 1 || self.scopes.last().is_some_and(|scope| scope.executing)
-    }
-
-    fn global_binding(&self, name: &str) -> Option<&Option<String>> {
-        self.scopes
-            .iter()
-            .skip(1)
-            .rev()
-            .find_map(|scope| scope.global_writes.get(name))
-            .or_else(|| self.scopes[0].modules.get(name))
     }
 
     fn writes_exports(&self) -> bool {

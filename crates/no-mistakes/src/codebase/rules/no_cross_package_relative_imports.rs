@@ -64,7 +64,12 @@ pub(super) fn check(
             })
             .collect();
         for result in results {
-            if let Some(output) = session.capture_check_result(RULE_ID, result)? {
+            if let Some(mut output) = session.capture_check_result(RULE_ID, result)? {
+                for finding in output.findings.iter_mut().chain(&mut output.advisories) {
+                    if finding.target.is_none() {
+                        finding.message = rule.with_message(std::mem::take(&mut finding.message));
+                    }
+                }
                 diagnostics.append(output);
             }
         }

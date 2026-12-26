@@ -55,9 +55,12 @@ pub(in super::super::super) fn emit_table_calls(
                 rule: RULE_ID.to_string(),
                 file,
                 line: call.line as usize,
-                message: format!(
-                    "per-item call is unanalyzable: {} `{}` picks its function at run time, and {reason}; {FIX}",
-                    call.construct, call.callee
+                message: no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+                    ctx.rule_message,
+                    format!(
+                        "per-item call is unanalyzable: {} `{}` picks its function at run time, and {reason}; {FIX}",
+                        call.construct, call.callee
+                    ),
                 ),
                 import: Some(call.callee.clone()),
                 target: None,

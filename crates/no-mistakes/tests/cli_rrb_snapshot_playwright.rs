@@ -11,6 +11,18 @@ fn c(label: &'static str, dir: &str, config: &str) -> Case {
 }
 
 #[test]
+fn intercepted_route_coverage_matches_snapshot() {
+    assert_saved_fixture(
+        "intercepted_route_coverage",
+        &[case(
+            "modal",
+            "test-cases/playwright/intercept-depth",
+            "routes.yml",
+        )],
+    );
+}
+
+#[test]
 fn playwright_coverage_json_matches_snapshot() {
     let dir = "playwright-coverage/fixture/effort-low";
     assert_saved_fixture(

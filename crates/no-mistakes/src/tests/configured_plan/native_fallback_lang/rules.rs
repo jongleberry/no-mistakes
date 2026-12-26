@@ -6,8 +6,7 @@ pub(super) struct LanguageFallbackRule {
     pub(super) named_manifest: Option<&'static str>,
     source_extensions: &'static [&'static str],
     test_suffixes: &'static [&'static str],
-    test_prefixes: &'static [&'static str],
-    test_names: &'static [&'static str],
+    test_name_fn: Option<fn(&str) -> bool>,
     test_rel_suffixes: &'static [&'static str],
     test_folders: &'static [&'static str],
     test_folder_helper_extensions: &'static [(&'static str, &'static str)],
@@ -18,8 +17,7 @@ const BASE: LanguageFallbackRule = LanguageFallbackRule {
     named_manifest: None,
     source_extensions: &[],
     test_suffixes: &[],
-    test_prefixes: &[],
-    test_names: &[],
+    test_name_fn: None,
     test_rel_suffixes: &[],
     test_folders: &[],
     test_folder_helper_extensions: &[],
@@ -31,9 +29,7 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
             manifests: &["pyproject.toml", "setup.cfg", "setup.py"],
             named_manifest: Some("pyproject.toml"),
             source_extensions: &[".py"],
-            test_suffixes: &["_test.py"],
-            test_prefixes: &["test_"],
-            test_names: &["tests.py"],
+            test_name_fn: Some(no_mistakes::codebase::test_discovery::is_python_test_name),
             test_folders: &["/tests/"],
             ..BASE
         },
@@ -133,8 +129,7 @@ fn in_folder(rel: &str, folder: &str) -> bool {
 
 fn is_rule_test(rel: &str, name: &str, rule: &LanguageFallbackRule) -> bool {
     rule.test_suffixes.iter().any(|s| name.ends_with(s))
-        || rule.test_prefixes.iter().any(|p| name.starts_with(p))
-        || rule.test_names.contains(&name)
+        || rule.test_name_fn.is_some_and(|f| f(name))
         || rule.test_rel_suffixes.iter().any(|s| rel.ends_with(s))
         || rule.test_folders.iter().any(|f| rel.contains(f))
 }

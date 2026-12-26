@@ -29,6 +29,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) discovered: &'a DiscoveredTests,
     pub(super) visible_paths: &'a [PathBuf],
     pub(super) allow_full_suite_fallback: bool,
+    pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
 }
 
@@ -78,17 +79,11 @@ pub(super) fn native_fallback_selection(
         owners,
     } = inputs;
     let NativeFallbackScope {
-        framework,
-        root,
-        config,
-        ..
+        framework, root, ..
     } = scope;
     let untraced = untraced_native_changes(
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
+        scope,
+        [changed_files, deleted_files],
         selected_map,
         extra_traced_changed_files,
     );
@@ -100,8 +95,8 @@ pub(super) fn native_fallback_selection(
         };
     }
     let mut triggers = go_programs::changes_without_outside_test(scope, changed_files);
-    for path in untraced {
-        triggers.entry(path).or_default();
+    for (path, unknown) in untraced {
+        triggers.entry(path).or_default().extend(unknown);
     }
     if triggers.is_empty() {
         return NativeFallbackResult {
@@ -111,8 +106,8 @@ pub(super) fn native_fallback_selection(
     }
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut module_tests = ModuleTests::new(scope, owners);
-    for (trigger_file, programs) in &triggers {
-        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(programs));
+    for (trigger_file, extra) in &triggers {
+        let fallback_tests = module_tests.of([trigger_file].into_iter().chain(extra));
         for candidate in selected_from_paths(
             root,
             &fallback_tests,
@@ -139,12 +134,14 @@ pub(super) fn native_fallback_selection(
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
         .collect::<Vec<_>>()
         .join(", ");
+    let cause = if framework == TestFramework::Go {
+        go_programs::cause(root, &triggers)
+    } else {
+        unknown_users::cause(root, &triggers)
+    };
+    let name = framework_name(framework);
     let reason = format!(
-        "{} source impact for {} could not be determined{}; falling back to discovered {} tests",
-        framework_name(framework),
-        trigger_list,
-        go_programs::cause(root, &triggers),
-        framework_name(framework)
+        "{name} source impact for {trigger_list} could not be determined{cause}; falling back to discovered {name} tests",
     );
     NativeFallbackResult {
         fallback: Some((reason, native_candidates.into_values().collect())),
@@ -156,11 +153,13 @@ mod by_module;
 mod go_programs;
 mod scope;
 mod targets;
+mod unknown_users;
 use by_module::ModuleTests;
 use scope::is_native_source_or_project_change;
 use scope::native_fallback_tests;
 use scope::untraced_native_changes;
 use targets::{dotnet_fallback_tests, swift_manifest_fallback_tests, tests_with_target_configs};
+pub(super) use unknown_users::UnknownUsers;
 
 pub(super) fn slash_path(path: &str) -> String {
     no_mistakes_invocation::RepoPath::slash_portable_display(Path::new(path))

@@ -58,6 +58,8 @@ mod cli_full_suite_projects_without_top_level;
 mod cli_graph_config;
 #[path = "cli_import_usages.rs"]
 mod cli_import_usages;
+#[path = "cli_imported_skipped_files.rs"]
+mod cli_imported_skipped_files;
 #[path = "cli_infra_swift.rs"]
 mod cli_infra_swift;
 #[path = "cli_integration_route_coverage.rs"]
@@ -82,12 +84,16 @@ mod cli_lockfile2;
 mod cli_markdown_reachability_depth_three;
 #[path = "cli_missing_paths.rs"]
 mod cli_missing_paths;
+#[path = "cli_missing_paths_queues_server.rs"]
+mod cli_missing_paths_queues_server;
 #[path = "cli_native_graph_gaps.rs"]
 mod cli_native_graph_gaps;
 #[path = "cli_native_http_evidence.rs"]
 mod cli_native_http_evidence;
 #[path = "cli_path_spellings.rs"]
 mod cli_path_spellings;
+#[path = "cli_postgres_parse_sql.rs"]
+mod cli_postgres_parse_sql;
 #[path = "cli_proxy.rs"]
 mod cli_proxy;
 #[path = "cli_queries.rs"]

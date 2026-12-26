@@ -55,7 +55,7 @@ impl crate::codebase::dependencies::SharedTraversalContext {
         component: &Path,
         depth: Option<usize>,
     ) -> Result<RscCallersReport> {
-        let graph = self.graph_shared()?;
+        let graph = self.ordinary_graph_shared()?;
         let session = self.session_arc();
         run_with_prepared(
             self.root(),

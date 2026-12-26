@@ -88,13 +88,10 @@ fn render_queue_report(
         "queues" => Ok(json_raw(report)),
         "queueEdges" => {
             let files = project_roots(options);
+            let indexed = indexed.expect("typed queue traversal is prepared");
             let depth = no_mistakes::cli::root_scoped_edge_depth(&files, options.depth);
-            let files = no_mistakes::cli::with_root_relative_spellings(root, &files);
-            Ok(json_raw(
-                &indexed
-                    .expect("typed queue traversal is prepared")
-                    .edge_view(&files, depth),
-            ))
+            let files = indexed.resolve_roots(root, &files)?;
+            Ok(json_raw(&indexed.edge_view(&files, depth)))
         }
         "queueRelated" => {
             let files = project_roots(options);
@@ -102,12 +99,9 @@ fn render_queue_report(
                 bail!("files must contain at least one file");
             }
             let direction = parse_queue_direction(options.direction.as_deref())?;
-            let files = no_mistakes::cli::with_root_relative_spellings(root, &files);
-            Ok(json_raw(
-                &indexed
-                    .expect("typed queue traversal is prepared")
-                    .related(&files, direction),
-            ))
+            let indexed = indexed.expect("typed queue traversal is prepared");
+            let files = indexed.resolve_roots(root, &files)?;
+            Ok(json_raw(&indexed.related(&files, direction)))
         }
         "queueCheck" if options.include_diagnostics => Ok(json_raw(&CheckReport {
             findings: &report.check,

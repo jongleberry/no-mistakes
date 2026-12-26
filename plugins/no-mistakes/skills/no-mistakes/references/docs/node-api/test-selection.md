@@ -59,6 +59,13 @@ and the Mermaid graph renders the setup field in the edge label. The optional
 fields preserve compatibility with previously saved plan JSON and are absent
 for ordinary edges.
 
+Playwright plans link tests to their owning config and to modules resolved
+from its static `globalSetup` and `globalTeardown` paths. These dependencies
+appear as `resource` edges. A change to one config or its setup can break
+every test it owns, even when no spec imports the changed file.
+If deletion leaves a declared hook unresolved, the plan warns and reports
+an owning-project fallback for the missing module.
+
 When `testsWhy()` or an `analyzeProject()` report of type `testsWhy` receives
 `planJson`, the Node facade materializes that document in a private temporary
 directory before calling native code. The directory is removed after success,
@@ -176,7 +183,7 @@ Pass `base` when providing `head` to `testsPlan()` or `impactedChecks()`.
 Both APIs reject a head revision without a base. `testsPlan()` also accepts
 `fromGitDiff` as an alternative to explicit revisions.
 
-For `impactedChecks()`, use `diffFile` to read a patch file relative to the
+For `testsPlan()` and `impactedChecks()`, use `diffFile` to read a patch file relative to the
 Node process's current working directory or `diff` to pass the patch text
 directly. These options and `diffStdin: true` and `diffCommand` are mutually
 exclusive. Conflicting sources reject before any patch input is read.

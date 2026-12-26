@@ -38,6 +38,20 @@ fn parallel_and_private_segments_are_skipped() {
 }
 
 #[test]
+fn interception_counts_only_visible_route_segments() {
+    let app = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/playwright/intercept-depth/app");
+    let routes = collect_frontend_routes(&app);
+    assert_eq!(routes, ["/feed", "/go", "/photo/:id", "/photo/:id"]);
+    for path in [
+        "feed/list/(..)(..)photo/page.tsx",
+        "feed/list/(...)photo/page.tsx",
+    ] {
+        assert_eq!(path_to_route_pattern(Path::new(path)), "/photo");
+    }
+}
+
+#[test]
 fn intercepting_prefix_is_stripped() {
     let p = Path::new("(.)photo/[id]/page.tsx");
     assert_eq!(path_to_route_pattern(p), "/photo/:id");

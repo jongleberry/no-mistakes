@@ -1,0 +1,13 @@
+version: 2
+postgresCatalog:
+  sqlInclude: ["migrations/*.sql"]
+rules:
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    message: Declare DB executors.
+    options:
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      executorTypeNames: [Executor]
+      unanalyzableSql: fail
+      include: ['*.mts']

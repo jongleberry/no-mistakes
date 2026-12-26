@@ -242,3 +242,27 @@ fn valid_twins_still_run() {
         assert!(!out.stdout.is_empty(), "{config}: {stderr}");
     }
 }
+
+#[test]
+fn repository_shorthand_matches_explicit_rules_in_order() {
+    use no_mistakes::config::v2::load_v2_config;
+    let root = rules_path("options-audit", "fixture", "issue-8750").join("repository");
+    let expected = load_v2_config(&root, Some(&root.join("explicit.yml"))).unwrap();
+    let actual = load_v2_config(&root, None).unwrap();
+    assert_eq!(expected.rules.len(), 2);
+    assert_eq!(actual.rules, expected.rules);
+}
+
+#[test]
+fn repository_shorthand_checks_ids_and_conflicting_keys() {
+    for (file, message) in [
+        ("unknown", "Did you mean `unique-exports`?"),
+        ("scope", "without `rule` or `scope`"),
+        ("rule", "without `rule` or `scope`"),
+        ("invalid", "nonempty rule ID"),
+        ("advisory", "advisory only"),
+        ("typo", "unknown key `serverity`"),
+    ] {
+        assert_rejected(&format!("repository/{file}.yml"), &[], 2, message);
+    }
+}

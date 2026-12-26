@@ -1,0 +1,7 @@
+rules:
+  - name: slow
+    repository: github-actions-job-timeouts
+    options:
+      maxMinutes: 20
+  - repository: github-actions-job-timeouts
+    enabled: false

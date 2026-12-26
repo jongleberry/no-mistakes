@@ -8,6 +8,12 @@ valid:
     fn importers(prepared: &ReverseAnalysis, file: &Path) {
         let importers = prepared.index.file_importers(file);
     }
+  - |
+    impl Target {
+        pub(crate) fn admit_skipped_imports(&self, paths: &[std::path::PathBuf], plan: TsFactPlan) {
+            let _ = collect_reverse_facts(self, paths, plan);
+        }
+    }
 invalid:
   - |
     fn importers(target: &Target) {
@@ -35,4 +41,8 @@ invalid:
             &context,
             &target.sources,
         )
+    }
+  - |
+    fn leaf_helper(target: &Target, paths: &[std::path::PathBuf], plan: TsFactPlan) {
+        let _ = crate::codebase::queries::reverse::collect_reverse_facts(target, paths, plan);
     }

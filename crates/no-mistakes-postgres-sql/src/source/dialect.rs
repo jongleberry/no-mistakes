@@ -130,12 +130,32 @@ macro_rules! postgres_common {
 
 impl Dialect for PostgresSourceDialect {
     postgres_common!();
+    pg_bool!(
+        supports_add_column_if_not_exists,
+        supports_attach_partition_of,
+        supports_detach_partition_of,
+        supports_table_inheritance_markers,
+    );
+
+    fn parse_statement(
+        &self,
+        parser: &mut Parser,
+    ) -> Option<Result<sqlparser::ast::Statement, ParserError>> {
+        ddl::parse(parser)
+            .or_else(|| table_ddl::parse(parser))
+            .or_else(|| create::parse(parser))
+            .or_else(|| utility::parse(parser))
+            .or_else(|| grant::parse(parser))
+    }
 
     fn parse_column_option(
         &self,
         parser: &mut Parser,
     ) -> Result<Option<Result<Option<sqlparser::ast::ColumnOption>, ParserError>>, ParserError>
     {
+        if let Some(option) = table_ddl::column_option(parser)? {
+            return Ok(Some(Ok(Some(option))));
+        }
         generated::parse_column_option(parser)
     }
 
@@ -156,8 +176,15 @@ impl Dialect for PostgresSourceDialect {
     }
 }
 
+mod create;
+mod ddl;
 mod generated;
+mod grant;
+mod routine;
+mod table_ddl;
+mod utility;
 pub(crate) use generated::dialect_for;
+pub(super) use table_ddl::alter_ddl;
 
 mod procedural;
 pub(crate) use procedural::ProceduralDialect;

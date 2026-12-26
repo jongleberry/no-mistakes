@@ -1,8 +1,8 @@
-fn server_filters(report_type: &str, root: &Path, options: &ProjectOptions) -> Vec<String> {
+fn server_filters(report_type: &str, root: &Path, options: &ProjectOptions) -> Result<Vec<String>> {
     if report_type == "serverContracts" {
         return crate::project::server_contract_filters(root, options);
     }
-    options.filters.clone()
+    Ok(options.filters.clone())
 }
 
 fn render_server_report(
@@ -18,19 +18,16 @@ fn render_server_report(
         "serverRoutes" => Ok(json_raw(report)),
         "serverRouteList" => {
             let files = crate::options::project_roots(options);
-            let files = no_mistakes::cli::with_root_relative_spellings(root, &files);
+            let files = report.resolve_roots(root, &files)?;
             let routes = report.routes_named(&files);
             Ok(json_raw(&routes))
         }
         "serverRouteEdges" => {
             let roots = crate::options::project_roots(options);
+            let indexed = indexed.expect("typed server traversal is prepared");
             let depth = no_mistakes::cli::root_scoped_edge_depth(&roots, options.depth);
-            let roots = no_mistakes::cli::with_root_relative_spellings(root, &roots);
-            Ok(json_raw(
-                &indexed
-                    .expect("typed server traversal is prepared")
-                    .edge_view(&roots, depth),
-            ))
+            let roots = indexed.resolve_roots(root, &roots)?;
+            Ok(json_raw(&indexed.edge_view(&roots, depth)))
         }
         "serverRouteRelated" => {
             let roots = crate::options::project_roots(options);
@@ -39,12 +36,9 @@ fn render_server_report(
             }
             let direction =
                 crate::options::parse_server_direction(options.direction.as_deref())?;
-            let roots = no_mistakes::cli::with_root_relative_spellings(root, &roots);
-            Ok(json_raw(
-                &indexed
-                    .expect("typed server traversal is prepared")
-                    .related(&roots, direction),
-            ))
+            let indexed = indexed.expect("typed server traversal is prepared");
+            let roots = indexed.resolve_roots(root, &roots)?;
+            Ok(json_raw(&indexed.related(&roots, direction)))
         }
         "serverContracts" => {
             let contracts =

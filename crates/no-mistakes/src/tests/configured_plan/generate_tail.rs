@@ -7,6 +7,7 @@ struct FinalizeInputs<'a> {
     deleted_files: &'a [PathBuf],
     discovered_tests: &'a DiscoveredTests,
     graph: &'a no_mistakes::codebase::dependencies::graph::DepGraph,
+    sources: &'a no_mistakes::codebase::ts_source::SourceStore,
     cargo_view: Option<&'a cargo_plan_targets::CargoPlanView>,
     native_dependency_candidates: Vec<SelectedTest>,
     native_semantic_seeds: native_semantic_seeds::NativeSemanticSeedResult,
@@ -21,24 +22,10 @@ struct FinalizeInputs<'a> {
 
 fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
     let FinalizeInputs {
-        owners,
-        framework,
-        root,
-        config,
-        changed_files,
-        deleted_files,
-        discovered_tests,
-        graph,
-        cargo_view,
-        native_dependency_candidates,
-        native_semantic_seeds,
-        root_visible_paths,
-        global_config_fallback,
-        global_limit,
-        has_global_limit,
-        lockfile_seed_result,
-        mut vitest_setup_fallback,
-        selection,
+        owners, framework, root, config, changed_files, deleted_files, discovered_tests,
+        graph, sources, cargo_view, native_dependency_candidates, native_semantic_seeds,
+        root_visible_paths, global_config_fallback, global_limit, has_global_limit,
+        lockfile_seed_result, mut vitest_setup_fallback, selection,
     } = inputs;
     let all_tests = &discovered_tests.tests;
     let mut selected_map = selection.selected_map;
@@ -140,6 +127,8 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                     framework, root, config, all_tests, discovered: discovered_tests,
                     visible_paths: root_visible_paths,
                     allow_full_suite_fallback: global_config_fallback,
+                    unknown_users: (framework == TestFramework::Python)
+                        .then_some(UnknownUsers { graph, sources }),
                     graph: Some(graph),
                 },
                 changed_files, deleted_files, selected_map: &selected_map,

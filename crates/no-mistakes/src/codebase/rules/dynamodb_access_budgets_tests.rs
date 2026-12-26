@@ -64,8 +64,12 @@ rules:
         panic!("missing metrics without session should fail");
     };
     assert!(
-        err.to_string().contains("Could not read DynamoDB metrics input"),
+        err.to_string().contains("Could not read DynamoDB metrics input:"),
         "{err:#}"
+    );
+    assert!(
+        !err.to_string().contains("Could not read DynamoDB metrics input: . Verify"),
+        "expected OS error detail: {err:#}"
     );
 
     let ok = diagnostics_prepared(&root, &missing_cfg, &[], &sources, Some(&session), false)
@@ -74,6 +78,11 @@ rules:
     let failures = session.check_failures();
     assert_eq!(failures.len(), 1);
     assert_eq!(failures[0].consumer, RULE_ID);
+    assert!(
+        failures[0].message.contains("Could not read DynamoDB metrics input:"),
+        "{}",
+        failures[0].message
+    );
 
     let raw_root = fixture_dir("sanitization-reject");
     let raw_cfg = parse_config(

@@ -19,7 +19,12 @@ pub(super) fn prepare(
     workspace: &super::SharedWorkspace,
 ) -> PreparedIndependent {
     let inferred_roots = if super::consumers::needs_inferred_roots(config, workspace.deadlines) {
-        no_mistakes::codebase::config::InferredRoots::from_visible(root, root_paths)
+        no_mistakes::codebase::config::InferredRoots::from_visible_for_projects(
+            root,
+            root_paths,
+            config.projects.values(),
+            sources,
+        )
     } else {
         no_mistakes::codebase::config::InferredRoots::default()
     };

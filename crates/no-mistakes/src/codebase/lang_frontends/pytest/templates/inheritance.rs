@@ -60,7 +60,30 @@ impl<'a> Loader<'a> {
             .entry(class.name.to_string())
             .or_default()
             .push(id);
-        let alternatives = self.classes[class.name.as_str()].clone();
+        // Distinct definitions can inherit entirely different ancestors.
+        // Union their possible orders without building a Cartesian product.
+        let choices = &self.classes[class.name.as_str()];
+        let alternatives = if choices.len() == 1 {
+            vec![id]
+        } else {
+            let mut reachable = BTreeSet::new();
+            let mut pending = choices.clone();
+            while let Some(index) = pending.pop() {
+                if !reachable.insert(index) {
+                    continue;
+                }
+                let lineage = if index == id {
+                    &order
+                } else {
+                    &self.definitions[index].order
+                };
+                pending.extend(lineage.iter().skip(1).copied());
+                if index != id {
+                    pending.extend(self.definitions[index].alternatives.iter().copied());
+                }
+            }
+            reachable.into_iter().collect()
+        };
         self.definitions.push(Class {
             order: order.clone(),
             alternatives,

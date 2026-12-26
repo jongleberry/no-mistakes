@@ -4,6 +4,11 @@ use ruff_python_ast::{Expr, ExprGenerator};
 
 impl<'a> Loader<'a> {
     pub(super) fn expression(&mut self, expr: &'a Expr) {
+        if let Expr::Named(named) = expr {
+            self.visit_expr(&named.value);
+            self.bind(&named.target, self.paths_for(&named.value));
+            return;
+        }
         if let Expr::Generator(generator) = expr {
             // Python captures the outer iterable when the generator is created.
             let saved = self.scope.clone();

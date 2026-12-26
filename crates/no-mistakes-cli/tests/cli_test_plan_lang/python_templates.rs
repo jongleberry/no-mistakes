@@ -366,7 +366,13 @@ fn jinja_loaders_are_scoped_to_method_effects_and_parameter_cases() {
 #[test]
 fn jinja_loaders_are_scoped_to_method_and_fixture_variants() {
     let root = fixture("python-template-loader");
-    for dir in ["variants", "fixture_params"] {
+    for dir in [
+        "variants",
+        "fixture_params",
+        "ancestor_a",
+        "ancestor_b",
+        "named",
+    ] {
         let file = format!("tests/{dir}/card.html");
         assert_traced(&root, DEFAULT, &file, &["tests/test_variants.py"]);
     }

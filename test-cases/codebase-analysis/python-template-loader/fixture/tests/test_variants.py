@@ -31,3 +31,31 @@ def directory(request):
 def test_fixture(directory):
     loader = FileSystemLoader(directory)
     assert Environment(loader=loader).get_template("card.html").render().strip() == "card"
+
+
+class First:
+    directory = ROOT / "ancestor_a"
+
+
+class Second:
+    directory = ROOT / "ancestor_b"
+
+
+if os.getenv("EARLY"):
+    class Choice(First):
+        pass
+else:
+    class Choice(Second):
+        pass
+
+
+class TestChoice(Choice):
+    def test_choice(self):
+        loader = FileSystemLoader(self.directory)
+        assert Environment(loader=loader).get_template("card.html").render().strip() == "card"
+
+
+def test_named():
+    if (directory := ROOT / "named"):
+        loader = FileSystemLoader(directory)
+        assert Environment(loader=loader).get_template("card.html").render().strip() == "card"

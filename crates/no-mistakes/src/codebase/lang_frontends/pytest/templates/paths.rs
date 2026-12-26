@@ -30,6 +30,7 @@ impl Loader<'_> {
                 .iter()
                 .flat_map(|item| self.paths_for(item))
                 .collect(),
+            Expr::Named(named) => self.paths_for(&named.value),
             Expr::Starred(star) => self.paths_for(&star.value),
             Expr::BinOp(join) if join.op == Operator::Add => {
                 let mut paths = self.paths_for(&join.left);

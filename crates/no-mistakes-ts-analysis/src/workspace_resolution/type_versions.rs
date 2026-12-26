@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 #[derive(Debug, Default)]
 pub struct TypeVersions {
     packages: BTreeMap<PathBuf, VersionedPackage>,
-    nested_entries: BTreeMap<PathBuf, String>,
+    nested_entries: BTreeMap<PathBuf, VersionedPackage>,
     compilers: BTreeMap<PathBuf, Option<Version>>,
     gaps: std::sync::Mutex<BTreeMap<PathBuf, BTreeMap<String, Vec<PathBuf>>>>,
 }
@@ -47,19 +47,11 @@ impl TypeVersions {
         if ranges.is_empty() {
             return;
         }
-        let entry = version_entry(manifest);
-        let main = manifest
-            .get("main")
-            .and_then(|v| v.as_str())
-            .filter(|path| !path.is_empty())
-            .map(normalized_entry)
-            .unwrap_or_else(|| "index".to_owned());
         self.packages.insert(
             dir.to_path_buf(),
             VersionedPackage {
-                entry,
-                main,
                 ranges,
+                ..VersionedPackage::entries(manifest)
             },
         );
     }

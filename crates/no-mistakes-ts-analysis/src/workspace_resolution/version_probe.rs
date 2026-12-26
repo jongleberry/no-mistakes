@@ -90,6 +90,16 @@ fn probe_versioned_file(
             return Some(file);
         }
     }
+    // After stripping a recognized extension, TypeScript also probes the
+    // original basename in full, e.g. foo.js.d.ts after foo.d.ts.
+    if replace {
+        for suffix in ["ts", "tsx", "d.ts"] {
+            let candidate = path.with_added_extension(suffix);
+            if let Some(file) = resolve(&candidate).filter(|file| file == &candidate) {
+                return Some(file);
+            }
+        }
+    }
     None
 }
 

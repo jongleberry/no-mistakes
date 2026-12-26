@@ -44,3 +44,8 @@ import type * as Marl from 'marl';
 import type * as Slate from 'slate';
 import type * as Chalk from 'chalk';
 export type Stone = typeof Tufa | typeof Marl | typeof Slate | typeof Chalk;
+import type * as Crag from 'delta/crag';
+import type * as Bank from 'bank';
+import type * as Spur from 'delta/spur.js';
+import type * as Ridge from 'delta/ridge.js';
+export type Rocks = typeof Crag | typeof Bank | typeof Spur | typeof Ridge;

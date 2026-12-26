@@ -22,73 +22,67 @@ fn workspace_types_versions_patterns_and_redirects() {
         .output()
         .unwrap();
     let report: Value = serde_json::from_slice(&output.stdout).unwrap();
-    for (index, file) in [
-        "modules/cove/modern/foo.d.ts",
-        "modules/cove/modern/bar/index.d.ts",
-        "modules/cove/modern/index.d.ts",
-        "modules/spray/first.d.ts",
-        "modules/shared/foo.bar.d.ts",
-        "modules/shared/index.d.ts",
-        "modules/dune/index.d.ts",
-        "modules/atoll/index.ts",
-        "modules/atoll/types/sub.d.ts",
-        "modules/shoal/index.ts",
-        "modules/shoal/modern/index.js",
-        "modules/shoal/modern/card.tsx",
-        "modules/strand/modern/index.d.ts",
-        "modules/strand/modern/view.d.ts",
-        "modules/strand/modern/sea.d.mts",
-        "modules/strand/modern/shell.d.css.ts",
-        "modules/strand/bay/index.ts",
-        "modules/delta/point.ts",
-        "modules/delta/modern/data.json",
-        "modules/delta/lake/modern/index.d.ts",
-        "modules/inlet/modern/index.d.ts",
-        "modules/tarn/public.d.ts",
-        "modules/delta/modern/estuary/modern/index.d.ts",
-    ]
-    .iter()
-    .enumerate()
-    {
-        assert_eq!(report["imports"][index]["resolved"], *file);
+    let expected = [
+        ("cove/foo", "modules/cove/modern/foo.d.ts"),
+        ("cove/bar", "modules/cove/modern/bar/index.d.ts"),
+        ("cove", "modules/cove/modern/index.d.ts"),
+        ("spray", "modules/spray/first.d.ts"),
+        ("bay/foo.bar", "modules/shared/foo.bar.d.ts"),
+        ("bay", "modules/shared/index.d.ts"),
+        ("dune", "modules/dune/index.d.ts"),
+        ("atoll", "modules/atoll/index.ts"),
+        ("atoll/sub", "modules/atoll/types/sub.d.ts"),
+        ("shoal", "modules/shoal/index.ts"),
+        ("shoal/sub", "modules/shoal/modern/index.js"),
+        ("shoal/card", "modules/shoal/modern/card.tsx"),
+        ("strand", "modules/strand/modern/index.d.ts"),
+        ("strand/view", "modules/strand/modern/view.d.ts"),
+        ("strand/sea", "modules/strand/modern/sea.d.mts"),
+        ("strand/style", "modules/strand/modern/shell.d.css.ts"),
+        ("strand/bay", "modules/strand/bay/index.ts"),
+        ("delta/point", "modules/delta/point.ts"),
+        ("delta/data", "modules/delta/modern/data.json"),
+        ("delta/lake", "modules/delta/lake/modern/index.d.ts"),
+        ("inlet", "modules/inlet/modern/index.d.ts"),
+        ("tarn/sub", "modules/tarn/public.d.ts"),
+        (
+            "delta/estuary",
+            "modules/delta/modern/estuary/modern/index.d.ts",
+        ),
+        ("delta/mouth", "unresolved"),
+        ("delta/brook.ts", "modules/delta/modern/brook.js"),
+        ("delta/sand.mts", "modules/delta/modern/sand.mjs"),
+        ("delta/port.cts", "modules/delta/modern/port.cjs"),
+        ("delta/dune.js", "modules/delta/modern/dune.jsx"),
+        ("delta/pool.tsx", "modules/delta/modern/pool.js"),
+        ("delta/gate.d.ts", "modules/delta/modern/gate.js"),
+        ("delta/mist.ts", "modules/delta/modern/mist.d.ts"),
+        ("rill", "modules/rill/dist/index.js"),
+        ("weir", "modules/weir/index.d.ts"),
+        ("ford", "modules/ford/modern/index.js"),
+        ("loch", "unresolved"),
+        ("mire", "modules/mire/modern/index.js"),
+        ("fen", "modules/fen/dist/index.js"),
+        ("tufa", "modules/tufa/index.ts"),
+        ("marl", "modules/marl/dist/foo.js"),
+        ("slate", "unresolved"),
+        ("chalk", "modules/chalk/dist/foo/index.js"),
+        ("delta/crag", "modules/delta/crag/index.ts"),
+        ("bank", "modules/shared/runtime.js"),
+        ("delta/spur.js", "modules/delta/modern/spur.js.d.ts"),
+        ("delta/ridge.js", "modules/delta/modern/ridge.d.ts"),
+    ];
+    let imports = report["imports"].as_array().unwrap();
+    assert_eq!(imports.len(), expected.len());
+    for (row, (specifier, target)) in imports.iter().zip(expected) {
+        assert_eq!(row["specifier"], specifier);
+        let field = if target == "unresolved" {
+            "status"
+        } else {
+            "resolved"
+        };
+        assert_eq!(row[field], target, "{specifier}");
     }
-    assert_eq!(report["imports"][23]["status"], "unresolved");
-    for (offset, file) in [
-        "modules/delta/modern/brook.js",
-        "modules/delta/modern/sand.mjs",
-        "modules/delta/modern/port.cjs",
-        "modules/delta/modern/dune.jsx",
-        "modules/delta/modern/pool.js",
-        "modules/delta/modern/gate.js",
-        "modules/delta/modern/mist.d.ts",
-        "modules/rill/dist/index.js",
-        "modules/weir/index.d.ts",
-        "modules/ford/modern/index.js",
-    ]
-    .iter()
-    .enumerate()
-    {
-        assert_eq!(report["imports"][24 + offset]["resolved"], *file);
-    }
-    assert_eq!(report["imports"][34]["status"], "unresolved");
-    assert_eq!(
-        report["imports"][35]["resolved"],
-        "modules/mire/modern/index.js"
-    );
-    assert_eq!(
-        report["imports"][36]["resolved"],
-        "modules/fen/dist/index.js"
-    );
-    assert_eq!(report["imports"][37]["resolved"], "modules/tufa/index.ts");
-    assert_eq!(
-        report["imports"][38]["resolved"],
-        "modules/marl/dist/foo.js"
-    );
-    assert_eq!(report["imports"][39]["status"], "unresolved");
-    assert_eq!(
-        report["imports"][40]["resolved"],
-        "modules/chalk/dist/foo/index.js"
-    );
     for file in [
         "modules/lagoon/index.d.ts",
         "modules/lagoon/modern/index.d.ts",

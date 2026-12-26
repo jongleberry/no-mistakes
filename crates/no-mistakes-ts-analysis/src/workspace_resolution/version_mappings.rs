@@ -12,6 +12,20 @@ fn normalized_entry(entry: &str) -> String {
 }
 
 impl VersionedPackage {
+    fn entries(manifest: &serde_json::Value) -> Self {
+        let main = manifest
+            .get("main")
+            .and_then(|v| v.as_str())
+            .filter(|path| !path.is_empty())
+            .map(normalized_entry)
+            .unwrap_or_else(|| "index".to_owned());
+        Self {
+            entry: version_entry(manifest),
+            main,
+            ranges: Vec::new(),
+        }
+    }
+
     // An exact replacement succeeds during the declaration pass even if
     // it names JavaScript. Only inferred runtime siblings need a main retry.
     fn declaration_hit(
@@ -53,10 +67,14 @@ impl VersionedPackage {
             return target;
         }
         let mut runtime = |path: &Path| runtime_candidate(path, resolve);
-        if let Some(replacements) = paths.and_then(|map| mapped_paths(map, main)) {
+        let path = normalize_path(&dir.join(main));
+        if let Some(replacements) = paths
+            .filter(|_| path.starts_with(dir))
+            .and_then(|map| mapped_paths(map, main))
+        {
             return versioned_replacement(dir, replacements, None, &mut runtime);
         }
-        versioned_default(&dir.join(main), dir, None, &mut runtime)
+        versioned_default(&path, dir, None, &mut runtime)
     }
 }
 
@@ -64,13 +82,13 @@ impl TypeVersions {
     pub fn add_nested_entry(&mut self, dir: &Path, manifest: &serde_json::Value) {
         self.add_package(dir, manifest);
         self.nested_entries
-            .insert(dir.to_owned(), version_entry(manifest));
+            .insert(dir.to_owned(), VersionedPackage::entries(manifest));
     }
 
     fn nested_target(
         &self,
         dir: &Path,
-        entry: &str,
+        entry: &VersionedPackage,
         importer: &Path,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> VersionTargets {
@@ -84,9 +102,9 @@ impl TypeVersions {
             return targets;
         }
         // A subpackage ends the parent map lookup, even if it has no entry.
-        let certain = probe_versioned_target(&normalize_path(&dir.join(entry)), resolve)
-            .or_else(|| probe_versioned_target(&dir.join("index"), resolve))
-            .or_else(|| resolve(dir));
+        let path = normalize_path(&dir.join(&entry.entry));
+        let primary = versioned_default(&path, dir, None, resolve);
+        let certain = entry.with_main(primary, dir, None, None, resolve);
         VersionTargets {
             certain,
             possible: Vec::new(),

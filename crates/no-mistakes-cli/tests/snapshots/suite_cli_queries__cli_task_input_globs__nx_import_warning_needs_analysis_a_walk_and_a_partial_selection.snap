@@ -1,0 +1,28 @@
+---
+source: crates/no-mistakes-cli/tests/cli_task_input_globs.rs
+expression: table
+---
+== configs/source-analysis-off.yml
+libs/core/src/index.ts
+warnings
+== configs/named-only.yml
+libs/core/src/index.ts
+warnings
+== configs/no-such-project.yml
+libs/core/src/index.ts
+  no-such-project
+warnings
+  project pattern `nope` matches no project; selecting every file
+== configs/whole-workspace.yml
+libs/core/src/index.ts
+  whole-workspace
+warnings
+== .no-mistakes.yml
+apps/web/project.json
+  no-plugin
+warnings
+== configs/plugins-config.yml
+apps/web/project.json
+  plugins-config
+warnings
+  Nx also infers project dependencies from source imports, which task inputs never follow, so this selection can be incomplete; add the project's source files to the check's `entrypoints`, which follows imports, or declare the dependencies in `implicitDependencies` or `package.json`

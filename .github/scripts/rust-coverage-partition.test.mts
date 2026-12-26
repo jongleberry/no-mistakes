@@ -74,7 +74,10 @@ test("listed archives reject stale recorded tests before selecting hash or weigh
       run,
     );
   for (const group of [undefined, "lib", "integration"]) {
-    assert.throws(() => select(group, ["no-mistakes"]), /rust-coverage-timings.json/);
+    assert.throws(
+      () => select(group, [group === "lib" ? "no-mistakes-core" : "no-mistakes"]),
+      /rust-coverage-timings.json/,
+    );
     const args = select(group, ["fixtures"]);
     assert.deepEqual(
       args.slice(-2),

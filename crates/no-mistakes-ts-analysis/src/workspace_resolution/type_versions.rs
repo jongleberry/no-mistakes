@@ -89,7 +89,15 @@ impl TypeVersions {
         if let Some(path) = subpath {
             let dir = normalize_path(&package.dir.join(path));
             if let Some(entry) = self.nested_entries.get(&dir) {
-                return Some(self.nested_target(&dir, entry, importer, &mut resolve));
+                // A trailing slash requires the directory even when a sibling file exists.
+                let probe_sibling = !path.ends_with('/');
+                return Some(self.nested_target(
+                    &dir,
+                    entry,
+                    importer,
+                    probe_sibling,
+                    &mut resolve,
+                ));
             }
         }
         self.mapped_targets(&package.dir, importer, subpath, false, resolve)
@@ -100,7 +108,7 @@ impl TypeVersions {
         dir: &Path,
         importer: &Path,
         subpath: Option<&str>,
-        nested: bool,
+        probe_sibling: bool,
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(dir)?;
@@ -115,7 +123,7 @@ impl TypeVersions {
             if version.is_some_and(|v| !range.satisfies_with_prerelease(v, true)) {
                 continue;
             }
-            let target = data.lookup(dir, nested, subpath, Some(paths), &mut resolve);
+            let target = data.lookup(dir, probe_sibling, subpath, Some(paths), &mut resolve);
             if version.is_some() || *universal {
                 // A missing file in an earlier range still makes the outcome
                 // compiler-dependent, even if only the wildcard has a file.
@@ -138,7 +146,7 @@ impl TypeVersions {
         if version.is_some() {
             return None;
         }
-        possible.extend(data.lookup(dir, nested, subpath, None, &mut resolve));
+        possible.extend(data.lookup(dir, probe_sibling, subpath, None, &mut resolve));
         possible.sort();
         possible.dedup();
         Some(VersionTargets {

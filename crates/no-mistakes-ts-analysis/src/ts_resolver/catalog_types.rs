@@ -109,6 +109,7 @@ struct CatalogConfig {
     custom_conditions: Vec<String>,
     module_resolution: Option<String>,
     module: Option<String>,
+    resolves_json: bool,
     verbatim_module_syntax: bool,
     identity: Vec<PathBuf>,
     references: Vec<PathBuf>,
@@ -123,19 +124,21 @@ impl CatalogConfig {
         let matcher = ConfigMatcher::all(config.dir.clone());
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
         let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
+        let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, custom_conditions, module_resolution: None, module, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
+        Self { path, config, matcher, custom_conditions, module_resolution: None, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
         let config = effective.tsconfig();
         let matcher = effective.matcher();
         let module_resolution = effective.module_resolution.clone();
+        let resolves_json = effective.resolves_json();
         let module = effective.module.clone().flatten();
         let verbatim_module_syntax = effective.verbatim_module_syntax();
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, verbatim_module_syntax, identity, references, ancestor_only, rooted }
+        Self { path, config, matcher, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

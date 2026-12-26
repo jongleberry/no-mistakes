@@ -1,0 +1,756 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "members": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "guards.ts",
+          "line": 11,
+          "message": "guards.ts:11: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 16,
+          "message": "guards.ts:16: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 20,
+          "message": "guards.ts:20: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 20,
+          "message": "guards.ts:20: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 28,
+          "message": "guards.ts:28: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 35,
+          "message": "guards.ts:35: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 45,
+          "message": "guards.ts:45: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'a_id', row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 52,
+          "message": "guards.ts:52: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 52,
+          "message": "guards.ts:52: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 6,
+          "message": "guards.ts:6: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (table === 'a_votes') query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 63,
+          "message": "guards.ts:63: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 63,
+          "message": "guards.ts:63: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 73,
+          "message": "guards.ts:73: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (table === 'a_votes') query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 78,
+          "message": "guards.ts:78: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 84,
+          "message": "guards.ts:84: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'a_id', row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (row.table === 'a_votes') query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "guards.ts",
+          "line": 91,
+          "message": "guards.ts:91: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (column = 'a_id', table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "if (table === 'a_votes') query(`SELECT ${column} FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "open.ts",
+          "line": 12,
+          "message": "open.ts:12: cannot prove a closed identifier set for tables[name]",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${tables[name]}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 13,
+          "message": "open.ts:13: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${name}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 16,
+          "message": "open.ts:16: computed is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of computed) query(`SELECT 1 FROM ${t}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 19,
+          "message": "open.ts:19: rows.find may return undefined before row is used",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 26,
+          "message": "open.ts:26: cannot resolve item because changed is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${item.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 31,
+          "message": "open.ts:31: escaped is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${item.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 37,
+          "message": "open.ts:37: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${a}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 38,
+          "message": "open.ts:38: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${b}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 43,
+          "message": "open.ts:43: original is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const item of original) query(`SELECT 1 FROM ${item.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 48,
+          "message": "open.ts:48: lookup is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const item of lookup) query(`SELECT 1 FROM ${item.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 52,
+          "message": "open.ts:52: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${a}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 6,
+          "message": "open.ts:6: names is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of names) query(`SELECT 1 FROM ${t}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 60,
+          "message": "open.ts:60: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t} ${t === 'a_votes' ? 'LIMIT 1' : ''}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 61,
+          "message": "open.ts:61: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${s}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 62,
+          "message": "open.ts:62: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${key}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 64,
+          "message": "open.ts:64: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of spread) query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "open.ts",
+          "line": 69,
+          "message": "open.ts:69: publicRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of publicRows) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 70,
+          "message": "open.ts:70: sharedRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of sharedRows) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 78,
+          "message": "open.ts:78: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${typedRow.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 8,
+          "message": "open.ts:8: mutable is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of mutable) query(`SELECT 1 FROM ${t}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 83,
+          "message": "open.ts:83: assignedRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const r of assignedRows) query(`SELECT 1 FROM ${r.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 9,
+          "message": "open.ts:9: missing is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of missing) query(`SELECT 1 FROM ${t}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 91,
+          "message": "open.ts:91: cannot resolve delayedHit because delayedRows is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${delayedHit.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 95,
+          "message": "open.ts:95: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "function readPublic() { query(`SELECT 1 FROM ${publicRow.table}`) }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "open.ts",
+          "line": 99,
+          "message": "open.ts:99: cannot prove a closed identifier set for loopRow.table",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${loopRow.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 10,
+          "message": "shapes.ts:10: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 10,
+          "message": "shapes.ts:10: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 106,
+          "message": "shapes.ts:106: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of stringRows) query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 106,
+          "message": "shapes.ts:106: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of stringRows) query(`SELECT 1 FROM ${t}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 11,
+          "message": "shapes.ts:11: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (other = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${other}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 11,
+          "message": "shapes.ts:11: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (other = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${other}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 12,
+          "message": "shapes.ts:12: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (col = 'a_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${col} FROM a_votes`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 12,
+          "message": "shapes.ts:12: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (col = 'b_id')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${col} FROM a_votes`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 14,
+          "message": "shapes.ts:14: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (local = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${local}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 14,
+          "message": "shapes.ts:14: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (local = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${local}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 20,
+          "message": "shapes.ts:20: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (match.column = 'a_id', match.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${match.column} FROM ${match.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 20,
+          "message": "shapes.ts:20: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (match.column = 'b_id', match.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${match.column} FROM ${match.table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 25,
+          "message": "shapes.ts:25: identifier expansion has 81 members (limit 64)",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const column of many) query(`SELECT ${column} FROM ${table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 31,
+          "message": "shapes.ts:31: identifier expansion has 65 members (limit 64)",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const t of large) query(`SELECT 1 FROM ${t}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 37,
+          "message": "shapes.ts:37: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (one = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${one}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 46,
+          "message": "shapes.ts:46: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (hit.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${hit.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 52,
+          "message": "shapes.ts:52: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of stable) query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 57,
+          "message": "shapes.ts:57: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (a = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${a}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 58,
+          "message": "shapes.ts:58: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (b = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${b}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 6,
+          "message": "shapes.ts:6: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of names) query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 6,
+          "message": "shapes.ts:6: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of names) query(`SELECT 1 FROM ${table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 63,
+          "message": "shapes.ts:63: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 69,
+          "message": "shapes.ts:69: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 7,
+          "message": "shapes.ts:7: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'a_id', row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of rows) query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 7,
+          "message": "shapes.ts:7: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.column = 'b_id', row.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of rows) query(`SELECT ${row.column} FROM ${row.table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 70,
+          "message": "shapes.ts:70: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${label}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 77,
+          "message": "shapes.ts:77: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${a}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 78,
+          "message": "shapes.ts:78: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (b = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${b}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 80,
+          "message": "shapes.ts:80: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const row of contextual) query(`SELECT 1 FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 84,
+          "message": "shapes.ts:84: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 85,
+          "message": "shapes.ts:85: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${label}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 90,
+          "message": "shapes.ts:90: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 90,
+          "message": "shapes.ts:90: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (t = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${t}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 95,
+          "message": "shapes.ts:95: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 95,
+          "message": "shapes.ts:95: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
+          "target": "table:b_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 99,
+          "message": "shapes.ts:99: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "shapes.ts",
+          "line": 99,
+          "message": "shapes.ts:99: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (row.table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${row.table}`)",
+          "target": "table:b_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "paired": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "queries.ts",
+          "line": 6,
+          "message": "queries.ts:6: SELECT can return every row of b_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (column = 'b_id', table = 'b_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT ${column} FROM ${table} ${table === 'a_votes' ? 'LIMIT 1' : ''}`)",
+          "target": "table:b_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "refine": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "refine.ts",
+          "line": 10,
+          "message": "refine.ts:10: cannot resolve target because escaped is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const { table: target } of escaped) query(`SELECT 1 FROM ${target}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 104,
+          "message": "refine.ts:104: executed SQL is not statically recoverable for bounded statements; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${mode}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 14,
+          "message": "refine.ts:14: cannot resolve hit because escaped is not a resolved, unchanged module-level const array of literals",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${hit.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 6,
+          "message": "refine.ts:6: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "for (const table of tables) query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "refine.ts",
+          "line": 88,
+          "message": "refine.ts:88: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (match.table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${match.table}`)",
+          "target": "table:a_votes"
+        },
+        {
+          "file": "refine.ts",
+          "line": 94,
+          "message": "refine.ts:94: fallback.find may return undefined before maybe is used",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${maybe.table}`)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "refine.ts",
+          "line": 99,
+          "message": "refine.ts:99: SELECT can return every row of a_votes; add a LIMIT, look rows up by a primary or unique key, or allow the table with a reason (table = 'a_votes')",
+          "rule": "postgres-bounded-statements",
+          "sourceLine": "query(`SELECT 1 FROM ${table}`)",
+          "target": "table:a_votes"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-bounded-statements"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

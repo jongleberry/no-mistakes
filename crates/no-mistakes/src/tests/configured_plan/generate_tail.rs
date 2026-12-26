@@ -11,7 +11,7 @@ struct FinalizeInputs<'a> {
     cargo_view: Option<&'a cargo_plan_targets::CargoPlanView>,
     native_dependency_candidates: Vec<SelectedTest>,
     native_semantic_seeds: native_semantic_seeds::NativeSemanticSeedResult,
-    root_visible_paths: &'a [PathBuf],
+    dotnet_facts: Option<&'a no_mistakes::codebase::dotnet::DotnetFactMap>,
     global_config_fallback: bool,
     global_limit: usize,
     has_global_limit: bool,
@@ -34,7 +34,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
         cargo_view,
         native_dependency_candidates,
         native_semantic_seeds,
-        root_visible_paths,
+        dotnet_facts,
         global_config_fallback,
         global_limit,
         has_global_limit,
@@ -140,7 +140,7 @@ fn finish_configured_plan(inputs: FinalizeInputs<'_>) -> Result<TestPlan> {
                 owners,
                 scope: NativeFallbackScope {
                     framework, root, config, all_tests, discovered: discovered_tests,
-                    visible_paths: root_visible_paths,
+                    dotnet_facts,
                     allow_full_suite_fallback: global_config_fallback,
                     unknown_users: (framework == TestFramework::Python)
                         .then_some(UnknownUsers { graph, sources }),

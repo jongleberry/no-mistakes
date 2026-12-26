@@ -7,7 +7,12 @@ use std::path::Path;
 type Table<'a, T> = FxHashMap<usize, FxHashMap<&'a str, Vec<T>>>;
 type Properties<'a> =
     FxHashMap<usize, FxHashMap<&'a str, FxHashMap<&'a str, Vec<(usize, Option<(usize, String)>)>>>>;
-type Decl<'a> = (&'a Path, &'a SwiftCallableDecl, Owner);
+type Decl<'a> = (
+    &'a Path,
+    &'a SwiftCallableDecl,
+    Owner,
+    std::borrow::Cow<'a, [super::signature::Parameter]>,
+);
 
 #[derive(Clone, Copy)]
 pub(super) enum Owner {
@@ -33,29 +38,34 @@ impl<'a> Index<'a> {
             properties: fx_map(),
         };
         for file in facts.files.values() {
-            let Some(id) = index.modules.owner(file) else {
-                continue;
-            };
-            for (ty, dispatch) in &file.invocations.type_decls {
-                index
-                    .types
-                    .entry(id)
-                    .or_default()
-                    .entry(ty)
-                    .or_default()
-                    .push((&file.path, dispatch));
+            for &id in index.modules.owners(file) {
+                for (ty, dispatch) in &file.invocations.type_decls {
+                    index
+                        .types
+                        .entry(id)
+                        .or_default()
+                        .entry(ty)
+                        .or_default()
+                        .push((&file.path, dispatch));
+                }
             }
         }
+        let aliases = super::aliases::Aliases::new(facts, &index.modules);
         for file in facts.files.values() {
-            index.add_file(file);
+            for i in 0..index.modules.owners(file).len() {
+                let id = index.modules.owners(file)[i];
+                index.add_file(file, id, &aliases);
+            }
         }
         index
     }
 
-    fn add_file(&mut self, file: &'a SwiftFileFacts) {
-        let Some(id) = self.modules.owner(file) else {
-            return;
-        };
+    fn add_file(
+        &mut self,
+        file: &'a SwiftFileFacts,
+        id: usize,
+        aliases: &super::aliases::Aliases<'a>,
+    ) {
         let visible = self.modules.visible(file, id);
         self.add_properties(file, id, &visible);
         for decl in &file.invocations.decls {
@@ -67,12 +77,13 @@ impl<'a> Index<'a> {
                     None => Owner::Unresolved,
                 }
             });
+            let params = aliases.bind(self, file, &visible, &decl.params);
             self.decls
                 .entry(id)
                 .or_default()
                 .entry(&decl.base)
                 .or_default()
-                .push((&file.path, decl, owner));
+                .push((&file.path, decl, owner, params));
         }
     }
 

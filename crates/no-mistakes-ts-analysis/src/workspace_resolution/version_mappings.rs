@@ -36,7 +36,7 @@ impl VersionedPackage {
     fn lookup(
         &self,
         dir: &Path,
-        nested: bool,
+        probe_sibling: bool,
         subpath: Option<&str>,
         paths: Option<&serde_json::Value>,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
@@ -44,7 +44,7 @@ impl VersionedPackage {
         [VersionPass::Types, VersionPass::Runtime]
             .into_iter()
             .find_map(|pass| {
-                if nested {
+                if probe_sibling {
                     if let Some(file) = pass.file(dir, resolve) {
                         return Some(file);
                     }
@@ -84,12 +84,15 @@ impl TypeVersions {
         dir: &Path,
         entry: &VersionedPackage,
         importer: &Path,
+        probe_sibling: bool,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> VersionTargets {
-        if let Some(targets) = self.mapped_targets(dir, importer, None, true, &mut *resolve) {
+        if let Some(targets) =
+            self.mapped_targets(dir, importer, None, probe_sibling, &mut *resolve)
+        {
             return targets;
         }
-        let certain = entry.lookup(dir, true, None, None, resolve);
+        let certain = entry.lookup(dir, probe_sibling, None, None, resolve);
         VersionTargets {
             certain,
             possible: Vec::new(),

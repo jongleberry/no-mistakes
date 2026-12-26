@@ -11,3 +11,5 @@ SELECT * FROM orchard.unnest($1::int[]) AS u(id);
 SELECT * FROM LATERAL orchard.unnest($1::int[], $2::text[]) AS u(id, label);
 SELECT * FROM LATERAL "UNNEST"($1::int[]) AS u(id);
 SELECT * FROM LATERAL generate_series(1, 3) AS u(id);
+SELECT * FROM LATERAL pg_catalog.unnest($1::int[], $2::text[]) AS u(id, label);
+SELECT * FROM pg_catalog.unnest($1::int[], $2::text[]) AS u(id, label);

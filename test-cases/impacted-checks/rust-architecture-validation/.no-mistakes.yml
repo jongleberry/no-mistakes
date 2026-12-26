@@ -8,5 +8,5 @@ checks:
         - Cargo.lock
         - rust-toolchain.toml
         - .no-mistakes.yml
-      command: [cargo, test, --locked, -p, no-mistakes, --lib, architecture]
+      command: [cargo, test, --locked, -p, no-mistakes-core, --lib, architecture]
       fileArgs: none

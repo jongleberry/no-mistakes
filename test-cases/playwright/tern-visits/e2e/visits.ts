@@ -27,6 +27,19 @@ export class Guide {
   }
 }
 
+export async function two(page: Page) {
+  const label = "hello";
+  console.log("opening");
+  await page.goto("/second");
+}
+
+export async function direct(page: Page) {
+  await page.goto("/barrel");
+}
+export async function original(page: Page) {
+  await page.goto("/renamed");
+  await page.waitForLoadState();
+}
 export async function inside(page: Page) {
   await page.goto("/nested");
 }
@@ -97,6 +110,28 @@ class Base {
 }
 
 export class Derived extends Base {
+  async arrive() {
+    await this.page.goto("/uncertain");
+  }
+}
+
+export async function tour(page: Page) {
+  await page.goto("/stored", { timeout: 1000 });
+  await page.goto("/field");
+}
+
+export async function partial(page: Page) {
+  await page.goto("/stored");
+  if (process.env.OPEN) await page.goto("/uncertain");
+}
+
+export async function closed(page: Page) {
+  await page.close();
+  await page.goto("/uncertain");
+}
+
+export class Orders {
+  constructor(readonly page: Page) {}
   async arrive() {
     await this.page.goto("/uncertain");
   }

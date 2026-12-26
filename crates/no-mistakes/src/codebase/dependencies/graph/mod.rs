@@ -28,6 +28,7 @@ mod barrel_import_edge;
 mod barrel_index;
 mod barrel_reverse_bfs;
 mod go_graph_facts;
+mod playwright_ownership;
 #[doc(hidden)]
 pub mod rust_test_facts;
 mod versioned_readers;

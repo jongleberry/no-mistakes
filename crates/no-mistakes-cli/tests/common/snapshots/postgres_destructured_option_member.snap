@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "destructured-option-member": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "line": 112,
+          "message": "src/query.ts:112: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "const { rows = [] } = await run(sql`SELECT 5`)",
+          "target": "annotation"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 41,
+          "message": "src/query.ts:41: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "const { rows } = await run(sql`SELECT 2`)",
+          "target": "annotation"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 47,
+          "message": "src/query.ts:47: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "const [first] = await run('SELECT 3')",
+          "target": "annotation"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 53,
+          "message": "src/query.ts:53: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "const result = await run(sql`SELECT 4`)",
+          "target": "annotation"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 95,
+          "message": "src/query.ts:95: query execution must start with a /* name */ annotation",
+          "rule": "postgres-require-query-annotation",
+          "sourceLine": "const { rows } = await run(sql`${x} SELECT 1`)",
+          "target": "annotation"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-require-query-annotation"
+          ]
+        }
+      ],
+      "unprovenMemberQuerySites": [
+        {
+          "file": "src/query.ts",
+          "line": 35,
+          "reason": "unproven fallback left operand",
+          "receiver": "(options.query ?? write)",
+          "sourceLine": "const { rows } = await (options.query ?? write)(sql`/* c2 */ SELECT 1`)"
+        }
+      ],
+      "unprovenMemberQuerySql": 1,
+      "warnings": []
+    }
+  }
+}

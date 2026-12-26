@@ -64,3 +64,6 @@ import type * as Dock from 'quay/dock';
 import type * as Own from 'inletbank';
 import type * as Nested from 'outer/inletbank';
 export type Harbor = typeof Jetty | typeof Dock | typeof Own | typeof Nested;
+import type * as PointDirectory from 'delta/point/';
+import type * as BankDirectory from 'outer/inletbank/';
+export type Directories = typeof PointDirectory | typeof BankDirectory;

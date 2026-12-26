@@ -108,3 +108,20 @@ extension LocalWorker {
 extension Inbox.Worker {
     func relay() { self.perform() }
 }
+
+extension String {
+    func projectHelper() {}
+}
+
+extension Sending {
+    func preview() {}
+    func forward() {
+        self.preview()
+        self.send(to: "test")
+    }
+}
+
+func checkExtensions(value: String, sender: Sending) {
+    value.projectHelper()
+    sender.preview()
+}

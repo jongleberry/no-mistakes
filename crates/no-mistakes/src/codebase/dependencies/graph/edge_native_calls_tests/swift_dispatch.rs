@@ -153,6 +153,15 @@ fn swift_dispatch() {
         targets(send, "Worker.relay"),
         ["Sources/Inbox/Send.swift#Worker.perform"]
     );
+    let external = targets(send, "checkExtensions");
+    let forwarding = targets(send, "Sending.forward");
+    println!("Extension calls = {external:?}, forwarding = {forwarding:?}");
+    let preview = "Sources/Inbox/Send.swift#Sending.preview";
+    assert_eq!(
+        external,
+        ["Sources/Inbox/Send.swift#String.projectHelper", preview]
+    );
+    assert_eq!(forwarding, [preview, "Unknown"]);
     let default_graph = build_native_graph(&root, GraphBuildPlan::default());
     assert!(default_graph
         .call_sites_in_file(&rel(&root, send))

@@ -77,9 +77,9 @@ impl WalkCtx<'_> {
             .child_by_field_name("declaration_kind")
             .map(|n| n.kind());
         if kind != Some("extension") {
-            let dispatch = if node.kind() == "protocol_declaration"
-                || modifier(node, self.source, "@objcMembers")
-            {
+            let dispatch = if node.kind() == "protocol_declaration" {
+                protocol_dispatch(node, self.source, &ty)
+            } else if modifier(node, self.source, "@objcMembers") {
                 Dispatch::Dynamic
             } else if kind == Some("class") && !modifier(node, self.source, "final") {
                 Dispatch::Class
@@ -156,4 +156,39 @@ impl WalkCtx<'_> {
         self.walk_children(node);
         (self.block_id, self.caller_scope) = (prev_block, prev_caller);
     }
+}
+
+// An extension-only member has direct dispatch. A default implementation of a
+// requirement can instead be replaced by the conforming type's witness.
+fn protocol_dispatch(node: Node<'_>, source: &str, ty: &str) -> Dispatch {
+    let mut cursor = node.walk();
+    if node.has_error()
+        || node
+            .named_children(&mut cursor)
+            .any(|n| n.kind() == "inheritance_specifier")
+    {
+        // The parent protocol can introduce additional requirements.
+        return Dispatch::Dynamic;
+    }
+    let Some(body) = node.child_by_field_name("body") else {
+        return Dispatch::Dynamic;
+    };
+    let mut requirements = crate::fx::fx_set();
+    for member in body.named_children(&mut cursor) {
+        let name = match member.kind() {
+            "protocol_function_declaration" => {
+                let Some(name) = member.child_by_field_name("name") else {
+                    return Dispatch::Dynamic;
+                };
+                clean_ident(&source[name.byte_range()])
+            }
+            "init_declaration" => "init".into(),
+            _ => continue,
+        };
+        requirements.insert(signature(
+            &format!("{ty}.{name}"),
+            &parameters(member, source),
+        ));
+    }
+    Dispatch::Protocol(requirements)
 }

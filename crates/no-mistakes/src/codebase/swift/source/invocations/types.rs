@@ -89,16 +89,28 @@ pub(crate) struct SwiftFileInvocations {
     pub syntax_gaps: Vec<NativeSyntaxGap>,
 }
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Dispatch {
     Fixed,
     Class,
     Dynamic,
+    Protocol(crate::fx::FxHashSet<String>),
 }
 
 impl Dispatch {
-    pub fn proven(self, decl: &SwiftCallableDecl) -> bool {
-        !decl.dynamic
-            && (decl.fixed || self == Self::Fixed || (self == Self::Class && decl.extension_member))
+    pub fn proven(&self, decl: &SwiftCallableDecl) -> bool {
+        if decl.dynamic {
+            return false;
+        }
+        match self {
+            Self::Protocol(requirements) => {
+                decl.extension_member
+                    && !requirements
+                        .contains(&super::signature::signature(&decl.base, &decl.params))
+            }
+            Self::Fixed => true,
+            Self::Class => decl.fixed || decl.extension_member,
+            Self::Dynamic => decl.fixed,
+        }
     }
 }

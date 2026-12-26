@@ -1,3 +1,4 @@
+use super::index::Owner;
 use super::resolve::FileResolveCtx;
 use super::resolve_helpers::{lookup_local, repo_target};
 use super::signature;
@@ -71,13 +72,21 @@ impl FileResolveCtx<'_> {
                     {
                         continue;
                     }
-                    let Some(owner) = owner.filter(|&o| Some(o) == self.index.type_owner(ids, ty))
-                    else {
-                        continue;
-                    };
-                    let types = &self.index.types[&owner][ty.as_str()];
-                    if types.len() != 1 || !types[0].1.proven(decl) {
-                        return SwiftLookup::Ambiguous;
+                    match owner {
+                        Owner::Nominal(id) if Some(id) == self.index.type_owner(ids, ty) => {
+                            let types = &self.index.types[&id][ty.as_str()];
+                            if types.len() != 1 || !types[0].1.proven(decl) {
+                                return SwiftLookup::Ambiguous;
+                            }
+                        }
+                        // With no source declaration, only the same lexical
+                        // import context establishes the external type identity.
+                        Owner::External
+                            if path == self.file.path
+                                && ids.contains(&id)
+                                && !self.index.has_type(ids, ty)
+                                && !decl.dynamic => {}
+                        _ => continue,
                     }
                 }
                 if found.is_some() {

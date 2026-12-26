@@ -1,6 +1,6 @@
 use super::resolve_cargo_deps::{PackageDeps, TargetInfo};
 use super::resolve_glob_targets::{build_glob_use_index, GlobUseIndex};
-use super::resolve_helpers::{is_inherent_constructor, lookup_use};
+use super::resolve_helpers::is_inherent_constructor;
 use super::resolve_mod_links::{ChildModMap, FileCrateMap, ParentModMap};
 use super::resolve_type_paths::TypeTarget;
 use super::types::{RustFileInvocations, RustLocalBinding, RustUseBinding};
@@ -38,7 +38,8 @@ impl<'a> RustCallIndex<'a> {
         child_mod_files: ChildModMap,
         parent_mod_files: ParentModMap,
     ) -> Self {
-        let mut trait_methods = fx_set();
+        let mut aliases: FxHashMap<&str, Vec<&str>> = fx_map();
+        let mut pending = Vec::new();
         let mut locals_by_file = fx_map();
         let mut uses_by_file = fx_map();
         let mut glob_uses_by_file = fx_map();
@@ -50,27 +51,37 @@ impl<'a> RustCallIndex<'a> {
             let uses = ScopedBindingIndex::build(&parsed.uses, |u| {
                 (!u.is_glob).then_some((u.block_id, u.alias.as_str()))
             });
+            for binding in &parsed.uses {
+                if let Some(name) = binding
+                    .segments
+                    .last()
+                    .filter(|n| **n != binding.alias && !binding.is_glob)
+                {
+                    aliases.entry(&binding.alias).or_default().push(name);
+                }
+            }
             for decl in &parsed.decls {
                 let Some(name) = decl.implemented_trait.as_deref() else {
                     continue;
                 };
-                let original = |name: &'a str| {
-                    lookup_use(parsed, &uses, &decl.mod_path, decl.block_id, name)
-                        .and_then(|b| b.segments.last())
-                        .map_or(name, String::as_str)
-                };
-                trait_methods.insert((original(name), decl.name.as_str()));
-                // Both From::from and String::from can select a workspace
-                // impl. Inherent constructors win over same-named trait items.
+                pending.push((name, decl.name.as_str()));
+                // Both From::from and String::from can select a workspace impl.
                 if let Some(ty) = decl.owner_type.as_deref() {
-                    let owner = original(ty.rsplit("::").next().unwrap_or(ty));
-                    if !is_inherent_constructor(owner, &decl.name) {
-                        trait_methods.insert((owner, decl.name.as_str()));
-                    }
+                    pending.push((ty.rsplit("::").next().unwrap_or(ty), decl.name.as_str()));
                 }
             }
             uses_by_file.insert(path.as_path(), uses);
             glob_uses_by_file.insert(path.as_path(), build_glob_use_index(parsed));
+        }
+        // Follow possible re-exports across modules, retaining every spelling.
+        // Each pair is expanded once, even for cyclic or conflicting aliases.
+        let mut trait_methods = fx_set();
+        while let Some((owner, method)) = pending.pop() {
+            if trait_methods.insert((owner, method)) {
+                if let Some(names) = aliases.get(owner) {
+                    pending.extend(names.iter().map(|&name| (name, method)));
+                }
+            }
         }
         let mut index = Self {
             files,
@@ -94,7 +105,8 @@ impl<'a> RustCallIndex<'a> {
         let (Some(method), Some(owner)) = (path.next(), path.next()) else {
             return false;
         };
-        self.trait_methods.contains(&(owner, method))
+        // Inherent constructors win over same-named trait items.
+        !is_inherent_constructor(owner, method) && self.trait_methods.contains(&(owner, method))
     }
 
     /// Every module that `name` names in `module`, by a `mod` item. More than

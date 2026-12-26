@@ -10,14 +10,20 @@ impl Custom for Vec<u8> {
 
 pub struct Local;
 
-impl Default for Local {
+use std::default::Default as First;
+use First as Second;
+
+impl Second for Local {
     fn default() -> Self {
         crate::forbidden::forbidden();
         Self
     }
 }
 
-impl From<Local> for String {
+use std::string::String as Text;
+use Text as Output;
+
+impl From<Local> for Output {
     fn from(_: Local) -> Self {
         crate::forbidden::forbidden();
         String::new()

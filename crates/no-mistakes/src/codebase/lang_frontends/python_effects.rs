@@ -44,6 +44,7 @@ struct CallEffects {
 #[derive(Default)]
 struct BodyEffects<'a> {
     postponed: bool,
+    class: bool,
     skip_body: bool,
     classes: Vec<&'a [Stmt]>,
     nested: BTreeMap<String, Vec<&'a StmtFunctionDef>>,
@@ -58,6 +59,15 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             Stmt::Global(global) => self
                 .globals
                 .extend(global.names.iter().map(ToString::to_string)),
+            // Local variable annotations are never evaluated, even when
+            // function signatures and class annotations are eager.
+            Stmt::AnnAssign(assign) if !self.class => {
+                if let Some(value) = &assign.value {
+                    self.visit_expr(value);
+                }
+                self.visit_expr(&assign.target);
+                return;
+            }
             Stmt::FunctionDef(f) => {
                 self.writes.insert(f.name.to_string());
                 self.nested.entry(f.name.to_string()).or_default().push(f);
@@ -85,6 +95,14 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
         if !self.postponed {
             self.visit_expr(expr);
         }
+    }
+
+    fn visit_decorator(&mut self, decorator: &'a ruff_python_ast::Decorator) {
+        // Applying @name calls the decorator when the definition is made.
+        if let Expr::Name(name) = &decorator.expression {
+            self.calls.insert(name.id.to_string());
+        }
+        self.visit_expr(&decorator.expression);
     }
 
     fn visit_pattern(&mut self, pattern: &'a Pattern) {
@@ -116,7 +134,20 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             Expr::Name(name) if !name.ctx.is_load() => {
                 self.writes.insert(name.id.to_string());
             }
+            Expr::Lambda(lambda) => {
+                if let Some(params) = &lambda.parameters {
+                    self.visit_parameters(params);
+                }
+                return;
+            }
+            Expr::Generator(generator) => {
+                self.visit_expr(&generator.generators[0].iter);
+                return;
+            }
             Expr::Call(call) => {
+                if let Expr::Lambda(lambda) = &*call.func {
+                    self.visit_expr(&lambda.body);
+                }
                 if let Expr::Name(name) = &*call.func {
                     self.calls.insert(name.id.to_string());
                 }

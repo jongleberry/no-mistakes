@@ -2,15 +2,16 @@
 // lexical scope before adding the remaining module calls to the summary.
 fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
     let mut summary = CallEffects::default();
-    let mut pending = vec![(root.body.as_slice(), None)];
+    let mut pending = vec![(root.body.as_slice(), None, false)];
     let mut seen = BTreeSet::new();
     let mut scopes = Vec::new();
-    while let Some((statements, parent)) = pending.pop() {
+    while let Some((statements, parent, class)) = pending.pop() {
         if !seen.insert(statements.first().map(Ranged::start)) {
             continue;
         }
         let mut body = BodyEffects {
             postponed,
+            class,
             ..BodyEffects::default()
         };
         body.visit_body(statements);
@@ -18,18 +19,27 @@ fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
             .writes
             .extend(body.globals.intersection(&body.writes).cloned());
         let current = scopes.len();
-        scopes.push((body.nested, parent));
-        pending.extend(body.classes.into_iter().map(|class| (class, Some(current))));
+        scopes.push((body.nested, body.globals, parent));
+        pending.extend(
+            body.classes
+                .into_iter()
+                .map(|class| (class, Some(current), true)),
+        );
         for call in body.calls {
             let mut scope = Some(current);
             while let Some(index) = scope {
-                let (helpers, outer) = &scopes[index];
+                let (helpers, globals, outer) = &scopes[index];
+                if globals.contains(&call) {
+                    // A global declaration bypasses enclosing local helpers.
+                    scope = None;
+                    break;
+                }
                 if let Some(targets) = helpers.get(&call) {
                     pending.extend(
                         targets
                             .iter()
                             .filter(|f| runs_body(f))
-                            .map(|target| (target.body.as_slice(), Some(index))),
+                            .map(|target| (target.body.as_slice(), Some(index), false)),
                     );
                     break;
                 }

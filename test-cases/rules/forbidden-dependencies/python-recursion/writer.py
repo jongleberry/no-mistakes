@@ -12,6 +12,9 @@ def replace():
 
 def inspect(n):
     global other
+    local: clear_other() = 1
+    deferred = lambda arg=0: clear_other()
+    unused = (clear_other() for i in range(3))
     def unrelated():
         clear_other()
     class Marker:

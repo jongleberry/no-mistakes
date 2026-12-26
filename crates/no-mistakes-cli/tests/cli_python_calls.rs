@@ -330,6 +330,7 @@ fn recursive_global_warnings_only_cover_reachable_writes() {
     for (file, names) in [
         ("writer.py", &["tiles"][..]),
         ("eager.py", &["tiles"][..]),
+        ("dispatch.py", &["decorated", "redirected", "annotated"][..]),
         (
             "captures.py",
             &["captured", "starred", "rest", "caught", "nested"][..],

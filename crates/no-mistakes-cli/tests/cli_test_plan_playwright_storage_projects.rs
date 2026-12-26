@@ -3,6 +3,51 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() {
+    let root = fixture("murre-bridge");
+    let seed = "sand/seed/wing.spec.ts";
+    for config in [".no-mistakes.yml", "import-only.yml"] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            seed,
+            "--config",
+            config,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        let files = selected
+            .iter()
+            .map(|test| test["test_file"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        // Shore and foam have the same dependency shape but no import from seed.
+        let mut expected = vec![seed, "tide/bridge/wing.spec.ts", "tide/leaf/wing.spec.ts"];
+        if config == ".no-mistakes.yml" {
+            expected.insert(0, "sand/beak/wing.spec.ts");
+        }
+        assert_eq!(files, expected, "{plan}");
+        let leaf = selected.last().unwrap();
+        assert_eq!(leaf["confidence"], "high");
+        assert_eq!(leaf["targets"][0]["project"], "leaf");
+        assert_eq!(
+            leaf["reasons"][0]["path"],
+            json!([seed, "tide/bridge/wing.spec.ts", "tide/leaf/wing.spec.ts"])
+        );
+        assert_eq!(
+            leaf["reasons"][0]["via"],
+            json!(["dependency", "playwright-project-dependency"])
+        );
+    }
+}
+
+#[test]
 fn changed_playwright_setup_generic_deletion_follows_the_former_project() {
     let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
     let root = copy.path();

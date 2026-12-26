@@ -1,4 +1,24 @@
 // no-mistakes-disable-file test-correspondence: production module for the tests subcommand under src/tests/
+// A discovered test can itself be a helper. For Playwright, the project
+// planner already handles named dependencies, but not a separate import.
+fn traverse_direct_test(
+    framework: super::args::TestFramework,
+    graph: &DepGraph,
+    start: &NodeId,
+) -> bool {
+    use super::args::TestFramework::{Cargo, Dotnet, Php, Playwright, Python, Swift};
+    match framework {
+        Dotnet | Swift | Cargo | Python | Php => true,
+        Playwright => graph.dependents_of_node(start).is_some_and(|edges| {
+            edges.iter().any(|(_, kind)| {
+                *kind != EdgeKind::PlaywrightProjectDependency
+                    && dependency_selection_edge_admissible(*kind, true)
+            })
+        }),
+        _ => false,
+    }
+}
+
 fn graph_candidates(
     group: TestPlanGroupType,
     framework: super::args::TestFramework,
@@ -18,23 +38,12 @@ fn graph_candidates(
     let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
-        // Native discovery includes every member of the test target, and the
-        // Python and PHP globs every file under `tests/`. A direct hit can
-        // still be a helper used by another test file.
-        if all_test_set.contains(changed)
-            && !matches!(
-                framework,
-                super::args::TestFramework::Dotnet
-                    | super::args::TestFramework::Swift
-                    | super::args::TestFramework::Cargo
-                    | super::args::TestFramework::Python
-                    | super::args::TestFramework::Php
-            )
-        {
+        let direct = all_test_set.contains(changed);
+        let start_node = NodeId::file(changed);
+        if direct && !traverse_direct_test(framework, graph, &start_node) {
             continue;
         }
         let rel_changed = relative_path(root, changed);
-        let start_node = NodeId::file(changed);
         let reachable_tests = if barrels.is_empty() {
             let (hits, parents) = bfs_path_find_set(graph, &start_node, all_test_set);
             hits.into_iter()
@@ -48,6 +57,16 @@ fn graph_candidates(
         };
 
         for (test_node, path) in reachable_tests {
+            // Paths run back to the seed. Leave named first hops to the project planner.
+            if direct
+                && framework == super::args::TestFramework::Playwright
+                && matches!(
+                    path.last(),
+                    Some((_, EdgeKind::PlaywrightProjectDependency))
+                )
+            {
+                continue;
+            }
             let edge_path: Vec<_> = path.iter().map(|(_, kind)| *kind).collect();
             let NodeId::File(test_path) = &test_node else {
                 continue;

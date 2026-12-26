@@ -11,8 +11,12 @@ impl PreparedScopePlan {
         let has_non_check_report = demand_options.reports.iter().any(|r| r.report_type != "check");
         let include_check_demand = demand_options.reports.iter().any(|r| r.report_type == "check");
         let include_check_plan = options.reports.iter().any(|r| r.report_type == "check");
-        let (config, config_path) =
-            session.config_with_path(&root, options.config.as_deref().map(Path::new))?;
+        // Sibling scopes can share a graph, so account for all of their consumers.
+        let (config, config_path) = if scope_needs_config(demand_options) {
+            session.config_with_path(&root, options.config.as_deref().map(Path::new))?
+        } else {
+            (Default::default(), None)
+        };
         let check_options = include_check_plan
             .then(|| requested_check_preparation(demand_options, config_path.as_deref()))
             .transpose()?;

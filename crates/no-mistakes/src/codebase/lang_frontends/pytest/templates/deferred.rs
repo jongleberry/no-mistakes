@@ -16,7 +16,7 @@ pub(super) type Helper<'a> = (&'a StmtFunctionDef, Paths, usize);
 
 impl<'a> Loader<'a> {
     pub(super) fn defer_function(&mut self, function: &'a StmtFunctionDef) {
-        let defaults: Paths = function
+        let mut defaults: Paths = function
             .parameters
             .iter_non_variadic_params()
             .filter_map(|param| {
@@ -24,6 +24,7 @@ impl<'a> Loader<'a> {
                 Some((param.name().to_string(), paths))
             })
             .collect();
+        self.parametrize(&function.decorator_list, &mut defaults);
         if !self.in_class {
             let alternatives = self.functions.entry(function.name.to_string()).or_default();
             if !alternatives
@@ -102,7 +103,11 @@ impl<'a> Loader<'a> {
         let paths = self.run_body(Body::Function(function, parameters));
         self.in_class = class;
         self.deferred = deferred;
+        let instance = std::mem::take(&mut self.scope.attributes);
         self.scope = saved;
+        if method {
+            self.scope.attributes = instance;
+        }
         paths
     }
 

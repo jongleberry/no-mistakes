@@ -29,6 +29,12 @@ fn pairs<'a>(target: &'a Expr, value: &'a Expr, out: &mut Vec<(&'a Expr, &'a Exp
 }
 
 impl Loader<'_> {
+    pub(super) fn extend_paths(&mut self, target: &Expr, value: &Expr) {
+        let mut paths = self.paths_for(target);
+        paths.extend(self.paths_for(value));
+        self.bind(target, paths);
+    }
+
     pub(super) fn bind_iteration(&mut self, target: &Expr, iter: &Expr) {
         let values = sequence(iter).unwrap_or_else(|| std::slice::from_ref(iter));
         let initial = self.scope.clone();

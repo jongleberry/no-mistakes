@@ -30,6 +30,12 @@ impl Loader<'_> {
                 .iter()
                 .flat_map(|item| self.paths_for(item))
                 .collect(),
+            Expr::Starred(star) => self.paths_for(&star.value),
+            Expr::BinOp(join) if join.op == Operator::Add => {
+                let mut paths = self.paths_for(&join.left);
+                paths.extend(self.paths_for(&join.right));
+                paths
+            }
             Expr::If(branch) => {
                 let mut paths = self.paths_for(&branch.body);
                 paths.extend(self.paths_for(&branch.orelse));

@@ -38,6 +38,11 @@ impl<'a> Loader<'a> {
             if let Expr::Name(name) = call.func.as_ref() {
                 self.call_helper(name.id.as_str(), call);
             } else if let Expr::Attribute(attr) = call.func.as_ref() {
+                if let [value] = call.arguments.args.as_ref() {
+                    if matches!(attr.attr.as_str(), "append" | "extend") {
+                        self.extend_paths(&attr.value, value);
+                    }
+                }
                 if matches!(attr.value.as_ref(), Expr::Name(name) if name.id.as_str() == "self") {
                     self.call_helper(&format!("self.{}", attr.attr), call);
                 }

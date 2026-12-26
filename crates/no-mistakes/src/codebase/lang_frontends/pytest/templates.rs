@@ -90,6 +90,11 @@ impl<'a> Visitor<'a> for Loader<'a> {
                 self.assign(&assign.targets, &assign.value);
                 return;
             }
+            Stmt::AugAssign(assign) if assign.op == ruff_python_ast::Operator::Add => {
+                walk_stmt(self, stmt);
+                self.extend_paths(&assign.target, &assign.value);
+                return;
+            }
             Stmt::AnnAssign(assign) => {
                 walk_stmt(self, stmt);
                 if let Some(value) = &assign.value {

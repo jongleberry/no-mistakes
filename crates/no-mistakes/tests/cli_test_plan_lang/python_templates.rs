@@ -353,3 +353,12 @@ fn jinja_loaders_are_scoped_to_class_inputs() {
         assert_traced(&root, DEFAULT, &file, &["tests/test_class_inputs.py"]);
     }
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_method_effects_and_parameter_cases() {
+    let root = fixture("python-template-loader");
+    for dir in ["configured", "extra", "parameters", "more_params"] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_inputs.py"]);
+    }
+}

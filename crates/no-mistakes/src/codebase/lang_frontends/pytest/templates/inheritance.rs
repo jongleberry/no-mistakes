@@ -98,6 +98,11 @@ impl<'a> Loader<'a> {
                 }
             }
         }
+        for method in &mut methods {
+            if let Body::Function(_, defaults) = method {
+                self.parametrize(&class.decorator_list, defaults);
+            }
+        }
         self.deferred.push(Body::Class {
             marks,
             attributes,

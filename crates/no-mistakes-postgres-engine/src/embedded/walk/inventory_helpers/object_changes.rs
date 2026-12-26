@@ -47,7 +47,7 @@ impl ObjectChanges {
     }
 
     /// Whether a property is assigned or deleted, or the object is exported.
-    pub(super) fn directly_changed(&self, declared: u32) -> bool {
+    pub(in crate::embedded::walk) fn directly_changed(&self, declared: u32) -> bool {
         self.0.get(&declared).is_none_or(|object| object.changed)
     }
 

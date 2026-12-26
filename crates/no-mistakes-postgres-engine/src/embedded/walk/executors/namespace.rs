@@ -164,37 +164,4 @@ impl ScopeVisitor<'_> {
         }
         self.revoke_receiver_at(receiver, EscapeKind::MemberWrite, None);
     }
-
-    pub(super) fn is_opened_transaction_origin(&self, origin: &Origin, offset: u32) -> bool {
-        let Origin::Binding(scope_id, name) = origin else {
-            return false;
-        };
-        if *scope_id == 0 || self.capture_scope(name.as_str()) != Some(*scope_id) {
-            return false;
-        }
-        self.scoped
-            .transactions
-            .get(name.as_str())
-            .is_some_and(|spans| {
-                spans.iter().any(|span| {
-                    span.start <= offset
-                        && offset < span.end
-                        && (self.scoped.transaction_callbacks.contains(&span.start)
-                            || !self.scoped.transaction_parameters.contains(&span.start))
-                })
-            })
-    }
-
-    pub(super) fn all_opened_transaction_origins(
-        &self,
-        expr: &Expression<'_>,
-        offset: u32,
-    ) -> bool {
-        let arg = crate::embedded::walk::inventory_helpers::unwrap_empty_object_fallback(expr);
-        let origins = self.aggregate_all_origins(arg);
-        !origins.is_empty()
-            && origins
-                .iter()
-                .all(|origin| self.is_opened_transaction_origin(origin, offset))
-    }
 }

@@ -15,17 +15,31 @@ struct RequireEvidence<'a> {
     non_loader: &'a [u32],
     proven_loader: &'a [u32],
     literal_offsets: HashSet<u32>,
-    import_equals_lines: HashSet<usize>,
 }
 
 impl<'a> RequireEvidence<'a> {
     fn from_facts(parsed: Option<&'a TsFileFacts>) -> Self {
         let Some(ts) = parsed else {
-            return Self { parsed: false, non_loader: &[], proven_loader: &[], literal_offsets: HashSet::new(), import_equals_lines: HashSet::new() };
+            return Self {
+                parsed: false,
+                non_loader: &[],
+                proven_loader: &[],
+                literal_offsets: HashSet::new(),
+            };
         };
-        let literal_offsets = ts.namespaces.literal_import_spans.iter().filter(|(_, _, k)| *k == ImportKind::Require).map(|(o, _, _)| *o).collect();
-        let import_equals_lines = ts.namespaces.import_equals.iter().filter(|i| i.kind == ImportKind::Require).map(|i| i.line as usize).collect();
-        Self { parsed: true, non_loader: &ts.namespaces.non_loader_require_offsets, proven_loader: &ts.namespaces.proven_loader_require_offsets, literal_offsets, import_equals_lines }
+        let literal_offsets = ts
+            .namespaces
+            .literal_import_spans
+            .iter()
+            .filter(|(_, _, k)| *k == ImportKind::Require)
+            .map(|(o, _, _)| *o)
+            .collect();
+        Self {
+            parsed: true,
+            non_loader: &ts.namespaces.non_loader_require_offsets,
+            proven_loader: &ts.namespaces.proven_loader_require_offsets,
+            literal_offsets,
+        }
     }
 }
 
@@ -102,9 +116,11 @@ pub(super) fn check_file_with_sources(
             let line = import.line as usize;
             for (label, _) in &compiled.modules {
                 if matches_module(&import.specifier, label)
-                    && !findings
-                        .iter()
-                        .any(|item| item.line == line && item.import.as_deref() == Some(label))
+                    && !findings.iter().any(|item| {
+                        item.line == line
+                            && item.target.is_none()
+                            && item.import.as_deref() == Some(label)
+                    })
                 {
                     findings.push(finding(&rel, label, line, false));
                 }
@@ -148,8 +164,7 @@ fn module_findings<'a>(
                 }
                 let proven = !evidence.parsed
                     || evidence.proven_loader.binary_search(&content_offset).is_ok()
-                    || evidence.literal_offsets.contains(&content_offset)
-                    || evidence.import_equals_lines.contains(&line);
+                    || evidence.literal_offsets.contains(&content_offset);
                 unanalyzable = !proven;
             }
             emitted.insert((content_offset, label.as_str()));

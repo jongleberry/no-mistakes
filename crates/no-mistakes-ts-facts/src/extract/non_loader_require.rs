@@ -1,6 +1,6 @@
 //! Identifies `require` call targets statically proven not to be module loaders.
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, Program, PropertyKey};
+use oxc_ast::ast::{BindingPattern, Expression, Program, PropertyKey, TSModuleReference};
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 
@@ -50,6 +50,15 @@ pub(super) fn collect(program: &Program<'_>) -> RequireTargetOffsets {
                 }
                 _ => {}
             },
+            AstKind::TSImportEqualsDeclaration(decl) => {
+                if let TSModuleReference::ExternalModuleReference(ext) = &decl.module_reference {
+                    if decl.import_kind.is_type() {
+                        non_loader.push(ext.span.start);
+                    } else {
+                        proven_loader.push(ext.span.start);
+                    }
+                }
+            }
             AstKind::JSXText(text) => {
                 let start = text.span.start as usize;
                 let end = text.span.end as usize;

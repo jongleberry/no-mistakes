@@ -45,3 +45,6 @@ withReassigned()
 localFn()
 localArrow()
 export { fromModule, mock, nock, util }
+import helper = require('./helper'); function sameLine(require: (key: string) => string) { return require('nock') }
+import type erasedNock = require('nock')
+sameLine(key => key)

@@ -1,7 +1,9 @@
 //! Proven module-loader checks for `require` call targets.
 use super::is_require_key;
 use crate::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BindingPattern, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    AssignmentOperator, BindingPattern, Expression, ObjectExpression, ObjectPropertyKind,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
@@ -130,7 +132,8 @@ fn assigned_create_require(
     matches!(
         nodes.kind(parent),
         AstKind::AssignmentExpression(a)
-            if a.left.span() == nodes.kind(target).span()
+            if a.operator == AssignmentOperator::Assign
+                && a.left.span() == nodes.kind(target).span()
                 && is_create_require_call(semantic, &a.right, imports)
     )
 }

@@ -91,6 +91,8 @@ fn only_known_non_loader_and_proven_loader_targets_are_recorded() {
         "const condMutated = { require(k) { return k; } }; if (globalThis.x) { condMutated.require = createRequire(import.meta.url); } condMutated.require('nock');",
         "const lateMutated = { require(k) { return k; } }; lateMutated.require('nock'); lateMutated.require = createRequire(import.meta.url);",
         "let reassignedObj = { require: createRequire(import.meta.url) }; reassignedObj = { require: (k) => k }; reassignedObj.require('nock');",
+        "function logicalAssign() { let require = (k) => k; require ||= createRequire(import.meta.url); return require('nock'); }",
+        "const logicalObj = { require: (k) => k }; logicalObj.require ||= createRequire(import.meta.url); logicalObj.require('nock');",
     ]
     .join("\n");
     let (non_loader, proven_loader) = classify_lines(&source);
@@ -110,4 +112,20 @@ fn jsx_text_require_is_recorded_and_jsx_expression_is_not() {
     let targets = collect(&parsed.program);
     assert_eq!(lines_for(&source, targets.non_loader), [1]);
     assert_eq!(lines_for(&source, targets.proven_loader), [2]);
+}
+
+#[test]
+fn ts_import_equals_records_exact_require_offset() {
+    let source = [
+        "import helper = require('./helper'); function lookup(require: (k: string) => string) { return require('nock'); }",
+        "import type erased = require('nock');",
+    ]
+    .join("\n");
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, &source, SourceType::ts()).parse();
+    let targets = collect(&parsed.program);
+    let helper_offset = source.find("require('./helper')").unwrap() as u32;
+    let erased_offset = source.rfind("require('nock');").unwrap() as u32;
+    assert_eq!(targets.proven_loader, [helper_offset]);
+    assert_eq!(targets.non_loader, [erased_offset]);
 }

@@ -23,10 +23,6 @@ pub(super) fn collect(
 
 // Keep the existing test paths and shard assignments when loading the facade.
 #[cfg(test)]
-mod asynq {
-    mod tests;
-}
+mod asynq;
 #[cfg(test)]
-mod celery {
-    mod tests;
-}
+mod celery;

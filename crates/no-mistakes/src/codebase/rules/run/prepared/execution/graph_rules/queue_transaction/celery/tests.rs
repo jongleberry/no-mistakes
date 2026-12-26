@@ -1,6 +1,6 @@
+use super::{collect, input};
 use crate::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use crate::codebase::rules::host::GraphRuleRequest;
-use crate::codebase::rules::rule_set::registration::queues::transaction::celery::{collect, input};
 use crate::codebase::ts_source::FileInventory;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::Unanalyzable;
@@ -9,9 +9,7 @@ use std::sync::Arc;
 
 #[test]
 fn celery_input_failures_leave_valid_sources_available() {
-    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/queue-no-enqueue-in-transaction/python-input");
-    let copy = crate::test_support::materialize_saved_fixture(&fixture);
+    let copy = super::input_fixture();
     let root = copy.path();
     let files = ["broken.py", "disappears.py", "worker.py"].map(|name| root.join(name));
     let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&files)));

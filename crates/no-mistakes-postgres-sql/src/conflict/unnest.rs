@@ -92,8 +92,7 @@ fn expand_single_unnest_wildcard(select: &Select) -> Option<Vec<String>> {
         .map(|i| match alias_cols.get(i) {
             Some(col) => format!("{qual}.{}", pg_quote_ident(col)),
             None if array_exprs.len() == 1 && alias.is_some() => format!("{qual}.{qual}"),
-            None if array_exprs.len() == 1 => "unnest".to_string(),
-            None if default_unnest => format!("{qual}.unnest"),
+            None if array_exprs.len() == 1 || default_unnest => format!("{qual}.unnest"),
             None => format!("{UNNEST_POS_PREFIX}{}\"", i + 1),
         })
         .collect();

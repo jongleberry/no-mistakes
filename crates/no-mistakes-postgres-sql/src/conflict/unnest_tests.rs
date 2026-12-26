@@ -113,7 +113,7 @@ fn expands_single_unnest_star_with_one_dim_scalar_arrays() {
     );
     assert_eq!(
         single_unaliased.select_list.as_deref(),
-        Some(["unnest".to_string()].as_slice())
+        Some(["unnest.unnest".to_string()].as_slice())
     );
 
     let single_aliased = shape(
@@ -129,7 +129,7 @@ fn expands_single_unnest_star_with_one_dim_scalar_arrays() {
     );
     assert_eq!(
         qualified_builtin.select_list.as_deref(),
-        Some(["unnest".to_string()].as_slice())
+        Some(["unnest.unnest".to_string()].as_slice())
     );
 
     let typed_string = shape(
@@ -137,7 +137,7 @@ fn expands_single_unnest_star_with_one_dim_scalar_arrays() {
     );
     assert_eq!(
         typed_string.select_list.as_deref(),
-        Some(["unnest".to_string()].as_slice())
+        Some(["unnest.unnest".to_string()].as_slice())
     );
 
     let nested_cast = shape(
@@ -145,7 +145,7 @@ fn expands_single_unnest_star_with_one_dim_scalar_arrays() {
     );
     assert_eq!(
         nested_cast.select_list.as_deref(),
-        Some(["unnest".to_string()].as_slice())
+        Some(["unnest.unnest".to_string()].as_slice())
     );
 }
 

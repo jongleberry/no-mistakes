@@ -420,6 +420,38 @@ fn unnest_star_expands_safely_and_routes_unexpandable_wildcards_through_unanalyz
                                 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
     assert!(findings_for_sql("q.ts", 1, partial_bare_default, &catalog, true).is_empty());
 
+    let single_schema = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "tables": {
+            "items": {
+                "indexes": {
+                    "items_pkey": {
+                        "accessMethod": "btree",
+                        "unique": true,
+                        "primary": true,
+                        "constraintBacked": true,
+                        "valid": true,
+                        "ready": true,
+                        "keys": [{ "expression": "id", "descending": false, "nullsFirst": false }],
+                        "includedColumns": [],
+                        "predicate": null
+                    }
+                }
+            }
+        }
+    });
+    let single_cat = SchemaCatalog::from_json(&single_schema.to_string()).unwrap();
+    for order_by in ["1", "unnest", "unnest.unnest"] {
+        let sql = format!(
+            "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) ORDER BY {order_by} ON CONFLICT (id) DO NOTHING"
+        );
+        assert!(
+            findings_for_sql("q.ts", 1, &sql, &single_cat, true).is_empty(),
+            "{order_by}"
+        );
+    }
+
     let wrong = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
                  SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[], $4::text[]) \
                  ORDER BY 2, 1, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";

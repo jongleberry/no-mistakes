@@ -59,10 +59,10 @@ fn relation(factor: &TableFactor) -> Option<SqlSourceRelation> {
         TableFactor::Table { name, alias, .. } => {
             (alias, name.0.last().map(|part| part.to_string()))
         }
+        TableFactor::UNNEST { alias, .. } => (alias, Some("unnest".to_owned())),
         TableFactor::Derived { alias, .. }
         | TableFactor::Function { alias, .. }
-        | TableFactor::TableFunction { alias, .. }
-        | TableFactor::UNNEST { alias, .. } => (alias, None),
+        | TableFactor::TableFunction { alias, .. } => (alias, None),
         _ => return None,
     };
     let qualifier = alias

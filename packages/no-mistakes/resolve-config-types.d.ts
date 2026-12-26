@@ -154,10 +154,17 @@ export interface PostgresCatalogCheckConfig extends DeclaredConfigObject {
   allow?: PostgresCatalogConflictAllowance[];
 }
 
+export interface DeclaredFilesystemConfig extends DeclaredConfigObject {
+  skipDirectories?: string[];
+  /** Follow imports into tracked build-output folders (`build`, `coverage`, `dist`, `target`). Defaults to `false`. */
+  followBuildOutput?: boolean;
+}
+
 /** Canonical source-level merge, before defaults, expansion, or materialization. */
 export interface DeclaredConfig extends DeclaredConfigObject {
   /** Defaults to `advise`; absent literal file paths also prove staleness. */
   reportUnusedAllowEntries?: UnusedAllowEntryPolicy;
+  filesystem?: DeclaredFilesystemConfig;
   rules?: DeclaredRule[];
   postgresCatalog?: PostgresCatalogCheckConfig;
 }

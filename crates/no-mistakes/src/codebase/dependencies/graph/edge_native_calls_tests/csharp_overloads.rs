@@ -88,7 +88,21 @@ fn access_precedes_overload_ranking_and_builtin_receivers_keep_clr_names() {
             "Outbox.Meter.Record(long)",
             "Int32.ToString",
             "Boolean.ToString",
-            "String.Trim"
+            "String.Trim",
+            "Byte.ToString",
+            "SByte.ToString",
+            "Int16.ToString",
+            "UInt16.ToString",
+            "UInt32.ToString",
+            "Int64.ToString",
+            "UInt64.ToString",
+            "Char.ToString",
+            "Single.ToString",
+            "Double.ToString",
+            "Decimal.ToString",
+            "Object.ToString",
+            "IntPtr.ToString",
+            "UIntPtr.ToString",
         ]
     );
 }

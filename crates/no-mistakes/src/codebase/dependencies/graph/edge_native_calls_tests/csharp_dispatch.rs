@@ -109,6 +109,19 @@ fn syntax_recovery_uses_exact_caller() {
     let root = fixture_dir("dotnet");
     let file = rel(&root, "src/App/OverloadGaps.cs");
     let graph = build_native_graph(&root, native_plan());
+    for (name, expected) in [
+        ("OverloadGaps.cs", "Demo.App.Unrelated"),
+        ("NamespaceGaps.cs", "Demo.Packing.Label"),
+    ] {
+        let source = rel(&root, &format!("src/App/{name}"));
+        assert!(
+            graph
+                .native_syntax_gaps(&source)
+                .iter()
+                .any(|gap| gap.enclosing_scope.as_deref() == Some(expected)
+                    && !gap.affects_file_scope)
+        );
+    }
     for method in [".ctor", "Apply"] {
         for ty in ["int", "string"] {
             let scope = format!("Demo.App.Stamp.{method}({ty})");

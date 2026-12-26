@@ -8,3 +8,8 @@ public class Stamp
     public void Apply(string label) { Mark(); }
     private void Mark() {}
 }
+
+public class Unrelated
+{
+    private int broken = ;
+}

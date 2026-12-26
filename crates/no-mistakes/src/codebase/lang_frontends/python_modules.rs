@@ -124,14 +124,14 @@ fn star_alias<'a>(
         if scope.uncertain.contains(local) || scope.uncertain.contains("*") {
             return None;
         }
-        let start = scope.bound.get(local);
-        if start.is_some() {
+        let binding_index = scope.bound.get(local);
+        if binding_index.is_some() {
             pending.push(Step::Binding(path, scope));
         }
         pending.extend(
             scope
                 .stars
-                .get(start.copied().unwrap_or_default()..)?
+                .get(binding_index.copied().unwrap_or_default()..)?
                 .iter()
                 .map(|star| Step::Star(path, star)),
         );

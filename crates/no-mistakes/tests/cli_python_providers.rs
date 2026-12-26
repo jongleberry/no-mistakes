@@ -133,6 +133,12 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
     for (target, name, consumer, expected) in [
         ("shop/orders.py", "Status", "facade_use.py", false),
         ("shop/users.py", "Status", "facade_use.py", true),
+        ("shop/orders.py", "Status", "repeated.py", true),
+        ("shop/users.py", "Status", "repeated.py", true),
+        ("shop/orders.py", "Status", "coroutine.py", false),
+        ("shop/users.py", "Status", "coroutine.py", true),
+        ("shop/orders.py", "Status", "yielded.py", false),
+        ("shop/users.py", "Status", "yielded.py", true),
         ("shop/orders.py", "Status", "early.py", true),
         ("shop/users.py", "Status", "early.py", false),
         ("shop/orders.py", "Status", "via_precedence.py", false),

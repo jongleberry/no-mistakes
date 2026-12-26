@@ -43,12 +43,29 @@ impl<'a> Reader<'a> {
         if self.scopes.len() != 1 || !self.file.declared.contains(name.id.as_str()) {
             return false;
         }
-        let Some(index) = self.deferred.iter().rposition(
-            |body| matches!(body, Deferred::Function(f) if f.name.as_str() == name.id.as_str()),
-        ) else {
+        let Some((function, called)) = self.deferred.iter_mut().rev().find_map(|body| match body {
+            Deferred::Function { definition, called }
+                if definition.name.as_str() == name.id.as_str() =>
+            {
+                Some((*definition, called))
+            }
+            _ => None,
+        }) else {
             return false;
         };
-        let body = self.deferred.remove(index);
+        // Creating a coroutine or generator does not execute its body.
+        if function.is_async
+            || ruff_python_ast::helpers::any_over_body(&function.body, |expr| {
+                matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
+            })
+        {
+            return false;
+        }
+        *called = true;
+        let body = Deferred::Function {
+            definition: function,
+            called: false,
+        };
         self.visit_arguments(&call.arguments);
         let outer = std::mem::replace(&mut self.deferred, vec![body]);
         self.finish_scope();

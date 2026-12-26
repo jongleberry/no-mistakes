@@ -1,7 +1,10 @@
 include!("python_comprehensions.rs");
 enum Deferred<'a> {
     Generator(&'a ruff_python_ast::ExprGenerator),
-    Function(&'a ruff_python_ast::StmtFunctionDef),
+    Function {
+        definition: &'a ruff_python_ast::StmtFunctionDef,
+        called: bool,
+    },
     Lambda(&'a ruff_python_ast::ExprLambda),
 }
 
@@ -9,10 +12,13 @@ impl<'a> Reader<'a> {
     // Signatures run immediately. Bodies see the completed enclosing namespace.
     fn finish_scope(&mut self) {
         for body in std::mem::take(&mut self.deferred) {
+            if matches!(body, Deferred::Function { called: true, .. }) {
+                continue;
+            }
             self.scopes.push(Scope::default());
             let params = match body {
                 Deferred::Generator(_) => None,
-                Deferred::Function(f) => Some(&*f.parameters),
+                Deferred::Function { definition: f, .. } => Some(&*f.parameters),
                 Deferred::Lambda(f) => f.parameters.as_deref(),
             };
             if let Some(params) = params {
@@ -22,7 +28,7 @@ impl<'a> Reader<'a> {
             }
             match body {
                 Deferred::Generator(gen) => self.comprehension_body(&gen.generators, [&*gen.elt]),
-                Deferred::Function(f) => self.visit_body(&f.body),
+                Deferred::Function { definition: f, .. } => self.visit_body(&f.body),
                 Deferred::Lambda(f) => self.visit_expr(&f.body),
             }
             self.finish_scope();
@@ -173,7 +179,10 @@ impl<'a> Reader<'a> {
             self.visit_annotation(returns);
         }
         self.declaration(function.name.as_str());
-        self.deferred.push(Deferred::Function(function));
+        self.deferred.push(Deferred::Function {
+            definition: function,
+            called: false,
+        });
     }
 }
 

@@ -125,3 +125,27 @@ fn python_visibility_drops_overwritten_or_unknown_providers() {
         );
     }
 }
+
+#[test]
+fn python_visibility_resolves_ordered_and_qualified_uses() {
+    for (target, name, consumer, expected) in [
+        ("shop/orders.py", "Status", "immediate.py", true),
+        ("shop/users.py", "Status", "immediate.py", false),
+        ("shop/users.py", "Status", "relayed.py", true),
+        ("shop/orders.py", "Status", "relayed.py", false),
+        ("deleted.py", "Status", "reopened.py", true),
+        ("shop/orders.py", "Status", "reopened.py", false),
+        ("models.py", "Inner", "qualified.py", true),
+    ] {
+        let report = python_report("python-providers", &["call-sites", target, name]);
+        assert_eq!(
+            report["callSites"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|site| site["file"] == consumer),
+            expected,
+            "{consumer}: {report}"
+        );
+    }
+}

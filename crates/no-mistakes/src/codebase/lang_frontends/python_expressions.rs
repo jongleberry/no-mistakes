@@ -53,6 +53,16 @@ impl<'a> Reader<'a> {
                 }
                 return;
             }
+            Expr::Call(call) if matches!(&*call.func, Expr::Lambda(_)) => {
+                let outer = std::mem::take(&mut self.deferred);
+                self.visit_expr(&call.func);
+                let immediate = std::mem::replace(&mut self.deferred, outer);
+                self.visit_arguments(&call.arguments);
+                let outer = std::mem::replace(&mut self.deferred, immediate);
+                self.finish_scope();
+                self.deferred = outer;
+                return;
+            }
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
@@ -160,7 +170,12 @@ impl<'a> Reader<'a> {
             class: true,
             ..Scope::default()
         });
+        self.file.classes.push(class.name.to_string());
         self.visit_body(&class.body);
+        if self.file.classes.len() > 1 && self.scopes.len() == self.file.classes.len() + 1 {
+            self.file.nested.insert(self.file.classes.join("."));
+        }
+        self.file.classes.pop();
         self.scopes.pop();
         self.declaration(class.name.as_str());
     }

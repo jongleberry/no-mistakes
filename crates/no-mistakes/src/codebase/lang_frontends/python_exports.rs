@@ -35,6 +35,10 @@ fn literal(value: &Expr) -> Option<BTreeSet<String>> {
 impl Exports {
     pub(super) fn statement(&mut self, stmt: &Stmt) {
         let value = match stmt {
+            Stmt::Delete(delete) if delete.targets.iter().any(is_all) => {
+                *self = Self::Public;
+                return;
+            }
             Stmt::Assign(assign) if assign.targets.iter().any(is_all) => Some(&*assign.value),
             Stmt::AnnAssign(assign) if is_all(&assign.target) => assign.value.as_deref(),
             Stmt::AugAssign(assign) if is_all(&assign.target) => {

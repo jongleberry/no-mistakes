@@ -10,6 +10,8 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    classes: Vec<String>,
+    nested: BTreeSet<String>,
     attributes: Vec<Attribute>,
     aliases: BTreeMap<String, String>,
     imports: BTreeSet<String>,
@@ -128,7 +130,7 @@ fn declaration(
                     if star {
                         continue;
                     }
-                    return None;
+                    return nested_class(facts, modules, names, from, module, name);
                 };
                 if star && !next.exports.includes(name)? {
                     continue;

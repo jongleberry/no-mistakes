@@ -75,23 +75,65 @@ impl Attribute {
         names: &'a BTreeMap<PathBuf, Names>,
         source: &'a PathBuf,
     ) -> Option<(&'a PathBuf, &'a String, String, u32)> {
-        for star in self.stars.iter().rev() {
-            let Some((path, scope)) = imported_file(facts, modules, names, source, star)
+        enum Step<'a> {
+            Star(&'a PathBuf, &'a str),
+            Binding(&'a PathBuf, &'a Names),
+        }
+        let mut seen = BTreeSet::new();
+        let mut pending: Vec<_> = self.stars.iter().map(|s| Step::Star(source, s)).collect();
+        while let Some(step) = pending.pop() {
+            let (from, star) = match step {
+                Step::Star(from, star) => (from, star),
+                Step::Binding(path, scope) => {
+                    let alias = scope.aliases.get(&self.local)?;
+                    return Some((path, &self.name, alias.clone() + &self.suffix, self.line));
+                }
+            };
+            let Some((path, scope)) = imported_file(facts, modules, names, from, star)
                 .and_then(|path| names.get_key_value(path))
             else {
                 continue;
             };
-            if !scope.exports.includes(&self.local)? {
+            if !seen.insert(path) || !scope.exports.includes(&self.local)? {
                 continue;
             }
             if scope.uncertain.contains(&self.local) || scope.uncertain.contains("*") {
                 return None;
             }
-            if scope.bound.contains_key(&self.local) {
-                let alias = scope.aliases.get(&self.local)?;
-                return Some((path, &self.name, alias.clone() + &self.suffix, self.line));
+            let start = scope.bound.get(&self.local);
+            if start.is_some() {
+                pending.push(Step::Binding(path, scope));
             }
+            pending.extend(
+                scope
+                    .stars
+                    .get(start.copied().unwrap_or_default()..)?
+                    .iter()
+                    .map(|star| Step::Star(path, star)),
+            );
         }
         Some((source, &self.name, self.fallback.clone()?, self.line))
     }
+}
+
+fn nested_class(
+    facts: &LangFactMap,
+    modules: &Modules,
+    names: &BTreeMap<PathBuf, Names>,
+    from: &Path,
+    module: &str,
+    name: &str,
+) -> Option<(PathBuf, String)> {
+    for (index, _) in module.rmatch_indices('.') {
+        let Some(path) = imported_file(facts, modules, names, from, &module[..index]) else {
+            continue;
+        };
+        let scope = names.get(path)?;
+        let class = &module[index + 1..];
+        let outer = class.split('.').next()?;
+        return (scope.declared.contains(outer)
+            && scope.nested.contains(&format!("{class}.{name}")))
+        .then(|| (path.clone(), name.to_owned()));
+    }
+    None
 }

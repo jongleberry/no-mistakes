@@ -171,3 +171,24 @@ test(
     assert.deepEqual(reverse.files, []);
   },
 );
+
+for (const [framework, expected] of [
+  ["jest", ["jest.test.ts"]],
+  ["vitest", ["vitest.test.ts"]],
+  [undefined, ["jest.test.ts", "vitest.test.ts"]],
+]) {
+  test(
+    `tests plan ${framework ?? "without a framework"} retains the shadowed workspace entry`,
+    { skip: !compiled },
+    async () => {
+      const { testsPlan } = require("../index.js");
+      const root = resolve(__dirname, "../../../fixtures/codebase-analysis/paths-workspace-shadow");
+      const plan = await testsPlan({ root, framework, changedFiles: ["packages/leaf/index.js"] });
+      assert.equal(plan.fallbackTriggered, false);
+      assert.deepEqual(
+        plan.selectedTests.map(({ testFile }) => normalize(testFile)).sort(),
+        expected,
+      );
+    },
+  );
+}

@@ -25,7 +25,7 @@ pub fn findings(
         ));
     }
     findings.extend(
-        analysis::findings_for_inserts(file, line, prepared.conflicts, catalog)
+        analysis::findings_for_inserts(file, line, prepared.conflicts, catalog, fail_unanalyzable)
             .into_iter()
             .map(|(_, finding)| finding),
     );

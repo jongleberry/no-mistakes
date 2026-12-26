@@ -1,5 +1,5 @@
 use super::*;
-use no_mistakes_postgres_engine::CanonicalIndex;
+use no_mistakes_postgres_engine::{CanonicalIndex, CanonicalOrderKey};
 use no_mistakes_postgres_sql::SqlInsertSourceShape;
 
 fn contains_insert(sql: &str) -> bool {
@@ -55,7 +55,7 @@ fn helper_branches_preserve_order_metadata_and_alias_fallbacks() {
         &index
     ));
 
-    assert!(expected_source_order(
+    assert!(order::expected_source_order(
         &index,
         &SqlInsertSourceShape {
             multi_row: true,
@@ -64,7 +64,7 @@ fn helper_branches_preserve_order_metadata_and_alias_fallbacks() {
     )
     .is_none());
     // `tenant_id` is absent from the projections, so it takes its default in every row.
-    let expected = expected_source_order(
+    let expected = order::expected_source_order(
         &index,
         &SqlInsertSourceShape {
             multi_row: true,
@@ -258,8 +258,9 @@ fn bare_names_resolve_only_when_one_relation_can_supply_them() {
     );
     assert_eq!(resolved(&single, "a"), "i.a");
     assert_eq!(resolved(&single, "A"), "i.a");
-    // Not a bare identifier, or no select-list expression of that shape: left as written.
-    assert_eq!(resolved(&single, "lower(a)"), "lower(a)");
+    // Expressions qualify only unambiguous columns present in the select list.
+    assert_eq!(resolved(&single, "lower(a)"), "lower(i.a)");
+    assert_eq!(resolved(&single, "lower(b)"), "lower(b)");
     assert_eq!(resolved(&single, "b"), "b");
     let wildcard = shape(
         &format!("INSERT INTO t (a) SELECT * FROM u AS i {tail}"),
@@ -372,4 +373,124 @@ fn abstains_on_skipped_tables_while_keeping_unresolved_arbiter_for_catalogued_ta
     let line_commented_valid = "INSERT INTO accounts (id) SELECT input.id FROM unnest($1::integer[]) AS input(id) ORDER BY input.id ON CONFLICT (id -- comment, with ) parens\n) DO NOTHING";
     let line_findings = findings_for_sql("query.ts", 4, line_commented_valid, &catalog, true);
     assert!(line_findings.is_empty(), "{line_findings:?}");
+}
+
+#[test]
+fn unnest_star_expands_safely_and_routes_unexpandable_wildcards_through_unanalyzable() {
+    let schema = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "tables": {
+            "shipment_parts": {
+                "indexes": {
+                    "shipment_parts_key": {
+                        "accessMethod": "btree",
+                        "unique": true,
+                        "primary": false,
+                        "constraintBacked": false,
+                        "valid": true,
+                        "ready": true,
+                        "keys": [
+                            { "expression": "shipment_id", "descending": false, "nullsFirst": false },
+                            { "expression": "revision", "descending": false, "nullsFirst": false },
+                            { "expression": "part_id", "descending": false, "nullsFirst": false }
+                        ],
+                        "includedColumns": [],
+                        "predicate": null
+                    }
+                }
+            }
+        }
+    });
+    let catalog = SchemaCatalog::from_json(&schema.to_string()).unwrap();
+
+    let ok = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
+              SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[], $4::text[]) \
+              ORDER BY 1, 2, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    assert!(findings_for_sql("q.ts", 1, ok, &catalog, true).is_empty());
+
+    let partial_default = "INSERT INTO shipment_parts (shipment_id, revision, part_id) \
+                           SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[]) AS s(shipment_id, revision) \
+                           ORDER BY s.shipment_id, s.revision, s.unnest \
+                           ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    assert!(findings_for_sql("q.ts", 1, partial_default, &catalog, true).is_empty());
+
+    let partial_bare_default = "INSERT INTO shipment_parts (shipment_id, revision, part_id) \
+                                SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[]) AS s(shipment_id, revision) \
+                                ORDER BY shipment_id, revision, unnest \
+                                ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    assert!(findings_for_sql("q.ts", 1, partial_bare_default, &catalog, true).is_empty());
+
+    let single_schema = serde_json::json!({
+        "formatVersion": 2,
+        "coverage": "complete",
+        "tables": {
+            "items": {
+                "indexes": {
+                    "items_pkey": {
+                        "accessMethod": "btree",
+                        "unique": true,
+                        "primary": true,
+                        "constraintBacked": true,
+                        "valid": true,
+                        "ready": true,
+                        "keys": [{ "expression": "id", "descending": false, "nullsFirst": false }],
+                        "includedColumns": [],
+                        "predicate": null
+                    }
+                }
+            }
+        }
+    });
+    let single_cat = SchemaCatalog::from_json(&single_schema.to_string()).unwrap();
+    for order_by in ["1", "unnest", "unnest.unnest"] {
+        let sql = format!(
+            "INSERT INTO items (id) SELECT * FROM unnest($1::uuid[]) ORDER BY {order_by} ON CONFLICT (id) DO NOTHING"
+        );
+        assert!(
+            findings_for_sql("q.ts", 1, &sql, &single_cat, true).is_empty(),
+            "{order_by}"
+        );
+    }
+
+    let wrong = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
+                 SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[], $4::text[]) \
+                 ORDER BY 2, 1, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    let wrong_findings = findings_for_sql("q.ts", 2, wrong, &catalog, false);
+    assert_eq!(wrong_findings.len(), 1);
+    assert_eq!(
+        wrong_findings[0].target.as_deref(),
+        Some("noncanonical-order")
+    );
+    assert!(wrong_findings[0]
+        .message
+        .contains("1 ASC NULLS LAST, 2 ASC NULLS LAST, 3 ASC NULLS LAST"));
+
+    let missing = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
+                   SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[], $4::text[]) \
+                   ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    let missing_findings = findings_for_sql("q.ts", 3, missing, &catalog, false);
+    assert_eq!(missing_findings.len(), 1);
+    assert_eq!(
+        missing_findings[0].target.as_deref(),
+        Some("missing-canonical-order")
+    );
+
+    let mismatch = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
+                    SELECT * FROM unnest($1::uuid[], $2::integer[], $3::uuid[]) \
+                    ORDER BY 1, 2, 3 ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    let mismatch_findings = findings_for_sql("q.ts", 4, mismatch, &catalog, false);
+    assert_eq!(mismatch_findings.len(), 1);
+    assert_eq!(
+        mismatch_findings[0].target.as_deref(),
+        Some("unresolved-source-order")
+    );
+
+    let unknown_table = "INSERT INTO shipment_parts (shipment_id, revision, part_id, state) \
+                         SELECT * FROM pending_parts ORDER BY 1, 2, 3 \
+                         ON CONFLICT (shipment_id, revision, part_id) DO NOTHING";
+    let failed = findings_for_sql("q.ts", 5, unknown_table, &catalog, true);
+    assert_eq!(failed.len(), 1);
+    assert_eq!(failed[0].target.as_deref(), Some("unanalyzable-sql"));
+    assert!(findings_for_sql("q.ts", 5, unknown_table, &catalog, false).is_empty());
 }

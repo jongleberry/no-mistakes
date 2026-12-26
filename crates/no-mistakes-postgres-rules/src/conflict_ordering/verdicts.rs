@@ -42,13 +42,17 @@ pub fn judge(
     if inserts.is_empty() {
         return SqlBranchJudgment::abstain(SqlResidualReason::UnresolvedConflictStatement);
     }
-    let findings = analysis::findings_for_inserts(file, call.line as usize, &inserts, catalog);
+    let findings =
+        analysis::findings_for_inserts(file, call.line as usize, &inserts, catalog, true);
     let mut uncertainty = false;
     for (_, finding) in &findings {
         let target = finding.target.as_deref().unwrap_or_default();
         if matches!(
             target,
-            "unresolved-arbiter" | "ambiguous-arbiter" | "unresolved-source-order"
+            "unresolved-arbiter"
+                | "ambiguous-arbiter"
+                | "unresolved-source-order"
+                | "unanalyzable-sql"
         ) {
             uncertainty = true;
         }

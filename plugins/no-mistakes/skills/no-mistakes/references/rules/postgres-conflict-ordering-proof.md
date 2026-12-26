@@ -54,8 +54,19 @@ one row because tied rows can all be returned. The rule accepts only these shape
 
 Anything else, including outer joins (`LEFT`/`RIGHT`/`FULL JOIN`), `OR` filters in `WHERE` or
 `ON`, non-unique join columns, partial unique indexes, a partly pinned composite key, and
-`LIMIT $1`, stays multi-row and fail-closed. A positional `ORDER BY 1, 2` maps to the
-select list. A key that is a literal or bound parameter is the same in every row, so the
+`LIMIT $1`, stays multi-row and fail-closed. A positional `ORDER BY 1, 2` maps to the select list. A plain `SELECT *` or
+matching `alias.*` over a single `unnest(...)` call whose arguments are all
+one-dimensional scalar arrays (explicit built-in array casts or non-empty
+scalar `ARRAY[...]` literals), without `WITH ORDINALITY` or typed/excess/duplicate
+alias columns, expands to those argument positions so `ORDER BY` is checked
+against the catalog key order. Single-argument `pg_catalog.unnest(...)` is
+accepted the same way. Wrong or missing orders remain ordinary violations
+(`noncanonical-order` / `missing-canonical-order`), and a target column count
+that differs from the `unnest` argument count stays `unresolved-source-order`.
+Any other wildcard (joins, comma sources, plain tables, multi-dimensional,
+untyped, or custom-type arrays, `WITH ORDINALITY`, or mismatched aliases)
+cannot be expanded and follows `unanalyzableSql` (`unanalyzable-sql` under
+`fail`/`report`, an advisory under `advise`, omitted under `ignore`). A key that is a literal or bound parameter is the same in every row, so the
 `ORDER BY` may include it or omit it; the remaining keys must still lead in catalog order.
 This covers a `${...}` placeholder in a recovered template literal, bare or cast, but only
 at a recovered position. An arbiter column that the `INSERT` column list omits takes its

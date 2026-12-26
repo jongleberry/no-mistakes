@@ -101,6 +101,15 @@ fn postgres_conflict_ordering_check_json_snapshot() {
                 "fail_single_row_join_lookalikes",
                 repo_case("fail-single-row-join-lookalikes"),
             ),
+            ("pass_unnest_star", repo_case("pass-unnest-star")),
+            (
+                "fail_unnest_star_order",
+                repo_case("fail-unnest-star-order"),
+            ),
+            (
+                "fail_unnest_star_unanalyzable",
+                repo_case("fail-unnest-star-unanalyzable"),
+            ),
             (
                 "canonical_insert",
                 rules_path(rule, "fixture", "canonical-insert"),
@@ -191,9 +200,31 @@ fn postgres_conflict_ordering_check_json_snapshot() {
     );
     push(
         &mut cases,
+        &rules_path(rule, "configs", "advise.yml"),
+        &[
+            (
+                "unnest_star_unanalyzable_advised",
+                repo_case("fail-unnest-star-unanalyzable"),
+            ),
+            (
+                "unnest_star_order_advised",
+                repo_case("fail-unnest-star-order"),
+            ),
+        ],
+    );
+    push(
+        &mut cases,
         &ignore,
         &[
             ("opaque_executor_ignored", repo_case("fail-opaque-executor")),
+            (
+                "unnest_star_unanalyzable_ignored",
+                repo_case("fail-unnest-star-unanalyzable"),
+            ),
+            (
+                "unnest_star_order_ignored",
+                repo_case("fail-unnest-star-order"),
+            ),
             (
                 "canonical_dynamic_ignored",
                 rules_path(rule, "fixture", "canonical-dynamic"),

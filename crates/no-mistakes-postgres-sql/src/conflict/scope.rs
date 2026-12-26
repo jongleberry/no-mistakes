@@ -59,17 +59,16 @@ fn relation(factor: &TableFactor) -> Option<SqlSourceRelation> {
         TableFactor::Table { name, alias, .. } => {
             (alias, name.0.last().map(|part| part.to_string()))
         }
+        TableFactor::UNNEST { alias, .. } => (alias, Some("unnest".to_owned())),
         TableFactor::Derived { alias, .. }
         | TableFactor::Function { alias, .. }
-        | TableFactor::TableFunction { alias, .. }
-        | TableFactor::UNNEST { alias, .. } => (alias, None),
+        | TableFactor::TableFunction { alias, .. } => (alias, None),
         _ => return None,
     };
     let qualifier = alias
         .as_ref()
-        .map(|alias| alias.name.value.clone())
-        .or(name.map(|name| name.trim_matches('"').to_owned()))
-        .map(|name| name.to_ascii_lowercase());
+        .map(|alias| crate::idents::ident_key(&alias.name))
+        .or(name.map(|name| name.trim_matches('"').to_ascii_lowercase()));
     let columns = alias
         .as_ref()
         .filter(|alias| !alias.columns.is_empty())
@@ -77,7 +76,7 @@ fn relation(factor: &TableFactor) -> Option<SqlSourceRelation> {
             alias
                 .columns
                 .iter()
-                .map(|column| column.name.value.to_ascii_lowercase())
+                .map(|column| crate::idents::ident_key(&column.name))
                 .collect()
         });
     Some(SqlSourceRelation { qualifier, columns })

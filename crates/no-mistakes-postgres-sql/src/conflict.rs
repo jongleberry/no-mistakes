@@ -25,8 +25,12 @@ mod prepared_tests;
 mod single_row;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod single_row_tests;
+mod unnest;
+pub use unnest::{format_unnest_positions, unnest_position_label};
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod unnest_tests;
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlConflictInsertFact {
@@ -53,8 +57,10 @@ pub struct SqlInsertSourceShape {
     /// Set when the source reads one or more inner-joined plain relations whose top-level
     /// equalities may bound every relation to one row via catalog unique keys.
     pub pinned_source: Option<SqlPinnedSource>,
-    /// Select-list expressions by position, for positional `ORDER BY`; `None` with a wildcard.
+    /// Select-list expressions by position, for positional `ORDER BY`; `None` with an unexpanded wildcard.
     pub select_list: Option<Vec<String>>,
+    /// True when the `SELECT` body contains a wildcard that could not be mapped to known columns.
+    pub unexpanded_wildcard: bool,
     pub order: Option<Vec<CanonicalOrderKey>>,
     pub projections: Option<BTreeMap<String, String>>,
     pub order_aliases: BTreeMap<String, String>,
@@ -124,12 +130,19 @@ fn analyze_insert(
         .source
         .as_deref()
         .map_or(SqlInsertSourceShape::default(), |query| {
+            let expansion = unnest::expand_select_list(query.body.as_ref());
+            let (select_list, unexpanded_wildcard) = match &expansion {
+                unnest::SelectExpansion::Mapped(list) => (Some(list.clone()), false),
+                unnest::SelectExpansion::UnexpandedWildcard => (None, true),
+                unnest::SelectExpansion::Other => (None, false),
+            };
             SqlInsertSourceShape {
                 multi_row: query_is_potentially_multi_row(query, binds),
                 pinned_source: pinned::pinned_source(query, binds),
-                select_list: single_row::select_list(query.body.as_ref()),
+                select_list,
+                unexpanded_wildcard,
                 order: query.order_by.as_ref().and_then(canonical_order_keys),
-                projections: projection_map(insert, query.body.as_ref()),
+                projections: projection_map(insert, &expansion),
                 order_aliases: order_aliases(query.body.as_ref()),
                 constant_projections: scope::constant_projections(query, binds),
                 relations: scope::source_relations(query),
@@ -144,31 +157,29 @@ fn analyze_insert(
     })
 }
 
-fn projection_map(insert: &Insert, body: &SetExpr) -> Option<BTreeMap<String, String>> {
+fn projection_map(
+    insert: &Insert,
+    expansion: &unnest::SelectExpansion,
+) -> Option<BTreeMap<String, String>> {
     if insert.columns.is_empty() {
         return None;
     }
-    let SetExpr::Select(select) = body else {
+    let unnest::SelectExpansion::Mapped(list) = expansion else {
         return None;
     };
-    if insert.columns.len() != select.projection.len() {
+    if insert.columns.len() != list.len() {
         return None;
     }
-    insert
-        .columns
-        .iter()
-        .zip(&select.projection)
-        .map(|(column, projection)| {
-            let expression = match projection {
-                SelectItem::UnnamedExpr(expression)
-                | SelectItem::ExprWithAlias {
-                    expr: expression, ..
-                } => expression.to_string(),
-                _ => return None,
-            };
-            Some((column.to_string().to_ascii_lowercase(), expression))
-        })
-        .collect()
+    Some(
+        insert
+            .columns
+            .iter()
+            .zip(list)
+            .map(|(column, expression)| {
+                (column.to_string().to_ascii_lowercase(), expression.clone())
+            })
+            .collect(),
+    )
 }
 
 fn order_aliases(body: &SetExpr) -> BTreeMap<String, String> {

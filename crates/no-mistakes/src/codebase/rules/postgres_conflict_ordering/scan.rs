@@ -139,6 +139,7 @@ pub(super) fn scan_with_sources(
                 call.line as usize,
                 prepared.conflicts,
                 catalog,
+                opts.fail_unanalyzable,
             ) {
                 dedup.push(
                     &mut findings,

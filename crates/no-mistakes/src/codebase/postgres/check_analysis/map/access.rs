@@ -73,7 +73,7 @@ impl CheckFactMap {
         file.postgres()
             .embedded_sql
             .iter()
-            .find_map(|(key, facts)| (key == options).then_some(facts))
+            .find_map(|(key, facts)| (key == options).then_some(facts.as_ref()))
             .ok_or_else(|| {
                 file.parse_error.as_ref().map_or_else(
                     || anyhow::anyhow!("prepared embedded SQL projection is missing"),

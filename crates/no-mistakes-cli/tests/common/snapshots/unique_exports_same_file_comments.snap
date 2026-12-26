@@ -1,0 +1,104 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "needed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "needed-default": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "one-missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "export",
+          "exportName": "Currency",
+          "file": "src/status.ts",
+          "line": 3,
+          "message": "export `Currency` is already exported from src/money.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export type Currency = (typeof Currency)[keyof typeof Currency];"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unused": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/alone.ts",
+          "line": 1,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
+          "target": "unique-exports"
+        },
+        {
+          "file": "src/alone.ts",
+          "line": 3,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
+          "target": "unique-exports"
+        },
+        {
+          "file": "src/first.ts",
+          "line": 1,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
+          "target": "unique-exports"
+        },
+        {
+          "file": "src/first.ts",
+          "line": 3,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
+          "target": "unique-exports"
+        },
+        {
+          "file": "src/web.ts",
+          "line": 1,
+          "message": "directive for `unique-exports` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line unique-exports",
+          "target": "unique-exports"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

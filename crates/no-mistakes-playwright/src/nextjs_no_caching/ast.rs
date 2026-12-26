@@ -33,7 +33,8 @@ pub fn prepare_visitor<'a>(
 
     let segment_config = is_route_segment_file(path);
     let next_config = is_next_config_file(path);
-    let bindings = super::bindings::top_level_bindings(program, segment_config);
+    let semantic = super::mutations::collect_semantic_facts(program);
+    let bindings = super::bindings::top_level_bindings(program, segment_config, semantic);
     super::NextjsCachingVisitor::new(source, findings, bindings, segment_config, next_config)
 }
 

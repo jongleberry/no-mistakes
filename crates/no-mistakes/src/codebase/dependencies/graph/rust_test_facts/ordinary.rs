@@ -171,4 +171,4 @@ mod resolve;
 mod targets;
 pub(crate) use borrowed::{borrowed_files, Borrowed, UnreadInclude};
 pub(crate) use resolve::{resolve_names, LostNames};
-pub(crate) use targets::target_files;
+pub(crate) use targets::{target_files, BuildTargetGap};

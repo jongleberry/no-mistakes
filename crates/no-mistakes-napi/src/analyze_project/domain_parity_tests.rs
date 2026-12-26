@@ -5,6 +5,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "domain_parity_tests/batch_independence.rs"]
 mod batch_independence;
+#[path = "domain_parity_tests/config_demand.rs"]
+mod config_demand;
 #[path = "domain_parity_tests/tsconfig_diagnostics.rs"]
 mod tsconfig_diagnostics;
 
@@ -75,6 +77,7 @@ include!("domain_parity_tests/repository_inventory.rs");
 include!("domain_parity_tests/playwright_react_server.rs");
 include!("domain_parity_tests/playwright_app.rs");
 include!("domain_parity_tests/js_jsx_reports.rs");
+include!("domain_parity_tests/react_route_targets.rs");
 include!("domain_parity_tests/react_same_file.rs");
 include!("domain_parity_tests/react_component_imports.rs");
 include!("domain_parity_tests/react_usage_imports.rs");

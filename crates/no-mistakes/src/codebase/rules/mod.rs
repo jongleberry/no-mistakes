@@ -33,6 +33,8 @@ pub mod rule_groups;
 #[doc(hidden)]
 pub mod rule_ids;
 pub mod rule_selectors;
+#[doc(hidden)]
+pub mod rule_set;
 pub mod rule_skills;
 mod run;
 mod runner_project_catalog;

@@ -141,3 +141,16 @@ fn a_position_is_the_one_in_the_text_as_given() {
         Some(vec!["1:15 a".to_string(), format!("2:{column} b")])
     );
 }
+
+#[test]
+fn subscript_recovery_does_not_claim_a_complete_parse() {
+    let sql = include_str!("../../../../../fixtures/postgres-facts/source/subscript-relations.sql");
+    let mut statements = sql.lines();
+    let update = statements.next().unwrap();
+    let insert = statements.next().unwrap();
+    assert!(sql_statement_relations(update).is_none());
+    assert!(sql_statement_relations(insert).is_none());
+    assert_eq!(relations(update).unwrap(), ["1:8 bins!", "1:45 feed"]);
+    assert_eq!(relations(insert).unwrap(), ["1:13 bins!"]);
+    assert!(relations(statements.next().unwrap()).is_none());
+}

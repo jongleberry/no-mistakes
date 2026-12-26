@@ -6,7 +6,6 @@ fn local_caller_entries(
     test_filter: &TestFileFilter,
     want_tests: bool,
 ) -> Vec<CallerEntry> {
-    let workspace = &context.workspace;
     let mut callers = BTreeMap::new();
     for (file, facts) in context.facts {
         let file = file.clone();
@@ -16,39 +15,34 @@ fn local_caller_entries(
         let Some(symbols) = facts.symbols.as_ref() else {
             continue;
         };
-        let local_names = target_local_names(
-            symbols,
-            &file,
-            target_symbols,
-            resolver,
-            workspace,
-            context.remapper,
-        );
-        if local_names.is_empty() {
+        let (local_names, type_names) =
+            caller_names(context, symbols, &file, target_symbols, resolver);
+        if local_names.is_empty() && type_names.is_empty() {
             continue;
         }
-        let target_function_call_callers: BTreeSet<_> = facts
+        let target_calls = facts
             .function_calls()
             .iter()
-            .filter(|call| legacy_call_matches_local_target(call, &local_names, facts))
+            .filter(|call| impact_collect_caller_helpers::matches_module_binding(call, facts))
+            .filter(|call| legacy_call_matches_local_target(call, &local_names, facts));
+        let target_function_call_callers: BTreeSet<_> = target_calls
+            .clone()
             .filter_map(|call| call.caller.as_deref())
             .collect();
-        for call in facts
-            .function_calls()
-            .iter()
-            .filter(|call| legacy_call_matches_local_target(call, &local_names, facts))
-            .chain(facts.symbol_references().iter().filter(|call| {
-                let Some(caller) = call.caller.as_deref() else {
-                    return !target_symbols.contains_key(&file);
-                };
-                !target_symbols.contains_key(&file)
-                    || target_function_call_callers.contains(caller)
-                    || !caller_is_target_export(symbols, &file, target_symbols, caller)
-            }))
-        {
-            if !matches_local_callee(&call.callee, &local_names) {
-                continue;
+        let references = facts.symbol_references().iter().filter(|call| {
+            if !impact_collect_caller_helpers::matches_module_binding(call, facts) {
+                return false;
             }
+            let Some(caller) = call.caller.as_deref() else {
+                return !target_symbols.contains_key(&file);
+            };
+            !target_symbols.contains_key(&file)
+                || target_function_call_callers.contains(caller)
+                || !caller_is_target_export(symbols, &file, target_symbols, caller)
+        });
+        let references = references.filter(|call| matches_local_callee(&call.callee, &local_names));
+        let types = imported_type_references(facts, &type_names);
+        for call in target_calls.chain(references).chain(types) {
             let symbol = call
                 .caller
                 .as_deref()

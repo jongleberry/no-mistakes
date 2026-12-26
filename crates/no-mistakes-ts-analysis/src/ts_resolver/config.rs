@@ -33,9 +33,19 @@ fn load_tsconfig_with_sources(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
 ) -> Result<TsConfig> {
-    let mut config =
-        load_tsconfig_inner(path, &mut std::collections::HashSet::new(), sources, false, None)?
-            .inner;
+    load_tsconfig_with_emit(path, sources).map(|(config, _)| config)
+}
+
+pub use no_mistakes_ts_facts::erased_imports::EmitOptions;
+
+/// Return the effective emit settings from the same extends walk.
+#[doc(hidden)]
+pub fn load_tsconfig_with_emit(
+    path: &Path,
+    sources: Option<&dyn crate::source_access::SourceAccess>,
+) -> Result<(TsConfig, EmitOptions)> {
+    let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, false, None)?;
+    let mut config = found.inner;
     // Resolvers read `paths` targets as paths. `load_tsconfig_with_path_locations`
     // keeps them as written, for rules that quote them.
     for (_, targets) in &mut config.paths {
@@ -43,7 +53,7 @@ fn load_tsconfig_with_sources(
             *target = expand_config_dir(target, &config.dir);
         }
     }
-    Ok(config)
+    Ok((config, found.emit))
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -51,6 +61,7 @@ fn load_tsconfig_with_sources(
 /// TS override semantics: a later entry that defines `paths: {}` must win over an
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
+    emit: EmitOptions,
     inner: TsConfig,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config
     /// or of some config it inherited from. `false` means "not defined anywhere".

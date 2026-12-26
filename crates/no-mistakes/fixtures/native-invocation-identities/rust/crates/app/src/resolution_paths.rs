@@ -96,6 +96,7 @@ pub fn calls_config_glob() {
 
 pub fn calls_external_self_import() {
     gizmo::get();
+    ::gizmo::get();
 }
 
 pub fn calls_external_self_import_value() {

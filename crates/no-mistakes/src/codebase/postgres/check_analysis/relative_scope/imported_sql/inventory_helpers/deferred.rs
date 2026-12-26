@@ -46,10 +46,11 @@ pub(super) fn apply(
 ) {
     for (path, file) in files {
         for (profile, (_, embedded)) in file.postgres_mut().embedded_sql.iter_mut().enumerate() {
-            let deferred = std::mem::take(&mut embedded.inventory_helpers.deferred_member_calls);
-            if deferred.is_empty() {
+            if embedded.inventory_helpers.deferred_member_calls.is_empty() {
                 continue;
             }
+            let embedded = std::sync::Arc::make_mut(embedded);
+            let deferred = std::mem::take(&mut embedded.inventory_helpers.deferred_member_calls);
             let clean = clean_spans.get(&(path.clone(), profile));
             let downgrade: FxHashSet<(u32, u32)> = deferred
                 .into_iter()

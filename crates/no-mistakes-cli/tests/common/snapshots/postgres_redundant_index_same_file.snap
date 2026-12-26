@@ -1,0 +1,51 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 152
+---
+{
+  "same_file_drop_before_create_keeps_constraint_index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/0001.sql",
+          "line": 8,
+          "message": "batch_lines.batch_lines_batch_id_idx: redundant index — its columns are a strict prefix of implicit index on (batch_id, line_no) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX batch_lines_batch_id_idx ON batch_lines (batch_id);",
+          "target": "batch_lines.batch_lines_batch_id_idx"
+        },
+        {
+          "file": "migrations/0003.sql",
+          "line": 8,
+          "message": "audit_entries.audit_entries_id_idx: redundant index — its columns are a strict prefix of implicit index on (id, entry) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audit_entries_id_idx ON audit_entries (id);",
+          "target": "audit_entries.audit_entries_id_idx"
+        },
+        {
+          "file": "migrations/0005.sql",
+          "line": 8,
+          "message": "ledger_rows.ledger_rows_ledger_id_idx: redundant index — its columns are a strict prefix of implicit index on (ledger_id, row_no) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX ledger_rows_ledger_id_idx ON ledger_rows (ledger_id);",
+          "target": "ledger_rows.ledger_rows_ledger_id_idx"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

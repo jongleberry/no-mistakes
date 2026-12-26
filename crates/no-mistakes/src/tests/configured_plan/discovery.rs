@@ -1,5 +1,6 @@
 use super::{configured_environment, PlanArgs, TestFramework};
 use crate::codebase::rules::path_filter::GlobMatcher;
+use crate::codebase::testing_analysis::discovered_tests::DiscoveryScope;
 use crate::tests::plan::relative_path;
 use anyhow::Result;
 use globset::{Glob, GlobSet, GlobSetBuilder};
@@ -15,18 +16,17 @@ pub(crate) fn discover_framework_tests_from_prepared(
 ) -> Result<DiscoveredTests> {
     let env = configured_environment(args, framework, &prepared.config)?;
     let mut discovered = prepared.discover_tests(framework)?;
-    let include = compile_globset(&env.include)?;
-    let exclude = compile_globset(&env.exclude)?;
-    let requested = GlobMatcher::new(&args.include_glob, "includeGlob")?;
-    let in_scope = |path: &PathBuf| {
-        let rel = relative_path(&prepared.root, path);
-        include.as_ref().is_none_or(|set| set.is_match(&rel))
-            && exclude.as_ref().is_none_or(|set| !set.is_match(&rel))
-            && (requested.is_empty() || requested.is_match(&rel))
+    let scope = DiscoveryScope {
+        include: compile_globset(&env.include)?,
+        exclude: compile_globset(&env.exclude)?,
+        requested: GlobMatcher::new(&args.include_glob, "includeGlob")?,
     };
     // `support` stays whole: it says that a changed file is a helper, and one
     // outside the scope can still serve tests inside it.
-    discovered.tests.retain(in_scope);
+    discovered
+        .tests
+        .retain(|path| scope.allows(&relative_path(&prepared.root, path)));
+    discovered.scope = Some(std::sync::Arc::new(scope));
     let allowed: HashSet<PathBuf> = discovered.tests.iter().cloned().collect();
     discovered
         .targets_by_path

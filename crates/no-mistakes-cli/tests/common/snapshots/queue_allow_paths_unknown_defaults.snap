@@ -1,0 +1,19 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "unknown": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "queues-check: mutated.ts:5 unbounded-job-retention was not judged for a required defaultJobOptions value because it is not statically known"
+      ]
+    }
+  }
+}

@@ -12,6 +12,21 @@ conservatively: a namespace import (`import * as ns`) or an `export *` barrel
 keeps every forwarded named export marked `referenced` even when a specific
 export is never read through it. A reference does not prove a read.
 
+An explicit name that the file is known not to export fails with exit 2 (and
+Node `deadExports()` rejects) instead of looking dead. In TypeScript and
+JavaScript, an explicit importer still identifies a removed export; wildcard
+importers alone do not establish that a removed name existed. When a wildcard
+re-export, incomplete CommonJS definition, partial language index, unread Rust
+include, or Rust syntax outside the export index leaves a name unresolved, the
+result carries `uncertain: true`, does not count toward `anyDead`, and exits 0.
+
+For Rust, the export index covers item-level declarations and `pub` inherent
+`impl` members — not enum variants or trait items (methods, associated types, or
+associated constants). Files with `doc` attributes and strictly private `use`
+items can still reject unknown item-level names, while files declaring public
+enum variants or public trait items stay `uncertain` so those names are neither
+rejected as nonexistent nor reported dead.
+
 A Rust package can compile a file from the folder of another package, and the
 path of that file cannot always be read. An export that such a file could use is
 `uncertain`. It is not reported as dead, because removing it could break a build.

@@ -1,0 +1,285 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "components/Card.tsx",
+          "line": 17,
+          "message": "Cannot tell whether `ConnectedCard` needs a Storybook story, because the code that was read does not show whether `connect` returns a component, and no reachable story imports `ConnectedCard`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Card.tsx#ConnectedCard` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const ConnectedCard = connect(CardView);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 14,
+          "message": "Cannot tell whether `Menu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `Menu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#Menu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Menu = observer(Card);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 15,
+          "message": "Cannot tell whether `BoxedMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `BoxedMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#BoxedMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const BoxedMenu = observer(LocalBox);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 16,
+          "message": "Cannot tell whether `ConnectedMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `ConnectedMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#ConnectedMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const ConnectedMenu = observer(ConnectedCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 17,
+          "message": "Cannot tell whether `NamespaceArgMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `NamespaceArgMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#NamespaceArgMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const NamespaceArgMenu = observer(cards.Card);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 27,
+          "message": "Cannot tell whether `LocalMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `LocalMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#LocalMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const LocalMenu = observer(LocalCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 28,
+          "message": "Cannot tell whether `CurriedMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `CurriedMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#CurriedMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const CurriedMenu = observer(CurriedCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 29,
+          "message": "Cannot tell whether `SessionMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `SessionMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#SessionMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const SessionMenu = observer(SessionCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 30,
+          "message": "Cannot tell whether `NamespaceSessionMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `NamespaceSessionMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#NamespaceSessionMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const NamespaceSessionMenu = observer(NamespaceSessionCard);",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "components/Card.tsx",
+          "line": 15,
+          "message": "React component `Card` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Card = withSession(CardView);",
+          "target": "components/Card.tsx#Card"
+        },
+        {
+          "file": "components/Card.tsx",
+          "line": 16,
+          "message": "React component `LocalBox` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const LocalBox = withBox(CardView);",
+          "target": "components/Card.tsx#LocalBox"
+        },
+        {
+          "file": "components/NamespaceCurried.tsx",
+          "line": 7,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default hocs.withTheme(\"dark\")(ProfileView);",
+          "target": "components/NamespaceCurried.tsx#default"
+        },
+        {
+          "file": "components/NamespaceWrapper.tsx",
+          "line": 7,
+          "message": "React component `Account` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Account = hocs.withSession(AccountView);",
+          "target": "components/NamespaceWrapper.tsx#Account"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "components/Card.tsx",
+          "line": 15,
+          "message": "React component `Card` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Card = withSession(CardView);",
+          "target": "components/Card.tsx#Card"
+        },
+        {
+          "file": "components/Card.tsx",
+          "line": 16,
+          "message": "React component `LocalBox` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const LocalBox = withBox(CardView);",
+          "target": "components/Card.tsx#LocalBox"
+        },
+        {
+          "file": "components/Card.tsx",
+          "line": 17,
+          "message": "Cannot tell whether `ConnectedCard` needs a Storybook story, because the code that was read does not show whether `connect` returns a component, and no reachable story imports `ConnectedCard`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Card.tsx#ConnectedCard` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const ConnectedCard = connect(CardView);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 14,
+          "message": "Cannot tell whether `Menu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `Menu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#Menu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Menu = observer(Card);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 15,
+          "message": "Cannot tell whether `BoxedMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `BoxedMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#BoxedMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const BoxedMenu = observer(LocalBox);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 16,
+          "message": "Cannot tell whether `ConnectedMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `ConnectedMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#ConnectedMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const ConnectedMenu = observer(ConnectedCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 17,
+          "message": "Cannot tell whether `NamespaceArgMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `NamespaceArgMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#NamespaceArgMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const NamespaceArgMenu = observer(cards.Card);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 27,
+          "message": "Cannot tell whether `LocalMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `LocalMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#LocalMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const LocalMenu = observer(LocalCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 28,
+          "message": "Cannot tell whether `CurriedMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `CurriedMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#CurriedMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const CurriedMenu = observer(CurriedCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 29,
+          "message": "Cannot tell whether `SessionMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `SessionMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#SessionMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const SessionMenu = observer(SessionCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/Menu.tsx",
+          "line": 30,
+          "message": "Cannot tell whether `NamespaceSessionMenu` needs a Storybook story, because the code that was read does not show whether `observer` returns a component, and no reachable story imports `NamespaceSessionMenu`. Add a story that imports it, use a wrapper in this repository that returns a function or class component, or list `components/Menu.tsx#NamespaceSessionMenu` in `allowComponents` with a reason.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const NamespaceSessionMenu = observer(NamespaceSessionCard);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "components/NamespaceCurried.tsx",
+          "line": 7,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default hocs.withTheme(\"dark\")(ProfileView);",
+          "target": "components/NamespaceCurried.tsx#default"
+        },
+        {
+          "file": "components/NamespaceWrapper.tsx",
+          "line": 7,
+          "message": "React component `Account` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Account = hocs.withSession(AccountView);",
+          "target": "components/NamespaceWrapper.tsx#Account"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "components/Card.tsx",
+          "line": 15,
+          "message": "React component `Card` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Card = withSession(CardView);",
+          "target": "components/Card.tsx#Card"
+        },
+        {
+          "file": "components/Card.tsx",
+          "line": 16,
+          "message": "React component `LocalBox` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const LocalBox = withBox(CardView);",
+          "target": "components/Card.tsx#LocalBox"
+        },
+        {
+          "file": "components/NamespaceCurried.tsx",
+          "line": 7,
+          "message": "React component `default` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export default hocs.withTheme(\"dark\")(ProfileView);",
+          "target": "components/NamespaceCurried.tsx#default"
+        },
+        {
+          "file": "components/NamespaceWrapper.tsx",
+          "line": 7,
+          "message": "React component `Account` is selected for Storybook coverage but no reachable story imports it or a parent component that renders it. Add a Storybook story, add an accepted colocated test when `allow_colocated_tests` is enabled, render it through a covered parent component, exclude it from `require-storybook-stories`, or add a documented no-mistakes disable comment.",
+          "rule": "require-storybook-stories",
+          "sourceLine": "export const Account = hocs.withSession(AccountView);",
+          "target": "components/NamespaceWrapper.tsx#Account"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

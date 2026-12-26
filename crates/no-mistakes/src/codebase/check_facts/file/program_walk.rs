@@ -33,6 +33,7 @@ pub(super) fn collect_fused_check_program(
     source: &str,
     program: &Program<'_>,
     plan: &CheckFactPlan,
+    semantic: Option<&oxc_semantic::Semantic<'_>>,
 ) -> FusedCheckFacts {
     let storybook = plan.storybook && applies(&plan.storybook_paths, path);
     let nextjs_caching = plan.nextjs_caching && applies(&plan.nextjs_caching_paths, path);
@@ -48,7 +49,7 @@ pub(super) fn collect_fused_check_program(
     let mut visitor = CheckProgramVisitor {
         dynamic: plan
             .dynamic_imports
-            .then(|| Collector::new(source, program)),
+            .then(|| Collector::new(source, program, semantic)),
         nextjs: nextjs_caching.then(|| {
             record_fused_work!(nextjs);
             prepare_visitor(path, source, program)

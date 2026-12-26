@@ -14,20 +14,15 @@ use std::path::{Path, PathBuf};
 pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
 impl ResolvedCallSite {
-    /// Why a Rust occurrence cannot be followed to one repository declaration.
+    /// Why a Rust occurrence cannot be resolved. External exports are known
+    /// non-matches for policies targeting repository declarations.
     /// File-only traversal can omit a node even for a proven declaration.
     pub fn rust_unresolved_reason(&self) -> Option<&'static str> {
         match &self.target {
             ResolvedCallTarget::RepositoryFunction { .. }
-            | ResolvedCallTarget::ModuleExport {
-                repository_target: Some(_),
-                ..
-            } => None,
+            | ResolvedCallTarget::ModuleExport { .. } => None,
             ResolvedCallTarget::Alternatives(_) => {
                 Some("Rust call has ambiguous candidate declarations")
-            }
-            ResolvedCallTarget::ModuleExport { .. } => {
-                Some("Rust import has no repository declaration")
             }
             ResolvedCallTarget::Unknown | ResolvedCallTarget::Global { .. } => {
                 Some("Rust callee binding or receiver type could not be proven")
@@ -55,6 +50,20 @@ impl RustCallIndex<'_> {
                     (ResolvedCallTarget::Unknown, None)
                 } else {
                     self.resolve_invocation(file, parsed, inv)
+                };
+                // A local trait can supply a receiver method, and even a
+                // fully qualified trait path can dispatch to a local impl.
+                let target = match target {
+                    ResolvedCallTarget::ModuleExport {
+                        repository_target: None,
+                        ref export_path,
+                        ..
+                    } if matches!(inv.kind, RustCallKind::Method { .. })
+                        || self.may_dispatch_locally(export_path) =>
+                    {
+                        ResolvedCallTarget::Unknown
+                    }
+                    target => target,
                 };
                 let target = with_candidate_nodes(target, file, traversal, interner);
                 push_native_call_site(

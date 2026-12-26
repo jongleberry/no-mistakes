@@ -16,8 +16,20 @@ fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
     walk(root, |node| {
         let Some(parent) = node.parent() else { return };
-        let simple_type =
-            node.kind() == "type_identifier" && parent.kind() != "scoped_type_identifier";
+        let named = match node.kind() {
+            "import_declaration" => static_import_owner(node),
+            "annotation" | "marker_annotation" => node.child_by_field_name("name"),
+            _ => None,
+        };
+        if let Some(name) = named {
+            symbols
+                .references
+                .insert(text(name, source).split_whitespace().collect());
+            return;
+        }
+        // Outer.Inner depends on the file that declares Outer.
+        let simple_type = node.kind() == "type_identifier"
+            && (parent.kind() != "scoped_type_identifier" || parent.named_child(0) == Some(node));
         let static_receiver = node.kind() == "identifier"
             && matches!(parent.kind(), "field_access" | "method_invocation")
             && parent.child_by_field_name("object") == Some(node);
@@ -47,6 +59,23 @@ fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
         }
     });
     symbols
+}
+
+/// A static import ends in either a member name or a separate wildcard.
+fn static_import_owner(import: Node<'_>) -> Option<Node<'_>> {
+    if !import
+        .children(&mut import.walk())
+        .any(|child| child.kind() == "static")
+    {
+        return None;
+    }
+    let mut parts = children(import);
+    let name = parts.next()?;
+    if parts.any(|part| part.kind() == "asterisk") {
+        Some(name)
+    } else {
+        name.child_by_field_name("scope")
+    }
 }
 
 /// A parse can fail at runtime (timeout, cancellation); that file is skipped.

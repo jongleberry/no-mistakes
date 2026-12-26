@@ -45,11 +45,19 @@ impl ImportResolverFacade for ScopedImportResolver<'_> {
         ScopedImportResolver::matches_paths_alias(self, specifier, importing_file)
     }
 
+    fn matches_only_catchall_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
+        ScopedImportResolver::matches_only_catchall_paths_alias(self, specifier, importing_file)
+    }
+
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
         ScopedImportResolver::mapped_paths(self, specifier, importing_file)
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        importing_file: &Path,
+    ) -> Vec<MappedPrefixEntry> {
         ScopedImportResolver::mapped_prefix_paths(self, prefix, importing_file)
     }
 }

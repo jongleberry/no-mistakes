@@ -84,6 +84,7 @@ include!("tests_signature_impact_callers.rs");
 include!("tests_signature_impact_dynamic.rs");
 include!("tests_signature_impact_exports.rs");
 include!("tests_signature_impact_local_barrels.rs");
+include!("tests_signature_impact_shadow.rs");
 include!("tests_signature_impact_namespaces.rs");
 include!("tests_signature_impact_validation.rs");
 include!("tests_signature_impact_encoding.rs");

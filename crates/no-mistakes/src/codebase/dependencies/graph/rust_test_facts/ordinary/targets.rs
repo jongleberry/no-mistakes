@@ -1,13 +1,44 @@
 use super::super::{modules, OrdinaryWorkspace};
 use super::ExternalPaths;
-use std::collections::BTreeSet;
+use crate::fx::{FxHashMap, FxHashSet, PathSet};
+use std::collections::{BTreeMap, BTreeSet};
+use std::path::{Path, PathBuf};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum BuildTargetGap {
+    ParseError,
+    UnjudgeableInclude,
+    MissingInclude,
+}
+
+impl BuildTargetGap {
+    pub(crate) fn signature_impact_reason(self) -> &'static str {
+        match self {
+            Self::ParseError => "could not parse Rust build script file",
+            Self::UnjudgeableInclude => {
+                "build script contains an include! whose path cannot be statically determined"
+            }
+            Self::MissingInclude => "included build script file was not found",
+        }
+    }
+
+    pub(crate) fn diagnostic_message(self) -> &'static str {
+        match self {
+            Self::ParseError => "Rust build script file could not be parsed",
+            Self::UnjudgeableInclude => {
+                "Rust build script contains an include! whose path cannot be statically determined"
+            }
+            Self::MissingInclude => "Included Rust build script file was not found",
+        }
+    }
+}
 
 pub(crate) fn target_files(
     workspace: &OrdinaryWorkspace,
-    files: &[(std::path::PathBuf, ExternalPaths)],
-    unread: &mut BTreeSet<std::path::PathBuf>,
-) -> (crate::fx::PathSet, crate::fx::PathSet) {
-    use crate::fx::{FxHashMap, FxHashSet, PathSet};
+    files: &[(PathBuf, ExternalPaths)],
+    unread_files: &BTreeSet<PathBuf>,
+    gaps: &mut BTreeMap<PathBuf, BuildTargetGap>,
+) -> (PathSet, PathSet) {
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let declarations: FxHashMap<_, _> = files
         .iter()
@@ -16,16 +47,24 @@ pub(crate) fn target_files(
     let mut builds = PathSet::default();
     let mut ordinary = PathSet::default();
     let mut visited = FxHashSet::default();
+    let mut build_packages: FxHashSet<&Path> = FxHashSet::default();
     let mut pending: Vec<_> = workspace
         .packages
-        .values()
-        .filter_map(|pkg| pkg.build_script.as_deref())
-        .map(|path| (path, true, true))
+        .iter()
+        .filter_map(|(dir, pkg)| {
+            let build_script = pkg.build_script.as_deref()?;
+            build_packages.insert(dir.as_path());
+            Some((build_script, true, true))
+        })
         .collect();
     if pending.is_empty() {
         return (builds, ordinary);
     }
-    let roots = workspace.target_roots.iter();
+    let roots = workspace.target_roots.iter().filter(|path| {
+        workspace
+            .owner_dir(path)
+            .is_some_and(|dir| build_packages.contains(dir))
+    });
     pending.extend(roots.map(|path| (path.as_path(), true, false)));
     while let Some((file, directory_owned, build)) = pending.pop() {
         if !visited.insert((file, directory_owned, build)) {
@@ -37,25 +76,42 @@ pub(crate) fn target_files(
             .get(file)
             .and_then(|links| Some((links, links.parsed()?)))
         else {
-            if build {
-                unread.insert(file.to_owned());
+            if build && !unread_files.contains(file) {
+                let gap = if declarations.contains_key(file) {
+                    BuildTargetGap::ParseError
+                } else {
+                    BuildTargetGap::MissingInclude
+                };
+                gaps.entry(file.to_owned()).or_insert(gap);
             }
             continue;
         };
-        if parsed.unjudgeable_include {
-            unread.insert(file.to_owned());
+        if build && parsed.unjudgeable_include {
+            gaps.entry(file.to_owned())
+                .or_insert(BuildTargetGap::UnjudgeableInclude);
         }
         for target in &links.includes {
-            if workspace.owner_dir(target) == workspace.owner_dir(file) {
-                // Rust resolves a fragment’s child modules beside the included file.
-                if declarations
-                    .get(target.as_path())
-                    .is_some_and(|child| child.parsed().is_some())
-                {
+            if workspace.owner_dir(target) != workspace.owner_dir(file) {
+                continue;
+            }
+            // Rust resolves a fragment’s child modules beside the included file.
+            match declarations.get(target.as_path()) {
+                Some(child) if child.parsed().is_some() => {
                     pending.push((target.as_path(), true, build));
-                } else {
-                    unread.insert(target.clone());
                 }
+                Some(_) => {
+                    let reached = if build { &mut builds } else { &mut ordinary };
+                    reached.insert(target.clone());
+                    if build {
+                        gaps.entry(target.clone())
+                            .or_insert(BuildTargetGap::ParseError);
+                    }
+                }
+                None if build && !unread_files.contains(target) => {
+                    gaps.entry(target.clone())
+                        .or_insert(BuildTargetGap::MissingInclude);
+                }
+                None => {}
             }
         }
         for module in &parsed.modules {

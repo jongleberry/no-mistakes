@@ -72,6 +72,14 @@ impl CargoTriggerContext<'_> {
             && !self.traced.contains(rel)
     }
 
+    // A test may spawn an unlisted binary even when all its macros are understood.
+    pub(super) fn changed_unlisted_source(&self, path: &Path, listed: Option<&Path>) -> bool {
+        listed.is_none()
+            && path.extension().is_some_and(|ext| ext == "rs")
+            && self.facts.owner(path).is_some()
+            && self.changed.iter().any(|file| file == path)
+    }
+
     /// Bounds an uncertain file of an unlisted crate by the crates that depend
     /// on it, since only those can use its library. A test can also start their
     /// binaries without depending on them, so they do not bound a changed file
@@ -81,11 +89,15 @@ impl CargoTriggerContext<'_> {
         &self,
         path: &Path,
         rel: &str,
-        triggers: &mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>,
+        triggers: Option<&mut BTreeMap<PathBuf, (String, Vec<PathBuf>)>>,
     ) -> Option<String> {
         const SUITE: &str = "so the configured Cargo suite is selected";
         let graph = &self.facts.workspace_deps;
-        let reason = self.unjudgeable(path, rel);
+        let reason = if triggers.is_some() {
+            self.unjudgeable(path, rel)
+        } else {
+            format!("`{rel}` changed")
+        };
         let owner = self.facts.owner(path);
         let Some((dir, package)) = owner.and_then(|dir| graph.packages.get_key_value(dir)) else {
             return Some(format!(
@@ -119,6 +131,8 @@ impl CargoTriggerContext<'_> {
         if let Some(unbounded) = unbounded {
             return Some(format!("{reason}, and {unbounded}, {SUITE}"));
         }
+        // Only opaque syntax needs to widen an otherwise bounded library change.
+        let triggers = triggers?;
         let listed = &self.view.configured_packages;
         if dependents.iter().any(|dep| listed.contains(dep)) {
             record_pkg_trigger(triggers, dir.clone(), reason, dependents);

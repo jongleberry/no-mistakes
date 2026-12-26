@@ -15,7 +15,9 @@ mod prepared;
 mod tests;
 #[cfg(test)]
 mod tests_access;
-pub(in crate::integration_tests) use cache::{cached_sources, read_request_source, with_program};
+pub(in crate::integration_tests) use cache::{
+    cached_sources, read_request_source, scoped_resolver, with_program,
+};
 pub(in crate::integration_tests) use cache::{
     forget_ignored_jest_projects, record_jest_gap, record_plain_config,
     record_unresolved_jest_config, record_unresolved_projects, record_unresolved_vitest_projects,

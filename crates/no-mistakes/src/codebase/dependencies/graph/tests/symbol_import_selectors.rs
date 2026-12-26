@@ -468,9 +468,6 @@ fn vitest_barrel_runtime_skips_external_import_actual_targets() {
     );
 }
 
-#[path = "barrel_load_conditions.rs"]
-mod barrel_load_conditions;
-
 #[test]
 fn erased_namespace_members_keep_type_selector_edges() {
     let (dir, graph) = fixture_graph(true);

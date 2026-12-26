@@ -108,6 +108,8 @@ mod cli_react_alias_imports;
 mod cli_react_same_file;
 #[path = "cli_react_usages.rs"]
 mod cli_react_usages;
+#[path = "cli_relative_directory_main.rs"]
+mod cli_relative_directory_main;
 #[path = "cli_rule_scope_test_files.rs"]
 mod cli_rule_scope_test_files;
 #[path = "cli_rust_name_resolution.rs"]

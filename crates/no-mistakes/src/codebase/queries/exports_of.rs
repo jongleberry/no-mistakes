@@ -97,7 +97,12 @@ fn compute_with_config(
             target
                 .tsconfig_with_module_mode()
                 .map(|(config, node_mode)| {
-                    let base = ImportResolver::new(config).with_visible(target.visible_files());
+                    let base = ImportResolver::new(config)
+                        .with_visible(target.visible_files())
+                        .with_sources(std::sync::Arc::clone(&target.sources)
+                            as std::sync::Arc<
+                                dyn no_mistakes_ts_analysis::source_access::SourceAccess,
+                            >);
                     (base, node_mode)
                 })
         })

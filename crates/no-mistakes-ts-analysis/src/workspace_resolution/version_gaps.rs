@@ -92,64 +92,11 @@ impl IndexedWorkspaceMap {
     }
 }
 
-fn versioned_default(
-    path: &Path,
-    dir: &Path,
-    subpath: Option<&str>,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Option<PathBuf> {
-    let primary = probe_versioned_target(path, resolve);
-    if subpath.is_some() || path == dir.join("index") {
-        return primary;
-    }
-    if primary.as_deref().is_some_and(|p| {
-        matches!(
-            p.extension().and_then(|s| s.to_str()),
-            Some("ts" | "tsx" | "cts" | "mts")
-        )
-    }) {
-        return primary;
-    }
-    let index = dir.join("index");
-    probe_versioned_file(&index, resolve)
-        .or(primary)
-        .or_else(|| resolve(&index))
-}
-
 fn explicit_replacement(path: &Path) -> bool {
     matches!(
         path.extension().and_then(|s| s.to_str()),
         Some("js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "cts" | "mts" | "json")
     )
-}
-
-fn versioned_replacement(
-    dir: &Path,
-    paths: Vec<(String, bool)>,
-    directory_map: Option<&serde_json::Value>,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Option<PathBuf> {
-    let mut runtime = None;
-    for (path, explicit) in paths {
-        let candidate = normalize_path(&dir.join(path));
-        if explicit && resolve(&candidate).as_ref() == Some(&candidate) {
-            return Some(candidate);
-        }
-        let target = match directory_map {
-            Some(map) => probe_versioned_subpath(&candidate, map, resolve),
-            None => probe_versioned_target(&candidate, resolve),
-        };
-        if let Some(file) = target {
-            if matches!(
-                file.extension().and_then(|s| s.to_str()),
-                Some("ts" | "tsx" | "cts" | "mts")
-            ) {
-                return Some(file);
-            }
-            runtime.get_or_insert(file);
-        }
-    }
-    runtime
 }
 
 include!("version_probe.rs");

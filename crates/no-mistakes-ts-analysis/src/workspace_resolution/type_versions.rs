@@ -108,29 +108,14 @@ impl TypeVersions {
             .skip(1)
             .find_map(|dir| self.compilers.get(dir))
             .and_then(Option::as_ref);
-        let key = subpath.map_or(data.entry.as_str(), |path| {
-            path.strip_prefix("./").unwrap_or(path)
-        });
-        let fallback = || normalize_path(&dir.join(key));
+        let subpath = subpath.map(|path| path.strip_prefix("./").unwrap_or(path));
+        let nested = subpath.is_none() && self.nested_entries.contains_key(dir);
         let mut possible = Vec::new();
         for (index, (range, universal, paths)) in data.ranges.iter().enumerate() {
             if version.is_some_and(|v| !range.satisfies_with_prerelease(v, true)) {
                 continue;
             }
-            let mapped = fallback()
-                .starts_with(dir)
-                .then(|| mapped_paths(paths, key))
-                .flatten();
-            let target = match mapped {
-                Some(replacements) => {
-                    versioned_replacement(dir, replacements, subpath.map(|_| paths), &mut resolve)
-                }
-                None if subpath.is_some() => {
-                    probe_versioned_subpath(&fallback(), paths, &mut resolve)
-                }
-                None => versioned_default(&fallback(), dir, subpath, &mut resolve),
-            };
-            let target = data.with_main(target, dir, subpath, Some(paths), &mut resolve);
+            let target = data.lookup(dir, nested, subpath, Some(paths), &mut resolve);
             if version.is_some() || *universal {
                 // A missing file in an earlier range still makes the outcome
                 // compiler-dependent, even if only the wildcard has a file.
@@ -153,8 +138,7 @@ impl TypeVersions {
         if version.is_some() {
             return None;
         }
-        let default = versioned_default(&fallback(), dir, subpath, &mut resolve);
-        possible.extend(data.with_main(default, dir, subpath, None, &mut resolve));
+        possible.extend(data.lookup(dir, nested, subpath, None, &mut resolve));
         possible.sort();
         possible.dedup();
         Some(VersionTargets {

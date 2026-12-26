@@ -1,45 +1,58 @@
-// Probe exact runtime candidates so a TS sibling cannot hide a JS file
-// behind the generic resolver's first match.
-fn runtime_candidate(
-    path: &Path,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Option<PathBuf> {
-    let mut exact = |file: &Path| resolve(file).filter(|target| target == file);
-    if matches!(
-        path.extension().and_then(|s| s.to_str()),
-        Some("js" | "jsx" | "mjs" | "cjs" | "json")
-    ) {
-        return exact(path);
-    }
-    if explicit_replacement(path) {
-        return None;
-    }
-    ["js", "jsx"]
-        .into_iter()
-        .find_map(|ext| exact(&path.with_added_extension(ext)))
-        .or_else(|| {
-            ["index.js", "index.jsx"]
-                .into_iter()
-                .find_map(|file| exact(&path.join(file)))
-        })
+#[derive(Clone, Copy)]
+enum VersionPass {
+    Types,
+    Runtime,
 }
 
-// Only the subpath loader reapplies the package map to a directory's index.
-// Its replacements use ordinary file/directory probing, ending the lookup.
-fn probe_versioned_subpath(
-    path: &Path,
-    map: &serde_json::Value,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Option<PathBuf> {
-    if let Some(file) = probe_versioned_file(path, resolve) {
-        return Some(file);
+impl VersionPass {
+    fn file(
+        self,
+        path: &Path,
+        resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        match self {
+            Self::Types => probe_versioned_file(path, resolve),
+            Self::Runtime => runtime_sibling(path, resolve).or_else(|| {
+                ["js", "jsx"].into_iter().find_map(|suffix| {
+                    let candidate = path.with_added_extension(suffix);
+                    resolve(&candidate).filter(|file| file == &candidate)
+                })
+            }),
+        }
     }
-    if let Some(paths) = mapped_paths(map, "index") {
-        return versioned_replacement(path, paths, None, resolve)
-            .or_else(|| runtime_sibling(path, resolve))
-            .or_else(|| resolve(path).filter(|file| !file.starts_with(path)));
+
+    fn target(
+        self,
+        path: &Path,
+        directory_map: Option<&serde_json::Value>,
+        resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        if let Some(file) = self.file(path, resolve) {
+            return Some(file);
+        }
+        // Only the subpath loader maps the directory index. A replacement
+        // probes its own files and index without recursively applying the map.
+        if let Some(paths) = directory_map.and_then(|map| mapped_paths(map, "index")) {
+            return self.replacements(path, paths, None, resolve);
+        }
+        self.file(&path.join("index"), resolve)
     }
-    probe_versioned_target(path, resolve)
+
+    fn replacements(
+        self,
+        dir: &Path,
+        paths: Vec<(String, bool)>,
+        directory_map: Option<&serde_json::Value>,
+        resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<PathBuf> {
+        paths.into_iter().find_map(|(path, explicit)| {
+            let candidate = normalize_path(&dir.join(path));
+            if explicit && resolve(&candidate).as_ref() == Some(&candidate) {
+                return Some(candidate);
+            }
+            self.target(&candidate, directory_map, resolve)
+        })
+    }
 }
 
 // Probe the type pass before runtime fallbacks. A missing TypeScript entry
@@ -103,25 +116,6 @@ fn probe_versioned_file(
     None
 }
 
-fn probe_versioned_target(
-    path: &Path,
-    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-) -> Option<PathBuf> {
-    if let Some(file) = probe_versioned_file(path, resolve) {
-        return Some(file);
-    }
-    if !explicit_replacement(path) {
-        for name in ["index.ts", "index.tsx", "index.d.ts"] {
-            if let Some(file) = resolve(&path.join(name)) {
-                return Some(file);
-            }
-        }
-    }
-    runtime_sibling(path, resolve).or_else(|| resolve(path))
-}
-
-// Runtime substitution follows the declaration pass. The replacement list
-// still prefers a later TypeScript match over this JavaScript fallback.
 fn runtime_sibling(
     path: &Path,
     resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,

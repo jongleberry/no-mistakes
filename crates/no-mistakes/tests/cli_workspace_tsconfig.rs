@@ -71,6 +71,12 @@ fn workspace_types_versions_patterns_and_redirects() {
         ("bank", "modules/shared/runtime.js"),
         ("delta/spur.js", "modules/delta/modern/spur.js.d.ts"),
         ("delta/ridge.js", "modules/delta/modern/ridge.d.ts"),
+        ("silt", "modules/silt/dist/foo.js.js"),
+        ("clay", "modules/clay/dist/foo.js/index.js"),
+        ("pebble/sub", "modules/pebble/legacy/sub.d.ts"),
+        ("pebble/other", "modules/pebble/legacy/other.ts"),
+        ("delta/sandbar", "modules/delta/sandbar.js"),
+        ("delta/coral", "modules/delta/coral/index.d.ts"),
     ];
     let imports = report["imports"].as_array().unwrap();
     assert_eq!(imports.len(), expected.len());

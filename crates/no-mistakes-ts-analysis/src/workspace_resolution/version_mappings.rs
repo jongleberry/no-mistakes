@@ -26,55 +26,43 @@ impl VersionedPackage {
         }
     }
 
-    // An exact replacement succeeds during the declaration pass even if
-    // it names JavaScript. Only inferred runtime siblings need a main retry.
-    fn declaration_hit(
+    // Search every declaration candidate before starting the JavaScript
+    // pass. Each pass uses its own entry and tries files before directories.
+    fn lookup(
         &self,
-        target: &Path,
         dir: &Path,
-        paths: Option<&serde_json::Value>,
-    ) -> bool {
-        if matches!(
-            target.extension().and_then(|s| s.to_str()),
-            Some("ts" | "tsx" | "cts" | "mts")
-        ) {
-            return true;
-        }
-        paths
-            .and_then(|map| mapped_paths(map, &self.entry))
-            .is_some_and(|entries| {
-                entries
-                    .into_iter()
-                    .any(|(path, exact)| exact && normalize_path(&dir.join(path)) == target)
-            })
-    }
-
-    // The runtime pass starts from main and matches its own version key.
-    fn with_main(
-        &self,
-        target: Option<PathBuf>,
-        dir: &Path,
+        nested: bool,
         subpath: Option<&str>,
         paths: Option<&serde_json::Value>,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<PathBuf> {
-        let main = &self.main;
-        if subpath.is_some()
-            || target
-                .as_deref()
-                .is_some_and(|p| self.declaration_hit(p, dir, paths))
-        {
-            return target;
-        }
-        let mut runtime = |path: &Path| runtime_candidate(path, resolve);
-        let path = normalize_path(&dir.join(main));
-        if let Some(replacements) = paths
-            .filter(|_| path.starts_with(dir))
-            .and_then(|map| mapped_paths(map, main))
-        {
-            return versioned_replacement(dir, replacements, None, &mut runtime);
-        }
-        versioned_default(&path, dir, None, &mut runtime)
+        [VersionPass::Types, VersionPass::Runtime]
+            .into_iter()
+            .find_map(|pass| {
+                if nested {
+                    if let Some(file) = pass.file(dir, resolve) {
+                        return Some(file);
+                    }
+                }
+                let key = subpath.unwrap_or(match pass {
+                    VersionPass::Types => &self.entry,
+                    VersionPass::Runtime => &self.main,
+                });
+                let path = normalize_path(&dir.join(key));
+                let directory_map = subpath.and(paths);
+                if let Some(replacements) = paths
+                    .filter(|_| path.starts_with(dir))
+                    .and_then(|map| mapped_paths(map, key))
+                {
+                    return pass.replacements(dir, replacements, directory_map, resolve);
+                }
+                pass.target(&path, directory_map, resolve).or_else(|| {
+                    if subpath.is_some() || path == dir.join("index") {
+                        return None;
+                    }
+                    pass.file(&dir.join("index"), resolve)
+                })
+            })
     }
 }
 
@@ -92,19 +80,10 @@ impl TypeVersions {
         importer: &Path,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> VersionTargets {
-        if let Some(file) = probe_versioned_file(dir, resolve) {
-            return VersionTargets {
-                certain: Some(file),
-                possible: Vec::new(),
-            };
-        }
         if let Some(targets) = self.mapped_targets(dir, importer, None, &mut *resolve) {
             return targets;
         }
-        // A subpackage ends the parent map lookup, even if it has no entry.
-        let path = normalize_path(&dir.join(&entry.entry));
-        let primary = versioned_default(&path, dir, None, resolve);
-        let certain = entry.with_main(primary, dir, None, None, resolve);
+        let certain = entry.lookup(dir, true, None, None, resolve);
         VersionTargets {
             certain,
             possible: Vec::new(),

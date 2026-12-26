@@ -33,7 +33,8 @@ for an extension. Use `Mailer.send` for a unique method in that file. For
 overloads on the same type in one file, include all argument labels, such as
 `Mailer.send(to:)` or `Mailer.send(id:)`. Append `#static` for an overloaded
 type method. To check initializers, use `invocations: [construct]` and a
-symbol such as `Mailer.init`. The default is `[call]`.
+symbol such as `Mailer.init`. The type must declare that `init` in source.
+You cannot target a synthesized initializer. The default is `[call]`.
 
 For an incomplete check, verify the symbol, package paths and target
 dependencies in `Package.swift`. Calls without a proven declaration follow

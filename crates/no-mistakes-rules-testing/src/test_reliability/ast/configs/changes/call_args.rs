@@ -16,7 +16,7 @@ fn call_arg_position(args: &[Argument<'_>], span: Span) -> Option<(usize, bool)>
     })
 }
 
-pub(in super::super) fn is_value_wrapper(parent: AstKind<'_>, span: Span) -> bool {
+fn is_value_wrapper(parent: AstKind<'_>, span: Span) -> bool {
     match parent {
         AstKind::ConditionalExpression(c) => {
             c.consequent.span() == span || c.alternate.span() == span
@@ -30,7 +30,7 @@ pub(in super::super) fn is_value_wrapper(parent: AstKind<'_>, span: Span) -> boo
     }
 }
 
-pub(in super::super) fn is_container_wrapper(parent: AstKind<'_>) -> bool {
+fn is_container_wrapper(parent: AstKind<'_>) -> bool {
     matches!(
         parent,
         AstKind::ObjectProperty(_)
@@ -41,6 +41,32 @@ pub(in super::super) fn is_container_wrapper(parent: AstKind<'_>) -> bool {
 }
 
 impl<'ast> Collector<'_, 'ast> {
+    fn is_passthrough_call(&self, parent: AstKind<'ast>, span: Span) -> bool {
+        let AstKind::CallExpression(call) = parent else {
+            return false;
+        };
+        let Some((arg_index, _)) = call_arg_position(&call.arguments, span) else {
+            return false;
+        };
+        self.merged_arguments(call, Runner::Playwright).is_some()
+            || self.merged_arguments(call, Runner::Vitest).is_some()
+            || self.is_object_passthrough(call, arg_index)
+    }
+
+    pub(in super::super) fn value_wrapper_kind(
+        &self,
+        parent: AstKind<'ast>,
+        span: Span,
+    ) -> Option<bool> {
+        if is_value_wrapper(parent, span) {
+            Some(is_container_wrapper(parent))
+        } else if self.is_passthrough_call(parent, span) {
+            Some(true)
+        } else {
+            None
+        }
+    }
+
     pub(in super::super) fn mutating_call_arg(
         &self,
         call: &'ast CallExpression<'ast>,
@@ -55,10 +81,7 @@ impl<'ast> Collector<'_, 'ast> {
         if is_primitive || !is_escaped_member(path) {
             return false;
         }
-        let Some((arg_index, _)) = call_arg_position(&call.arguments, span) else {
-            return false;
-        };
-        !self.is_readonly_call(call, arg_index, wrapped)
+        call_arg_position(&call.arguments, span).is_some() && !self.is_readonly_call(call)
     }
 
     pub(super) fn is_exports_assignment_target(&self, target: &AssignmentTarget<'_>) -> bool {
@@ -130,7 +153,6 @@ impl<'ast> Collector<'_, 'ast> {
         parents: impl Iterator<Item = AstKind<'ast>>,
         span: Span,
         path: &MemberPath<'ast>,
-        wrapped: bool,
         in_nested_fn: bool,
     ) -> bool {
         match parent {
@@ -144,8 +166,9 @@ impl<'ast> Collector<'_, 'ast> {
             AstKind::CallExpression(call) if call.callee.span() == span => {
                 !path.has_member() || is_readonly_member_call(path)
             }
-            AstKind::CallExpression(call) => call_arg_position(&call.arguments, span)
-                .is_some_and(|(i, _)| self.is_readonly_call(call, i, wrapped)),
+            AstKind::CallExpression(call) => {
+                call_arg_position(&call.arguments, span).is_some() && self.is_readonly_call(call)
+            }
             AstKind::ExportDefaultDeclaration(_) | AstKind::ExportSpecifier(_) => true,
             AstKind::ReturnStatement(_) => !in_nested_fn || self.is_config_return_callback(parents),
             AstKind::ArrowFunctionExpression(a) if a.is_expression() => {

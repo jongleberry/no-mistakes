@@ -459,6 +459,10 @@ fn helper_call_mutation_and_readonly_calls() {
         "const ci = Boolean(process.env.CI); const opts = { retries: 2 }; const alias = ci ? opts : { retries: 0 }; alias.retries = 0; test.describe.configure(opts);",
         "const opts = { retries: 2 }; const [alias] = [opts]; alias.retries = 0; test.describe.configure(opts);",
         "const opts = { retries: 2 }; const copy = Object.assign({}, { opts }); copy.opts.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts }; const copy = Object.assign({}, box); copy.opts.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts }; const f = Object.freeze(box); f.opts.retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const list = [opts]; const c = list.slice(); c[0].retries = 0; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts }; const other: Record<string, { retries: number }> = {}; Object.assign(other, box); other.opts.retries = 0; test.describe.configure(opts);",
     ];
     for body in mutated_cases {
         let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");

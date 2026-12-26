@@ -74,3 +74,9 @@ function getCapturedOpts() {
 const capturedAlias = getCapturedOpts();
 capturedAlias.retries = 0;
 test.describe.configure(capturedReturnBase);
+
+const nestedAssignBase = { retries: 2 };
+const nestedAssignBox = { nestedAssignBase };
+const nestedAssignCopy = Object.assign({}, nestedAssignBox);
+nestedAssignCopy.nestedAssignBase.retries = 0;
+test.describe.configure(nestedAssignBase);

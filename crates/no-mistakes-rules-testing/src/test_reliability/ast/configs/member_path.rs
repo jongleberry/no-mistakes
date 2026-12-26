@@ -129,13 +129,12 @@ impl Collector<'_, '_> {
                 span = parent.span();
                 continue;
             }
-            if !is_primitive
-                && super::changes::is_escaped_member(&path)
-                && super::changes::is_value_wrapper(parent, span)
-            {
-                in_container |= super::changes::is_container_wrapper(parent);
-                span = parent.span();
-                continue;
+            if !is_primitive && super::changes::is_escaped_member(&path) {
+                if let Some(container) = self.value_wrapper_kind(parent, span) {
+                    in_container |= container;
+                    span = parent.span();
+                    continue;
+                }
             }
             match parent {
                 AstKind::VariableDeclarator(decl)

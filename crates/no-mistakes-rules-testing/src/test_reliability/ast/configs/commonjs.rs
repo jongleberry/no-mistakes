@@ -103,13 +103,26 @@ impl<'ast> Collector<'_, 'ast> {
             ExportsRoot::Other => return None,
         };
         let (mut span, mut path) = (exports_span, MemberPath::new());
+        let (mut wrapped, mut in_container) = (false, false);
         for parent in parents.by_ref() {
-            if is_transparent_wrapper(parent) || path.step(parent, span) {
+            if is_transparent_wrapper(parent) {
                 span = parent.span();
                 continue;
             }
+            if !in_container && path.step(parent, span) {
+                span = parent.span();
+                continue;
+            }
+            if super::changes::is_escaped_member(&path) {
+                if let Some(container) = self.value_wrapper_kind(parent, span) {
+                    wrapped = true;
+                    in_container |= container;
+                    span = parent.span();
+                    continue;
+                }
+            }
             let (write_span, is_first_arg, is_array) =
-                self.write_span(parent, span, &path, chosen_span)?;
+                self.write_span(parent, span, &path, chosen_span, wrapped)?;
             let guard = write_guard(parents, write_span);
             if is_replaced(guard, write_span, chosen_span, last_return) {
                 return None;
@@ -152,23 +165,34 @@ impl<'ast> Collector<'_, 'ast> {
         span: Span,
         path: &MemberPath<'ast>,
         chosen_span: Span,
+        wrapped: bool,
     ) -> Option<(Span, bool, bool)> {
         match parent {
             AstKind::AssignmentExpression(set) if set.left.span() == span => {
-                (path.has_member() || set.span != chosen_span).then_some((set.span, false, false))
+                (path.has_member() || set.span != chosen_span).then_some((set.span, wrapped, false))
             }
             AstKind::UpdateExpression(upd) if upd.argument.span() == span => {
-                Some((upd.span, false, false))
+                Some((upd.span, wrapped, false))
             }
             AstKind::UnaryExpression(unary) if unary.operator == UnaryOperator::Delete => {
-                Some((unary.span, false, false))
+                Some((unary.span, wrapped, false))
             }
-            AstKind::CallExpression(call) if call.callee.span() == span => {
-                path.is_mutating_call().then_some((call.span, false, true))
-            }
+            AstKind::CallExpression(call) if call.callee.span() == span => path
+                .is_mutating_call()
+                .then_some((call.span, wrapped, true)),
             AstKind::CallExpression(call) => self
-                .mutating_call_arg(call, span, path, false, false)
+                .mutating_call_arg(call, span, path, false, wrapped)
                 .then_some((call.span, true, false)),
+            AstKind::VariableDeclarator(decl)
+                if decl.init.as_ref().is_some_and(|i| i.span() == span) =>
+            {
+                decl.id
+                    .get_binding_identifiers()
+                    .into_iter()
+                    .filter_map(|id| id.symbol_id.get())
+                    .any(|sym| self.is_symbol_changed(sym))
+                    .then_some((decl.span, true, false))
+            }
             _ => None,
         }
     }

@@ -11,7 +11,7 @@ use oxc_syntax::operator::UnaryOperator;
 mod call_args;
 mod effect;
 mod writes;
-pub(super) use call_args::{is_container_wrapper, is_escaped_member, is_value_wrapper};
+pub(super) use call_args::is_escaped_member;
 pub(super) use effect::{classify_write_effect, WriteEffect};
 
 impl<'ast> Collector<'_, 'ast> {
@@ -87,11 +87,13 @@ impl<'ast> Collector<'_, 'ast> {
                 span = parent.span();
                 continue;
             }
-            if !is_primitive && is_escaped_member(&path) && is_value_wrapper(parent, span) {
-                wrapped = true;
-                in_container |= is_container_wrapper(parent);
-                span = parent.span();
-                continue;
+            if !is_primitive && is_escaped_member(&path) {
+                if let Some(container) = self.value_wrapper_kind(parent, span) {
+                    wrapped = true;
+                    in_container |= container;
+                    span = parent.span();
+                    continue;
+                }
             }
             let direct = self.direct_write_target(parent, span, &path, is_primitive, wrapped);
             if let Some((write_span, is_first_arg, is_array, force_opaque)) = direct {
@@ -112,10 +114,10 @@ impl<'ast> Collector<'_, 'ast> {
             }
             let write_span = parent.span();
             if in_nested_fn {
-                return (!self.is_safe_escape_parent(parent, parents, span, &path, wrapped, true))
+                return (!self.is_safe_escape_parent(parent, parents, span, &path, true))
                     .then_some((write_span.end, false, WriteEffect::Opaque));
             }
-            if self.is_safe_escape_parent(parent, std::iter::empty(), span, &path, wrapped, false) {
+            if self.is_safe_escape_parent(parent, std::iter::empty(), span, &path, false) {
                 return None;
             }
             let guard = write_guard(parents, write_span);

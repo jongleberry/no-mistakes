@@ -1,7 +1,7 @@
-use super::super::super::super::{bindings::Runner, Collector};
+use super::super::super::super::Collector;
 use super::super::super::member_path::MemberPath;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
@@ -19,7 +19,6 @@ const READONLY_GLOBAL_FNS: &[&str] = &[
 ];
 
 const READONLY_OBJECT_METHODS: &[&str] = &[
-    "freeze",
     "keys",
     "getOwnPropertyNames",
     "getOwnPropertySymbols",
@@ -33,24 +32,20 @@ const READONLY_OBJECT_METHODS: &[&str] = &[
 const READONLY_REFLECT_METHODS: &[&str] = &["has", "ownKeys", "isExtensible"];
 
 const READONLY_MEMBER_CALLS: &[&str] = &[
-    "map",
-    "filter",
-    "slice",
-    "concat",
     "includes",
     "indexOf",
     "lastIndexOf",
-    "find",
-    "findIndex",
-    "some",
-    "every",
     "join",
-    "flat",
-    "flatMap",
-    "at",
-    "toString",
-    "valueOf",
     "hasOwnProperty",
+];
+
+const CONFIG_FACTORY_NAMES: &[&str] = &[
+    "defineConfig",
+    "defineProject",
+    "mergeConfig",
+    "defineVitestConfig",
+    "defineWorkersConfig",
+    "getViteConfig",
 ];
 
 pub(in super::super::super) fn is_escaped_member(path: &MemberPath<'_>) -> bool {
@@ -87,12 +82,9 @@ pub(super) fn is_readonly_condition_parent(parent: AstKind<'_>, span: Span) -> b
     }
 }
 
-fn is_readonly_global_method(object: &str, name: &str, arg_index: usize, wrapped: bool) -> bool {
+fn is_readonly_global_method(object: &str, name: &str) -> bool {
     match object {
-        "Object" => {
-            (name == "assign" && arg_index > 0 && !wrapped)
-                || READONLY_OBJECT_METHODS.contains(&name)
-        }
+        "Object" => READONLY_OBJECT_METHODS.contains(&name),
         "Reflect" => READONLY_REFLECT_METHODS.contains(&name),
         "Array" => name == "isArray",
         "JSON" => name == "stringify",
@@ -122,42 +114,58 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn is_global_readonly_callee(
-        &self,
-        callee: &Expression<'_>,
-        arg_index: usize,
-        wrapped: bool,
-    ) -> bool {
+    fn unbound_object_method<'a>(&self, callee: &'a Expression<'a>) -> Option<(&'a str, &'a str)> {
+        let member = unwrap_ts_wrappers(callee).as_member_expression()?;
+        let Expression::Identifier(object) = unwrap_ts_wrappers(member.object()) else {
+            return None;
+        };
+        if self.bindings.symbol(object).is_some() {
+            return None;
+        }
+        let name = member.static_property_name()?.as_str()?;
+        Some((object.name.as_str(), name))
+    }
+
+    fn is_global_readonly_callee(&self, callee: &Expression<'_>) -> bool {
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(id) = callee {
             return self.bindings.symbol(id).is_none()
                 && READONLY_GLOBAL_FNS.contains(&id.name.as_str());
         }
-        let Some(member) = callee.as_member_expression() else {
-            return false;
-        };
-        let Expression::Identifier(object) = unwrap_ts_wrappers(member.object()) else {
-            return false;
-        };
-        self.bindings.symbol(object).is_none()
-            && member
-                .static_property_name()
-                .and_then(|n| n.as_str())
-                .is_some_and(|name| {
-                    is_readonly_global_method(object.name.as_str(), name, arg_index, wrapped)
-                })
+        self.unbound_object_method(callee)
+            .is_some_and(|(object, name)| is_readonly_global_method(object, name))
     }
 
-    pub(super) fn is_readonly_call(
+    pub(super) fn is_object_passthrough(
         &self,
         call: &'ast CallExpression<'ast>,
         arg_index: usize,
-        wrapped: bool,
     ) -> bool {
-        self.bindings.call(&call.callee).is_some()
-            || self.is_test_call(call)
-            || self.merged_arguments(call, Runner::Playwright).is_some()
-            || self.merged_arguments(call, Runner::Vitest).is_some()
-            || self.is_global_readonly_callee(&call.callee, arg_index, wrapped)
+        let Some(("Object", name)) = self.unbound_object_method(&call.callee) else {
+            return false;
+        };
+        (name == "freeze" && arg_index == 0)
+            || (name == "assign"
+                && arg_index > 0
+                && call
+                    .arguments
+                    .first()
+                    .and_then(Argument::as_expression)
+                    .is_some_and(|e| {
+                        matches!(unwrap_ts_wrappers(e), Expression::ObjectExpression(_))
+                    }))
+    }
+
+    pub(super) fn is_readonly_call(&self, call: &'ast CallExpression<'ast>) -> bool {
+        self.is_test_call(call)
+            || self
+                .bindings
+                .call(&call.callee)
+                .is_some_and(|(_, members)| {
+                    !members
+                        .last()
+                        .is_some_and(|name| CONFIG_FACTORY_NAMES.contains(name))
+                })
+            || self.is_global_readonly_callee(&call.callee)
     }
 }

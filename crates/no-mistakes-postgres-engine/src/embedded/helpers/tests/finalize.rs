@@ -37,6 +37,7 @@ fn finalize_text(sql: String, sites: &[crate::embedded::helpers::ImportedSite]) 
             pending_calls: &mut relative,
             pending_spans: &BTreeMap::new(),
             query_starts: &mut Default::default(),
+            fragments: &mut [],
             fragment_variants: &mut variants,
         },
         sites,

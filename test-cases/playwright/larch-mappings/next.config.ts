@@ -1,7 +1,12 @@
 export default {
   reactStrictMode: true,
+  compress: true,
+  images: { formats: ['image/webp'] },
   async redirects() {
-    return [{ source: '/past', destination: '/trees/42', permanent: false }];
+    return [
+      { source: '/blog/:slug', destination: '/news/:slug', permanent: false },
+      { source: '/past', destination: '/trees/42', permanent: false },
+    ];
   },
   async rewrites() {
     return [

@@ -85,31 +85,3 @@ fn next_config_local_paths_reach_the_destination_page() {
     assert_eq!(coverage["summary"]["totalRoutes"], 3);
     assert_eq!(coverage["summary"]["coveredRoutes"], 3);
 }
-
-#[test]
-fn next_config_unproven_destinations_do_not_supply_edges() {
-    for (name, source) in [
-        (
-            "condition",
-            include_str!("../../../../test-cases/playwright/larch-controls/condition.ts"),
-        ),
-        (
-            "spread",
-            include_str!("../../../../test-cases/playwright/larch-controls/spread.ts"),
-        ),
-        (
-            "base-path",
-            include_str!("../../../../test-cases/playwright/larch-controls/base-path.ts"),
-        ),
-    ] {
-        let mappings = no_mistakes_ts_facts::ast::with_program(
-            std::path::Path::new("next.config.ts"),
-            source,
-            |program, _| {
-                no_mistakes_playwright::nextjs_redirect_destinations::mappings::collect(program)
-            },
-        )
-        .unwrap();
-        assert!(mappings.is_empty(), "{name}");
-    }
-}

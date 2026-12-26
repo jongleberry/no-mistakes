@@ -67,7 +67,8 @@ impl RouteIndex {
         candidates
     }
 
-    /// Every route whose pattern accepts the path of `url`.
+    /// Every route that accepts the destination after redirects and rewrites.
+    /// Returns no routes when the URL maps to a non-page destination.
     pub fn matching(&self, url: &str) -> Vec<&RouteTarget> {
         let Some(url) = self.mapped_url(url) else {
             return Vec::new();

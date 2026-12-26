@@ -116,7 +116,7 @@ fn group_value(trimmed: &str) -> bool {
         return false;
     }
     let before = trimmed[..open].trim_end();
-    if identifier_list(before) {
+    if value_context::identifier_list(before) {
         return false;
     }
     let word = last_ident(before);
@@ -129,37 +129,6 @@ fn group_value(trimmed: &str) -> bool {
         ]
         .iter()
         .any(|keyword| word.eq_ignore_ascii_case(keyword))
-}
-
-/// Whether the word tokens before an open parenthesis name an identifier
-/// list — an INSERT column list after INTO (a plain, `ONLY` or
-/// schema-qualified table), an ON CONFLICT target or a join USING list —
-/// where a bound value cannot stand.
-fn identifier_list(before: &str) -> bool {
-    let tokens: Vec<&str> = before
-        .split(|c: char| !(c.is_ascii_alphanumeric() || c == '_' || c == '.'))
-        .filter(|piece| !piece.is_empty() && piece.bytes().any(|byte| byte != b'.'))
-        .collect();
-    let len = tokens.len();
-    if len >= 2
-        && tokens[len - 1].eq_ignore_ascii_case("conflict")
-        && tokens[len - 2].eq_ignore_ascii_case("on")
-    {
-        return true;
-    }
-    if len >= 1 && tokens[len - 1].eq_ignore_ascii_case("using") {
-        return true;
-    }
-    if len >= 2
-        && ["into", "update", "table"]
-            .iter()
-            .any(|keyword| tokens[len - 2].eq_ignore_ascii_case(keyword))
-    {
-        return true;
-    }
-    len >= 3
-        && tokens[len - 2].eq_ignore_ascii_case("only")
-        && tokens[len - 3].eq_ignore_ascii_case("into")
 }
 
 fn last_ident(text: &str) -> &str {

@@ -1,10 +1,24 @@
 //! Required fields make an omitted rule family a compile error in the facade.
 
+use super::host::GraphRuleRequest;
 use super::tsconfig_gate_coverage::TsconfigGateHooks;
+use crate::codebase::analysis_session::AnalysisSession;
+use crate::config::v2::schema::RuleDef;
+use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use std::collections::BTreeSet;
 use std::sync::OnceLock;
+
+/// A rule that reads the prepared dependency graph.
+pub struct GraphRule {
+    pub validate: fn(&RuleDef) -> Result<BTreeSet<String>>,
+    pub check: fn(&GraphRuleRequest<'_>, Option<&AnalysisSession>) -> Result<AnalysisDiagnostics>,
+}
 
 pub struct RuleSet {
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
+    pub queue_no_enqueue_in_transaction: GraphRule,
+    pub queue_rate_limit_error_delay: GraphRule,
 }
 
 static RULES: OnceLock<&'static RuleSet> = OnceLock::new();
@@ -23,4 +37,4 @@ pub(crate) fn installed() -> &'static RuleSet {
 // this test crate so it sees the same instrumented SourceStore as the tests.
 #[cfg(test)]
 #[path = "../../../../no-mistakes-cli/src/registration/mod.rs"]
-mod registration;
+pub(crate) mod registration;

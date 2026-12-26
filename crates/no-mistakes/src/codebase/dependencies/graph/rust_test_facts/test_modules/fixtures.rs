@@ -1,6 +1,6 @@
+use super::super::modules::fixture_path;
 use super::super::modules::Modules;
 use super::super::{Edge, EdgeKind, NodeId, PathInterner, RustTestFacts};
-use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
@@ -165,14 +165,9 @@ fn resolve_fixture_spec<'a>(
             .map(Vec::as_slice)
             .unwrap_or_default();
     }
-    let (base, rel) = if let Some(r) = spec.strip_prefix("manifest:") {
-        (owner, r)
-    } else if let Some(r) = spec.strip_prefix("file:") {
-        (file.parent().unwrap_or(file), r)
-    } else {
+    let Some(abs) = fixture_path(file, owner, spec) else {
         return &[];
     };
-    let abs = normalize_path(&base.join(rel));
     if let Some((path, _)) = all_file_set.get_key_value(abs.as_path()) {
         return std::slice::from_ref(path);
     }

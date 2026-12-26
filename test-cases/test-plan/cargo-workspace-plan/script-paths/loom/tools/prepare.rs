@@ -1,1 +1,2 @@
-fn main() {}
+mod helpers;
+fn main() { helpers::emit(); }

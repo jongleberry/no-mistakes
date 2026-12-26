@@ -1,4 +1,5 @@
 use super::syntax::Parsed;
+use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, FxHashSet, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
@@ -41,6 +42,7 @@ pub(super) struct Modules<'a> {
     pub(super) globs: Vec<included::PlacedGlob<'a>>,
     included_imports: included::IncludedImports<'a>,
     included_globs: included::IncludedGlobs<'a>,
+    pub(super) unresolved_modules: PathSet,
     pub(super) unresolved_includes: PathSet,
     include_links: Vec<(Module<'a>, &'a Path)>,
     includes_by_module: FxHashMap<Module<'a>, Vec<&'a Path>>,
@@ -75,6 +77,7 @@ impl<'a> Modules<'a> {
             globs: Vec::new(),
             included_imports: fx_map(),
             included_globs: fx_map(),
+            unresolved_modules: PathSet::default(),
             unresolved_includes: PathSet::default(),
             include_links: Vec::new(),
             includes_by_module: fx_map(),
@@ -177,3 +180,12 @@ impl<'a> Modules<'a> {
 
 pub(super) use files::{declared_file, declared_files, explicit_mod_path};
 include!("test_roots.rs");
+pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
+    let (base, rel) = spec.split_once(':')?;
+    let base = match base {
+        "manifest" => owner,
+        "file" => file.parent()?,
+        _ => return None,
+    };
+    Some(normalize_path(&base.join(rel)))
+}

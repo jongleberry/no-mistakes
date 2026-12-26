@@ -75,13 +75,13 @@ fn a_file_several_packages_compile_counts_for_each() {
 // compile `broken.rs` are added, and only when a configured package runs them.
 #[test]
 fn a_shared_file_counts_only_when_cargo_cannot_judge_it() {
-    for (key, config) in [("broken", &[][..]), ("unconfigured", &["--config", "only-a.yml"])] {
+    for (key, config) in [
+        ("broken", &[][..]),
+        ("unconfigured", &["--config", "only-a.yml"]),
+    ] {
         let mut args = vec!["--changed-file", "data/values.txt"];
         args.extend_from_slice(config);
-        insta::assert_snapshot!(
-            format!("shared-{key}"),
-            selection("shared-kinds", &args)
-        );
+        insta::assert_snapshot!(format!("shared-{key}"), selection("shared-kinds", &args));
     }
 }
 
@@ -128,6 +128,9 @@ fn cargo_script_paths() {
         ("glint/src/build.rs", false),
         ("glint/build.rs", true),
         ("loom/tools/prepare.rs", true),
+        ("loom/tools/helpers.rs", true),
+        ("loom/tools/emit.rs", true),
+        ("loom/tools/label.txt", true),
         ("loom/build.rs", false),
         ("reed/build.rs", false),
     ] {
@@ -160,4 +163,36 @@ fn cargo_script_paths_keep_deleted_default() {
         selected_files(&plan),
         ["fern/src/lib.rs", "kite/src/lib.rs"]
     );
+}
+
+#[test]
+fn cargo_script_modules_rebuild_dependents() {
+    let root = cargo_workspace_fixture().with_file_name("script-modules");
+    let mut missed = Vec::new();
+    for changed in [
+        "glint/src/build.rs",
+        "loom/build/build.rs",
+        "loom/build/emit.rs",
+    ] {
+        let plan = plan_cargo_in(&root, &["--changed-file", changed]);
+        if !selected_files(&plan).contains(&"kite/src/lib.rs") {
+            missed.push(changed);
+        }
+    }
+    assert!(missed.is_empty(), "missing dependent for {missed:?}");
+}
+
+#[test]
+fn cargo_script_modules_keep_uncertain_changes() {
+    let root = cargo_workspace_fixture().with_file_name("script-modules");
+    for args in [
+        ["--changes", "deleted.json"],
+        ["--changed-file", "mist/hidden.rs"],
+    ] {
+        let plan = plan_cargo_in(&root, &args);
+        assert!(
+            selected_files(&plan).contains(&"kite/src/lib.rs"),
+            "{plan:#}"
+        );
+    }
 }

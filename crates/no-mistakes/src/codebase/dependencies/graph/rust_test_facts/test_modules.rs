@@ -76,6 +76,7 @@ fn collect_test_module_targets(
     modules: &Modules<'_>,
 ) {
     for (dir, meta) in &facts.workspace_deps.packages {
+        facts.compiled.record_build(dir, meta, modules);
         let mut seeds: Vec<(&Path, &'static str, String)> = Vec::new();
         let mut declared_tests = fx_set();
         for target in &meta.targets {

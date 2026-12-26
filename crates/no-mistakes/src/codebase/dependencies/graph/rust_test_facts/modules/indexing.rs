@@ -41,7 +41,11 @@ impl<'a> Modules<'a> {
                     inline: declaration.scope.clone(),
                 };
                 let files = self.files;
-                for child in declared_files(file, declaration, files, directory_owned, plan_mode) {
+                let children = declared_files(file, declaration, files, directory_owned, plan_mode);
+                if plan_mode && !declaration.test_only && children.is_empty() {
+                    self.unresolved_modules.insert(file.to_path_buf());
+                }
+                for child in children {
                     self.record_child_link(parent.clone(), &declaration.name, &child);
                     let owns_directory = self.roots.contains(child.file) || child.by_path;
                     pending.push((child.file, owns_directory));

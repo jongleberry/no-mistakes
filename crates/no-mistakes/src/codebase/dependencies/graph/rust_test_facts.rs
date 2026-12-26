@@ -84,6 +84,8 @@ pub(super) fn collect(
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
+    let workspace_deps = prep.dependencies(root, sources);
+    workspace_deps.add_build_roots(&mut prep.roots, plan_mode);
     let parsed = owners::owned_files(
         owners::OwnershipInput {
             files,
@@ -119,7 +121,6 @@ pub(super) fn collect(
             libraries.or_default().push(library.as_path());
         }
     }
-    let workspace_deps = prep.dependencies(root, sources);
     let dep_aliases_owned =
         test_modules::collect_dep_aliases(&workspace_deps, &prep.crates, modules.files);
     let dep_aliases: FxHashMap<(&Path, &str), &Path> = dep_aliases_owned

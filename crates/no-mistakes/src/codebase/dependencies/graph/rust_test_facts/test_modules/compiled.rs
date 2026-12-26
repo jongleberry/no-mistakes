@@ -1,19 +1,68 @@
 //! Which files libraries and binaries build without tests, and which files
 //! integration tests build. Benches and examples are not recorded.
-use super::super::manifests::workspace_deps::RustManifestTarget;
+use super::super::manifests::workspace_deps::{RustManifestTarget, RustPackageMeta};
 use super::super::modules::Modules;
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct Compiled {
+    builds: FxHashMap<PathBuf, PathSet>,
+    incomplete: PathSet,
     /// Files a library or binary builds without `cfg(test)`.
     pub(in super::super) product: PathSet,
     /// File to the entries of the integration tests that build it.
     pub(in super::super) tests: FxHashMap<PathBuf, PathSet>,
 }
 
+impl super::super::RustTestFacts {
+    /// A removed module may no longer have a declaration in the current tree.
+    pub fn build_input(&self, dir: &Path, path: &Path, deleted: bool) -> bool {
+        self.compiled.builds.get(dir).is_some_and(|files| {
+            deleted || files.contains(path) || self.compiled.incomplete.contains(dir)
+        })
+    }
+}
+
 impl Compiled {
+    pub(super) fn record_build(
+        &mut self,
+        dir: &Path,
+        meta: &RustPackageMeta,
+        modules: &Modules<'_>,
+    ) {
+        // Only an inferred script may be absent without leaving a gap.
+        let Some(script) = meta
+            .build_script
+            .as_ref()
+            .filter(|s| meta.explicit_build || modules.files.contains(*s))
+        else {
+            return;
+        };
+        let mut files = built(script, modules, false);
+        let mut resources = fx_set();
+        for file in &files {
+            let Some((owner, parsed)) = modules.inventory.get(file.as_path()) else {
+                self.incomplete.insert(dir.to_owned());
+                continue;
+            };
+            if parsed.unjudgeable_include
+                || modules.unresolved_includes.contains(file)
+                || modules.unresolved_modules.contains(file)
+                || parsed.unresolved_fixture_read
+            {
+                self.incomplete.insert(dir.to_owned());
+            }
+            for spec in &parsed.fixture_refs {
+                if let Some(path) = super::super::modules::fixture_path(file, owner, spec) {
+                    resources.insert(path);
+                }
+            }
+        }
+        files.extend(resources);
+        self.builds.insert(dir.to_owned(), files);
+    }
+
     /// A library or binary builds its files even when Cargo does not test it,
     /// so every declared target counts, disabled tests included. `seeds` adds
     /// the inferred ones. What only tests compile is not a product file.
@@ -65,4 +114,16 @@ fn built(entry: &Path, modules: &Modules<'_>, with_tests: bool) -> PathSet {
         );
     }
     files
+}
+
+impl super::super::WorkspaceDepGraph {
+    pub(in super::super) fn add_build_roots(&self, roots: &mut PathSet, plan_mode: bool) {
+        if plan_mode {
+            roots.extend(
+                self.packages
+                    .values()
+                    .filter_map(|p| p.build_script.clone()),
+            );
+        }
+    }
 }

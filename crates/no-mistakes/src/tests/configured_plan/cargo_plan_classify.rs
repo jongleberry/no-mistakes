@@ -59,7 +59,8 @@ pub(super) fn classify_cargo_trigger(
 
     let deps = &facts.workspace_deps;
     let requires_rebuild = owner.as_ref().is_some_and(|dir| {
-        deps.ambiguous_dependencies.contains(dir)
+        facts.build_input(dir, path, deleted)
+            || deps.ambiguous_dependencies.contains(dir)
             || deps
                 .packages
                 .get(dir)

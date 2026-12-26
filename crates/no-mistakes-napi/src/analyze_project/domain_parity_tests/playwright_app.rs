@@ -61,6 +61,7 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
         "dock/stale-spread.ts",
         "shared/ext-setup.ts",
         "shared/ext-setup-ci.ts",
+        "shared/ext-alias.ts",
     ] {
         let deps = parse_json(
             crate::codebase::dependents_json_impl(json!({ "root": root, "files": [stale] }))
@@ -78,6 +79,7 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
         (json!(["dock/stale-spread.ts"]), json!(["dock/e2e/berth.spec.ts"]), "dock/", true),
         (json!(["shared/ext-setup.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
         (json!(["shared/ext-setup-ci.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (json!(["shared/ext-alias.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
         (json!(["cove/active-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
         (json!(["cove/shadowed-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
     ] {

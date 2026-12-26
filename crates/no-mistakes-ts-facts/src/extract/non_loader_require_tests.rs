@@ -93,6 +93,9 @@ fn only_known_non_loader_and_proven_loader_targets_are_recorded() {
         "let reassignedObj = { require: createRequire(import.meta.url) }; reassignedObj = { require: (k) => k }; reassignedObj.require('nock');",
         "function logicalAssign() { let require = (k) => k; require ||= createRequire(import.meta.url); return require('nock'); }",
         "const logicalObj = { require: (k) => k }; logicalObj.require ||= createRequire(import.meta.url); logicalObj.require('nock');",
+        "const escapedBox = { require: createRequire(import.meta.url) }; const aliasBox = escapedBox; aliasBox.require = (k) => k; escapedBox.require('nock');",
+        "export const exportedBox = { require: createRequire(import.meta.url) }; exportedBox.require('nock');",
+        "const passedBox = { require: createRequire(import.meta.url) }; mutateBox(passedBox); passedBox.require('nock');",
     ]
     .join("\n");
     let (non_loader, proven_loader) = classify_lines(&source);

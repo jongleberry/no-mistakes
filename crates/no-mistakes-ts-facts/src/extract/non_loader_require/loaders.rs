@@ -73,6 +73,13 @@ pub(super) fn is_proven_loader_member(
                 return false;
             }
             let decl_node = scoping.symbol_declaration(symbol);
+            let var_decl = semantic.nodes().parent_id(decl_node);
+            if matches!(
+                semantic.nodes().parent_kind(var_decl),
+                AstKind::ExportNamedDeclaration(_) | AstKind::ExportDeclaration(_)
+            ) {
+                return false;
+            }
             let init_is_loader = matches!(
                 semantic.nodes().kind(decl_node),
                 AstKind::VariableDeclarator(decl)
@@ -147,25 +154,20 @@ fn collect_member_require_writes(
     let mut writes = Vec::new();
     for r in semantic.scoping().get_resolved_references(symbol) {
         let parent = nodes.parent_id(r.node_id());
-        let parent_span = nodes.kind(parent).span();
-        let grand = nodes.parent_id(parent);
-        let is_lhs = matches!(
-            nodes.kind(grand),
-            AstKind::AssignmentExpression(a) if a.left.span() == parent_span
-        );
-        if !is_lhs {
-            continue;
+        let AstKind::StaticMemberExpression(m) = nodes.kind(parent) else {
+            return None;
+        };
+        if m.optional || m.property.name != "require" {
+            return None;
         }
-        match nodes.kind(parent) {
-            AstKind::StaticMemberExpression(m) if m.property.name == "require" => {
+        let parent_span = m.span;
+        let grand = nodes.parent_id(parent);
+        match nodes.kind(grand) {
+            AstKind::CallExpression(call) if !call.optional && call.callee.span() == parent_span => {}
+            AstKind::AssignmentExpression(a) if a.left.span() == parent_span => {
                 writes.push((grand, assigned_create_require(semantic, grand, parent, imports)));
             }
-            AstKind::ComputedMemberExpression(m)
-                if m.object.span() == nodes.kind(r.node_id()).span() =>
-            {
-                return None;
-            }
-            _ => {}
+            _ => return None,
         }
     }
     Some(writes)

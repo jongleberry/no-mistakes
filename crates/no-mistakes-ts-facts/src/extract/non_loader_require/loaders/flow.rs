@@ -41,7 +41,10 @@ fn decl_container(semantic: &Semantic<'_>, decl_node: NodeId) -> Option<NodeId> 
         return None;
     }
     let mut parent = nodes.parent_id(var_decl);
-    if matches!(nodes.kind(parent), AstKind::ExportNamedDeclaration(_)) {
+    if matches!(
+        nodes.kind(parent),
+        AstKind::ExportNamedDeclaration(_) | AstKind::ExportDeclaration(_)
+    ) {
         parent = nodes.parent_id(parent);
     }
     matches!(

@@ -15,7 +15,8 @@ pub fn construction_only(semantic: &Semantic<'_>, id: SymbolId) -> bool {
     let nodes = semantic.nodes();
     semantic.scoping().get_resolved_references(id).all(|reference| {
         let node = reference.node_id();
-        matches!(
+        // An export list exposes the binding without executing a use of the class.
+        matches!(nodes.parent_kind(node), oxc_ast::AstKind::ExportSpecifier(_)) || matches!(
             (nodes.kind(node), nodes.parent_kind(node)),
             (oxc_ast::AstKind::IdentifierReference(name), oxc_ast::AstKind::NewExpression(new))
                 if matches!(&new.callee, Expression::Identifier(callee) if callee.span == name.span)
@@ -60,8 +61,8 @@ fn symbol(semantic: &Semantic<'_>, expr: &Expression<'_>) -> Option<SymbolId> {
     (!scope.symbol_is_mutated(id)).then_some(id)
 }
 
-/// A direct statement of the test callback, never an uncalled closure or
-/// a conditional path. Resolve the callee and page by symbol, not spelling.
+/// Resolve awaited calls in test callbacks by callee and page symbol.
+/// Keep conditional paths with `certain` unset for diagnostics. Skip nested closures.
 pub fn calls(
     program: &Program<'_>,
     source: &str,

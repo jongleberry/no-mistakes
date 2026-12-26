@@ -368,10 +368,10 @@ Changes under `crates/no-mistakes-rules-tsconfig-gate/` select
 `cargo test --locked -p no-mistakes --test suite_contracts tsconfig_gate_contract::`,
 which verifies the `tsconfig-gate-coverage` CLI finding output, `prepare_project_source_inputs`, and `is_tsconfig_path` adapter seams. The `tsconfig-gate` step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-rules-tsconfig-gate`.
 
-Changes under `crates/no-mistakes-rules-testing/` select
-`cargo test --locked -p no-mistakes-rules-testing` plus
+Changes under `crates/no-mistakes-testing-engine/` or `crates/no-mistakes-rules-testing/` select
+`cargo test --locked -p no-mistakes-testing-engine -p no-mistakes-rules-testing` plus
 `cargo test --locked -p no-mistakes --test suite_contracts testing_rules_contract::`,
-which verifies the testing, Vitest, and coverage-patch rule evaluators and CLI output contracts. The `testing-rules` step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage collects `no-mistakes-rules-testing`.
+which verifies the testing, Vitest, and coverage-patch rule evaluators and CLI output contracts. The `testing-rules` step of `Rust crate tests` (`crate-tests`) feeds `Tests with coverage`, and scoped PR coverage follows the affected packages and their reverse dependencies.
 
 Changes under `crates/no-mistakes-rule-kernel/` (or the saved baseline fixtures
 under `fixtures/metrics/complexity/baseline-*.json`) select

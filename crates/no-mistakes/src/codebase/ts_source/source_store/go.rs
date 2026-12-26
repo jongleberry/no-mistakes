@@ -30,7 +30,7 @@ impl SourceStore {
         no_mistakes_dynamodb_engine::go::extract(rel, source, tree.as_ref().map(Tree::root_node))
     }
 
-    pub(crate) fn go_tree(&self, path: &Path, source: &str) -> Option<Tree> {
+    pub fn go_tree(&self, path: &Path, source: &str) -> Option<Tree> {
         let slot = once_lock_slot(self.go.get_or_init(DashMap::new), path.to_path_buf());
         slot.get_or_init(|| no_mistakes_dynamodb_engine::go::syntax::parse(source))
             .clone()
@@ -38,7 +38,7 @@ impl SourceStore {
 }
 
 impl SourceStore {
-    pub(crate) fn queue_tree(&self, path: &Path, source: &str) -> Option<Tree> {
+    pub fn queue_tree(&self, path: &Path, source: &str) -> Option<Tree> {
         let language = match path.extension()?.to_str()? {
             "go" => return self.go_tree(path, source),
             "rs" => tree_sitter_rust::LANGUAGE,

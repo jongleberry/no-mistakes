@@ -1,0 +1,13 @@
+diff --git a/bakery/tests/Support/LoafFactory.php b/bakery/tests/Support/LoafFactory.php
+deleted file mode 100644
+index 1111111..0000000
+--- a/bakery/tests/Support/LoafFactory.php
++++ /dev/null
+@@ -1,7 +0,0 @@
+-<?php
+-namespace Bakery\Support;
+-
+-final class LoafFactory
+-{
+-    public static function make(): array { return []; }
+-}

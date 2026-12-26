@@ -77,7 +77,7 @@ const fullScope = () => scopeOutput(null, { all: true });
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
-    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-rules-queues no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
+    "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";
   for (const m of expectedMembers.split(" ")) assert.ok(graph.names.has(m), m);
   for (const { dir } of graph.members) assert.match(dir, /^crates\//);
   const fromCoverage = expandReverseDeps(["no-mistakes-coverage"], graph);
@@ -150,7 +150,15 @@ test("leaf crate and no-mistakes changes select crates plus transitive reverse d
         "rust-rule-kernel",
       ),
     ],
-    ["crates/no-mistakes-rules-queues/src/priority_mix.rs", withNapi("rust-queues-rules")],
+    ["crates/no-mistakes-queue-engine/src/priority_mix.rs", withNapi("rust-queues-rules")],
+    [
+      "crates/no-mistakes-rules-queues/src/queue_rate_limit_error_delay/mod.rs",
+      withNapi("rust-queues-rules"),
+    ],
+    [
+      "crates/no-mistakes-testing-engine/src/vitest_project_merge.rs",
+      withNapi("rust-testing-rules"),
+    ],
     ["crates/no-mistakes-rules-testing/src/lib.rs", withNapi("rust-testing-rules")],
     ["crates/no-mistakes-playwright/src/lib.rs", withNapi("rust-playwright")],
     [
@@ -477,8 +485,8 @@ test("workspace graph failures explain the fallback on stderr and keep stdout pa
 });
 
 test("a non-source change keeps JS consumers for an otherwise internal Rust PR", () => {
-  const rust = "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0";
-  const stdout = scopeFor("crates/no-mistakes-rules-queues/src/priority_mix.rs", "README.md");
+  const rust = "M\0crates/no-mistakes-queue-engine/src/priority_mix.rs\0";
+  const stdout = scopeFor("crates/no-mistakes-queue-engine/src/priority_mix.rs", "README.md");
   assert.match(stdout, /^rust-queues-rules=true$/m);
   assert.doesNotMatch(stdout, /^internal-rust=/m);
 });
@@ -532,11 +540,11 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
     ],
     [
       [],
-      "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0",
+      "M\0crates/no-mistakes-queue-engine/src/priority_mix.rs\0",
       lines(
         true,
         ["rust-queues-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-queues"],
+        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-queue-engine"],
       ),
     ],
     [
@@ -564,7 +572,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
     ],
     [
       [],
-      "M\0crates/no-mistakes-rules-queues/src/priority_mix.rs\0",
+      "M\0crates/no-mistakes-rules-queues/src/queue_rate_limit_error_delay/mod.rs\0",
       lines(
         true,
         ["rust-queues-rules", "rust-napi"],
@@ -593,6 +601,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
     ],
   ]) {
     const internal =
+      input.includes("crates/no-mistakes-queue-engine/") ||
       input.includes("crates/no-mistakes-rules-queues/") ||
       input.includes("crates/no-mistakes-playwright/");
     const prefixed = input ? "shadow=false\n" + stdout : stdout;

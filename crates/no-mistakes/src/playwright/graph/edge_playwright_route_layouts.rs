@@ -1,4 +1,5 @@
-use super::{Edge, EdgeKind, NodeId, PathInterner};
+use super::PathInterner;
+use crate::codebase::dependencies::graph::{Edge, EdgeKind, NodeId};
 use crate::fx::{fx_map, fx_set, FxHashMap, FxHashSet};
 use rayon::prelude::*;
 use std::collections::HashSet;
@@ -112,7 +113,8 @@ fn intercepted_pages_for_opened<'a>(
 }
 
 /// These pages, with the layouts around each and any intercepted slots owned
-/// by an ancestor layout.
+/// by an ancestor layout (leaving out slots with the same route shape as the
+/// opened page).
 pub(super) fn with_layouts(
     mut pages: Vec<PathBuf>,
     frontend_root: &Path,
@@ -143,7 +145,8 @@ pub(super) fn with_layouts(
 }
 
 /// An edge from each test to the page it opens, and from each page to the
-/// layouts around it and any intercepted slot pages owned by its layouts.
+/// layouts around it and any intercepted slot pages owned by its layouts
+/// (leaving out slots with the same route shape as the opened page).
 pub(super) fn route_and_layout_edges(
     opened: &[(PathBuf, PathBuf)],
     frontend_root: &Path,

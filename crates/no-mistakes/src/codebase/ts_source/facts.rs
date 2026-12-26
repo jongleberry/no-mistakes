@@ -39,7 +39,7 @@ mod map;
 mod map_iter;
 mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
-pub(crate) use no_mistakes_rules_queues::facts as queue_facts;
+pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
 mod plan;
 pub use plan::TsFactPlan;
 pub(crate) mod react_analysis;
@@ -105,7 +105,7 @@ pub struct TsFileFacts {
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
-    pub manual_mock_specifiers: Vec<String>,
+    pub manual_mock_specifiers: Vec<(String, no_mistakes_ts_facts::extract::ImportKind)>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,
@@ -182,6 +182,19 @@ pub struct TsFactMap {
     pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
     pub(crate) app_text_targets_cache: AppTextTargetsCache,
     pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
+}
+
+impl TsFileFacts {
+    /// Resolution uses the loader-relative key. Reports quote the original literal.
+    pub(crate) fn imports_with_source(&self) -> impl Iterator<Item = (&ExtractedImport, &str)> {
+        let mut originals = self.namespaces.created_json_sources.iter().peekable();
+        self.imports.iter().enumerate().map(move |(index, import)| {
+            let source = originals
+                .next_if(|(i, _)| *i == index)
+                .map_or(import.specifier.as_str(), |(_, source)| source.as_str());
+            (import, source)
+        })
+    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

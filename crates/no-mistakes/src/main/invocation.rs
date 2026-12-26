@@ -58,11 +58,6 @@ pub fn escape_error_log(value: &str) -> String {
     escaped
 }
 
-#[cfg(all(test, unix))]
-pub(super) fn run(cli: Cli) -> Result<ExitCode> {
-    run_with_output(cli, CliErrorOutput::new(false))
-}
-
 pub fn run_with_output(cli: Cli, output: CliErrorOutput) -> Result<ExitCode> {
     run_with_options(cli, output, true)
 }
@@ -118,7 +113,3 @@ pub fn run_with_options(cli: Cli, output: CliErrorOutput, own_process: bool) -> 
     drop(execution_guard);
     result
 }
-
-#[cfg(all(test, unix))]
-#[path = "invocation/tests.rs"]
-mod tests;

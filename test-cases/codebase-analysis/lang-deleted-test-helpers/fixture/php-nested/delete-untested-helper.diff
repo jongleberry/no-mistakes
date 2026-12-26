@@ -1,0 +1,13 @@
+diff --git a/empty/tests/Support/EmptyFactory.php b/empty/tests/Support/EmptyFactory.php
+deleted file mode 100644
+index 1111111..0000000
+--- a/empty/tests/Support/EmptyFactory.php
++++ /dev/null
+@@ -1,7 +0,0 @@
+-<?php
+-namespace EmptyPkg\Support;
+-
+-final class EmptyFactory
+-{
+-    public static function make(): array { return []; }
+-}

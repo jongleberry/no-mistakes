@@ -1,0 +1,104 @@
+---
+source: crates/no-mistakes-cli/tests/cli_test_plan_playwright_helpers.rs
+expression: "serde_json::to_string_pretty(&rules).unwrap()"
+---
+[
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 5,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 6,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 7,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 8,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 9,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 11,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 13,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 15,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 19,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 22,
+    "message": "Navigation through `visit` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "visit"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 26,
+    "message": "Navigation through `Masked` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "Masked"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 29,
+    "message": "Navigation through `partial` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "partial"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 46,
+    "message": "Navigation through `Declared` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "Declared"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 49,
+    "message": "Navigation through `unstable` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "unstable"
+  }
+]

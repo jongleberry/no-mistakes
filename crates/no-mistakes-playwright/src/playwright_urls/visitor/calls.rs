@@ -36,15 +36,18 @@ impl<'a> UrlVisitor<'a, '_> {
         // direct static argument can establish a relative destination.
         let direct = matches!(argument, Argument::StringLiteral(_))
             || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty());
+        let relative = direct
+            && self
+                .project_page
+                .as_ref()
+                .is_some_and(|page| page.opens(call));
         for url in argument_literals(
             argument,
             self.source,
             self.static_zero_arg_paths,
             self.static_templates,
         ) {
-            if is_candidate_url(&url)
-                || (direct && self.project_callback && crate::url::relative_goto(&url))
-            {
+            if is_candidate_url(&url) || (relative && crate::url::relative_goto(&url)) {
                 self.insert(url, call.span.start);
             }
         }

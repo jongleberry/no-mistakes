@@ -74,6 +74,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/external-only.spec.ts",
             "specs/required.spec.ts",
             "specs/dual.spec.ts",
+            "specs/imported-page.spec.ts",
             "specs/namespace.spec.ts",
             "specs/package-extend.spec.ts",
             "specs/merged.spec.ts",
@@ -86,6 +87,31 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             );
         }
     }
+}
+
+#[test]
+fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
+    let report = |args: &[&str]| report_for("playwright-unknown-mount", args);
+    let plan = report(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "app/guide/page.tsx",
+        "--format",
+        "json",
+    ]);
+    assert!(
+        plan["selected_tests"].as_array().unwrap().is_empty(),
+        "{plan}"
+    );
+    assert!(
+        plan["warnings"].as_array().unwrap().iter().any(|warning| {
+            warning["type"] == "playwright-navigation-unresolved"
+                && warning["file"] == "specs/mount.spec.ts"
+        }),
+        "{plan}"
+    );
 }
 
 #[test]

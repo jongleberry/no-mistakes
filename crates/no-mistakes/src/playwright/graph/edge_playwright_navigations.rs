@@ -31,6 +31,11 @@ pub(super) struct Navigations<'a> {
 }
 
 impl NavigationModules for Navigations<'_> {
+    fn unresolved_mount(&self) -> bool {
+        self.context.route_index.next_mount
+            == no_mistakes_playwright::analysis::context::AppMount::Unresolved
+    }
+
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
         let key = (importer.to_path_buf(), specifier.to_owned());
         if let Some(cached) = self.resolve_cache.get(&key) {

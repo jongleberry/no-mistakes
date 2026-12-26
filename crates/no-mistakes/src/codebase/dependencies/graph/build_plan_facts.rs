@@ -43,6 +43,24 @@ fn graph_plan_needs_config(plan: GraphBuildPlan) -> bool {
         || plan.rust_test_plan
 }
 
+// Narrow standalone selector analysis to config files only. Prepared clients
+// supply their own facts and selector-only graphs need no repository TS pass.
+fn standalone_mount_paths(
+    plan: GraphBuildPlan,
+    files: &GraphFiles,
+    supplied: Option<&dyn TsFactLookup>,
+) -> Vec<PathBuf> {
+    if !plan.playwright_selectors || plan.playwright_routes || supplied.is_some() {
+        return Vec::new();
+    }
+    files
+        .indexable()
+        .iter()
+        .filter(|path| crate::playwright::analysis::mount::is_config(path))
+        .cloned()
+        .collect()
+}
+
 fn effective_ts_fact_plan(
     plan: GraphBuildPlan,
     options: Option<&GraphConfigOptions>,

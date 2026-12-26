@@ -20,8 +20,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let next_mount = (plan.next_mount
         && parse_error.is_none()
         && crate::playwright::analysis::mount::is_config(path))
-    .then(|| crate::playwright::analysis::mount::from_program(program))
-    .flatten();
+    .then(|| crate::playwright::analysis::mount::from_program(program, source))
+    .unwrap_or_default();
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);

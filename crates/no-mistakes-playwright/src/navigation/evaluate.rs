@@ -30,6 +30,9 @@ use values::{Arguments, Cell, FileId, Receiver, Site, TextId, Value, Values};
 
 /// The files a spec can import. The caller owns parsing and resolution.
 pub trait NavigationModules {
+    fn unresolved_mount(&self) -> bool {
+        false
+    }
     /// The project file an import names, or `None` for an external package.
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf>;
     fn facts(&self, path: &Path) -> Option<&FileNavigation>;

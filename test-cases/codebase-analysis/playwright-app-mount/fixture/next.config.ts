@@ -1,1 +1,2 @@
-export default { basePath: '/docs' }
+const mount = '/docs'
+export default { basePath: mount }

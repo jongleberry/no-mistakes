@@ -23,7 +23,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub current_scope: playwright_tests::TestOccurrenceScope,
     pub describe_stack: Vec<String>,
     has_base_override: bool,
-    project_callback: bool,
+    project_page: Option<project_base::ProjectPage>,
     test_bindings: Vec<String>,
 }
 
@@ -66,9 +66,9 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         // An imported fixture may register the callback under any local name.
         // Establish the receiver before the status visitor looks for "test".
-        let outer = self.project_callback;
-        if playwright_tests::callback_argument_index(call).is_some() {
-            self.project_callback = project_test(call, &self.test_bindings);
+        let outer = self.project_page.clone();
+        if let Some(index) = playwright_tests::callback_argument_index(call) {
+            self.project_page = project_base::bound_page(call, &self.test_bindings, index);
         }
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call)
@@ -77,7 +77,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         {
             walk::walk_call_expression(self, call);
         }
-        self.project_callback = outer;
+        self.project_page = outer;
     }
 
     fn visit_if_statement(&mut self, statement: &IfStatement<'a>) {
@@ -138,7 +138,7 @@ pub fn extract_with_static_templates(
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
         has_base_override: test_bindings.is_empty(),
-        project_callback: false,
+        project_page: None,
         test_bindings,
     };
     visitor.visit_program(program);

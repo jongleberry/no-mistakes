@@ -1,6 +1,7 @@
-use super::context::RouteIndex;
+use super::context::{AppMount, RouteIndex};
 use crate::codebase::config::NEXT_CONFIG_NAMES;
 use crate::codebase::dependencies::graph::TsFactLookup;
+use crate::playwright::fsutil::VisiblePathSnapshot;
 use crate::playwright::{config::Settings, routes::Route};
 use no_mistakes_playwright::playwright_config::{ast_nav, exclude_written, Property};
 use oxc_ast::ast::{Expression, Program};
@@ -13,45 +14,77 @@ pub(crate) fn is_config(path: &Path) -> bool {
 }
 
 /// Project the mount from the same parsed program as the other TS facts.
-pub(crate) fn from_program(program: &Program<'_>) -> Option<String> {
+pub(crate) fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     let mut bindings = ast_nav::top_level_object_bindings(program);
     exclude_written(program, &mut bindings);
-    let config = ast_nav::matcher_export(program, &bindings, |_| false)?;
-    let Property::Value(entry, _) = ast_nav::lookup(config, &bindings, "basePath") else {
-        return None;
+    let Some(config) = ast_nav::matcher_export(program, &bindings, |_| false) else {
+        return AppMount::Unresolved;
     };
-    let Expression::StringLiteral(path) = entry.value.get_inner_expression() else {
-        return None;
+    let entry = match ast_nav::lookup(config, &bindings, "basePath") {
+        Property::Absent => return AppMount::Absent,
+        Property::Value(entry, _) => entry,
+        Property::Unknown(_) | Property::Accessor(_) => return AppMount::Unresolved,
     };
-    let mount = path.value.as_str()?;
-    (mount.starts_with('/') && !mount.ends_with('/')).then(|| mount.to_owned())
+    let mut value = entry.value.get_inner_expression();
+    let mut seen = std::collections::BTreeSet::new();
+    while let Expression::Identifier(alias) = value {
+        let name = alias.name.as_str();
+        let Some(initializer) = bindings.get(name).filter(|_| seen.insert(name)) else {
+            return AppMount::Unresolved;
+        };
+        value = initializer.get_inner_expression();
+    }
+    let mount = no_mistakes_playwright::playwright_config::literals::optional_string(value, source);
+    match mount {
+        Some(path) if path.is_empty() => AppMount::Absent,
+        Some(path) if path.starts_with('/') && !path.ends_with('/') => AppMount::Known(path),
+        _ => AppMount::Unresolved,
+    }
 }
 
-fn app_mount(root: &Path, settings: &Settings, facts: &dyn TsFactLookup) -> Option<String> {
+fn app_mount(
+    root: &Path,
+    settings: &Settings,
+    facts: &dyn TsFactLookup,
+    snapshot: &VisiblePathSnapshot,
+) -> Option<AppMount> {
     let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let parent = app.parent().filter(|_| app.ends_with("app"))?;
     let package = parent
         .parent()
         .filter(|path| parent.ends_with("src") && path.starts_with(root))
         .unwrap_or(parent);
+    let classifier = snapshot.classifier_for(root);
     let mut configs = NEXT_CONFIG_NAMES
         .iter()
-        .filter_map(|name| facts.get_ts_facts(&package.join(name)));
+        .map(|name| package.join(name))
+        .filter(|path| {
+            classifier
+                .classification_for(path)
+                .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
+        });
     let config = configs.next()?;
-    configs
-        .next()
-        .is_none()
-        .then(|| config.next_mount.clone())
-        .flatten()
+    if configs.next().is_some() {
+        return Some(AppMount::Unresolved);
+    }
+    Some(
+        facts
+            .get_ts_facts(&config)
+            .filter(|entry| entry.parse_error.is_none())
+            .map_or(AppMount::Unresolved, |entry| entry.next_mount.clone()),
+    )
 }
 
 pub(crate) fn route_index(
     root: &Path,
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,
+    snapshot: &VisiblePathSnapshot,
     routes: &[Route],
 ) -> RouteIndex {
     let mut index = super::routes_index::route_index(root, routes);
-    index.next_mount = facts.and_then(|files| app_mount(root, settings, files));
+    index.next_mount = facts
+        .and_then(|files| app_mount(root, settings, files, snapshot))
+        .unwrap_or_default();
     index
 }

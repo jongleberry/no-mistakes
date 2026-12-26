@@ -53,7 +53,7 @@ impl Evaluator<'_> {
                         continue;
                     }
                 };
-                if has_unreadable_host(text) {
+                if self.modules.unresolved_mount() || has_unreadable_host(text) {
                     readable = false;
                 } else if is_candidate_url(text) {
                     found.urls.insert(text.to_owned());

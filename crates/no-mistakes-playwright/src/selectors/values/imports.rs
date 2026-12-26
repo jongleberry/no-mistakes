@@ -27,7 +27,7 @@ pub(in super::super) struct ImportSource<'s> {
 #[derive(Deserialize, Serialize)]
 struct Pending {
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
-    writes: Vec<String>,
+    writes: Vec<Option<String>>,
     path: PathBuf,
     exported: String,
     access: Access,

@@ -10,7 +10,7 @@ use std::path::PathBuf;
 #[derive(Default)]
 pub(in super::super) struct MapWrites {
     pub(super) paths: FxHashMap<String, Option<PathBuf>>,
-    pub(super) names: FxHashMap<PathBuf, Vec<String>>,
+    pub(super) names: FxHashMap<PathBuf, Vec<Option<String>>>,
 }
 
 impl FileValues<'_> {
@@ -45,7 +45,16 @@ impl FileValues<'_> {
                     ImportDeclarationSpecifier::ImportDefaultSpecifier(item) => {
                         (&item.local, "default".into())
                     }
-                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(_) => continue,
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(item) => {
+                        if let Some(symbol) = item.local.symbol_id.get() {
+                            super::writes::namespace::collect(
+                                self.semantic(),
+                                symbol,
+                                changed.names.entry(path.clone()).or_default(),
+                            );
+                        }
+                        continue;
+                    }
                 };
                 if let Some(symbol) = binding.symbol_id.get() {
                     let writes = self.writes(symbol);
@@ -54,7 +63,7 @@ impl FileValues<'_> {
                             .names
                             .entry(path.clone())
                             .or_default()
-                            .push(name.into_owned());
+                            .push(Some(name.into_owned()));
                     }
                 }
             }
@@ -63,7 +72,13 @@ impl FileValues<'_> {
     }
 }
 
-pub(super) fn changed(file: &StaticExportValues, name: &str, writes: &[String]) -> bool {
+pub(super) fn changed(file: &StaticExportValues, name: &str, writes: &[Option<String>]) -> bool {
     let binding = |name: &str| file.exports.get(name)?.map_binding.as_deref();
-    binding(name).is_some_and(|id| writes.iter().any(|other| binding(other) == Some(id)))
+    binding(name).is_some_and(|id| {
+        writes.iter().any(|other| {
+            other
+                .as_deref()
+                .is_none_or(|name| binding(name) == Some(id))
+        })
+    })
 }

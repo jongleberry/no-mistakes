@@ -11,6 +11,7 @@ use oxc_syntax::operator::{AssignmentOperator, UnaryOperator};
 use oxc_syntax::symbol::SymbolId;
 
 mod escapes;
+pub(super) mod namespace;
 
 /// How one name is written to anywhere in its file.
 pub(super) struct Writes<'a> {

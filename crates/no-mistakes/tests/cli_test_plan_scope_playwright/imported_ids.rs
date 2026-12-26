@@ -47,7 +47,9 @@ fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute(
         .filter(|edge| edge["attribute"] == "data-pw")
         .map(|edge| {
             match edge["testName"].as_str().unwrap() {
-                "named write" => assert_eq!(edge["line"], 10),
+                "named write" | "namespace write" | "namespace escape" => {
+                    assert_eq!(edge["line"], 10)
+                }
                 "default write" | "escaped write" => assert_eq!(edge["line"], 9),
                 _ => {}
             }
@@ -66,6 +68,8 @@ fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute(
             ("member writes", "pw-direct"),
             ("member writes", "pw-direct"),
             ("named write", "pw-direct"),
+            ("namespace escape", "pw-direct"),
+            ("namespace write", "pw-direct"),
             ("pw selectors", "pw-direct"),
             ("pw selectors", "pw-imported"),
             ("shadowed binding", "pw-direct"),

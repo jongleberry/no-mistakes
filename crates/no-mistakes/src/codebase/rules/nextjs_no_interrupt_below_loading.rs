@@ -124,6 +124,7 @@ pub(crate) fn check(
                 .resolve_exported_callable_root(file, "default")
                 .unwrap_or_default();
             if entries.is_empty() {
+                let before = suppressed.len();
                 prerequisites::check_factory(
                     root,
                     graph,
@@ -131,9 +132,11 @@ pub(crate) fn check(
                     file,
                     sources,
                     session,
-                    rule.message.as_deref(),
                     &mut suppressed,
                 )?;
+                for item in &mut suppressed[before..] {
+                    item.reason = rule.with_message(std::mem::take(&mut item.reason));
+                }
             }
             let message = rule.with_message(
                 "Navigation can interrupt after streaming starts, leaving status 200. Move the check above the loading boundary or move the boundary below it.".to_owned(),

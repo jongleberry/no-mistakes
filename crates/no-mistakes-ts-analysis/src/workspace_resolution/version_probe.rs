@@ -24,11 +24,14 @@ impl VersionPass {
     fn target(
         self,
         path: &Path,
+        directory_only: bool,
         directory_map: Option<&serde_json::Value>,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<PathBuf> {
-        if let Some(file) = self.file(path, resolve) {
-            return Some(file);
+        if !directory_only {
+            if let Some(file) = self.file(path, resolve) {
+                return Some(file);
+            }
         }
         // Only the subpath loader maps the directory index. A replacement
         // probes its own files and index without recursively applying the map.
@@ -46,11 +49,12 @@ impl VersionPass {
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<PathBuf> {
         paths.into_iter().find_map(|(path, explicit)| {
+            let directory_only = path.ends_with('/');
             let candidate = normalize_path(&dir.join(path));
-            if explicit && resolve(&candidate).as_ref() == Some(&candidate) {
+            if !directory_only && explicit && resolve(&candidate).as_ref() == Some(&candidate) {
                 return Some(candidate);
             }
-            self.target(&candidate, directory_map, resolve)
+            self.target(&candidate, directory_only, directory_map, resolve)
         })
     }
 }

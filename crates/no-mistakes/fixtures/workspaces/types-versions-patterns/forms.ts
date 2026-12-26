@@ -59,3 +59,8 @@ export type Coast = typeof Silt | typeof Clay | typeof Pebble | typeof Other | t
 import type * as Brine from 'brine';
 import type * as Salt from 'salt';
 export type Minerals = typeof Brine | typeof Salt;
+import type * as Jetty from 'quay/jetty';
+import type * as Dock from 'quay/dock';
+import type * as Own from 'inletbank';
+import type * as Nested from 'outer/inletbank';
+export type Harbor = typeof Jetty | typeof Dock | typeof Own | typeof Nested;

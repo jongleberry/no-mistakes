@@ -92,7 +92,7 @@ impl TypeVersions {
                 return Some(self.nested_target(&dir, entry, importer, &mut resolve));
             }
         }
-        self.mapped_targets(&package.dir, importer, subpath, resolve)
+        self.mapped_targets(&package.dir, importer, subpath, false, resolve)
     }
 
     fn mapped_targets(
@@ -100,6 +100,7 @@ impl TypeVersions {
         dir: &Path,
         importer: &Path,
         subpath: Option<&str>,
+        nested: bool,
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(dir)?;
@@ -109,7 +110,6 @@ impl TypeVersions {
             .find_map(|dir| self.compilers.get(dir))
             .and_then(Option::as_ref);
         let subpath = subpath.map(|path| path.strip_prefix("./").unwrap_or(path));
-        let nested = subpath.is_none() && self.nested_entries.contains_key(dir);
         let mut possible = Vec::new();
         for (index, (range, universal, paths)) in data.ranges.iter().enumerate() {
             if version.is_some_and(|v| !range.satisfies_with_prerelease(v, true)) {

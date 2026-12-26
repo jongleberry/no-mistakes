@@ -79,6 +79,10 @@ fn workspace_types_versions_patterns_and_redirects() {
         ("delta/coral", "modules/delta/coral/index.d.ts"),
         ("brine", "modules/brine/data.json"),
         ("salt", "modules/salt/index.d.ts"),
+        ("quay/jetty", "modules/quay/legacy/jetty.d.ts"),
+        ("quay/dock", "modules/quay/modern/dock/index.d.ts"),
+        ("inletbank", "modules/outer/inletbank/modern/index.d.ts"),
+        ("outer/inletbank", "modules/outer/inletbank.ts"),
     ];
     let imports = report["imports"].as_array().unwrap();
     assert_eq!(imports.len(), expected.len());

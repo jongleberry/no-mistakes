@@ -8,7 +8,12 @@ fn version_entry(manifest: &serde_json::Value) -> String {
 }
 
 fn normalized_entry(entry: &str) -> String {
-    no_mistakes_invocation::RepoPath::slash_portable_display(&normalize_path(Path::new(entry)))
+    let mut normalized =
+        no_mistakes_invocation::RepoPath::slash_portable_display(&normalize_path(Path::new(entry)));
+    if entry.ends_with('/') && !normalized.is_empty() && !normalized.ends_with('/') {
+        normalized.push('/');
+    }
+    normalized
 }
 
 impl VersionedPackage {
@@ -56,12 +61,13 @@ impl VersionedPackage {
                 {
                     return pass.replacements(dir, replacements, directory_map, resolve);
                 }
-                pass.target(&path, directory_map, resolve).or_else(|| {
-                    if subpath.is_some() || path == dir.join("index") {
-                        return None;
-                    }
-                    pass.file(&dir.join("index"), resolve)
-                })
+                pass.target(&path, key.ends_with('/'), directory_map, resolve)
+                    .or_else(|| {
+                        if subpath.is_some() || path == dir.join("index") {
+                            return None;
+                        }
+                        pass.file(&dir.join("index"), resolve)
+                    })
             })
     }
 }
@@ -80,7 +86,7 @@ impl TypeVersions {
         importer: &Path,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
     ) -> VersionTargets {
-        if let Some(targets) = self.mapped_targets(dir, importer, None, &mut *resolve) {
+        if let Some(targets) = self.mapped_targets(dir, importer, None, true, &mut *resolve) {
             return targets;
         }
         let certain = entry.lookup(dir, true, None, None, resolve);

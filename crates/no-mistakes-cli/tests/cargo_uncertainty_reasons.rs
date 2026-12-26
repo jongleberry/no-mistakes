@@ -176,6 +176,8 @@ fn cargo_script_modules_rebuild_dependents() {
         "glint/hidden/build.rs",
         "glint/assets/build.rs",
         "glint/fixtures/build.rs",
+        "glint/rows.rs",
+        "glint/fixtures/labels.txt",
         "loom/build/build.rs",
         "loom/build/emit.rs",
         "opal/build/build.rs",

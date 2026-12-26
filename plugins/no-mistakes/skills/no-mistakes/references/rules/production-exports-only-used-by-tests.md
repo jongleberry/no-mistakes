@@ -379,10 +379,10 @@ reads:
   `revalidate`, `fetchCache`, `runtime`, `preferredRegion`, `maxDuration`,
   `experimental_ppr`). Only `page` and `layout` also exempt metadata exports
   (`metadata`, `generateMetadata`, `viewport`, `generateViewport`,
-  `generateStaticParams`). Image conventions also exempt `alt`, `size`, and
-  `contentType`.
+  `generateStaticParams`). Image conventions also exempt `alt`, `size`,
+  `contentType` and `generateImageMetadata`. Sitemaps exempt `generateSitemaps`.
 - `route` handlers exempt the HTTP methods `GET`, `POST`, `PUT`, `PATCH`,
-  `DELETE`, `HEAD`, and `OPTIONS`, plus the same segment config. A `default`
+  `DELETE`, `HEAD`, and `OPTIONS`, plus `generateStaticParams` and segment config. A `default`
   export from `route` is still reported.
 - Pages Router files under `pages/` or `src/pages/`: `default`, `getStaticProps`,
   `getStaticPaths`, `getServerSideProps`, `getInitialProps`, `config`, and

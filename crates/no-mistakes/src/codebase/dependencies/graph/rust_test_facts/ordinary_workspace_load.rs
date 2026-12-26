@@ -189,11 +189,11 @@ pub(crate) struct OrdinaryPackage {
     pub(crate) library_name: String,
     pub(crate) library: Option<PathBuf>,
     pub(crate) build_script: Option<PathBuf>,
+    pub(crate) legacy_edition: bool,
+    pub(crate) target_editions: FxHashMap<PathBuf, bool>,
     pub(crate) dep_aliases: FxHashMap<String, PathBuf>,
     pub(crate) build_dep_aliases: FxHashMap<String, PathBuf>,
     pub(crate) dep_packages: Vec<PathBuf>,
-    /// Local dependency names (registry crates cannot reach workspace files).
     pub(crate) local_deps: crate::fx::FxHashSet<String>,
-    /// The dependency closure, or `None` when it cannot be proven.
     pub(crate) reachable: Option<PathSet>,
 }

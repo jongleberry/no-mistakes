@@ -1,5 +1,4 @@
 use super::syntax::Parsed;
-use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, FxHashSet, PathSet};
 use std::path::{Path, PathBuf};
 mod bindings;
@@ -26,6 +25,7 @@ struct Attachment<'a> {
     module: Module<'a>,
     test_only: bool,
     include_only: bool,
+    expr_include: bool,
 }
 
 pub(super) struct Modules<'a> {
@@ -106,6 +106,8 @@ impl<'a> Modules<'a> {
                     return false;
                 }
                 left.test_only &= right.test_only;
+                left.include_only &= right.include_only;
+                left.expr_include &= right.expr_include;
                 true
             });
         }
@@ -179,16 +181,19 @@ impl<'a> Modules<'a> {
     pub(super) fn owner(&self, file: &Path) -> Option<&'a Path> {
         self.inventory.get(file).map(|(owner, _)| *owner)
     }
+
+    pub(super) fn only_expr_included_by(&self, file: &Path, owner: &Path) -> bool {
+        !self.roots.contains(file)
+            && self.parents.get(file).is_some_and(|parents| {
+                !parents.is_empty()
+                    && parents.iter().all(|attachment| {
+                        attachment.include_only
+                            && attachment.expr_include
+                            && self.owner(attachment.module.file) == Some(owner)
+                    })
+            })
+    }
 }
 
 pub(super) use files::{declared_file, declared_files, explicit_mod_path};
 include!("test_roots.rs");
-pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
-    let (base, rel) = spec.split_once(':')?;
-    let base = match base {
-        "manifest" => owner,
-        "file" => file.parent()?,
-        _ => return None,
-    };
-    Some(normalize_path(&base.join(rel)))
-}

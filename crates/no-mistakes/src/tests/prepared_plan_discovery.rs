@@ -48,9 +48,9 @@ impl PreparedTestPlanRequest {
                         || self.swift_manifest_analysis.handles(path));
                 let dotnet_handled = matches!(framework, None | Some(TestFramework::Dotnet))
                     && self.dotnet_dependency_analysis.handles(path);
-                let package_handled = super::javascript_dependency_framework(framework)
-                    && self.package_manifest_analysis.handles(path);
-                !(swift_handled || dotnet_handled || package_handled)
+                // Package analysis suppresses broad triggers only. Both planners
+                // still need the manifest as a graph root for direct readers.
+                !(swift_handled || dotnet_handled)
             })
             .cloned()
             .collect()
@@ -61,7 +61,7 @@ impl PreparedTestPlanRequest {
         framework: Option<TestFramework>,
     ) -> bool {
         (super::javascript_dependency_framework(framework)
-            && self.package_manifest_analysis.excludes_broad_trigger(path))
+            && self.package_manifest_analysis.handles(path))
             || (matches!(framework, None | Some(TestFramework::Swift))
                 && self
                     .swift_manifest_analysis

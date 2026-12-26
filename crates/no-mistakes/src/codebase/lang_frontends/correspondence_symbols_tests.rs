@@ -117,3 +117,54 @@ fn php_function_imports_do_not_shadow_class_names() {
     let symbols = php(source).expect("symbols");
     assert!(symbols.references.contains("other.widget"), "{symbols:?}");
 }
+
+#[test]
+fn php_phpunit_mock_targets_match_named_class_parameters_only() {
+    let source = r#"<?php
+namespace Market;
+class MockTest extends \PHPUnit\Framework\TestCase {
+    public function testTargets(): void {
+        $this->createMock('Orchard\PositionalMock');
+        $this->getMockBuilder('Orchard\PositionalBuilder');
+        $this->createStub('Orchard\PositionalStub');
+        $this->createPartialMock('Orchard\PositionalPartial', ['run']);
+        $this->createMock(originalClassName: 'Orchard\NamedMock');
+        $this->createMock(type: 'Orchard\NamedMockType');
+        $this->createStub(originalClassName: 'Orchard\NamedStub');
+        $this->createStub(type: 'Orchard\NamedStubType');
+        $this->getMockBuilder(className: 'Orchard\NamedBuilder');
+        $this->createPartialMock(methods: ['run'], originalClassName: 'Orchard\NamedPartial');
+        $this->createPartialMock(methods: ['run'], type: 'Orchard\NamedPartialType');
+        $this->createPartialMock(methods: 'Orchard\WrongMethods');
+        $this->createMock(className: 'Orchard\WrongMockParam');
+        $this->getMockBuilder(originalClassName: 'Orchard\WrongBuilderParam');
+        $this->createStub(other: 'Orchard\WrongOtherParam');
+    }
+}
+"#;
+    let symbols = php(source).expect("symbols");
+    let mocks = &symbols.php_classes[0].mocks;
+    for expected in [
+        "orchard.positionalmock",
+        "orchard.positionalbuilder",
+        "orchard.positionalstub",
+        "orchard.positionalpartial",
+        "orchard.namedmock",
+        "orchard.namedmocktype",
+        "orchard.namedstub",
+        "orchard.namedstubtype",
+        "orchard.namedbuilder",
+        "orchard.namedpartial",
+        "orchard.namedpartialtype",
+    ] {
+        assert!(mocks.contains(expected), "{expected}: {mocks:?}");
+    }
+    for rejected in [
+        "orchard.wrongmethods",
+        "orchard.wrongmockparam",
+        "orchard.wrongbuilderparam",
+        "orchard.wrongotherparam",
+    ] {
+        assert!(!mocks.contains(rejected), "{rejected}: {mocks:?}");
+    }
+}

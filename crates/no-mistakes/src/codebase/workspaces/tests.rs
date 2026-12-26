@@ -8,6 +8,86 @@ mod pnpm_include;
 mod resolution;
 mod visibility;
 
+mod type_versions {
+    use super::super::load_indexed_from_files;
+    use crate::codebase::ts_source::discover_visible_paths;
+    use crate::codebase::workspace_resolution::{TypeVersions, WorkspaceLoadKind};
+    use no_mistakes_ts_analysis::source_access::{
+        JsonParseOutcome, SourceAccess, SourceReadOutcome,
+    };
+    use std::collections::HashSet;
+    use std::path::{Path, PathBuf};
+    use std::sync::Arc;
+
+    struct InstalledCompiler(PathBuf);
+
+    impl SourceAccess for InstalledCompiler {
+        fn read_path(&self, path: &Path) -> SourceReadOutcome {
+            std::fs::read_to_string(path)
+                .map(Arc::from)
+                .map_err(Arc::new)
+        }
+
+        fn read_source_path(&self, path: &Path) -> SourceReadOutcome {
+            self.read_path(path)
+        }
+
+        fn parse_json_path(&self, path: &Path) -> JsonParseOutcome {
+            let file = if path == self.0.join("node_modules/typescript/package.json") {
+                "legacy-compiler.json"
+            } else if path == self.0.join("modules/node_modules/typescript/package.json") {
+                "compiler.json"
+            } else {
+                return Err(no_mistakes_ts_analysis::source_access::JsonLoadError::Io(
+                    Arc::new(std::io::ErrorKind::NotFound.into()),
+                ));
+            };
+            let manifest = self.read_path(&self.0.join(file)).unwrap();
+            Ok(Arc::new(serde_json::from_str(&manifest).unwrap()))
+        }
+    }
+
+    #[test]
+    fn installed_consumer_compiler_selects_a_declaration_without_changing_runtime_loads() {
+        let root = crate::codebase::ts_resolver::normalize_path(&super::saved_workspace_fixture(
+            "types-versions-nested",
+        ));
+        let files = discover_visible_paths(&root);
+        let map = load_indexed_from_files(&root, &files).unwrap();
+        let visible: HashSet<_> = files.into_iter().collect();
+        let sources = InstalledCompiler(root.clone());
+        let dir = root.join("modules/reef");
+        let manifest = sources.read_path(&dir.join("package.json")).unwrap();
+        let mut versions = TypeVersions::default();
+        versions.add_package(&dir, &serde_json::from_str(&manifest).unwrap());
+        let consumer = root.join("modules/tide");
+        versions.add_consumer_chain(&root, &consumer, &sources, &mut HashSet::new());
+        let map = map.with_type_versions(versions);
+        let reader = consumer.join("reader.ts");
+        assert_eq!(
+            map.resolve_specifier_from_file_visible_for_load(
+                "reef",
+                &root.join("reader.test.ts"),
+                &visible,
+                WorkspaceLoadKind::Type,
+            ),
+            Some(dir.join("index.d.ts"))
+        );
+        let resolve = |kind| {
+            map.resolve_specifier_from_file_visible_for_load("reef", &reader, &visible, kind)
+        };
+        assert_eq!(
+            resolve(WorkspaceLoadKind::Type),
+            Some(dir.join("modern/index.d.ts"))
+        );
+        assert_eq!(
+            resolve(WorkspaceLoadKind::Import),
+            Some(dir.join("index.d.ts"))
+        );
+        assert!(map.version_candidates(&reader, "reef").is_empty());
+    }
+}
+
 fn workspace_case(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis")

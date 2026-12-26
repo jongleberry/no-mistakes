@@ -166,3 +166,105 @@ fn resource_only_graph_keeps_configured_snapshot_owner_edges() {
         assert_eq!(found, expected, "{name}");
     }
 }
+
+#[test]
+fn adjacent_mock_paths_keeps_exact_json_without_duplicates() {
+    assert!(adjacent_mock_paths(Path::new("")).is_empty());
+    assert_eq!(
+        adjacent_mock_paths(Path::new("dir/meadow.json")),
+        [PathBuf::from("dir/__mocks__/meadow.json")]
+    );
+    for target in ["dir/meadow.ts", "dir/meadow.js"] {
+        let candidates = adjacent_mock_paths(Path::new(target));
+        let unique: HashSet<_> = candidates.iter().collect();
+        let file_name = Path::new(target).file_name().unwrap();
+        assert_eq!(
+            candidates.first(),
+            Some(&Path::new("dir/__mocks__").join(file_name)),
+            "{target}"
+        );
+        assert_eq!(
+            candidates.len(),
+            crate::codebase::ts_source::TS_JS_EXTENSIONS.len(),
+            "{target}"
+        );
+        assert_eq!(unique.len(), candidates.len(), "{target}: {candidates:?}");
+        assert!(
+            !candidates.contains(&PathBuf::from("dir/__mocks__/meadow.json")),
+            "{target}"
+        );
+    }
+}
+
+#[test]
+fn resource_only_graph_retains_json_manual_mock_edges_and_ts_precedence() {
+    use crate::codebase::test_discovery::TestRunner;
+    use crate::integration_tests::test_config::jest::mapper::expand_root_dir_in_value;
+    use crate::integration_tests::types::ModuleNameMapping;
+    use no_mistakes_invocation::RepoPath;
+
+    let saved = fixture("json-manual-mock");
+    let fixture = crate::test_support::materialize_saved_fixture(&saved);
+    let root = fixture.path().canonicalize().unwrap();
+    let config = TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let plan = GraphBuildPlan::from_allowed(Some(&[EdgeKind::Resource].into()));
+    assert!(!plan.imports);
+    let mut project = runner_project(
+        TestRunner::Jest,
+        "jest",
+        "jest.config.json",
+        Some("."),
+        "*.test.ts",
+        &root,
+    );
+    project.setups.clear();
+    project.tests = [
+        "alder-jest.test.ts",
+        "birch-jest.test.ts",
+        "cedar-jest.test.ts",
+        "hazel-jest.test.ts",
+        "larch-jest.test.ts",
+    ]
+    .map(|name| RepoPath::resolve_os_path(&root, name))
+    .to_vec();
+    project.module_name_mapper = vec![ModuleNameMapping {
+        pattern: "^@catalog/(.*)$".to_owned(),
+        replacements: vec![expand_root_dir_in_value("<rootDir>/mapped/$1", &root)],
+    }];
+    let graph = DepGraph::build_with_plan(&root, &config, plan)
+        .unwrap()
+        .with_vitest_setup_projects(vec![project]);
+    let file = |name: &str| NodeId::file(RepoPath::resolve_os_path(&root, name));
+    for (owner, mock) in [
+        ("alder-jest.test.ts", "__mocks__/meadow.json"),
+        ("alder-vitest.test.ts", "__mocks__/meadow.json"),
+        ("birch-jest.test.ts", "__mocks__/meadow.ts"),
+        ("birch-vitest.test.ts", "__mocks__/meadow.ts"),
+        ("larch-jest.test.ts", "mapped/__mocks__/pebble.json"),
+    ] {
+        let edges = graph.dependencies_of_node(&file(owner)).unwrap();
+        assert_eq!(
+            edges,
+            [(file(mock), EdgeKind::Resource)].as_slice(),
+            "{owner}"
+        );
+    }
+    for control in [
+        "cedar-jest.test.ts",
+        "cedar-vitest.test.ts",
+        "hazel-jest.test.ts",
+        "hazel-vitest.test.ts",
+    ] {
+        assert!(
+            graph
+                .dependencies_of_node(&file(control))
+                .is_none_or(|edges| edges.is_empty()),
+            "{control}"
+        );
+    }
+}

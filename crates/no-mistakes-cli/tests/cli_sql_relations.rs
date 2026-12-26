@@ -471,3 +471,18 @@ fn namespace_choices_scoped_members_and_handed_builders_cli() {
         "{handed:#?}"
     );
 }
+
+#[test]
+fn merge_default_relations_with_leading_and_enclosing_ctes() {
+    let result = report(&["src/merge-default.ts"]);
+    assert_eq!(result["unresolved"], serde_json::json!([]));
+    assert_eq!(
+        rows(&result, "relations", &["relation", "access"]),
+        [
+            "iris_feed read",
+            "iris_bins write",
+            "amber_bins write",
+            "amber_feed read"
+        ]
+    );
+}

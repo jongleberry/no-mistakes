@@ -484,7 +484,11 @@ calling file to adjacent manual mocks of the resolved module. This includes
 Optional calls can also load a mock, so they retain these dependencies.
 Jest project mappings determine the module before candidate lookup. If both
 `__mocks__/clock.ts` and `__mocks__/clock.js` are visible, both are possible
-dependencies. Changing either can select the test. These edges do not claim
+dependencies. Changing either can select the test. For non-JS/TS targets such
+as JSON modules (`./data.json`), only the exact adjacent filename
+(`__mocks__/data.json`) is a candidate, matching Jest and Vitest. When a JS/TS
+module shares a stem with a JSON module, mock calls without an extension keep JS/TS
+resolution precedence. These edges do not claim
 which implementation runs or suppress calls to the real module. Explicit
 factories and ordinary imports alone add no manual mock edge. Test plans
 also trace deleted manual mocks back to their consumers without treating
@@ -1438,6 +1442,15 @@ unchanged. Filters, early exits, mutation, escaping, and unused rows remain outs
 this proof; see the [rule](rules/coverage-producer-assertion-owner.md).
 
 ## Import target classification
+
+For type-only imports from a workspace package with `typesVersions` and no
+`exports`, the installed TypeScript version selects the first matching map.
+When the compiler version is unknown, traversal reports the gap and omits
+unconfirmed edges. Test planning follows possible declarations so it can
+select readers of either declaration. `resolve-check` reports `unknown` when
+the compiler version could change the declaration. Reverse symbol queries mark possible
+readers as uncertain. An initial `"*"` range in JavaScript key order selects its map without a compiler version.
+
 
 During the canonical import pass, `DepGraph` records an `ImportTarget` per
 `(importer, specifier)` pair so rules can distinguish resolved project files

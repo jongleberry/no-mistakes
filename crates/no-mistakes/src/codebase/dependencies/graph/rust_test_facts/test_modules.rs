@@ -7,6 +7,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 pub(super) mod compiled;
 mod fixtures;
+pub(super) use super::literal_includes::FixtureInventory;
 mod libtest;
 mod targets;
 use targets::{inferred_target_name, target_for_node};
@@ -51,7 +52,7 @@ pub(super) fn populate(
     workspace_deps: WorkspaceDepGraph,
     packages: &FxHashMap<PathBuf, Package>,
     modules: &Modules<'_>,
-    (root, files, plan_mode): (&Path, &[PathBuf], bool),
+    inventory: Option<FixtureInventory<'_>>,
     edges: &mut Vec<Edge>,
     interner: &PathInterner,
 ) {
@@ -60,14 +61,17 @@ pub(super) fn populate(
         parents.entry((*c).into()).or_default().push(p.file.into());
     }
     facts.workspace_deps = workspace_deps;
-    if !plan_mode {
-        return;
-    }
+    let Some(inventory) = inventory else { return };
     collect_test_module_targets(facts, packages, modules);
     facts.record_stand_ins(modules);
     record_file_flags(facts, modules);
+    for (file, _) in inventory.fragments {
+        if !facts.compiled.product.contains(file) {
+            facts.test_only_files.insert(file.clone());
+        }
+    }
     facts.computed_fixture_readers =
-        fixtures::emit_special_rust_edges(facts, modules, (root, files), edges, interner);
+        fixtures::emit_special_rust_edges(facts, modules, inventory, edges, interner);
 }
 
 fn collect_test_module_targets(
@@ -76,7 +80,8 @@ fn collect_test_module_targets(
     modules: &Modules<'_>,
 ) {
     for (dir, meta) in &facts.workspace_deps.packages {
-        facts.compiled.record_build(dir, meta, modules);
+        let compiled = &mut facts.compiled;
+        compiled.record_build(dir, meta, modules, &facts.failed);
         let mut seeds: Vec<(&Path, &'static str, String)> = Vec::new();
         let mut declared_tests = fx_set();
         for target in &meta.targets {
@@ -100,7 +105,7 @@ fn collect_test_module_targets(
                 }
             }
         }
-        facts.compiled.record(&meta.targets, &seeds, modules);
+        compiled.record(&meta.targets, &seeds, modules);
         let mut out = TargetWalkOut {
             harness_containers: &mut facts.harness_containers,
             test_module_targets: &mut facts.test_module_targets,

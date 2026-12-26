@@ -2,6 +2,7 @@
 //! integration tests build. Benches and examples are not recorded.
 use super::super::manifests::workspace_deps::{RustManifestTarget, RustPackageMeta};
 use super::super::modules::Modules;
+use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_set, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
 
@@ -44,6 +45,7 @@ impl Compiled {
         dir: &Path,
         meta: &RustPackageMeta,
         modules: &Modules<'_>,
+        failed: &PathSet,
     ) {
         // An excluded script can mount visible modules. Check only its existence,
         // leaving the tree incomplete unless the default script is known absent.
@@ -57,8 +59,17 @@ impl Compiled {
         let mut files = built(script, modules, Target::Build);
         let mut resources = fx_set();
         for file in &files {
-            let Some((owner, parsed)) = modules.inventory.get(file.as_path()) else {
-                self.incomplete.insert(dir.to_owned());
+            let source = modules.inventory.get(file.as_path());
+            if source.is_none_or(|(_, parsed)| !parsed.fixture_refs.is_empty()) {
+                let readers = self.build_readers.entry(file.clone()).or_default();
+                readers.push(dir.to_owned());
+            }
+            let Some((owner, parsed)) = source else {
+                // A discovered non-module that passed classify_failed is a literal
+                // include fragment. Its fixture edges are emitted with ordinary reads.
+                if !modules.files.contains(file) || failed.contains(file) {
+                    self.incomplete.insert(dir.to_owned());
+                }
                 continue;
             };
             if parsed.unjudgeable_include
@@ -68,14 +79,8 @@ impl Compiled {
             {
                 self.incomplete.insert(dir.to_owned());
             }
-            if !parsed.fixture_refs.is_empty() {
-                self.build_readers
-                    .entry(file.clone())
-                    .or_default()
-                    .push(dir.to_owned());
-            }
             for spec in &parsed.fixture_refs {
-                if let Some(path) = super::super::modules::fixture_path(file, owner, spec) {
+                if let Some(path) = fixture_path(file, owner, spec) {
                     resources.insert(path);
                 }
             }
@@ -181,4 +186,14 @@ impl super::super::WorkspaceDepGraph {
             );
         }
     }
+}
+
+pub(super) fn fixture_path(file: &Path, owner: &Path, spec: &str) -> Option<PathBuf> {
+    let (base, rel) = spec.split_once(':')?;
+    let base = match base {
+        "manifest" => owner,
+        "file" => file.parent()?,
+        _ => return None,
+    };
+    Some(normalize_path(&base.join(rel)))
 }

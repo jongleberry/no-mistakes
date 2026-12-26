@@ -1,0 +1,1 @@
+{ "name": "@mural/frames", "exports": { ".": "./src/index.ts" } }

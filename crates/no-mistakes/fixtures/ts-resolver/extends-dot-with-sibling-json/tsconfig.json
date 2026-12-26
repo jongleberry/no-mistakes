@@ -1,0 +1,1 @@
+{ "files": [], "references": [{ "path": "./workspace/app/tsconfig.app.json" }, { "path": "./workspace/self/tsconfig.app.json" }] }

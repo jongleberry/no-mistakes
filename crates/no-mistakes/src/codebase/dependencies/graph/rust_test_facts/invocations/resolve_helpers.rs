@@ -80,19 +80,28 @@ pub(super) fn lookup_use<'a>(
     })
 }
 
-pub(super) fn is_external_crate_head(
-    head: &str,
-    parsed: Option<&RustFileInvocations>,
-    mod_path: &[String],
-) -> bool {
-    if matches!(head, "std" | "core" | "alloc" | "proc_macro") {
-        return true;
+pub(super) fn is_prelude_call(head: &str, rest: &[String]) -> bool {
+    match rest {
+        [] => matches!(head, "Ok" | "Err" | "Some"),
+        [member] => {
+            is_inherent_constructor(head, member)
+                || matches!(
+                    (head, member.as_str()),
+                    ("Vec" | "String" | "Box", "from" | "default")
+                )
+        }
+        _ => false,
     }
-    parsed.is_some_and(|p| {
-        p.uses
-            .iter()
-            .any(|u| u.mod_path == mod_path && u.segments.first().map(String::as_str) == Some(head))
-    })
+}
+
+pub(super) fn is_inherent_constructor(owner: &str, member: &str) -> bool {
+    matches!(
+        (owner, member),
+        ("Vec" | "String" | "Box", "new")
+            | ("Vec" | "String", "with_capacity")
+            | ("Option", "Some")
+            | ("Result", "Ok" | "Err")
+    )
 }
 
 /// Shared head-of-path decision for a `use` binding, used by both the item

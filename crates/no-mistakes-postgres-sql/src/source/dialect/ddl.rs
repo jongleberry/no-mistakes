@@ -7,8 +7,8 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Option<Result<Statement, ParserE
     let alter = parser.peek_keyword(Keyword::ALTER);
     if !(alter || parser.peek_keyword(Keyword::CREATE))
         || !matches!(&parser.peek_nth_token_ref(1).token, Token::Word(word)
-            if matches!(word.keyword, Keyword::TABLE | Keyword::TEMP | Keyword::TEMPORARY
-                | Keyword::UNLOGGED | Keyword::MATERIALIZED))
+            if matches!(word.keyword, Keyword::TABLE | Keyword::LOCAL | Keyword::GLOBAL
+                | Keyword::TEMP | Keyword::TEMPORARY | Keyword::UNLOGGED | Keyword::MATERIALIZED))
     {
         return None;
     }
@@ -18,6 +18,7 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Option<Result<Statement, ParserE
         .filter(|token| !matches!(token.token, Token::Whitespace(_)))
         .cloned()
         .collect::<Vec<_>>();
+    let mut table_like = false;
     let rewritten = if alter {
         crate::parse::normalize_inherited_alter_table(&code)?
     } else if let Some(end) = crate::parse::ddl_compat::data_suffix(&code) {
@@ -25,12 +26,15 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Option<Result<Statement, ParserE
     } else if let Some(view) = super::create::storage(&code) {
         view
     } else {
+        table_like = true;
         crate::parse::ddl_compat::rewrite_table_like(&code)?
     };
     let mut ddl = Parser::new(&PostgresSourceDialect).with_tokens_with_locations(rewritten);
     ddl.next_token();
     let statement = if alter {
         ddl.parse_alter()
+    } else if table_like {
+        super::table_ddl::create(&mut ddl)
     } else {
         ddl.parse_create()
     };

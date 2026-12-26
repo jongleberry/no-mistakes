@@ -112,7 +112,7 @@ fn intercepted_routes_match_between_standalone_and_analyze_project_apis() {
             .map(|entry| entry["test_file"].as_str().unwrap())
             .collect();
         let mut files = files;
-        files.sort();
+        files.sort_unstable();
         assert_eq!(
             json!(files),
             expected,

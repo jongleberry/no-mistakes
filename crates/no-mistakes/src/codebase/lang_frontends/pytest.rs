@@ -10,7 +10,7 @@ pub(super) use resolve::{link, Links};
 
 use super::{LangFactMap, LangFileFacts};
 use crate::codebase::test_discovery::python_layout::{is_python_test_name, PythonLayout};
-use crate::codebase::ts_source::{parse_python, SourceStore};
+use crate::codebase::ts_source::SourceStore;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -60,11 +60,33 @@ struct Scope {
     dynamic_name: bool,
 }
 
+/// Share the tree with test discovery for potential helpers. Other trees can
+/// be dropped as soon as both fixture and import facts have been read.
+pub(super) fn parse(
+    path: &Path,
+    source: &str,
+    sources: &SourceStore,
+) -> Result<std::sync::Arc<ruff_python_ast::ModModule>, String> {
+    let name = path
+        .file_name()
+        .and_then(|name| name.to_str())
+        .unwrap_or_default();
+    if path.ancestors().any(|dir| dir.ends_with("tests"))
+        && name != "conftest.py"
+        && !is_python_test_name(name)
+    {
+        sources.python_module(path, source)
+    } else {
+        crate::codebase::ts_source::parse_python(source).map(std::sync::Arc::new)
+    }
+}
+
 pub(super) fn extract(
     path: &Path,
     source: &str,
     sources: &SourceStore,
     layout: &PythonLayout<'_>,
+    parsed: Result<&ruff_python_ast::ModModule, &String>,
 ) -> Option<Fixtures> {
     let name = path.file_name()?.to_str()?;
     let conftest = name == "conftest.py";
@@ -75,29 +97,22 @@ pub(super) fn extract(
     if !planned && !hooks && !source.contains("fixture") && !source.contains("def test") {
         return None;
     }
-    // Test discovery reads the helpers of a test folder too, so their tree is
-    // shared. Keeping the tree of every test would only cost memory.
-    let parsed = if in_tests && !conftest && !named {
-        sources.python_module(path, source)
-    } else {
-        parse_python(source).map(std::sync::Arc::new)
-    };
     let module = match parsed {
         Ok(module) => module,
         Err(error) => {
             // Python cannot import such a file, so only a planned one matters.
             if planned {
-                sources.record_python_error(path, error);
+                sources.record_python_error(path, error.clone());
             }
             return None;
         }
     };
     let kind = match (conftest, planned) {
         (true, _) => Kind::Conftest,
-        (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, &module)),
+        (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, module)),
         _ => Kind::Outside,
     };
-    let mut facts = reader::Reader::read(&module, kind, layout.renames_tests(path));
+    let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
     let computed =
         facts.module.dynamic_name || facts.classes.iter().any(|scope| scope.dynamic_name);

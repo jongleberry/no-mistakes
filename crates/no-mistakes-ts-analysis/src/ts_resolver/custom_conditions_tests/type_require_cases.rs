@@ -6,8 +6,8 @@ fn classify_type_require_and_candidates_combine_types_and_custom_conditions() {
     let root = fixture_root();
     let workspace = reef_workspace(&root);
     let visible: crate::fx::PathSet = fixture_visible(&root).into_iter().collect();
-    let loaded = load_tsconfig_with_options(&root.join("tsconfig.json"), None).unwrap();
-    let importer = root.join("reader.cts");
+    let loaded = load_tsconfig_with_options(&fixture_path(&root, "tsconfig.json"), None).unwrap();
+    let importer = fixture_path(&root, "reader.cts");
     let types = ["types".to_owned()];
 
     let with_dev = ImportResolver::new(&loaded.config)
@@ -19,7 +19,7 @@ fn classify_type_require_and_candidates_combine_types_and_custom_conditions() {
         with_dev
             .classify_type_require("reef/tide-types", &importer, &types, &workspace, &visible)
             .workspace_path(),
-        Some(root.join("tide-types.d.ts").as_path())
+        Some(fixture_path(&root, "tide-types.d.ts").as_path())
     );
     assert_eq!(
         without_conditions
@@ -35,7 +35,7 @@ fn classify_type_require_and_candidates_combine_types_and_custom_conditions() {
     assert_eq!(seen_extra, ["types"]);
 
     let mut visible_no_types = visible;
-    visible_no_types.remove(&root.join("tide-types.d.ts"));
+    visible_no_types.remove(&fixture_path(&root, "tide-types.d.ts"));
     let mut visited_type_req = Vec::new();
     let with_dev_missing = ImportResolver::new(&loaded.config)
         .with_visible(&visible_no_types)
@@ -49,7 +49,7 @@ fn classify_type_require_and_candidates_combine_types_and_custom_conditions() {
         |path| visited_type_req.push(normalize_path(path)),
     );
     assert!(
-        visited_type_req.contains(&root.join("tide-types.d.ts")),
+        visited_type_req.contains(&fixture_path(&root, "tide-types.d.ts")),
         "{visited_type_req:?}"
     );
 }

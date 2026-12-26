@@ -3,10 +3,14 @@ use crate::workspace_resolution::{IndexedWorkspaceMap, WorkspaceMap, WorkspacePa
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
-#[path = "custom_conditions_tests/resolver_tests.rs"]
+#[path = "custom_conditions_tests/resolver_cases.rs"]
 mod resolver_cases;
-#[path = "custom_conditions_tests/type_require_tests.rs"]
+#[path = "custom_conditions_tests/type_require_cases.rs"]
 mod type_require_cases;
+
+fn fixture_path(root: &Path, rel: &str) -> PathBuf {
+    root.join(rel)
+}
 
 fn fixture_root() -> PathBuf {
     normalize_path(

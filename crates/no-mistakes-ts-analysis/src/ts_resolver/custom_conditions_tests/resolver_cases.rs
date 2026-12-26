@@ -7,8 +7,8 @@ fn import_resolver_custom_conditions_keep_raw_cache_and_separate_classifications
     let root = fixture_root();
     let workspace = reef_workspace(&root);
     let visible: crate::fx::PathSet = fixture_visible(&root).into_iter().collect();
-    let loaded = load_tsconfig_with_options(&root.join("tsconfig.json"), None).unwrap();
-    let importer = root.join("reader.cts");
+    let loaded = load_tsconfig_with_options(&fixture_path(&root, "tsconfig.json"), None).unwrap();
+    let importer = fixture_path(&root, "reader.cts");
     let shared_cache = ImportResolutionCache::default();
 
     let with_dev = ImportResolver::new(&loaded.config)
@@ -16,7 +16,7 @@ fn import_resolver_custom_conditions_keep_raw_cache_and_separate_classifications
         .with_custom_conditions(&loaded.custom_conditions);
     assert_eq!(
         with_dev.resolve("./tide.ts", &importer),
-        Some(root.join("tide.ts"))
+        Some(fixture_path(&root, "tide.ts"))
     );
     let cached_len = with_dev.cache_len();
     let with_same = with_dev.with_custom_conditions(&["development".to_owned()]);
@@ -45,13 +45,13 @@ fn import_resolver_custom_conditions_keep_raw_cache_and_separate_classifications
     );
     assert_eq!(
         dev_class.workspace_path(),
-        Some(root.join("tide.ts").as_path())
+        Some(fixture_path(&root, "tide.ts").as_path())
     );
     assert_eq!(plain_class.workspace_path(), None);
     assert_eq!(shared_cache.classification_count(), 2);
 
     let mut visible_without_alpha = visible.clone();
-    visible_without_alpha.remove(&root.join("alpha.ts"));
+    visible_without_alpha.remove(&fixture_path(&root, "alpha.ts"));
     let mut visited_without = Vec::new();
     without_conditions.visit_unresolved_candidates(
         "reef/only-alpha",
@@ -76,7 +76,7 @@ fn import_resolver_custom_conditions_keep_raw_cache_and_separate_classifications
         |path| visited_with_alpha.push(normalize_path(path)),
     );
     assert!(
-        visited_with_alpha.contains(&root.join("alpha.ts")),
+        visited_with_alpha.contains(&fixture_path(&root, "alpha.ts")),
         "{visited_with_alpha:?}"
     );
 
@@ -116,7 +116,7 @@ fn catalog_and_owned_resolver_gate_custom_conditions_by_resolution_mode() {
         "mode-downgraded",
     ]
     .into_iter()
-    .map(|rel| normalize_path(&root.join(rel)))
+    .map(|rel| normalize_path(&fixture_path(&root, rel)))
     .collect();
     let catalog = TsConfigCatalog::from_visible(&root, &candidate_roots, &visible);
     let scoped = ScopedImportResolver::from_visible(&catalog, &visible_set);
@@ -135,7 +135,7 @@ fn catalog_and_owned_resolver_gate_custom_conditions_by_resolution_mode() {
         ("mode-implicit-bundler/entry.ts", &["alpha"][..]),
         ("mode-downgraded/entry.ts", &[][..]),
     ] {
-        let importer = root.join(file);
+        let importer = fixture_path(&root, file);
         let actual: Vec<&str> = scoped
             .custom_conditions(&importer)
             .iter()
@@ -154,34 +154,34 @@ fn catalog_and_owned_resolver_gate_custom_conditions_by_resolution_mode() {
 
     let forced_alpha = TsConfigCatalog::forced(
         &root,
-        load_tsconfig(&root.join("base-alpha.json")).unwrap(),
-        Some(root.join("base-alpha.json")),
+        load_tsconfig(&fixture_path(&root, "base-alpha.json")).unwrap(),
+        Some(fixture_path(&root, "base-alpha.json")),
     );
     let forced_node10 = TsConfigCatalog::forced(
         &root,
-        load_tsconfig(&root.join("mode-node10/tsconfig.json")).unwrap(),
-        Some(root.join("mode-node10/tsconfig.json")),
+        load_tsconfig(&fixture_path(&root, "mode-node10/tsconfig.json")).unwrap(),
+        Some(fixture_path(&root, "mode-node10/tsconfig.json")),
     );
     let legacy_alpha = ProjectImportResolver::Legacy(
         ImportResolver::new(forced_alpha.fixed_config().unwrap())
             .with_custom_conditions(&["alpha".to_owned()]),
     );
     assert_eq!(
-        legacy_alpha.custom_conditions(&root.join("mode-node10/entry.ts")),
+        legacy_alpha.custom_conditions(&fixture_path(&root, "mode-node10/entry.ts")),
         ["alpha"]
     );
     assert_eq!(
         ScopedImportResolver::unbounded(&forced_alpha)
-            .custom_conditions(&root.join("mode-node10/entry.ts")),
+            .custom_conditions(&fixture_path(&root, "mode-node10/entry.ts")),
         ["alpha"]
     );
     assert!(ScopedImportResolver::unbounded(&forced_node10)
-        .custom_conditions(&root.join("mode-node10/entry.ts"))
+        .custom_conditions(&fixture_path(&root, "mode-node10/entry.ts"))
         .is_empty());
 
     let resolved = scoped.classify_import(
         "reef/only-alpha",
-        &root.join("mode-node10/entry.ts"),
+        &fixture_path(&root, "mode-node10/entry.ts"),
         &workspace,
         &visible_set,
         ImportKind::Static,
@@ -190,13 +190,13 @@ fn catalog_and_owned_resolver_gate_custom_conditions_by_resolution_mode() {
 
     let fallback = scoped.classify_import(
         "reef/order-ab",
-        &root.join("mode-node10/entry.ts"),
+        &fixture_path(&root, "mode-node10/entry.ts"),
         &workspace,
         &visible_set,
         ImportKind::Static,
     );
     assert_eq!(
         fallback.workspace_path(),
-        Some(root.join("fallback.ts").as_path())
+        Some(fixture_path(&root, "fallback.ts").as_path())
     );
 }

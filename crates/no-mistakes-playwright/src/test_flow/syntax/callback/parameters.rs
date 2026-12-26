@@ -52,6 +52,7 @@ fn inspect<'ast>(
         tracked: symbols.into_iter().collect(),
         value_params: super::methods::value_parameters(params, semantic),
         constructed: FxHashSet::default(),
+        route_requests: FxHashSet::default(),
         is_async,
         await_depth: 0,
         mapper_depth: 0,

@@ -103,7 +103,7 @@ impl<'ast> References<'_, '_, 'ast> {
             AstKind::UnaryExpression(expr)
                 if expr.operator.is_arithmetic() || expr.operator.is_bitwise() =>
             {
-                self.coerce(&expr.argument)
+                self.coerce(&expr.argument);
             }
             AstKind::BinaryExpression(expr) => match expr.operator {
                 BinaryOperator::StrictEquality | BinaryOperator::StrictInequality => {}
@@ -121,7 +121,7 @@ impl<'ast> References<'_, '_, 'ast> {
             AstKind::AssignmentExpression(expr)
                 if expr.operator.is_arithmetic() || expr.operator.is_bitwise() =>
             {
-                self.coerce(&expr.right)
+                self.coerce(&expr.right);
             }
             AstKind::ComputedMemberExpression(member) => self.coerce(&member.expression),
             AstKind::TemplateLiteral(template)

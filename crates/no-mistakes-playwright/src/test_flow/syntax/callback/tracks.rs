@@ -15,6 +15,7 @@ impl CallbackParamFinder<'_, '_> {
         expr: &Expression<'_>,
         symbols: Vec<oxc_semantic::SymbolId>,
     ) {
+        self.track_request(expr, &symbols);
         if self.expr_is_constructed(expr) {
             self.constructed.extend(symbols.iter().copied());
         }
@@ -53,7 +54,11 @@ impl CallbackParamFinder<'_, '_> {
                 _ => continue,
             };
             let symbols = super::super::patterns::collect_param_symbols(params, self.semantic);
+            let accumulator = symbols.first().copied();
             self.track_symbols(&member.object, symbols);
+            if super::methods::opaque_seed(call) {
+                self.value_params.retain(|id| Some(*id) != accumulator);
+            }
             pending |= is_async;
         }
         if crate::test_flow::containers::is_collection_method(member.property.name.as_str()) {

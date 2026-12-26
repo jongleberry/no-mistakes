@@ -34,13 +34,8 @@ impl Syntax<'_, '_> {
                 }
             }
             Expression::ObjectExpression(object) => {
-                if object
-                    .properties
-                    .iter()
-                    .any(|item| matches!(item, ObjectPropertyKind::SpreadProperty(_)))
-                {
-                    facts = crate::test_flow::containers::collect(self, expr, Trial::Absent);
-                }
+                // Computed keys can coerce objects and spreads can run getters.
+                facts = crate::test_flow::containers::collect(self, expr, Trial::Absent);
                 for item in &object.properties {
                     let (key, value) = match item {
                         ObjectPropertyKind::SpreadProperty(spread) => {

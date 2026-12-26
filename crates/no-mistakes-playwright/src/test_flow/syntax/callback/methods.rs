@@ -78,19 +78,29 @@ pub(super) fn value_parameters(
 ) -> FxHashSet<SymbolId> {
     let nodes = semantic.nodes();
     let function = nodes.parent_id(params.node_id());
-    let mapper = matches!(nodes.parent_kind(function), AstKind::CallExpression(call)
-        if matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
-            if crate::test_flow::containers::is_collection_method(member.property.name.as_str()) && maps_data(&member.object, semantic)));
+    let mapper = match nodes.parent_kind(function) {
+        AstKind::CallExpression(call)
+            if matches!(call.callee.get_inner_expression(),
+            Expression::StaticMemberExpression(member)
+            if crate::test_flow::containers::is_collection_method(member.property.name.as_str())
+                && maps_data(&member.object, semantic)) =>
+        {
+            Some(call)
+        }
+        _ => None,
+    };
     params
         .items
         .iter()
-        .filter_map(|param| {
+        .enumerate()
+        .filter_map(|(index, param)| {
             let BindingPattern::BindingIdentifier(id) = &param.pattern else {
                 return None;
             };
             let annotation = param.type_annotation.as_deref();
             if annotation.is_some_and(|ty| plain_data(&ty.type_annotation))
-                || (mapper && annotation.is_none())
+                || (annotation.is_none()
+                    && mapper.is_some_and(|call| index != 0 || !opaque_seed(call)))
             {
                 id.symbol_id.get()
             } else {
@@ -98,6 +108,17 @@ pub(super) fn value_parameters(
             }
         })
         .collect()
+}
+
+// A reducer can start with a value unrelated to the element type.
+pub(super) fn opaque_seed(call: &oxc_ast::ast::CallExpression<'_>) -> bool {
+    matches!(call.callee.get_inner_expression(), Expression::StaticMemberExpression(member)
+        if matches!(member.property.name.as_str(), "reduce" | "reduceRight"))
+        && call.arguments.get(1).is_some_and(|seed| {
+            !seed
+                .as_expression()
+                .is_some_and(|expr| expr.get_inner_expression().is_literal())
+        })
 }
 
 // An unannotated mapper receives elements, which may themselves be page

@@ -194,6 +194,10 @@ Operators and property keys can also run conversion hooks. For example,
 A callback that writes an unknown value through a property or alias
 can replace plain data with a page object. Subsequent method calls
 then need fresh evidence that their receivers are plain values.
+Likewise, the initial accumulator of `reduce` or `reduceRight` can
+carry a page object even when the array contains only strings.
+A route handler can read `route.request().method()` before continuing
+the route because the request came from that route.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

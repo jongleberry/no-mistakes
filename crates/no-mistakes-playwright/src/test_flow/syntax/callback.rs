@@ -40,6 +40,7 @@ struct CallbackParamFinder<'a, 'ast> {
     tracked: FxHashSet<SymbolId>,
     value_params: FxHashSet<SymbolId>,
     constructed: FxHashSet<SymbolId>,
+    route_requests: FxHashSet<SymbolId>,
     is_async: bool,
     await_depth: usize,
     mapper_depth: usize,

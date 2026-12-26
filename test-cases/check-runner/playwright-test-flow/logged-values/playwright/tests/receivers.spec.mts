@@ -478,3 +478,37 @@ test('write plain', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('reduce object', async ({ page }) => {
+  const labels: string[] = ['x'];
+  const ignored = labels.reduce((acc, _) => (acc.toString(), acc), garden);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('reduce text', async ({ page }) => {
+  const labels: string[] = ['x'];
+  const ignored = labels.reduce((acc, _) => (acc.toString(), acc), '');
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('reduceRight object', async ({ page }) => {
+  const labels: string[] = ['x'];
+  const ignored = labels.reduceRight((acc, _) => (acc.toString(), acc), garden);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('reduceRight text', async ({ page }) => {
+  const labels: string[] = ['x'];
+  const ignored = labels.reduceRight((acc, _) => (acc.toString(), acc), '');
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+declare const garden: Garden;

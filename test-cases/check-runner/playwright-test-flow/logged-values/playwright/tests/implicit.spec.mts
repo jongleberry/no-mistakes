@@ -364,3 +364,63 @@ test('operator logic', async ({ page }) => {
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('logged key', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ [{ toString: () => act(sessionPage) }]: 1 });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('logged method', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ [{ toString: () => act(sessionPage) }]() {} });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('logged array', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log([{ [{ toString: () => act(sessionPage) }]: 1 }]);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('logged nested', async ({ page }) => {
+  const act = (p: Page) => p.reload();
+  console.log({ item: { [{ toString: () => act(sessionPage) }]: 1 } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('ordinary computed log', async ({ page }) => {
+  console.log({ [title]: () => page.reload() });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('route direct', async ({ page }) => {
+  await page.route('**/catalog', route => { console.log(route.request().method()); return route.continue(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('route alias', async ({ page }) => {
+  await page.route('**/catalog', route => { const request = route.request(); console.log(request.method()); return route.continue(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('route invalid', async ({ page }) => {
+  await page.route('**/catalog', route => { console.log(route.method()); return route.continue(); });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -89,6 +89,7 @@ fn qualified_paths_can_reach_a_custom_macro_even_with_an_exact_reader() {
         "output-absolute",
         "output-dependency",
         "output-block",
+        "output-block-file",
         "output-glob",
         "output-root",
         "output-root-glob",

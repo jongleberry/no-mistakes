@@ -18,6 +18,14 @@ impl<'a> Target<'a> {
         if !source.globs.is_empty() || source.blocks.iter().any(|block| !block.globs.is_empty()) {
             self.globs.insert(file);
         }
+        // Block-local and conditionally relocated module files can import
+        // macros through #[macro_use] but are outside the normal module walk.
+        if source.unexpanded.written.iter().any(|written| {
+            written.within.is_none()
+                && matches!(written.target, syntax::unexpanded::Target::Module(_))
+        }) {
+            self.definitions.extend(FORMATTING);
+        }
         // Absolute paths in Rust 2015 can resolve through a module or import
         // in another file. Included fragments can also share lexical bindings.
         for candidate in syntax::macros::possible_shadows(source) {

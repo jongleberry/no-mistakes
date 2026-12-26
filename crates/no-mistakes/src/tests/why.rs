@@ -125,7 +125,11 @@ fn why_steps_with_context(args: &WhyArgs, context: &WhyContext) -> Result<WhySte
     };
     let steps = steps_from_plan(&plan, &context.test_rel, changed.as_deref());
     let steps = with_unread_sources(args, &plan, steps)?;
-    with_dotnet_failures(args, context, &plan, prepared.as_ref(), steps)
+    let steps = with_dotnet_failures(args, context, &plan, prepared.as_ref(), steps)?;
+    if prepared.is_some() && steps.is_empty() {
+        super::entrypoint_diagnostics::check_live_why(&context.root, args)?;
+    }
+    Ok(steps)
 }
 
 fn read_plan(plan_path: &Path) -> Result<TestPlan> {

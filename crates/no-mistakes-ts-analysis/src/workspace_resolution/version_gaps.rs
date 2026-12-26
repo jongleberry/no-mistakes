@@ -94,15 +94,15 @@ impl IndexedWorkspaceMap {
 
 fn versioned_default(
     path: &Path,
-    package: &WorkspacePackage,
+    dir: &Path,
     subpath: Option<&str>,
     resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     let primary = probe_versioned_target(path, resolve);
-    if subpath.is_some() || primary.is_some() || path == package.dir.join("index") {
+    if subpath.is_some() || primary.is_some() || path == dir.join("index") {
         return primary;
     }
-    probe_versioned_target(&package.dir.join("index"), resolve)
+    probe_versioned_target(&dir.join("index"), resolve)
 }
 
 fn explicit_replacement(path: &Path) -> bool {

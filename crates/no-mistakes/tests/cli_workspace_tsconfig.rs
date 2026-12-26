@@ -41,6 +41,8 @@ fn workspace_types_versions_patterns_and_redirects() {
         "modules/strand/bay/index.ts",
         "modules/delta/point.ts",
         "modules/delta/modern/data.json",
+        "modules/delta/lake/modern/index.d.ts",
+        "modules/inlet/modern/index.d.ts",
     ]
     .iter()
     .enumerate()

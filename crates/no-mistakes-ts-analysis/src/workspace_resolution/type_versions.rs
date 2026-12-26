@@ -77,12 +77,23 @@ impl TypeVersions {
         subpath: Option<&str>,
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
-        let data = self.packages.get(&package.dir)?;
-        if let Some(targets) =
-            subpath.and_then(|s| self.nested_target(&package.dir, s, &mut resolve))
-        {
-            return Some(targets);
+        if let Some(path) = subpath {
+            let dir = normalize_path(&package.dir.join(path));
+            if let Some(entry) = self.nested_entries.get(&dir) {
+                return Some(self.nested_target(&dir, entry, importer, &mut resolve));
+            }
         }
+        self.mapped_targets(&package.dir, importer, subpath, resolve)
+    }
+
+    fn mapped_targets(
+        &self,
+        dir: &Path,
+        importer: &Path,
+        subpath: Option<&str>,
+        mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
+    ) -> Option<VersionTargets> {
+        let data = self.packages.get(dir)?;
         let version = importer
             .ancestors()
             .skip(1)
@@ -91,19 +102,19 @@ impl TypeVersions {
         let key = subpath.map_or(data.entry.as_str(), |path| {
             path.strip_prefix("./").unwrap_or(path)
         });
-        let fallback = || normalize_path(&package.dir.join(key));
+        let fallback = || normalize_path(&dir.join(key));
         let mut possible = Vec::new();
         for (index, (range, universal, paths)) in data.ranges.iter().enumerate() {
             if version.is_some_and(|v| !range.satisfies_with_prerelease(v, true)) {
                 continue;
             }
             let mapped = fallback()
-                .starts_with(&package.dir)
+                .starts_with(dir)
                 .then(|| mapped_paths(paths, key))
                 .flatten();
             let target = match mapped {
-                Some(paths) => versioned_replacement(&package.dir, paths, &mut resolve),
-                None => versioned_default(&fallback(), package, subpath, &mut resolve),
+                Some(paths) => versioned_replacement(dir, paths, &mut resolve),
+                None => versioned_default(&fallback(), dir, subpath, &mut resolve),
             };
             if version.is_some() || *universal {
                 // A missing file in an earlier range still makes the outcome
@@ -127,12 +138,7 @@ impl TypeVersions {
         if version.is_some() {
             return None;
         }
-        possible.extend(versioned_default(
-            &fallback(),
-            package,
-            subpath,
-            &mut resolve,
-        ));
+        possible.extend(versioned_default(&fallback(), dir, subpath, &mut resolve));
         possible.sort();
         possible.dedup();
         Some(VersionTargets {

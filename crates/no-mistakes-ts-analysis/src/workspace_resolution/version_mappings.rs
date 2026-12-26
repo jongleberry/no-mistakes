@@ -4,32 +4,42 @@ fn version_entry(manifest: &serde_json::Value) -> String {
         .filter_map(|field| manifest.get(field)?.as_str())
         .find(|value| !value.is_empty())
         .unwrap_or("index");
-    entry.strip_prefix("./").unwrap_or(entry).to_owned()
+    normalize_path(Path::new(entry))
+        .to_string_lossy()
+        .replace('\\', "/")
 }
 
 impl TypeVersions {
     pub fn add_nested_entry(&mut self, dir: &Path, manifest: &serde_json::Value) {
+        self.add_package(dir, manifest);
         self.nested_entries
             .insert(dir.to_owned(), version_entry(manifest));
     }
 
     fn nested_target(
         &self,
-        package: &Path,
-        subpath: &str,
+        dir: &Path,
+        entry: &str,
+        importer: &Path,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-    ) -> Option<VersionTargets> {
-        let dir = normalize_path(&package.join(subpath));
-        let entry = self.nested_entries.get(&dir)?;
+    ) -> VersionTargets {
+        if let Some(file) = probe_versioned_file(dir, resolve) {
+            return VersionTargets {
+                certain: Some(file),
+                possible: Vec::new(),
+            };
+        }
+        if let Some(targets) = self.mapped_targets(dir, importer, None, &mut *resolve) {
+            return targets;
+        }
         // A subpackage ends the parent map lookup, even if it has no entry.
-        let certain = probe_versioned_file(&dir, resolve)
-            .or_else(|| probe_versioned_target(&normalize_path(&dir.join(entry)), resolve))
+        let certain = probe_versioned_target(&normalize_path(&dir.join(entry)), resolve)
             .or_else(|| probe_versioned_target(&dir.join("index"), resolve))
-            .or_else(|| resolve(&dir));
-        Some(VersionTargets {
+            .or_else(|| resolve(dir));
+        VersionTargets {
             certain,
             possible: Vec::new(),
-        })
+        }
     }
 }
 

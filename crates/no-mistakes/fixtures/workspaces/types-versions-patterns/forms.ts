@@ -17,4 +17,6 @@ import type { Tag as P } from 'strand/style';
 import type { Tag as Q } from 'strand/bay';
 import type { Tag as R } from 'delta/point';
 import type * as Data from 'delta/data';
-export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | typeof Data;
+import type { Tag as S } from 'delta/lake';
+import type { Tag as T } from 'inlet';
+export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | S | T | typeof Data;

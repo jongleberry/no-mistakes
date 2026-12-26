@@ -11,6 +11,7 @@ use std::path::Path;
 #[derive(Default)]
 struct RunnerDetails {
     setups: Vec<VitestSetupDependency>,
+    storage_state: Option<(String, bool)>,
     deadlines: DeclaredDeadlines,
     concurrent: bool,
     mapper: Vec<ModuleNameMapping>,
@@ -58,6 +59,7 @@ pub(super) fn apply_explicit_policy_projects(
                     candidate.workspace,
                     RunnerDetails {
                         setups: candidate.vitest_setup.clone(),
+                        storage_state: candidate.playwright_storage_state.clone(),
                         deadlines: candidate.declared_deadlines.clone(),
                         concurrent: candidate.vitest_concurrent,
                         mapper: candidate.module_name_mapper.clone(),
@@ -127,7 +129,7 @@ fn configured_project(
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
-        playwright_storage_state: None,
+        playwright_storage_state: runtime.storage_state,
         vitest_setup: runtime.setups,
         module_name_mapper: runtime.mapper,
         vitest_concurrent: runtime.concurrent,

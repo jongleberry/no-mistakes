@@ -76,7 +76,11 @@ fn changed_playwright_storage_state_keeps_independent_paths_and_nested_owners() 
     files.sort_unstable();
     assert_eq!(
         files,
-        ["e2e/plain.spec.ts", "e2e/shared.spec.ts"],
+        [
+            "e2e/plain.spec.ts",
+            "e2e/reef/specs/fallback.spec.ts",
+            "e2e/shared.spec.ts"
+        ],
         "{impact}"
     );
 }

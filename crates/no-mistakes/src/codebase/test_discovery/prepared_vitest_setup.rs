@@ -27,7 +27,7 @@ impl PreparedTestProjects {
                     crate::codebase::dependencies::graph::StorageState {
                         project: project.runner_project_arg.clone(),
                         file: crate::codebase::ts_resolver::normalize_path(&absolute),
-                        certain: *certain && project.matcher_warnings.is_empty() && project.directory_fallback.is_none(),
+                        certain: *certain && project.directory_fallback.is_none(),
                     }
                 });
                 let filter = compile_candidate_filter(project).ok()?;
@@ -94,6 +94,7 @@ impl PreparedTestProjects {
                         any_folder_tests,
                         setups,
                         storage_state,
+                        needs_confirmation: runner == TestRunner::Playwright && (!project.matcher_warnings.is_empty() || !project.unproven_include.is_empty()),
                         module_name_mapper: project.module_name_mapper.clone(),
                     })
                 }).flatten()

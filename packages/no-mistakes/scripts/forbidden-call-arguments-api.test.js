@@ -146,6 +146,24 @@ test("compiled C# forbidden calls use project identities", { skip: !compiled }, 
   );
   assert.match(unknown.advisories[0].target, /^unknown call \(C# /);
   assert.match((await check("syntax")).advisories[0].target, /^unknown C# syntax/);
+  assert.deepEqual(sites(await check("this")), [
+    ["Desk/Chain.cs", 6, "repository function `Desk/Chain.cs#Desk.Chain..ctor(int)`"],
+  ]);
+  assert.deepEqual(sites(await check("base")), [
+    ["Desk/Chain.cs", 7, "repository function `Ledger/Stamp.cs#Ledger.Stamp..ctor`"],
+  ]);
+  const branches = await check("branches");
+  assert.deepEqual(sites(branches), [["Desk/Chain.cs", 14, mark]]);
+  assert.deepEqual(
+    branches.advisories.map(({ line }) => line),
+    [19],
+  );
+  const unrelated = await check("unrelated");
+  assert.deepEqual(sites(unrelated), sites(direct));
+  assert.deepEqual(
+    unrelated.incomplete.map(({ consumer }) => consumer),
+    ["dotnet"],
+  );
   assert.match((await check("missing")).incomplete[0].message, /cannot resolve C# function root/);
   assert.match((await check("outside")).incomplete[0].message, /outside configured/);
   await assert.rejects(check("spelling"), /C# requires function targets/);

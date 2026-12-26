@@ -38,7 +38,7 @@
         };
         let mut native_unknowns = fx_map();
         let mut native_syntax_gaps = fx_map();
-        let mut csharp_files = crate::fx::FxHashSet::default();
+        let mut csharp_files = fx_map();
         if plan.needs_native_calls() {
             collect_native_call_edges(
                 &edge_inputs,

@@ -6,7 +6,7 @@ struct NativeCallOutputs<'a> {
     forward: &'a mut EdgeMap,
     callable_nodes: &'a mut Vec<NodeId>,
     resolved_call_sites: &'a mut Vec<ResolvedCallSite>,
-    csharp_files: &'a mut crate::fx::FxHashSet<PathBuf>,
+    csharp_files: &'a mut FxHashMap<PathBuf, Option<PathBuf>>,
     native_unknowns: &'a mut NativeUnknowns,
     native_syntax_gaps: &'a mut FxHashMap<PathBuf, Vec<NativeSyntaxGap>>,
     parse_errors: &'a mut HashMap<PathBuf, String>,
@@ -58,7 +58,6 @@ fn collect_native_call_edges(
                 )
             });
         if let Some(facts) = owned.as_ref().or(edge_inputs.dotnet_facts) {
-            outputs.csharp_files.extend(facts.files.keys().cloned());
             for (path, file) in &facts.files {
                 if !file.invocations.syntax_gaps.is_empty() {
                     outputs
@@ -81,6 +80,7 @@ fn collect_native_call_edges(
                 traversal,
                 &edge_inputs.interner,
             );
+            *outputs.csharp_files = csharp_out.files;
             outputs.native_unknowns.extend(csharp_out.unknowns);
             merge_edges(outputs.forward, csharp_out.edges);
             outputs.callable_nodes.extend(csharp_out.callable_nodes);

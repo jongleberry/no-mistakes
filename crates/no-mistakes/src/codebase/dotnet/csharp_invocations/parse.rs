@@ -76,7 +76,7 @@ impl WalkCtx<'_> {
             .join(".")
     }
 
-    fn walk(&mut self, node: Node<'_>) {
+    pub(super) fn walk(&mut self, node: Node<'_>) {
         match node.kind() {
             "using_directive" => {
                 record_using_directive(node, self.source, self.current_namespace(), self.out);
@@ -131,19 +131,8 @@ impl WalkCtx<'_> {
                 self.walk_children(node);
                 self.block_id = prev;
             }
-            "if_statement" => {
-                let prev = self.push_block();
-                if let Some(cond) = node.child_by_field_name("condition") {
-                    self.walk(cond);
-                }
-                if let Some(cons) = node.child_by_field_name("consequence") {
-                    self.walk(cons);
-                }
-                self.block_id = prev;
-                if let Some(alt) = node.child_by_field_name("alternative") {
-                    self.walk(alt);
-                }
-            }
+            "if_statement" => self.walk_if(node),
+            "preproc_if" | "preproc_elif" => self.walk_directive(node),
             "lambda_expression" | "anonymous_method_expression" => {
                 let prev = self.push_block();
                 record_parameters(node, self.source, self.block_id, &mut self.out.locals);
@@ -183,7 +172,9 @@ impl WalkCtx<'_> {
                 self.record_invocation(node);
                 self.walk_children(node);
             }
-            "object_creation_expression" | "implicit_object_creation_expression" => {
+            "constructor_initializer"
+            | "object_creation_expression"
+            | "implicit_object_creation_expression" => {
                 self.record_object_creation(node);
                 self.walk_children(node);
             }

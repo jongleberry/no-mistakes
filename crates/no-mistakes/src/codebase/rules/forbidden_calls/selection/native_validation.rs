@@ -14,27 +14,6 @@ impl Language {
             if tests.dotnet.projects.is_empty() && tests.dotnet.solutions.is_empty() {
                 anyhow::bail!("{RULE_ID}: configure tests.dotnet.projects or tests.dotnet.solutions to resolve C# calls");
             }
-            if let Some(error) = input.graph.dotnet_solution_errors().first() {
-                anyhow::bail!(
-                    "{RULE_ID}: {}: {}",
-                    relative_slash_path(input.root, &error.path),
-                    error.message
-                );
-            }
-            if let Some((path, error)) = input
-                .graph
-                .parse_errors()
-                .filter(|(path, _)| {
-                    path.extension()
-                        .is_some_and(|ext| ext == "csproj" || ext == "cs")
-                })
-                .min_by_key(|(path, _)| *path)
-            {
-                anyhow::bail!(
-                    "{RULE_ID}: {}: {error}",
-                    relative_slash_path(input.root, path)
-                );
-            }
             Ok(Self {
                 name: "C#",
                 extension: "cs",
@@ -66,11 +45,29 @@ impl Language {
         let (language, setting) = (self.name, self.setting);
         if input.options.csharp {
             for file in files.iter().filter(|path| self.matches(path)) {
-                if !input.graph.csharp_files.contains(file) {
-                    anyhow::bail!(
-                        "{RULE_ID}: C# root `{}` is outside configured .NET projects",
-                        relative_slash_path(input.root, file)
-                    );
+                match input.graph.csharp_files.get(file) {
+                    Some(None) => {}
+                    Some(Some(path)) => anyhow::bail!(
+                        "{RULE_ID}: {}: {}",
+                        relative_slash_path(input.root, path),
+                        input
+                            .graph
+                            .parse_error(path)
+                            .unwrap_or("unreadable .NET input")
+                    ),
+                    None => {
+                        if let Some(error) = input.graph.dotnet_solution_errors().first() {
+                            anyhow::bail!(
+                                "{RULE_ID}: {}: {}",
+                                relative_slash_path(input.root, &error.path),
+                                error.message
+                            );
+                        }
+                        anyhow::bail!(
+                            "{RULE_ID}: C# root `{}` is outside configured .NET projects",
+                            relative_slash_path(input.root, file)
+                        );
+                    }
                 }
             }
         } else {

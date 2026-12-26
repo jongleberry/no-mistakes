@@ -14,6 +14,7 @@ pub(crate) struct CSharpCallableDecl {
     pub type_arity: usize,
     pub parameters: Vec<Parameter>,
     pub is_ctor: bool,
+    pub conditional: bool,
     pub access: super::access::Access,
     pub constrained: bool,
     pub in_interface: bool,
@@ -66,6 +67,7 @@ pub(crate) enum ArgumentValue {
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) enum CSharpCallKind {
+    Conditional,
     Base {
         owner: String,
         member: String,

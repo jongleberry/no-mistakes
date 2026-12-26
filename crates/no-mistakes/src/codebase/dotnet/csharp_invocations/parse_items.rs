@@ -35,7 +35,6 @@ impl WalkCtx<'_> {
         }
         self.walk_children(node);
     }
-
     pub(super) fn walk_field(&mut self, node: Node<'_>) {
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
@@ -116,6 +115,7 @@ impl WalkCtx<'_> {
             type_arity: callable_type_arity(node),
             parameters: parameters(node, self.source),
             is_ctor,
+            conditional: false,
             access: super::access::accessibility(node, self.source),
             constrained: node
                 .named_children(&mut node.walk())

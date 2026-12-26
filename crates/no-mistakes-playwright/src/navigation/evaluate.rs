@@ -118,6 +118,7 @@ struct Evaluator<'m> {
     assume_unknown: bool,
     /// The first argument of each reached browser navigation.
     navigations: FxHashMap<Site, Values>,
+    has_base_override: bool,
     /// Files the spec uses that do not parse.
     unparsed: BTreeSet<PathBuf>,
 }
@@ -143,6 +144,7 @@ impl<'m> Evaluator<'m> {
             use_types: false,
             assume_unknown: false,
             navigations: fx_map(),
+            has_base_override: false,
             unparsed: BTreeSet::new(),
         };
         let any = evaluator.intern(Cow::Borrowed("*"));

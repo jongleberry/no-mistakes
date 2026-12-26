@@ -14,12 +14,18 @@ impl Evaluator<'_> {
         match kind {
             TestCall::Skip => Values::one(Value::Undefined),
             TestCall::Extend => {
+                let properties = self.fixture_properties(arguments.get(0));
+                self.has_base_override |= properties.iter().any(|(name, _)| {
+                    *name == ANY_MEMBER || self.texts[*name as usize] == "baseURL"
+                });
                 let parent = Values::one(Value::Test(TestCall::Run, test));
                 self.add(Cell::Parents(site), &parent);
                 Values::one(Value::Test(TestCall::Run, Some(site)))
             }
             TestCall::UseOptions => {
                 for (name, value) in self.fixture_properties(arguments.get(0)) {
+                    self.has_base_override |=
+                        name == ANY_MEMBER || self.texts[name as usize] == "baseURL";
                     let values = self.eval(value.0, value.1);
                     self.add(Cell::Option(name), &values);
                 }

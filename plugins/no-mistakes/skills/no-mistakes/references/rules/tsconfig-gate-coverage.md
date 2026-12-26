@@ -358,7 +358,16 @@ failing `pipefail` pipeline credits only reachable checks before that pipeline;
 later step `if` and `continue-on-error` expressions can resolve statically known
 `steps.<id>.outcome` and `steps.<id>.conclusion` values. A tolerated static
 failure keeps `outcome: failure` while exposing `conclusion: success`; successful
-action steps with an `id` expose success for both properties.
+action steps with an `id` expose success for both properties. A tolerated action
+or unresolved `run:` step with an `id` keeps its `outcome` uncertain (and its
+`conclusion` unknown when the step itself is conditional) without stopping later
+enforcing steps in the same job. Later step conditions that reference those results are evaluated against each
+feasible outcome/conclusion combination (up to 32 combinations): conditions true
+for every combination run, conditions false for every combination are skipped,
+conditions invalid for every combination fail, coverage is withheld (without
+blocking later enforcing steps) when some combination is false or invalid
+without all being invalid or when the cap is exceeded, and remaining unknown
+results stay dynamic.
 
 Informational, setup, or config-bypassing commands (`--showConfig`,
 `--help`/`-h`, `--version`/`-v`, `--init`, enabled `--noCheck`,

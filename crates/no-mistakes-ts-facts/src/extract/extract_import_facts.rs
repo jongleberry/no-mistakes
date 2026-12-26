@@ -64,6 +64,7 @@ pub struct ImportFacts {
     pub class_declaration_lines: Vec<(CallableId, u32)>,
     pub namespaces: NamespaceFacts,
     pub has_unknown_top_level_call: bool,
+    pub has_goto_member: bool,
 }
 
 pub use extract_value_flow::ForOfEscapes;

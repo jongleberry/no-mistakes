@@ -352,7 +352,10 @@ fn queue_policies_follow_imports_to_unread_files_check_json_snapshot() {
     );
     // `known.ts` declares the queue itself, so its `export *` hides nothing.
     assert_eq!(warned(report, "src/legacy/unused.ts"), 1, "{report}");
-    assert_eq!(findings(report), [ORDERS]);
+    // The unread file holds only the name of the queue in `invoices.ts`, whose
+    // defaults are known to be empty.
+    let invoices = ("missing-job-option", "src/invoices.ts");
+    assert_eq!(findings(report), [invoices, ORDERS]);
 }
 
 /// Two namespace imports have a member `parcels`. Only the one that the enqueue

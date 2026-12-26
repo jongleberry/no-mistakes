@@ -59,6 +59,12 @@ the root workspace's local members. Unlisted sibling modules stay out of scope.
 An explicit Swift toolchain version selects the same version-specific
 `Package@swift-X.Y.swift` manifest that SwiftPM loads, so targets, local
 package dependencies, test targets, and rules match the active toolchain.
+If a configured folder has no usable manifest, graph queries and Swift test
+plans name the skipped folder. Results for the other packages remain available.
+
+Registry IDs, escaped strings and literal prerelease identifiers in a changed
+package dependency can be checked without running Swift. A computed identifier
+still leaves the dependency uncertain and can trigger a full test run.
 
 A manifest is Swift code, so a name or a path in it can depend on the machine.
 `"Core" + suffix` is not `Core`: a plan that used the part it can read would run

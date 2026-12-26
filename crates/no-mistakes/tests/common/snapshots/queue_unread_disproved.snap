@@ -69,7 +69,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
   "fixed": {
     "exitCode": 1,
     "report": {
-      "advisories": [],
+      "advisories": [
+        {
+          "file": "src/orders.ts",
+          "line": 6,
+          "message": "job options were not judged because defaultJobOptions is ambiguous across multiple queue definitions",
+          "rule": "queues-check",
+          "sourceLine": "export const placeOrder = (id: string) => place({ id }, { priority: 1 });",
+          "target": "unanalyzable"
+        }
+      ],
       "codebase": [],
       "integration": [],
       "queues": [

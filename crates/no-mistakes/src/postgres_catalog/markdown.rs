@@ -1,13 +1,14 @@
 //! Project the generated catalog into a human-readable schema reference.
 mod page;
+#[cfg(test)]
+mod tests;
 
 use anyhow::Result;
 use page::{code, expression, text, Page};
 use serde_json::Value;
 
 pub(super) fn render(catalog: &Value) -> Result<String> {
-    let arena = comrak::Arena::new();
-    let page = Page::new(&arena);
+    let mut page = Page::new();
     page.heading(1, [text("Schema "), code(field(catalog, "schema"))]);
     page.paragraph([
         text("Database "),
@@ -29,8 +30,8 @@ pub(super) fn render(catalog: &Value) -> Result<String> {
             }),
         );
     }
-    table_sections(&page, &catalog["tables"]);
-    view_sections(&page, &catalog["views"]);
+    table_sections(&mut page, &catalog["tables"]);
+    view_sections(&mut page, &catalog["views"]);
     let enums = entries(&catalog["enums"]);
     if enums.clone().next().is_some() {
         page.heading(2, [text("Enums")]);
@@ -45,11 +46,11 @@ pub(super) fn render(catalog: &Value) -> Result<String> {
             }),
         );
     }
-    definition_sections(&page, 2, "Routines", &catalog["functions"]);
-    page.finish()
+    definition_sections(&mut page, 2, "Routines", &catalog["functions"]);
+    Ok(page.finish())
 }
 
-fn table_sections(page: &Page<'_>, tables: &Value) {
+fn table_sections(page: &mut Page, tables: &Value) {
     let tables = entries(tables);
     if tables.clone().next().is_none() {
         return;
@@ -103,7 +104,7 @@ fn table_sections(page: &Page<'_>, tables: &Value) {
     }
 }
 
-fn view_sections(page: &Page<'_>, views: &Value) {
+fn view_sections(page: &mut Page, views: &Value) {
     let views = entries(views);
     if views.clone().next().is_none() {
         return;
@@ -129,7 +130,7 @@ fn view_sections(page: &Page<'_>, views: &Value) {
     }
 }
 
-fn constraints(page: &Page<'_>, table: &Value) {
+fn constraints(page: &mut Page, table: &Value) {
     if let Some(primary_key) = table["primaryKey"]["definition"].as_str() {
         page.heading(4, [text("Primary key")]);
         page.sql(primary_key);
@@ -151,7 +152,7 @@ fn constraints(page: &Page<'_>, table: &Value) {
     definition_sections(page, 4, "Check constraints", &table["checkConstraints"]);
 }
 
-fn definition_sections(page: &Page<'_>, level: u8, title: &'static str, definitions: &Value) {
+fn definition_sections(page: &mut Page, level: u8, title: &'static str, definitions: &Value) {
     let definitions = entries(definitions);
     if definitions.clone().next().is_some() {
         page.heading(level, [text(title)]);
@@ -162,7 +163,7 @@ fn definition_sections(page: &Page<'_>, level: u8, title: &'static str, definiti
     }
 }
 
-fn comment(page: &Page<'_>, object: &Value) {
+fn comment(page: &mut Page, object: &Value) {
     if let Some(comment) = object["comment"].as_str() {
         page.paragraph([text(comment)]);
     }

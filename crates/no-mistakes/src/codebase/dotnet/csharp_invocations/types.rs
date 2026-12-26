@@ -12,7 +12,7 @@ pub(crate) struct CSharpCallableDecl {
     pub base_scope: String,
     pub canonical_scope: String,
     pub type_arity: usize,
-    pub parameters: Vec<(String, String)>,
+    pub parameters: Vec<Parameter>,
     pub is_ctor: bool,
     pub runtime_dispatch: bool,
     pub parent_decl_idx: Option<usize>,
@@ -41,7 +41,15 @@ pub(crate) struct CSharpNamespaceUsing {
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Parameter {
+    pub name: String,
+    pub ty: String,
+    pub mode: Option<&'static str>,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct Argument {
+    pub mode: Option<&'static str>,
     pub name: Option<String>,
     pub value: ArgumentValue,
 }

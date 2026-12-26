@@ -45,7 +45,7 @@ pub(super) fn disambiguate_overloads(out: &mut CSharpFileInvocations) {
             let signature = decl
                 .parameters
                 .iter()
-                .map(|(_, ty)| ty.as_str())
+                .map(|param| param.ty.as_str())
                 .collect::<Vec<_>>()
                 .join(",");
             format!("{}{}({signature})", decl.base_scope, type_suffix)

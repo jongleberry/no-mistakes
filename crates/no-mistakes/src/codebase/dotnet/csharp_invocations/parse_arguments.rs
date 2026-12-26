@@ -23,7 +23,11 @@ pub(super) fn arguments(node: Node<'_>, source: &str) -> Vec<Argument> {
                 .filter(|n| !n.is_extra())
                 .last()
                 .map_or(ArgumentValue::Unknown, |n| argument_value(n, source));
-            Argument { name, value }
+            Argument {
+                name,
+                value,
+                mode: super::parse_helpers::passing_mode(a, source),
+            }
         })
         .collect()
 }
@@ -64,14 +68,12 @@ fn construction_type(node: Node<'_>, source: &str) -> Option<String> {
                     }
                     owner = owner.parent()?;
                 }
-                owner.child_by_field_name("returns")
+                return result_type(owner, source);
             }
             "property_declaration" => parent.child_by_field_name("type"),
             "arrow_expression_clause" => {
                 let owner = parent.parent()?;
-                owner
-                    .child_by_field_name("returns")
-                    .or_else(|| owner.child_by_field_name("type"))
+                return result_type(owner, source);
             }
             _ => None,
         }
@@ -136,4 +138,27 @@ fn argument_value(node: Node<'_>, source: &str) -> ArgumentValue {
         }
         _ => ArgumentValue::Unknown,
     }
+}
+
+fn result_type(owner: Node<'_>, source: &str) -> Option<String> {
+    let ty = owner
+        .child_by_field_name("returns")
+        .or_else(|| owner.child_by_field_name("type"))?;
+    let mut cursor = owner.walk();
+    if !owner
+        .named_children(&mut cursor)
+        .any(|n| n.kind() == "modifier" && &source[n.byte_range()] == "async")
+    {
+        return qualified_type_name(ty, source);
+    }
+    // The target of new(...) in an async return is the result inside the task.
+    let generic = ty.child_by_field_name("name").unwrap_or(ty);
+    let mut cursor = generic.walk();
+    let args = generic
+        .named_children(&mut cursor)
+        .find(|n| n.kind() == "type_argument_list")?;
+    if args.named_child_count() != 1 {
+        return None;
+    }
+    qualified_type_name(args.named_child(0)?, source)
 }

@@ -1,5 +1,5 @@
 use super::types::{
-    CSharpFileInvocations, CSharpNamespaceUsing, CSharpStaticUsing, CSharpUsingAlias,
+    CSharpFileInvocations, CSharpNamespaceUsing, CSharpStaticUsing, CSharpUsingAlias, Parameter,
 };
 use tree_sitter::Node;
 
@@ -53,9 +53,14 @@ pub(super) fn qualified_type_name(node: Node<'_>, source: &str) -> Option<String
             found
         }
         "predefined_type" => Some(source[node.byte_range()].to_owned()),
-        "nullable_type" => node
-            .named_child(0)
-            .and_then(|c| qualified_type_name(c, source)),
+        "nullable_type" => {
+            let inner = node.named_child(0)?;
+            let mut name = qualified_type_name(inner, source)?;
+            if inner.kind() == "predefined_type" && name != "string" && name != "object" {
+                name.push('?');
+            }
+            Some(name)
+        }
         "qualified_name" | "alias_qualified_name" => {
             let left = node
                 .child_by_field_name("qualifier")
@@ -121,7 +126,7 @@ pub(super) fn record_using_directive(
     }
 }
 
-pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<(String, String)> {
+pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
     let mut cursor = node.walk();
     let Some(list) = node
         .named_children(&mut cursor)
@@ -146,7 +151,26 @@ pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<(String, String)> 
                         .join(" ")
                 })
                 .unwrap_or_else(|| "_".to_string());
-            (name, ty)
+            Parameter {
+                name,
+                ty,
+                mode: passing_mode(p, source),
+            }
         })
         .collect()
+}
+
+pub(super) fn passing_mode(node: Node<'_>, source: &str) -> Option<&'static str> {
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        if matches!(child.kind(), "modifier" | "ref" | "out" | "in") {
+            match &source[child.byte_range()] {
+                "ref" => return Some("ref"),
+                "out" => return Some("out"),
+                "in" => return Some("in"),
+                _ => {}
+            }
+        }
+    }
+    None
 }

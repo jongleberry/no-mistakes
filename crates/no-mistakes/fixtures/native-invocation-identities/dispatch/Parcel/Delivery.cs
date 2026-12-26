@@ -6,6 +6,7 @@ public class Mailer : IRoute
 {
     public Mailer(string address) {}
     public Mailer(int id) {}
+    public int Tag { get; set; }
     public void Send(string address) {}
     public void Send(int id) {}
 }

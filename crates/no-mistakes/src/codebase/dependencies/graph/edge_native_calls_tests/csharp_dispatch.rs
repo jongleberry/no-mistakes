@@ -118,3 +118,63 @@ fn syntax_recovery_uses_exact_caller() {
         }
     }
 }
+
+#[test]
+fn nullable_values_passing_modes_and_external_invoke() {
+    let root = fixture_dir("dispatch");
+    let file = rel(&root, "Outbox/MoreCalls.cs");
+    let graph = build_native_graph(&root, native_plan());
+    let sites = sites_in_caller(&graph, &file, "Outbox.MoreCalls.Run");
+    assert_eq!(sites.len(), 5);
+    let targets: Vec<_> = sites
+        .iter()
+        .map(|site| match &site.target {
+            ResolvedCallTarget::RepositoryFunction {
+                file: target,
+                scope,
+            } if target == &file => scope.as_str(),
+            ResolvedCallTarget::ModuleExport {
+                specifier,
+                export_path,
+                repository_target: None,
+                ..
+            } if specifier == "System.Reflection" => export_path.as_str(),
+            _ => "?",
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        [
+            "Outbox.MoreCalls.Pick(int?)",
+            "Outbox.MoreCalls.Pick(int)",
+            "Outbox.MoreCalls.Write(long)",
+            "Outbox.MoreCalls.Write(int)",
+            "MethodInfo.Invoke"
+        ]
+    );
+}
+
+#[test]
+fn async_new_targets_the_result_type() {
+    let root = fixture_dir("dispatch");
+    let file = rel(&root, "Outbox/MoreCalls.cs");
+    let graph = build_native_graph(&root, native_plan());
+    for (caller, expected) in [
+        ("Outbox.MoreCalls.Build", "Parcel.Mailer..ctor(int)"),
+        ("Outbox.MoreCalls.Create", "Parcel.Mailer..ctor(string)"),
+    ] {
+        let sites = sites_in_caller(&graph, &file, caller);
+        let site = sites
+            .iter()
+            .find(|s| {
+                s.invocation == crate::codebase::dependencies::extract::InvocationKind::Construct
+            })
+            .unwrap();
+        assert!(
+            matches!(&site.target,ResolvedCallTarget::ModuleExport {repository_target: Some((path, scope)), ..}
+            if path==&rel(&root,"Parcel/Delivery.cs") && scope==expected),
+            "{:?}",
+            site.target
+        );
+    }
+}

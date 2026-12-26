@@ -176,7 +176,16 @@ impl FileResolveCtx<'_> {
             RepoDeclLookup::Unknown(reason) => return Err(reason),
             RepoDeclLookup::NotFound => {}
         }
-        if member == "Invoke" {
+        if member == "Invoke"
+            && matches!(
+                resolved_type.as_str(),
+                "System.Action"
+                    | "System.Func"
+                    | "System.Predicate"
+                    | "System.Converter"
+                    | "System.Comparison"
+            )
+        {
             return Err("delegate target depends on a runtime value");
         }
         if self.types_by_fq.contains_key(&resolved_type) {

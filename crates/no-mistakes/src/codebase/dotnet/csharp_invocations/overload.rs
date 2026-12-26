@@ -1,6 +1,8 @@
 use super::resolve::FileResolveCtx;
 use super::resolve_helpers::RepoDeclLookup;
-use super::types::{Argument, ArgumentValue, CSharpCallKind, CSharpCallableDecl, CSharpInvocation};
+use super::types::{
+    Argument, ArgumentValue, CSharpCallKind, CSharpCallableDecl, CSharpInvocation, Parameter,
+};
 use std::path::Path;
 
 pub(super) type Candidate<'a> = (&'a Path, &'a CSharpCallableDecl);
@@ -25,15 +27,12 @@ impl FileResolveCtx<'_> {
             return false;
         }
         inv.arguments.iter().enumerate().all(|(index, arg)| {
-            let param = match &arg.name {
-                Some(name) => decl.parameters.iter().find(|(key, _)| key == name),
-                None => decl.parameters.get(index),
-            };
+            let param = parameter_for(decl, index, arg);
             let Some(ty) = self.argument_type(inv, arg) else {
                 return false;
             };
-            matches!(ty, "int" | "string" | "bool" | "char")
-                && param.is_some_and(|(_, expected)| expected == ty)
+            matches!(ty.trim_end_matches('?'), "int" | "string" | "bool" | "char")
+                && param.is_some_and(|p| p.ty == ty && p.mode == arg.mode)
         })
     }
 
@@ -45,7 +44,9 @@ impl FileResolveCtx<'_> {
             .iter()
             .copied()
             .filter(|(path, decl)| {
-                self.is_visible(path) && (inv.type_arity == 0 || inv.type_arity == decl.type_arity)
+                self.is_visible(path)
+                    && (inv.type_arity == 0 || inv.type_arity == decl.type_arity)
+                    && modes_compatible(inv, decl)
             })
             .collect();
         let (path, decl) = match visible.as_slice() {
@@ -70,5 +71,23 @@ impl FileResolveCtx<'_> {
             );
         }
         RepoDeclLookup::Found(self.repo_target(path, &decl.canonical_scope))
+    }
+}
+
+fn modes_compatible(inv: &CSharpInvocation, decl: &CSharpCallableDecl) -> bool {
+    inv.arguments.iter().enumerate().all(|(i, arg)| {
+        let param = parameter_for(decl, i, arg);
+        param.is_none_or(|p| arg.mode == p.mode || (arg.mode.is_none() && p.mode == Some("in")))
+    })
+}
+
+fn parameter_for<'a>(
+    decl: &'a CSharpCallableDecl,
+    index: usize,
+    arg: &Argument,
+) -> Option<&'a Parameter> {
+    match &arg.name {
+        Some(name) => decl.parameters.iter().find(|p| &p.name == name),
+        None => decl.parameters.get(index),
     }
 }

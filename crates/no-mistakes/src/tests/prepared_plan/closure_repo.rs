@@ -172,6 +172,7 @@ pub(super) fn build_dep_graph(
         let files = graph_files.iter_visible().chain(inputs);
         graph.link_unreadable_launches(files.map(PathBuf::as_path));
         graph.link_name_gaps();
+        graph.link_possible_type_readers();
         if request.graph_plan.vitest_barrel_runtime
             && request.prepared_test_projects.plain_vitest_json
         {

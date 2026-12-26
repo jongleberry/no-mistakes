@@ -1443,6 +1443,15 @@ this proof; see the [rule](rules/coverage-producer-assertion-owner.md).
 
 ## Import target classification
 
+For type-only imports from a workspace package with `typesVersions` and no
+`exports`, the installed TypeScript version selects the first matching map.
+When the compiler version is unknown, traversal reports the gap and omits
+unconfirmed edges. Test planning follows possible declarations so it can
+select readers of either declaration. `resolve-check` reports `unknown` when
+the compiler version could change the declaration. Reverse symbol queries mark possible
+readers as uncertain. An initial `"*"` range in JavaScript key order selects its map without a compiler version.
+
+
 During the canonical import pass, `DepGraph` records an `ImportTarget` per
 `(importer, specifier)` pair so rules can distinguish resolved project files
 from external packages and unresolved local targets without re-running the

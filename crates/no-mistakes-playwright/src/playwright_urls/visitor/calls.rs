@@ -42,7 +42,9 @@ impl<'a> UrlVisitor<'a, '_> {
             self.static_zero_arg_paths,
             self.static_templates,
         ) {
-            if is_candidate_url(&url) || (direct && crate::url::relative_goto(&url)) {
+            if is_candidate_url(&url)
+                || (direct && self.project_callback && crate::url::relative_goto(&url))
+            {
                 self.insert(url, call.span.start);
             }
         }
@@ -116,7 +118,6 @@ impl<'a> UrlVisitor<'a, '_> {
         else {
             return false;
         };
-        self.has_base_override |= !super::project_test(call, &self.test_bindings);
 
         if let Some(describe) = playwright_tests::describe_name(call) {
             self.describe_stack.push(describe);

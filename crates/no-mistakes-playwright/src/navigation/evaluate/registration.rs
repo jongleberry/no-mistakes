@@ -40,6 +40,16 @@ impl Evaluator<'_> {
                     }
                 }
                 Expr::Import(..) | Expr::Namespace(_) => return true,
+                // Destructuring a required namespace lowers to a member of a
+                // call. The open registration alone cannot prove its options.
+                Expr::Call(target, _) => {
+                    pending.push((file, self.expression(file, target)));
+                }
+                Expr::Global(name)
+                    if matches!(self.facts(file).text(name), "require" | "import") =>
+                {
+                    return true
+                }
                 _ => {}
             }
         }

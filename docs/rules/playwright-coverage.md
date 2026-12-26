@@ -2,6 +2,10 @@
 
 Runs Playwright route and selector coverage from `no-mistakes check`.
 
+A test that calls `page.getByTestId(saveId)` can cover a button even when
+`saveId` is a string constant imported from a nearby module. A local binding
+of the same name takes precedence. Several possible values do not prove coverage.
+
 An imported function that awaits `page.goto("/orders")` on its page parameter
 can establish coverage when a test calls it. Importing the function alone
 leaves the route uncovered.
@@ -170,7 +174,16 @@ that looks for one of them is selected.
 
 Only relative import paths are followed, not tsconfig aliases, packages, or
 `export ... from`. Names are resolved by scope, so a prop or parameter that
-shadows a constant is not read as that constant. No named member is read from an
+shadows a constant is not read as that constant.
+
+A named read such as `IDS.save`, `IDS["save"]` or `const { save } = IDS`
+keeps only the candidate for `save` when the map has a getter or setter.
+That candidate is uncertain because an accessor can change another member.
+A named read of an imported map is also uncertain when the exporting or
+importing file passes the map to other code, even to `Object.keys(IDS)`.
+Use an immutable string constant when the check needs a definite ID.
+
+No named member is read from an
 object with a written member, and nothing from a member that a later spread may
 replace, from a missing key, from a whole object or function, or from a function
 that returns its argument. In brackets (`IDS["save"]`), a hidden member gives every

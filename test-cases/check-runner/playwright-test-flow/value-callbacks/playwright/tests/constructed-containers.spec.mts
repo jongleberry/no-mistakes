@@ -90,3 +90,53 @@ test('non-constructed response parameter through Object.freeze status stays clea
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+declare function runAssertion(assertion: unknown): Promise<void>;
+
+test('callback capturing PendingAssertion toPass stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const assertion = expect(() => act(sessionPage));
+  const retry = () => assertion.toPass();
+  await retry();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('deferred callback capturing PendingAssertion toPass stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const assertion = expect(() => act(sessionPage));
+  const retry = () => assertion.toPass();
+  const pending = retry();
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('callback capturing negated PendingAssertion toPass stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const negated = expect(() => act(sessionPage)).not;
+  const retry = () => negated.toPass();
+  await retry();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('PendingAssertion passed to awaited helper stays incomplete', async ({ page }) => {
+  const act = (p: Page) => p.getByRole('button').click();
+  const assertion = expect(() => act(sessionPage));
+  await runAssertion(assertion);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('awaited safe matcher on PendingAssertion stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  await expect(normalizeLabel).toBeDefined();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

@@ -76,7 +76,9 @@ impl<'a> NavPass<'a, '_, '_> {
             return Err(UNTRACKED);
         }
         if page_listener_callback(&receiver, method, args)
-            || (awaited && is_pending_or_awaited_callback(&receiver))
+            || (awaited
+                && !matches!(receiver, NavValue::PendingAssertion)
+                && is_pending_or_awaited_callback(&receiver))
         {
             return Err(INLINE_CALLBACK);
         }

@@ -121,7 +121,7 @@ pub(in crate::test_flow::evaluate::nav_pass) fn callback_kind(
 ) -> CallbackKind {
     match value {
         NavValue::Callback(kind) | NavValue::CallbackContainer(kind) => *kind,
-        NavValue::PendingCallback => CallbackKind::PendingOp,
+        NavValue::PendingCallback | NavValue::PendingAssertion => CallbackKind::PendingOp,
         NavValue::Sequence(items) => items
             .iter()
             .map(callback_kind)

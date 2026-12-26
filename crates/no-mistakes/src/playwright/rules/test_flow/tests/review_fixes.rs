@@ -160,8 +160,8 @@ fn value_callbacks_matrix_matches_under_default_and_nav_configs() {
             parse_incomplete_lines(&incomplete, "constructed-containers.spec.mts");
         assert_eq!(
             constructed_containers,
-            vec![26, 34, 41, 48, 57, 68, 80],
-            "{config_name}: expected constructed objects forwarded through containers, members, for-of, and conditionals incomplete, non-constructed event parameter clean, got: {incomplete:?}"
+            vec![26, 34, 41, 48, 57, 68, 80, 96, 106, 117, 127],
+            "{config_name}: expected constructed objects forwarded through containers, members, for-of, conditionals, and captured/awaited PendingAssertion incomplete, non-constructed event parameter and safe matcher clean, got: {incomplete:?}"
         );
         assert!(
             incomplete.iter().all(|(file, msg)| {

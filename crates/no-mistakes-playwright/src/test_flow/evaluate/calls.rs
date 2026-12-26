@@ -82,7 +82,9 @@ impl<'a> Frame<'a> {
             return Err(UNTRACKED);
         }
         if page_listener_callback(&receiver, method, args)
-            || (awaited && is_pending_or_awaited_callback(&receiver))
+            || (awaited
+                && !matches!(receiver, Runtime::PendingAssertion)
+                && is_pending_or_awaited_callback(&receiver))
         {
             return Err(INLINE_CALLBACK);
         }

@@ -42,7 +42,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
                         .is_some_and(|id| self.test_bindings.contains(&id))
                 }
                 Some(Expression::CallExpression(call))
-                    if super::callee::callee_is_member_named(&call.callee, "extend") =>
+                    if project_base::option_method(call) == Some("extend") =>
                 {
                     project_test(call, &self.test_bindings, self.scope)
                         && !may_override_base(call, &self.test_bindings, self.scope)

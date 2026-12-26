@@ -12,6 +12,9 @@ mod imported;
 mod imported_exports;
 mod imported_resolve;
 mod known;
+mod mount;
+pub use mount::exclude_config_writes;
+use mount::Selection;
 mod primitive;
 mod returns;
 mod roots;
@@ -42,15 +45,6 @@ pub fn exclude_written<'a>(
     filter_writes(program, bindings, false);
 }
 
-/// Next config wrappers receive the exported object. Treat the call as
-/// transparent for mount discovery, while excluding explicit writes.
-pub fn exclude_config_writes<'a>(
-    program: &'a Program<'a>,
-    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
-) {
-    filter_bindings(program, bindings, false, None, None, |_, written| written);
-}
-
 pub(super) fn filter_writes<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
@@ -74,14 +68,15 @@ pub fn exclude_written_profiles<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
 ) {
-    filter_bindings(program, bindings, false, Some(member), None, |_, _| true);
+    let profile = Some(Selection::Profile(member));
+    filter_bindings(program, bindings, false, profile, None, |_, _| true);
 }
 
 pub(super) fn filter_bindings<'a>(
     program: &'a Program<'a>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     name_only: bool,
-    profile: Option<&str>,
+    selection: Option<Selection<'_>>,
     imports: Option<ImportContext<'_>>,
     should_remove: impl Fn(&str, bool) -> bool,
 ) -> WriteFilter {
@@ -116,6 +111,7 @@ pub(super) fn filter_bindings<'a>(
     writes.visit_program(program);
     let exported =
         super::ast_nav::default_export_object(program, bindings).map(|(object, _)| object.span);
+    let profile = mount::filter(&mut writes, selection);
     writes.invalidate(profile);
     for symbol in scope.iter_bindings_in(scope.root_scope_id()) {
         // Bare var and type declarations do not change the runtime value.

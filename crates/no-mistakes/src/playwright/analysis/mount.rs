@@ -30,15 +30,17 @@ pub(crate) fn prepared(
 /// Project the mount from the same parsed program as the other TS facts.
 fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     let mut bindings = ast_nav::top_level_object_bindings(program);
-    exclude_config_writes(program, &mut bindings);
+    let unreadable = |start| AppMount::Unresolved {
+        file: String::new(),
+        line: ast_nav::source_line(source, start),
+    };
+    if let Some(start) = exclude_config_writes(program, &mut bindings) {
+        return unreadable(start);
+    }
     // A wrapper is not itself evidence of a mount. Follow its first
     // argument through local aliases and nested wrapper calls.
     let Some((config, _)) = ast_nav::default_export_object(program, &bindings) else {
         return AppMount::Absent;
-    };
-    let unreadable = |start| AppMount::Unresolved {
-        file: String::new(),
-        line: ast_nav::source_line(source, start),
     };
     let entry = match ast_nav::lookup(config, &bindings, "basePath") {
         Property::Absent => return AppMount::Absent,

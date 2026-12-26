@@ -31,6 +31,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "app/photo/tools/page.tsx",
             vec![
                 "specs/clean-extend.spec.ts",
+                "specs/computed-clean.spec.ts",
                 "specs/fixture-neighbors.spec.ts",
                 "specs/independent-page.spec.ts",
                 "specs/native-active.spec.ts",
@@ -68,6 +69,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         assert_eq!(plan["fallback_triggered"], false);
         for spec in [
             "specs/override.spec.ts",
+            "specs/computed-use.spec.ts",
             "specs/extended.spec.ts",
             "specs/unknown.spec.ts",
             "specs/spread.spec.ts",
@@ -339,16 +341,19 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "--format",
         "json",
     ];
-    let clean = report_for("orchard-known", &args);
-    assert_eq!(
-        clean["selected_tests"][0]["test_file"],
-        "specs/pear.spec.ts"
-    );
-    assert_eq!(clean["warnings"], serde_json::json!([]));
+    for case in ["orchard-known", "orchard-other"] {
+        let clean = report_for(case, &args);
+        assert_eq!(
+            clean["selected_tests"][0]["test_file"],
+            "specs/pear.spec.ts"
+        );
+        assert_eq!(clean["warnings"], serde_json::json!([]));
+    }
     for case in [
         "orchard-bare",
         "orchard-slash",
         "orchard-pattern",
+        "orchard-written",
         "orchard-setting",
     ] {
         let plan = report_for(case, &args);
@@ -378,7 +383,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
                 "{case}: {plan}"
             );
             assert_eq!(warning["file"], "specs/pear.spec.ts");
-            if case == "orchard-pattern" {
+            if matches!(case, "orchard-pattern" | "orchard-written") {
                 assert_eq!(
                     coverage["routes"][0]["possibleTests"],
                     serde_json::json!(["specs/pear.spec.ts"])

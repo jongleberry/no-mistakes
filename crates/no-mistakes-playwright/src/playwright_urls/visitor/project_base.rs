@@ -1,4 +1,3 @@
-use crate::playwright_urls::callee;
 use oxc_ast::ast::{CallExpression, Expression, Program};
 use oxc_semantic::Scoping;
 use oxc_syntax::symbol::SymbolId;
@@ -113,10 +112,18 @@ pub(super) fn project_test(
     scope: &Scoping,
 ) -> bool {
     let mut receiver = call.callee.get_inner_expression();
-    while let Expression::StaticMemberExpression(member) = receiver {
-        receiver = member.object.get_inner_expression();
+    while let Some(member) = receiver.as_member_expression() {
+        receiver = member.object().get_inner_expression();
     }
     stable_symbol(receiver, scope).is_some_and(|id| bindings.contains(&id))
+}
+
+pub(super) fn option_method<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
+    call.callee
+        .get_inner_expression()
+        .as_member_expression()?
+        .static_property_name()?
+        .as_str()
 }
 
 pub(super) fn may_override_base(
@@ -124,15 +131,9 @@ pub(super) fn may_override_base(
     bindings: &[SymbolId],
     scope: &Scoping,
 ) -> bool {
-    use callee::callee_is_member_named;
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, ObjectPropertyKind};
 
-    if !callee_is_member_named(&call.callee, "use")
-        && !callee_is_member_named(&call.callee, "extend")
-    {
-        return false;
-    }
     if !project_test(call, bindings, scope) {
         return false;
     }

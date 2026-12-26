@@ -73,6 +73,11 @@ Key flags:
 - `--changed-file <FILE>` — explicit changed file path; repeatable.
 - `--changed-files <FILE>` — path to a file containing one changed path per line.
 - `--base <REF>` / `--head <REF>` — compute changed files from a git diff.
+  For a directory `main` change, check the importing file’s effective
+  `paths` and `baseUrl`, including inherited settings and nested overrides.
+  Compare directory imports with imports by package name. A resolved root
+  export must exist at both revisions to shield the latter. Check configured
+  triggers separately. They still match the changed manifest.
   For pnpm, inspect `selected_tests[].reasons[].path[0]` for the changed
   peer when only a resolved peer suffix differs and a workspace directly
   resolves the old or new peer version. Check the carrying package's

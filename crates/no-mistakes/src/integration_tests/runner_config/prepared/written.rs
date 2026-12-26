@@ -3,6 +3,7 @@
 //! fallback. Nested suites have separate matchers and coverage has none.
 
 use crate::codebase::testing_analysis::integration::WrittenPatterns;
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::shared::{optional_string, property_key_name};
 use oxc_ast::ast::{Expression, ObjectProperty, ObjectPropertyKind, Program};
 use oxc_ast_visit::{walk, Visit};
@@ -27,7 +28,7 @@ impl<'a> Visit<'a> for TestOptions<'_> {
             walk::walk_object_property(self, property);
             return;
         }
-        let Expression::ObjectExpression(options) = &property.value else {
+        let Expression::ObjectExpression(options) = unwrap_ts_wrappers(&property.value) else {
             return;
         };
         for entry in &options.properties {
@@ -51,11 +52,12 @@ impl<'a> Visit<'a> for TestOptions<'_> {
 }
 
 fn literals(value: &Expression<'_>, source: &str) -> Vec<String> {
+    let value = unwrap_ts_wrappers(value);
     if let Expression::ArrayExpression(array) = value {
         array
             .elements
             .iter()
-            .filter_map(|item| optional_string(item.as_expression()?, source))
+            .filter_map(|item| optional_string(unwrap_ts_wrappers(item.as_expression()?), source))
             .collect()
     } else {
         optional_string(value, source).into_iter().collect()

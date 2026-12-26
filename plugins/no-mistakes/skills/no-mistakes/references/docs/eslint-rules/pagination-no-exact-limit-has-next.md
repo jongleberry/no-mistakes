@@ -24,6 +24,8 @@ async function page(limit) {
 
 ## Options
 
+Use `checkUnverifiedBindings: ["hasMore"]` to add checks on variable declarations and direct identifier assignments only. Object properties and member writes still follow `checkUnverifiedLengths`. Both options accept names from `names`.
+
 For helpers receiving a list from their caller, use a narrow file override with `{"names":["anotherBatch"],"bounds":["capacity"],"checkUnverifiedLengths":true}`. The `checkUnverifiedLengths` option defaults to false. It covers `==`, `===` and `>=` with length on the left and their reversed forms. Set `literalFetchSizes` too for positive integers. Add `"getEffectiveLimit()"` to `bounds` for direct calls with any arguments. Exclude intentional batch readers, or list only the page flags: `checkUnverifiedLengths` also takes an array of flag names, for example `{"names":["hasNextPage","hasMore"],"checkUnverifiedLengths":["hasNextPage"]}`. A listed name that is not in `names` (or in the default `hasNext` and `hasMore` when `names` is omitted) fails the rule when it loads. The list only limits the unverified check; a visible exact-limit fetch is still reported for every name.
 
 

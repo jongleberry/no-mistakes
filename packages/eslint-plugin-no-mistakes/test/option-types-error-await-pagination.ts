@@ -37,6 +37,7 @@ export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions =
 };
 export const perNamePagination: PaginationNoExactLimitHasNextOptions = {
   checkUnverifiedLengths: ["hasNext"],
+  checkUnverifiedBindings: ["hasMore"],
 };
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 

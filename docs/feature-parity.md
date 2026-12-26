@@ -4,6 +4,13 @@
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
 
+The CLI and Node [PostgreSQL source parser](postgres-source-api.md) share
+statement recovery and typed view, function and DROP facts. PostgreSQL 18
+domain, sequence, composite type, materialized view and privilege commands
+without a dedicated fact retain the original SQL as `other`. See the
+[grammar survey](../fixtures/postgres-facts/source/pg18-survey/README.md)
+for the individual inputs and earlier diagnostics.
+
 TS/JS graph queries and test planning follow direct literal
 [`import.meta.glob` loads](graph-edges.md) in Vite and Bun projects through
 the same graph in CLI and Node requests.
@@ -1686,6 +1693,14 @@ PostgreSQL CREATE/ALTER constraint source spans have Rust/native and asynchronou
 Node CJS/ESM parity. Supported inline and table constraints retain exact source
 ranges; unavailable boundaries are null rather than inferred from formatted SQL.
 See [constraint source spans](postgres-source-api.md#constraint-source-spans).
+
+The PostgreSQL source parser shares table and index DDL support across Rust,
+`postgres parse-sql`, and asynchronous Node CJS/ESM calls. This includes
+partition changes, temporal keys, selective foreign-key delete actions and
+parameterized index operator classes. Mixed `ALTER TABLE` statements retain
+typed facts for recognized operations alongside SQL for other actions.
+The [source contract](postgres-source-api.md#table-and-index-ddl) explains
+which details remain in the original SQL and how index identities compare.
 
 TypeScript/JavaScript and the shipped language frontends support the opt-in
 [`query-reached-per-item`](rules/query-reached-per-item.md) rule through CLI and

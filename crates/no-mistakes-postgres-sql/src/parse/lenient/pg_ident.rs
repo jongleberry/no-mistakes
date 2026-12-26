@@ -2,7 +2,7 @@
 use super::recover::failure::keywords;
 use sqlparser::tokenizer::Token;
 
-pub(in crate::parse) fn col_id(token: &Token) -> bool {
+pub(crate) fn col_id(token: &Token) -> bool {
     matches!(token, Token::Word(word) if !word.value.is_empty()
         && (word.quote_style == Some('"')
             || (word.quote_style.is_none() && !keywords::reserved(&word.value))))
@@ -49,7 +49,7 @@ pub(super) fn table_head(tokens: &[Token]) -> Option<usize> {
     Some(at)
 }
 
-pub(super) fn attribute(token: &Token) -> bool {
+pub(crate) fn attribute(token: &Token) -> bool {
     matches!(token, Token::Word(word) if !word.value.is_empty()
         && (word.quote_style.is_none() || word.quote_style == Some('"')))
 }

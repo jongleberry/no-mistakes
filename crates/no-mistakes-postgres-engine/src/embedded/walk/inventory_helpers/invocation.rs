@@ -21,6 +21,14 @@ impl ScopeVisitor<'_> {
             .or_else(|| self.resolve_inventory_callee(&call.callee));
         let callee_name =
             &self.source[call.callee.span().start as usize..call.callee.span().end as usize];
+        let allow_client = !callee
+            .as_ref()
+            .is_some_and(|c| c.library(&self.inventory_helpers.library))
+            || matches!(
+                unwrap_ts_wrappers(&call.callee),
+                Expression::Identifier(id)
+                    if matches!(self.inventory_helpers.library_statements.get(id.name.as_str()), Some(Some(_)))
+            );
         let mut saw_spread = false;
         for (index, argument) in call.arguments.iter().enumerate() {
             let Some(expression) = argument.as_expression() else {
@@ -35,14 +43,15 @@ impl ScopeVisitor<'_> {
             {
                 continue;
             }
-            if let Some(fact) = self.transaction_argument_fact(call, expression, callee_name, index)
+            if let Some(fact) =
+                self.transaction_argument_fact(call, expression, callee_name, index, allow_client)
             {
                 let slot =
                     (!saw_spread && !call.optional).then_some(ExecutorSlot::Positional(index));
                 self.push_inventory_invocation(call, callee.clone(), slot, fact);
                 continue;
             }
-            if let Expression::Identifier(id) = unwrap_ts_wrappers(expression) {
+            if let Expression::Identifier(id) = super::unwrap_empty_object_fallback(expression) {
                 let vars = super::super::transaction::options::option_vars(self, id);
                 if !vars.is_empty() {
                     for (mut fact, prop) in vars {
@@ -63,6 +72,7 @@ impl ScopeVisitor<'_> {
                                 &prop.value,
                                 callee_name,
                                 index,
+                                allow_client,
                             ) else {
                                 continue;
                             };
@@ -79,6 +89,7 @@ impl ScopeVisitor<'_> {
                                 &spread.argument,
                                 callee_name,
                                 index,
+                                allow_client,
                             ) {
                                 self.push_inventory_invocation(call, None, None, fact);
                             }
@@ -96,9 +107,30 @@ impl ScopeVisitor<'_> {
         expression: &Expression<'_>,
         callee_name: &str,
         arg_index: usize,
+        allow_client: bool,
     ) -> Option<EmbeddedSqlCall> {
-        self.lock_helper_access(expression)?;
-        let receiver = self.lock_helper_receiver(expression);
+        let client_receiver = if allow_client {
+            match unwrap_ts_wrappers(expression) {
+                Expression::StaticMemberExpression(member)
+                    if !member.optional
+                        && member.property.name == "client"
+                        && !super::super::transaction::options::callable(self, &member.object)
+                        && self.lock_helper_access(&member.object).is_some() =>
+                {
+                    Some(self.lock_helper_receiver(&member.object))
+                }
+                _ => None,
+            }
+        } else {
+            None
+        };
+        let receiver = match client_receiver {
+            Some(receiver) => receiver,
+            None => {
+                self.lock_helper_access(expression)?;
+                self.lock_helper_receiver(expression)
+            }
+        };
         let mut fact = EmbeddedSqlCall::default();
         super::super::transaction::annotate_receiver(self, receiver, call.span.start, &mut fact);
         super::super::transaction::annotate_pending_receiver(self, receiver, &mut fact);

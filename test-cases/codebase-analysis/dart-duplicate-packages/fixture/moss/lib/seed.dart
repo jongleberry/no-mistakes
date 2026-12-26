@@ -1,0 +1,2 @@
+class Seed {}
+class T {}

@@ -4,6 +4,7 @@ pub use crate::codebase::ts_source::facts::react_analysis::server::{
 use crate::edge_index::PreparedRelationshipIndex;
 use crate::server_routes::types::{EdgeKind, RelationshipNode};
 use serde::Serialize;
+use std::collections::HashSet;
 
 #[doc(hidden)]
 #[derive(Debug, Clone)]
@@ -28,12 +29,33 @@ pub struct ProjectReport {
 }
 
 impl ProjectReport {
+    pub fn resolve_roots(
+        &self,
+        root: &std::path::Path,
+        arguments: &[String],
+    ) -> anyhow::Result<Vec<String>> {
+        if arguments.is_empty() {
+            return Ok(Vec::new());
+        }
+        let known: HashSet<_> = self
+            .routes
+            .iter()
+            .flat_map(|route| [route.route.as_str(), route.file.as_str()])
+            .collect();
+        crate::cli::checked_spellings(root, arguments, crate::cli::RootKind::Server, |name| {
+            known.contains(name)
+        })
+    }
+
     /// The routes whose file or route is one of `names`; every route without names.
     pub fn routes_named(&self, names: &[String]) -> Vec<&crate::server_routes::types::ServerRoute> {
+        let names: HashSet<_> = names.iter().map(String::as_str).collect();
         self.routes
             .iter()
             .filter(|route| {
-                names.is_empty() || names.contains(&route.file) || names.contains(&route.route)
+                names.is_empty()
+                    || names.contains(route.file.as_str())
+                    || names.contains(route.route.as_str())
             })
             .collect()
     }

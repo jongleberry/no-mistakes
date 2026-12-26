@@ -113,7 +113,9 @@ fn evaluate_application(
                 by_language.entry(language).or_default().push(input);
             }
             PreparedFile::Unanalyzable(path, reason) => {
-                output.unanalyzable(policy, unanalyzable_source(root, &path, RULE_ID, reason));
+                let mut finding = unanalyzable_source(root, &path, RULE_ID, reason);
+                finding.message = rule.with_message(finding.message);
+                output.unanalyzable(policy, finding);
             }
             PreparedFile::Skipped => {}
         }

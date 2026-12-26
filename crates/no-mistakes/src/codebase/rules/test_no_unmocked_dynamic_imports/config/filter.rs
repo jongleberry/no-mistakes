@@ -16,13 +16,20 @@ pub(crate) fn runner_test_filter(root: &Path, config: &NoMistakesConfig) -> Resu
     test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
 }
 
-/// [`runner_test_filter`] over the inventory of the request.
+/// Match visible runner configs, omitting Vitest when prepared projects
+/// already supply its test patterns and suite-specific exclusions.
 pub(crate) fn runner_test_filter_from_visible(
     root: &Path,
     config: &NoMistakesConfig,
     visible_files: &[PathBuf],
+    has_vitest: bool,
 ) -> Result<TestFilter> {
-    let files = super::discovery::config_files_from_visible(root, config, visible_files);
+    let mut files = super::discovery::config_files_from_visible(root, config, visible_files);
+    // Prepared projects already distinguish test.include from coverage.include.
+    // The legacy matcher flattens nested properties and would add source files.
+    if has_vitest {
+        files.retain(|file| file.runner != super::discovery::Runner::Vitest);
+    }
     test_filter_with_targets(root, &files, None, &PreparedTargets::default(), true)
 }
 
@@ -98,13 +105,12 @@ fn test_filter_with_targets(
     // a test executed by another project in the same config file.
     for config_file in config_files.iter().filter(|_| alternatives.is_empty()) {
         let source = match sources {
-            Some(sources) => {
-                no_mistakes_rule_kernel::source_access::read_language_source(sources, &config_file.path)
-                    .ok_or_else(|| {
-                        anyhow::anyhow!("failed to read {}", config_file.path.display())
-                    })?
-                    .to_string()
-            }
+            Some(sources) => no_mistakes_rule_kernel::source_access::read_language_source(
+                sources,
+                &config_file.path,
+            )
+            .ok_or_else(|| anyhow::anyhow!("failed to read {}", config_file.path.display()))?
+            .to_string(),
             None => std::fs::read_to_string(&config_file.path)?,
         };
         let base = config_file.path.parent().unwrap_or(root);

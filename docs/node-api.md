@@ -5,6 +5,11 @@ expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic.
 
+`importers()` uses the caller’s nested `baseUrl` for bare names. A nested
+`paths` mapping takes precedence when it shadows a file under that base URL.
+A tracked JSON module in a fixtures folder can appear in `dependencies()`
+when an import selects it, just as `dependents()` can find its readers.
+
 Async `check()` and the `check` report in `analyzeProject()` use the CLI's
 Rust, C# and Swift call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
 applications. `RuleFinding.target` identifies the repository declaration or
@@ -183,6 +188,6 @@ returns `PostgresIdempotentInsertReport` (`{ findings, advisories, diagnostics }
 with source attribution and explicit `PostgresIdempotentInsertDiagnostic`
 entries for SQL that cannot be parsed.
 
-The `importers()` report resolves bare names with the caller’s covering `baseUrl`.
-A tracked JSON module in a fixtures folder can appear in `dependencies()`
-when an import selects it, just as `dependents()` can find its readers.
+`serverRoutes()`, `serverRouteList()` and `serverRouteEdges()` follow mounted
+Hono constructor chains. `serverContracts()` includes query keys read by named
+local Hono middleware alongside the final handler's keys.

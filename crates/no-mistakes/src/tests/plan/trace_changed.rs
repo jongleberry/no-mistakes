@@ -70,8 +70,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            // Native compile members can also supply helpers to other tests.
-            if !test_filter.is_native_member(root, changed) {
+            if !test_filter.trace_test_consumers(root, changed) {
                 continue;
             }
         }

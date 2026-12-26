@@ -40,7 +40,7 @@ pub struct RouteSite {
 pub struct MountSite {
     pub parent: String,
     pub child: String,
-    pub prefix: String,
+    pub prefix: Option<String>,
 }
 
 #[derive(Debug, Clone, Eq, PartialEq)]
@@ -52,6 +52,8 @@ pub struct ImportBinding {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub hono_exports: HashMap<String, HonoExport>,
+    pub hono_imports: Vec<HonoImport>,
     pub bindings: HashMap<String, Binding>,
     pub exports: HashMap<String, String>,
     pub imports: Vec<ImportBinding>,
@@ -59,4 +61,22 @@ pub struct FileFacts {
     pub client_calls: Vec<String>,
     pub mounts: Vec<MountSite>,
     pub diagnostics: Vec<(usize, String)>,
+}
+
+#[derive(Debug, Clone)]
+pub enum HonoExport {
+    Handler,
+    Path(String),
+}
+
+/// A first argument from another module may select a path or register a
+/// handler. Keep dependent calls together until the graph resolves the import.
+#[derive(Debug, Clone)]
+pub struct HonoImport {
+    pub local: String,
+    pub prefix: String,
+    pub previous: Option<usize>,
+    pub fallback: Option<String>,
+    pub select_only: bool,
+    pub sites: Vec<RouteSite>,
 }

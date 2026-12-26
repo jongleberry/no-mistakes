@@ -123,7 +123,7 @@ impl<'a> ServerRouteVisitor<'a> {
         if is_decl {
             if let Some(id) = &func.id {
                 self.bun.note_lexical_binding(id.name.as_str());
-                self.const_strings.clear_binding(id.name.as_str());
+                self.const_strings.bind_handler(id.name.as_str());
             }
         }
         self.bun.push_scope(true);
@@ -131,7 +131,7 @@ impl<'a> ServerRouteVisitor<'a> {
         if !is_decl {
             if let Some(id) = &func.id {
                 self.bun.note_lexical_binding(id.name.as_str());
-                self.const_strings.clear_binding(id.name.as_str());
+                self.const_strings.bind_handler(id.name.as_str());
             }
         }
         self.bun.note_params(&func.params);

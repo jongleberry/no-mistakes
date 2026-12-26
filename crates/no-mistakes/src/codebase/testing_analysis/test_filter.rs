@@ -65,10 +65,11 @@ impl TestFileFilter {
         visible_paths: &[std::path::PathBuf],
         filters: Vec<(TestRunner, ProjectTestFilter)>,
     ) -> Self {
-        Self::with_filters(
-            (hooks().legacy_filter_from_visible)(root, config, visible_paths).ok(),
-            filters,
-        )
+        let has_vitest = filters
+            .iter()
+            .any(|(runner, _)| *runner == TestRunner::Vitest);
+        let legacy = (hooks().legacy_filter_from_visible)(root, config, visible_paths, has_vitest);
+        Self::with_filters(legacy.ok(), filters)
     }
 
     pub(crate) fn with_filters(
@@ -111,6 +112,12 @@ impl TestFileFilter {
     pub fn is_match(&self, root: &Path, path: &Path) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
         self.is_match_rel(&rel)
+    }
+
+    /// A test match can also be an imported helper, especially under __tests__.
+    pub(crate) fn trace_test_consumers(&self, root: &Path, path: &Path) -> bool {
+        crate::codebase::dependencies::extract::is_indexable(path)
+            || self.is_native_member(root, path)
     }
 
     /// Native suite members can supply helpers to other tests. Selecting a

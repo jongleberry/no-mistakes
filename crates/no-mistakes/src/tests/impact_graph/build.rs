@@ -168,6 +168,7 @@ pub(super) fn finish(
                 .map(|facts| plan::dotnet_warnings::evaluation(root, sources, facts))
                 .unwrap_or_default()
                 .into_iter()
+                .chain(super::suite_warnings(&vitest_projects))
                 .chain(queue_globs::warnings(root, config, sources, &visible_paths))
                 .chain(plan::unread_sources::warnings(root, None, sources, &[]))
                 .collect(),

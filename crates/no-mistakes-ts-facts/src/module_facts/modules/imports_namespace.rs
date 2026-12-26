@@ -6,7 +6,7 @@ pub(super) fn runtime_members(
     symbol: SymbolId,
     calls: &mut Vec<String>,
 ) -> Option<Vec<String>> {
-    members(semantic, symbol, calls, false)
+    members(semantic, symbol, calls, false, None)
 }
 
 pub(in crate::module_facts) fn value_members(
@@ -16,8 +16,20 @@ pub(in crate::module_facts) fn value_members(
     let scoping = semantic.scoping();
     let symbol = scoping.get_binding(scoping.root_scope_id(), local.into())?;
     let mut calls = Vec::new();
-    let names = members(semantic, symbol, &mut calls, true)?;
+    let names = members(semantic, symbol, &mut calls, true, None)?;
     Some((names, calls.into_iter().collect()))
+}
+
+pub(super) fn import_members(
+    semantic: &Semantic<'_>,
+    symbol: SymbolId,
+    calls: &mut Vec<String>,
+    types: &mut Vec<String>,
+) -> Option<Vec<String>> {
+    let values = members(semantic, symbol, calls, false, Some(types))?;
+    types.sort_unstable();
+    types.dedup();
+    Some(values)
 }
 
 fn members(
@@ -25,6 +37,7 @@ fn members(
     symbol: SymbolId,
     calls: &mut Vec<String>,
     values_only: bool,
+    mut types: Option<&mut Vec<String>>,
 ) -> Option<Vec<String>> {
     let nodes = semantic.nodes();
     let mut members = Vec::new();
@@ -39,16 +52,24 @@ fn members(
         let span = nodes.kind(node).span();
         let member = nodes.parent_id(node);
         let name = match nodes.kind(member) {
-            // In `typeof ns.Member.Part` the innermost qualified name selects
-            // the export. A bare `typeof ns` still escapes through the fallback.
+            // Both `ns.Member.Part` and `typeof ns.Member.Part` select Member.
+            // A bare `typeof ns` still escapes through the fallback.
             AstKind::TSQualifiedName(value) if !values_only => {
-                let owner = nodes
-                    .ancestor_kinds(member)
-                    .find(|kind| !matches!(kind, AstKind::TSQualifiedName(_)));
-                if !matches!(owner, Some(AstKind::TSTypeQuery(_))) {
+                // A qualified import-equals alias may survive at runtime.
+                // Keep the existing unsupported-form fallback for that syntax.
+                let parent = nodes
+                    .ancestors(member)
+                    .find(|node| !matches!(node.kind(), AstKind::TSQualifiedName(_)));
+                if matches!(
+                    parent.map(|node| node.kind()),
+                    Some(AstKind::TSImportEqualsDeclaration(_))
+                ) {
                     return None;
                 }
-                members.push(value.right.name.to_string());
+                types
+                    .as_deref_mut()
+                    .unwrap_or(&mut members)
+                    .push(value.right.name.to_string());
                 continue;
             }
             _ if !values_only && reference.is_type() => return None,
@@ -77,7 +98,8 @@ fn members(
     }
     members.sort_unstable();
     members.dedup();
-    (values_only || !members.is_empty()).then_some(members)
+    (values_only || !members.is_empty() || types.is_some_and(|names| !names.is_empty()))
+        .then_some(members)
 }
 
 pub(in crate::module_facts) fn receiver_use(

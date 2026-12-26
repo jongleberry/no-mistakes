@@ -50,3 +50,20 @@ fn signature_impact_recovers_local_namespace_export_private_callers() {
         entry["file"] == "namespace-local-barrel-unused-caller.mts"
     }));
 }
+
+#[test]
+fn signature_impact_distinguishes_qualified_types_from_namespace_calls() {
+    let report = |symbol| {
+        let out = run_capture(impact_file_args("loom.ts", symbol, Format::Json));
+        serde_json::from_str::<serde_json::Value>(&out).unwrap()
+    };
+    let weave = report("weave");
+    let callers = weave["productionCallers"].as_array().unwrap();
+    assert!(callers.iter().any(|entry| entry["file"] == "weaver.ts"));
+    assert!(!callers.iter().any(|entry| entry["file"] == "cloth.ts"));
+    assert!(report("Yarn")["productionCallers"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|entry| entry["file"] == "cloth.ts"));
+}

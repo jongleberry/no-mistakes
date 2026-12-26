@@ -124,20 +124,15 @@ pub fn relative_import_directory(
         if recorded_file_wins(&literal, specifier, resolved) {
             return None;
         }
-        if is_directory_relative_specifier(specifier) || explicit_extension(&literal).is_none() {
-            if changed(&literal) {
-                return Some(literal);
-            }
-            if resolved.is_some_and(|target| literal_directory_wins(&literal, target, sources)) {
-                return None;
-            }
+        if changed(&literal) {
+            return Some(literal);
+        }
+        if resolved.is_some_and(|target| literal_directory_wins(&literal, target, sources)) {
+            return None;
         }
     }
     let base = normalize_path(&parent.join(stripped));
-    if !changed(&base)
-        || (!is_directory_relative_specifier(stripped) && explicit_extension(&base).is_some())
-        || recorded_file_wins(&base, stripped, resolved)
-    {
+    if !changed(&base) || recorded_file_wins(&base, stripped, resolved) {
         return None;
     }
     Some(base)

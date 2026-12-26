@@ -232,7 +232,7 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
     git(root, &["restore", iris]);
 
     let manifest = "petal/package.json";
-    let consumers = ["bloom.test.ts", "vine.test.ts"];
+    let consumers = ["vine.test.ts"];
     std::fs::copy(root.join("switch.json"), root.join(manifest)).unwrap();
     check(manifest, &consumers);
     let (code, deps) = run_json(&[
@@ -245,7 +245,13 @@ fn directory_manifest_changes_select_only_relative_directory_consumers() {
         "bloom.test.ts",
     ]);
     assert_eq!(code, 0, "{deps}");
-    assert_eq!(file_paths(&deps), ["lilac.js"]);
+    assert_eq!(file_paths(&deps), ["petal#view.js/index.js"]);
+
+    // A literal hash directory wins before stripping the fragment.
+    let view = "petal#view.js/package.json";
+    std::fs::copy(root.join("switch.json"), root.join(view)).unwrap();
+    check(view, &["bloom.test.ts"]);
+    std::fs::remove_file(root.join(view)).unwrap();
 
     std::fs::copy(root.join("explicit.json"), root.join(manifest)).unwrap();
     check(manifest, &consumers);

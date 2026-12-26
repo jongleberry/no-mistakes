@@ -10,7 +10,8 @@ fn name(node: Node<'_>, source: &str) -> Option<String> {
         "init_declaration" => Some("init".into()),
         "function_declaration" => node
             .child_by_field_name("name")
-            .map(|n| clean_ident(&source[n.byte_range()])),
+            .map(|n| clean_ident(&source[n.byte_range()]))
+            .filter(|name| !name.is_empty()),
         _ => None,
     }
 }

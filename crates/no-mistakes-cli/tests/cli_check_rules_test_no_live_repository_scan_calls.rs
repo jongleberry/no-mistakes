@@ -13,6 +13,8 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "alias",
         "uncalled",
         "quiet",
+        "barrel",
+        "scanner",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let results = crate::check_json_snapshot::assert_saved_fixture_report(
@@ -27,6 +29,15 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
     assert_eq!(rows.len(), 1, "{results}");
     assert_eq!(rows[0]["file"], "packages/sprig/index.js");
     assert_eq!(rows[0]["line"], 2);
+    for (case, file, line) in [
+        ("scanner", "packages/sprig/index.js", 4),
+        ("barrel", "sweep.ts", 2),
+    ] {
+        let rows = results[case]["report"]["rules"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{results}");
+        assert_eq!(rows[0]["file"], file);
+        assert_eq!(rows[0]["line"], line);
+    }
     for case in ["mocked", "mixed", "alias", "uncalled", "quiet"] {
         assert_eq!(results[case]["exitCode"], 0, "{results}");
     }

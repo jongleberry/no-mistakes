@@ -63,7 +63,7 @@ pub(crate) fn check_with_graph(
         let selected = owned::setups::ConfiguredSetups::new(&root, vitest, &root_files);
         for (setups, roots, root_files) in selected.groups(graph, resolution, graph_files, roots, root_files) {
             let mut scope = trace("test-no-live-repository-scan.reachability", || {
-                reachable::sources(graph, &roots, &root_files, graph_files, &setups)
+                reachable::sources(graph, facts, &roots, &root_files, graph_files, &setups)
             })?;
             setups.report_gaps(&scope.files, &mut diagnostics, policy);
             let filter = super::path_filter::RulePathFilter::new(&root, config, application)?;

@@ -32,8 +32,16 @@ pub(crate) fn expand_with_files(input: ExpandRequest<'_>) -> Result<(Vec<NodeId>
 
 pub(crate) fn expand_with_callbacks(
     input: ExpandRequest<'_>,
-    mut select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
+    select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
 ) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+    expand_mapped(input, select, |_, node| node)
+}
+
+pub(super) fn expand_mapped<T: Ord>(
+    input: ExpandRequest<'_>,
+    mut select: impl FnMut(&super::root::CallbackSelector, &[PathBuf]) -> Result<Vec<NodeId>>,
+    map: impl Fn(Option<&Path>, NodeId) -> T,
+) -> Result<(Vec<T>, Vec<PathBuf>)> {
     let mut nodes = Vec::new();
     let mut selected_callbacks = false;
     let exclude_roots = input
@@ -49,7 +57,11 @@ pub(crate) fn expand_with_callbacks(
         {
             if let (Root::Callback(root), CallRoot::Files { files }) = (selector, &call_root) {
                 selected_callbacks = true;
-                nodes.extend(select(&root.callback_of, files)?);
+                nodes.extend(
+                    select(&root.callback_of, files)?
+                        .into_iter()
+                        .map(|node| map(None, node)),
+                );
             } else {
                 call_roots.push(call_root);
             }
@@ -68,7 +80,7 @@ pub(crate) fn expand_with_callbacks(
             CallRoot::Function { file, .. } => files.push(file.clone()),
             CallRoot::Files { files: selected } => files.extend(selected.iter().cloned()),
         }
-        let mut expanded = input
+        let expanded = input
             .graph
             .expand_call_roots(std::slice::from_ref(&call_root));
         if expanded.is_empty() && !input.allow_sourceless {
@@ -77,7 +89,11 @@ pub(crate) fn expand_with_callbacks(
                 input.rule
             );
         }
-        nodes.append(&mut expanded);
+        let origin = match &call_root {
+            CallRoot::Function { file, .. } => Some(file.as_path()),
+            _ => None,
+        };
+        nodes.extend(expanded.into_iter().map(|node| map(origin, node)));
     }
     nodes.sort();
     nodes.dedup();
@@ -178,21 +194,4 @@ fn expand_selector(
     }
 }
 
-fn collection_root(
-    input: &ExpandRequest<'_>,
-    mut files: Vec<PathBuf>,
-    empty_message: &str,
-    exclude_roots: &GlobMatcher,
-) -> Result<Option<CallRoot>> {
-    if files.is_empty() {
-        bail!("{}: {empty_message}", input.rule);
-    }
-    files.retain(|file| !excludes_root(input.root, file, exclude_roots));
-    if files.is_empty() {
-        return Ok(None);
-    }
-    for file in &files {
-        reject_parse_error(input.rule, input.graph, input.root, file)?;
-    }
-    Ok(Some(CallRoot::Files { files }))
-}
+include!("collection_root.rs");

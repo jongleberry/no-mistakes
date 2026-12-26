@@ -1,12 +1,14 @@
 //! Call sources a Vitest root executes: its calls plus module scope of everything it imports.
-mod calls;
-use crate::codebase::dependencies::graph::{CallRoot, DepGraph, EdgeKind, NodeId};
+use crate::codebase::dependencies::graph::{
+    CallRoot, DepGraph, EdgeKind, NodeId, TestRuntimeCalls, TsFactLookup,
+};
 use crate::fx::FxHashSet;
 use std::collections::HashSet;
 use std::path::PathBuf;
 
 pub(super) fn sources(
     graph: &DepGraph,
+    facts: &dyn TsFactLookup,
     roots: &[NodeId],
     root_files: &[PathBuf],
     graph_files: &[PathBuf],
@@ -61,11 +63,9 @@ pub(super) fn sources(
         gate_roots.extend(globals);
     }
     let test_closure = module_files(graph, runtime, &gate_roots);
-    let calls = calls::Calls::new(
-        graph,
-        runtime.unwrap_or_else(|| graph.test_runtime_overlay()),
-        &test_closure,
-    );
+    let calls = runtime
+        .unwrap_or_else(|| graph.test_runtime_overlay())
+        .calls(graph, facts, &test_closure);
     // Keep called functions available for the vi.mock parameter-provenance advisory.
     let sources = calls.sources(graph, &all);
     let mut files: FxHashSet<PathBuf> = root_files.iter().cloned().collect();
@@ -100,7 +100,7 @@ pub(super) fn sources(
 }
 
 pub(super) struct Scope {
-    pub(super) calls: calls::Calls,
+    pub(super) calls: TestRuntimeCalls,
     pub(super) links: std::sync::Arc<super::links::Links>,
     pub(super) sources: FxHashSet<NodeId>,
     pub(super) files: FxHashSet<PathBuf>,

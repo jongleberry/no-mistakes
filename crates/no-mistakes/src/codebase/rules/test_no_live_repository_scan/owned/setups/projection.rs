@@ -13,7 +13,7 @@ impl ConfiguredSetups {
         graph: &DepGraph,
         resolution: &Resolution<'_>,
         graph_files: &[PathBuf],
-        roots: Vec<NodeId>,
+        roots: Vec<(PathBuf, NodeId)>,
         files: Vec<PathBuf>,
     ) -> Vec<(Self, Vec<NodeId>, Vec<PathBuf>)> {
         if !self
@@ -28,7 +28,11 @@ impl ConfiguredSetups {
                 ));
             }
             if files.len() < 2 {
-                return vec![(setups, roots, files)];
+                return vec![(
+                    setups,
+                    roots.into_iter().map(|(_, node)| node).collect(),
+                    files,
+                )];
             }
             return setups.split_mocks(graph, &roots, files);
         }
@@ -70,7 +74,7 @@ impl ConfiguredSetups {
     fn split_mocks(
         self,
         graph: &DepGraph,
-        roots: &[NodeId],
+        roots: &[(PathBuf, NodeId)],
         files: Vec<PathBuf>,
     ) -> Vec<(Self, Vec<NodeId>, Vec<PathBuf>)> {
         let runtime = self
@@ -90,8 +94,8 @@ impl ConfiguredSetups {
                 let membership: FxHashSet<_> = files.iter().map(PathBuf::as_path).collect();
                 let nodes = roots
                     .iter()
-                    .filter(|node| node.as_file().is_some_and(|file| membership.contains(file)))
-                    .cloned()
+                    .filter(|(file, _)| membership.contains(file.as_path()))
+                    .map(|(_, node)| node.clone())
                     .collect();
                 (self.clone(), nodes, files)
             })

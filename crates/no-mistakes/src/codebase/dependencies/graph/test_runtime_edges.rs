@@ -4,7 +4,7 @@ pub(crate) struct TestRuntimeEdges {
     pub(crate) uncertain: FxHashSet<PathBuf>,
     pub(crate) uncertain_helpers: FxHashSet<PathBuf>,
     // Importer and spelling identify the loaded export even when paths converge.
-    pub(crate) call_entries: FxHashMap<PathBuf, FxHashMap<String, FileNode>>,
+    call_entries: FxHashMap<PathBuf, FxHashMap<String, FileNode>>,
     // Direct import() checks start at the loaded entry. A missing value records
     // a shadowed load whose alias policy could not be determined.
     dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>>,
@@ -30,13 +30,6 @@ impl DepGraph {
             entries.dedup();
         }
         entries
-    }
-
-    pub(crate) fn call_site_indices(&self, file: &Path) -> std::ops::Range<usize> {
-        self.call_sites_by_file
-            .get(file)
-            .cloned()
-            .unwrap_or_default()
     }
 
     pub(crate) fn test_runtime_overlay(&self) -> &TestRuntimeEdges {
@@ -180,3 +173,5 @@ impl TestRuntimeEdges {
             .map(|(_, entry)| entry.as_ref())
     }
 }
+
+include!("test_runtime_calls.rs");

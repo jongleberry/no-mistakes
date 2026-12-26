@@ -76,6 +76,7 @@ pub(super) fn certain_members<'e, 'a, T>(
     mut read: impl FnMut(&'e ObjectProperty<'a>) -> T,
 ) -> FxHashMap<String, T> {
     let mut members = FxHashMap::default();
+    let mut has_accessor = false;
     for property in &object.properties {
         let (key, value) = match property {
             ObjectPropertyKind::ObjectProperty(property) => (&property.key, Some(read(property))),
@@ -84,7 +85,8 @@ pub(super) fn certain_members<'e, 'a, T>(
             ObjectPropertyKind::MethodProperty(method)
                 if method.kind != oxc_ast::ast::ObjectMethodKind::Method =>
             {
-                return FxHashMap::default();
+                has_accessor = true;
+                continue;
             }
             ObjectPropertyKind::MethodProperty(method) => (&method.key, None),
             ObjectPropertyKind::SpreadProperty(_) => {
@@ -103,6 +105,10 @@ pub(super) fn certain_members<'e, 'a, T>(
             Some(value) => members.insert(name.to_string(), value),
             None => members.remove(name),
         };
+    }
+    // The caller still needs every literal value for dynamic member reads.
+    if has_accessor {
+        members.clear();
     }
     members
 }

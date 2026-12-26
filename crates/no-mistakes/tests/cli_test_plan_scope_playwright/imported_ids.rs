@@ -1,6 +1,31 @@
 use super::{materialize, run_plan};
 
 #[test]
+fn chained_playwright_ids_keep_each_call() {
+    let fixture = materialize(
+        "../test-cases/check-runner/playwright-unique-test-ids/fixture",
+        "oriole-chains",
+    );
+    let root = fixture.path().to_str().unwrap();
+    let report = run_plan(&["playwright", "edges", "--root", root, "--json"]);
+    let edges = report["edges"].as_array().unwrap();
+    for name in [
+        "literal first",
+        "literal last",
+        "two constants",
+        "two literals",
+    ] {
+        let mut values = edges
+            .iter()
+            .filter(|edge| edge["testName"] == name && edge["attribute"] == "data-pw")
+            .map(|edge| edge["value"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        values.sort_unstable();
+        assert_eq!(values, ["row", "save"], "{name}: {report}");
+    }
+}
+
+#[test]
 fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute() {
     let fixture = materialize(
         "../test-cases/check-runner/playwright-unique-test-ids/fixture",

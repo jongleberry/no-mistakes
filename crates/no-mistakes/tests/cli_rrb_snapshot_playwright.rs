@@ -11,6 +11,18 @@ fn c(label: &'static str, dir: &str, config: &str) -> Case {
 }
 
 #[test]
+fn chained_playwright_ids_keep_members_after_accessors() {
+    assert_saved_fixture(
+        "playwright_chained_ids",
+        &[c(
+            "oriole",
+            "playwright-unique-test-ids/fixture/oriole-chains",
+            ".no-mistakes.yml",
+        )],
+    );
+}
+
+#[test]
 fn playwright_coverage_json_matches_snapshot() {
     let dir = "playwright-coverage/fixture/effort-low";
     assert_saved_fixture(

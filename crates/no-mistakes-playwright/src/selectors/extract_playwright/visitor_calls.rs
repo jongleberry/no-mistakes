@@ -28,7 +28,7 @@ impl<'a> PlaywrightSelectorVisitor<'a, '_> {
             .is_shadowed_configured_call(&call.callee, &self.shadow_scopes)
         {
         } else if callee_is_static_member_named(&call.callee, "getByTestId") {
-            if let Some(id) = self.ids.and_then(|ids| ids.get(call.span.start)) {
+            if let Some(id) = self.ids.and_then(|ids| ids.get(call.span)) {
                 for attribute in self.test_id_attributes {
                     self.pending
                         .push(self.occurrence(id.selector(attribute), call.span.start));

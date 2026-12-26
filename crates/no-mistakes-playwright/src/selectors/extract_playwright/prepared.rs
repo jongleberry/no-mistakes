@@ -16,7 +16,7 @@ use std::{
 
 /// Share binding-aware reads across all project variants of one spec.
 #[derive(Default)]
-pub struct PreparedIds(FxHashMap<u32, Id>);
+pub struct PreparedIds(FxHashMap<oxc_span::Span, Id>);
 
 pub(super) struct Id(String);
 
@@ -51,15 +51,15 @@ impl PreparedIds {
             let values = resolve(&file, arg, &imports, "");
             if let [value] = values.as_slice() {
                 if value.certainty == Certainty::Sure && !value.conditional {
-                    ids.0.insert(call.span.start, Id(value.text.clone()));
+                    ids.0.insert(call.span, Id(value.text.clone()));
                 }
             }
         }
         ids
     }
 
-    pub(super) fn get(&self, offset: u32) -> Option<&Id> {
-        self.0.get(&offset)
+    pub(super) fn get(&self, span: oxc_span::Span) -> Option<&Id> {
+        self.0.get(&span)
     }
 
     /// Only proven values enter the selector inventory.

@@ -1,5 +1,6 @@
 use super::*;
 use crate::tests::{Confidence, ImpactReason};
+use std::slice::from_ref;
 
 #[test]
 fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
@@ -27,6 +28,7 @@ fn unscoped_native_full_suite_fallback_requires_explicit_opt_in() {
                 discovered: &discovered,
                 visible_paths: &visible,
                 allow_full_suite_fallback,
+                unknown_users: None,
                 graph: None,
             },
             changed_files: &changed,
@@ -131,25 +133,25 @@ fn native_source_detection_handles_backslash_paths() {
 fn native_changes_include_deleted_paths() {
     let root = Path::new("/repo");
     let config = NoMistakesConfig::default();
-    let selected_map = BTreeMap::new();
-    let changed_files = vec![PathBuf::from("/repo/src/App/App.csproj")];
-    let deleted_files = vec![PathBuf::from("/repo/src/Other/Other.csproj")];
+    let changed = PathBuf::from("/repo/src/App/App.csproj");
+    let deleted = PathBuf::from("/repo/src/Other/Other.csproj");
     let triggers = untraced_native_changes(
-        TestFramework::Dotnet,
-        root,
-        &config,
-        &changed_files,
-        &deleted_files,
-        &selected_map,
+        NativeFallbackScope {
+            framework: TestFramework::Dotnet,
+            root,
+            config: &config,
+            all_tests: &[],
+            discovered: &DiscoveredTests::default(),
+            visible_paths: &[],
+            allow_full_suite_fallback: false,
+            unknown_users: None,
+            graph: None,
+        },
+        [from_ref(&changed), from_ref(&deleted)],
+        &BTreeMap::new(),
         &HashSet::new(),
     );
-    assert_eq!(
-        triggers,
-        vec![
-            PathBuf::from("/repo/src/App/App.csproj"),
-            PathBuf::from("/repo/src/Other/Other.csproj"),
-        ]
-    );
+    assert!(triggers.keys().eq([&changed, &deleted]));
 }
 
 #[test]
@@ -200,6 +202,7 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
             discovered: &discovered,
             visible_paths: &[],
             allow_full_suite_fallback: false,
+            unknown_users: None,
             graph: None,
         },
         changed_files: &[root.join("Package.swift")],

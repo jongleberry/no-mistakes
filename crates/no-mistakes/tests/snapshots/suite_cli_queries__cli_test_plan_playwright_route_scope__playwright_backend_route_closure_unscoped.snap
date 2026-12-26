@@ -36,13 +36,13 @@ expression: "serde_json::to_string_pretty(&unscoped).unwrap()"
   "fallback_reason": null,
   "inventory": {
     "scope": "projects",
-    "total_files": 105,
+    "total_files": 106,
     "skipped_files": 0,
     "sources": {
       "repository": 0,
       "projects": 104,
       "runner_tests": 1,
-      "runner_setups": 0,
+      "runner_setups": 1,
       "framework_scope": 0,
       "imports": 0,
       "explicit_inputs": 0

@@ -43,6 +43,7 @@ pub(super) fn judge(
                 &mut output.findings,
             );
             let before = output.findings.len();
+            let before_advisories = output.advisories.len();
             let mut scoped = false;
             for cache in &options.caches {
                 let path = norm_literal_path(&cache.path);
@@ -66,7 +67,7 @@ pub(super) fn judge(
             if let Some(message) = audit.message {
                 for finding in output.findings[before..]
                     .iter_mut()
-                    .filter(|finding| finding.target.is_none())
+                    .chain(&mut output.advisories[before_advisories..])
                 {
                     finding.message =
                         with_message(Some(message), std::mem::take(&mut finding.message));

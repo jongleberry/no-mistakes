@@ -40,6 +40,17 @@ pub struct FixtureInitializer {
     pub derived_at: Option<u32>,
 }
 
+impl FixtureInitializer {
+    /// Flow discovery and registrar proof must follow the same input through
+    /// Playwright's mergeTests, even when that input comes from another module.
+    pub fn preserves_flow_registrar(&self) -> bool {
+        self.wrappers.iter().all(|wrapper| {
+            wrapper.callee.specifier.as_ref() == "@playwright/test"
+                && wrapper.callee.name.as_ref() == "mergeTests"
+        })
+    }
+}
+
 #[derive(Default)]
 pub struct FixtureInitializers {
     pub values: FxHashMap<String, FixtureInitializer>,

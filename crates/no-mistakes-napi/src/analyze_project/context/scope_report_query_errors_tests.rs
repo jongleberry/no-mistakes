@@ -71,7 +71,11 @@ fn p6_react_reports_propagate_query_and_cached_analysis_errors() {
         "{error:#}"
     );
     for kind in ["reactAnalyze", "reactCheck"] {
-        let (request, _) = options(&root, json!({"type":kind, "targets":["["]}));
+        let mut report = json!({"type":kind, "targets":["["]});
+        if kind == "reactCheck" {
+            report["assertNoFetch"] = json!(true);
+        }
+        let (request, _) = options(&root, report);
         let first = scope.project_report(&request, &prepared).unwrap_err();
         let second = scope.project_report(&request, &prepared).unwrap_err();
         assert!(format!("{first:#}").contains("glob"), "{first:#}");

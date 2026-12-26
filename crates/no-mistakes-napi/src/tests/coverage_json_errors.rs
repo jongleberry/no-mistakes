@@ -44,7 +44,7 @@ fn project_json_helpers_report_invalid_options_and_optional_file_filters() {
         "root": "/no-mistakes-missing-coverage-root",
         "files": ["src/missing.ts"]
     }))
-    .is_ok());
+    .is_err());
     assert!(queues_json_impl(json!({
         "root": "/no-mistakes-missing-coverage-root",
         "tsconfig": "tsconfig.json"

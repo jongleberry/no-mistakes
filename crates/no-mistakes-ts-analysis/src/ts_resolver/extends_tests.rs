@@ -135,6 +135,7 @@ fn load_tsconfig_extends_extensionless_file_appends_json() {
 
 #[test]
 fn load_tsconfig_extends_reads_each_spelling_of_the_base() {
+    // Both tsconfig.base.json and tsconfig.base/tsconfig.json exist. TS picks the file.
     let dir = saved_resolver_fixture("load-tsconfig-extends-dotted-stem");
     for (config, alias) in [
         ("tsconfig.json", "@lib"),

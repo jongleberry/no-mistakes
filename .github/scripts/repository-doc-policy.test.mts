@@ -35,6 +35,7 @@ test("the repository README documents test frameworks and links to the project g
 function untargetedExamples(markdown) {
   return [...markdown.matchAll(/^```yaml\n(.*?)^```$/gmsu)]
     .flatMap(([, code]) => parse(code)?.rules ?? [])
+    .filter((entry) => !entry.repository?.trim())
     .filter((entry) => entry.enabled !== false && entry.rule !== "assert-no-fetch")
     .filter((entry) => entry.scope !== "repository" && !entry.projects?.length)
     .map((entry) => entry.rule);

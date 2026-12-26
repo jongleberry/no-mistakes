@@ -14,7 +14,8 @@ fn check_file(
     compiled: &CompiledOptions,
 ) -> Vec<RuleFinding> {
     let sources = crate::codebase::rules::source_store_for_files(&[path.to_path_buf()]);
-    check_file_with_sources(root, path, compiled, &sources, None)
+    let facts = imports::standalone(root, &[path.to_path_buf()], &sources, None);
+    scan::check_file_with_sources(root, path, compiled, &sources, None, facts.get(path))
 }
 
 fn fixture(name: &str) -> PathBuf {
@@ -118,7 +119,7 @@ fn test_target_rules_with_include_stay_inside_selected_test_project() {
         &skip,
         &[],
         &config.rules[0],
-        &VisiblePathSnapshot::new(&root),
+        Some(&VisiblePathSnapshot::new(&root)),
     );
 
     assert_eq!(files, vec![integration]);
@@ -292,6 +293,13 @@ fn detects_modules_after_comment_markers_inside_strings() {
     assert_eq!(findings.len(), 1, "{findings:#?}");
     assert_eq!(findings[0].line, 3);
     assert_eq!(findings[0].import.as_deref(), Some("nock"));
+}
+
+#[test]
+fn distinguishes_local_require_from_global_and_created_loaders() {
+    let findings = findings("shadowed-require");
+    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, [5, 8, 14], "{findings:#?}");
 }
 
 #[test]

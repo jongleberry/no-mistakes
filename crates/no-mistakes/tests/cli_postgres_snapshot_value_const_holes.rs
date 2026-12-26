@@ -30,7 +30,11 @@ fn postgres_raw_value_positions_check_json_snapshot() {
         &[(
             "value_positions",
             value_const_root(),
-            rules_path("postgres-bounded-statements", "configs", "value-positions.yml"),
+            rules_path(
+                "postgres-bounded-statements",
+                "configs",
+                "value-positions.yml",
+            ),
         )],
         &[],
         &["--include-sql-verdicts"],
@@ -42,6 +46,9 @@ fn postgres_raw_value_positions_check_json_snapshot() {
         verdicts.iter().all(|row| row["status"] != "abstain"),
         "{report}"
     );
-    assert!(report["advisories"].as_array().unwrap().is_empty(), "{report}");
+    assert!(
+        report["advisories"].as_array().unwrap().is_empty(),
+        "{report}"
+    );
     assert!(!report["rules"].as_array().unwrap().is_empty(), "{report}");
 }

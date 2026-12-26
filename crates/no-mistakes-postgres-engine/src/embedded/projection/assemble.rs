@@ -77,6 +77,7 @@ pub(super) fn assemble(
         call_fragments: collected.call_fragments,
         runtime_loop_appends: collected.runtime_loop_appends,
         composed_builders: collected.composed_builders,
+        unread_executor_lines: collected.unread_executor_lines,
         param_append_fragments: collected.param_append_fragments,
         pending_relative: PendingRelativeScope {
             imports: None,

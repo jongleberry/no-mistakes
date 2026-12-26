@@ -126,7 +126,8 @@ pub fn fences(section: &str) -> Vec<(String, String)> {
 }
 
 pub fn rule_config_yaml(body: &str, rule_id: &str) -> String {
-    let needle = format!("rule: {rule_id}");
+    let needles = no_mistakes_rule_kernel::config::rules::RuleDef::ID_KEYS
+        .map(|key| format!("{key}: {rule_id}"));
     for (lang, code) in fences(body) {
         if !matches!(lang.as_str(), "yaml" | "yml" | "") {
             continue;
@@ -137,7 +138,7 @@ pub fn rule_config_yaml(body: &str, rule_id: &str) -> String {
         if starts_with_path_comment(&lang, &code) {
             continue;
         }
-        if code.contains(&needle) {
+        if needles.iter().any(|needle| code.contains(needle)) {
             return synthesize_config(rule_id, &code);
         }
     }
@@ -153,7 +154,9 @@ fn synthesize_config(rule_id: &str, source: &str) -> String {
                 .get("rules")?
                 .as_sequence()?
                 .iter()
-                .find(|rule| rule.get("rule").and_then(serde_yaml::Value::as_str) == Some(rule_id))?
+                .find(|rule| {
+                    no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(rule) == Some(rule_id)
+                })?
                 .get("severity")?
                 .as_str()
                 .map(|value| format!("    severity: {value}\n"))

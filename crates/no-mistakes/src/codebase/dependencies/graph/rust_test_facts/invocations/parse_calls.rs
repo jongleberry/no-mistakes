@@ -12,6 +12,13 @@ impl WalkCtx<'_> {
             return;
         };
         let callee = self.source[func.byte_range()].trim().to_string();
+        // A turbofish wraps the entire field expression. Keep the original
+        // spelling on the site while resolving the receiver underneath.
+        let func = if func.kind() == "generic_function" {
+            func.child_by_field_name("function").unwrap_or(func)
+        } else {
+            func
+        };
         if func.kind() == "field_expression" {
             let method = func
                 .child_by_field_name("field")
@@ -58,6 +65,7 @@ impl WalkCtx<'_> {
             line: node.start_position().row as u32 + 1,
             mod_path: self.mod_path.clone(),
             impl_type: self.impl_type.clone(),
+            impl_block: self.impl_block,
             impl_type_is_concrete: self.impl_type_is_concrete,
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,

@@ -85,11 +85,7 @@ fn select_with_budget(
     (limit, counted): (usize, &HashSet<String>),
 ) -> Option<SetupFallback> {
     let projects = projects?;
-    let (label, runner_name) = if framework == TestFramework::Jest {
-        ("Jest", "jest")
-    } else {
-        ("Vitest", "vitest")
-    };
+    let (label, runner_name) = diagnostics::runner(framework);
     let mut candidates = BTreeMap::new();
     let mut selected_owner = false;
     let mut selected_framework = false;
@@ -102,6 +98,10 @@ fn select_with_budget(
     for project in projects {
         for setup in &project.vitest_setup {
             let unsafe_setup = is_unsafe(setup);
+            // A resolved Playwright setup and its config already have resource edges.
+            if framework == TestFramework::Playwright && !unsafe_setup {
+                continue;
+            }
             let (triggers, resolved_config, deleted_resolved) = if unsafe_setup {
                 (
                     trigger_paths(

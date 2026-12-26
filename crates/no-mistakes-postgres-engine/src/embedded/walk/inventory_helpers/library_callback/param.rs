@@ -13,7 +13,7 @@ pub(super) fn is_destructured_param(pattern: &BindingPattern<'_>) -> bool {
     matches!(pattern, BindingPattern::ObjectPattern(_))
 }
 
-pub(super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
+pub(in super::super) fn is_non_callback_value(expr: &Expression<'_>) -> bool {
     matches!(
         expr,
         Expression::ObjectExpression(_) | Expression::ArrayExpression(_)
@@ -39,7 +39,7 @@ pub(super) fn resolve_query<'a>(walker: &BodyWalker<'a, '_>, arg: &Expression<'a
     }
 }
 
-pub(super) fn inline_executors(
+pub(in super::super) fn inline_executors(
     walker: &BodyWalker<'_, '_>,
     expr: &Expression<'_>,
 ) -> Vec<TrackedBinding> {
@@ -169,4 +169,26 @@ fn bind_object_param<'a>(
             walker.bind_in_scope(id.name.to_string(), ScopeBinding::Tracked(next));
         }
     }
+}
+
+pub(super) fn uses_arguments(block: &oxc_ast::ast::FunctionBody<'_>) -> bool {
+    struct Finder {
+        found: bool,
+    }
+    impl<'a> Visit<'a> for Finder {
+        fn visit_identifier_reference(&mut self, it: &oxc_ast::ast::IdentifierReference<'a>) {
+            if it.name == "arguments" {
+                self.found = true;
+            }
+        }
+        fn visit_function(
+            &mut self,
+            _: &oxc_ast::ast::Function<'a>,
+            _: oxc_syntax::scope::ScopeFlags,
+        ) {
+        }
+    }
+    let mut finder = Finder { found: false };
+    finder.visit_function_body(block);
+    finder.found
 }

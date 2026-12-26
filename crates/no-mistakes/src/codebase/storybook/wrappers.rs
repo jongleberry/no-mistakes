@@ -37,6 +37,19 @@ pub(crate) struct WrappedExport {
     /// Capitalized arguments that this module does not declare: `Card`, or
     /// `views.Card`.
     pub(crate) undeclared_arguments: Vec<String>,
+    /// Non-list calls passed as arguments so cross-module lookup can apply
+    /// imported wrapper shapes before counting their arguments.
+    pub(crate) argument_calls: Vec<ArgumentCall>,
+}
+
+/// A call passed as an argument to a wrapped export, such as `describeView(Card)`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ArgumentCall {
+    pub(crate) undeclared: Option<String>,
+    pub(crate) calls: usize,
+    pub(crate) component_argument: bool,
+    pub(crate) undeclared_arguments: Vec<String>,
+    pub(crate) nested_calls: Vec<ArgumentCall>,
 }
 
 pub(super) fn extract(program: &Program<'_>) -> WrapperFacts {
@@ -83,12 +96,18 @@ fn wrapped<'b, 'a>(
         calls: 0,
         component_argument: false,
         undeclared_arguments: Vec::new(),
+        argument_calls: Vec::new(),
+    };
+    let mut target = calls::ArgumentTarget {
+        component_argument: &mut export.component_argument,
+        undeclared_arguments: &mut export.undeclared_arguments,
+        argument_calls: &mut export.argument_calls,
     };
     let mut seen = FxHashSet::default();
     let mut call = call;
     let callee = loop {
         export.calls += 1;
-        arguments(reader, scope, call, &mut export, &mut seen);
+        arguments(reader, scope, call, &mut target, &mut seen);
         match call.callee.get_inner_expression() {
             Expression::CallExpression(inner) => call = inner,
             callee => break callee,

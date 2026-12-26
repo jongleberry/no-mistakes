@@ -108,6 +108,13 @@ impl ScopeVisitor<'_> {
             _ if self.relative_executor_proof(value).is_some() => {
                 Some(Choice::relative(self.relative_executor_owners(value)))
             }
+            _ if self.executor_options.read_namespace_executors
+                && super::super::resolve::provisional::is_proven_namespace_executor(
+                    self, value,
+                ) =>
+            {
+                Some(Choice::known(None))
+            }
             _ => self.executor_choice(value),
         }
     }

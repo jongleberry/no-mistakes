@@ -1,4 +1,4 @@
-use super::file_diagnostics::{application, finish_diagnostics};
+use super::file_diagnostics::{application, finish_diagnostics, prefix_diagnostics};
 use super::host::{ActionsRuleHost, FileSelection, SelectedRuleFiles};
 use super::workflow_files::{gha_kind, parse_yaml, read_workflow_source};
 use crate::download_integrity::{
@@ -73,7 +73,10 @@ pub fn diagnostics_with_files_and_sources(
         let mut input_failures = Vec::new();
         for chunk in chunks {
             match chunk {
-                Ok(output) => diagnostics.append(output),
+                Ok(mut output) => {
+                    prefix_diagnostics(rule, &mut output);
+                    diagnostics.append(output);
+                }
                 Err(finding) => input_failures.push(*finding),
             }
         }

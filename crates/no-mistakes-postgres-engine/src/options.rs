@@ -77,6 +77,12 @@ pub struct EmbeddedSqlOptions {
     #[doc(hidden)]
     #[serde(skip)]
     pub track_composed_builders: bool,
+    /// Read selected executor calls on configured namespaces (`ns.<name>(...)`),
+    /// and report `ns[key](...)` and unproven executor choices as unread.
+    /// Opt-in for `sql-relations` so `postgres-*` rules stay unchanged.
+    #[doc(hidden)]
+    #[serde(skip)]
+    pub read_namespace_executors: bool,
     #[serde(skip)]
     pub track_lookup_key_bindings: bool,
     #[serde(skip)]
@@ -112,26 +118,6 @@ impl EmbeddedSqlOptions {
             executor_names: names,
             ..Self::default()
         }
-    }
-
-    /// Extend the standard executor imports while retaining all defaults.
-    pub fn with_extra_executor_names(mut self, extras: Option<&[String]>) -> Self {
-        if let Some(extras) = extras {
-            self.executor_names
-                .extend(DEFAULT_EXECUTOR_NAMES.iter().map(|name| (*name).into()));
-            self.executor_names.extend_from_slice(extras);
-            self.executor_names.sort();
-            self.executor_names.dedup();
-        }
-        self
-    }
-
-    /// Remove intentionally excluded imports after replacement or extension.
-    pub fn with_exclude_executor_names(mut self, exclusions: &[String]) -> Self {
-        self.exclude_executor_names = sorted_unique(exclusions);
-        self.executor_names
-            .retain(|name| !exclusions.contains(name));
-        self
     }
 
     /// Add scoped executor sources: factory imports and executor type imports.

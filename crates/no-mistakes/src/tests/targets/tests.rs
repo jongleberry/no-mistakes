@@ -8,6 +8,94 @@ fn projects_fixture() -> PathBuf {
     )
 }
 
+#[test]
+fn cargo_targets_resolve_explicit_library_entries_without_discovering_them_as_tests() {
+    let fixture_root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan");
+    for name in [
+        "cargo-inline-lib-target",
+        "cargo-inline-lib-target-clean-twin",
+    ] {
+        let root = crate::codebase::ts_resolver::normalize_path(&fixture_root.join(name));
+        let report = generate_targets(&TargetsArgs {
+            framework: TestFramework::Cargo,
+            files: vec![PathBuf::from("src/lib.rs")],
+            root: root.clone(),
+            config: None,
+            format: None,
+            json: false,
+        })
+        .unwrap();
+        assert!(report.warnings.is_empty());
+        assert_eq!(report.tests.len(), 1);
+        assert_eq!(report.tests[0].test_file, "src/lib.rs");
+        assert_eq!(report.tests[0].targets.len(), 1);
+        assert!(report.tests[0].targets[0]
+            .runner_args
+            .ends_with(&["--lib".to_string()]));
+
+        let discovered = crate::codebase::test_discovery::discover_tests(
+            &root,
+            &no_mistakes::config::v2::schema::NoMistakesConfig::default(),
+            crate::codebase::test_discovery::TestRunner::Cargo,
+        )
+        .unwrap();
+        assert!(!discovered.tests.contains(&root.join("src/lib.rs")));
+    }
+
+    let ordinary = crate::codebase::ts_resolver::normalize_path(
+        &fixture_root.join("cargo-inline-lib-target-ordinary"),
+    );
+    let report = generate_targets(&TargetsArgs {
+        framework: TestFramework::Cargo,
+        files: vec![PathBuf::from("src/lib.rs")],
+        root: ordinary.clone(),
+        config: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert_eq!(report.tests.len(), 1);
+    assert!(report.tests[0].targets[0]
+        .runner_args
+        .ends_with(&["--lib".to_string()]));
+    assert!(crate::codebase::test_discovery::discover_tests(
+        &ordinary,
+        &no_mistakes::config::v2::schema::NoMistakesConfig::default(),
+        crate::codebase::test_discovery::TestRunner::Cargo,
+    )
+    .unwrap()
+    .tests
+    .is_empty());
+
+    let disabled = crate::codebase::ts_resolver::normalize_path(
+        &fixture_root.join("cargo-inline-lib-target-disabled"),
+    );
+    let report = generate_targets(&TargetsArgs {
+        framework: TestFramework::Cargo,
+        files: vec![PathBuf::from("src/lib.rs")],
+        root: disabled,
+        config: None,
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert_eq!(report.tests[0].targets, []);
+    assert_eq!(report.warnings[0].r#type, "cargo-target-unresolved");
+
+    let out_of_scope =
+        crate::codebase::ts_resolver::normalize_path(&fixture_root.join("cargo-target-ownership"));
+    let report = generate_targets(&TargetsArgs {
+        framework: TestFramework::Cargo,
+        files: vec![PathBuf::from("crates/custom/library/entry.rs")],
+        root: out_of_scope.clone(),
+        config: Some(out_of_scope.join(".no-mistakes-scoped.yml")),
+        format: None,
+        json: false,
+    })
+    .unwrap();
+    assert_eq!(report.warnings[0].r#type, "unmatched-test");
+}
+
 fn json_workspace_fixture() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -79,7 +79,9 @@ fn postgres_required_predicates_flags_escaped_receiver_as_unanalyzable() {
         "the warning stays off JSON stdout: {body}"
     );
     assert!(
-        err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
+        err.contains(
+            "warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"
+        ),
         "{err}"
     );
 }
@@ -296,7 +298,10 @@ fn postgres_required_predicates_suppresses_the_unproven_member_query_warning() {
     let body = stdout(&out);
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
-    assert!(!err.contains("SQL-looking calls lack executor proof"), "{err}");
+    assert!(
+        !err.contains("SQL-looking calls lack executor proof"),
+        "{err}"
+    );
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(report.get("unprovenMemberQuerySql").is_none(), "{report}");
     assert!(report.get("unprovenMemberQuerySites").is_none(), "{report}");
@@ -311,10 +316,15 @@ fn postgres_required_predicates_counts_one_unproven_member_across_profiles() {
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
     assert!(
-        err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
+        err.contains(
+            "warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"
+        ),
         "{err}"
     );
-    assert!(!body.contains("SQL-looking calls lack executor proof"), "{body}");
+    assert!(
+        !body.contains("SQL-looking calls lack executor proof"),
+        "{body}"
+    );
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(report["unprovenMemberQuerySql"], 1, "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
@@ -327,7 +337,10 @@ fn postgres_required_predicates_ignores_unproven_member_queries_in_excluded_file
     let body = stdout(&out);
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
-    assert!(!err.contains("SQL-looking calls lack executor proof"), "{err}");
+    assert!(
+        !err.contains("SQL-looking calls lack executor proof"),
+        "{err}"
+    );
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert!(report.get("unprovenMemberQuerySql").is_none(), "{report}");
     assert!(report.get("unprovenMemberQuerySites").is_none(), "{report}");
@@ -343,13 +356,18 @@ fn postgres_required_predicates_counts_unproven_member_queries_inside_include() 
     let err = stderr(&out);
     assert!(out.status.success(), "{body}\n{err}");
     assert!(
-        err.contains("warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"),
+        err.contains(
+            "warning: 1 SQL-looking calls lack executor proof (use --format json to list sites)"
+        ),
         "{err}"
     );
     let report: serde_json::Value = serde_json::from_slice(&out.stdout).unwrap();
     assert_eq!(report["unprovenMemberQuerySql"], 1, "{report}");
     assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
-    assert!(!body.contains("SQL-looking calls lack executor proof"), "{body}");
+    assert!(
+        !body.contains("SQL-looking calls lack executor proof"),
+        "{body}"
+    );
 }
 
 #[test]
@@ -374,7 +392,11 @@ fn postgres_idempotent_insert_recovered_expression_still_fails() {
 /// A replay that proves no table is reported once for the rule, not skipped.
 #[test]
 fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
-    let root = super::check_json_snapshot::rules_path("postgres-idempotent-insert", "fixture", "replay-empty");
+    let root = super::check_json_snapshot::rules_path(
+        "postgres-idempotent-insert",
+        "fixture",
+        "replay-empty",
+    );
     let cases = [
         "unmatched",
         "no-create",
@@ -406,7 +428,10 @@ fn postgres_idempotent_insert_empty_replay_check_json_snapshot() {
     let mut cases = cases.to_vec();
     cases.push(("suppressed", suppressed.clone(), config));
     cases.push(("suppressed-check-generated", suppressed, generated));
-    super::check_json_snapshot::assert_saved_fixture("postgres_idempotent_insert_empty_replay", &cases);
+    super::check_json_snapshot::assert_saved_fixture(
+        "postgres_idempotent_insert_empty_replay",
+        &cases,
+    );
 }
 
 const EMPTY_REPLAY_CASES: &str = "unmatched no-create other-schema temporary-table typescript-only project created \
@@ -444,12 +469,18 @@ fn postgres_explicit_columns_empty_replay_check_json_snapshot() {
 
 #[test]
 fn postgres_no_transformed_uuid_predicates_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-no-transformed-uuid-predicates", "low-bare low-literal unreadable system-catalog low-system-catalog low-other-extension");
+    assert_empty_replay(
+        "postgres-no-transformed-uuid-predicates",
+        "low-bare low-literal unreadable system-catalog low-system-catalog low-other-extension",
+    );
 }
 
 #[test]
 fn postgres_required_predicates_empty_replay_check_json_snapshot() {
-    assert_empty_replay("postgres-required-predicates", "delete exempt-table update unreadable python");
+    assert_empty_replay(
+        "postgres-required-predicates",
+        "delete exempt-table update unreadable python",
+    );
 }
 
 #[test]

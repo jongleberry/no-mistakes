@@ -2,7 +2,7 @@
 // The runner decides later whether this entry is actually loaded.
 fn index_runtime_members(
     imports: &mut ImportTargetMap,
-    sites: &[ResolvedCallSite],
+    pass: &CallPass,
     exports: &FxHashMap<(PathBuf, String), ExportedCallableResolution>,
     indexes: &CallableResolutionIndexes,
     facts: &dyn TsFactLookup,
@@ -10,7 +10,7 @@ fn index_runtime_members(
     resolver: &dyn ImportResolution,
 ) {
     let mut requests = Vec::new();
-    for site in sites {
+    for site in &pass.sites {
         for candidate in site.targets() {
             let KnownCallTargetRef::ModuleExport {
                 specifier,
@@ -61,60 +61,21 @@ fn index_runtime_members(
     if requests.is_empty() {
         return;
     }
-    // Index occurrences, keeping the canonical sites as the only source of edges.
-    let mut bodies = fx_map();
-    for site in sites {
-        bodies
-            .entry(site_source_node(site))
-            .or_insert_with(Vec::new)
-            .push(site);
-    }
-    for (site, target) in requests {
-        // Resolved helper calls supply parameter inputs even though only
-        // unresolved sites need new edges. Visit recursive helpers once.
-        let mut seen = fx_set();
-        let mut pending = vec![&target];
-        let mut body = Vec::new();
-        while let Some(node) = pending.pop() {
-            if !seen.insert(node) {
-                continue;
-            }
-            if let Some(calls) = bodies.get(node) {
-                for &call in calls {
-                    pending.extend(call.target_nodes());
-                    body.push(call);
-                }
-            }
-        }
-        if body.iter().all(|call| call.target_node.is_some()) {
-            continue;
-        }
-        let mut projection = CallPass::default();
-        projection.sites.push(ResolvedCallSite {
-            target_node: Some(target.clone()),
-            target: ResolvedCallTarget::Unknown,
-            ..site.clone()
-        });
-        projection.sites.extend(body.iter().copied().cloned());
-        refine_value_calls(inputs, facts, resolver, indexes, &mut projection);
-        let callbacks = projection
-            .sites
-            .into_iter()
-            .skip(1)
-            .zip(body)
-            .filter(|(call, original)| {
-                original.target_node.is_none() && call.target_nodes().next().is_some()
-            })
-            .map(|(call, _)| call)
-            .collect::<Vec<_>>();
-        if !callbacks.is_empty() {
+    value_flow::runtime_callbacks(
+        inputs,
+        facts,
+        resolver,
+        indexes,
+        pass,
+        requests,
+        |site, target, callbacks| {
             imports
                 .entry(site.file.clone())
                 .or_default()
                 .runtime_callbacks
                 .insert((site.offset, target), callbacks);
-        }
-    }
+        },
+    );
 }
 
 impl CallableFileIndex {

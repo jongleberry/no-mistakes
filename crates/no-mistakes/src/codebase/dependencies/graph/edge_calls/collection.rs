@@ -192,7 +192,7 @@ fn collect_call_edges_for_core(
         mark_escaped_namespaces(&mut pass.classes, &escapes);
     }
     project_import_execution(edge_inputs, facts, &mut pass);
-    index_runtime_members(imports, &pass.sites, callable_export_resolutions, &indexes, facts, edge_inputs, resolver);
+    index_runtime_members(imports, &pass, callable_export_resolutions, &indexes, facts, edge_inputs, resolver);
     pass
 }
 include!("cross_file_receivers.rs");

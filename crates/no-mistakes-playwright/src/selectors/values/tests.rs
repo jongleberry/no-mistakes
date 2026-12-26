@@ -1,4 +1,3 @@
-mod member_reads;
 use super::{collect_static_export_values, resolve_deferred_import, Access, FileValues};
 use crate::facts::static_exports::StaticExportValues;
 use crate::selectors::{
@@ -312,7 +311,7 @@ fn how(origin: &Option<Origin>, certainty: Certainty) -> String {
 
 /// Line, string, and origin with certainty, of every selector of `page`, which must be the same
 /// whether the imports are read at once or later.
-fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
+pub(super) fn read_both(page: &str, imported: &str) -> Vec<(usize, String, String)> {
     let page = snippet(&["dynamic-cross-file", page]);
     let imports = snippet(&["dynamic-cross-file", imported]);
     let visible: PathSet = [page.clone(), imports.clone()].into_iter().collect();

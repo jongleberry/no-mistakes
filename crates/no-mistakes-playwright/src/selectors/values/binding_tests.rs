@@ -1,6 +1,6 @@
 #[test]
 fn selector_map_reads_keep_only_the_named_candidate() {
-    let reads = super::read_both("member-reads.tsx", "member-ids.ts");
+    let reads = super::tests::read_both("member-reads.tsx", "member-ids.ts");
     let values: Vec<_> = reads
         .iter()
         .map(|(line, text, how)| (*line, text.as_str(), how.rsplit(' ').next().unwrap()))

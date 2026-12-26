@@ -6,7 +6,9 @@ and single-source star barrels work. Use an unconditional literal `goto` on
 the first page argument. A page object can use a constructor parameter property
 or assign `this.page = page`. Call `await new Orders(page).open()` or
 `const orders = new Orders(page); await orders.open()`. Keep the instance
-local to that call. The calling line owns the edge.
+local to that call. The calling line owns the edge. Re-export classes through
+modules that only forward bindings. Keep page lifecycle calls such as
+`page.close()` after the last visit.
 
 Analyze Playwright route, selector, fetch, and assertion coverage.
 

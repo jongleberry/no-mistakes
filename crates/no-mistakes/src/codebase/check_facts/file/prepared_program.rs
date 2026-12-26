@@ -90,9 +90,10 @@ pub(super) fn collect<'a>(
     }
     let mut ts_plan = plan.ts;
     // Barrel files can carry navigation bindings without a local target.
-    ts_plan.imports |=
+    let barrel =
         playwright.is_some() && super::super::playwright_facts::Visits::has_reexports(program);
-    ts_plan.imports |= fixture_support || project_list_exports || plan.flow_test;
+    ts_plan.symbols |= barrel;
+    ts_plan.imports |= barrel || fixture_support || project_list_exports || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,

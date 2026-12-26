@@ -139,6 +139,9 @@ fn resolve<'a>(
             return Some((target, unique));
         }
         let ts = &file.ts;
+        // A class can keep its identity while an intervening module replaces
+        // a method. Only transparent re-exports preserve the class proof.
+        let unique = unique && (visit.method.is_none() || ts.is_pure_reexport_module);
         let mut follow = |module: &str, local, certain| {
             if let Some(next) = resolver.support_path(module, &path) {
                 pending.push((next, local, certain));

@@ -81,9 +81,16 @@ fn simple_call(
         return false;
     };
     let page = field.is_none()
+        && matches!(
+            member.property.name.as_str(),
+            "waitForLoadState" | "waitForURL" | "waitForTimeout"
+        )
         && matches!(function.params.items.first().map(|p| &p.pattern),
-        Some(BindingPattern::BindingIdentifier(id)) if id.name == owner.name);
-    let logging = owner.name == "console"
+            Some(BindingPattern::BindingIdentifier(id)) if id.name == owner.name);
+    let logging = matches!(
+        member.property.name.as_str(),
+        "log" | "info" | "debug" | "warn" | "error"
+    ) && owner.name == "console"
         && owner
             .reference_id
             .get()

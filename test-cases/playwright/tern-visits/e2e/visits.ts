@@ -124,3 +124,15 @@ export async function partial(page: Page) {
   await page.goto("/stored");
   if (process.env.OPEN) await page.goto("/uncertain");
 }
+
+export async function closed(page: Page) {
+  await page.close();
+  await page.goto("/uncertain");
+}
+
+export class Orders {
+  constructor(readonly page: Page) {}
+  async arrive() {
+    await this.page.goto("/uncertain");
+  }
+}

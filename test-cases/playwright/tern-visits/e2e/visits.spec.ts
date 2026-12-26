@@ -1,5 +1,5 @@
 import { resetPage, shadowLog } from "./unsafe";
-import { tour, partial } from "./visits";
+import { closed, tour, partial } from "./visits";
 import { test } from "@playwright/test";
 import {
   Aviary,
@@ -17,7 +17,8 @@ import {
   inside,
 } from "./visits";
 import { direct as maybe } from "./ambiguous";
-import { direct } from "./index";
+import { direct, Guide as ViaBarrel } from "./index";
+import { Orders } from "./patched";
 import { renamed, dynamic } from "./aliases";
 
 test("stored", async ({ page }) => {
@@ -45,7 +46,7 @@ test.describe("suite", () => {
     await inside(page);
   });
   test("combined", async ({ page }) => {
-    const p = new Guide(page);
+    const p = new ViaBarrel(page);
     await p.arrive();
     await renamed(page);
     await two(page);
@@ -122,4 +123,12 @@ test("overwritten", async ({ page }) => {
 });
 test("local console", async ({ page }) => {
   await shadowLog(page);
+});
+
+test("page closed", async ({ page }) => {
+  await closed(page);
+});
+
+test("replaced in barrel", async ({ page }) => {
+  await new Orders(page).arrive();
 });

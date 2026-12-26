@@ -124,7 +124,7 @@ fn unnest_arguments_have_their_own_reads_and_join_bindings() {
 #[test]
 fn lateral_unnest_binds_after_collecting_argument_reads() {
     let queries = queries("lateral-unnest.sql");
-    assert_eq!(queries.len(), 9);
+    assert_eq!(queries.len(), 11);
     assert!(queries[..4].iter().all(|q| q.complete));
     for (index, table) in [(0, "orchard_posts"), (2, "orchard_labels")] {
         let q = &queries[index];

@@ -1,0 +1,13 @@
+version: 2
+tests:
+  dotnet:
+    solutions: [Absent.sln]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      csharp: true
+      roots:
+        - function: { file: Desk/Entry.cs, symbol: Desk.Entry.Run }
+      traversal: direct
+      targets: [{ function: { file: Ledger/Stamp.cs, symbol: Ledger.Stamp.Mark(int) } }]

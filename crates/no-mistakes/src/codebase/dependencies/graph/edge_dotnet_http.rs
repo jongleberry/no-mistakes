@@ -1,6 +1,14 @@
 impl GraphBuildPlan {
+    fn needs_native_calls(self) -> bool {
+        self.native_calls || self.rust_calls || self.csharp_calls
+    }
+
+    fn needs_csharp_calls(self) -> bool {
+        self.native_calls || self.csharp_calls
+    }
+
     pub(crate) fn needs_dotnet_facts(self) -> bool {
-        self.dotnet || self.http || self.routes || self.native_calls
+        self.dotnet || self.http || self.routes || self.needs_csharp_calls()
     }
 
     pub(crate) fn needs_swift_facts(self) -> bool {
@@ -24,7 +32,7 @@ fn prepare_native_graph_facts(
         && !config.dotnet_projects.is_empty()
         && !inputs
             .dotnet_facts
-            .is_some_and(|f| !p.native_calls || f.invocations_collected);
+            .is_some_and(|f| !p.needs_csharp_calls() || f.invocations_collected);
     let need_swift = p.needs_swift_facts()
         && (!config.swift_packages.is_empty() || !config.swift_xcode.is_empty())
         && !inputs
@@ -40,7 +48,7 @@ fn prepare_native_graph_facts(
             &files,
             &config.dotnet_projects,
             sources,
-            p.native_calls,
+            p.needs_csharp_calls(),
         )
     });
     let swift = need_swift.then(|| {
@@ -65,7 +73,7 @@ fn prepare_dotnet_http_facts(
     let needed = inputs.plan.needs_dotnet_facts();
     let satisfied = inputs
         .dotnet_facts
-        .is_some_and(|facts| !inputs.plan.native_calls || facts.invocations_collected);
+        .is_some_and(|facts| !inputs.plan.needs_csharp_calls() || facts.invocations_collected);
     if !needed || satisfied || config.dotnet_projects.is_empty() {
         return None;
     }
@@ -74,7 +82,7 @@ fn prepare_dotnet_http_facts(
         inputs.graph_files.all(),
         &config.dotnet_projects,
         Some(sources),
-        inputs.plan.native_calls,
+        inputs.plan.needs_csharp_calls(),
     ))
 }
 

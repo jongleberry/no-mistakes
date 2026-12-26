@@ -1,3 +1,5 @@
+import { ChangingPage, resetPage, shadowLog } from "./unsafe";
+import { closed, tour, partial } from "./visits";
 import { test } from "@playwright/test";
 import {
   Aviary,
@@ -10,10 +12,14 @@ import {
   Masked,
   changed,
   Wrong,
-  computed,
+  two,
   conditional,
   inside,
 } from "./visits";
+import { direct as maybe } from "./ambiguous";
+import { direct, Guide as ViaBarrel } from "./index";
+import { Orders } from "./patched";
+import { renamed, dynamic } from "./aliases";
 
 test("stored", async ({ page }) => {
   const p = new Aviary(page);
@@ -25,19 +31,31 @@ test("field", async ({ page }) => {
 test("assigned", async ({ page }) => {
   await new Guide(page).arrive();
 });
+test("second", async ({ page }) => {
+  await two(page);
+});
+test("barrel", async ({ page }) => {
+  await direct(page);
+});
+test("renamed", async ({ page }) => {
+  await renamed(page);
+});
+
 test.describe("suite", () => {
   test("nested", async ({ page }) => {
     await inside(page);
   });
   test("combined", async ({ page }) => {
-    const p = new Guide(page);
+    const p = new ViaBarrel(page);
     await p.arrive();
+    await renamed(page);
+    await two(page);
   });
   test("conditional", async ({ page }) => {
     await conditional(page);
   });
   test("computed", async ({ page }) => {
-    await computed(page);
+    await dynamic(page);
   });
   test("other page", async ({ page, context }) => {
     await new Wrong(page, await context.newPage()).arrive();
@@ -48,8 +66,8 @@ test.describe("suite", () => {
     await p.arrive();
   });
   test("shadow", async ({ page }) => {
-    const inside = async () => {};
-    await inside(page);
+    const renamed = async () => {};
+    await renamed(page);
   });
 });
 
@@ -74,7 +92,7 @@ test.describe("local registrar", () => {
 
 test("conditional caller", async ({ page }) => {
   if (process.env.OPEN) {
-    await inside(page);
+    await direct(page);
   }
 });
 
@@ -88,4 +106,33 @@ test("method replaced on instance", async ({ page }) => {
   const p = new Aviary(page);
   p.arrive = async () => {};
   await p.arrive();
+});
+
+test("ambiguous export", async ({ page }) => {
+  await maybe(page);
+});
+
+test("tour", async ({ page }) => {
+  await tour(page);
+});
+test("partial", async ({ page }) => {
+  await partial(page);
+});
+test("overwritten", async ({ page }) => {
+  await resetPage(page);
+});
+test("local console", async ({ page }) => {
+  await shadowLog(page);
+});
+
+test("page closed", async ({ page }) => {
+  await closed(page);
+});
+
+test("replaced in barrel", async ({ page }) => {
+  await new Orders(page).arrive();
+});
+
+test("changed during options", async ({ page }) => {
+  await new ChangingPage(page).arrive();
 });

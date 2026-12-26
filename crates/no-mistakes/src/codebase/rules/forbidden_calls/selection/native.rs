@@ -1,12 +1,12 @@
-//! Rust shares canonical root expansion and reporting with TS. Only a proven
+//! Native analysis shares canonical root expansion and reporting with TS. Only a proven
 //! repository identity can select a forbidden function, even on a mixed graph.
 use super::super::super::path_filter::RulePathFilter;
 use super::super::config::UnknownCalls;
 use super::super::findings::{application_label, finish, render, target_matches};
 use super::super::text::describe_target;
 use super::{
-    roots, ApplicationCheck, CallerSources, NodeId, Path, PathBuf, ResolvedCallSite, Result,
-    RuleFinding, Traversal, RULE_ID,
+    roots, ApplicationCheck, CallerSources, Path, PathBuf, ResolvedCallSite, Result, RuleFinding,
+    Traversal, RULE_ID,
 };
 use crate::codebase::dependencies::graph::CallTraversal;
 use crate::codebase::ts_source::relative_slash_path;
@@ -17,9 +17,8 @@ pub(super) fn check(
 ) -> Result<Vec<RuleFinding>> {
     let graph = input.graph;
     let options = input.options;
-    if input.config.tests.rust.packages.is_empty() {
-        anyhow::bail!("{RULE_ID}: configure tests.rust.packages to resolve Rust calls");
-    }
+    let language = super::native_validation::Language::configured(input)?;
+    let invocations = super::allowed_invocations(&options.invocations);
     let (mut nodes, files) = roots::expand_with_files(roots::ExpandRequest {
         rule: RULE_ID,
         allow_sourceless: true,
@@ -32,9 +31,9 @@ pub(super) fn check(
         graph_files: input.graph_files,
         target_roots,
     })?;
-    nodes.retain(|node| node.as_file().is_some_and(is_rust));
-    validate_roots(input, &files, &nodes)?;
-    validate_targets(input)?;
+    nodes.retain(|node| node.as_file().is_some_and(|file| language.matches(file)));
+    language.validate_roots(input, &files, &nodes)?;
+    language.validate_targets(input)?;
     let traversal = match options.traversal {
         Traversal::Direct => CallTraversal::Direct,
         Traversal::Transitive => CallTraversal::Transitive,
@@ -51,11 +50,11 @@ pub(super) fn check(
     let mut findings = Vec::new();
     // Recovery can leave a selected file without a callable node.
     let mut scopes = std::collections::BTreeMap::<&Path, Vec<&str>>::new();
-    for file in files.iter().filter(|file| is_rust(file)) {
+    for file in files.iter().filter(|file| language.matches(file)) {
         scopes.entry(file).or_default();
     }
     for source in &sources {
-        if let Some(file) = source.as_file().filter(|file| is_rust(file)) {
+        if let Some(file) = source.as_file().filter(|file| language.matches(file)) {
             let local = scopes.entry(file).or_default();
             if let Some((_, scope)) = source.as_symbol() {
                 local.push(scope);
@@ -72,7 +71,7 @@ pub(super) fn check(
                 || gap.enclosing_scope.is_none()
                 || local.iter().any(|scope| gap.affects_scope(Some(scope)))
             {
-                let target = format!("unknown Rust syntax: {}", gap.message);
+                let target = format!("unknown {} syntax: {}", language.name, gap.message);
                 let message = if label.is_empty() {
                     target.clone()
                 } else {
@@ -94,7 +93,8 @@ pub(super) fn check(
             }
         }
         for site in graph.call_sites_in_file(file) {
-            if callers.source(site, |_| true).is_none()
+            if (options.csharp && !invocations.contains(&site.invocation))
+                || callers.source(site, |_| true).is_none()
                 || gaps
                     .iter()
                     .any(|gap| gap.is_relevant_to(site.caller.as_deref(), site.offset as usize))
@@ -110,78 +110,13 @@ pub(super) fn check(
     Ok(finish(findings))
 }
 
-fn is_rust(path: &Path) -> bool {
-    path.extension().is_some_and(|ext| ext == "rs")
-}
-
-fn validate_roots(input: &ApplicationCheck<'_>, files: &[PathBuf], nodes: &[NodeId]) -> Result<()> {
-    use super::super::config::Root;
-    use crate::codebase::ts_resolver::normalize_path;
-    let packages = input
-        .config
-        .tests
-        .rust
-        .packages
-        .iter()
-        .map(|package| normalize_path(&crate::config::resolve(input.root, Path::new(package))))
-        .collect::<Vec<_>>();
-    for file in files.iter().filter(|path| is_rust(path)) {
-        if !packages.iter().any(|package| file.starts_with(package)) {
-            anyhow::bail!(
-                "{RULE_ID}: Rust root `{}` is outside tests.rust.packages",
-                relative_slash_path(input.root, file)
-            );
-        }
-    }
-    for root in &input.options.roots {
-        let Root::Function(selector) = root else {
-            continue;
-        };
-        let function = &selector.function;
-        let file = normalize_path(&crate::config::resolve(
-            input.root,
-            Path::new(&function.file),
-        ));
-        // Shared expansion omits excluded roots and returns both lists sorted.
-        if files.binary_search(&file).is_ok()
-            && nodes
-                .binary_search(&NodeId::symbol(&file, function.symbol.as_str()))
-                .is_err()
-        {
-            anyhow::bail!("{RULE_ID}: cannot resolve Rust function root `{}#{}`; check its declaration and tests.rust.packages",
-                function.file, function.symbol);
-        }
-    }
-    Ok(())
-}
-
-fn validate_targets(input: &ApplicationCheck<'_>) -> Result<()> {
-    use super::super::config::Target;
-    use crate::codebase::dependencies::graph::CallRoot;
-    for target in &input.options.targets {
-        let Target::Function(selector) = target else {
-            continue;
-        };
-        let function = &selector.function;
-        let file = crate::config::resolve(input.root, Path::new(&function.file));
-        if !is_rust(&file)
-            || input
-                .graph
-                .expand_call_roots(&[CallRoot::Function {
-                    file,
-                    symbol: function.symbol.clone(),
-                }])
-                .is_empty()
-        {
-            anyhow::bail!("{RULE_ID}: cannot resolve Rust function target `{}#{}`; check its declaration and tests.rust.packages",
-                function.file, function.symbol);
-        }
-    }
-    Ok(())
-}
-
 fn target_label(input: &ApplicationCheck<'_>, site: &ResolvedCallSite) -> Option<String> {
-    if let Some(reason) = site.rust_unresolved_reason() {
+    if input.options.csharp {
+        if let Some(reason) = input.graph.native_unknown_reason(site) {
+            return (input.options.unknown_calls == UnknownCalls::Finding)
+                .then(|| format!("unknown call (C# {reason})"));
+        }
+    } else if let Some(reason) = site.rust_unresolved_reason() {
         return (input.options.unknown_calls == UnknownCalls::Finding)
             .then(|| format!("unknown call ({reason})"));
     }

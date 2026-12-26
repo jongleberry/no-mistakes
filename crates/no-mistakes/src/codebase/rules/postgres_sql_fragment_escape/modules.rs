@@ -163,12 +163,9 @@ pub(super) fn import_hit_fragments(
     else {
         return Vec::new();
     };
-    if import.kind == ImportedBindingKind::Namespace {
-        super::visible::visible_all(catalog, graph, facts, &module, &mut Vec::new())
-    } else {
-        let name = super::tags::exported_name(import);
-        super::visible::visible(catalog, graph, facts, &module, &name, &mut Vec::new())
-    }
+    let name =
+        (import.kind != ImportedBindingKind::Namespace).then(|| super::tags::exported_name(import));
+    super::visible::imported(catalog, graph, facts, module, name)
 }
 
 fn relative_hits(catalog: &Catalog<'_>, importer: &Path, specifier: &str) -> Vec<PathBuf> {

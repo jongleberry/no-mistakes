@@ -61,11 +61,45 @@ fn changed_playwright_setup_uncertain_storage_reaches_leaf_with_low_confidence()
 }
 
 #[test]
+fn changed_playwright_setup_selects_possible_directory_owners() {
+    let root = fixture("avocet-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "start/seed.spec.ts",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 2, "{plan}");
+    let lagoon = selected
+        .iter()
+        .find(|test| test["test_file"] == "coast/lagoon.spec.ts")
+        .unwrap();
+    assert_eq!(lagoon["confidence"], "low");
+    assert_eq!(lagoon["targets"][0]["project"], "lagoon");
+    assert_eq!(
+        lagoon["reasons"][0]["via"][0],
+        "possible-playwright-project-dependency"
+    );
+    assert!(selected
+        .iter()
+        .any(|t| t["test_file"] == "start/seed.spec.ts"));
+}
+
+#[test]
 fn changed_playwright_setup_reaches_a_leaf_through_an_empty_project() {
     let root = fixture("osprey-projects");
     for mut args in [
         vec!["tests", "plan", "playwright", "--changed-file", "title.ts"],
         vec!["tests", "plan", "--changed-file", "start/seed.spec.ts"],
+        vec!["tests", "plan", "--entrypoint", "start/seed.spec.ts"],
         vec!["tests", "impact", "start/seed.spec.ts"],
     ] {
         args.extend([

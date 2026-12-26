@@ -162,12 +162,14 @@ pub(super) fn candidates<'a>(
     }
     let mut candidates = affected.candidates(
         root,
+        graph,
         discovered,
         "playwright-project-dependency",
         Confidence::High,
     );
     candidates.extend(possible.candidates(
         root,
+        graph,
         discovered,
         "possible-playwright-project-dependency",
         Confidence::Low,

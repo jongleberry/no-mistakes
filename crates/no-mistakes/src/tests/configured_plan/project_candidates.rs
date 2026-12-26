@@ -14,6 +14,7 @@ impl AffectedProjects<'_> {
     pub(super) fn candidates(
         self,
         root: &Path,
+        graph: &crate::codebase::dependencies::graph::DepGraph,
         discovered: &DiscoveredTests,
         via: &str,
         confidence: Confidence,
@@ -23,6 +24,24 @@ impl AffectedProjects<'_> {
             return Vec::new();
         }
         let mut selected = Vec::new();
+        for (project, setup) in graph.playwright_setup_projects() {
+            if project.any_folder_tests.is_empty() {
+                continue;
+            }
+            let key = (project.config.as_deref(), setup.name.as_deref());
+            if let Some(files) = affected.get(&key) {
+                for file in files {
+                    selected.extend(super::storage_state::directory_candidates(
+                        root,
+                        graph,
+                        discovered,
+                        project,
+                        file,
+                        "possible-playwright-project-dependency",
+                    ));
+                }
+            }
+        }
         for (path, targets) in &discovered.targets_by_path {
             let mut files = BTreeSet::new();
             let targets = targets

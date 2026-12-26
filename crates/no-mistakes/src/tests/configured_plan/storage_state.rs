@@ -27,6 +27,7 @@ pub(super) fn candidates<'a>(
                     discovered,
                     project,
                     &state.file,
+                    "playwright-storage-state",
                 ));
             }
             owners
@@ -79,12 +80,13 @@ pub(super) fn candidates<'a>(
 
 // Discovery cannot emit a target for an unreadable testDir. Use the same
 // possible project ownership as hook selection, including nested exclusions.
-fn directory_candidates(
+pub(super) fn directory_candidates(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,
     project: &VitestSetupProject,
     file: &Path,
+    via: &str,
 ) -> Vec<SelectedTest> {
     let changed_file = relative_path(root, file);
     graph
@@ -101,7 +103,7 @@ fn directory_candidates(
             let reason = ImpactReason {
                 changed_file: changed_file.clone(),
                 path: vec![changed_file.clone(), test_file.clone()],
-                via: vec!["playwright-storage-state".into()],
+                via: vec![via.into()],
                 via_details: vec![None],
             };
             SelectedTest {

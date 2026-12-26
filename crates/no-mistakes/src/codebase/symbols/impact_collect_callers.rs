@@ -20,7 +20,7 @@ fn local_caller_entries(
             &file,
             target_symbols,
             resolver,
-            &context.workspace,
+            context.workspace,
             context.remapper,
         );
         if local_names.is_empty() {

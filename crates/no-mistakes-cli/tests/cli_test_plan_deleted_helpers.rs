@@ -283,6 +283,20 @@ fn cargo_deleted_entry_retains_package_selection_without_unknown_users_warning()
 }
 
 #[test]
+fn cargo_disabled_discovery_distinguishes_helpers_from_declared_entries() {
+    let helper = plan_diff("cargo", "cargo-nested", "delete-disabled-helper.diff");
+    assert!(
+        has_deleted_warning(&helper, "pantry/tests/loaf_factory.rs"),
+        "{helper:#}"
+    );
+    let entry = plan_diff("cargo", "cargo-nested", "delete-explicit.diff");
+    assert_eq!(entry["warnings"], serde_json::json!([]));
+    for plan in [&helper, &entry] {
+        assert_eq!(selected(plan), ["pantry/tests/flour_test.rs"]);
+    }
+}
+
+#[test]
 fn cargo_deleted_helpers_warn_and_clean_doc_does_not() {
     let root = fixture("lang-deleted-test-helpers").join("cargo-nested");
     let helper = "bakery/tests/common/loaf_factory.rs";

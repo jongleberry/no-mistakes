@@ -99,13 +99,9 @@ pub(super) fn classify_cargo_trigger(
         // entry. Only helpers need the warning about unknown test users.
         let entry = deleted
             && is_rs
-            && owner.as_ref().is_some_and(|pkg| {
-                let Ok(rel) = path.strip_prefix(pkg.join("tests")) else {
-                    return false;
-                };
-                rel.components().count() == 1
-                    || (rel.components().count() == 2 && rel.ends_with("main.rs"))
-            });
+            && owner
+                .as_deref()
+                .is_some_and(|pkg| facts.integration_entry(path, pkg));
         match owner {
             Some(pkg) => {
                 let list = if self_only {

@@ -30,6 +30,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         (
             "app/photo/tools/page.tsx",
             vec![
+                "specs/alias-control.spec.ts",
                 "specs/assign-label.spec.ts",
                 "specs/clean-extend.spec.ts",
                 "specs/computed-clean.spec.ts",
@@ -94,6 +95,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
             "specs/written-page.spec.ts",
             "specs/fixture-write.spec.ts",
             "specs/assign-page.spec.ts",
+            "specs/alias-target.spec.ts",
             "specs/derived-use.spec.ts",
             "specs/foreign-use.spec.ts",
             "specs/foreign-space.spec.ts",

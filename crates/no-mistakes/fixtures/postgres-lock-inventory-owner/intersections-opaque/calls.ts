@@ -34,3 +34,8 @@ export type Indirect = Opaque
 export function aliased(run: Run & Indirect) {
   return run('SELECT id FROM aliased FOR UPDATE')
 }
+
+type Identity<T> = T
+export function substituted(run: Run & Identity<any>) {
+  return run('SELECT id FROM substituted FOR UPDATE')
+}

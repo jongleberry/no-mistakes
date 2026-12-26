@@ -1,5 +1,5 @@
 use super::{parts, FxHashMap, TSType, TSTypeName};
-use oxc_ast::ast::{Declaration, Statement};
+use oxc_ast::ast::{Declaration, Statement, TSTypeAliasDeclaration};
 
 /// Only follow aliases to reject a proof. No alias introduces executor identity.
 #[derive(Default)]
@@ -16,7 +16,7 @@ impl OpaqueAliases {
                 _ => statement.as_declaration(),
             };
             if let Some(Declaration::TSTypeAliasDeclaration(alias)) = declaration {
-                aliases.insert(alias.id.name.as_str(), &alias.type_annotation);
+                aliases.insert(alias.id.name.as_str(), alias.as_ref());
             }
         }
         if aliases.is_empty() {
@@ -37,17 +37,21 @@ impl OpaqueAliases {
     fn resolve(
         &mut self,
         name: &str,
-        aliases: &FxHashMap<&str, &TSType<'_>>,
+        aliases: &FxHashMap<&str, &TSTypeAliasDeclaration<'_>>,
         depth: usize,
     ) -> bool {
         if let Some(value) = self.0.get(name) {
             return *value;
         }
-        let Some(ty) = aliases.get(name) else {
+        let Some(alias) = aliases.get(name) else {
             return false;
         };
         self.0.insert(name.to_string(), true);
-        let result = depth >= 64 || opaque(ty, &mut |id| self.resolve(id, aliases, depth + 1));
+        let result = alias.type_parameters.is_some()
+            || depth >= 64
+            || opaque(&alias.type_annotation, &mut |id| {
+                self.resolve(id, aliases, depth + 1)
+            });
         self.0.insert(name.to_string(), result);
         result
     }

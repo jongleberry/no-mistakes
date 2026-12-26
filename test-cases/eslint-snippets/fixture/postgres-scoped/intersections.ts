@@ -40,3 +40,6 @@ alias(console.log);
 function aliasedMember({ run }: { run: Run } & { run: Opaque }) { run("BEGIN"); }
 type Circular = Circular;
 function cyclic(run: Run & Circular) { run("BEGIN"); }
+type Identity<T> = T;
+function substituted(run: Run & Identity<any>) { run("BEGIN"); }
+substituted(console.log);

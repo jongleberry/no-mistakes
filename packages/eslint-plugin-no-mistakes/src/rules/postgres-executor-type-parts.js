@@ -68,6 +68,7 @@ function opaqueSyntax(node, context) {
     if (part.type !== "TSTypeReference") return null;
     const defs = resolveVariable(part.typeName, context)?.defs;
     const alias = defs?.find((def) => def.node.type === "TSTypeAliasDeclaration");
+    if (alias?.node.typeParameters) return true;
     return alias ? [alias.node.typeAnnotation] : null;
   });
 }
@@ -86,6 +87,7 @@ function opaqueDeclared(node, checker) {
     if (!ts.isTypeReferenceNode(part)) return null;
     const symbol = checker.getSymbolAtLocation(part.typeName);
     const alias = symbol?.declarations?.find(ts.isTypeAliasDeclaration);
+    if (alias?.typeParameters) return true;
     return alias ? [alias.type] : null;
   });
 }

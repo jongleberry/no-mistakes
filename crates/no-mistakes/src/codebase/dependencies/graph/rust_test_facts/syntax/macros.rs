@@ -10,7 +10,7 @@ pub(super) const STANDARD: &str = "assert assert_eq assert_ne cfg column compile
     thread_local todo unimplemented unreachable vec write writeln";
 
 pub(super) mod formatting;
-pub(in super::super) use formatting::FORMATTING;
+pub(in super::super) use formatting::{FORMATTING, ROOTS};
 
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
@@ -174,6 +174,7 @@ impl Parse for Matches {
 // block-local bindings, before trusting the standard argument grammar.
 pub(super) fn check_shadowing(parsed: &mut Parsed) {
     super::includes_fixtures::check_item_include(parsed);
+    formatting::check_glob_roots(parsed);
     let bindings = parsed
         .bindings
         .iter()

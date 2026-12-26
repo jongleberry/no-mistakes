@@ -1,3 +1,4 @@
+use super::syntax::macros::{FORMATTING, ROOTS};
 use super::{syntax, FxHashMap, FxHashSet, Path};
 
 #[derive(Default)]
@@ -9,7 +10,7 @@ pub(super) struct Target<'a> {
 impl<'a> Target<'a> {
     pub(super) fn record(&mut self, file: &'a Path, source: &syntax::Parsed) {
         // A crate-root extern alias is visible to absolute paths in child modules.
-        for name in ["core", "std"] {
+        for &name in ROOTS {
             if source
                 .bindings
                 .iter()
@@ -18,7 +19,7 @@ impl<'a> Target<'a> {
                 self.definitions.insert(name);
             }
         }
-        for &name in syntax::macros::FORMATTING.iter().chain(&["core", "std"]) {
+        for &name in FORMATTING.iter().chain(ROOTS) {
             if source
                 .macro_defs
                 .iter()
@@ -37,13 +38,9 @@ impl<'a> Target<'a> {
         manifest: Option<&toml::Value>,
         shadowed: &mut FxHashMap<&'a Path, usize>,
     ) {
-        if self
-            .calls
-            .iter()
-            .any(|(_, name, _)| matches!(*name, "core" | "std"))
-        {
+        if self.calls.iter().any(|(_, name, _)| ROOTS.contains(name)) {
             let deps = manifest.map(super::super::manifests::workspace_deps::dep_entries);
-            for name in ["core", "std"] {
+            for &name in ROOTS {
                 if deps
                     .as_ref()
                     .is_none_or(|deps| deps.iter().any(|(key, _)| *key == name))

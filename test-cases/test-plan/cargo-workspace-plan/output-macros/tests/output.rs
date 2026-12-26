@@ -1,4 +1,4 @@
-use std::fmt::Write;
+use std::fmt::*;
 
 #[test]
 fn output() {

@@ -1,5 +1,7 @@
 use syn::{ext::IdentExt, punctuated::Punctuated, Meta, Token};
 
+pub(in super::super::super) const ROOTS: &[&str] = &["core", "std", "alloc"];
+
 pub(in super::super::super) const FORMATTING: &[&str] = &[
     "format",
     "format_args",
@@ -65,5 +67,26 @@ pub(super) fn module_names(parsed: &super::Parsed) -> impl Iterator<Item = &Stri
                 .chain(local)
                 .map(|(_, name)| name),
         )
-        .filter(|name| matches!(name.as_str(), "std" | "core"))
+        .filter(|name| ROOTS.contains(&name.as_str()))
+}
+
+// A glob can follow its call. Check the imported root against the same
+// bindings, modules and Cargo aliases as an explicitly qualified invocation.
+pub(super) fn check_glob_roots(parsed: &mut super::Parsed) {
+    let first = parsed
+        .macro_names
+        .iter()
+        .filter(|(name, _)| FORMATTING.contains(&name.as_str()) || ROOTS.contains(&name.as_str()))
+        .map(|(_, &line)| line)
+        .min();
+    let Some(line) = first else { return };
+    let globs = parsed
+        .globs
+        .iter()
+        .chain(parsed.blocks.iter().flat_map(|block| &block.globs));
+    for root in globs.filter_map(|glob| glob.path.segments.first()) {
+        if ROOTS.contains(&root.as_str()) {
+            parsed.macro_names.entry(root.clone()).or_insert(line);
+        }
+    }
 }

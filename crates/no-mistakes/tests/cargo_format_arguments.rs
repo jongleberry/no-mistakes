@@ -85,7 +85,12 @@ fn uncertain_output_arguments_and_shadowed_names_keep_the_reader() {
 
 #[test]
 fn qualified_paths_can_reach_a_custom_macro_even_with_an_exact_reader() {
-    for fixture in ["output-absolute", "output-dependency", "output-block"] {
+    for fixture in [
+        "output-absolute",
+        "output-dependency",
+        "output-block",
+        "output-glob",
+    ] {
         let root = cargo_workspace_fixture().with_file_name(fixture);
         let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/data.txt"]);
         let selected = selected_files(&plan);

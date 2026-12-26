@@ -18,6 +18,24 @@ fn rust_generic_calls_require_a_concrete_receiver() {
         ));
     }
     let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    let glob = sites_in_caller(&graph, &file, "nearer_glob");
+    assert_eq!(glob.len(), 2);
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "nearer_glob",
+        &file,
+        "concrete::Gauge::create"
+    ));
+    assert_eq!(glob[1].target, ResolvedCallTarget::Unknown);
+    let parser = rel(&root, "crates/parser/src/lib.rs");
+    assert!(has_call_edge(
+        &graph,
+        &file,
+        "absolute_result",
+        &parser,
+        "Lens::read"
+    ));
     let local = sites_in_caller(&graph, &file, "local_module");
     assert_eq!(local.len(), 2);
     assert!(has_call_edge(

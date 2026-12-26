@@ -2,6 +2,9 @@ use super::super::{lookup, Property};
 use super::{BTreeMap, BTreeSet, Expression, Statement};
 use oxc_ast::ast::{BindingPattern, Declaration};
 
+mod rest;
+pub(super) use rest::bind_rest;
+
 /// A binding pattern selects a config in the same way as a member read.
 pub(super) fn collect<'a>(
     statements: &'a [Statement<'a>],
@@ -95,17 +98,17 @@ pub(super) fn bind_pattern<'a>(
             (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(_)) => {
                 let array = super::arguments::array(inner, bindings);
                 if let Some(rest) = fields.rest.as_ref().filter(|_| parameter) {
-                    if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
-                        if array.incomplete {
-                            opaque(&rest.argument, inner, bindings);
-                        }
-                        for (index, item) in
-                            array.values.iter().skip(fields.elements.len()).enumerate()
-                        {
-                            if let Some(value) = item {
-                                bindings.insert(format!("{name}[{index}]"), value);
-                            }
-                        }
+                    if array.incomplete {
+                        opaque(&rest.argument, inner, bindings);
+                    } else {
+                        bind_rest(
+                            &rest.argument,
+                            array
+                                .values
+                                .get(fields.elements.len()..)
+                                .unwrap_or_default(),
+                            bindings,
+                        );
                     }
                 }
                 for (index, field) in fields.elements.iter().enumerate() {

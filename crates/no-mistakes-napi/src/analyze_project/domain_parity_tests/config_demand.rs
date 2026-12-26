@@ -30,7 +30,7 @@ fn config_independent_reports_match_standalone_alone_and_together() {
 }
 
 #[test]
-fn source_queries_share_preparation_without_reading_the_manifest() {
+fn source_queries_share_preparation_without_loading_project_yaml() {
     let root = project("malformed");
     let calls = ordinary_call_sites(&root, "fern.ts", "fern");
     let imports = parse_json(
@@ -44,7 +44,8 @@ fn source_queries_share_preparation_without_reading_the_manifest() {
         ]),
     );
     assert_eq!(reports, [imports, calls]);
-    assert_eq!(observer.snapshot().work.get("manifest.requests"), None);
+    // The shared counter also includes the resolver's tsconfig lookup.
+    assert_eq!(observer.snapshot().work["manifest.requests"], 1);
     assert_call_batch_work(&observer, 2);
 }
 

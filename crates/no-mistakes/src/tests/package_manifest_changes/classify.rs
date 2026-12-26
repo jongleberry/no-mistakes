@@ -26,7 +26,10 @@ const DEPENDENCY_FIELDS: [&str; 4] = [
 pub(super) enum PackageManifestChange {
     DependencyOnly(BTreeSet<String>),
     FormattingOnly,
-    Resolution { previous_name: Option<String> },
+    Resolution {
+        previous_name: Option<String>,
+        main_only: bool,
+    },
     Broad,
 }
 
@@ -54,7 +57,10 @@ pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManife
             .get("name")
             .and_then(serde_json::Value::as_str)
             .map(str::to_owned);
-        return Ok(PackageManifestChange::Resolution { previous_name });
+        return Ok(PackageManifestChange::Resolution {
+            previous_name,
+            main_only: false,
+        });
     }
     if [
         "exports",
@@ -69,6 +75,11 @@ pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManife
     {
         return Ok(PackageManifestChange::Resolution {
             previous_name: None,
+            main_only: {
+                before.remove("main");
+                after.remove("main");
+                before == after
+            },
         });
     }
     let mut changed_packages = BTreeSet::new();
@@ -100,4 +111,25 @@ pub(super) fn classify_change(before: &str, after: &str) -> Result<PackageManife
     } else {
         PackageManifestChange::Broad
     })
+}
+
+/// An unbuilt export can still fall back to main. Only exclude named consumers
+/// when the selected export is available at both compared revisions.
+pub(super) fn uses_root_export(
+    package: &crate::codebase::workspaces::WorkspacePackage,
+    revisions: &super::RevisionSources,
+) -> bool {
+    use crate::codebase::ts_resolver::normalize_path;
+    use crate::codebase::workspace_resolution::exports_to_entry_path;
+
+    package
+        .exports
+        .as_ref()
+        .and_then(exports_to_entry_path)
+        .is_some_and(|target| {
+            let export = normalize_path(&package.dir.join(target));
+            package.entry.as_ref() == Some(&export)
+                && revisions.read_base(&export).is_some()
+                && revisions.read_after(&export).is_some()
+        })
 }

@@ -1,0 +1,1 @@
+{"compilerOptions":{"baseUrl":".","paths":{"@buds/*":["*"],"@first":["petal#mist","petal"]},"module":"esnext","moduleResolution":"bundler","allowJs":true,"noEmit":true}}

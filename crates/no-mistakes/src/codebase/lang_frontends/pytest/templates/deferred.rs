@@ -6,16 +6,13 @@ use ruff_python_ast::{Stmt, StmtFunctionDef};
 pub(super) enum Body<'a> {
     Function(&'a StmtFunctionDef, Paths),
     Class {
+        marks: Vec<String>,
         attributes: Paths,
         methods: Vec<Body<'a>>,
     },
 }
 
-impl Body<'_> {
-    fn is_setup(&self, names: &super::super::names::Names) -> bool {
-        matches!(self, Self::Function(f, _) if matches!(f.name.as_str(), "setup_method" | "setUp") || names.declared(f).is_some_and(|declaration| declaration.autouse == Some(true)))
-    }
-}
+pub(super) type Helper<'a> = (&'a StmtFunctionDef, Paths, usize);
 
 impl<'a> Loader<'a> {
     pub(super) fn defer_function(&mut self, function: &'a StmtFunctionDef) {
@@ -28,10 +25,13 @@ impl<'a> Loader<'a> {
             })
             .collect();
         if !self.in_class {
-            self.functions.insert(
-                function.name.to_string(),
-                (function, defaults.clone(), self.frames.len()),
-            );
+            let alternatives = self.functions.entry(function.name.to_string()).or_default();
+            if !alternatives
+                .iter()
+                .any(|(f, _, _)| std::ptr::eq(*f, function))
+            {
+                alternatives.push((function, defaults.clone(), self.frames.len()));
+            }
         }
         self.deferred.push(Body::Function(function, defaults));
     }
@@ -42,9 +42,22 @@ impl<'a> Loader<'a> {
         if self.calls >= 256 {
             return;
         }
-        let Some((function, defaults, depth)) = self.functions.remove(name) else {
+        let Some(helpers) = self.functions.remove(name) else {
             return;
         };
+        for (function, defaults, depth) in &helpers {
+            self.invoke(function, defaults, *depth, args);
+        }
+        self.functions.insert(name.to_owned(), helpers);
+    }
+
+    fn invoke(
+        &mut self,
+        function: &'a StmtFunctionDef,
+        defaults: &Paths,
+        depth: usize,
+        args: &ruff_python_ast::Arguments,
+    ) {
         self.calls += 1;
         let mut parameters = defaults.clone();
         for (param, value) in function
@@ -72,8 +85,6 @@ impl<'a> Loader<'a> {
         self.in_class = class;
         self.deferred = deferred;
         self.scope = saved;
-        self.functions
-            .insert(name.to_owned(), (function, defaults, depth));
     }
 
     pub(super) fn execute(&mut self, body: &'a [Stmt]) {
@@ -85,7 +96,7 @@ impl<'a> Loader<'a> {
         }
     }
 
-    fn run_body(&mut self, item: Body<'a>) {
+    pub(super) fn run_body(&mut self, item: Body<'a>) {
         match item {
             Body::Function(function, defaults) => {
                 let outer = std::mem::take(&mut self.returns);
@@ -99,23 +110,10 @@ impl<'a> Loader<'a> {
                 self.functions = functions;
             }
             Body::Class {
-                mut attributes,
-                mut methods,
-            } => {
-                // Set up each class independently. Only instance attributes survive
-                // setup, never its local bindings or a sibling test's assignments.
-                methods.sort_by_key(|method| !method.is_setup(&self.names));
-                for method in methods {
-                    let setup = method.is_setup(&self.names);
-                    let saved = self.scope.clone();
-                    self.scope.attributes = attributes.clone();
-                    self.run_body(method);
-                    if setup {
-                        attributes = std::mem::take(&mut self.scope.attributes);
-                    }
-                    self.scope = saved;
-                }
-            }
+                marks,
+                attributes,
+                methods,
+            } => self.run_class(attributes, methods, marks),
         }
     }
 }

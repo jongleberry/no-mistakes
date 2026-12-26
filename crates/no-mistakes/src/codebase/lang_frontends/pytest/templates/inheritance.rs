@@ -4,6 +4,7 @@ use std::collections::{BTreeSet, VecDeque};
 
 pub(super) struct Class<'a> {
     order: Vec<usize>,
+    marks: Vec<String>,
     attributes: Paths,
     methods: Vec<Body<'a>>,
 }
@@ -54,13 +55,16 @@ impl<'a> Loader<'a> {
         self.classes.insert(class.name.to_string(), id);
         self.definitions.push(Class {
             order: order.clone(),
+            marks: self.fixture_marks(&class.decorator_list),
             attributes,
             methods,
         });
         let mut attributes = Paths::new();
         let mut methods = Vec::new();
         let mut seen = BTreeSet::new();
+        let mut marks = Vec::new();
         for base in order {
+            marks.extend(self.definitions[base].marks.iter().cloned());
             let definition = &self.definitions[base];
             for (key, paths) in &definition.attributes {
                 attributes
@@ -78,6 +82,7 @@ impl<'a> Loader<'a> {
             }
         }
         self.deferred.push(Body::Class {
+            marks,
             attributes,
             methods,
         });

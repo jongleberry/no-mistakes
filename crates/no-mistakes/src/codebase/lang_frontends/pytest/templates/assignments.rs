@@ -1,5 +1,6 @@
 use super::Loader;
 use ruff_python_ast::Expr;
+use std::{collections::BTreeSet, path::PathBuf};
 
 fn sequence(expr: &Expr) -> Option<&[Expr]> {
     match expr {
@@ -54,6 +55,24 @@ impl Loader<'_> {
             .collect::<Vec<_>>();
         for (target, paths) in bindings {
             self.bind(target, paths);
+        }
+    }
+}
+
+impl Loader<'_> {
+    pub(super) fn bind(&mut self, target: &Expr, paths: BTreeSet<PathBuf>) {
+        if let Expr::Name(name) = target {
+            self.scope.imports.remove(name.id.as_str());
+            if self.in_class {
+                self.scope
+                    .attributes
+                    .insert(name.id.to_string(), paths.clone());
+            }
+            self.scope.paths.insert(name.id.to_string(), paths);
+        } else if let Expr::Attribute(attr) = target {
+            if matches!(attr.value.as_ref(), Expr::Name(n) if n.id.as_str() == "self") {
+                self.scope.attributes.insert(attr.attr.to_string(), paths);
+            }
         }
     }
 }

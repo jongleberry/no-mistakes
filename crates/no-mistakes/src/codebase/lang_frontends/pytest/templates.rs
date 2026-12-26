@@ -7,6 +7,7 @@ use ruff_python_ast::{Expr, ModModule, Stmt};
 mod assignments;
 mod branches;
 mod deferred;
+mod fixtures;
 mod inheritance;
 mod paths;
 use std::collections::{BTreeMap, BTreeSet};
@@ -23,7 +24,7 @@ struct Bindings {
 #[derive(Default)]
 struct Loader<'a> {
     scope: Bindings,
-    functions: BTreeMap<String, (&'a ruff_python_ast::StmtFunctionDef, Paths, usize)>,
+    functions: BTreeMap<String, Vec<deferred::Helper<'a>>>,
     frames: Vec<Bindings>,
     names: super::names::Names,
     calls: usize,
@@ -124,7 +125,24 @@ impl<'a> Visitor<'a> for Loader<'a> {
         walk_stmt(self, stmt);
     }
 
+    fn visit_comprehension(&mut self, part: &'a ruff_python_ast::Comprehension) {
+        self.visit_expr(&part.iter);
+        self.bind_iteration(&part.target, &part.iter);
+        for condition in &part.ifs {
+            self.visit_expr(condition);
+        }
+    }
+
     fn visit_expr(&mut self, expr: &'a Expr) {
+        if matches!(
+            expr,
+            Expr::ListComp(_) | Expr::SetComp(_) | Expr::DictComp(_) | Expr::Generator(_)
+        ) {
+            let saved = self.scope.clone();
+            walk_expr(self, expr);
+            self.scope = saved;
+            return;
+        }
         if matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_)) {
             self.returns.merge(self.scope.clone());
         }
@@ -155,24 +173,6 @@ impl Bindings {
         }
         for (key, values) in other.paths {
             self.paths.entry(key).or_default().extend(values);
-        }
-    }
-}
-
-impl Loader<'_> {
-    fn bind(&mut self, target: &Expr, paths: BTreeSet<PathBuf>) {
-        if let Expr::Name(name) = target {
-            self.scope.imports.remove(name.id.as_str());
-            if self.in_class {
-                self.scope
-                    .attributes
-                    .insert(name.id.to_string(), paths.clone());
-            }
-            self.scope.paths.insert(name.id.to_string(), paths);
-        } else if let Expr::Attribute(attr) = target {
-            if matches!(attr.value.as_ref(), Expr::Name(n) if n.id.as_str() == "self") {
-                self.scope.attributes.insert(attr.attr.to_string(), paths);
-            }
         }
     }
 }

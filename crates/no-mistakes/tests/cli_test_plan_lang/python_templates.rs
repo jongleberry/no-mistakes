@@ -310,3 +310,19 @@ fn jinja_loaders_are_scoped_to_the_package_root_itself() {
         &["standalone/test_root.py"],
     );
 }
+
+#[test]
+fn jinja_loaders_are_scoped_to_fixture_dependencies_and_local_alternatives() {
+    let root = fixture("python-template-loader");
+    for dir in [
+        "classmark",
+        "requested",
+        "marked",
+        "ordered",
+        "alternate",
+        "comprehension",
+    ] {
+        let file = format!("tests/{dir}/card.html");
+        assert_traced(&root, DEFAULT, &file, &["tests/test_fixture_order.py"]);
+    }
+}

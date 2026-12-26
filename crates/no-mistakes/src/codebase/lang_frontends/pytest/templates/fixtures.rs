@@ -1,0 +1,80 @@
+use super::{deferred::Body, Loader, Paths};
+use ruff_python_ast::Expr;
+use std::collections::{BTreeMap, BTreeSet};
+
+impl<'a> Loader<'a> {
+    pub(super) fn fixture_marks(&self, decorators: &[ruff_python_ast::Decorator]) -> Vec<String> {
+        let mut marks = Vec::new();
+        for decorator in decorators {
+            if let Some(call) = self.names.usefixtures(&decorator.expression) {
+                for argument in &call.arguments.args {
+                    if let Expr::StringLiteral(name) = argument {
+                        marks.push(name.value.to_str().to_owned());
+                    }
+                }
+            }
+        }
+        marks
+    }
+
+    pub(super) fn run_class(
+        &mut self,
+        attributes: Paths,
+        methods: Vec<Body<'a>>,
+        marks: Vec<String>,
+    ) {
+        let mut providers = BTreeMap::new();
+        let mut setup = Vec::new();
+        let mut requests = vec![Vec::new(); methods.len()];
+        for (index, method) in methods.iter().enumerate() {
+            let Body::Function(f, _) = method else {
+                continue;
+            };
+            if let Some(fixture) = self.names.declared(f) {
+                if let Some(name) = fixture.name {
+                    providers.insert(name, index);
+                }
+                if fixture.autouse != Some(false) {
+                    setup.push(index);
+                }
+            } else if matches!(f.name.as_str(), "setup_method" | "setUp") {
+                setup.push(index);
+            }
+            requests[index].extend(
+                f.parameters
+                    .iter_non_variadic_params()
+                    .map(|p| p.name().to_string()),
+            );
+            requests[index].extend(self.fixture_marks(&f.decorator_list));
+        }
+        setup.extend(marks.iter().filter_map(|name| providers.get(name)).copied());
+        // Give each method its own setup chain. Run dependencies before the
+        // requesting fixture, and share instance attributes only within this chain.
+        for index in 0..methods.len() {
+            let mut active = BTreeSet::new();
+            let mut pending = vec![(index, false)];
+            pending.extend(setup.iter().rev().map(|&i| (i, false)));
+            let mut instance = attributes.clone();
+            while let Some((i, ready)) = pending.pop() {
+                if !ready {
+                    if active.insert(i) {
+                        pending.push((i, true));
+                        pending.extend(
+                            requests[i]
+                                .iter()
+                                .rev()
+                                .filter_map(|n| providers.get(n))
+                                .map(|&j| (j, false)),
+                        );
+                    }
+                    continue;
+                }
+                let saved = self.scope.clone();
+                self.scope.attributes = instance;
+                self.run_body(methods[i].clone());
+                instance = std::mem::take(&mut self.scope.attributes);
+                self.scope = saved;
+            }
+        }
+    }
+}

@@ -78,6 +78,7 @@ pub(super) fn scan_step(
     let shell_options = ShellOptionStates::new(&script.commands);
     let context_uses =
         context_use::ContextUseStates::new(&script.commands, &step.text, &expression_env);
+    let docker_shadowing = function_shadows::DockerShadowing::new(&script.functions);
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
@@ -112,7 +113,7 @@ pub(super) fn scan_step(
         };
         let remote = execution_scope::nested_under_ssh(&script.commands, command)
             || execution_scope::nested_under_container_command(&script.commands, command);
-        let shadowed = function_shadows::docker_shadowed(&script.functions, command_start(command));
+        let shadowed = docker_shadowing.shadows(command_start(command));
         for fact in docker::facts(command, &step.text, effective, shadowed) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)

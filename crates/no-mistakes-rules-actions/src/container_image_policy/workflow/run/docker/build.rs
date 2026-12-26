@@ -65,7 +65,7 @@ fn build_fact(
         return Vec::new();
     }
     let mut local_write = scan.exporters.finish(default_write);
-    if incomplete {
+    if incomplete || (scan.method_uncertain && local_write == LocalWrite::Yes) {
         local_write = LocalWrite::Unknown;
     }
     if local_write == LocalWrite::No {

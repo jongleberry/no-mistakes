@@ -120,3 +120,16 @@ fn positional_eval_or_source_words_do_not_make_a_nested_shell_same_shell() {
         diagnostics.findings
     );
 }
+
+#[test]
+fn same_chain_pruning_clears_build_success_proofs() {
+    let source = workflow(&indented(
+        "docker build -t redis:chain-prune . && { docker image prune -a -f; docker run redis:chain-prune; }\n",
+    ));
+    let diagnostics = scan(&source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}

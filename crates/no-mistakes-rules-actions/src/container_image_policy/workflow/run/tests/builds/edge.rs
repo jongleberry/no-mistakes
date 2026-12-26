@@ -406,3 +406,19 @@ fn splitting_removal_values_remove_each_image() {
         .iter()
         .any(|finding| finding.target.as_deref() == Some("redis:split-remove-b")));
 }
+
+#[test]
+fn unresolved_call_methods_keep_loaded_builds_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker buildx build --load --call=${{ inputs.method }} -t redis:dynamic-call .\n",
+        "          docker run redis:dynamic-call\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}

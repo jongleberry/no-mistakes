@@ -26,7 +26,7 @@ pub(super) fn record_and_proof(
                 }
             }
         }
-        docker::Fact::Removed { .. } => proofs.clear(),
+        docker::Fact::Removed { .. } | docker::Fact::Pruned { .. } => proofs.clear(),
         _ => {}
     }
 }

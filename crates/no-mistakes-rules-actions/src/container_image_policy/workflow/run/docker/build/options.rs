@@ -12,6 +12,7 @@ pub(super) struct ScanState {
     pub(super) exporters: Exporters,
     pub(super) tags: Vec<Reference>,
     pub(super) non_building: bool,
+    pub(super) method_uncertain: bool,
     pub(super) help: bool,
 }
 
@@ -51,7 +52,7 @@ pub(super) fn long_width(
             Some("check" | "outline" | "targets") => scan.non_building = true,
             _ => {
                 scan.non_building = false;
-                scan.exporters.uncertain();
+                scan.method_uncertain = true;
             }
         }
     }

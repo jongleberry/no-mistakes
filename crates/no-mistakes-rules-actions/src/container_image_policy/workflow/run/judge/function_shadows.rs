@@ -2,8 +2,22 @@
 
 use crate::shell_commands::FunctionDefinition;
 
-pub(super) fn docker_shadowed(functions: &[FunctionDefinition], command_start: usize) -> bool {
-    functions
-        .iter()
-        .any(|function| function.name == "docker" && function.end <= command_start)
+pub(super) struct DockerShadowing {
+    earliest_end: Option<usize>,
+}
+
+impl DockerShadowing {
+    pub(super) fn new(functions: &[FunctionDefinition]) -> Self {
+        Self {
+            earliest_end: functions
+                .iter()
+                .filter(|function| function.name == "docker")
+                .map(|function| function.end)
+                .min(),
+        }
+    }
+
+    pub(super) fn shadows(&self, command_start: usize) -> bool {
+        self.earliest_end.is_some_and(|end| end <= command_start)
+    }
 }

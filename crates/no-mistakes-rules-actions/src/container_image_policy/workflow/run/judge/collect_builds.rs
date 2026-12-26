@@ -18,6 +18,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
     };
     let env = env::literal_env(context.document, step);
     let expanded_scripts = super::unread::ExpandedScripts::new(&script);
+    let docker_shadowing = super::function_shadows::DockerShadowing::new(&script.functions);
     let mut removal = false;
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
@@ -25,10 +26,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
             return;
         }
         let remote = execution_scope::nested_under_ssh(&script.commands, command);
-        let shadowed = super::function_shadows::docker_shadowed(
-            &script.functions,
-            super::certainty::command_start(command),
-        );
+        let shadowed = docker_shadowing.shadows(super::certainty::command_start(command));
         for fact in docker::facts(command, &step.text, effective, shadowed) {
             let fact = if remote {
                 execution_scope::fact_with_unknown_target(fact)

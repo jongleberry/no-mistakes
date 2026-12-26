@@ -12,6 +12,9 @@ use crate::codebase::ts_source::{FileIdMap, VisiblePathSnapshot};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+#[path = "closure_playwright_nav.rs"]
+mod nav;
+
 pub(super) fn collect_playwright_closure(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
@@ -42,6 +45,22 @@ pub(super) fn collect_playwright_closure(
         wave_plan.graph.imports = true;
     }
     let mut precollected = seed_precollected_check_facts(request, &discovery_playwright);
+    if request.graph_plan.playwright_routes
+        && !request
+            .prepared_graph_config
+            .playwright_scope()
+            .no_page_specs
+    {
+        frontier = nav::collect_spec_closure(
+            request,
+            &wave_plan,
+            &discovery_playwright,
+            scope,
+            files,
+            &mut precollected,
+            frontier,
+        );
+    }
     while !frontier.is_empty() {
         let to_parse: Vec<PathBuf> = frontier
             .iter()

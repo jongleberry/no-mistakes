@@ -114,7 +114,7 @@ ruff_text_size = "0.0.25"
 regex = "1"
 regress = "0.12"
 regex-syntax = "0.8"
-quick-xml = "0.42.0"
+quick-xml = "0.41.0"
 roxmltree = "0.21"
 rustc-hash = "2.1.3"
 serde = { version = "1", features = ["derive", "rc"] }
@@ -145,7 +145,6 @@ wait-timeout = "0.2"
 tempfile = "3"
 # Keep aligned with the OXC group above; its AST/string types are shared.
 oxc_semantic = "0.163.0"
-comrak = { version = "1.4.0", default-features = false }
 # npm version ranges. `semver` reads Cargo's range syntax only.
 nodejs-semver = "8.0.1"
 semver = { version = "1", default-features = false }

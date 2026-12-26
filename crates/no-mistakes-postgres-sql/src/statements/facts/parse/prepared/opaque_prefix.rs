@@ -7,11 +7,15 @@ pub(super) fn last_terminator(
     sql: &str,
     prepared: &PreparedSql<'_>,
     positions: PlaceholderPositions<'_>,
+    boundary: Option<(u32, u32)>,
 ) -> Option<Location> {
     if !sql.contains(';') {
         return None;
     }
-    let hole = first_unresolved_placeholder(sql, positions.unwrap_or_default());
+    let candidates = boundary
+        .as_ref()
+        .map_or(positions.unwrap_or_default(), std::slice::from_ref);
+    let hole = first_unresolved_placeholder(sql, candidates);
     let before = hole.map(|(_, location)| location);
     let tokens = prepared.tokens();
     if !tokens.is_empty() && prepared.tokens_preserve_source_positions() {

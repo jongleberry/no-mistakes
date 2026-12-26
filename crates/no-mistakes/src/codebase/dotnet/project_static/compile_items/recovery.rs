@@ -59,7 +59,11 @@ pub(super) fn prefix(xml: &str, pos: roxmltree::TextPos) -> String {
         match event {
             Ok(Event::Start(element)) => {
                 depth += 1;
-                open.push(element.name().as_ref().to_owned());
+                open.push(
+                    std::str::from_utf8(element.name().as_ref())
+                        .unwrap_or_default()
+                        .to_owned(),
+                );
                 if depth == 1 {
                     end = position;
                     open_at_end = open.clone();

@@ -18,6 +18,13 @@ const CANONICAL_JSDOC = {
     "/** Path to the no-mistakes config file (e.g. .no-mistakes.yml). Auto-discovered in root if omitted. */",
 };
 
+// Option fields whose semantics differ from the shared invocation-scope default
+// (for example, accepted for shared project option objects without effect).
+const FIELD_JSDOC_OVERRIDES = {
+  "resolve-config-types.d.ts:tsconfig":
+    "/** Accepted for shared project option objects; ignored by `resolveConfig()`. */",
+};
+
 // Matches only bare `root?`/`tsconfig?`/`config?: string;` option fields.
 // Report fields with a different type (e.g. `config?: string | null;` on
 // `TestExecutionTarget`) don't match and are correctly left alone.
@@ -47,7 +54,8 @@ test("every root/tsconfig/config option field carries its canonical JSDoc", () =
       if (field === "config" && NON_INVOCATION_CONFIG_FILES.has(file)) {
         return;
       }
-      const expected = `${indent}${CANONICAL_JSDOC[field]}`;
+      const doc = FIELD_JSDOC_OVERRIDES[`${file}:${field}`] ?? CANONICAL_JSDOC[field];
+      const expected = `${indent}${doc}`;
       const actual = lines[index - 1];
 
       assert.equal(

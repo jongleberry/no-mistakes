@@ -1,0 +1,60 @@
+name: Nested env policy
+on: push
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          ACME_PROC_READ: val
+        run: cat <(acme-reader)
+      - env:
+          ACME_BG_READ: val
+        run: echo ok & acme-reader
+      - env:
+          ACME_TOKEN: token
+          ACME_FLAG: "1"
+        run: |
+          (test -v ACME_TOKEN)
+          ([ -v ACME_FLAG ])
+      - env:
+          ACME_LABEL: ok
+          ACME_UNUSED: unused
+        run: (MODE=ci echo "$ACME_LABEL")
+      - env:
+          ACME_KIND: v1
+          ACME_CASE_PAT: v1
+        run: |
+          case "$ACME_KIND" in
+            "$ACME_CASE_PAT") echo ok ;;
+          esac
+      - env:
+          ACME_ITEM_NUM: "42"
+        run: acme_args+=(--item-number $ACME_ITEM_NUM)
+      - env:
+          ACME_USED_ARG: ok
+          ACME_UNUSED_ARG: unused
+        run: bash -c 'echo "$1"' _ $ACME_USED_ARG
+      - env:
+          ACME_REF: v1
+          ACME_REGEX_VER: "1"
+        run: '[[ "$ACME_REF" =~ ^v$ACME_REGEX_VER ]]'
+      - env:
+          ACME_REF: v1
+          ACME_GLOB_PAT: v1
+        run: '[[ "$ACME_REF" == @($ACME_GLOB_PAT|other) ]]'
+      - env:
+          ACME_REF: v1
+          ACME_CASE_EXT: v1
+        run: |
+          case "$ACME_REF" in
+            @($ACME_CASE_EXT|other)) echo ok ;;
+          esac
+      - env:
+          ACME_MIXED_LIT: unused
+        run: |
+          bash -c 'echo \$ACME_MIXED_LIT; '"echo \\ok"
+      - env:
+          ACME_REF: v1
+          ACME_REGEX_QUOTED: unused
+        run: |
+          [[ "$ACME_REF" =~ '${ACME_REGEX_QUOTED}' ]]

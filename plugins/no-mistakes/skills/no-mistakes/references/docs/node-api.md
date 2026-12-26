@@ -323,6 +323,57 @@ const { analyzeProject } = require("no-mistakes");
 - [Live phase progress](node-api/progress.md)
 - [Effect alternatives](node-api/effect-alternatives.md): retained possible receiver targets and physical call matches
 
+## Options each function reads
+
+A function rejects an option that it does not read. The error names the option
+and lists the accepted ones:
+
+```text
+invalid options JSON: unknown field `depth` for `serverRouteList`, expected one of `config`, `files`, `filters`, `root`, `roots`, `tsconfig`
+```
+
+These functions share option names, but each reads only its own. Every function
+also takes the [invocation options](node-api/invocation.md).
+
+`root`, `tsconfig` and `config` name the project, so one object with all three
+fits most TypeScript-aware functions. Exceptions: the Playwright functions, the
+`infra*` functions and `postgresLockInventory` reject `tsconfig`, and
+`writePlanningImpactArtifacts` rejects `tsconfig` and `config` — pass only the
+fields listed for each function in the table below. An option marked "no effect"
+is accepted for that reason only: a call gives the same result with and without
+it.
+
+| Function | Type | Options |
+| --- | --- | --- |
+| `queues`, `serverRoutes` | `ProjectOptions` | `root`, `tsconfig`, `config`, `filters` |
+| `queueCheck` | `QueueCheckOptions` | those of `queues`, `includeDiagnostics` |
+| `serverRouteList`, `serverContracts` | `ServerRouteListOptions`, `ServerContractsOptions` | those of `queues`, `files`, `roots` |
+| `queueEdges`, `serverRouteEdges` | `QueueEdgesOptions`, `ServerRouteEdgesOptions` | those of `queues`, `files`, `roots`, `depth` |
+| `queueRelated`, `serverRouteRelated` | `QueueRelatedOptions`, `ServerRouteRelatedOptions` | those of `queues`, `files`, `roots`, `direction` |
+| `reactAnalyze` | `ReactAnalyzeOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `includeDiagnostics` |
+| `reactCheck` | `ReactCheckOptions` | those of `reactAnalyze`, `assertNoFetch` |
+| `reactUsages` | `ReactUsagesOptions` | `root`, `tsconfig`, `config`, `targets`, `files`, `target`, `include` |
+| `resolveConfig` | `ConfigResolveOptions` | `root`, `config`, `view`; `tsconfig` (no effect) |
+| `check` | `CheckOptions` | the project and the `check` flags; no `files`, `targets` or `filters` |
+| `playwrightEdges` | `PlaywrightOptions` | `root`, `config`, `playwrightConfig`, `project`, `app`, `assertConditionalTests`, `allowSkippedTests` |
+| `playwrightCheck` | `PlaywrightCheckOptions` | those of `playwrightEdges`, `assertUniqueTestIds`, `assertUniqueHtmlIds` |
+| `playwrightTests`, `playwrightRelated` | `PlaywrightTestsOptions`, `PlaywrightRelatedOptions` | those of `playwrightEdges`, `files` |
+| `infraResourceRefs` | `InfraResourceRefsOptions` | `root`, `config`, `address` |
+| `infraOutputs` | `InfraOutputsOptions` | `root`, `config`, `moduleDir` |
+| `infraTestFor` | `InfraTestForOptions` | `root`, `config`, `tfFile` |
+| `symbols` in list mode | `SymbolsListOptions` | `root`, `tsconfig`, `files`, `mode`, `kinds`, `include`; `config` (no effect) |
+| `symbols` in signature-impact mode | `SymbolsSignatureImpactOptions` | `root`, `tsconfig`, `config`, `files`, `mode`, `symbol` |
+
+- `files` and `roots` name the same input of the queue and server functions, and
+  `targets` and `files` the same input of the React functions. With both set, a
+  function reads both lists.
+- `testsWhy`, `testsComment`, `testsGraph` and `testsGraphMermaid` take `plan` or
+  `planJson`, not both.
+- In `analyzeProject()` the same lists apply to the options of each report.
+  `timings` and `allowGrowth` belong to a whole `check` run, so a `check` report
+  rejects them. The `config`, `tsconfig` and `filters` of the request may stand
+  beside a report that has no use for them.
+
 ## CLI Mapping
 
 A language source or manifest that cannot be read appears as `unreadable-source`
@@ -359,6 +410,17 @@ applies a failed .NET project only to a test it could own (a C# test, or a file
 under its folder or in its compile items): the path carries it in
 `fallbackReason`, and the call rejects only when there is no path. With
 `framework: "cargo"`, it treats each `unreadable-source` warning the same way.
+
+For `dependencies()`, `dependents()`, `related()`, and their batched
+`analyzeProject()` reports, a file deleted in an earlier Git commit (or a
+missing file in a shallow or unreadable Git repository) produces a
+`deleted-entrypoint` entry in `diagnostics` while answering for the remaining
+files. In `importUsages()` and its batched report, the same entries appear in
+optional `warnings`. With full Git history, `detail` / `message` is
+`not on disk; deleted in an earlier commit`; in a shallow or unreadable Git
+repository it is
+`not on disk and not known to Git: deleted earlier or misspelled`. A path Git
+never knew still rejects with full Git history.
 
 `check()` and `{ type: "check" }` reports from `analyzeProject()` include an
 optional `CheckReport.incomplete` array when a requested consumer cannot finish.
@@ -837,8 +899,9 @@ queue mixes priority 0 and a priority greater than 0. See
 Declaration findings carry fix guidance in `message`;
 no separate JSON field is added.
 Call `queueCheck({ root, config })` to select a configuration file by absolute
-path or by path relative to `root`. In `analyzeProject()` set `config` on the
-request for all queue reports. Set `queues.requiredJobOptions` in that file.
+path or by path relative to `root`. `queues()`, `queueEdges()`,
+`queueRelated()` and the server functions read `config` in the same way. In
+`analyzeProject()` set `config` on the request for all reports. Set `queues.requiredJobOptions` in that file.
 A `missing-job-option` finding lists the absent keys in `message`. Abstentions
 appear in the queue report diagnostics.
 `queues.unboundedJobRetention` is also configured in that file (selected by
@@ -865,9 +928,8 @@ are exported configuration types for the selected file's `queues.factories`.
 They cover positional/property selectors, fixed queue names, wrapper defaults,
 and returned-call options. They do not add a direct `factories` argument to
 `queues()`, `queueEdges()`, `queueCheck()`, or `analyzeProject()`; those async
-queue entrypoints load the root config and share the canonical queue graph.
-`check()` and `analyzeProject()` also support their existing explicit config
-path selection. See [queue configuration](configuration/queues.md).
+queue entrypoints load the file that `config` selects, or the root config
+without it, and share the canonical queue graph. See [queue configuration](configuration/queues.md).
 
 ## Deprecated APIs
 

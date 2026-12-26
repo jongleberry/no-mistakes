@@ -54,9 +54,13 @@ boundary and does not inspect the library's implementation. A project can
 declare which argument of a library function is SQL, so the locks written there
 are listed and a key or a label is never read as a statement. Queries in a
 visible transaction callback still count, also when the callback joins the open
-transaction: `beginTransaction({ query: tx }, async (inner) => ...)`. The options
-object may be written at the call, built before it, or made with a spread, as in
-`{ ...settings }`, in a helper and in the function that opens the transaction.
+transaction: `beginTransaction({ query: tx }, async (inner) => ...)`, when the
+callback is passed by name, or when it takes a destructured `{ query }`
+parameter. The options object may be written at the call, built before it, or
+made with a spread, as in `{ ...settings }`, in a helper and in the function
+that opens the transaction. A callback passed to a configured executor factory
+that cannot be read leaves a gap instead; non-opener hooks such as `onCommit`
+stay quiet.
 
 When a partially parsed SQL file contains a recovered routine or procedural
 statement, the check also reports top-level locks and configured helper calls

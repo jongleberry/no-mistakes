@@ -15,12 +15,12 @@ const REQUIREMENT_KINDS: [&str; 6] = [
 /// literals. Labels that are not listed here, such as `traits:`, are not checked.
 pub(super) fn is_static_package(arguments: Node<'_>, source: &str) -> bool {
     let values = argument_values(arguments, source);
-    let is_source = |label: Option<&str>| matches!(label, Some("path" | "url"));
+    let is_source = |label: Option<&str>| matches!(label, Some("path" | "url" | "id"));
     !arguments.has_error()
         && values.iter().any(|(label, _)| is_source(*label))
         && values.iter().all(|(label, value)| match label {
             None => is_static_requirement(*value, source),
-            Some("name" | "path" | "url" | "from" | "exact" | "branch" | "revision") => {
+            Some("name" | "path" | "url" | "id" | "from" | "exact" | "branch" | "revision") => {
                 is_static(*value, source)
             }
             Some(_) => true,
@@ -35,6 +35,11 @@ fn is_static_requirement(value: Node<'_>, source: &str) -> bool {
     };
     match value.kind() {
         "integer_literal" => true,
+        "array_literal" => {
+            let mut cursor = value.walk();
+            let mut items = value.named_children(&mut cursor);
+            items.all(|item| item.is_extra() || is_static_requirement(item, source))
+        }
         "range_expression" => is_side("start") && is_side("end"),
         "call_expression" => {
             let callee = value.named_child(0).map(|node| &source[node.byte_range()]);

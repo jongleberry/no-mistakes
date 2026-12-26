@@ -631,6 +631,10 @@ present, falling back to the highest-versioned `Package@swift-*.swift` for
 graph/test discovery, while `swift-no-unguarded-darwin-import` routes packages
 with version-specific manifests through `options.unanalyzable`.
 
+When `swift-manifest-incomplete` names a folder, check its entry under
+`tests.swift.packages` and the selected toolchain. That folder needs a
+`Package.swift` or a matching versioned manifest. Other packages still load.
+
 Names, dependencies and the `path:` of a `.package(...)` may use top-level string constants
 (`let login = "Login"`, then `name: login`, `"\(login)Tests"` or
 `login + "Tests"`). A call to a top-level function that returns `Target` or

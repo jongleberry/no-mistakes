@@ -15,9 +15,8 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
     let mut params = ParamIndices::new();
     if ctx.graph.parse_errors().next().is_some() {
         let sites = ctx.graph.failed_call_sites();
-        propagate_sites(ctx, sites, &mut params, true);
-        // Failed calls already seeded every directly forwarded parameter.
-        propagate_transitive(ctx, &mut params);
+        let pending = propagate_sites(ctx, sites, &mut params, true);
+        propagate_callers(ctx, &mut params, pending);
     }
     params
 }
@@ -25,6 +24,7 @@ pub(super) fn incomplete_params(ctx: &PropagateCtx<'_>) -> ParamIndices {
 pub(super) struct PropagateCtx<'a> {
     pub repetition: &'a super::repetition::Repetition<'a>,
     pub graph: &'a DepGraph,
+    pub callers_by_target: &'a super::CallersByTarget,
     pub facts: &'a CheckFactMap,
     pub file_params: &'a FileParamTargets,
     pub file_calls: &'a BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
@@ -34,9 +34,26 @@ pub(super) struct PropagateCtx<'a> {
 }
 
 pub(super) fn propagate_transitive(ctx: &PropagateCtx<'_>, params: &mut ParamIndices) {
-    let mut changed = !params.is_empty();
-    while changed {
-        changed = propagate_sites(ctx, ctx.graph.resolved_call_sites(), params, false);
+    let pending = params
+        .keys()
+        .filter_map(|target| ctx.callers_by_target.get(target))
+        .flatten()
+        .copied()
+        .collect();
+    propagate_callers(ctx, params, pending);
+}
+
+// Only calls targeting a changed parameter owner can forward a new or shorter
+// witness. Deduplicate multi-target sites and retain canonical call-site order.
+fn propagate_callers(
+    ctx: &PropagateCtx<'_>,
+    params: &mut ParamIndices,
+    mut pending: BTreeSet<usize>,
+) {
+    let sites = ctx.graph.resolved_call_sites();
+    while !pending.is_empty() {
+        let callers = pending.into_iter().map(|ordinal| &sites[ordinal]);
+        pending = propagate_sites(ctx, callers, params, false);
     }
 }
 
@@ -45,8 +62,8 @@ fn propagate_sites<'a>(
     sites: impl IntoIterator<Item = &'a ResolvedCallSite>,
     params: &mut ParamIndices,
     seed_failed_calls: bool,
-) -> bool {
-    let mut changed = false;
+) -> BTreeSet<usize> {
+    let mut pending = BTreeSet::new();
     for site in sites {
         let site_key = (site.file.clone(), site.offset, site.source_callee.clone());
         if ctx.excluded_sites.contains(&site_key) {
@@ -90,7 +107,12 @@ fn propagate_sites<'a>(
                 ExpandedArg::Exact(arg) | ExpandedArg::Element(arg) => arg,
                 ExpandedArg::UnknownSpread | ExpandedArg::Omitted => continue,
             };
-            let ValueExpression::Named { name, scope: Some(scope), .. } = arg else {
+            let ValueExpression::Named {
+                name,
+                scope: Some(scope),
+                ..
+            } = arg
+            else {
                 continue;
             };
             if let Some((owner, caller_idx)) = param_map.get(&(*scope, name.clone())) {
@@ -104,8 +126,9 @@ fn propagate_sites<'a>(
                 ) else {
                     continue;
                 };
+                let target = (site.file.clone(), *owner);
                 let routes = params
-                    .entry((site.file.clone(), *owner))
+                    .entry(target.clone())
                     .or_default()
                     .entry(*caller_idx)
                     .or_default();
@@ -119,10 +142,12 @@ fn propagate_sites<'a>(
                     .is_none_or(|old| (path.len(), &path) < (old.len(), old))
                 {
                     routes.insert(route, path);
-                    changed = true;
+                    if let Some(callers) = ctx.callers_by_target.get(&target) {
+                        pending.extend(callers.iter().copied());
+                    }
                 }
             }
         }
     }
-    changed
+    pending
 }

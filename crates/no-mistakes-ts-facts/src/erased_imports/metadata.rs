@@ -55,31 +55,48 @@ fn record(annotation: Option<&TSTypeAnnotation<'_>>, names: &mut Names) {
 }
 
 fn record_type(ty: &TSType<'_>, names: &mut Names) {
-    let (ty, target) = match ty.without_parenthesized() {
-        TSType::TSUnionType(union) => {
-            let mut remaining = union
-                .types
-                .iter()
-                .map(TSType::without_parenthesized)
-                .filter(|ty| {
-                    !matches!(ty, TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_))
-                });
-            let Some(first) = remaining.next() else {
-                return;
-            };
-            if remaining.next().is_some() {
-                return;
-            }
-            (first, &mut names.nullable)
-        }
-        ty => (ty, &mut names.direct),
-    };
-    let TSType::TSTypeReference(reference) = ty else {
+    let Some((reference, nullable)) = serialized_reference(ty) else {
         return;
+    };
+    let target = if nullable {
+        &mut names.nullable
+    } else {
+        &mut names.direct
     };
     if let Some(ident) = reference.type_name.get_identifier_reference() {
         target.insert(ident.name.to_string());
     }
+}
+
+// TypeScript skips never in unions and unknown in intersections. Null and
+// undefined are skipped only when strict null checking is off.
+fn serialized_reference<'a, 'b>(
+    ty: &'a TSType<'b>,
+) -> Option<(&'a oxc_ast::ast::TSTypeReference<'b>, bool)> {
+    let (types, union) = match ty.without_parenthesized() {
+        TSType::TSTypeReference(reference) => return Some((reference, false)),
+        TSType::TSUnionType(group) => (&group.types, true),
+        TSType::TSIntersectionType(group) => (&group.types, false),
+        _ => return None,
+    };
+    let mut reference = None;
+    let mut nullable = false;
+    for member in types {
+        match member.without_parenthesized() {
+            TSType::TSNeverKeyword(_) if union => continue,
+            TSType::TSUnknownKeyword(_) if !union => continue,
+            TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_) => nullable = true,
+            other => {
+                let (name, conditional) = serialized_reference(other)?;
+                if reference.is_some() {
+                    return None;
+                }
+                reference = Some(name);
+                nullable |= conditional;
+            }
+        }
+    }
+    Some((reference?, nullable))
 }
 
 /// Metadata describes an individual rest argument, not the array container.

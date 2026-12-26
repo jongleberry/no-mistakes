@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 pub mod config;
 pub mod delegate;
 pub mod extract;
+pub mod mappings;
 pub mod options;
 pub mod routes;
 pub mod scan;
@@ -37,5 +38,7 @@ pub fn finish_advisories(mut diagnostics: AnalysisDiagnostics) -> Vec<RuleFindin
     diagnostics.advisories
 }
 
+#[cfg(test)]
+mod mappings_tests;
 #[cfg(test)]
 mod tests;

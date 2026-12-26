@@ -16,7 +16,8 @@ pub(super) fn unresolved_cargo_target(file: &str) -> super::Warning {
 
 impl TestPlan {
     pub(crate) fn finish(&mut self, include_comment: bool, prefixes: &[String]) {
-        for test in &self.selected_tests {
+        for test in &mut self.selected_tests {
+            retain_specific_manifest_reasons(&mut test.reasons);
             if test.test_file.ends_with(".rs")
                 && test.targets.is_empty()
                 && !self.warnings.iter().any(|warning| {
@@ -31,6 +32,34 @@ impl TestPlan {
         if include_comment {
             self.comment = Some(super::comment::render_markdown_plan(self));
         }
+    }
+}
+
+/// A package seed can reach a reader through the manifest itself. In that
+/// case its explanation already includes the entire ordinary graph path.
+/// Keep independent reader paths and every package-specific explanation.
+fn retain_specific_manifest_reasons(reasons: &mut Vec<super::ImpactReason>) {
+    use no_mistakes::codebase::dependencies::graph::EdgeKind;
+    if reasons.len() < 2 {
+        return;
+    }
+    let dependency = super::plan::impact_reason_label(EdgeKind::PackageDependency);
+    let covered: std::collections::HashSet<_> = reasons
+        .iter()
+        .filter_map(|reason| {
+            let [_, manifest, ..] = reason.path.as_slice() else {
+                return None;
+            };
+            let (edge, via) = reason.via.split_first()?;
+            (edge == dependency && manifest == &reason.changed_file)
+                .then(|| (reason.path[1..].to_vec(), via.to_vec()))
+        })
+        .collect();
+    if !covered.is_empty() {
+        reasons.retain(|reason| {
+            reason.path.first() != Some(&reason.changed_file)
+                || !covered.contains(&(reason.path.clone(), reason.via.clone()))
+        });
     }
 }
 

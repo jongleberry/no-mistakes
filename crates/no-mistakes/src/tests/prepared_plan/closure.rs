@@ -188,6 +188,7 @@ fn build_scoped_graph(
         config_independent: config_independent_files(&final_graph_files, facts.as_ref(), fact_plan),
         skipped_warning: super::skipped::warning(
             request,
+            fact_plan,
             &discovery_lookup,
             &final_graph_files,
             facts.as_ref(),

@@ -38,6 +38,7 @@ impl GraphBuildPlan {
             module_reads: self.symbols,
             source: self.symbol_import_selectors,
             imports: self.imports
+                || self.resources
                 || self.route_imports
                 || self.workspace
                 || self.assets
@@ -81,6 +82,7 @@ impl GraphBuildPlan {
             trpc_router: self.trpc,
             trpc_calls: self.trpc,
             playwright_navigation: false,
+            next_mappings: self.playwright_routes,
             ..TsFactPlan::default()
         }
     }

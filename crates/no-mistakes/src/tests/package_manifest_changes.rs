@@ -21,17 +21,12 @@ pub(crate) struct PackageManifestAnalysis {
     pub(crate) changed_packages: Vec<(String, String, PathBuf)>,
     pub(crate) warnings: Vec<Warning>,
     fallback_trigger: Option<(String, PathBuf)>,
-    broad_trigger_exclusions: HashSet<PathBuf>,
     handled_files: HashSet<PathBuf>,
 }
 
 impl PackageManifestAnalysis {
     pub(crate) fn fallback_trigger(&self) -> Option<&(String, PathBuf)> {
         self.fallback_trigger.as_ref()
-    }
-
-    pub(crate) fn excludes_broad_trigger(&self, path: &Path) -> bool {
-        self.broad_trigger_exclusions.contains(path)
     }
 
     pub(crate) fn handles(&self, path: &Path) -> bool {
@@ -82,7 +77,6 @@ pub(crate) fn analyze_package_manifest_changes(
         };
         match classify_change(&before, &after) {
             Ok(PackageManifestChange::DependencyOnly(packages)) => {
-                analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
                 analysis.changed_packages.extend(
                     packages
@@ -91,7 +85,6 @@ pub(crate) fn analyze_package_manifest_changes(
                 );
             }
             Ok(PackageManifestChange::FormattingOnly) => {
-                analysis.broad_trigger_exclusions.insert(manifest.clone());
                 analysis.handled_files.insert(manifest.clone());
             }
             Ok(PackageManifestChange::Resolution { previous_name }) if !before_absent && !after_absent => {
@@ -146,9 +139,6 @@ fn diagnose(
     r#type: &str,
     message: String,
 ) {
-    analysis
-        .broad_trigger_exclusions
-        .insert(manifest.to_path_buf());
     analysis.handled_files.insert(manifest.to_path_buf());
     if analysis.fallback_trigger.is_none() {
         analysis.fallback_trigger = Some((message.clone(), manifest.to_path_buf()));

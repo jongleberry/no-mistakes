@@ -227,13 +227,19 @@ them.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
-listed packages that depend on it, since only those can use its library. With no
-listed dependent it adds nothing, as an ordinary file there does. The configured
-suite is still selected when the dependents do not bound the file: a dependency
-override can hide some of them, a test of any package can read a fixture, and a
-test of any package can start the binary of the package, or of a package that
-depends on it, when either has a binary. That last case needs the file itself to
-be changed.
+listed packages that depend on it. With no listed dependent it adds nothing
+unless the planner selects the whole configured suite.
+
+In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
+the whole configured suite if no test traces it, regardless of its extension.
+A deleted `.rs` file that no test traces also selects the whole suite.
+
+Even when Cargo can judge a changed `.rs` file in an unlisted package, the
+planner selects the whole suite if a dependency override can hide dependents
+or if the package or any of its dependents has a binary. A test can start
+that binary without declaring a dependency. For files Cargo cannot judge, a
+dependency override or an untraced fixture selects the suite even if the file
+did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one
@@ -257,6 +263,17 @@ can skip a runnable test or schedule one that Cargo refuses to run.
 If a target gate depends on a platform-specific dependency, the plan keeps
 the package and lets Cargo select runnable targets for the build platform.
 A scope limited to an unconditional sibling keeps its named selector.
+
+Standard printing, writing and panic macros can contain calls and fixture
+reads. Cargo follows their arguments, including the single payload expression
+that `panic!` accepted before Rust 2021. An empty `println!()` adds no
+dependencies. A shadowed name, incomplete argument parse or unknown nested
+macro still widens the plan because the expansion may read other files.
+A write can also call a user-defined `write_fmt` or a lower-level writer.
+Formatting a value can invoke its `Display` or `Debug` implementation.
+When a workspace package in reach defines a matching method, the planner
+keeps possible readers because argument syntax alone cannot prove the
+receiver type.
 
 An exact reference explains why one test needs to run. It cannot rule out
 another reader whose macro arguments or fixture path the planner could

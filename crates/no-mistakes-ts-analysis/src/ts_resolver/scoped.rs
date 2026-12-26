@@ -57,6 +57,7 @@ pub struct ScopedImportResolver<'a> {
     scope_key_builds: ScopedAtomicUsize,
     scope_cache_lookups: ScopedAtomicUsize,
     session: Option<&'a dyn crate::ts_resolver::ResolverSession>,
+    sources: Option<ScopedArc<dyn crate::source_access::SourceAccess>>,
     shared_cache: Option<&'a ImportResolutionCache>,
     queue_root: Option<&'a ScopedPath>,
 }
@@ -129,6 +130,7 @@ impl<'a> ScopedImportResolver<'a> {
         if let Some(session) = self.session {
             resolver.interner = Some(session.path_interner_arc());
         }
+        resolver.sources = self.sources.clone();
         if let Some(root) = self.queue_root {
             resolver = resolver.with_queue_compatibility(root);
         }

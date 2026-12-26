@@ -8,13 +8,19 @@ impl DepGraph {
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
         session.record_work("graph.builds", 1);
-        let graph = Self {
+        let graph = Self::from_edge_index(root, EdgeIndex::from_edges_and_nodes(edges, nodes));
+        record_graph_observability(&graph, session);
+        graph
+    }
+
+    fn from_edge_index(root: PathBuf, edges: EdgeIndex<NodeId, EdgeKind>) -> Self {
+        Self {
             root,
             rust_test_facts: Default::default(),
             dotnet_configured_projects: Vec::new(),
             dotnet_solution_errors: Vec::new(),
             dotnet_project_diagnostics: Vec::new(),
-            edges: EdgeIndex::from_edges_and_nodes(edges, nodes),
+            edges,
             callable_nodes_by_file: fx_map(),
             callable_export_resolutions: fx_map(),
             module_files: fx_map(),
@@ -33,6 +39,7 @@ impl DepGraph {
             swift_warnings: Vec::new(),
             launch_gaps: Vec::new(),
             name_gaps: Vec::new(),
+            version_gaps: Vec::new(),
             native_unknowns: fx_map(),
             csharp_files: Default::default(),
             native_syntax_gaps: fx_map(),
@@ -45,11 +52,11 @@ impl DepGraph {
             playwright_navigations: Default::default(),
             skipped_http_helpers: Vec::new(),
             browser_setting_warnings: Vec::new(),
+            include_mapped_imports: true,
             import_targets: fx_map(),
+            visible_files: Default::default(),
             backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
-        };
-        record_graph_observability(&graph, session);
-        graph
+        }
     }
 }

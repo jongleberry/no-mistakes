@@ -1,5 +1,6 @@
 export type TsConfigDiagnosticKind =
   | "ambiguous-ownership"
+  | "unknown-types-version"
   | "invalid-config"
   | "invalid-extends"
   | "invalid-reference"

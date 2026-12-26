@@ -41,11 +41,13 @@ impl<'a> ImportResolver<'a> {
         self
     }
 
-    pub fn with_interner(
-        mut self,
-        interner: Arc<crate::path_interner::PathInterner>,
-    ) -> Self {
+    pub fn with_interner(mut self, interner: Arc<crate::path_interner::PathInterner>) -> Self {
         self.interner = Some(interner);
+        self
+    }
+
+    pub fn with_sources(mut self, sources: Arc<dyn crate::source_access::SourceAccess>) -> Self {
+        self.sources = Some(sources);
         self
     }
 

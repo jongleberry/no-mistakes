@@ -5,6 +5,19 @@ use super::{
 use crate::integration_tests::runner_config::with_unresolved_vitest_projects;
 
 impl PreparedIntegrationRunnerConfigs {
+    pub(super) fn scoped_resolver(&self) -> crate::codebase::ts_resolver::ScopedImportResolver<'_> {
+        let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
+            &self.tsconfig_catalog,
+            &self.visible_files,
+        )
+        .with_shared_cache(self.visible_files.resolver_cache());
+        match self.sources.as_ref() {
+            Some(sources) => resolver.with_sources(std::sync::Arc::clone(sources)
+                as std::sync::Arc<dyn no_mistakes_ts_analysis::source_access::SourceAccess>),
+            None => resolver,
+        }
+    }
+
     pub(super) fn parse_json(&self, path: &Path, source: &str) -> RunnerConfigFileFacts {
         let path = crate::codebase::ts_resolver::normalize_path(path);
         let specs = self
@@ -14,11 +27,7 @@ impl PreparedIntegrationRunnerConfigs {
             .collect::<Vec<_>>();
         debug_assert!(!specs.is_empty(), "JSON config path must be prepared");
         let config_dir = path.parent().unwrap_or(&self.root);
-        let resolver = crate::codebase::ts_resolver::ScopedImportResolver::from_visible(
-            &self.tsconfig_catalog,
-            &self.visible_files,
-        )
-        .with_shared_cache(self.visible_files.resolver_cache());
+        let resolver = self.scoped_resolver();
         let (results, unresolved_vitest) = with_unresolved_vitest_projects(|| {
             specs
             .into_iter()

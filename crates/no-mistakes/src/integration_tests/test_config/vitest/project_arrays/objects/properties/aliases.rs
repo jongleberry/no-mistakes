@@ -27,10 +27,9 @@ pub(super) fn read(value: &Expression<'_>, ctx: &Ctx<'_, '_>) -> Result<Vec<(Str
             let value = shared::expression_value(&property.value, &ctx.bindings);
             aliases.push((
                 key.as_str().ok_or(())?.to_owned(),
-                super::super::config_root::config_root(value, ctx)?
-                    .ok_or(())?
-                    .to_string_lossy()
-                    .into_owned(),
+                no_mistakes_invocation::RepoPath::slash_os_display(
+                    &super::super::config_root::config_root(value, ctx)?.ok_or(())?,
+                ),
             ));
         }
     }

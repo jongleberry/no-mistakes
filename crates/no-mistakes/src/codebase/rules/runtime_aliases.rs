@@ -19,7 +19,10 @@ pub(super) struct Aliases {
 impl Aliases {
     pub(super) fn new(root: &Path, project: &ConfigProject) -> Self {
         Self {
-            config: root.join(project.config.as_deref().unwrap_or_default()),
+            config: crate::config::resolve(
+                root,
+                Path::new(project.config.as_deref().unwrap_or_default()),
+            ),
             jest: compile_mapper(&project.module_name_mapper).unwrap_or_default(),
             aliases: project.runtime_aliases.clone(),
         }
@@ -44,7 +47,10 @@ impl Aliases {
         if target == specifier {
             return Some(true);
         }
-        let path = normalize_path(&self.config.parent()?.join(&target));
+        let path = normalize_path(&crate::config::resolve(
+            self.config.parent()?,
+            Path::new(&target),
+        ));
         if path == entry {
             return Some(true);
         }

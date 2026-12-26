@@ -135,14 +135,6 @@ fn collect_import_edges_for_core(
         &edge_inputs.interner,
     );
     append_glob_edges(edge_inputs, parsed_imports, &mut pass);
-    if edge_inputs.plan.resources {
-        for (path, file, _) in parsed_imports {
-            if !file.manual_mock_specifiers.is_empty() {
-                pass.targets.entry((*path).clone()).or_default().manual_mocks =
-                    file.manual_mock_specifiers.clone();
-            }
-        }
-    }
     pass
 }
 fn collect_route_import_edges_for_core(

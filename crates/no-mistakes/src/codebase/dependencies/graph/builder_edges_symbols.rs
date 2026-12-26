@@ -55,14 +55,20 @@ fn collect_symbol_edges_for_core(
     selectors
 }
 
+#[derive(Default)]
+struct TestEdgePass {
+    edges: Vec<Edge>,
+    manual_mocks: Vec<(PathBuf, Vec<String>)>,
+}
+
 fn collect_test_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: Option<&dyn TsFactLookup>,
     resolver: &dyn ImportResolution,
-) -> Vec<Edge> {
-    let mut edges = Vec::new();
+) -> TestEdgePass {
+    let mut pass = TestEdgePass::default();
     if edge_inputs.plan.tests {
-        edges = collect_test_edges(
+        pass.edges = collect_test_edges(
             edge_inputs.root,
             edge_inputs.graph_files.indexable(),
             edge_inputs
@@ -72,9 +78,9 @@ fn collect_test_edges_for_core(
         );
     }
     if let Some(facts) = facts.filter(|_| edge_inputs.plan.resources) {
-        edges.extend(manual_mock_edges(edge_inputs, facts, resolver));
+        collect_manual_mocks(edge_inputs, facts, resolver, &mut pass);
     }
-    edges
+    pass
 }
 
 fn collect_asset_edges_for_core(

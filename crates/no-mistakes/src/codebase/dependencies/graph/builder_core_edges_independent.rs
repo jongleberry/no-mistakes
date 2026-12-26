@@ -136,15 +136,19 @@ fn collect_independent_core_edges(
                 })
             },
         );
+    let mut import_targets = imports.targets;
+    for (path, specifiers) in tests.manual_mocks {
+        import_targets.entry(path).or_default().manual_mocks = specifiers;
+    }
     CoreIndependentEdges {
         imports: imports.edges,
-        import_targets: imports.targets,
+        import_targets,
         route_imports,
         workspace: workspace_edges,
         package,
         assets,
         symbols,
-        tests,
+        tests: tests.edges,
     }
 }
 

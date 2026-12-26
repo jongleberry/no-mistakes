@@ -75,31 +75,32 @@ fn adjacent_mock_paths(target: &Path) -> impl Iterator<Item = PathBuf> + 'static
         .filter_map(move |extension| base.as_ref().map(|path| path.with_extension(extension)))
 }
 
-fn manual_mock_edges(
+fn collect_manual_mocks(
     inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
-) -> Vec<Edge> {
+    pass: &mut TestEdgePass,
+) {
     let files = inputs.graph_files;
     let interner = &inputs.interner;
-    files
-        .indexable()
-        .par_iter()
-        .flat_map_iter(|path| {
-            let mut edges = Vec::new();
-            let Some(file) = facts.get_ts_facts(path) else {
-                return edges;
-            };
-            for mock in
-                files.manual_mock_targets(file, |specifier| resolver.resolve(specifier, path))
-            {
-                edges.push((
-                    NodeId::file_in(interner, path),
-                    NodeId::file_in(interner, &mock),
-                    EdgeKind::Resource,
-                ));
-            }
-            edges
-        })
-        .collect()
+    // An alias may resolve only when the owning Jest project is known.
+    // Keep its specifier even when ordinary resolution produced no edges.
+    let mocks: Vec<_> = files.indexable().par_iter().filter_map(|path| {
+        let file = facts.get_ts_facts(path)?;
+        if file.manual_mock_specifiers.is_empty() {
+            return None;
+        }
+        let targets = files.manual_mock_targets(file, |specifier| resolver.resolve(specifier, path));
+        Some((path, &file.manual_mock_specifiers, targets))
+    }).collect();
+    for (path, specifiers, targets) in mocks {
+        pass.manual_mocks.push((path.clone(), specifiers.clone()));
+        for mock in targets {
+            pass.edges.push((
+                NodeId::file_in(interner, path),
+                NodeId::file_in(interner, &mock),
+                EdgeKind::Resource,
+            ));
+        }
+    }
 }

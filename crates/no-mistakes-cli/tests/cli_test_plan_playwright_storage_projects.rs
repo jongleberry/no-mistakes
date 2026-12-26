@@ -3,6 +3,46 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_wrapped_arrays_preserve_proven_edges() {
+    let root = fixture("grebe-projects");
+    for changed in ["start/seed.spec.ts", "title.ts"] {
+        for mut args in [
+            vec!["tests", "plan", "--changed-file"],
+            vec!["tests", "plan", "--entrypoint"],
+            vec!["tests", "impact"],
+        ] {
+            args.extend([
+                changed,
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                "wrapped.yml",
+                "--format",
+                "json",
+            ]);
+            let output = run(&args);
+            assert!(output.status.success(), "{output:?}");
+            let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            let selected = plan["selected_tests"].as_array().unwrap();
+            assert_eq!(selected.len(), 3, "{plan}");
+            assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+            assert_eq!(selected[1]["test_file"], "delta/leaf.spec.ts");
+            for test in &selected[..2] {
+                assert_eq!(test["confidence"], "high");
+                assert_eq!(
+                    test["reasons"][0]["via"]
+                        .as_array()
+                        .unwrap()
+                        .last()
+                        .unwrap(),
+                    "playwright-project-dependency"
+                );
+            }
+        }
+    }
+}
+
+#[test]
 fn changed_playwright_setup_inferred_consumer_reseeds_shared_owners() {
     let root = fixture("grebe-projects");
     for mut args in [

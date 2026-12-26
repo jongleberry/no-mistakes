@@ -1,4 +1,4 @@
-use super::{shared, Ctx, Options};
+use super::{shared, unwrap_ts_wrappers, Ctx, Options};
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::test_config::deadlines;
 use anyhow::Result;
@@ -49,15 +49,13 @@ pub(super) fn merge_property(
             options.name_unresolved = options.name.is_none();
         }
         Some("dependencies") => {
-            options.dependencies = Some(match value {
+            options.dependencies = Some(match unwrap_ts_wrappers(value) {
                 Expression::ArrayExpression(array) => array
                     .elements
                     .iter()
                     .map(|item| {
-                        shared::optional_string(
-                            shared::expression_value(item.as_expression()?, &ctx.bindings),
-                            ctx.source,
-                        )
+                        let value = shared::expression_value(item.as_expression()?, &ctx.bindings);
+                        shared::optional_string(unwrap_ts_wrappers(value), ctx.source)
                     })
                     .collect(),
                 _ => vec![None],

@@ -14,8 +14,15 @@ pub(crate) fn from_object(
     object: &ObjectExpression<'_>,
     bindings: &ObjectBindings<'_>,
 ) -> RetentionEvidence {
+    from_properties(&object.properties, bindings)
+}
+
+pub(crate) fn from_properties(
+    properties: &[ObjectPropertyKind<'_>],
+    bindings: &ObjectBindings<'_>,
+) -> RetentionEvidence {
     let mut active = FxHashSet::default();
-    read_object_retention(object, bindings, &mut active)
+    read_properties(properties, bindings, &mut active)
 }
 
 fn object_retention(
@@ -48,8 +55,16 @@ fn read_object_retention(
     bindings: &ObjectBindings<'_>,
     active: &mut FxHashSet<u32>,
 ) -> RetentionEvidence {
+    read_properties(&object.properties, bindings, active)
+}
+
+fn read_properties(
+    properties: &[ObjectPropertyKind<'_>],
+    bindings: &ObjectBindings<'_>,
+    active: &mut FxHashSet<u32>,
+) -> RetentionEvidence {
     let mut out = RetentionEvidence::default();
-    for property in &object.properties {
+    for property in properties {
         match property {
             ObjectPropertyKind::ObjectProperty(property) => {
                 match no_mistakes_ts_facts::ast::property_key_name(&property.key).as_deref() {

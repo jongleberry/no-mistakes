@@ -27,7 +27,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "api.run",
           "line": 3,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "api.run({ run: other });",
           "target": "unknown call"
@@ -36,7 +36,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/entry.mts",
           "import": "setTimeout",
           "line": 41,
-          "message": "forbidden call (application #1): global `setTimeout`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: global `setTimeout`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "setTimeout(() => {}, 1);",
           "target": "global `setTimeout`"

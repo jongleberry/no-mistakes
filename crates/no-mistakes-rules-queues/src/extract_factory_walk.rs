@@ -13,6 +13,7 @@ pub(crate) fn visit_function<'a>(
     // A top-level callable can be the imported processor. A nested callback
     // counts only when it notes a job, so `.map((x) => x)` does not open the file.
     if visitor.function_stack.is_empty() {
+        crate::job_options::note_factory_function(visitor, func);
         visitor.top_level_callables += 1;
     }
     visitor.function_stack.push(func.span.start);

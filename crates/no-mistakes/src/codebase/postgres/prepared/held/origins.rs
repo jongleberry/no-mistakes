@@ -1,5 +1,6 @@
-use super::{BTreeMap, BTreeSet, Expr, Item, Pat, Stmt};
-use syn::{ReturnType, Type, UseTree};
+use super::{BTreeMap, BTreeSet, Expr, Pat, Stmt};
+use shadowing::shadowed_names;
+use syn::{Item, ReturnType, Type, UseTree};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum Origin {
@@ -56,30 +57,52 @@ impl Origins {
         Origin::Other
     }
 
-    pub fn new(file: &syn::File) -> Self {
-        let mut index = Self {
-            permits: permits::Permits::new(file),
-            pools: super::imports::pool_names(file),
-            ..Self::default()
-        };
-        for item in &file.items {
+    pub fn new(items: &[Item]) -> Self {
+        let mut index = Self::default();
+        index.add_items(items);
+        index
+    }
+
+    pub fn inherited(items: &[Item], parent: &Self) -> Self {
+        let mut index = parent.clone();
+        index.factories.clear();
+        for name in shadowed_names(items) {
+            index.remove_inherited(&name);
+        }
+        index.add_items(items);
+        index
+    }
+
+    fn remove_inherited(&mut self, name: &str) {
+        self.pools.remove(name);
+        self.unknown_values.remove(name);
+        self.opaque.remove(name);
+        self.declared.remove(name);
+        self.permits.remove(name);
+        self.factories.remove(name);
+    }
+
+    fn add_items(&mut self, items: &[Item]) {
+        self.permits.add(items);
+        self.pools.extend(super::imports::pool_names(items));
+        for item in items {
             match item {
                 Item::Mod(module) => {
-                    index.opaque.insert(module.ident.to_string());
+                    self.opaque.insert(module.ident.to_string());
                 }
-                Item::Use(import) => imported_names(&import.tree, &mut index.unknown_values),
+                Item::Use(import) => imported_names(&import.tree, &mut self.unknown_values),
                 _ => {}
             }
         }
-        index.opaque.extend(index.unknown_values.iter().cloned());
+        self.opaque.extend(self.unknown_values.iter().cloned());
         // Resolve chains independent of declaration order. Cycles stop at a fixed point.
         loop {
             let mut changed = false;
-            for item in &file.items {
+            for item in items {
                 let Item::Type(alias) = item else { continue };
-                changed |= match index.pool_type(&alias.ty) {
-                    Origin::Pool => index.pools.insert(alias.ident.to_string()),
-                    Origin::Unknown => index.opaque.insert(alias.ident.to_string()),
+                changed |= match self.pool_type(&alias.ty) {
+                    Origin::Pool => self.pools.insert(alias.ident.to_string()),
+                    Origin::Unknown => self.opaque.insert(alias.ident.to_string()),
                     Origin::Other => false,
                 };
             }
@@ -87,18 +110,16 @@ impl Origins {
                 break;
             }
         }
-        for item in &file.items {
+        for item in items {
             if let Item::Fn(f) = item {
                 if let ReturnType::Type(_, ty) = &f.sig.output {
-                    let outputs = index.outputs(ty);
-                    index.factories.insert(f.sig.ident.to_string(), outputs);
-                    index
-                        .factories
+                    let outputs = self.outputs(ty.as_ref());
+                    self.factories.insert(f.sig.ident.to_string(), outputs);
+                    self.factories
                         .insert(format!("self::{}", f.sig.ident), outputs);
                 }
             }
         }
-        index
     }
 
     pub fn rebind(
@@ -137,3 +158,5 @@ impl Origins {
 
 mod factories;
 mod permits;
+mod receivers;
+mod shadowing;

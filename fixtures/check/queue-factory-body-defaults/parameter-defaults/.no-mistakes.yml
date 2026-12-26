@@ -1,0 +1,10 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories:
+    queue:
+      - { callee: createInlineQueue, name: 0 }
+      - { callee: createConstantQueue, name: 0 }
+      - { callee: createImportedQueue, name: 0 }
+      - { callee: createDestructuredQueue, name: 0 }
+      - { callee: createReassignedQueue, name: 0 }
+      - { callee: createMergedQueue, name: 0 }

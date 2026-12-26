@@ -22,7 +22,7 @@ const PLAIN_MODULES: [&str; 10] = [
 const PLAIN_DECORATORS: [&str; 3] = ["classmethod", "property", "staticmethod"];
 
 #[derive(Default)]
-pub(super) struct Names {
+pub(crate) struct Names {
     /// `pytest.fixture` and `fixture`, as this file spells them.
     fixture: BTreeSet<String>,
     /// `pytest.mark` and `mark`.
@@ -86,7 +86,7 @@ impl<'a> StatementVisitor<'a> for Names {
 }
 
 impl Names {
-    pub(super) fn read(body: &[Stmt]) -> Self {
+    pub(crate) fn read(body: &[Stmt]) -> Self {
         let mut names = Self::default();
         names.visit_body(body);
         names
@@ -94,6 +94,10 @@ impl Names {
 
     pub(super) fn is_fixture(&self, expr: &Expr) -> bool {
         dotted(expr).is_some_and(|name| self.fixture.contains(&name))
+    }
+
+    pub(crate) fn has_fixture(&self, function: &StmtFunctionDef) -> bool {
+        self.declared(function).is_some()
     }
 
     pub(super) fn declared(&self, function: &StmtFunctionDef) -> Option<Declared> {

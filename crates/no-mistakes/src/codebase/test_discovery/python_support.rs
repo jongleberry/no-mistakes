@@ -5,7 +5,10 @@
 //! hides the tests that use it.
 
 use super::python_layout::{is_python_test_name, PythonLayout};
-use crate::codebase::{lang_frontends::source_text::read_frontend_source, ts_source::SourceStore};
+use crate::codebase::{
+    lang_frontends::{pytest::names::Names, source_text::read_frontend_source},
+    ts_source::SourceStore,
+};
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtClassDef, StmtFunctionDef, StmtImportFrom};
@@ -66,6 +69,7 @@ fn python_support_files(
 pub(super) fn may_define_tests(module: &ModModule, is_first_party: &dyn Fn(&str) -> bool) -> bool {
     let mut evidence = TestEvidence {
         is_first_party,
+        names: Names::read(&module.body),
         found: false,
     };
     evidence.visit_body(&module.body);
@@ -74,6 +78,7 @@ pub(super) fn may_define_tests(module: &ModModule, is_first_party: &dyn Fn(&str)
 
 struct TestEvidence<'s> {
     is_first_party: &'s dyn Fn(&str) -> bool,
+    names: Names,
     found: bool,
 }
 
@@ -81,7 +86,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         let found = match stmt {
             // A nested function is never collected, so its body is not searched.
-            Stmt::FunctionDef(function) => is_test_function(function),
+            Stmt::FunctionDef(function) => self.is_test_function(function),
             Stmt::ClassDef(class) => {
                 self.visit_body(&class.body);
                 inherits_tests(class)
@@ -106,6 +111,11 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
 }
 
 impl TestEvidence<'_> {
+    /// `@pytest.fixture def test_client()` is a provider, not a test.
+    fn is_test_function(&self, function: &StmtFunctionDef) -> bool {
+        is_test_name(function.name.as_str()) && !self.names.has_fixture(function)
+    }
+
     /// `from .cases import *` can re-export tests. `TestClient` from a web
     /// framework cannot, so an absolute import must name something in the
     /// repository.
@@ -164,18 +174,6 @@ fn adds_names(value: &Expr) -> bool {
         Expr::Attribute(method) => method.value.is_call_expr() && method.attr.as_str() == "update",
         _ => false,
     }
-}
-
-/// `@pytest.fixture def test_client()` is a provider, not a test.
-fn is_test_function(function: &StmtFunctionDef) -> bool {
-    is_test_name(function.name.as_str())
-        && !function.decorator_list.iter().any(|decorator| {
-            let expr = match &decorator.expression {
-                Expr::Call(call) => call.func.as_ref(),
-                expr => expr,
-            };
-            last_segment(expr).is_some_and(|name| name.ends_with("fixture"))
-        })
 }
 
 /// A base class can bring inherited tests. Its name is the only evidence when it

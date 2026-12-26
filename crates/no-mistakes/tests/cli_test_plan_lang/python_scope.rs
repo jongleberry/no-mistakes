@@ -129,7 +129,7 @@ fn python_targets_have_no_command_for_a_file_without_tests() {
         let root = root.to_str().unwrap();
         run(&["tests", "targets", "python", file, "--root", root, "--format", format])
     };
-    for helper in ["tests/conftest.py", "tests/factories.py"] {
+    for helper in ["tests/conftest.py", "tests/factories.py", "tests/fixtures.py"] {
         let report: Value = serde_json::from_str(&stdout(&targets(helper, "json"))).unwrap();
         assert_eq!(report["tests"], json!([]), "{helper}");
         let message = report["warnings"][0]["message"].as_str().unwrap();
@@ -143,8 +143,8 @@ fn python_targets_have_no_command_for_a_file_without_tests() {
         assert_eq!(stdout(&commands), "", "{helper}");
         assert!(String::from_utf8_lossy(&commands.stderr).contains(&expected));
     }
-    // `cases.py` holds tests under another name.
-    for test in ["tests/cases.py", "tests/test_cart.py"] {
+    // `cases.py` holds tests under another name; `decorated.py` uses an ordinary decorator.
+    for test in ["tests/cases.py", "tests/forms/decorated.py", "tests/test_cart.py"] {
         assert_eq!(stdout(&targets(test, "commands")), format!("pytest {test}\n"));
     }
 }

@@ -2,7 +2,7 @@
 
 mod conftest;
 mod loose;
-mod names;
+pub(crate) mod names;
 mod reader;
 mod resolve;
 mod shared;

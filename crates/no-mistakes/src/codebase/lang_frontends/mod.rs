@@ -34,7 +34,7 @@ pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
 mod partition;
 mod php;
-mod pytest;
+pub(crate) mod pytest;
 mod python;
 mod ruby;
 mod rust_members;

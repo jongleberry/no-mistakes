@@ -14,7 +14,10 @@ the tests that use it and is never planned as a test itself.
 - `legacy/tests/broken.py`: cannot be parsed, so it stays a test.
 - `scoped.yml` excludes `tests/api`.
 - `tests/data.py`: test-like names that only hold data, so it is a helper.
-- `tests/forms/`: one file per statement form that can define a test.
+- `tests/forms/`: one file per statement form that can define a test, including
+  `decorated.py` (`@with_fixture`, not bound to `pytest.fixture`).
+- `tests/fixtures.py`: a `@pytest.fixture` named `test_session`, so it is a
+  helper.
 - `custom/fixture`: pytest is configured with its own test names, so no file is
   proven to hold no tests. `toml/fixture` has the same in a `pytest.toml`.
 - `doctest/fixture`: `shop` runs doctests, so its helper and `conftest.py` with

@@ -102,8 +102,8 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
 fn python_files_that_may_hold_tests_are_still_planned() {
     let root = fixture("python-test-helpers");
     for form in [
-        "annotated", "attached", "borrowed", "branch", "computed", "mixin", "starred", "unpacked",
-        "updated",
+        "annotated", "attached", "borrowed", "branch", "computed", "decorated", "mixin", "starred",
+        "unpacked", "updated",
     ] {
         let file = format!("tests/forms/{form}.py");
         assert_traced(&root, DEFAULT, &file, &[&file]);
@@ -123,9 +123,10 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
         let plan = plan(&root, DEFAULT, changed, &[]);
         assert_eq!(plan["fallback_triggered"], true, "{changed}");
         let files = selected(&plan);
+        assert!(files.contains(&"tests/forms/decorated.py"), "{files:?}");
         assert!(files.contains(&"tests/hooks/test_clock.py"), "{files:?}");
         assert!(files.contains(&"shop/tests/test_shop.py"), "{files:?}");
-        for support in ["conftest.py", "factories.py", "seeds.py", "__init__.py"] {
+        for support in ["conftest.py", "factories.py", "fixtures.py", "seeds.py", "__init__.py"] {
             assert!(!files.iter().any(|file| file.ends_with(support)));
         }
     }

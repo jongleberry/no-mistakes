@@ -95,8 +95,7 @@ fn required_module(semantic: &Semantic<'_>, value: &Expression<'_>) -> Option<St
     if loader.name != "require" || !semantic.is_reference_to_global_variable(loader) {
         return None;
     }
-    if call.optional || call.arguments.len() != 1
-    {
+    if call.optional || call.arguments.len() != 1 {
         return None;
     }
     syntax::literal_arg(call.arguments.first()?)

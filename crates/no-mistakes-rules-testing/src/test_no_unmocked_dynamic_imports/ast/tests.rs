@@ -131,9 +131,11 @@ fn commonjs_mock_bindings_distinguish_the_runner_from_other_receivers() {
         assert_eq!(facts.mock_specifiers, expected, "{file}");
         assert_eq!(facts.setup_reachability.accepted_mocks, expected, "{file}");
         if file == "commonjs-local.test.ts" {
-            assert!(facts.setup_reachability.rejected.iter().any(|shape| {
-                shape.line == 6 && shape.target == "require"
-            }));
+            assert!(facts
+                .setup_reachability
+                .rejected
+                .iter()
+                .any(|shape| shape.line == 6 && shape.target == "require"));
         }
     }
 }

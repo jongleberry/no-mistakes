@@ -42,7 +42,7 @@ impl RouteIndex {
                         .paths
                         .extend(local_path(&path, mount).map(str::to_owned)),
                     AppMount::Unresolved { .. } => {
-                        self.compare_mounts(&path, directory, &mut visits)
+                        self.compare_mounts(&path, directory, &mut visits);
                     }
                 }
             }
@@ -67,14 +67,21 @@ impl RouteIndex {
         let original = self.best_pages(path);
         let mut possible = original.clone();
         let mut changed = false;
-        // A base directory may contain the mount plus ordinary subdirectories.
-        for end in directory
+        // A relative visit can escape the base directory. Every proper
+        // destination prefix could be the mount, including a sibling.
+        let destination = path
+            .split(['?', '#'])
+            .next()
+            .unwrap_or_default()
+            .trim_end_matches('/');
+        let prefixes = destination
             .match_indices('/')
             .skip(1)
-            .map(|(i, _)| i)
-            .chain([directory.len()])
-        {
-            if let Some(local) = local_path(path, &directory[..end]) {
+            .map(|(i, _)| &destination[..i]);
+        let root = (!destination.is_empty() && local_path(directory, destination).is_some())
+            .then_some(destination);
+        for mount in prefixes.chain(root) {
+            if let Some(local) = local_path(path, mount) {
                 let mounted = self.best_pages(local);
                 changed |= mounted != original;
                 possible.extend(mounted);

@@ -1,1 +1,1 @@
-export default { testDir: './specs', use: { baseURL: 'https://example.org/docs/' } }
+export default { testDir: './specs', use: { baseURL: 'https://example.org/garden/' } }

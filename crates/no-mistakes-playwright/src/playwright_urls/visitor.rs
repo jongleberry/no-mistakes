@@ -57,9 +57,10 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        let suite = project_test(call, &self.test_bindings, self.scope)
-            && crate::ast::expression_path(&call.callee)
-                .is_some_and(|path| path.iter().skip(1).any(|name| name == "describe"));
+        let registration = project_test(call, &self.test_bindings, self.scope)
+            .then(|| playwright_tests::registration::Registration::bound(call))
+            .flatten();
+        let suite = registration.as_ref().is_some_and(|reg| reg.suite());
         let start = self.urls.len();
         let inherited = self.has_base_override;
         // An imported fixture may register the callback under any local name.
@@ -75,9 +76,9 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
             }
         }
         self.collect_call_urls(call);
-        if !self.visit_test_callback_call(call)
+        if !self.visit_test_callback_call(call, registration.as_ref())
             && !self.visit_hook_callback_call(call)
-            && !self.visit_annotation_call(call)
+            && !self.visit_annotation_call(call, registration.as_ref())
         {
             walk::walk_call_expression(self, call);
         }

@@ -1,6 +1,7 @@
 use crate::ast;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 
+pub(crate) mod registration;
 mod call_context_index;
 mod hook;
 use crate::facts::occurrence;
@@ -20,16 +21,7 @@ pub fn test_callback_status(call: &CallExpression<'_>) -> Option<TestStatus> {
         return Some(TestStatus::Conditional);
     }
 
-    let path = ast::expression_path(&call.callee)?;
-    if !is_playwright_test_path(&path) {
-        return None;
-    }
-
-    if is_non_runnable_path(&path) {
-        return non_runnable_callback_status(call, &path);
-    }
-
-    Some(TestStatus::Active)
+    registration::status(call, &ast::expression_path(&call.callee)?)
 }
 
 pub fn test_callback_traversal(

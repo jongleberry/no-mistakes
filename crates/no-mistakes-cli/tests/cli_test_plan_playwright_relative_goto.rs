@@ -33,6 +33,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/clean-extend.spec.ts",
                 "specs/fixture-neighbors.spec.ts",
                 "specs/independent-page.spec.ts",
+                "specs/native-active.spec.ts",
                 "specs/steps.spec.ts",
                 "specs/suites.spec.ts",
                 "specs/unrelated.spec.ts",
@@ -229,7 +230,7 @@ fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
         }
         assert_eq!(
             route["possibleTests"],
-            serde_json::json!(["specs/mount.spec.ts"]),
+            serde_json::json!(["specs/escape.spec.ts", "specs/mount.spec.ts"]),
             "{route}"
         );
         assert_eq!(route["covered"], false);
@@ -268,13 +269,14 @@ fn unreadable_next_mount_keeps_the_spec_in_the_planner_warning() {
         plan["selected_tests"].as_array().unwrap().is_empty(),
         "{plan}"
     );
-    assert!(
-        plan["warnings"].as_array().unwrap().iter().any(|warning| {
-            warning["type"] == "playwright-navigation-unresolved"
-                && warning["file"] == "specs/mount.spec.ts"
-        }),
-        "{plan}"
-    );
+    for spec in ["specs/escape.spec.ts", "specs/mount.spec.ts"] {
+        assert!(
+            plan["warnings"].as_array().unwrap().iter().any(|warning| {
+                warning["type"] == "playwright-navigation-unresolved" && warning["file"] == spec
+            }),
+            "{plan}"
+        );
+    }
 }
 
 #[test]

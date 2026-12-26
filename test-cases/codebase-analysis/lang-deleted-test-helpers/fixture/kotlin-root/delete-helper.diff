@@ -1,0 +1,11 @@
+diff --git a/src/test/kotlin/com/bakery/support/LoafFactory.kt b/src/test/kotlin/com/bakery/support/LoafFactory.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/src/test/kotlin/com/bakery/support/LoafFactory.kt
++++ /dev/null
+@@ -1,5 +0,0 @@
+-package com.bakery.support
+-
+-object LoafFactory {
+-    fun make() {}
+-}

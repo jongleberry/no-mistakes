@@ -16,6 +16,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
+        TsConfigDiagnosticKind::ComputedImport => "computed-import",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
         TsConfigDiagnosticKind::DeletedEntrypoint => "deleted-entrypoint",
         TsConfigDiagnosticKind::UnknownTypesVersion => "unknown-types-version",

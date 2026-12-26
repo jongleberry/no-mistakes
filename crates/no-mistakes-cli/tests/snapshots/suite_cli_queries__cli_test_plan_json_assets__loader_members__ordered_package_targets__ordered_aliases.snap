@@ -120,9 +120,10 @@ expression: "serde_json::to_string_pretty(&reports).unwrap()"
   "reverse": {
     "file": "catalog/normalize.ts",
     "directImporters": [
-      "catalog/import.ts"
+      "catalog/import.ts",
+      "catalog/require.ts"
     ],
-    "dependentsCount": 1,
+    "dependentsCount": 2,
     "partial": false,
     "incompleteFiles": []
   }

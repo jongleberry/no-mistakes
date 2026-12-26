@@ -1,0 +1,11 @@
+diff --git a/bakery/src/test/kotlin/com/bakery/GoneTest.kt b/bakery/src/test/kotlin/com/bakery/GoneTest.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/bakery/src/test/kotlin/com/bakery/GoneTest.kt
++++ /dev/null
+@@ -1,5 +0,0 @@
+-package com.bakery
+-
+-class GoneTest {
+-    fun testGone() {}
+-}

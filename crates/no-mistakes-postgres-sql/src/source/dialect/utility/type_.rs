@@ -32,7 +32,7 @@ fn parse_action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
             parser.expect_keyword(Keyword::TO)?;
             enum_label(parser)?;
         } else {
-            optional_attribute(parser);
+            expect_attribute(parser)?;
             parser.parse_identifier()?;
             parser.expect_keyword(Keyword::TO)?;
             parser.parse_identifier()?;
@@ -45,16 +45,16 @@ fn parse_action(parser: &mut Parser<'_>) -> Result<(), ParserError> {
             enum_label(parser)?;
         }
     } else if parser.parse_keyword(Keyword::ADD) {
-        optional_attribute(parser);
+        expect_attribute(parser)?;
         attribute(parser)?;
         cascade_or_restrict(parser);
     } else if parser.parse_keyword(Keyword::DROP) {
-        optional_attribute(parser);
+        expect_attribute(parser)?;
         let _ = parser.parse_keywords(&[Keyword::IF, Keyword::EXISTS]);
         parser.parse_identifier()?;
         cascade_or_restrict(parser);
     } else if parser.parse_keyword(Keyword::ALTER) {
-        optional_attribute(parser);
+        expect_attribute(parser)?;
         parser.parse_identifier()?;
         let _ = parser.parse_keywords(&[Keyword::SET, Keyword::DATA]);
         parser.expect_keyword_is(Keyword::TYPE)?;
@@ -80,10 +80,13 @@ fn attribute(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     Ok(())
 }
 
-fn optional_attribute(parser: &mut Parser<'_>) {
+fn expect_attribute(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     if matches!(&parser.peek_token().token, Token::Word(word) if word.quote_style.is_none() && word.value.eq_ignore_ascii_case("ATTRIBUTE"))
     {
         parser.next_token();
+        Ok(())
+    } else {
+        parser.expected("ATTRIBUTE", parser.peek_token())
     }
 }
 

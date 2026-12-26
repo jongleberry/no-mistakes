@@ -313,7 +313,7 @@ fn incomplete_ddl_diagnoses_and_recovers_at_the_next_statement() {
 fn postgres_utility_declarations_keep_typed_facts() {
     let report = facts("utility-ddl-clean.sql");
     assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
-    assert_eq!(report.statements.len(), 83);
+    assert_eq!(report.statements.len(), 96);
     let mut functions = 0;
     for statement in &report.statements {
         match &statement.facts {
@@ -334,7 +334,7 @@ fn postgres_utility_declarations_keep_typed_facts() {
             other => panic!("unexpected projection {other:?}"),
         }
     }
-    assert_eq!(functions, 9);
+    assert_eq!(functions, 11);
     assert!(report.statements.iter().any(|s| matches!(&s.facts,
         Kind::Drop { drop } if drop.names.len() == 2)));
 }

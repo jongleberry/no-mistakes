@@ -19,7 +19,12 @@ pub(in super::super) struct BashScope {
 }
 
 impl BashScope {
-    pub(in super::super) fn inspect(script: &str, line_offset: usize, bash: bool) -> Self {
+    pub(in super::super) fn inspect(
+        script: &str,
+        line_offset: usize,
+        bash: bool,
+        inherited: &super::super::DirectoryFunctions,
+    ) -> Self {
         let mut scope = Self::default();
         let mut parser = Parser::new();
         if parser
@@ -87,7 +92,7 @@ impl BashScope {
             pending.extend(node.named_children(&mut cursor));
             pending[start..].reverse();
         }
-        scope.directory_functions = functions.effects();
+        scope.directory_functions = functions.effects(inherited);
         scope
     }
 

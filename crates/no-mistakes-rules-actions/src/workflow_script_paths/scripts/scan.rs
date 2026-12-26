@@ -15,7 +15,7 @@ pub(super) fn scan_nested(
     hits: &mut Vec<ScriptHit>,
 ) {
     let mut bash_scope = if !state.literal_backslash {
-        syntax::BashScope::inspect(script, state.line_offset, state.bash)
+        syntax::BashScope::inspect(script, state.line_offset, state.bash, state.inherited)
     } else {
         syntax::BashScope::default()
     };
@@ -117,7 +117,13 @@ pub(super) fn scan_nested(
     while let Some((change, _)) = bash_scope.take_uncertainty_before(usize::MAX) {
         hits.push(change.hit);
     }
-    visit::scan_substitutions(&parsed.substitutions, &ctx.timeline, state, hits);
+    visit::scan_substitutions(
+        &parsed.substitutions,
+        &ctx.timeline,
+        &bash_scope.directory_functions,
+        state,
+        hits,
+    );
 }
 
 fn apply_pipeline_setting(

@@ -42,9 +42,13 @@ impl Calls {
         }
     }
 
-    pub(super) fn effects(mut self) -> BTreeMap<String, usize> {
-        let mut effects = BTreeMap::new();
+    pub(super) fn effects(
+        mut self,
+        inherited: &BTreeMap<String, usize>,
+    ) -> BTreeMap<String, usize> {
+        let mut effects = inherited.clone();
         let mut pending = ["cd", "popd", "pushd"].map(String::from).to_vec();
+        pending.extend(inherited.keys().cloned());
         while let Some(name) = pending.pop() {
             // Removing a visited callee bounds recursive and mutually recursive calls.
             for (caller, end) in self.0.remove(&name).unwrap_or_default() {

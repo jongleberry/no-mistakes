@@ -20,3 +20,20 @@ enter() { cd scripts; }
 ./scripts/before.sh
 wrapper
 ./check.sh
+# case
+echo "$(enter; ./scripts/before.sh)"
+enter() { cd scripts; }
+echo "$(enter; ./check.sh)"
+# case
+enter() { cd scripts; }
+./scripts/before.sh
+cat <(enter; ./check.sh)
+# case
+enter() { cd scripts; }
+bash -c 'enter; ./scripts/before.sh'
+echo "$(wrapper() { enter; }; wrapper; ./check.sh)"
+# case
+enter() { cd scripts; }
+echo "$(enter; ./check.sh)"
+./scripts/before.sh
+cat >(enter; ./check.sh)

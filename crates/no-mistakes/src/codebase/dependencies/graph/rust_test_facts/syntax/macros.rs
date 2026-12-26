@@ -10,7 +10,7 @@ pub(super) const STANDARD: &str = "assert assert_eq assert_ne cfg column compile
     thread_local todo unimplemented unreachable vec write writeln";
 
 pub(super) mod formatting;
-pub(in super::super) use formatting::{FORMATTING, ROOTS};
+pub(in super::super) use formatting::{Dispatch, FORMATTING, ROOTS};
 
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
     // Only complete parses prove that every argument was visited. A path
@@ -115,6 +115,7 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
     }
     let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
     if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
+        visitor.formatting.call(name, expressions.iter());
         for expression in &expressions {
             visit::visit_expr(visitor, expression);
         }

@@ -90,3 +90,46 @@ pub(super) fn check_glob_roots(parsed: &mut super::Parsed) {
         }
     }
 }
+
+#[derive(Default)]
+pub(in super::super::super) struct Dispatch {
+    pub(in super::super::super) writer: bool,
+    pub(in super::super::super) formatter: bool,
+    pub(in super::super::super) write_line: Option<usize>,
+    pub(in super::super::super) format_line: Option<usize>,
+}
+
+impl Dispatch {
+    pub(in super::super) fn method(&mut self, sig: &syn::Signature) {
+        if sig.receiver().is_none() {
+            return;
+        }
+        // Default write_fmt methods delegate to lower-level writes.
+        match sig.ident.unraw().to_string().as_str() {
+            "write_fmt" | "write_str" | "write_char" | "write" | "write_all" => self.writer = true,
+            "fmt" => self.formatter = true,
+            _ => {}
+        }
+    }
+
+    pub(super) fn call<'a>(
+        &mut self,
+        name: &syn::Ident,
+        mut args: impl Iterator<Item = &'a syn::Expr>,
+    ) {
+        if *name == "format" || !FORMATTING.iter().any(|&known| *name == known) {
+            return;
+        }
+        let line = name.span().start().line;
+        if *name == "write" || *name == "writeln" {
+            self.write_line.get_or_insert(line);
+            args.next();
+        }
+        let Some(message) = args.next() else { return };
+        // A lone literal can still capture a value from the surrounding scope.
+        let plain = matches!(message, syn::Expr::Lit(syn::ExprLit {lit: syn::Lit::Str(s), ..}) if !s.value().contains('{'));
+        if !plain || args.next().is_some() {
+            self.format_line.get_or_insert(line);
+        }
+    }
+}

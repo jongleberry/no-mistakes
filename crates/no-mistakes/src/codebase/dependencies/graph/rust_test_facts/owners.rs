@@ -8,6 +8,7 @@ use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod dispatch;
 mod records;
 mod shadows;
 pub(super) use records::TargetOwners;

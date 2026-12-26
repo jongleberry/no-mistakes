@@ -2520,6 +2520,54 @@ output-dependency tests/render.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test render
   reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-dependency-lib Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-dependency-lib helper/Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `helper/Cargo.toml` affects Cargo workspace dependencies
+output-dependency-lib helper/src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `helper/src/lib.rs` requires workspace fallback
+output-dependency-lib src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-dependency-lib tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-dependency-lib tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-display Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-display src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-display src/types.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-display src/writer.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/writer.rs` did not trace to any specific Cargo test
+output-display tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-display tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
 output-env Cargo.toml
   --manifest-path Cargo.toml -p subject --test output
   --manifest-path Cargo.toml -p subject --test unrelated
@@ -2758,6 +2806,30 @@ output-root-glob tests/render/imports.rs
   --manifest-path Cargo.toml -p subject --test exact
   --manifest-path Cargo.toml -p subject --test render
   reason: `tests/render/imports.rs` did not trace to any specific Cargo test
+output-writer Cargo.toml
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `Cargo.toml` manifest changed
+output-writer src/lib.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+output-writer src/types.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-writer src/writer.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `src/writer.rs` did not trace to any specific Cargo test
+output-writer tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
+output-writer tests/render.rs
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test render
+  reason: `tests/render.rs` contains a macro invocation Cargo cannot judge statically at line 3
 patched Cargo.toml
   --manifest-path consumer/Cargo.toml -p consumer --bench custom
   --manifest-path consumer/Cargo.toml -p consumer --bench fast

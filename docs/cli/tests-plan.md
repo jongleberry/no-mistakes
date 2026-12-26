@@ -245,6 +245,11 @@ reads. Cargo follows their arguments, including the single payload expression
 that `panic!` accepted before Rust 2021. An empty `println!()` adds no
 dependencies. A shadowed name, incomplete argument parse or unknown nested
 macro still widens the plan because the expansion may read other files.
+A write can also call a user-defined `write_fmt` or a lower-level writer.
+Formatting a value can invoke its `Display` or `Debug` implementation.
+When a workspace package in reach defines a matching method, the planner
+keeps possible readers because argument syntax alone cannot prove the
+receiver type.
 
 An exact reference explains why one test needs to run. It cannot rule out
 another reader whose macro arguments or fixture path the planner could

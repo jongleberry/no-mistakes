@@ -2,7 +2,6 @@ use super::{Edge, EdgeKind, NodeId, PathInterner};
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{fx_map, FxHashMap, PathSet};
 use std::path::{Path, PathBuf};
-
 mod cargo_config;
 pub(crate) mod default_features;
 pub(crate) mod invocations;
@@ -84,7 +83,7 @@ pub(super) fn collect(
 ) -> (RustTestFacts, Vec<Edge>) {
     let mut facts = RustTestFacts::default();
     let mut prep = manifest_files::prepare(root, files, sources, plan_mode, &mut facts);
-    let parsed = owners::owned_files(
+    let mut parsed = owners::owned_files(
         owners::OwnershipInput {
             files,
             inventory: &prep.rust_inventory,
@@ -97,6 +96,10 @@ pub(super) fn collect(
         sources,
         plan_mode,
     );
+    let workspace_deps = prep.dependencies(root, sources);
+    if plan_mode {
+        facts.check_dispatch(&mut parsed, &workspace_deps, sources);
+    }
     let inventory: PathSet = parsed.iter().map(|(file, _, _)| (*file).clone()).collect();
     let mut test_roots = facts.explicit_tests.clone();
     manifests::include_inferred_targets(&prep.crates, &parsed, &mut prep.roots, &mut test_roots);
@@ -119,7 +122,6 @@ pub(super) fn collect(
             libraries.or_default().push(library.as_path());
         }
     }
-    let workspace_deps = prep.dependencies(root, sources);
     let dep_aliases_owned =
         test_modules::collect_dep_aliases(&workspace_deps, &prep.crates, modules.files);
     let dep_aliases: FxHashMap<(&Path, &str), &Path> = dep_aliases_owned

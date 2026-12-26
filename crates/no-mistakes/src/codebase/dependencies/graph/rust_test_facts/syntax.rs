@@ -25,6 +25,7 @@ pub(super) use project::project;
 
 #[derive(Default)]
 pub(super) struct Parsed {
+    pub(super) formatting: macros::Dispatch,
     pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,
     pub(super) uncertain_modules: Vec<Vec<String>>,
@@ -91,9 +92,15 @@ impl<'ast> Visit<'ast> for Parsed {
         self.locals = locals;
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
+        if let syn::ImplItem::Fn(item) = i {
+            self.formatting.method(&item.sig);
+        }
         self.visit_associated_generics(generics::impl_generics(i), |p| p.visit_gated_impl_item(i));
     }
     fn visit_trait_item(&mut self, i: &'ast syn::TraitItem) {
+        if let syn::TraitItem::Fn(item) = i {
+            self.formatting.method(&item.sig);
+        }
         self.visit_associated_generics(generics::trait_generics(i), |p| {
             p.visit_gated_trait_item(i);
         });

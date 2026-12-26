@@ -84,10 +84,13 @@ fn uncertain_output_arguments_and_shadowed_names_keep_the_reader() {
 }
 
 #[test]
-fn qualified_paths_can_reach_a_custom_macro_even_with_an_exact_reader() {
+fn implicit_and_shadowed_calls_keep_the_reader_beside_an_exact_reference() {
     for fixture in [
         "output-absolute",
         "output-dependency",
+        "output-dependency-lib",
+        "output-writer",
+        "output-display",
         "output-block",
         "output-block-file",
         "output-glob",

@@ -31,6 +31,8 @@ pub(crate) struct LangFileFacts {
     pub queue_workers: Vec<String>,
     pub mods: Vec<String>,
 }
+pub(crate) use super::rust_members::RustMembers;
+
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub namespace: String,
@@ -80,6 +82,7 @@ pub(crate) struct LangFactMap {
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
+    pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 
 impl LangFactMap {

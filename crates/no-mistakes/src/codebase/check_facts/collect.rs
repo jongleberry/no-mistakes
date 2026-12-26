@@ -70,6 +70,7 @@ fn collect_check_facts_inner(
         test_reliability_paths: Arc::clone(&plan.test_reliability_paths),
         test_body_paths: Arc::clone(&plan.test_body_paths),
         playwright_fixture_support: plan.playwright_fixture_support,
+        test_reliability_project_lists: plan.test_reliability_project_lists,
         integration_runner_configs: plan.integration_runner_configs.clone(),
         ..CheckFactPlan::default()
     };

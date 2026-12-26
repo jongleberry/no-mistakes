@@ -132,4 +132,32 @@ fn translates_rule_wording_placeholders_and_prose_prefixes() {
         ),
         "WHERE id = ${\u{2026}} AND x = ${\u{2026}} AND a = audit_${\u{2026}} AND b = sql_placeholder_0 AND c = sql_placeholder_archive"
     );
+
+    let format_file = |file: &str, rule: &str, reasons: &[&str]| {
+        let mut r = row(rule, reasons);
+        r.file = file.into();
+        format_advisory(&r, &[&r], 2, false, false)
+    };
+    for file in ["src/db.py", "src/Db.cs", "src/db.rs", "src/Db.swift"] {
+        let text = format_file(file, "postgres-no-offset", &["opaque-sql-tail"]);
+        assert!(!text.contains("trusted tagged template"), "{file}: {text}");
+    }
+    let ts_text = format_file("src/db.ts", "postgres-no-offset", &["opaque-sql-tail"]);
+    assert!(ts_text.contains("trusted tagged template"), "{ts_text}");
+    assert!(
+        format_one("postgres-idempotent-insert", &["unknown-schema-table"])
+            .contains("partitioned parent")
+    );
+    for rule in [
+        "postgres-conflict-ordering",
+        "postgres-no-test-state-mutation",
+    ] {
+        for reason in ["opaque-sql-tail", "invalid-sql"] {
+            let text = format_one(rule, &[reason]);
+            assert!(
+                text.contains("unanalyzable: ignore"),
+                "{rule}/{reason}: {text}"
+            );
+        }
+    }
 }

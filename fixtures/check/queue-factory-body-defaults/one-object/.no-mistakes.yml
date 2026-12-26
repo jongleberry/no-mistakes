@@ -1,0 +1,3 @@
+queues:
+  requiredJobOptions: [attempts]
+  factories: [createQueue, createPlainQueue, createFilledQueue, createExternalQueue]

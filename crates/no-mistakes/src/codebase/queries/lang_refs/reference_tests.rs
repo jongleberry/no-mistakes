@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 fn references(facts: ReferenceFacts<'_>, declaration: &Path) -> BTreeSet<PathBuf> {
-    facts.reference_files(declaration, "Greeter", &facts.linked_sources(declaration))
+    let linked = facts.linked_sources(declaration, &facts.undecided_sources());
+    facts.reference_files(declaration, "Greeter", &linked)
 }
 
 #[test]

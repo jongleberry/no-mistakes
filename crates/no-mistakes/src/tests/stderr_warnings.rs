@@ -2,10 +2,11 @@ use super::Warning;
 
 /// Warnings that explain why a selection is wider than the known links, or
 /// can miss a test through an unresolved import.
-const KINDS: [&str; 5] = [
+const KINDS: [&str; 6] = [
     "dotnet-msbuild-fallback",
     "python-import-unresolved",
     "unreadable-launch-folder",
+    "unplaced-rust-name",
     super::queue_globs::WARNING_TYPE,
     super::unread_markdown::WARNING_TYPE,
 ];

@@ -94,6 +94,8 @@ fn a_config_error_names_the_field_and_the_accepted_shapes() {
         "argument-without-condition",
         "depth-as-text",
         "env-unused-blank-allow",
+        "live-scan-root-file-type",
+        "live-scan-root-function",
         "project-as-text",
         "queue-factory-typo",
         "queue-include-tests-shape",
@@ -202,4 +204,64 @@ fn a_report_that_names_the_broken_file_does_not_repeat_it() {
         "{stderr}"
     );
     assert!(!stderr.contains("OxcDiagnostic"), "{stderr}");
+}
+
+#[test]
+fn a_storybook_syntax_error_names_the_file_that_failed() {
+    let (_, stdout, stderr) = run("storybook-syntax-errors/broken-component", &["check"]);
+    assert!(
+        stdout.contains(
+            "Storybook coverage of `HealthyCard` is unknown because `src/BrokenWidget.tsx` could not be analyzed. Fix the syntax or read error in `src/BrokenWidget.tsx`"
+        ),
+        "{stdout}{stderr}"
+    );
+    assert!(!stdout.contains("selected story"), "{stdout}");
+    assert!(!stdout.contains("malformed story syntax"), "{stdout}");
+
+    let (_, stdout, stderr) = run("storybook-syntax-errors/malformed-story", &["check"]);
+    assert!(
+        stdout.contains(
+            "Storybook coverage of `HealthyCard` is unknown because selected story `src/Broken.stories.tsx` could not be analyzed. Fix the syntax or read error in `src/Broken.stories.tsx`"
+        ),
+        "{stdout}{stderr}"
+    );
+}
+
+#[test]
+fn forbidden_calls_shows_application_number_only_when_configured_more_than_once() {
+    let (code, stdout, stderr) = run(
+        "forbidden-calls-numbering",
+        &["check", "--config", "single-unnamed.yml"],
+    );
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stdout.contains("forbidden call: global `fetch`"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("application #"), "{stdout}");
+
+    let (code, stdout, stderr) = run(
+        "forbidden-calls-numbering",
+        &["check", "--config", "single-named.yml"],
+    );
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stdout.contains("forbidden call (no-network): global `fetch`"),
+        "{stdout}"
+    );
+    assert!(!stdout.contains("application #"), "{stdout}");
+
+    let (code, stdout, stderr) = run(
+        "forbidden-calls-numbering",
+        &["check", "--config", "multiple.yml"],
+    );
+    assert_eq!(code, Some(1), "{stderr}");
+    assert!(
+        stdout.contains("forbidden call (application #1): global `fetch`"),
+        "{stdout}"
+    );
+    assert!(
+        stdout.contains("forbidden call (no-network, application #2): global `fetch`"),
+        "{stdout}"
+    );
 }

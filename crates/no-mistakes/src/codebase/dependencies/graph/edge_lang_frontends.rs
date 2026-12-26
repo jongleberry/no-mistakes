@@ -1,5 +1,5 @@
 use crate::codebase::lang_frontends::{
-    scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig,
+    scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
 };
 
 struct FrontendEdgeFlags {

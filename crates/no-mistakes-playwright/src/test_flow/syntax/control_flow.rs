@@ -1,11 +1,12 @@
-use super::Syntax;
-use crate::test_flow::{
-    containers, ContainerReferences, Statement as Event, SwitchCase, TemplatePart, Trial,
-};
-use oxc_ast::ast::{ForStatementInit, Statement, SwitchStatement, TemplateLiteral, TryStatement};
+use super::{record::is_plain_literal_array, Syntax};
+use crate::test_flow::{containers, LowerError, Statement as Event, SwitchCase, Trial};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, Statement, SwitchStatement, TryStatement};
 
 impl Syntax<'_, '_> {
-    pub(super) fn control_flow_statement(&self, statement: &Statement<'_>) -> Option<Event> {
+    pub(super) fn control_flow_statement(
+        &self,
+        statement: &Statement<'_>,
+    ) -> Result<Event, LowerError> {
         match statement {
             Statement::IfStatement(stmt) => self.if_statement(stmt),
             Statement::ForStatement(_)
@@ -15,17 +16,20 @@ impl Syntax<'_, '_> {
             | Statement::DoWhileStatement(_) => self.loop_statement(statement),
             Statement::SwitchStatement(stmt) => self.switch_statement(stmt),
             Statement::TryStatement(stmt) => self.try_statement(stmt),
-            Statement::ThrowStatement(stmt) => Some(Event::Throw(
+            Statement::ThrowStatement(stmt) => Ok(Event::Throw(
                 self.line(stmt.span.start),
                 self.value(&stmt.argument)
                     .unwrap_or(crate::test_flow::Value::Other),
             )),
-            _ => None,
+            _ => Err(self.err(
+                statement_span_start(statement),
+                Self::unsupported_statement_reason(statement),
+            )),
         }
     }
 
-    fn if_statement(&self, stmt: &oxc_ast::ast::IfStatement<'_>) -> Option<Event> {
-        Some(Event::If {
+    fn if_statement(&self, stmt: &oxc_ast::ast::IfStatement<'_>) -> Result<Event, LowerError> {
+        Ok(Event::If {
             line: self.line(stmt.span.start),
             condition: containers::collect(self, &stmt.test, Trial::Absent).references,
             consequent: self.single_statement(&stmt.consequent)?,
@@ -36,49 +40,80 @@ impl Syntax<'_, '_> {
         })
     }
 
-    fn loop_statement(&self, statement: &Statement<'_>) -> Option<Event> {
-        let (span, header, source, body) = match statement {
+    fn loop_statement(&self, statement: &Statement<'_>) -> Result<Event, LowerError> {
+        let (span, header, source, binding, body, non_empty) = match statement {
             Statement::ForStatement(stmt) => (
                 stmt.span.start,
                 self.for_header(stmt.init.as_ref(), stmt.test.as_ref(), stmt.update.as_ref()),
                 self.for_header(stmt.init.as_ref(), None, None),
+                None,
                 &stmt.body,
+                false,
             ),
-            Statement::ForOfStatement(stmt) => (
-                stmt.span.start,
-                containers::collect(self, &stmt.right, Trial::Absent).references,
-                containers::collect(self, &stmt.right, Trial::Absent).references,
-                &stmt.body,
-            ),
+            Statement::ForOfStatement(stmt) => {
+                let non_empty = !stmt.r#await
+                    && matches!(
+                        stmt.right.get_inner_expression(),
+                        Expression::ArrayExpression(array)
+                            if !array.elements.is_empty()
+                                && !array
+                                    .elements
+                                    .iter()
+                                    .any(|el| matches!(el, ArrayExpressionElement::SpreadElement(_)))
+                    );
+                let binding = if !stmt.r#await && is_plain_literal_array(&stmt.right) {
+                    None
+                } else {
+                    super::patterns::collect_for_of_symbols(&stmt.left, self.semantic)
+                };
+                let mut header = containers::collect(self, &stmt.right, Trial::Absent).references;
+                super::patterns::collect_for_of_defaults(self, &stmt.left, &mut header);
+                (
+                    stmt.span.start,
+                    header,
+                    containers::collect(self, &stmt.right, Trial::Absent).references,
+                    binding,
+                    &stmt.body,
+                    non_empty,
+                )
+            }
             Statement::ForInStatement(stmt) => (
                 stmt.span.start,
                 containers::collect(self, &stmt.right, Trial::Absent).references,
                 containers::collect(self, &stmt.right, Trial::Absent).references,
+                None,
                 &stmt.body,
+                false,
             ),
             Statement::WhileStatement(stmt) => (
                 stmt.span.start,
                 containers::collect(self, &stmt.test, Trial::Absent).references,
-                ContainerReferences::default(),
+                crate::test_flow::ContainerReferences::default(),
+                None,
                 &stmt.body,
+                false,
             ),
             Statement::DoWhileStatement(stmt) => (
                 stmt.span.start,
                 containers::collect(self, &stmt.test, Trial::Absent).references,
-                ContainerReferences::default(),
+                crate::test_flow::ContainerReferences::default(),
+                None,
                 &stmt.body,
+                true,
             ),
-            _ => return None,
+            _ => unreachable!("loop_statement only matches loop statements"),
         };
-        Some(Event::Loop {
+        Ok(Event::Loop {
             line: self.line(span),
             header,
             source,
+            binding,
             body: self.single_statement(body)?,
+            non_empty,
         })
     }
 
-    fn switch_statement(&self, stmt: &SwitchStatement<'_>) -> Option<Event> {
+    fn switch_statement(&self, stmt: &SwitchStatement<'_>) -> Result<Event, LowerError> {
         let mut cases = Vec::with_capacity(stmt.cases.len());
         let mut has_default = false;
         for case in &stmt.cases {
@@ -86,7 +121,7 @@ impl Syntax<'_, '_> {
                 Some(expr) => containers::collect(self, expr, Trial::Absent).references,
                 None => {
                     has_default = true;
-                    ContainerReferences::default()
+                    crate::test_flow::ContainerReferences::default()
                 }
             };
             let ends_with_break =
@@ -107,7 +142,7 @@ impl Syntax<'_, '_> {
                 falls_through: !ends_with_break && !ends_with_return,
             });
         }
-        Some(Event::Switch {
+        Ok(Event::Switch {
             line: self.line(stmt.span.start),
             discriminant: containers::collect(self, &stmt.discriminant, Trial::Absent).references,
             cases,
@@ -115,8 +150,9 @@ impl Syntax<'_, '_> {
         })
     }
 
-    fn try_statement(&self, stmt: &TryStatement<'_>) -> Option<Event> {
-        Some(Event::Try {
+    fn try_statement(&self, stmt: &TryStatement<'_>) -> Result<Event, LowerError> {
+        Ok(Event::Try {
+            line: self.line(stmt.span.start),
             block: self.statements(&stmt.block.body)?,
             handler: match &stmt.handler {
                 Some(handler) => Some(self.statements(&handler.body.body)?),
@@ -129,56 +165,15 @@ impl Syntax<'_, '_> {
         })
     }
 
-    fn single_statement(&self, statement: &Statement<'_>) -> Option<Vec<Event>> {
+    fn single_statement(&self, statement: &Statement<'_>) -> Result<Vec<Event>, LowerError> {
         match statement {
             Statement::BlockStatement(block) => self.statements(&block.body),
             _ => self.statements(std::slice::from_ref(statement)),
         }
     }
+}
 
-    fn for_header(
-        &self,
-        init: Option<&ForStatementInit<'_>>,
-        test: Option<&oxc_ast::ast::Expression<'_>>,
-        update: Option<&oxc_ast::ast::Expression<'_>>,
-    ) -> ContainerReferences {
-        let mut refs = ContainerReferences::default();
-        if let Some(ForStatementInit::VariableDeclaration(decl)) = init {
-            for expr in decl
-                .declarations
-                .iter()
-                .filter_map(|item| item.init.as_ref())
-            {
-                refs.extend(containers::collect(self, expr, Trial::Absent).references);
-            }
-        } else if let Some(expr) = init.and_then(ForStatementInit::as_expression) {
-            refs.extend(containers::collect(self, expr, Trial::Absent).references);
-        }
-        for expr in [test, update].into_iter().flatten() {
-            refs.extend(containers::collect(self, expr, Trial::Absent).references);
-        }
-        refs
-    }
-
-    pub(super) fn template_parts(&self, template: &TemplateLiteral<'_>) -> Vec<TemplatePart> {
-        let mut parts = Vec::with_capacity(template.quasis.len() + template.expressions.len());
-        for (index, quasi) in template.quasis.iter().enumerate() {
-            let text = quasi
-                .value
-                .cooked
-                .and_then(|s| s.as_str())
-                .unwrap_or(quasi.value.raw.as_str());
-            if !text.is_empty() {
-                parts.push(TemplatePart::Text(text.into()));
-            }
-            if let Some(expr) = template.expressions.get(index) {
-                let binding = match expr.get_inner_expression() {
-                    oxc_ast::ast::Expression::Identifier(id) => self.symbol(id),
-                    _ => None,
-                };
-                parts.push(TemplatePart::Substitution(binding));
-            }
-        }
-        parts
-    }
+fn statement_span_start(statement: &Statement<'_>) -> u32 {
+    use oxc_span::GetSpan;
+    statement.span().start
 }

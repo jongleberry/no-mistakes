@@ -52,6 +52,16 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [
         {
+          "file": "src/invoices.ts",
+          "job": "bill",
+          "kind": "missing-job-option",
+          "line": 6,
+          "message": "job options missing attempts",
+          "queueFile": null,
+          "queueName": null,
+          "sourceLine": "export const bill = (id: string) => invoiceQueue.add(\"bill\", { id });"
+        },
+        {
           "file": "src/orders.ts",
           "job": "place",
           "kind": "missing-job-option",

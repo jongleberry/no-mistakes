@@ -1,0 +1,96 @@
+use super::{NavCount, NavFrame, NavPass, NavValue};
+use crate::test_flow::evaluate::helpers::{self, ExpandedArgs};
+use crate::test_flow::{BindingTarget, Value};
+
+impl<'a> NavPass<'a, '_, '_> {
+    pub(super) fn expand_args<'v>(
+        &mut self,
+        frame: &NavFrame<'a>,
+        args: &'v [Value],
+        awaited: bool,
+        line: u32,
+    ) -> Result<(ExpandedArgs<'v, NavValue<'a>>, NavCount), &'static str> {
+        let mut evaluated = Vec::with_capacity(args.len());
+        let mut sources = Vec::with_capacity(args.len());
+        let mut opaque_spread = false;
+        let mut total = NavCount::Exact(0);
+        for arg in args {
+            if let Value::Spread(inner) = arg {
+                let (value, nav) = self.eval_value(frame, inner, line)?;
+                total = total.add(nav);
+                if let NavValue::Sequence(items) = value {
+                    evaluated.extend(items.iter().cloned());
+                    sources.extend(std::iter::repeat_n(None, items.len()));
+                } else {
+                    opaque_spread = true;
+                    evaluated.push(value);
+                    sources.push(None);
+                }
+            } else {
+                let (value, nav) = self.eval_value(frame, arg, line)?;
+                total = total.add(nav);
+                evaluated.push(value);
+                sources.push(Some(arg));
+            }
+        }
+        Ok((
+            ExpandedArgs {
+                evaluated,
+                sources,
+                opaque_spread,
+                awaited,
+            },
+            total,
+        ))
+    }
+
+    pub(super) fn eval_binding(
+        &mut self,
+        frame: &NavFrame<'a>,
+        target: &BindingTarget,
+        value: &Value,
+        line: u32,
+    ) -> Result<(NavValue<'a>, NavCount), &'static str> {
+        let (result, mut total) = self.eval_value(frame, value, line)?;
+        if let (BindingTarget::Object(_), Value::Container(container)) = (target, value) {
+            if let Some(properties) = &container.record {
+                let record = helpers::eval_record(properties, result, &mut |field| {
+                    let (val, nav) = self.eval_value(frame, field, line)?;
+                    total = total.add(nav);
+                    Ok(val)
+                })?;
+                return Ok((record, total));
+            }
+        }
+        Ok((result, total))
+    }
+}
+
+pub(super) fn is_tracked(value: &NavValue<'_>) -> bool {
+    !matches!(
+        value,
+        NavValue::Other
+            | NavValue::Text(_)
+            | NavValue::Number(_)
+            | NavValue::Absent
+            | NavValue::Registrar
+            | NavValue::Callback
+            | NavValue::OpaqueFixture
+    )
+}
+
+/// What a call of this body evaluates to. When its paths disagree, the error says
+/// whether any of their values matters to the check.
+pub(super) fn returned_value<'a>(outcome: &super::BlockOutcome<'a>) -> Result<NavValue<'a>, bool> {
+    let returned = outcome.returned_value.clone();
+    let effective = if outcome.counts.continuing.is_some() {
+        returned.join(super::ReturnValue::Value(NavValue::Other))
+    } else {
+        returned
+    };
+    match effective {
+        super::ReturnValue::Value(value) => Ok(value),
+        super::ReturnValue::None => Ok(NavValue::Other),
+        super::ReturnValue::Ambiguous(matters) => Err(matters),
+    }
+}

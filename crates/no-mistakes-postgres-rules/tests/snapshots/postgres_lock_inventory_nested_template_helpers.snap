@@ -1,0 +1,154 @@
+---
+source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+---
+{
+  "nested-template-helpers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/app.ts",
+          "line": 171,
+          "message": "new PostgreSQL lock site (for-update, 4b017b06c21cec1f93915575874e1240#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` FROM articles art, audits aud FOR UPDATE`),",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 176,
+          "message": "new PostgreSQL lock site (for-share, ed13ecae6415087dffa6ea0eb562ba7d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` FOR SHARE`),",
+          "target": "for-share"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 182,
+          "message": "new PostgreSQL lock site (for-no-key-update, ee32b05292da6b14b97896b7b8dc4260#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` FROM articles art, audits aud FOR NO KEY UPDATE`),",
+          "target": "for-no-key-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 187,
+          "message": "new PostgreSQL lock site (for-update, 8c65fcbe747d05a72c7ef9a4a4da81d4#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` FROM articles art, audits aud FOR UPDATE`),",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 192,
+          "message": "new PostgreSQL lock site (for-share, c85599d579fcee4f66bb14bbd783a530#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": ".append(sql` FROM articles art, audits aud FOR SHARE`),",
+          "target": "for-share"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 197,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 200,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 203,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 206,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 209,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 212,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 215,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 218,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "await read(",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 60,
+          "message": "new PostgreSQL lock site (for-update, 574a89bb7321126c8e769a14f505003d#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return `FOR ${mode}`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 69,
+          "message": "new PostgreSQL lock site (for-update, d9519b4c4e0ff3ecb838857a1a8b5913#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return `SELECT $${lockedTable(table)}`;",
+          "target": "for-update"
+        },
+        {
+          "file": "src/app.ts",
+          "line": 73,
+          "message": "new PostgreSQL lock site (for-update, 530c5b92e97b8f0566b92dbde230ebb7#1). Remove the lock or record the reviewed site in the baseline",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "return `SELECT id FROM ${table} WHERE id = $${n} ${lockClause(mode)}`;",
+          "target": "for-update"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-lock-inventory"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

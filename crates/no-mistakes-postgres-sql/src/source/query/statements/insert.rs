@@ -151,6 +151,7 @@ impl Collector<'_, '_> {
                 subquery_scope_id: None,
                 members: Vec::new(),
                 lateral: false,
+                with_ordinality: None,
                 span: self.locations.span(value.table.span()),
             });
         }

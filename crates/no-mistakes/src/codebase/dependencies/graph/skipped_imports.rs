@@ -1,7 +1,7 @@
 use super::{
     for_each_import_operation, module_references, path_has_admittable_dir, vitest_import_calls,
-    GraphFiles, GraphImportResolver, ImportKind, ImportResolution, SkippedPreFilter, TsConfig,
-    TsFactLookup, TsFactMap, TsFileFacts,
+    GraphFiles, GraphImportResolver, ImportKind, ImportResolution, SkippedConfigRule,
+    SkippedPreFilter, TsConfig, TsFactLookup, TsFactMap, TsFileFacts,
 };
 use crate::integration_tests::test_config::jest::mapper::{
     apply_compiled_mapper, resolve_path_with_extensions, CompiledModuleNameMapping,
@@ -22,65 +22,20 @@ pub(crate) struct SkippedImportProbe<'a> {
 }
 
 impl GraphFiles {
-    /// Try replacements in Jest order, including eligible skipped files before
-    /// moving on to the next replacement. Only the winning path joins the graph.
-    pub(crate) fn jest_mapped_target(
-        &self,
-        mapper: &[CompiledModuleNameMapping],
-        specifier: &str,
-        session: &crate::codebase::analysis_session::AnalysisSession,
-    ) -> Option<PathBuf> {
-        apply_compiled_mapper(mapper, specifier)
-            .into_iter()
-            .find_map(|mapped| {
-                resolve_path_with_extensions(Path::new(&mapped), |path| {
-                    self.visible_path(path).is_some()
-                        || (path_has_admittable_dir(
-                            self.skipped_root(),
-                            path,
-                            self.candidate_dir_mask(),
-                        ) && self
-                            .get_or_init_tiers(session)
-                            .reachable
-                            .contains_visible(path))
-                })
-            })
-    }
-
-    /// Cheap sequential check over import texts only: returns `true` when at
-    /// least one non-computed import may target a built-in skipped folder.
-    /// Builds no resolver, allocates no candidate list, and records probes.
-    pub(crate) fn has_any_skipped_import_candidate(
+    /// Collect the indexable files that have at least one non-computed import
+    /// which may target a built-in skipped folder. Scans import texts once
+    /// without building a resolver or allocating a skipped candidate list.
+    pub(crate) fn collect_skipped_import_candidate_files(
         &self,
         probe: &SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
-    ) -> bool {
-        if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
-            return false;
-        }
-        let prefilter = SkippedPreFilter::new(
-            self.skipped_root(),
-            self.candidate_dir_mask(),
-            probe.tsconfig,
-            probe.tsconfig_catalog,
-        );
-        probe
-            .session
-            .record_work("graph.skipped_import_probes", self.indexable.len() as u64);
-        self.indexable.iter().any(|path| {
-            let Some(file) = facts.get_ts_facts(path) else {
-                return false;
-            };
-            let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
-            file_has_candidate_specifier(file, path, in_skipped_dir, &prefilter, probe.workspace)
-        })
+    ) -> Vec<PathBuf> {
+        self.candidate_files(probe, facts, &[])
     }
 
     /// Admit the files in built-in skipped folders that analyzed files import,
     /// and then the ones those import, until nothing is added. `facts` must
-    /// cover this universe; `collect` parses each admitted file once. Returns
-    /// the facts of the files it parsed, or `None` when nothing was admitted.
-    /// A timeout is an error and leaves this universe as it was.
+    /// cover this universe; `collect` parses each admitted file once.
     pub(crate) fn admit_skipped_imports(
         &mut self,
         probe: SkippedImportProbe<'_>,
@@ -97,11 +52,34 @@ impl GraphFiles {
         jest: &[Vec<CompiledModuleNameMapping>],
         collect: impl Fn(&[PathBuf]) -> TsFactMap,
     ) -> Result<Option<TsFactMap>> {
+        let candidates = self.candidate_files(&probe, facts, jest);
+        self.admit_candidates(candidates, probe, facts, jest, collect)
+    }
+
+    /// Same as [`Self::admit_skipped_imports`], reusing the candidate files
+    /// returned by [`Self::collect_skipped_import_candidate_files`].
+    pub(crate) fn admit_skipped_imports_from_candidates(
+        &mut self,
+        initial_frontier: Vec<PathBuf>,
+        probe: SkippedImportProbe<'_>,
+        facts: &dyn TsFactLookup,
+        collect: impl Fn(&[PathBuf]) -> TsFactMap,
+    ) -> Result<Option<TsFactMap>> {
+        self.admit_candidates(initial_frontier, probe, facts, &[], collect)
+    }
+
+    fn admit_candidates(
+        &mut self,
+        initial_frontier: Vec<PathBuf>,
+        probe: SkippedImportProbe<'_>,
+        facts: &dyn TsFactLookup,
+        jest: &[Vec<CompiledModuleNameMapping>],
+        collect: impl Fn(&[PathBuf]) -> TsFactMap,
+    ) -> Result<Option<TsFactMap>> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
             return Ok(None);
         }
-        // A Jest alias need not mention the directory it maps into.
-        if jest.is_empty() && !self.has_any_skipped_import_candidate(&probe, facts) {
+        if initial_frontier.is_empty() {
             self.mark_skipped_probed();
             return Ok(None);
         }
@@ -110,6 +88,7 @@ impl GraphFiles {
             self.candidate_dir_mask(),
             probe.tsconfig,
             probe.tsconfig_catalog,
+            probe.session,
         );
         let resolver = GraphImportResolver::new_lazy(
             probe.tsconfig,
@@ -121,7 +100,7 @@ impl GraphFiles {
         );
         let mut admitted: BTreeSet<PathBuf> = BTreeSet::new();
         let mut parsed = TsFactMap::default();
-        let mut frontier = self.indexable.as_ref().clone();
+        let mut frontier = initial_frontier;
         let mut first_round = true;
         while !frontier.is_empty() && crate::invocation::check_timeout().is_ok() {
             if !first_round {

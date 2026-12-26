@@ -62,7 +62,7 @@ fn load_base(
     let Extends { path, dir, raw } = *entry;
     if raw.starts_with('.') || Path::new(raw).is_absolute() {
         // Not `resolve_extended_config`: this loader leaves `${configDir}` as written.
-        let base_path = config_file(normalize_path(&dir.join(raw)));
+        let base_path = resolve_extends_path(dir, raw);
         return load_tsconfig_inner(&base_path, visited, sources, locate_paths, Some(config_dir))
             .context(format!("loading extended tsconfig {}", base_path.display()))
             .map(Some);

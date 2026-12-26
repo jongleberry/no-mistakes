@@ -163,8 +163,9 @@ function walkPattern(pattern, segments, status, source, tools) {
   }
   for (const prop of pattern.properties) {
     if (prop.type === "RestElement") {
-      if (status !== OTHER && isProperPrefix(segments, tools.chain))
-        tools.emit(prop, "hole", status);
+      // A rest binding on an unknown object alone gives no evidence of SDK use.
+      if (status === OTHER || (status === UNKNOWN && segments.length === 0)) continue;
+      if (isProperPrefix(segments, tools.chain)) tools.emit(prop, "hole", status);
       continue;
     }
     const name = patternSegment(prop, tools.context);

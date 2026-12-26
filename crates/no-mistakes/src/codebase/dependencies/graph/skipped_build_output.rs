@@ -35,31 +35,39 @@ impl GraphFiles {
         &self,
         importers: impl IntoIterator<Item = &'a Path>,
         probe: &OmittedBuildOutputProbe<'_>,
-        with_facts: impl Fn(&Path, &mut dyn FnMut(&TsFileFacts)),
+        with_facts: impl Fn(&Path, &mut dyn FnMut(&TsFileFacts)) + Sync,
     ) -> usize {
         let mask = self.withheld_build_output_mask();
         if mask == 0 {
             return 0;
         }
         let root = self.skipped_root();
-        let prefilter = SkippedPreFilter::new(root, mask, probe.tsconfig, probe.tsconfig_catalog);
+        let prefilter = SkippedPreFilter::new(
+            root,
+            mask,
+            probe.tsconfig,
+            probe.tsconfig_catalog,
+            probe.session,
+        );
         let ordinary_visible = self.ordinary();
         let ordinary_resolver = std::sync::OnceLock::new();
         let probe_sets = std::sync::OnceLock::new();
         let probe_lookup = std::sync::OnceLock::new();
         let probe_cache = crate::codebase::ts_resolver::ImportResolutionCache::default();
         let probe_resolver = std::sync::OnceLock::new();
-        let mut count = 0usize;
         let mut seen_importers = BTreeSet::new();
-        for importer in importers {
+        let unique: Vec<&'a Path> = importers
+            .into_iter()
+            .filter(|importer| seen_importers.insert(*importer))
+            .collect();
+        let count_one = |importer: &Path| -> usize {
             if crate::invocation::check_timeout().is_err() {
-                break;
-            }
-            if !seen_importers.insert(importer) {
-                continue;
+                return 0;
             }
             let in_skipped_dir = path_has_admittable_dir(root, importer, mask);
+            let mut count = 0usize;
             let mut seen_specifiers = BTreeSet::new();
+            let mut importer_rule: Option<Option<&SkippedConfigRule>> = None;
             with_facts(importer, &mut |facts| {
                 let mut check = |specifier: &str, kind: ImportKind| {
                     if seen_specifiers.contains(specifier)
@@ -68,6 +76,7 @@ impl GraphFiles {
                             importer,
                             in_skipped_dir,
                             Some(probe.workspace),
+                            &mut importer_rule,
                         )
                     {
                         return;
@@ -134,8 +143,14 @@ impl GraphFiles {
                     }
                 }
             });
+            count
+        };
+        if unique.len() >= 1024 {
+            use rayon::iter::{IntoParallelRefIterator, ParallelIterator};
+            unique.par_iter().map(|importer| count_one(importer)).sum()
+        } else {
+            unique.iter().map(|importer| count_one(importer)).sum()
         }
-        count
     }
 }
 
@@ -169,3 +184,7 @@ impl crate::codebase::ts_resolver::VisiblePathLookup for WithheldPathLookup<'_> 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "tests/skipped_build_output.rs"]
 mod skipped_build_output_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+#[path = "skipped_build_output_tests.rs"]
+mod build_output_tests;

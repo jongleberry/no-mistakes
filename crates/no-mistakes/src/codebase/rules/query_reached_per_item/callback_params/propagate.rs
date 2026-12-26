@@ -18,7 +18,7 @@ impl PerItemParamIndex {
 
     pub(in super::super) fn for_effect<'a>(
         &'a self,
-        graph: &DepGraph,
+        graph: &'a DepGraph,
         facts: &CheckFactMap,
         effect: &EffectKindConfig,
         excluded: &[NodeId],
@@ -88,6 +88,7 @@ impl PerItemParamIndex {
         let ctx = PropagateCtx {
             repetition: &repetition,
             graph,
+            callers_by_target: &self.callers_by_target,
             facts,
             file_params: &self.file_params,
             file_calls: &self.file_call_indices,
@@ -98,6 +99,7 @@ impl PerItemParamIndex {
         propagate_transitive(&ctx, &mut params);
         let incomplete_params = incomplete_params(&ctx);
         EffectParamIndex {
+            sites: graph.resolved_call_sites(),
             repetition,
             shared: self,
             params,

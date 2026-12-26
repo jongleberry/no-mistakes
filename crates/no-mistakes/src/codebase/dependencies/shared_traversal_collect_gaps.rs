@@ -1,6 +1,6 @@
 /// The source that the Go and Rust edges of this report could not be read from.
 fn native_gaps(
-    args: &TraverseArgs,
+    use_symbols: bool,
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
     (roots, reached): (&[NodeId], &[graph::NodeEntry]),
@@ -16,7 +16,7 @@ fn native_gaps(
     if !go && !rust {
         return Ok(Vec::new());
     }
-    let graph = report_graph(args, shared, allowed)?;
+    let graph = report_graph(use_symbols, shared, allowed)?;
     let mut gaps = Vec::new();
     if go {
         let parse = graph.parse_errors();

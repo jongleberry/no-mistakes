@@ -80,20 +80,29 @@ impl TsConfigCatalog {
         self.configs.iter().any(|entry| !entry.config.paths.is_empty())
     }
 
-    pub fn has_base_url(&self) -> bool {
+    #[doc(hidden)]
+    pub fn map_config_scopes<T>(
+        &self,
+        mut f: impl FnMut(&TsConfig, &Path, &Path, bool) -> T,
+    ) -> Vec<T> {
         self.configs
             .iter()
-            .any(|entry| entry.config.base_url.is_some())
+            .enumerate()
+            .map(|(index, entry)| {
+                let unrestricted = self.forced || self.unrestricted_ownership.contains(&index);
+                f(
+                    &entry.config,
+                    &entry.matcher.dir,
+                    &entry.matcher.real_dir,
+                    unrestricted,
+                )
+            })
+            .collect()
     }
 
-    pub fn any_base_url(&self, predicate: impl Fn(&Path) -> bool) -> bool {
-        self.configs
-            .iter()
-            .any(|entry| entry.config.base_url.as_deref().is_some_and(&predicate))
-    }
-
-    pub fn any_config(&self, predicate: impl Fn(&TsConfig) -> bool) -> bool {
-        self.configs.iter().any(|entry| predicate(&entry.config))
+    #[doc(hidden)]
+    pub fn silent_resolver_scope_index_for(&self, importing_file: &Path) -> Option<usize> {
+        self.silent_selection(importing_file)
     }
 
     pub fn config_for(&self, importing_file: &Path) -> &TsConfig {

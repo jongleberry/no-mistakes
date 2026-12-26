@@ -1,0 +1,15 @@
+version: 2
+tests:
+  rust:
+    packages: [.]
+rules:
+  - rule: forbidden-calls
+    name: ledger
+    scope: repository
+    options:
+      rust: true
+      unanalyzable: advise
+      roots:
+        - file: recovered.rs
+        - function: { file: src/lib.rs, symbol: suppressed_entry }
+      targets: [{ function: { file: src/forbidden.rs, symbol: forbidden } }]

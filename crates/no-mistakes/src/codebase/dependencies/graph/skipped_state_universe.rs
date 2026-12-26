@@ -6,14 +6,17 @@ impl GraphFiles {
             return;
         }
         let mut ordinary = self.unadmitted_copy();
-        let mut admitted = false;
+        let mut admitted = Vec::new();
         for (path, visible) in ordinary.all.iter().zip(&mut ordinary.visible) {
-            if !discovery.contains_visible(path) && discovery.reachable_visible_path(path).is_some() {
+            if *visible == 1
+                && !discovery.contains_visible(path)
+                && discovery.reachable_visible_path(path).is_some()
+            {
                 *visible = 0;
-                admitted = true;
+                admitted.push(path.clone());
             }
         }
-        if !admitted {
+        if admitted.is_empty() {
             return;
         }
         ordinary.canonical_visible.bump_universe();
@@ -21,7 +24,8 @@ impl GraphFiles {
         self.skipped.candidate_dir_mask = discovery.candidate_dir_mask();
         let tiers = std::sync::Arc::new(SkippedTiers {
             ordinary,
-            reachable: self.unadmitted_copy(),
+            candidates: GraphFiles::from_visible_candidates(admitted),
+            reachable_visible: std::sync::OnceLock::new(),
             cache: Default::default(),
         });
         self.mark_tiered(discovery.skipped.source.clone(), tiers);
@@ -31,20 +35,41 @@ impl GraphFiles {
     fn unadmitted_copy(&self) -> GraphFiles {
         let mut canonical_visible = CanonicalVisible::empty();
         canonical_visible.share_universe(self.canonical_visible.universe());
+        let scoped_visible = std::sync::OnceLock::new();
+        if let Some(prepared) = self.scoped_visible.get() {
+            let _ = scoped_visible.set(std::sync::Arc::clone(prepared));
+        }
         GraphFiles {
             all: std::sync::Arc::clone(&self.all),
             indexable: std::sync::Arc::clone(&self.indexable),
             visible: self.visible.clone(),
             canonical_visible,
-            scoped_visible: std::sync::OnceLock::new(),
+            scoped_visible,
             resource_candidates: std::sync::Arc::clone(&self.resource_candidates),
             skipped: SkippedFiles {
                 root: self.skipped.root.clone(),
                 source: self.skipped.source.clone(),
                 candidate_dir_mask: self.skipped.candidate_dir_mask,
                 withheld_build_output_mask: self.skipped.withheld_build_output_mask,
+                fixtures_outside_build_output: self.skipped.fixtures_outside_build_output,
                 ..SkippedFiles::default()
             },
+        }
+    }
+
+    /// Resolution-only universe holding just the skipped candidate paths.
+    fn from_visible_candidates(mut files: Vec<PathBuf>) -> GraphFiles {
+        crate::codebase::ts_source::sort_os_str_paths(&mut files);
+        files.dedup();
+        let visible = vec![1u8; files.len()];
+        GraphFiles {
+            all: std::sync::Arc::new(files),
+            indexable: std::sync::Arc::new(Vec::new()),
+            visible,
+            canonical_visible: CanonicalVisible::empty(),
+            scoped_visible: std::sync::OnceLock::new(),
+            resource_candidates: std::sync::Arc::new(Vec::new()),
+            skipped: SkippedFiles::default(),
         }
     }
 

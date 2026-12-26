@@ -49,12 +49,16 @@ fn aggregate_prepared_domains_do_not_reload_the_unified_config() {
 
 #[test]
 fn aggregate_react_filters_the_shared_snapshot_without_rediscovery() {
-    let react = include_str!("../../react_traits/pipeline/run_with_facts.rs");
+    let prepared = include_str!("../../react_traits/pipeline/run_with_facts.rs");
+    let targets = include_str!("../../react_traits/pipeline/targets.rs");
 
-    assert!(react.contains("shared.files()"));
-    assert!(react.contains("expand_globs_from_files"));
-    assert!(!react.contains("discover_visible_paths"));
-    assert!(!react.contains("expand_globs(root"));
+    assert!(prepared.contains("shared.files()"));
+    assert!(prepared.contains("targets::discover"));
+    assert!(targets.contains("expand_globs_from_files"));
+    for source in [prepared, targets] {
+        assert!(!source.contains("discover_visible_paths"));
+        assert!(!source.contains("expand_globs(root"));
+    }
 }
 
 #[test]

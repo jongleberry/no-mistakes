@@ -14,6 +14,9 @@ fn chained_playwright_ids_keep_each_call() {
         "literal last",
         "two constants",
         "two literals",
+        "loop reads",
+        "loop of",
+        "loop in",
     ] {
         let mut values = edges
             .iter()
@@ -21,7 +24,11 @@ fn chained_playwright_ids_keep_each_call() {
             .map(|edge| edge["value"].as_str().unwrap())
             .collect::<Vec<_>>();
         values.sort_unstable();
-        assert_eq!(values, ["row", "save"], "{name}: {report}");
+        let expected: &[&str] = match name {
+            "loop of" | "loop in" => &["row"],
+            _ => &["row", "save"],
+        };
+        assert_eq!(values, expected, "{name}: {report}");
     }
 }
 

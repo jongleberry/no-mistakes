@@ -182,6 +182,8 @@ fn writes_member(semantic: &Semantic<'_>, reference: NodeId) -> bool {
     }
     match nodes.parent_kind(node) {
         AstKind::AssignmentExpression(assignment) => assignment.left.span() == span,
+        AstKind::ForOfStatement(statement) => statement.left.span() == span,
+        AstKind::ForInStatement(statement) => statement.left.span() == span,
         AstKind::UnaryExpression(unary) => unary.operator == UnaryOperator::Delete,
         AstKind::UpdateExpression(_)
         | AstKind::ArrayAssignmentTarget(_)

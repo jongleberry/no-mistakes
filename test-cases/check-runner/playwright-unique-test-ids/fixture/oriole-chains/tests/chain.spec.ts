@@ -20,3 +20,24 @@ test('two literals', async ({ page }) => {
   await page.goto('/');
   await page.getByTestId('row').getByTestId('save').click();
 });
+
+test('loop of', async ({ page }) => {
+  const ids = { save: 'save' };
+  for (ids.save of ['other']) {}
+  await page.goto('/');
+  await page.getByTestId('row').getByTestId(ids.save).click();
+});
+
+test('loop in', async ({ page }) => {
+  const ids = { save: 'save' };
+  for (ids.save in { other: true }) {}
+  await page.goto('/');
+  await page.getByTestId('row').getByTestId(ids.save).click();
+});
+
+test('loop reads', async ({ page }) => {
+  const ids = { save: 'save' };
+  for (const letter of ids.save) void letter;
+  await page.goto('/');
+  await page.getByTestId('row').getByTestId(ids.save).click();
+});

@@ -10,17 +10,18 @@ impl RustCallIndex<'_> {
         &self,
         file: &Path,
         mod_path: &[String],
-        block_id: usize,
+        mut block_id: usize,
         type_ref: &RustTypeRef,
         method: &str,
-        impl_type: Option<&str>,
+        impl_type: Option<(&str, usize)>,
     ) -> TargetPair {
         match type_ref {
             RustTypeRef::Path(segs) => {
                 let mut full = if segs.first().map(String::as_str) == Some("Self") {
-                    let Some(ty) = impl_type else {
+                    let Some((ty, owner_block)) = impl_type else {
                         return (ResolvedCallTarget::Unknown, None);
                     };
+                    block_id = owner_block;
                     let mut substituted: Vec<String> = ty.split("::").map(str::to_string).collect();
                     substituted.extend_from_slice(&segs[1..]);
                     substituted
@@ -38,9 +39,10 @@ impl RustCallIndex<'_> {
                 let substituted;
                 let mut callee_segments = segments.clone();
                 if !*absolute && callee_segments.first().map(String::as_str) == Some("Self") {
-                    let Some(ty) = impl_type else {
+                    let Some((ty, owner_block)) = impl_type else {
                         return (ResolvedCallTarget::Unknown, None);
                     };
+                    block_id = owner_block;
                     substituted = ty
                         .split("::")
                         .map(str::to_string)

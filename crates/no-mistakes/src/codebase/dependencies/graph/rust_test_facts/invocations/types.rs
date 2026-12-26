@@ -101,6 +101,8 @@ pub(crate) struct RustInvocation {
     pub line: u32,
     pub mod_path: Vec<String>,
     pub impl_type: Option<String>,
+    /// Resolve synthesized Self paths where the impl names its type.
+    pub impl_block: usize,
     pub impl_type_is_concrete: bool,
     pub caller_scope: Option<String>,
     pub block_id: usize,

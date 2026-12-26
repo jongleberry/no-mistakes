@@ -65,6 +65,7 @@ impl WalkCtx<'_> {
             line: node.start_position().row as u32 + 1,
             mod_path: self.mod_path.clone(),
             impl_type: self.impl_type.clone(),
+            impl_block: self.impl_block,
             impl_type_is_concrete: self.impl_type_is_concrete,
             caller_scope: self.caller_scope.clone(),
             block_id: self.block_id,

@@ -6,6 +6,13 @@ impl Service {
     pub fn run(&self) {}
 
     pub fn select<T>(&self) {}
+    pub fn forward<Service: Dispatch>(&self, other: &Self) {
+        self.run();
+        Self::create();
+        other.run();
+        Self::create().run();
+        Service::create();
+    }
     pub fn create() -> Self {
         Service
     }

@@ -18,6 +18,15 @@ fn rust_generic_calls_require_a_concrete_receiver() {
         ));
     }
     let concrete = sites_in_caller(&graph, &file, "concrete_receiver");
+    let forwarded = sites_in_caller(&graph, &file, "Service::forward");
+    assert_eq!(forwarded.len(), 6);
+    for site in forwarded {
+        if site.source_callee == "Service::create" {
+            assert_eq!(site.target, ResolvedCallTarget::Unknown);
+        } else {
+            assert!(site.target_node.is_some(), "{}", site.source_callee);
+        }
+    }
     let imported = sites_in_caller(&graph, &file, "nearer_import");
     assert_eq!(imported.len(), 2);
     assert!(has_call_edge(

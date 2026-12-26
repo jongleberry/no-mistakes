@@ -18,7 +18,7 @@ pub(super) mod object_members;
 pub(super) mod static_initializer;
 mod type_only;
 pub(super) use context::{
-    body_written_locals, written_binding_names, Context, ExprMap, FnMap, ModuleScope,
+    body_written_locals, written_binding_names, Context, ExprMap, FnMap, ModuleScope, TestScope,
 };
 pub(super) use exports::{imported_reexport, named_export_object, sourced_reexport};
 pub(super) use functions::{parameterless_functions, top_level_function_bodies};
@@ -92,7 +92,7 @@ pub(super) fn imported_function_options<T: Default>(
     evaluate: impl for<'a, 'r> FnOnce(&'a FunctionBody<'a>, &mut Context<'a, 'r>) -> Result<T>,
 ) -> Result<T> {
     let resolver = ctx.resolver;
-    let is_test_object = ctx.is_test_object;
+    let test_scope = ctx.test_scope;
     let Some(path) = resolver.resolve(&import.source, base_path) else {
         return Ok(T::default());
     };
@@ -105,7 +105,7 @@ pub(super) fn imported_function_options<T: Default>(
         let (bindings, functions, reassigned) =
             functions::imported_scope(program, &path, exclude_written_objects);
         let mut scoped = Context {
-            is_test_object,
+            test_scope,
             source,
             bindings,
             module: None,

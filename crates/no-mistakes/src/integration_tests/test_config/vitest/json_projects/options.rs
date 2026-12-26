@@ -17,7 +17,22 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
                 }
             },
         );
+    let mut suites = super::super::suites::Suites::default();
+    for key in ["typecheck", "benchmark"] {
+        if let Some(fields) = object.get(key).and_then(Value::as_object) {
+            let suite = suites.get_mut(key);
+            suite.enabled = fields.get("enabled").and_then(Value::as_bool);
+            let include = optional_strings(fields, "include");
+            let exclude = optional_strings(fields, "exclude");
+            if include.is_err() || exclude.is_err() {
+                suite.unresolved = Some(path.to_owned());
+            }
+            suite.include = include.unwrap_or_else(|_| Some(Vec::new()));
+            suite.exclude = exclude.unwrap_or_default();
+        }
+    }
     Ok(Options {
+        suites,
         concurrent: object.get("sequence").and_then(sequence),
         deadlines: crate::integration_tests::types::DeclaredDeadlines {
             case: object
@@ -47,6 +62,7 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
 }
 
 pub(super) fn merge(base: &mut Options, nested: Options) {
+    base.suites = nested.suites;
     base.concurrent = nested.concurrent.or(base.concurrent);
     base.deadlines = nested.deadlines;
     base.name = nested.name.or(base.name.take());

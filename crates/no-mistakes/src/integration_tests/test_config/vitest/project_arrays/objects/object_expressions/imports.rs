@@ -79,7 +79,7 @@ fn exported_options(
     let mut local_seen = BTreeSet::new();
     let mut object_seen = BTreeSet::new();
     let mut ctx = Ctx {
-        is_test_object: parent.is_test_object,
+        test_scope: parent.test_scope,
         source,
         bindings,
         module: None,

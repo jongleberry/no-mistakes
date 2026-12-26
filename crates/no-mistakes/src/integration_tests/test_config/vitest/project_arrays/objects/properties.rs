@@ -1,4 +1,5 @@
 use super::{deadlines, setup_dependencies, shared, Ctx, Extends, Options, VitestSetupField};
+use crate::integration_tests::test_config::shared_project_arrays::TestScope;
 use anyhow::Result;
 use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_span::GetSpan;
@@ -11,16 +12,7 @@ pub(super) fn merge_property(
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
     if !nested_test {
-        match name.as_deref() {
-            Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
-            Some("testTimeout") => {
-                options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
-            }
-            Some("hookTimeout") => {
-                options.deadlines.hook = Some(deadlines::declaration(value, ctx.path));
-            }
-            _ => {}
-        }
+        merge_test_property(options, name.as_deref(), value, ctx)?;
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
@@ -46,47 +38,118 @@ pub(super) fn merge_property(
                         }),
                 ),
             };
-            if !ctx.is_test_object {
+            if !ctx.test_scope.is_nested() {
                 options.deadline_extends = options.extends.clone();
             }
         }
-        Some("include") => {
-            use super::pattern_arrays::{resolve_pattern_array, sources};
-            let include = resolve_pattern_array(value, ctx, "include")?;
-            if include.values.is_empty() && !include.unread_spread {
-                anyhow::bail!("expected string literal or string array for include");
+        Some("enabled") => {
+            if let Expression::BooleanLiteral(flag) = resolved {
+                options.enabled = Some(flag.value);
             }
-            options.unread_include = include.unread_spread || include.changed;
-            options.include_sources = vec![sources::of_include(value, ctx)];
-            options.include = Some(include.values);
         }
-        Some("exclude") => {
-            use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
-            let exclude = match resolve_pattern_array(value, ctx, "exclude") {
-                // The other fields still apply, as for a spread of the same list.
-                Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
-                    changed: true,
-                    ..Patterns::default()
-                },
-                exclude => exclude?,
-            };
-            options.exclude_sources = sources::of_list(value, ctx)?;
-            options.unread_exclude = exclude.changed;
-            options.exclude = Some(exclude.values);
-        }
-        Some("setupFiles") if !nested_test => {
-            let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
-            options.setup_files_cleared = setups.is_empty();
-            options.setup_files = Some(setups);
-        }
-        Some("globalSetup") if !nested_test => {
-            let setups = setup_dependencies(value, VitestSetupField::GlobalSetup, ctx);
-            options.global_setup_cleared = setups.is_empty();
-            options.global_setup = Some(setups);
+        Some(key @ ("include" | "exclude")) => {
+            if let Err(error) = read_patterns(options, key, value, ctx) {
+                if ctx.test_scope != TestScope::Suite {
+                    return Err(error);
+                }
+                // Keep the other patterns and mark this suite incomplete. A dynamic
+                // include is still explicit, so it cannot use the enabled default.
+                options.incomplete_projects = true;
+                if key == "include" {
+                    options.include = Some(Vec::new());
+                } else {
+                    options.exclude = None;
+                }
+            }
         }
         _ => {}
     }
     Ok(())
+}
+
+fn read_patterns(
+    options: &mut Options,
+    key: &str,
+    value: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<()> {
+    use super::pattern_arrays::{resolve_pattern_array, sources, Patterns};
+    if key == "include" {
+        let include = resolve_pattern_array(value, ctx, "include")?;
+        if ctx.test_scope != TestScope::Suite && include.values.is_empty() && !include.unread_spread
+        {
+            anyhow::bail!("expected string literal or string array for include");
+        }
+        options.unread_include = include.unread_spread || include.changed;
+        options.include_sources = vec![sources::of_include(value, ctx)];
+        options.include = Some(include.values);
+    } else {
+        let exclude = match resolve_pattern_array(value, ctx, "exclude") {
+            // The other fields still apply, as for a spread of the same list.
+            Err(_) if sources::takes_changed_name(value, ctx) => Patterns {
+                changed: true,
+                ..Patterns::default()
+            },
+            exclude => exclude?,
+        };
+        options.exclude_sources = sources::of_list(value, ctx)?;
+        options.unread_exclude = exclude.changed;
+        options.exclude = Some(exclude.values);
+    }
+    Ok(())
+}
+
+fn merge_test_property(
+    options: &mut Options,
+    name: Option<&str>,
+    value: &Expression<'_>,
+    ctx: &mut Ctx<'_, '_>,
+) -> Result<()> {
+    match name {
+        Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
+        Some("testTimeout") => {
+            options.deadlines.case = Some(deadlines::declaration(value, ctx.path));
+        }
+        Some("hookTimeout") => {
+            options.deadlines.hook = Some(deadlines::declaration(value, ctx.path));
+        }
+        Some("setupFiles") => {
+            let setups = setup_dependencies(value, VitestSetupField::SetupFiles, ctx);
+            options.setup_files_cleared = setups.is_empty();
+            options.setup_files = Some(setups);
+        }
+        Some("globalSetup") => {
+            let setups = setup_dependencies(value, VitestSetupField::GlobalSetup, ctx);
+            options.global_setup_cleared = setups.is_empty();
+            options.global_setup = Some(setups);
+        }
+        Some(key @ ("typecheck" | "benchmark")) => merge_suite(options, key, value, ctx),
+        _ => {}
+    }
+    Ok(())
+}
+
+fn merge_suite(options: &mut Options, key: &str, value: &Expression<'_>, ctx: &mut Ctx<'_, '_>) {
+    // An explicit empty include disables this suite without invalidating its project.
+    let previous = std::mem::replace(&mut ctx.test_scope, TestScope::Suite);
+    let parsed = super::expression_object_options(value, ctx);
+    ctx.test_scope = previous;
+    // Suite uncertainty belongs to generic test classification. The ordinary
+    // Vitest project and its execution targets do not depend on these patterns.
+    let nested = parsed.ok().flatten().unwrap_or_else(|| Options {
+        incomplete_projects: true,
+        ..Options::default()
+    });
+    let suite = options.suites.get_mut(key);
+    suite.unresolved = (nested.incomplete_projects
+        || nested.hidden_fields
+        || nested.unread_exclude
+        || nested.unread_include
+        || nested.unresolved_entry)
+        .then(|| ctx.path.to_owned());
+    suite.enabled = nested.enabled;
+    suite.include = nested.include;
+    suite.exclude = nested.exclude;
 }
 
 fn static_project_name(value: &Expression<'_>, source: &str) -> Option<String> {

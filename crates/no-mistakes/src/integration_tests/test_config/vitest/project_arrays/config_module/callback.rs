@@ -129,7 +129,7 @@ fn read_return(
     reassigned.retain(|name| !(scope.unstable.contains(name) && locals.contains_key(name)));
     bindings.extend(locals);
     let mut scoped = Ctx {
-        is_test_object: ctx.is_test_object,
+        test_scope: ctx.test_scope,
         source: ctx.source,
         bindings,
         module: Some(ctx.module.unwrap_or(ModuleScope {

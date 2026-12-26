@@ -9,7 +9,13 @@ fn binding_exports(
         .get(file)
         .and_then(|facts| facts.symbols.as_ref())
         .into_iter()
-        .flat_map(|symbols| &symbols.exports)
+        .flat_map(|symbols| {
+            // A CommonJS property name alone says nothing about the value it holds.
+            let first_cjs = symbols.exports.len() - symbols.commonjs_exports;
+            symbols.exports.iter().enumerate().filter_map(move |(index, export)| {
+                (index < first_cjs || export.local.is_some()).then_some(export)
+            })
+        })
         .filter(|export| !matches!(export.kind, ExportKind::ReExport { .. }));
     let Some(target) = locals
         .clone()
@@ -54,14 +60,14 @@ fn export_paths(
         }
     }
     let targets = export_nodes.iter().cloned().collect();
-    let mut seen = export_nodes.clone();
     while let Some((node, current_symbol)) = frontier.pop() {
         if let Some(neighbors) = graph.dependents_of_node(&node) {
             for (neighbor, _) in neighbors {
                 let NodeId::Symbol { file, symbol, .. } = neighbor else {
                     continue;
                 };
-                if seen.insert(neighbor.clone()) {
+                // An import rejected for one name may re-export another alias.
+                if !export_nodes.contains(neighbor) {
                     if let Some(location) = export_location(facts, file, root, symbol, true)
                         .ok()
                         .flatten()

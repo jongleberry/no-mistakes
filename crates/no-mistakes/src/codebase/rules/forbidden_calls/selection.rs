@@ -79,7 +79,7 @@ fn check_application<'a>(input: ApplicationCheck<'a>) -> Result<Vec<RuleFinding>
     } = input;
     config::validate(options)?;
     let target_roots = super::super::target_roots(root, config, application);
-    if options.rust || options.csharp {
+    if options.native() {
         return native::check(&input, &target_roots);
     }
     let (roots, unknown) = callbacks::expand(&input, &target_roots)?;

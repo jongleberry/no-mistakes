@@ -10,6 +10,7 @@ impl GraphBuildPlan {
             native_calls: false,
             rust_calls: false,
             csharp_calls: false,
+            swift_calls: false,
             native_call_traversal: None,
             jsx_renders: false,
             mock_boundaries: false,

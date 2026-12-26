@@ -10,6 +10,7 @@ use std::path::Path;
 
 #[derive(Default)]
 struct RunnerDetails {
+    additional_suites: Vec<no_mistakes_rules_testing::vitest_project_merge::SuitePatterns>,
     setups: Vec<VitestSetupDependency>,
     storage_state: Option<(Vec<String>, bool)>,
     deadlines: DeclaredDeadlines,
@@ -60,6 +61,7 @@ pub(super) fn apply_explicit_policy_projects(
                     candidate.config.clone(),
                     candidate.workspace,
                     RunnerDetails {
+                        additional_suites: candidate.additional_suites.clone(),
                         setups: candidate.vitest_setup.clone(),
                         storage_state: candidate.playwright_storage_state.clone(),
                         deadlines: candidate.declared_deadlines.clone(),
@@ -123,7 +125,7 @@ fn configured_project(
         workspace,
         policy_name: Some(name.to_string()),
         runner_project_arg: Some(name.to_string()),
-        // Explicit policies own their include/exclude universe. Each setup
+        // Explicit policies replace the ordinary runner patterns. Each setup
         // retains its parsed resolution base for fallback independently.
         scope: None,
         include: prefix_globs(root, root, &policy.include),
@@ -139,6 +141,7 @@ fn configured_project(
         playwright_dependencies: runtime.dependencies,
         playwright_name_unresolved: runtime.name_unresolved,
         module_name_mapper: runtime.mapper,
+        additional_suites: runtime.additional_suites,
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,
     })

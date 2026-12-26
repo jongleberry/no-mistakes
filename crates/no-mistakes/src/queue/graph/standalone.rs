@@ -141,7 +141,7 @@ fn analyze_project_inner<T>(
     let test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
     let report = resolve_queue_relationships_with_resolver(
         root,
-        &facts,
+        &mut facts,
         &resolver,
         &test_scope,
         |root, mut producers, mut workers, facts| {

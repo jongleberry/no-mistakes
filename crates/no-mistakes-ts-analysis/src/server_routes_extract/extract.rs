@@ -6,6 +6,7 @@ mod commonjs;
 mod const_strings;
 mod fastify;
 mod helpers;
+mod hono;
 mod imports;
 mod literals;
 mod mounting;
@@ -16,14 +17,14 @@ mod records;
 mod shape;
 #[cfg(test)]
 mod tests;
-
 use crate::server_routes_extract::model::FileFacts;
 pub use commonjs::is_client_http_module;
-use helpers::{const_string, default_export_name, module_export_name};
+use helpers::{const_string, module_export_name};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BlockStatement, CallExpression, CatchClause,
     ExportDefaultDeclaration, ExportNamedDeclaration, ForInStatement, ForOfStatement, ForStatement,
-    Function, ImportOrExportKind, SwitchStatement, TSImportEqualsDeclaration, VariableDeclaration,
+    Function, ImportOrExportKind, Statement, SwitchStatement, TSImportEqualsDeclaration,
+    VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 pub use shape::has_server_route_shape_from_program;
@@ -41,6 +42,7 @@ pub fn extract_program(
     let mut visitor = ServerRouteVisitor::new(path, source);
     visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
+    visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
     visitor.facts
 }
@@ -58,10 +60,16 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) api_server_names: HashSet<String>,
     pub(super) client_http_names: HashSet<String>,
     pub(super) named_handler_query_params: HashMap<String, BTreeSet<String>>,
+    hono: hono::HonoState,
     bun: bun_state::BunServeState,
 }
 
 impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
+    fn visit_statements(&mut self, statements: &oxc_allocator::ArenaVec<'a, Statement<'a>>) {
+        self.const_strings.hoist_functions(statements);
+        walk::walk_statements(self, statements);
+    }
+
     fn visit_import_declaration(&mut self, import: &oxc_ast::ast::ImportDeclaration<'a>) {
         let source = js_literal(&import.source).into_owned();
         if let Some(specifiers) = &import.specifiers {
@@ -106,8 +114,9 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
                 self.record_commonjs_module(&name, source);
             }
             if let Some(binding) = self.binding_from_expr(init) {
-                self.facts.bindings.insert(name, binding);
+                self.facts.bindings.insert(name.clone(), binding);
             }
+            self.bind_hono_chain(&name, init);
         }
         walk::walk_variable_declarator(self, decl);
     }
@@ -129,20 +138,12 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
-        if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
-            for decl in &var_decl.declarations {
-                if let Some(name) = helpers::binding_name(&decl.id) {
-                    self.facts.exports.insert(name.clone(), name);
-                }
-            }
-        }
+        self.record_export_variables(export);
         walk::walk_export_declaration(self, export);
     }
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
-        let local =
-            default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
-        self.facts.exports.insert("default".to_string(), local);
+        self.record_default_export(export);
         walk::walk_export_default_declaration(self, export);
     }
 

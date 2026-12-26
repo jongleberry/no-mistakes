@@ -108,7 +108,7 @@ pub(super) fn returned_projects(
             bindings.extend(body_bindings);
             reassigned.extend(local_written);
             let mut scoped = Ctx {
-                is_test_object: false,
+                test_scope: Default::default(),
                 source: ctx.source,
                 bindings,
                 module: Some(ctx.module.unwrap_or(ModuleScope {

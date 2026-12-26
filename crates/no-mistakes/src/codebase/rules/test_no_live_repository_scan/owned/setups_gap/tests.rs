@@ -27,6 +27,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         unproven_include: Vec::new(),
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
+        additional_suites: Vec::new(),
         vitest_concurrent: false,
         playwright_storage_state: None,
         playwright_patterns: None,

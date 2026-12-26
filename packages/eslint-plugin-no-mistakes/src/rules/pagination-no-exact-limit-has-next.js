@@ -113,16 +113,18 @@ function fetchesExactly(init, bound, context) {
 }
 
 // `true` covers every checked name; a list covers only the names in it.
-function unverifiedNames(option, names) {
+function unverifiedNames(option, names, key) {
   if (!Array.isArray(option)) return option ? names : new Set();
   const unknown = option.filter((name) => !names.has(name));
   if (unknown.length > 0) {
     throw new Error(
-      `pagination-no-exact-limit-has-next: every checkUnverifiedLengths entry must be in 'names': ${unknown.join(", ")}`,
+      `pagination-no-exact-limit-has-next: every ${key} entry must be in 'names': ${unknown.join(", ")}`,
     );
   }
   return new Set(option);
 }
+
+const stringList = { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true };
 
 module.exports = rule(
   {
@@ -132,20 +134,12 @@ module.exports = rule(
       {
         type: "object",
         properties: {
-          names: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
-          bounds: { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
-          rowProperties: {
-            type: "array",
-            items: { type: "string", minLength: 1 },
-            uniqueItems: true,
-          },
+          names: stringList,
+          bounds: stringList,
+          rowProperties: stringList,
           literalFetchSizes: { type: "boolean" },
-          checkUnverifiedLengths: {
-            anyOf: [
-              { type: "boolean" },
-              { type: "array", items: { type: "string", minLength: 1 }, uniqueItems: true },
-            ],
-          },
+          checkUnverifiedBindings: stringList,
+          checkUnverifiedLengths: { anyOf: [{ type: "boolean" }, stringList] },
         },
         additionalProperties: false,
       },
@@ -156,16 +150,30 @@ module.exports = rule(
   },
   (context) => {
     const names = new Set(context.options[0]?.names ?? ["hasNext", "hasMore"]);
-    const bounds = createBounds(context.options[0] ?? {});
-    const unverified = unverifiedNames(context.options[0]?.checkUnverifiedLengths, names);
+    const options = context.options[0] ?? {};
+    const unverified = unverifiedNames(
+      options.checkUnverifiedLengths,
+      names,
+      "checkUnverifiedLengths",
+    );
+    const bindings = unverifiedNames(
+      options.checkUnverifiedBindings,
+      names,
+      "checkUnverifiedBindings",
+    );
+    const bounds = createBounds({
+      ...options,
+      checkUnverifiedLengths: options.checkUnverifiedLengths || bindings.size > 0,
+    });
     const suppressed = ruleSuppression(context, "pagination-no-exact-limit-has-next");
-    function check(node, name, value) {
+    function check(node, name, value, binding = false) {
       if (!names.has(name)) return;
       const comparison = exactLimitComparison(value, bounds);
       if (!comparison || suppressed(node)) return;
       const fetched = fetchedListCall(comparison.rows, context, bounds);
-      if (!fetched || (fetched.destructured && unverified.has(name))) {
-        if (unverified.has(name)) context.report({ node, messageId: "exactLimit" });
+      const strict = unverified.has(name) || (binding && bindings.has(name));
+      if (!fetched || (fetched.destructured && strict)) {
+        if (strict) context.report({ node, messageId: "exactLimit" });
         return;
       }
       // A helper name alone cannot establish the size of a visible fetch.
@@ -189,13 +197,13 @@ module.exports = rule(
     }
     return {
       VariableDeclarator(node) {
-        if (node.id.type === "Identifier") check(node, node.id.name, node.init);
+        if (node.id.type === "Identifier") check(node, node.id.name, node.init, true);
       },
       AssignmentExpression(node) {
         if (node.operator !== "=") return;
         const name =
           node.left.type === "Identifier" ? node.left.name : memberPropertyName(node.left);
-        check(node, name, node.right);
+        check(node, name, node.right, node.left.type === "Identifier");
       },
       Property(node) {
         if (node.parent.type !== "ObjectExpression") return;

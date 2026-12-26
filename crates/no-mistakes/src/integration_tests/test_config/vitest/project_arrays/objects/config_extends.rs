@@ -39,7 +39,7 @@ pub(super) fn resolve_config_extends(options: &mut Options, ctx: &mut Ctx<'_, '_
                 let mut local_seen = BTreeSet::new();
                 let mut object_seen = BTreeSet::new();
                 let mut inherited_ctx = Ctx {
-                    is_test_object: ctx.is_test_object,
+                    test_scope: ctx.test_scope,
                     source,
                     bindings,
                     module: None,
@@ -78,6 +78,7 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.replaced_fields |= inherited.replaced_fields;
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
+    options.suites = inherited.suites.merged(std::mem::take(&mut options.suites));
     options.name = options.name.take().or(inherited.name);
     if options.root.is_none() && !options.unread_root {
         options.root = inherited.root;

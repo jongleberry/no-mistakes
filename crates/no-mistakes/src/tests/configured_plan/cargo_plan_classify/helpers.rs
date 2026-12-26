@@ -20,16 +20,11 @@ pub(in crate::tests::configured_plan) fn record_pkg_trigger(
         .or_insert((reason, list));
 }
 
-pub(super) fn requires_crate_rebuild(
-    f: &RustTestFacts,
-    owner: Option<&Path>,
-    p: &Path,
-    n: Option<&str>,
-) -> bool {
+pub(super) fn requires_crate_rebuild(f: &RustTestFacts, owner: Option<&Path>, p: &Path) -> bool {
     let d = &f.workspace_deps;
     f.macro_export_files.contains(p)
         || owner.is_some_and(|dir| {
-            n == Some("build.rs")
+            f.build_input(dir, p)
                 || d.ambiguous_dependencies.contains(dir)
                 || d.packages
                     .get(dir)

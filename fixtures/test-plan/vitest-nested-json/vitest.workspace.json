@@ -1,0 +1,10 @@
+[
+  {
+    "test": {
+      "coverage": { "include": ["src/**"] },
+      "include": ["src/*.ts"],
+      "exclude": ["src/fern.ts", "src/a.test-d.ts"],
+      "typecheck": { "include": ["src/*.ts"], "exclude": ["src/fern.ts", "src/leaf.unit.ts"] }
+    }
+  }
+]

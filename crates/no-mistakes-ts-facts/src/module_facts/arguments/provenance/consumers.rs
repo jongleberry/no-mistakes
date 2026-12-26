@@ -122,20 +122,9 @@ pub(super) fn from_facts(
             };
             if let Some(kind) = kind {
                 if kind == RouteKind::Namespace {
-                    // Reuse the graph's literal bracket and dotted selections,
-                    // including which accesses actually use the receiver.
-                    // Mixed type/value references need the value-only fallback.
-                    let selection = binding
-                        .namespace_members
-                        .as_ref()
-                        .map(|names| {
-                            (
-                                names.clone(),
-                                binding.namespace_calls.iter().cloned().collect(),
-                            )
-                        })
-                        .or_else(|| value_members(semantic, &binding.local));
-                    if let Some(names) = selection {
+                    // The graph also records qualified types. Only value reads
+                    // can pass a runtime argument to a scan helper.
+                    if let Some(names) = value_members(semantic, &binding.local) {
                         out.namespace_selectors.insert(binding.span.start, names);
                     }
                 }

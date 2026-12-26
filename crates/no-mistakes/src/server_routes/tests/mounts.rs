@@ -5,7 +5,7 @@ fn mount_resolver_ignores_unresolvable_and_non_relative_imports() {
     parent_facts.mounts.push(MountSite {
         parent: "api".to_string(),
         child: "externalRouter".to_string(),
-        prefix: "/external".to_string(),
+        prefix: Some("/external".to_string()),
     });
     parent_facts.imports.push(ImportBinding {
         local: "externalRouter".to_string(),
@@ -41,7 +41,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         parent_facts.mounts.push(MountSite {
             parent: "api".to_string(),
             child: child.to_string(),
-            prefix: format!("/{child}"),
+            prefix: Some(format!("/{child}")),
         });
         parent_facts.imports.push(ImportBinding {
             local: child.to_string(),
@@ -56,7 +56,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
     parent_facts.mounts.push(MountSite {
         parent: "api".to_string(),
         child: "ambiguous".to_string(),
-        prefix: "/ambiguous".to_string(),
+        prefix: Some("/ambiguous".to_string()),
     });
     parent_facts.imports.push(ImportBinding {
         local: "ambiguous".to_string(),
@@ -135,7 +135,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
         parent: "missing".to_string(),
         child_file: local.clone(),
         child: "localBinding".to_string(),
-        prefix: "/orphan".to_string(),
+        prefix: Some("/orphan".to_string()),
     }];
     let prefixes = super::mounts::prefixes_for(&site, &facts, &missing_parent);
     assert_eq!(prefixes[0].reported, "/orphan");
@@ -203,7 +203,7 @@ fn mount_resolver_covers_single_export_none_and_cycle_guards() {
         parent_facts.mounts.push(MountSite {
             parent: "api".to_string(),
             child: local.to_string(),
-            prefix: format!("/{local}"),
+            prefix: Some(format!("/{local}")),
         });
     }
 
@@ -255,7 +255,7 @@ fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
     parent_facts.mounts.push(MountSite {
         parent: "api".to_string(),
         child: "childRouter".to_string(),
-        prefix: "/api".to_string(),
+        prefix: Some("/api".to_string()),
     });
 
     let mut child_facts = FileFacts::default();
@@ -277,7 +277,7 @@ fn mount_resolver_covers_local_imported_fallback_and_recursive_prefixes() {
     child_facts.mounts.push(MountSite {
         parent: "localRouter".to_string(),
         child: "grandRouter".to_string(),
-        prefix: "/nested".to_string(),
+        prefix: Some("/nested".to_string()),
     });
 
     let mut grand_facts = FileFacts::default();
@@ -464,7 +464,7 @@ fn resolved_mount(
         parent: parent.to_string(),
         child_file: child_file.to_path_buf(),
         child: child.to_string(),
-        prefix: prefix.to_string(),
+        prefix: Some(prefix.to_string()),
     }
 }
 

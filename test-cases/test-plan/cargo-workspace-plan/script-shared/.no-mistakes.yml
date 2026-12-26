@@ -1,0 +1,3 @@
+tests:
+  rust:
+    packages: ["cove", "cove/reader", "cove/second", "dune", "kite"]

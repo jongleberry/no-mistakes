@@ -28,4 +28,7 @@ Which tests a changed `conftest.py`, or a file it imports, reaches.
 - `any-*`: a form that can name any fixture, so no `conftest.py` is traced.
 - `computed`: a module outside the test paths computes a fixture name. Only a
   change of that module is unknown.
+- `broken-plugin`: an ordinary-named pytest plugin outside `tests/` requests a
+  `conftest.py` fixture and fails to parse, so the `conftest.py` plan widens
+  and graph queries still report the parse warning.
 - `renamed`: pytest collects other function names as well.

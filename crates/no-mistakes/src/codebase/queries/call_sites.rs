@@ -103,9 +103,24 @@ pub fn project_report(
     symbols: &crate::codebase::ts_symbols::FileSymbols,
     projection: PreparedCallSitesProjection<'_>,
 ) -> Result<CallSitesReport> {
-    let export = find_export(symbols, export_name).filter(|export| !export.is_type_only);
+    let export = find_export(symbols, export_name);
+    // A star has no per-name syntax row. Require a unique callable in the
+    // prepared graph, and never fall through an explicit type-only binding.
+    let is_value = export.map_or_else(
+        || {
+            symbols
+                .exports
+                .iter()
+                .any(|row| row.name == "*" && !row.is_type_only)
+                && projection
+                    .graph
+                    .resolve_exported_callable_root(file, export_name)
+                    .is_some_and(|nodes| !nodes.is_empty())
+        },
+        |row| !row.is_type_only,
+    );
     anyhow::ensure!(
-        export.is_some(),
+        is_value,
         "`{}` is not a value export of {}",
         export_name,
         rel_str(file, root)

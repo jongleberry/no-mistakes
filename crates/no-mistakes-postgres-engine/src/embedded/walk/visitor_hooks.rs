@@ -140,6 +140,7 @@ impl<'a> ScopeVisitor<'a> {
         self.push_scope();
         self.note_closed_imports(program);
         self.collect_domains(program);
+        self.arrays.lists = self.closed_lists();
         resolve::hoist_vars(&program.body, self);
         resolve::record_statements(&program.body, self);
         walk::walk_program(self, program);

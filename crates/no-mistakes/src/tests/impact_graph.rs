@@ -144,6 +144,22 @@ pub(crate) fn build_test_impact_graph_for_reverse_query_with_prepared(
     Ok(impact)
 }
 
+fn suite_warnings(
+    projects: &[no_mistakes::integration_tests::types::ConfigProject],
+) -> impl Iterator<Item = super::Warning> + '_ {
+    projects.iter()
+        .flat_map(|project| &project.additional_suites)
+        .filter_map(|suite| suite.unresolved.as_ref())
+        .collect::<std::collections::BTreeSet<_>>()
+        .into_iter()
+        .map(|(file, name)| super::Warning {
+            r#type: "vitest-suite-unresolved".into(),
+            file: file.clone(),
+            line: None,
+            message: format!("Could not resolve all test.{name} patterns in {file}. Impact may miss or overselect files. Use static include and exclude arrays."),
+        })
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "impact_graph_tests.rs"]
 mod tests;

@@ -156,7 +156,7 @@ fn apply_own_records_out_dir_files_and_boolean_compiler_flags() {
         .expect("valid compiler options apply");
     assert!(config.out_dir.is_some());
     assert_eq!(config.allow_js, Some(false));
-    assert_eq!(config.module_resolution.as_deref(), Some("bundler"));
+    assert_eq!(config.module_resolution, Some(Some("bundler".to_owned())));
 
     let err = config
         .apply_own(

@@ -45,3 +45,8 @@ run `no-mistakes check`. Declaration compatibility is a separate opt-in check.
 For NestJS, check the handler parameter decorators. Only static keys on
 `Query` imported from `@nestjs/common` count. Whole-object and dynamic
 access can still produce advisory mismatches.
+
+Import `createMiddleware` from `hono/factory` and pass the local binding
+directly, as in `app.get("/parks", select, list)`. A literal
+`c.req.query("area")` in the callback assigned via
+`const select = createMiddleware(...)` contributes `area` to that route.

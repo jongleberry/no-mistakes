@@ -13,7 +13,7 @@ pub struct ResolvedMount {
     pub parent: String,
     pub child_file: PathBuf,
     pub child: String,
-    pub prefix: String,
+    pub prefix: Option<String>,
 }
 pub fn resolve_mounts_with_resolver(
     facts: &HashMap<PathBuf, FileFacts>,
@@ -50,7 +50,11 @@ pub(super) fn prefixes_for(
         .filter(|prefixes| !prefixes.is_empty())
         .unwrap_or_else(|| vec![String::new()]);
     let mount_prefixes = mount_prefixes(&site.file, &site.binding, facts, mounts);
-    let mount_prefixes = if mount_prefixes.is_empty() {
+    let mount_prefixes = if mount_prefixes.is_empty()
+        && !mounts
+            .iter()
+            .any(|m| m.child_file == site.file && m.child == site.binding)
+    {
         vec![RoutePaths::default()]
     } else {
         mount_prefixes
@@ -149,19 +153,33 @@ impl MountPrefixWalk<'_> {
             .iter()
             .filter(|mount| mount.child_file == file && mount.child == binding)
         {
-            let prefix = suffix.prepend(&mount.prefix);
-            self.out.push(prefix.clone());
-            if let Some(parent) = self
+            let Some(path) = &mount.prefix else { continue };
+            let prefix = suffix.prepend(path);
+
+            let parent = self
                 .facts
                 .get(&mount.parent_file)
-                .and_then(|facts| facts.bindings.get(&mount.parent))
+                .and_then(|facts| facts.bindings.get(&mount.parent));
+            // Koa copies child layers into the parent. Carry the parent's
+            // prefix through every outer mount before emitting a path.
+            let koa = parent.filter(|p| p.framework == super::Framework::KoaRouter);
+            let prefix = match koa.and_then(|p| p.prefixes.last()) {
+                Some(path) => prefix.prepend(path),
+                None => prefix,
+            };
+            let nested =
+                koa.is_some() || parent.is_some_and(|p| p.framework == super::Framework::Hono);
+            if !nested
+                || !self
+                    .mounts
+                    .iter()
+                    .any(|m| m.child_file == mount.parent_file && m.child == mount.parent)
             {
-                self.out.extend(
-                    parent
-                        .prefixes
-                        .iter()
-                        .map(|parent_prefix| prefix.prepend(parent_prefix)),
-                );
+                self.out.push(prefix.clone());
+            }
+            if let Some(parent) = parent.filter(|_| koa.is_none()) {
+                self.out
+                    .extend(parent.prefixes.iter().map(|path| prefix.prepend(path)));
             }
             let blocked = self.collect(&mount.parent_file, &mount.parent, &prefix, depth + 1);
             min_blocked_depth = min_blocked_depth.min(blocked);

@@ -1,0 +1,88 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(output.stdout).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "4fd40a3fdfb7142699bf2a65589707cb#1",
+      "file": "src/paging.ts",
+      "line": 19,
+      "category": "for-update"
+    },
+    {
+      "key": "a6605397fafdf8eb546f1b8196c722d1#1",
+      "file": "src/paging.ts",
+      "line": 19,
+      "category": "for-share"
+    },
+    {
+      "key": "510e17e62a8290a4617b68c7ccf9fea7#1",
+      "file": "src/resolved.ts",
+      "line": 16,
+      "category": "for-update"
+    }
+  ],
+  "counts": {
+    "for-share": 1,
+    "for-update": 2
+  },
+  "unanalyzed": [
+    {
+      "file": "src/opaque.ts",
+      "line": 23,
+      "reason": "executor SQL could not be resolved",
+      "key": "a3eff501cdba605c02bea71830a40e60#1"
+    },
+    {
+      "file": "src/opaque.ts",
+      "line": 24,
+      "reason": "executor SQL could not be resolved",
+      "key": "d24e6687db9a07a2c7bc1b9bc676c624#1"
+    },
+    {
+      "file": "src/opaque.ts",
+      "line": 26,
+      "reason": "executor SQL could not be resolved",
+      "key": "ec84445cbc47c357a81776013a91274a#1"
+    },
+    {
+      "file": "src/opaque.ts",
+      "line": 39,
+      "reason": "executor SQL could not be resolved",
+      "key": "3ad62e966c03faff0b2f86c732f2abaf#1"
+    }
+  ],
+  "unanalyzedByReason": {
+    "executor SQL could not be resolved": 4
+  },
+  "unanalyzedByDirectory": {
+    "src": 4
+  },
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "4fd40a3fdfb7142699bf2a65589707cb#1",
+      "file": "src/paging.ts",
+      "line": 19,
+      "category": "for-update"
+    },
+    {
+      "key": "a6605397fafdf8eb546f1b8196c722d1#1",
+      "file": "src/paging.ts",
+      "line": 19,
+      "category": "for-share"
+    },
+    {
+      "key": "510e17e62a8290a4617b68c7ccf9fea7#1",
+      "file": "src/resolved.ts",
+      "line": 16,
+      "category": "for-update"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

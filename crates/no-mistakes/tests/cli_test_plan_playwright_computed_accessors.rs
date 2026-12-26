@@ -88,10 +88,23 @@ fn computed_directory_accessors_preserve_uncertainty_in_test_plans() {
             "--format",
             "json",
         ]);
-        assert_eq!(
-            sibling["selected_tests"][0]["test_file"], "sibling/ok.spec.ts",
-            "{config}: {sibling}"
-        );
+        let tests = sibling["selected_tests"].as_array().unwrap();
+        let direct = tests
+            .iter()
+            .find(|test| test["test_file"] == "sibling/ok.spec.ts")
+            .unwrap_or_else(|| panic!("{config}: {sibling}"));
+        assert_eq!(direct["confidence"], "high");
+        assert_eq!(direct["targets"][0]["project"], "sibling");
+        // Only a project-level computed key can also hide dependencies.
+        for test in tests.iter().filter(|test| *test != direct) {
+            assert_eq!(config, ".project-computed.yml");
+            assert_eq!(test["confidence"], "low");
+            assert_eq!(test["targets"][0]["project"], "computed");
+            assert_eq!(
+                test["reasons"][0]["via"][0],
+                "possible-playwright-project-dependency"
+            );
+        }
     }
 
     for config in [".project-computed-settled.yml", ".root-computed-settled.yml"] {

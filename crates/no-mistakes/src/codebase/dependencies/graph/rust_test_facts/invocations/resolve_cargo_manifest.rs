@@ -1,6 +1,7 @@
 use super::super::manifests::workspace_deps::parse::{detect_build_script, Patches};
 use super::resolve_cargo_deps::{CrateDepTarget, TargetInfo, TargetKind};
 use super::resolve_targets::convention_target_name;
+use crate::codebase::lang_frontends::source_text::SourceLanguage;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, PathSet};
@@ -23,6 +24,7 @@ pub(super) fn read_toml_or_record(
         Ok(text) => toml::from_str::<toml::Value>(&text).ok(),
         Err(err) => {
             if !matches!(path.try_exists(), Ok(false)) {
+                sources.record_unread_source(&path, SourceLanguage::Rust, &err);
                 parse_errors.insert(path, err.to_string());
             }
             None

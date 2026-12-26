@@ -75,10 +75,16 @@ fn load(
         let Some(path) = pending.remove(directory.as_path()) else {
             continue;
         };
-        let value = sources
-            .read_path(path)
-            .ok()
-            .and_then(|source| toml::from_str::<toml::Value>(&source).ok());
+        let value = match sources.read_path(path) {
+            Ok(source) => toml::from_str::<toml::Value>(&source).ok(),
+            Err(error) => {
+                if error.kind() != std::io::ErrorKind::NotFound {
+                    use crate::codebase::lang_frontends::source_text::SourceLanguage;
+                    sources.record_unread_source(path, SourceLanguage::Rust, &error);
+                }
+                None
+            }
+        };
         let parsed = value
             .as_ref()
             .and_then(|val| Manifest::deserialize(val.clone()).ok());

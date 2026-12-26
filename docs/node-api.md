@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+The async `resolveCheck()` reports an import as `unknown` when an exported
+TypeScript alias might require runtime code and only a declaration is available.
+This row leaves `resolved` absent and does not add a missing import.
+
 Async `check()` and the `check` report in `analyzeProject()` use the CLI's
 Rust and C# call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
 applications. `RuleFinding.target` identifies the repository declaration or

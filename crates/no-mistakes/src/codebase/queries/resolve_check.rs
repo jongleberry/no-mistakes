@@ -41,6 +41,9 @@ enum Status {
     External,
     /// A missing URL target or a type import with an unknown compiler version.
     Unknown,
+    /// An exported local alias may require code or disappear during emit.
+    #[serde(rename = "unknown")]
+    UnknownAlias,
     /// The target is a file that Git ignores.
     Ignored,
 }
@@ -119,7 +122,9 @@ impl Report for ResolveCheckReport {
                     writeln!(w, "  ok       {} -> {}", row.specifier, target)?;
                 }
                 (Status::Unresolved, _) => writeln!(w, "  MISSING  {}", row.specifier)?,
-                (Status::Unknown, _) => writeln!(w, "  unknown  {}", row.specifier)?,
+                (Status::Unknown | Status::UnknownAlias, _) => {
+                    writeln!(w, "  unknown  {}", row.specifier)?
+                }
                 (Status::Ignored, _) => {
                     if let Some(by) = &row.ignored_by {
                         writeln!(

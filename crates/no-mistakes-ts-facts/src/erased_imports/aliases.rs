@@ -7,6 +7,7 @@ use std::collections::BTreeMap;
 pub(super) struct Aliases<'a> {
     children: FxHashMap<&'a str, Vec<&'a str>>,
     declarations: FxHashSet<u32>,
+    exported: FxHashSet<&'a str>,
 }
 
 impl<'a> Aliases<'a> {
@@ -28,8 +29,26 @@ impl<'a> Aliases<'a> {
             .push(import.id.name.as_str());
     }
 
-    pub(super) fn namespace(&mut self, statement: &'a Statement<'a>) {
-        use oxc_ast::ast::TSNamespaceDeclarationBody;
+    pub(super) fn exported_modules(
+        &self,
+        imported: &BTreeMap<String, Vec<&str>>,
+    ) -> FxHashSet<String> {
+        imported
+            .iter()
+            .filter(|(_, names)| names.iter().any(|name| self.exported.contains(name)))
+            .map(|(module, _)| module.clone())
+            .collect()
+    }
+
+    pub(super) fn nested(&mut self, statement: &'a Statement<'a>) {
+        use oxc_ast::ast::{Declaration, TSNamespaceDeclarationBody};
+        if let Statement::ExportDeclaration(export) = statement {
+            if let Declaration::TSImportEqualsDeclaration(import) = &export.declaration {
+                self.record(import);
+                self.exported.insert(import.id.name.as_str());
+                return;
+            }
+        }
         let Some((namespace, _)) = crate::extract::top_level_namespace(statement) else {
             return;
         };
@@ -41,15 +60,26 @@ impl<'a> Aliases<'a> {
             for statement in &block.body {
                 match statement {
                     Statement::TSImportEqualsDeclaration(import) => self.record(import),
-                    _ => self.namespace(statement),
+                    _ => self.nested(statement),
                 }
             }
         }
     }
 
     pub(super) fn contains(&self, statement: &Statement<'_>) -> bool {
-        matches!(statement, Statement::TSImportEqualsDeclaration(import)
-            if self.declarations.contains(&import.span.start))
+        let import = match statement {
+            Statement::TSImportEqualsDeclaration(import) => import,
+            Statement::ExportDeclaration(export) => {
+                let oxc_ast::ast::Declaration::TSImportEqualsDeclaration(import) =
+                    &export.declaration
+                else {
+                    return false;
+                };
+                import
+            }
+            _ => return false,
+        };
+        self.declarations.contains(&import.span.start)
     }
 
     pub(super) fn expand(&self, imported: &mut BTreeMap<String, Vec<&'a str>>) {

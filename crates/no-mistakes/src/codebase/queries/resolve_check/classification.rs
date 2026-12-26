@@ -24,26 +24,7 @@ fn is_declaration_file(path: &Path) -> bool {
     bytes.ends_with(b".d.ts") || bytes.ends_with(b".d.mts") || bytes.ends_with(b".d.cts")
 }
 
-/// The file whose imports are classified.
-#[derive(Clone, Copy)]
-pub(super) struct Importer<'a> {
-    pub(super) file: &'a Path,
-    pub(super) root: &'a Path,
-    pub(super) emit: &'a crate::codebase::ts_resolver::EmitOptions,
-    pub(super) facts: &'a TsFileFacts,
-    pub(super) sources: &'a SourceStore,
-}
-
-impl Importer<'_> {
-    /// Whether the import needs no runtime module: it is a type import, its names
-    /// are only used as types, or the importing file has no output itself.
-    fn is_erased(&self, imp: &ExtractedImport, equals: bool) -> bool {
-        imp.kind == ImportKind::Type
-            || is_declaration_file(self.file)
-            || ((equals || imp.kind == ImportKind::Static)
-                && self.facts.erased_imports.erased(&imp.specifier, self.emit))
-    }
-}
+include!("importer.rs");
 
 /// Both standalone and prepared reports resolve the same collected facts.
 pub(super) fn classify(
@@ -89,7 +70,14 @@ pub(super) fn classify(
         .resolver_path()
         .filter(answers)
         .or_else(|| classification.workspace_path().filter(answers));
-    let status = if target_path.is_some() {
+    let ambiguous_export = erased
+        && imp.kind != ImportKind::Type
+        && !is_declaration_file(importer.file)
+        && importer.facts.erased_imports.exported_alias(specifier)
+        && target_path.is_some_and(is_declaration_file);
+    let status = if ambiguous_export {
+        Status::UnknownAlias
+    } else if target_path.is_some() {
         Status::Resolved
     } else if (imp.kind == ImportKind::Type || types.is_some())
         && !workspace
@@ -134,7 +122,9 @@ pub(super) fn classify(
         specifier: source.to_owned(),
         kind: kind_str(imp.kind),
         status,
-        resolved: target_path.map(|path| super::super::shared::rel_str(path, importer.root)),
+        resolved: target_path
+            .filter(|_| !ambiguous_export)
+            .map(|path| super::super::shared::rel_str(path, importer.root)),
         computed: false,
         ignored_by: None,
         candidates,

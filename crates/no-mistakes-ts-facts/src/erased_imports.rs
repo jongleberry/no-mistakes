@@ -5,6 +5,7 @@
 //! a value anywhere, even as a shadowing local, keeps its import.
 
 mod aliases;
+mod demand;
 mod emit;
 mod metadata;
 pub use emit::EmitOptions;
@@ -22,6 +23,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub struct Candidates {
     modules: BTreeMap<String, Vec<String>>,
     implicit: Implicit,
+    exported_aliases: FxHashSet<String>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -30,28 +32,6 @@ struct Implicit {
     jsx: bool,
     fragment: bool,
     metadata: metadata::Names,
-}
-
-impl Candidates {
-    pub fn erased(&self, specifier: &str, emit: &EmitOptions) -> bool {
-        if emit.verbatim == Some(true) {
-            return false;
-        }
-        let mut overridden;
-        let emit = if let Some(pragmas) = &self.implicit.pragmas {
-            overridden = emit.clone();
-            overridden.overlay((**pragmas).clone());
-            &overridden
-        } else {
-            emit
-        };
-        self.modules.get(specifier).is_some_and(|names| {
-            names.iter().all(|name| {
-                !(self.implicit.jsx && emit.factory_uses(name, self.implicit.fragment)
-                    || emit.metadata() && self.implicit.metadata.contains(name, emit))
-            })
-        })
-    }
 }
 
 /// Collect only when a resolve check requested this projection.
@@ -105,7 +85,7 @@ pub fn collect(program: &Program<'_>) -> Candidates {
             Statement::ExportAllDeclaration(export) if !export.export_kind.is_type() => {
                 loaded.insert(crate::ast::js_literal(&export.source).into_owned());
             }
-            _ => aliases.namespace(statement),
+            _ => aliases.nested(statement),
         }
     }
     aliases.expand(&mut imported);
@@ -124,6 +104,7 @@ pub fn collect(program: &Program<'_>) -> Candidates {
             && names.iter().all(|name| unused.0.contains(name))
     });
     Candidates {
+        exported_aliases: unused.2.exported_modules(&imported),
         modules: imported
             .into_iter()
             .map(|(key, names)| (key, names.into_iter().map(str::to_owned).collect()))

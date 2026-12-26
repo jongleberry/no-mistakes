@@ -175,7 +175,9 @@ no-mistakes registry-extension src/plugins/index.ts --format json
 
 TypeScript `import x = require("./x")` produces a `require` row and
 `import type x = require("./x")` produces a `type` row. A local alias such as
-`import y = x.y` adds no row.
+`import y = x.y` adds no row. If an exported alias is the only possible runtime use
+and only a declaration is available, check the symbol with TypeScript before
+relying on the `unknown` row.
 
 Each import
 is `resolved`, `external` (third-party/builtin/unknown package), `ignored` (a

@@ -218,6 +218,13 @@ fn import_equals_namespace_and_unknown_compiler_version() {
     );
 }
 
+#[test]
+fn import_equals_exported_alias_needs_symbol_information() {
+    for file in ["exported.cts", "exported-value.cts"] {
+        assert_import_equals(file, &[], &[("./shade", "require", None)]);
+    }
+}
+
 fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, Option<&str>)]) {
     use super::super::super::{compute, ResolveCheckArgs};
 
@@ -258,6 +265,13 @@ fn assert_import_equals(file: &str, missing: &[&str], expected: &[(&str, &str, O
         .map(|row| (row.specifier.as_str(), row.kind, row.resolved.as_deref()))
         .collect::<Vec<_>>();
     assert_eq!(rows, expected);
+    if file.starts_with("exported") {
+        assert_eq!(direct.unknown_version_imports().count(), 0);
+        assert_eq!(
+            serde_json::to_value(&direct.imports[0]).unwrap()["status"],
+            "unknown"
+        );
+    }
     if file == "uncertain.cts" {
         assert_eq!(direct.unknown_version_imports().count(), 2);
         assert!(direct

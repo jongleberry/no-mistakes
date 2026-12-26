@@ -393,6 +393,7 @@ fn memoized_fragment_fanout_and_empty_string_binds_behave_accurately() {
         "await query(sql`SELECT id FROM empty_bind_users",
         "await query(sql`SELECT id FROM empty_copy_users",
         "await query(sql`SELECT id FROM opt_branch_orders",
+        "await query(sql`SELECT id FROM mixed_cond_orders",
     ] {
         let pos = source.find(line_needle).unwrap();
         let query_pos = pos + "await ".len();
@@ -414,6 +415,9 @@ fn memoized_fragment_fanout_and_empty_string_binds_behave_accurately() {
     );
     assert_eq!(
         unresolved,
-        std::collections::BTreeSet::from([(25, super::super::Unresolved::UnreadArgument)])
+        std::collections::BTreeSet::from([
+            (25, super::super::Unresolved::UnreadArgument),
+            (29, super::super::Unresolved::UnreadArgument),
+        ])
     );
 }

@@ -1,5 +1,7 @@
 tests:
   playwright:
     configs:
+      - cove/playwright.config.ts
+      - dock/playwright.config.ts
       - harbor/playwright.config.ts
       - pier/playwright.config.ts

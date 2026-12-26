@@ -4,28 +4,39 @@ use oxc_ast::ast::{BindingPattern, Expression, Program, PropertyKey};
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SemanticBuilder, SymbolId};
 
+mod loaders;
 mod members;
 
-pub(super) fn collect(program: &Program<'_>) -> Vec<u32> {
+pub(super) struct RequireTargetOffsets {
+    pub(super) non_loader: Vec<u32>,
+    pub(super) proven_loader: Vec<u32>,
+}
+
+pub(super) fn collect(program: &Program<'_>) -> RequireTargetOffsets {
     let built = SemanticBuilder::new().with_build_nodes(true).build(program);
     let semantic = &built.semantic;
     let scoping = semantic.scoping();
-    let mut offsets = Vec::new();
+    let imports = loaders::ModuleImports::collect(semantic);
+    let mut non_loader = Vec::new();
+    let mut proven_loader = Vec::new();
     for node in semantic.nodes().iter() {
         match node.kind() {
             AstKind::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
                 Expression::Identifier(ident) if ident.name == "require" => {
                     if let Some(symbol) = scoping.get_reference(ident.reference_id()).symbol_id() {
                         if is_known_non_loader_binding(semantic, symbol, &mut Vec::new()) {
-                            offsets.push(ident.span.start);
+                            non_loader.push(ident.span.start);
+                        } else if loaders::is_proven_loader_binding(semantic, symbol, &imports) {
+                            proven_loader.push(ident.span.start);
                         }
                     }
                 }
-                Expression::StaticMemberExpression(member)
-                    if member.property.name == "require"
-                        && members::is_known_non_loader_member(semantic, &member.object) =>
-                {
-                    offsets.push(member.property.span.start);
+                Expression::StaticMemberExpression(member) if member.property.name == "require" => {
+                    if members::is_known_non_loader_member(semantic, node.id(), &member.object) {
+                        non_loader.push(member.property.span.start);
+                    } else if loaders::is_proven_loader_member(semantic, &member.object, &imports) {
+                        proven_loader.push(member.property.span.start);
+                    }
                 }
                 _ => {}
             },
@@ -34,16 +45,21 @@ pub(super) fn collect(program: &Program<'_>) -> Vec<u32> {
                 let end = text.span.end as usize;
                 if let Some(slice) = program.source_text.get(start..end) {
                     for (rel, _) in slice.match_indices("require") {
-                        offsets.push((start + rel) as u32);
+                        non_loader.push((start + rel) as u32);
                     }
                 }
             }
             _ => {}
         }
     }
-    offsets.sort_unstable();
-    offsets.dedup();
-    offsets
+    non_loader.sort_unstable();
+    non_loader.dedup();
+    proven_loader.sort_unstable();
+    proven_loader.dedup();
+    RequireTargetOffsets {
+        non_loader,
+        proven_loader,
+    }
 }
 
 fn is_known_non_loader_binding(
@@ -58,10 +74,6 @@ fn is_known_non_loader_binding(
     seen.push(symbol);
     let result = match semantic.nodes().kind(scoping.symbol_declaration(symbol)) {
         AstKind::Function(_) | AstKind::Class(_) => true,
-        AstKind::FormalParameter(param) => param
-            .initializer
-            .as_ref()
-            .is_none_or(|expr| is_known_non_loader_value(semantic, expr, seen)),
         AstKind::VariableDeclarator(decl)
             if matches!(decl.id, BindingPattern::BindingIdentifier(_)) =>
         {

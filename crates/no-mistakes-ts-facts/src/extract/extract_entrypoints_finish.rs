@@ -74,7 +74,9 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     class_declaration_lines.sort();
     let mut namespaces = finish_namespace_facts(collector.namespace);
     if program.source_text.contains("require") {
-        namespaces.non_loader_require_offsets = non_loader_require::collect(program);
+        let targets = non_loader_require::collect(program);
+        namespaces.non_loader_require_offsets = targets.non_loader;
+        namespaces.proven_loader_require_offsets = targets.proven_loader;
     }
     let mut callable_bindings = flatten_scope_map(collector.callable_bindings);
     callable_bindings.sort();

@@ -10,6 +10,25 @@ use regex::Regex;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+struct RequireEvidence<'a> {
+    parsed: bool,
+    non_loader: &'a [u32],
+    proven_loader: &'a [u32],
+    literal_offsets: HashSet<u32>,
+    import_equals_lines: HashSet<usize>,
+}
+
+impl<'a> RequireEvidence<'a> {
+    fn from_facts(parsed: Option<&'a TsFileFacts>) -> Self {
+        let Some(ts) = parsed else {
+            return Self { parsed: false, non_loader: &[], proven_loader: &[], literal_offsets: HashSet::new(), import_equals_lines: HashSet::new() };
+        };
+        let literal_offsets = ts.namespaces.literal_import_spans.iter().filter(|(_, _, k)| *k == ImportKind::Require).map(|(o, _, _)| *o).collect();
+        let import_equals_lines = ts.namespaces.import_equals.iter().filter(|i| i.kind == ImportKind::Require).map(|i| i.line as usize).collect();
+        Self { parsed: true, non_loader: &ts.namespaces.non_loader_require_offsets, proven_loader: &ts.namespaces.proven_loader_require_offsets, literal_offsets, import_equals_lines }
+    }
+}
+
 pub(super) fn scan_with_sources(
     root: &Path,
     opts: &Options,
@@ -55,37 +74,31 @@ pub(super) fn check_file_with_sources(
     let parsed = facts.filter(|ts| {
         crate::codebase::dependencies::extract::is_indexable(path) && ts.parse_error.is_none()
     });
-    let non_loader_offsets = parsed
-        .map(|ts| ts.namespaces.non_loader_require_offsets.as_slice())
-        .unwrap_or(&[]);
+    let evidence = RequireEvidence::from_facts(parsed);
     let comments_removed = strip::comments_and_regex_literals(&content);
-    let (mut findings, emitted) = module_findings(
-        &rel,
-        &comments_removed,
-        &compiled.modules,
-        non_loader_offsets,
-    );
+    let (mut findings, emitted) =
+        module_findings(&rel, &comments_removed, &compiled.modules, &evidence);
     if let Some(ts) = parsed {
-        let calls = ts
+        for (offset, specifier, _) in ts
             .namespaces
             .literal_import_spans
             .iter()
-            .filter(|(_, _, kind)| *kind == ImportKind::Require);
-        for (offset, specifier, _) in calls {
+            .filter(|(_, _, kind)| *kind == ImportKind::Require)
+        {
             let line = byte_offset_to_line(&content, *offset as usize) as usize;
             for (label, _) in &compiled.modules {
                 if matches_module(specifier, label) && !emitted.contains(&(*offset, label.as_str()))
                 {
-                    findings.push(finding(&rel, label, line));
+                    findings.push(finding(&rel, label, line, false));
                 }
             }
         }
-        let assignments = ts
+        for import in ts
             .namespaces
             .import_equals
             .iter()
-            .filter(|import| import.kind == ImportKind::Require);
-        for import in assignments {
+            .filter(|import| import.kind == ImportKind::Require)
+        {
             let line = import.line as usize;
             for (label, _) in &compiled.modules {
                 if matches_module(&import.specifier, label)
@@ -93,7 +106,7 @@ pub(super) fn check_file_with_sources(
                         .iter()
                         .any(|item| item.line == line && item.import.as_deref() == Some(label))
                 {
-                    findings.push(finding(&rel, label, line));
+                    findings.push(finding(&rel, label, line, false));
                 }
             }
         }
@@ -113,7 +126,7 @@ fn module_findings<'a>(
     rel: &str,
     comments_removed: &str,
     modules: &'a [(String, Regex)],
-    non_loader_offsets: &[u32],
+    evidence: &RequireEvidence<'_>,
 ) -> (Vec<RuleFinding>, HashSet<(u32, &'a str)>) {
     let mut findings = Vec::new();
     let mut emitted = HashSet::new();
@@ -123,37 +136,43 @@ fn module_findings<'a>(
                 continue;
             }
             let content_offset = comments_removed[..matched.start()].chars().count() as u32;
-            let inside_ident = comments_removed[..matched.start()]
-                .chars()
-                .next_back()
-                .is_some_and(|ch| matches!(ch, '$' | '#' | '_') || ch.is_alphanumeric());
-            if matched.as_str().starts_with("require")
-                && (inside_ident || non_loader_offsets.binary_search(&content_offset).is_ok())
-            {
-                continue;
+            let line = byte_offset_to_line(comments_removed, matched.start()) as usize;
+            let mut unanalyzable = false;
+            if matched.as_str().starts_with("require") {
+                let inside_ident = comments_removed[..matched.start()]
+                    .chars()
+                    .next_back()
+                    .is_some_and(|ch| matches!(ch, '$' | '#' | '_') || ch.is_alphanumeric());
+                if inside_ident || evidence.non_loader.binary_search(&content_offset).is_ok() {
+                    continue;
+                }
+                let proven = !evidence.parsed
+                    || evidence.proven_loader.binary_search(&content_offset).is_ok()
+                    || evidence.literal_offsets.contains(&content_offset)
+                    || evidence.import_equals_lines.contains(&line);
+                unanalyzable = !proven;
             }
             emitted.insert((content_offset, label.as_str()));
-            findings.push(finding(
-                rel,
-                label,
-                byte_offset_to_line(comments_removed, matched.start()) as usize,
-            ));
+            findings.push(finding(rel, label, line, unanalyzable));
         }
     }
     (findings, emitted)
 }
 
-fn finding(rel: &str, label: &str, line: usize) -> RuleFinding {
+fn finding(rel: &str, label: &str, line: usize, unanalyzable: bool) -> RuleFinding {
+    let message = if unanalyzable {
+        format!("{rel}: cannot statically determine whether `require` loads mocking library `{label}`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`")
+    } else {
+        format!("{rel}: integration tests must not use mocking libraries (`{label}`); use real dependencies and test helpers instead")
+    };
     RuleFinding {
         causes: Vec::new(),
         rule: RULE_ID.to_string(),
         file: rel.to_string(),
         line,
-        message: format!(
-            "{rel}: integration tests must not use mocking libraries (`{label}`); use real dependencies and test helpers instead"
-        ),
+        message,
         import: Some(label.to_string()),
-        target: None,
+        target: unanalyzable.then(|| "unanalyzable".to_string()),
         uncovered_lines: Vec::new(),
     }
 }

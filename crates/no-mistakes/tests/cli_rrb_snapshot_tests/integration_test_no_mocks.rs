@@ -38,35 +38,73 @@ fn integration_test_no_mocks_json_matches_snapshot() {
 fn integration_test_no_mocks_reports_all_loader_forms() {
     let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/integration-test-no-mocks/require-loaders");
-    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
-        .args([
-            "check",
-            "--root",
-            root.to_str().unwrap(),
-            "--format",
-            "json",
-        ])
-        .output()
-        .unwrap();
-    assert_eq!(output.status.code(), Some(1));
-    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    let pairs: Vec<_> = report["rules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
-        .collect();
-    assert_eq!(
-        pairs,
-        [
-            ("integration-tests/imported-require.test.mts", 2),
-            ("integration-tests/require-cases.test.mts", 17),
-            ("integration-tests/require-cases.test.mts", 20),
-            ("integration-tests/require-cases.test.mts", 24),
-            ("integration-tests/require-cases.test.mts", 29),
-            ("integration-tests/require-cases.test.mts", 32),
-            ("integration-tests/require-cases.test.mts", 34),
-        ],
-        "{report:#?}"
+    let run = |config: &str| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "check",
+                "--root",
+                root.to_str().unwrap(),
+                "--config",
+                config,
+                "--format",
+                "json",
+            ])
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{config}");
+        serde_json::from_slice::<serde_json::Value>(&output.stdout).unwrap()
+    };
+    fn pairs(items: &serde_json::Value) -> Vec<(&str, u64)> {
+        items
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+            .collect()
+    }
+    let proven = [
+        ("integration-tests/require-cases.test.mts", 17),
+        ("integration-tests/require-cases.test.mts", 20),
+        ("integration-tests/require-cases.test.mts", 24),
+        ("integration-tests/require-cases.test.mts", 29),
+        ("integration-tests/require-cases.test.mts", 32),
+        ("integration-tests/require-cases.test.mts", 34),
+    ];
+    let unknown = [
+        ("integration-tests/imported-require.test.mts", 2),
+        ("integration-tests/require-cases.test.mts", 4),
+        ("integration-tests/unknown-member.test.mts", 2),
+    ];
+    let default = run(".no-mistakes.yml");
+    let mut default_expected = proven.to_vec();
+    default_expected.extend(unknown);
+    default_expected.sort_unstable();
+    assert_eq!(pairs(&default["rules"]), default_expected, "{default:#?}");
+    for item in default["rules"].as_array().unwrap() {
+        let is_unknown = unknown.contains(&(
+            item["file"].as_str().unwrap(),
+            item["line"].as_u64().unwrap(),
+        ));
+        assert_eq!(
+            item.get("target").and_then(|v| v.as_str()),
+            is_unknown.then_some("unanalyzable"),
+            "{item:#?}"
+        );
+    }
+    let advised = run("advise-unanalyzable.yml");
+    assert_eq!(pairs(&advised["rules"]), proven, "{advised:#?}");
+    assert!(
+        unknown
+            .iter()
+            .all(|pair| pairs(&advised["advisories"]).contains(pair)),
+        "{advised:#?}"
+    );
+    let ignored = run("ignore-unanalyzable.yml");
+    assert_eq!(pairs(&ignored["rules"]), proven, "{ignored:#?}");
+    assert!(
+        unknown
+            .iter()
+            .all(|pair| !pairs(&ignored["advisories"]).contains(pair)),
+        "{ignored:#?}"
     );
 }

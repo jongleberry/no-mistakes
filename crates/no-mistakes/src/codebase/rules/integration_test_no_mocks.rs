@@ -111,7 +111,7 @@ pub fn diagnostics_prepared(
                 rule,
                 findings,
                 defer_suppression,
-                super::file_diagnostics::InputUncertainty::Read,
+                super::file_diagnostics::InputUncertainty::ReadOrParse,
             )
         })
         .collect();

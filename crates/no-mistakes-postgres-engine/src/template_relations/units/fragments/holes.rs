@@ -32,8 +32,9 @@ impl<'a> Bindings<'_, 'a> {
                 self.tag(&tagged.tag) == Trust::Trusted
                     && executor_call_starts.is_none_or(|starts| {
                         tagged.quasi.expressions.iter().all(|hole| {
-                            !self.is_fragment_inner(hole, None, depth + 1, memo)
-                                || self.is_fragment_inner(hole, Some(starts), depth + 1, memo)
+                            !self.hole_reaches_handed_builder(hole, starts, depth + 1, memo)
+                                && (!self.is_fragment_inner(hole, None, depth + 1, memo)
+                                    || self.is_fragment_inner(hole, Some(starts), depth + 1, memo))
                         })
                     })
             }
@@ -103,19 +104,12 @@ impl<'a> Bindings<'_, 'a> {
             ast::Expression::TaggedTemplateExpression(tagged) => {
                 self.tag(&tagged.tag) == Trust::Trusted
                     && tagged.quasi.expressions.iter().any(|hole| {
-                        (self.is_fragment_inner(hole, None, depth + 1, memo)
-                            && !self.is_fragment_inner(
-                                hole,
-                                Some(executor_call_starts),
-                                depth + 1,
-                                memo,
-                            ))
-                            || self.has_handed_interpolation_memo(
-                                hole,
-                                executor_call_starts,
-                                depth + 1,
-                                memo,
-                            )
+                        self.hole_reaches_handed_builder(
+                            hole,
+                            executor_call_starts,
+                            depth + 1,
+                            memo,
+                        )
                     })
             }
             ast::Expression::ConditionalExpression(choice) => {

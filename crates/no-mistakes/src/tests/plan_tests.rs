@@ -90,38 +90,48 @@ fn playwright_missing_hooks_trigger_only_the_owning_project() {
 }
 
 #[test]
-fn reassigned_playwright_global_setup_and_teardown_emit_no_edges() {
+fn reassigned_playwright_global_setup_and_teardown_preserve_recall_without_edges() {
     let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/test-plan/playwright-reassigned-setup")
         .canonicalize()
         .unwrap();
-    let mut stale = vitest_setup_args(
-        root.clone(),
-        vec![
-            "harbor/stale-setup.ts".into(),
-            "harbor/stale-teardown.ts".into(),
-            "pier/stale-hook.ts".into(),
-        ],
-    );
-    stale.framework = Some(TestFramework::Playwright);
-    let stale_plan = crate::tests::plan::generate_plan(&stale).unwrap();
-    assert!(stale_plan.selected_tests.is_empty(), "{stale_plan:?}");
-    assert_eq!(
-        stale_plan.unaccounted_changed_files,
-        [
-            "harbor/stale-setup.ts",
-            "harbor/stale-teardown.ts",
-            "pier/stale-hook.ts",
-        ]
-    );
-    assert_selection(
-        "playwright-reassigned-setup",
-        "harbor/active-setup.ts",
-        "harbor/e2e/dock.spec.ts",
-    );
-    assert_selection(
-        "playwright-reassigned-setup",
-        "harbor/shadowed-setup.ts",
-        "harbor/e2e/dock.spec.ts",
-    );
+    for (changed, expected_test) in [
+        ("harbor/stale-setup.ts", "harbor/e2e/dock.spec.ts"),
+        ("harbor/stale-teardown.ts", "harbor/e2e/dock.spec.ts"),
+        ("pier/stale-hook.ts", "pier/e2e/ferry.spec.ts"),
+        ("dock/stale-spread.ts", "dock/e2e/berth.spec.ts"),
+    ] {
+        let mut args = vitest_setup_args(root.clone(), vec![changed.into()]);
+        args.framework = Some(TestFramework::Playwright);
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert!(
+            plan.selected_tests
+                .iter()
+                .any(|t| t.test_file == expected_test),
+            "{changed}: {plan:?}"
+        );
+        assert!(plan.fallback_triggered, "{changed}: {plan:?}");
+        assert!(
+            plan.warnings
+                .iter()
+                .any(|w| w.message.contains("could not be resolved statically")),
+            "{changed}: {plan:?}"
+        );
+    }
+    for clean in ["cove/active-setup.ts", "cove/shadowed-setup.ts"] {
+        let mut args = vitest_setup_args(root.clone(), vec![clean.into()]);
+        args.framework = Some(TestFramework::Playwright);
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_eq!(plan.selected_tests.len(), 1, "{clean}: {plan:?}");
+        assert_eq!(plan.selected_tests[0].test_file, "cove/e2e/bay.spec.ts");
+        assert_eq!(
+            plan.selected_tests[0].reasons[0].via,
+            ["resource"],
+            "{clean}: {plan:?}"
+        );
+        assert!(
+            plan.warnings.iter().all(|w| !w.file.starts_with("cove/")),
+            "{clean}: {plan:?}"
+        );
+    }
 }

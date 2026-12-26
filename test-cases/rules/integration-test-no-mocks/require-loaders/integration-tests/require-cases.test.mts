@@ -46,3 +46,18 @@ export { prefixed, templatePrefix }
 const $require = (key: string) => key
 const dollarResult = $require('nock')
 export { dollarResult }
+class LocalThis {
+  require(key: string) {
+    return key
+  }
+  run() {
+    return this.require('nock')
+  }
+}
+class LocalStatic {
+  static require(key: string) {
+    return key
+  }
+}
+const staticRes = LocalStatic.require('nock')
+export { LocalThis, staticRes }

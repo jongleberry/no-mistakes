@@ -3,10 +3,8 @@ use oxc_allocator::Allocator;
 use oxc_parser::Parser;
 use oxc_span::SourceType;
 
-fn non_loader_lines(source: &str) -> Vec<usize> {
-    let allocator = Allocator::default();
-    let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
-    collect(&parsed.program)
+fn lines_for(source: &str, offsets: Vec<u32>) -> Vec<usize> {
+    offsets
         .into_iter()
         .map(|offset| {
             source[..offset as usize]
@@ -18,8 +16,18 @@ fn non_loader_lines(source: &str) -> Vec<usize> {
         .collect()
 }
 
+fn classify_lines(source: &str) -> (Vec<usize>, Vec<usize>) {
+    let allocator = Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
+    let targets = collect(&parsed.program);
+    (
+        lines_for(source, targets.non_loader),
+        lines_for(source, targets.proven_loader),
+    )
+}
+
 #[test]
-fn only_known_non_loader_require_targets_are_recorded() {
+fn only_known_non_loader_and_proven_loader_targets_are_recorded() {
     let source = [
         "import { createRequire } from 'node:module';",
         "import { require as importedRequire } from './helper';",
@@ -67,9 +75,18 @@ fn only_known_non_loader_require_targets_are_recorded() {
         "const nonObj = 42;",
         "nonObj.require('nock');",
         "(new (getHelper())()).require('nock');",
+        "class Self { require(k) { return k; } run() { return this.require('nock'); } }",
+        "class StaticHelper { static require(k) { return k; } }",
+        "StaticHelper.require('nock');",
+        "function freeThis() { return this.require('nock'); }",
+        "class StaticSub extends StaticHelper { static require(k) { return k; } }",
+        "StaticSub.require('nock');",
+        "registry.require('nock');",
     ]
     .join("\n");
-    assert_eq!(non_loader_lines(&source), [3, 4, 5, 7, 20, 22, 25, 27, 28]);
+    let (non_loader, proven_loader) = classify_lines(&source);
+    assert_eq!(non_loader, [4, 5, 7, 20, 22, 25, 27, 28, 47, 49]);
+    assert_eq!(proven_loader, [10, 12, 13, 14, 15, 16]);
 }
 
 #[test]
@@ -81,15 +98,7 @@ fn jsx_text_require_is_recorded_and_jsx_expression_is_not() {
     .join("\n");
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, &source, SourceType::jsx()).parse();
-    let lines: Vec<usize> = collect(&parsed.program)
-        .into_iter()
-        .map(|offset| {
-            source[..offset as usize]
-                .bytes()
-                .filter(|&b| b == b'\n')
-                .count()
-                + 1
-        })
-        .collect();
-    assert_eq!(lines, [1]);
+    let targets = collect(&parsed.program);
+    assert_eq!(lines_for(&source, targets.non_loader), [1]);
+    assert_eq!(lines_for(&source, targets.proven_loader), [2]);
 }

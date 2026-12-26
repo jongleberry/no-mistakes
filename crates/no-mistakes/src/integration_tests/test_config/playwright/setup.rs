@@ -1,7 +1,8 @@
 use super::shared;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
-use crate::playwright::playwright_config::ast_nav::{lookup, Property};
+use crate::playwright::playwright_config::ast_nav::{lookup_skipping, Property};
 use oxc_ast::ast::{Expression, ObjectExpression, Program};
+use oxc_span::{GetSpan, Span};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 
@@ -24,43 +25,95 @@ pub(super) fn dependencies<'a>(
         VitestSetupField::GlobalSetup,
         VitestSetupField::GlobalTeardown,
     ] {
-        let Property::Value(property, _) = lookup(object, &stable, field.as_str()) else {
-            continue;
-        };
-        let value = shared::expression_value(&property.value, &stable).get_inner_expression();
-        let mut add = |value: &'a Expression<'a>| {
-            let value = shared::expression_value(value, &stable).get_inner_expression();
-            let Some(specifier) = shared::optional_string(value, source) else {
-                return;
-            };
-            setups.push(VitestSetupDependency {
-                field,
-                specifier: Some(specifier),
-                dynamic_expression: None,
-                needs_final_catalog_reparse: false,
-                unresolved_config_extends: None,
-                config_extends_provenance: false,
-                resolved_path: None,
-                resolution_base: Default::default(),
-                declaration_path: path.to_owned(),
-                declaration_line: super::projects::source_line(source, property.span.start),
-                trigger_paths: BTreeSet::from([path.to_owned()]),
-                resolver_candidate_paths: BTreeSet::new(),
-                conservative_specifiers: BTreeSet::new(),
-                transitive_trigger_paths: BTreeSet::new(),
-            });
-        };
-        if let Expression::ArrayExpression(array) = value {
-            for item in &array.elements {
-                if let Some(expression) = item.as_expression() {
-                    add(expression);
+        let mut unresolved = None;
+        match lookup_skipping(
+            object,
+            &stable,
+            field.as_str(),
+            &Default::default(),
+            &mut unresolved,
+        ) {
+            Property::Unknown(span) if unresolved.is_some_and(|name| mutated.contains(name)) => {
+                setups.push(dynamic_setup(field, source, span, path));
+            }
+            Property::Value(property, _) => {
+                let value =
+                    shared::expression_value(&property.value, &stable).get_inner_expression();
+                let mut add = |value: &'a Expression<'a>| {
+                    let value = shared::expression_value(value, &stable).get_inner_expression();
+                    if let Some(specifier) = shared::optional_string(value, source) {
+                        setups.push(literal_setup(field, specifier, property.span, source, path));
+                    } else if matches!(
+                        value,
+                        Expression::Identifier(id) if mutated.contains(id.name.as_str())
+                    ) {
+                        setups.push(dynamic_setup(field, source, value.span(), path));
+                    }
+                };
+                if let Expression::ArrayExpression(array) = value {
+                    for item in &array.elements {
+                        if let Some(expression) = item.as_expression() {
+                            add(expression);
+                        }
+                    }
+                } else {
+                    add(value);
                 }
             }
-        } else {
-            add(value);
+            _ => {}
         }
     }
     setups
+}
+
+fn literal_setup(
+    field: VitestSetupField,
+    specifier: String,
+    span: Span,
+    source: &str,
+    path: &Path,
+) -> VitestSetupDependency {
+    setup_dep(field, Some(specifier), None, span, source, path)
+}
+
+fn dynamic_setup(
+    field: VitestSetupField,
+    source: &str,
+    span: Span,
+    path: &Path,
+) -> VitestSetupDependency {
+    let snippet = source
+        .get(span.start as usize..span.end as usize)
+        .unwrap_or("<dynamic>")
+        .trim()
+        .to_string();
+    setup_dep(field, None, Some(snippet), span, source, path)
+}
+
+fn setup_dep(
+    field: VitestSetupField,
+    specifier: Option<String>,
+    dynamic_expression: Option<String>,
+    span: Span,
+    source: &str,
+    path: &Path,
+) -> VitestSetupDependency {
+    VitestSetupDependency {
+        field,
+        specifier,
+        dynamic_expression,
+        needs_final_catalog_reparse: false,
+        unresolved_config_extends: None,
+        config_extends_provenance: false,
+        resolved_path: None,
+        resolution_base: path.parent().unwrap_or(Path::new(".")).to_path_buf(),
+        declaration_path: path.to_owned(),
+        declaration_line: super::projects::source_line(source, span.start),
+        trigger_paths: BTreeSet::from([path.to_owned()]),
+        resolver_candidate_paths: BTreeSet::new(),
+        conservative_specifiers: BTreeSet::new(),
+        transitive_trigger_paths: BTreeSet::new(),
+    }
 }
 
 fn mutated_root_bindings(

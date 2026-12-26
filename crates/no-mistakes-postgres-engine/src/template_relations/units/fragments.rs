@@ -8,6 +8,7 @@ use oxc_ast::ast;
 use oxc_span::{GetSpan, Span};
 use std::collections::{HashMap, HashSet};
 
+mod handed;
 mod holes;
 
 /// Nesting beyond this is unread.
@@ -20,6 +21,7 @@ pub(in crate::template_relations) struct FragmentMemo {
     fragment: HashMap<Key, bool>,
     contained: HashMap<Key, bool>,
     handed: HashMap<Key, bool>,
+    handed_hole: HashMap<Key, bool>,
     empty_literal: HashMap<Key, bool>,
 }
 

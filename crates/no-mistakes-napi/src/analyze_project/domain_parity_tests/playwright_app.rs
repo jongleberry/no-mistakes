@@ -54,13 +54,28 @@ fn prepared_dependents_keep_integration_route_coverage_without_playwright_report
 #[test]
 fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
     let root = repo_fixture(&["fixtures", "test-plan", "playwright-reassigned-setup"]);
-    for (changed, expected) in [
-        (
-            json!(["harbor/stale-setup.ts", "harbor/stale-teardown.ts", "pier/stale-hook.ts"]),
-            json!([]),
-        ),
-        (json!(["harbor/active-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"])),
-        (json!(["harbor/shadowed-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"])),
+    for stale in [
+        "harbor/stale-setup.ts",
+        "harbor/stale-teardown.ts",
+        "pier/stale-hook.ts",
+        "dock/stale-spread.ts",
+    ] {
+        let deps = parse_json(
+            crate::codebase::dependents_json_impl(json!({ "root": root, "files": [stale] }))
+                .unwrap(),
+        );
+        let deps_req = json!({ "root": root, "reports": [{ "type": "dependents", "files": [stale] }] });
+        let deps_batch =
+            analyze_project_json_impl(crate::options::test_json_arg(deps_req)).unwrap();
+        assert_eq!(report_results(&deps_batch), std::slice::from_ref(&deps));
+        assert_eq!(deps["files"], json!([]), "{stale}: {deps}");
+    }
+    for (changed, expected, config_prefix, expect_warning) in [
+        (json!(["harbor/stale-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"]), "harbor/", true),
+        (json!(["pier/stale-hook.ts"]), json!(["pier/e2e/ferry.spec.ts"]), "pier/", true),
+        (json!(["dock/stale-spread.ts"]), json!(["dock/e2e/berth.spec.ts"]), "dock/", true),
+        (json!(["cove/active-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
+        (json!(["cove/shadowed-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
     ] {
         let options = json!({ "root": root, "framework": "playwright", "changedFiles": changed });
         let standalone = parse_json(
@@ -80,7 +95,14 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
             .iter()
             .map(|item| item["test_file"].clone())
             .collect();
-        assert_eq!(json!(selected), expected);
+        assert_eq!(json!(selected), expected, "{changed}: {standalone}");
+        let has_warn = standalone["warnings"]
+            .as_array()
+            .is_some_and(|w| w.iter().any(|item| {
+                item["file"].as_str().is_some_and(|f| f.starts_with(config_prefix))
+                    && item["message"].as_str().is_some_and(|m| m.contains("could not be resolved statically"))
+            }));
+        assert_eq!(has_warn, expect_warning, "{changed}: {standalone}");
     }
 }
 
@@ -92,33 +114,51 @@ fn require_loaders_check_matches_standalone_and_batch() {
         "integration-test-no-mocks",
         "require-loaders",
     ]);
-    let options = json!({ "root": root });
-    let standalone = parse_json(
-        crate::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
-    );
-    let request = json!({
-        "root": root,
-        "reports": [{ "type": "check" }],
-    });
-    let output =
-        analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
-    assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
-    let pairs: Vec<_> = standalone["rules"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
-        .collect();
-    assert_eq!(
-        pairs,
-        [
-            ("integration-tests/imported-require.test.mts", 2),
-            ("integration-tests/require-cases.test.mts", 17),
-            ("integration-tests/require-cases.test.mts", 20),
-            ("integration-tests/require-cases.test.mts", 24),
-            ("integration-tests/require-cases.test.mts", 29),
-            ("integration-tests/require-cases.test.mts", 32),
-            ("integration-tests/require-cases.test.mts", 34),
-        ]
-    );
+    for (config, expected) in [
+        (
+            ".no-mistakes.yml",
+            vec![
+                ("integration-tests/imported-require.test.mts", 2),
+                ("integration-tests/require-cases.test.mts", 4),
+                ("integration-tests/require-cases.test.mts", 17),
+                ("integration-tests/require-cases.test.mts", 20),
+                ("integration-tests/require-cases.test.mts", 24),
+                ("integration-tests/require-cases.test.mts", 29),
+                ("integration-tests/require-cases.test.mts", 32),
+                ("integration-tests/require-cases.test.mts", 34),
+                ("integration-tests/unknown-member.test.mts", 2),
+            ],
+        ),
+        (
+            "ignore-unanalyzable.yml",
+            vec![
+                ("integration-tests/require-cases.test.mts", 17),
+                ("integration-tests/require-cases.test.mts", 20),
+                ("integration-tests/require-cases.test.mts", 24),
+                ("integration-tests/require-cases.test.mts", 29),
+                ("integration-tests/require-cases.test.mts", 32),
+                ("integration-tests/require-cases.test.mts", 34),
+            ],
+        ),
+    ] {
+        let options = json!({ "root": root, "config": config });
+        let standalone = parse_json(
+            crate::check_json_impl(crate::options::test_json_arg(options.to_string())).unwrap(),
+        );
+        let request = json!({
+            "root": root,
+            "config": config,
+            "reports": [{ "type": "check" }],
+        });
+        let output =
+            analyze_project_json_impl(crate::options::test_json_arg(request.to_string())).unwrap();
+        assert_eq!(report_results(&output), std::slice::from_ref(&standalone));
+        let pairs: Vec<_> = standalone["rules"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|f| (f["file"].as_str().unwrap(), f["line"].as_u64().unwrap()))
+            .collect();
+        assert_eq!(pairs, expected, "{config}: {standalone:#?}");
+    }
 }

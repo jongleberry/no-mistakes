@@ -1,7 +1,7 @@
 import { query, sql } from "@example/db";
 import { addConditions } from "./filters";
 
-export async function runFanoutAndEmptyBinds(flag: boolean) {
+export async function runFanoutAndEmptyBinds(flag: boolean, id: string) {
   const q0 = sql`WHERE active = true`;
   const q1 = sql`${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0} ${q0}`;
   const q2 = sql`${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1} ${q1}`;
@@ -23,4 +23,8 @@ export async function runFanoutAndEmptyBinds(flag: boolean) {
   const opt = flag ? sql`AND active = true` : "";
   addConditions(opt);
   await query(sql`SELECT id FROM opt_branch_orders WHERE 1 = 1 ${opt}`);
+
+  const mixedWhere = sql`active = true`;
+  addConditions(mixedWhere);
+  await query(sql`SELECT id FROM mixed_cond_orders WHERE ${flag ? mixedWhere : id}`);
 }

@@ -81,12 +81,19 @@ impl<'a> Reader<'a> {
         self.visit_body(&function.body);
         self.finish_scope();
         self.deferred = outer;
-        let mut scope = self.scopes.pop().expect("called function");
+        self.finish_executed_scope(!function.decorator_list.is_empty());
+        true
+    }
+
+    fn finish_executed_scope(&mut self, decorated: bool) {
+        let mut scope = self.scopes.pop().expect("executed scope");
+        if self.scopes.len() != 1 {
+            return;
+        }
         for name in scope.globals {
             let binding = scope.modules.remove(&name).flatten();
             if scope.uncertain_globals.contains(&name)
-                || (!function.decorator_list.is_empty()
-                    && self.scopes[0].modules.get(&name) != Some(&binding))
+                || (decorated && self.scopes[0].modules.get(&name) != Some(&binding))
             {
                 self.bind(&name, None);
                 self.file.uncertain.insert(name);
@@ -97,7 +104,6 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-        true
     }
 }
 

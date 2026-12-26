@@ -165,7 +165,7 @@ impl<'a> Reader<'a> {
             self.file.nested.insert(self.file.classes.join("."));
         }
         self.file.classes.pop();
-        self.scopes.pop();
+        self.finish_executed_scope(false);
         self.declaration(class.name.as_str());
     }
     fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {

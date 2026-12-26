@@ -131,7 +131,6 @@ fn python_visibility_drops_overwritten_or_unknown_providers() {
         );
     }
 }
-
 #[test]
 fn python_visibility_resolves_ordered_and_qualified_uses() {
     for (target, name, consumer, expected) in [
@@ -169,6 +168,8 @@ fn python_visibility_resolves_ordered_and_qualified_uses() {
         ("shop/users.py", "Status", "via_write.py", false),
         ("shop/orders.py", "Status", "decorated.py", false),
         ("shop/users.py", "Status", "decorated.py", false),
+        ("shop/orders.py", "Status", "class_write.py", false),
+        ("shop/users.py", "Status", "class_write.py", true),
         ("shop/orders.py", "Status", "early.py", true),
         ("shop/users.py", "Status", "early.py", false),
         ("shop/orders.py", "Status", "via_precedence.py", false),

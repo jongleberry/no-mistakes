@@ -15,6 +15,78 @@ const diffFile = join(root, "reports/planning.patch");
 const execute = promisify(execFile);
 
 test(
+  "workspace subpaths survive exports edits and renames in both planners",
+  { skip: !compiled },
+  async () => {
+    const { testsPlan } = require("../index.js");
+    const { camelizeValue } = require("../planning-artifact-inputs");
+    const cli =
+      process.env.NO_MISTAKES_TEST_CLI_PATH ||
+      join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+    const root = await mkdtemp(join(tmpdir(), "lilac-quarry-"));
+    try {
+      await cp(join(repository, "fixtures/test-plan/quarry-resolution"), root, { recursive: true });
+      const git = (...args) => execFileSync("git", ["-C", root, ...args]);
+      git("init", "-q");
+      git("add", ".");
+      git(
+        "-c",
+        "user.name=Example",
+        "-c",
+        "user.email=example@example.invalid",
+        "-c",
+        "commit.gpgsign=false",
+        "commit",
+        "-qm",
+        "quarry",
+      );
+      const manifest = "pods/fog/package.json";
+      for (const edit of ["exports", "name"]) {
+        await cp(join(root, "changes", edit + ".json"), join(root, manifest));
+        for (const framework of [undefined, "vitest"]) {
+          const plan = await testsPlan({
+            root,
+            framework,
+            base: "HEAD",
+            changedFiles: [manifest],
+            globalConfigFallback: false,
+          });
+          const args = [
+            "tests",
+            "plan",
+            ...(framework ? [framework] : []),
+            "--root",
+            root,
+            "--base",
+            "HEAD",
+            "--changed-file",
+            manifest,
+            "--global-config-fallback",
+            "false",
+            "--format",
+            "json",
+          ];
+          const { stdout } = await execute(cli, args);
+          assert.deepEqual(plan, camelizeValue(JSON.parse(stdout)));
+          assert.equal(plan.fallbackTriggered, false);
+          assert.ok(
+            plan.warnings.some(
+              (warning) =>
+                warning.type === "package-resolution-changed" && warning.file === manifest,
+            ),
+          );
+          const expected = ["src/colors.test.ts", "src/hue.test.ts"];
+          if (edit === "name") expected.push("src/petal.test.ts");
+          assert.deepEqual(plan.selectedTests.map((test) => test.testFile).sort(), expected);
+        }
+      }
+    } finally {
+      await rm(root, { recursive: true, force: true });
+    }
+  },
+);
+
+test(
   "impactedChecks accepts inline and file inputs from the same saved patch",
   { skip: !compiled },
   async () => {
@@ -124,6 +196,37 @@ test(
       "src/banner.ts",
       "tests/banner.test.ts",
     ]);
+  },
+);
+
+test(
+  "saved plan renderers retain parse context and accept camelCase",
+  { skip: !compiled },
+  async () => {
+    const { testsComment, testsGraph, testsGraphMermaid } = require("../index.js");
+    const plan = join(fixture, "fern.ts");
+    const cause = "expected value at line 1 column 1";
+    await assert.rejects(testsComment({ plan }), {
+      message: `Failed to parse plan JSON. Make sure it is a valid output of \`tests plan\`.: ${cause}`,
+    });
+    for (const render of [testsGraph, testsGraphMermaid]) {
+      await assert.rejects(render({ plan }), { message: `Failed to parse plan JSON.: ${cause}` });
+    }
+    for (const render of [testsComment, testsGraph, testsGraphMermaid]) {
+      await assert.rejects(
+        render({ plan: join(fixture, "empty-plan.json") }),
+        /missing field `selected_tests` at line 1 column 2$/,
+      );
+      // CamelCase artifacts need key conversion before native validation.
+      await assert.rejects(
+        render({ plan: join(fixture, "../planning-temp-cleanup/plan.json") }),
+        /Failed to parse plan JSON.*missing field/,
+      );
+      assert.deepEqual(
+        await render({ plan: join(fixture, "camel-plan.json") }),
+        await render({ plan: join(fixture, "legacy-plan.json") }),
+      );
+    }
   },
 );
 
@@ -290,3 +393,35 @@ test(
     assert.equal(report.fallbackTriggered, true);
   },
 );
+
+test("only impact honors a suite-excluded snapshot override", { skip: !compiled }, async () => {
+  const { testsImpact, testsPlan } = require("../index.js");
+  const { camelizeValue } = require("../planning-artifact-inputs");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addonPath), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  const root = join(repository, "fixtures/test-plan/external-snapshot-owner");
+  const snapshot = "__snapshots__/excluded.test.ts.snap";
+  for (const file of [".no-mistakes.yml", "override.yml"]) {
+    const config = join(root, file);
+    const common = ["--root", root, "--config", config, "--format", "json"];
+    const plan = await testsPlan({ root, config, framework: "vitest", changedFiles: [snapshot] });
+    const planned = await execute(cli, [
+      "tests",
+      "plan",
+      "vitest",
+      "--changed-file",
+      snapshot,
+      ...common,
+    ]);
+    assert.deepEqual(plan, camelizeValue(JSON.parse(planned.stdout)));
+    assert.deepEqual(plan.selectedTests, []);
+    const impact = await testsImpact({ root, config, entrypoints: [snapshot] });
+    const impacted = await execute(cli, ["tests", "impact", snapshot, ...common]);
+    assert.deepEqual(impact, camelizeValue(JSON.parse(impacted.stdout)));
+    assert.deepEqual(
+      impact.selectedTests.map((test) => test.testFile),
+      file === "override.yml" ? ["excluded.test.ts"] : [],
+    );
+  }
+});

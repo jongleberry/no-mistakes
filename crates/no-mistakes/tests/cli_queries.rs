@@ -355,3 +355,106 @@ fn dead_exports_preserves_macro_generated_methods() {
     assert_eq!(literal.status.code(), Some(1), "{literal:?}");
     assert_eq!(json(&literal)["anyDead"], true);
 }
+
+#[test]
+fn dead_exports_rejects_typos_in_documented_and_private_use_rust_files() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-dead-exports-scope/fixture");
+    let query = |file, name| {
+        run(&[
+            "dead-exports",
+            file,
+            name,
+            "--root",
+            root.to_str().unwrap(),
+            "--json",
+        ])
+    };
+    for (file, missing) in [
+        ("palette/src/documented.rs", "shad"),
+        ("palette/src/plain.rs", "shad"),
+        ("palette/src/private_use.rs", "Helper"),
+        ("palette/src/private_use.rs", "bild"),
+    ] {
+        let out = query(file, missing);
+        assert_eq!(out.status.code(), Some(2), "{file} {missing}: {out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr)
+                .contains(&format!("{file} exports no `{missing}`")),
+            "{out:?}"
+        );
+    }
+    for (file, live) in [
+        ("palette/src/documented.rs", "shade"),
+        ("palette/src/plain.rs", "shade"),
+        ("palette/src/private_use.rs", "build"),
+    ] {
+        let out = query(file, live);
+        assert_eq!(out.status.code(), Some(1), "{file} {live}: {out:?}");
+        assert_eq!(json(&out)["anyDead"], true);
+    }
+    for (file, name) in [
+        ("palette/src/pub_use.rs", "Helper"),
+        ("palette/src/attr.rs", "shad"),
+    ] {
+        let out = query(file, name);
+        assert_eq!(out.status.code(), Some(0), "{file} {name}: {out:?}");
+        assert_eq!(json(&out)["results"][0]["uncertain"], true);
+        assert_eq!(json(&out)["anyDead"], false);
+    }
+}
+
+#[test]
+fn dead_exports_keeps_rust_enum_variants_and_trait_items_uncertain() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-dead-exports-scope/fixture");
+    let query = |file, names: &[&str]| {
+        let mut args = vec!["dead-exports", file];
+        args.extend_from_slice(names);
+        args.extend_from_slice(&["--root", root.to_str().unwrap(), "--json"]);
+        run(&args)
+    };
+    for (file, member) in [
+        ("palette/src/tone.rs", "Warm"),
+        ("palette/src/paint.rs", "apply"),
+        ("palette/src/paint.rs", "Output"),
+        ("palette/src/paint.rs", "KIND"),
+    ] {
+        let out = query(file, &[member]);
+        assert_eq!(out.status.code(), Some(0), "{file} {member}: {out:?}");
+        assert_eq!(json(&out)["results"][0]["uncertain"], true);
+        assert_eq!(json(&out)["anyDead"], false);
+    }
+    for (file, item) in [
+        ("palette/src/tone.rs", "Tone"),
+        ("palette/src/paint.rs", "Paint"),
+    ] {
+        let out = query(file, &[item]);
+        assert_eq!(out.status.code(), Some(1), "{file} {item}: {out:?}");
+        assert_eq!(json(&out)["anyDead"], true);
+        let listed = query(file, &[]);
+        assert_eq!(listed.status.code(), Some(1), "{file}: {listed:?}");
+        let names: Vec<_> = json(&listed)["results"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|r| r["name"].as_str().unwrap().to_owned())
+            .collect();
+        assert_eq!(names, vec![item]);
+    }
+    for missing in ["missing", "Hidden", "internal"] {
+        let out = query("palette/src/empty_types.rs", &[missing]);
+        assert_eq!(out.status.code(), Some(2), "{missing}: {out:?}");
+        assert!(
+            String::from_utf8_lossy(&out.stderr).contains(&format!(
+                "palette/src/empty_types.rs exports no `{missing}`"
+            )),
+            "{out:?}"
+        );
+    }
+    for item in ["Never", "Marker"] {
+        let out = query("palette/src/empty_types.rs", &[item]);
+        assert_eq!(out.status.code(), Some(1), "{item}: {out:?}");
+        assert_eq!(json(&out)["anyDead"], true);
+    }
+}

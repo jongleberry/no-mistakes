@@ -957,3 +957,13 @@ commands always print it on stderr.
 A single name such as `import redis` never links to a `redis.py` in another
 entry. A name of the standard library, such as `email.utils`, is not reported
 when a folder outside the importer's has the same name.
+
+## Kotlin Multiplatform
+
+For `tests plan kotlin` and `tests targets kotlin`, point each configured
+package at the directory containing its `build.gradle.kts`. Direct
+`kotlin { jvm() }` and `kotlin { jvm("desktop") }` declarations select
+`jvmTest` and `desktopTest` respectively. For `src/commonTest`, a dynamic
+name or multiple JVM targets leave the task unresolved. Check the build
+before running the retained `test` command when `kotlin-task-unresolved`
+appears in the report or on stderr.

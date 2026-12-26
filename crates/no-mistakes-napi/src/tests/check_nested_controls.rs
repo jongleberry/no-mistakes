@@ -219,6 +219,62 @@ fn napi_matches_cli_for_issue_9237_cases() {
                 "packages/ui/src/cjs/cjs-button.tsx",
             ],
         ),
+        (
+            "../issue-9267/exact-only-imports",
+            vec!["src/ui/button.tsx"],
+        ),
+        (
+            "../issue-9267/narrower-package-wildcards",
+            vec![
+                "app/src/button.tsx",
+                "app/src/icons/icon-button.tsx",
+                "packages/ext/src/ext-button.tsx",
+                "packages/ui/src/button.tsx",
+                "packages/ui/src/icons/icon-button.tsx",
+            ],
+        ),
+        (
+            "../issue-9267/catchall-rooted-prefix",
+            vec!["src/plugins/plugin-button.tsx"],
+        ),
+        (
+            "../issue-9267/narrower-alias-dir-boundary",
+            vec!["src/icons/icon-button.tsx"],
+        ),
+        (
+            "../issue-9267/unbuilt-exact-alias",
+            vec![
+                "packages/button/src/button.tsx",
+                "packages/link/src/link-button.tsx",
+            ],
+        ),
+        (
+            "../issue-9267/unbuilt-exact-alias-clean",
+            vec![
+                "packages/button/src/button.tsx",
+                "packages/link/src/link-button.tsx",
+            ],
+        ),
+        (
+            "../issue-9267/rooted-paths-alias",
+            vec!["src/ui-kit/controls/kit-button.tsx"],
+        ),
+        (
+            "../issue-9267/external-wildcard-with-local-imports",
+            vec!["src/icons/icon-button.tsx", "src/primary-button.tsx"],
+        ),
+        (
+            "../issue-9267/unbuilt-narrower-wildcard-clean",
+            vec!["src/gen/ok-button.tsx", "src/icons/icon-button.tsx"],
+        ),
+        (
+            "../issue-9267/unbuilt-rooted-exact-alias",
+            vec!["src/components/action-button.tsx"],
+        ),
+        (
+            "../issue-9267/unbuilt-rooted-wildcard-alias",
+            vec!["src/components/action-button.tsx"],
+        ),
         ("quiet-loads", vec![]),
     ] {
         let mut options = json!({

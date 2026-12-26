@@ -1,0 +1,1 @@
+{ "extends": ".", "compilerOptions": { "composite": true }, "include": ["*.ts", "../shared/*.ts"] }

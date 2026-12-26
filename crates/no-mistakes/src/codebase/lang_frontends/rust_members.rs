@@ -7,7 +7,10 @@ use crate::fx::FxHashSet;
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct RustMembers {
     pub named_items: Vec<(std::path::PathBuf, String)>,
-    /// False for parse fallback or when syntax can introduce unindexed names.
+    /// True when every exportable item-level and inherent `impl` name is indexed.
+    /// False for parse fallback or when syntax can introduce unindexed names
+    /// (non-doc attributes, macros, `pub use`, trait `impl`s, or public `enum`
+    /// variants and `trait` items).
     pub exports_complete: bool,
     pub method_calls: FxHashSet<String>,
     /// Sorted `(member, owner)` pairs for inherent `pub` impl members.

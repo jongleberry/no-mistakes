@@ -1,0 +1,9 @@
+{
+  "name": "external-wildcard-app",
+  "imports": {
+    "#ui/*": "external-ui-pkg/*",
+    "#ui/icons/*": "./src/icons/*.tsx",
+    "#ui/primary": "./src/primary-button.tsx",
+    "#ext/*": "external-only-pkg/*"
+  }
+}

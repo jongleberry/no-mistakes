@@ -248,3 +248,48 @@ fn graph_config_helpers_require_explicit_prefixes_and_valid_globs() {
     )
     .is_empty());
 }
+
+#[test]
+fn any_ts_route_file_matches_project_backend_and_next_routes() {
+    let make = |options: Option<GraphConfigOptions>| PreparedGraphConfig {
+        options,
+        plan_http: false,
+        plan_routes: false,
+        playwright_failed: false,
+        unresolved_projects: Default::default(),
+        playwright_preparation_failures: Vec::new(),
+        playwright_settings: Vec::new(),
+        no_page_specs: false,
+        workspace: Default::default(),
+        workflow_documents: None,
+        workflow_inputs: None,
+    };
+    let root = Path::new("/repo");
+    let plain = root.join("web/helper.ts");
+    let next_route = root.join("web/app/api/orders/route.ts");
+    let project_route = root.join("server/orders.ts");
+    let backend_route = root.join("backend/handlers/orders.mts");
+
+    assert!(!make(None).any_ts_route_file(root, [next_route.as_path()]));
+    assert!(!make(Some(GraphConfigOptions::default()))
+        .any_ts_route_file(root, [plain.as_path(), next_route.as_path()]));
+
+    let mut next_opts = GraphConfigOptions::default();
+    next_opts.route.frontend_root = "web/app".to_string();
+    let next_cfg = make(Some(next_opts));
+    assert!(!next_cfg.any_ts_route_file(root, [plain.as_path()]));
+    assert!(next_cfg.any_ts_route_file(root, [plain.as_path(), next_route.as_path()]));
+
+    let mut project_opts = GraphConfigOptions::default();
+    project_opts.project_route_globset = compile_graph_glob("server/**/*.ts");
+    let project_cfg = make(Some(project_opts));
+    assert!(!project_cfg.any_ts_route_file(root, [plain.as_path()]));
+    assert!(project_cfg.any_ts_route_file(root, [plain.as_path(), project_route.as_path()]));
+
+    let mut backend_opts = GraphConfigOptions::default();
+    backend_opts.http_route.backend_pattern = "backend/**/*.mts".to_string();
+    backend_opts.http_route.register_object = "app".to_string();
+    let backend_cfg = make(Some(backend_opts));
+    assert!(!backend_cfg.any_ts_route_file(root, [plain.as_path()]));
+    assert!(backend_cfg.any_ts_route_file(root, [plain.as_path(), backend_route.as_path()]));
+}

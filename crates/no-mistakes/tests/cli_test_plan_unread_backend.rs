@@ -263,3 +263,43 @@ fn vitest_warns_for_unread_backend_reached_by_process_spawn() {
     );
     assert!(unreadable_warnings(&unrelated).is_empty(), "{unrelated}");
 }
+
+#[test]
+fn vitest_warns_for_unread_worker_reached_through_spawned_queue_producer() {
+    let root = fixture("plan-unread-backend-spawn-queue");
+
+    let worker = plan("vitest", &root, &["--changed-file", "go/money/money.go"]);
+    assert_eq!(
+        selected_files(&worker),
+        ["web/run_clean.test.ts"],
+        "{worker}"
+    );
+    assert_eq!(
+        unreadable_warnings(&worker),
+        ["go/workers/latin1_worker.go"],
+        "{worker}"
+    );
+
+    let unrelated = plan("vitest", &root, &["--changed-file", "web/other.ts"]);
+    assert_eq!(
+        selected_files(&unrelated),
+        ["web/other.test.ts"],
+        "{unrelated}"
+    );
+    assert!(unreadable_warnings(&unrelated).is_empty(), "{unrelated}");
+
+    let direct = plan(
+        "vitest",
+        &root,
+        &[
+            "--direct-test-owner",
+            "--changed-file",
+            "go/workers/latin1_worker.go",
+        ],
+    );
+    assert_eq!(
+        unreadable_warnings(&direct),
+        ["go/workers/latin1_worker.go"],
+        "{direct}"
+    );
+}

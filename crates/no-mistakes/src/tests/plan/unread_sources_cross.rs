@@ -72,16 +72,7 @@ impl CrossBridges {
             Some((enqueues, workers)) => (compile_globs(enqueues), compile_globs(workers)),
             None => (None, None),
         };
-        let queues_reach_framework = enqueue_set.as_ref().is_some_and(|enqueues| {
-            prepared.root_visible_paths().iter().any(|path| {
-                matches_rel(root, path, enqueues)
-                    && (is_framework_file(framework, path)
-                        || (http_or_route
-                            && path_source_language(path)
-                                .is_some_and(|l| l != SourceLanguage::Dart)))
-            })
-        });
-        let spawned_langs = if is_js {
+        let spawned_langs: HashSet<SourceLanguage> = if is_js {
             graph
                 .spawned_files()
                 .filter_map(path_source_language)
@@ -89,6 +80,16 @@ impl CrossBridges {
         } else {
             HashSet::new()
         };
+        let queues_reach_framework = enqueue_set.as_ref().is_some_and(|enqueues| {
+            prepared.root_visible_paths().iter().any(|path| {
+                matches_rel(root, path, enqueues)
+                    && (is_framework_file(framework, path)
+                        || path_source_language(path).is_some_and(|lang| {
+                            (http_or_route && lang != SourceLanguage::Dart)
+                                || spawned_langs.contains(&lang)
+                        }))
+            })
+        });
         Self {
             is_js,
             http_or_route,
@@ -154,9 +155,7 @@ fn reachable_unread(
     let graph_config = prepared.prepared_graph_config();
     let reachable_has_ts_route = bridges.is_js
         && bridges.http_or_route
-        && reachable
-            .iter()
-            .any(|path| graph_config.is_ts_route_file(root, path));
+        && graph_config.any_ts_route_file(root, reachable.iter().map(PathBuf::as_path));
     let reachable_has_framework_file = reachable
         .iter()
         .any(|path| is_framework_file(framework, path));

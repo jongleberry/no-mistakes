@@ -6,3 +6,15 @@ fn signature_impact_skips_calls_to_shadowing_local_functions() {
     assert_eq!(callers.len(), 1, "{callers:?}");
     assert_eq!(callers[0]["symbol"], "runner");
 }
+
+#[test]
+fn signature_impact_distinguishes_type_names_from_typeof_value_queries() {
+    let out = run_capture(impact_file_args("shadow-types.mts", "Item", Format::Json));
+    let report: serde_json::Value = serde_json::from_str(&out).unwrap();
+    let callers = report["productionCallers"].as_array().unwrap();
+    let names: Vec<_> = callers
+        .iter()
+        .map(|caller| caller["symbol"].as_str().unwrap())
+        .collect();
+    assert_eq!(names, ["genuine", "local", "plain"]);
+}

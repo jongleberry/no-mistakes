@@ -26,11 +26,16 @@ pub(in crate::embedded::walk) fn note_destructured(
     // captures, exactly as a writey object literal does for its own readers.
     // Nothing the pattern binds is proven then.
     let writey = pattern.properties.iter().any(|property| {
-        matches!(
-            &property.value,
-            oxc_ast::ast::BindingPattern::AssignmentPattern(default)
-                if crate::embedded::walk::variants::switch::labels::contains_write(&default.right)
-        )
+        let scan = crate::embedded::walk::variants::switch::labels::contains_write;
+        // A computed key evaluates in pattern order too, before the properties
+        // after it read, exactly as a default does.
+        let key_writey = property.key.as_expression().is_some_and(|key| scan(key));
+        key_writey
+            || matches!(
+                &property.value,
+                oxc_ast::ast::BindingPattern::AssignmentPattern(default)
+                    if scan(&default.right)
+            )
     });
     for property in &pattern.properties {
         let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =

@@ -136,7 +136,13 @@ pub(in crate::embedded::walk) fn const_holder(
                 .literal_objects
                 .holder(&visitor.scopes, ident.name.as_str())
             {
-                Some(Some(arg)) => Some(Holder::Arg(arg)),
+                // Copying inside a nested function reads the source across a
+                // boundary exactly as using it there would: the guard belongs
+                // to the copy, since the later use of the local cannot know.
+                Some(Some(arg)) => Some(Holder::Arg(
+                    captured_read(visitor, ident.name.as_str(), ident.span.start, Some(arg))
+                        .unwrap_or(SiteArg::Hidden),
+                )),
                 Some(None) => Some(Holder::Unreadable),
                 // A parameter or local binding shadows the import: the copy
                 // records the local's value, never the exporting module's.

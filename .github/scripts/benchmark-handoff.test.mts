@@ -86,7 +86,7 @@ test("benchmark-change-scope CLI emits full scope for --all", () => {
     scope: "none",
   });
   assert.deepEqual(
-    benchmarkChangeScope([{ status: "M", path: "crates/no-mistakes/tests/release_validate_cache.rs" }]),
+    benchmarkChangeScope([{ status: "M", path: "crates/no-mistakes-cli/tests/release_validate_cache.rs" }]),
     { changed: false, scope: "none" },
   );
 });

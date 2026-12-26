@@ -1,0 +1,936 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "allow_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-finite-text-columns/configs/allow-stale.yml",
+          "line": 12,
+          "message": "stale postgres-finite-text-columns allow entry: column:payments.missing; nothing needs it, so remove the entry",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "- object: column:payments.missing",
+          "target": "column:payments.missing"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "composite_foreign_keys": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 34,
+          "message": "schema.json: column:accounts.plan_type: text column name matches (^|_)(status|state|kind|type|source|category|mode|channel)$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "\"plan_type\": {",
+          "target": "column:accounts.plan_type"
+        },
+        {
+          "file": "schema.json",
+          "line": 9,
+          "message": "schema.json: column:order_links.link_kind: text column holds a fixed set of values ('order') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "\"link_kind\": {",
+          "target": "column:order_links.link_kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "custom_message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "replace this with a lookup table: schema.sql: column:accounts.status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.generated_status and accounts.peer_status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text,",
+          "target": "column:accounts.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "replace this with a lookup table: schema.sql: column:accounts.peer_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.generated_status and accounts.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "peer_status text,",
+          "target": "column:accounts.peer_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 5,
+          "message": "replace this with a lookup table: schema.sql: column:accounts.generated_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.peer_status and accounts.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "generated_status text GENERATED ALWAYS AS (NULL) STORED,",
+          "target": "column:accounts.generated_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "replace this with a lookup table: schema.sql: column:accounts.bounded_state: character varying(12) column holds a fixed set of values ('open', 'closed') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "bounded_state varchar(12),",
+          "target": "column:accounts.bounded_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "replace this with a lookup table: schema.sql: column:accounts.quoted_kind: text column holds a fixed set of values ('O''Reilly') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "quoted_kind text",
+          "target": "column:accounts.quoted_kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty_name_patterns": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "file_disable": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "generated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:entities.status: text column holds a fixed set of values ('on') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text GENERATED ALWAYS AS (NULL) STORED",
+          "target": "column:entities.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore_archive": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "include_misses_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "jobs_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:jobs.scope: text column holds a fixed set of values ('global', 'tenant') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "scope text,",
+          "target": "column:jobs.scope"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "labels_quoted": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:labels.Kind: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "\"Kind\" text",
+          "target": "column:labels.Kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "labels_varying": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:labels.kind: character varying column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "kind character varying",
+          "target": "column:labels.kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "line_disable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:invoices.state: text column holds a fixed set of values ('paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "state text CHECK (state = 'paid')",
+          "target": "column:invoices.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "long_peers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:t2.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t2.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:t3.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t3.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 18,
+          "message": "schema.sql: column:t4.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t5.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t4.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:t0.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t1.status, t2.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t0.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 22,
+          "message": "schema.sql: column:t5.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t4.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t5.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 26,
+          "message": "schema.sql: column:t6.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t1.status, t2.status, t3.status, t4.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t6.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:t1.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; t0.status, t2.status, t3.status, t4.status, t5.status and 1 more have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:t1.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "long_values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('v0', 'v1', 'v2', 'v3', 'v4', 'v5', 'v6', 'v7', 'v8', 'v9', … (2 more)) enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:invoices.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "next_line_disable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 4,
+          "message": "schema.sql: column:invoices.state: text column holds a fixed set of values ('paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "state text CHECK (state = 'paid')",
+          "target": "column:invoices.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "null_kind": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "null_kind_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.kind: text column name matches (^|_)(status|state|kind|type|source|category|mode|channel)$, which marks a fixed set of values; use an enum type or a foreign key to a lookup table, or add an allow entry with a reason",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "kind text",
+          "target": "column:accounts.kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "orders_nullable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:orders.kind: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "kind text",
+          "target": "column:orders.kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "partitioned": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:parts.status: text column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status TEXT",
+          "target": "column:parts.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "payments_single": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:payments.currency: text column holds a fixed set of values ('USD') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "currency text",
+          "target": "column:payments.currency"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "peer_multiple": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:c.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, b.status and d.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:c.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 14,
+          "message": "schema.sql: column:d.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, b.status and c.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:d.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:a.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; b.status, c.status and d.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:a.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:b.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; a.status, c.status and d.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:b.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "peer_pair": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:bills.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; invoices.status has the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:bills.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('a', 'b') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.status has the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:invoices.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pinned_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.status: text column holds a fixed set of values ('draft') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:accounts.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "prepared_catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "review_followups": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:accounts.status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.peer_status has the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text,",
+          "target": "column:accounts.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "schema.sql: column:accounts.peer_status: text column holds a fixed set of values ('sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; accounts.status has the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "peer_status text,",
+          "target": "column:accounts.peer_status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:accounts.bounded_state: character varying(12) column holds a fixed set of values ('open', 'closed') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "bounded_state varchar(12),",
+          "target": "column:accounts.bounded_state"
+        },
+        {
+          "file": "schema.sql",
+          "line": 7,
+          "message": "schema.sql: column:accounts.quoted_kind: text column holds a fixed set of values ('O''Reilly') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "quoted_kind text",
+          "target": "column:accounts.quoted_kind"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared_values": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 10,
+          "message": "schema.sql: column:quotes.status: text column holds a fixed set of values ('sent', 'paid', 'draft') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.state and invoices.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:quotes.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('draft', 'sent', 'paid') enforced by CHECK; use an enum type or a foreign key to a lookup table; bills.state and quotes.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:invoices.status"
+        },
+        {
+          "file": "schema.sql",
+          "line": 6,
+          "message": "schema.sql: column:bills.state: text column holds a fixed set of values ('paid', 'draft', 'sent') enforced by CHECK; use an enum type or a foreign key to a lookup table; invoices.status and quotes.status have the same values and can share the type",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "state text",
+          "target": "column:bills.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shipments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:shipments.state: text column holds a fixed set of values ('new', 'sent', 'lost') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "state text,",
+          "target": "column:shipments.state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "skip_generated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "stale_custom_message": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "<repo>/test-cases/rules/postgres-finite-text-columns/configs/stale-custom-message.yml",
+          "line": 13,
+          "message": "use a lookup table: stale postgres-finite-text-columns allow entry: column:payments.missing; nothing needs it, so remove the entry",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "- object: column:payments.missing",
+          "target": "column:payments.missing"
+        },
+        {
+          "file": "schema.sql",
+          "line": 3,
+          "message": "use a lookup table: schema.sql: column:payments.status: text column holds a fixed set of values ('open') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:payments.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "two_checks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.sql",
+          "line": 2,
+          "message": "schema.sql: column:invoices.status: text column holds a fixed set of values ('sent', 'paid') enforced by CHECK; use an enum type or a foreign key to a lookup table",
+          "rule": "postgres-finite-text-columns",
+          "sourceLine": "status text",
+          "target": "column:invoices.status"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-finite-text-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "valid_columns": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,348 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "scopes_and_precedence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/resolution.ts",
+          "line": 16,
+          "message": "src/resolution.ts:16: [distinct-over-union] UNION already deduplicates the same projection; remove the redundant DISTINCT (source column 8)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "query(`SELECT DISTINCT (u).* FROM (SELECT id FROM widgets UNION SELECT id FROM widgets) AS u`);",
+          "target": "distinct-over-union"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 30,
+          "message": "src/resolution.ts:30: [distinct-over-union] UNION already deduplicates the same projection; remove the redundant DISTINCT (source column 104)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "query(`WITH u(id, body) AS (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);",
+          "target": "distinct-over-union"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 50,
+          "message": "src/resolution.ts:50: [distinct-over-union] UNION already deduplicates the same projection; remove the redundant DISTINCT (source column 72)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT id FROM u`);",
+          "target": "distinct-over-union"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 51,
+          "message": "src/resolution.ts:51: [distinct-over-union] UNION already deduplicates the same projection; remove the redundant DISTINCT (source column 83)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "query(`WITH u(widget_id) AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT widget_id FROM u`);",
+          "target": "distinct-over-union"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 62,
+          "message": "src/resolution.ts:62: [distinct-over-union] UNION already deduplicates the same projection; remove the redundant DISTINCT (source column 72)",
+          "rule": "postgres-grouping-not-aggregation",
+          "sourceLine": "query(`WITH u AS (SELECT id FROM widgets UNION SELECT id FROM widgets) SELECT DISTINCT id FROM u GROUP BY id`);",
+          "target": "distinct-over-union"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/resolution.ts",
+          "line": 13,
+          "message": "src/resolution.ts:13: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT id FROM (SELECT (w::widgets).* FROM (SELECT * FROM widgets) AS w) AS s`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 14,
+          "message": "src/resolution.ts:14: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH w AS (SELECT * FROM widgets) SELECT id FROM (SELECT (w::widgets).* FROM w) AS s`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 16,
+          "message": "src/resolution.ts:16: unknown-row-wildcard: SELECT * on `(u).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT DISTINCT (u).* FROM (SELECT id FROM widgets UNION SELECT id FROM widgets) AS u`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 17,
+          "message": "src/resolution.ts:17: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`(SELECT e.id FROM envelopes AS e) ORDER BY (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 18,
+          "message": "src/resolution.ts:18: unknown-row-wildcard: SELECT * references `(j).*`, which does not match any visible relation or known column; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT l.* FROM widgets AS j CROSS JOIN LATERAL (SELECT (j).* FROM (contacts AS c CROSS JOIN envelopes AS e) AS j) AS l`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 19,
+          "message": "src/resolution.ts:19: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH envelopes AS (SELECT 1) UPDATE envelopes AS e SET id = e.id RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 20,
+          "message": "src/resolution.ts:20: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH envelopes AS (SELECT 1) DELETE FROM envelopes AS e RETURNING (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload)`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 21,
+          "message": "src/resolution.ts:21: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH envelopes AS (SELECT 1) MERGE INTO envelopes AS e USING widgets AS w ON e.id = w.id WHEN MATCHED AND (NULL::uuid, NULL::text) IN (SELECT (payload).* FROM contacts AS payload) THEN DELETE`);",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 23,
+          "message": "src/resolution.ts:23: SELECT * reads every column of envelopes, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT id FROM (SELECT (payload::widgets).* FROM (SELECT * FROM envelopes) AS payload(id, body)) AS s`);",
+          "target": "envelopes"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 24,
+          "message": "src/resolution.ts:24: SELECT * reads every column of envelopes, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH payload AS (SELECT * FROM envelopes) SELECT (payload::widgets).id, row_to_json(payload.*) FROM payload`);",
+          "target": "envelopes"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 26,
+          "message": "src/resolution.ts:26: unknown-row-wildcard: SELECT * on `(u).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT DISTINCT (u).* FROM (SELECT id FROM widgets UNION ALL SELECT id FROM widgets) AS u`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 27,
+          "message": "src/resolution.ts:27: SELECT * reads every column of envelopes, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT payload FROM (WITH c(id, body) AS (SELECT * FROM envelopes) SELECT * FROM c) AS payload`);",
+          "target": "envelopes"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 28,
+          "message": "src/resolution.ts:28: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`SELECT DISTINCT (payload).* FROM (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) AS payload`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 29,
+          "message": "src/resolution.ts:29: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH u(id, payload) AS (SELECT id, payload AS body FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 30,
+          "message": "src/resolution.ts:30: unknown-row-wildcard: SELECT * on `(payload).*` cannot distinguish a relation alias from a same-named column without complete catalog column evidence for all visible relations; list explicit columns",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "query(`WITH u(id, body) AS (SELECT id, payload FROM envelopes UNION SELECT id, payload FROM envelopes) SELECT DISTINCT (payload).* FROM u AS payload`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 33,
+          "message": "src/resolution.ts:33: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM envelopes CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS p WHERE `;",
+          "target": "contacts"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 35,
+          "message": "src/resolution.ts:35: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 39,
+          "message": "src/resolution.ts:39: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (SELECT p.id FROM widgets CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS p LIMIT 1) FROM envelopes WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 41,
+          "message": "src/resolution.ts:41: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 45,
+          "message": "src/resolution.ts:45: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM widgets CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS p CROSS JOIN envelopes WHERE `;",
+          "target": "contacts"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 47,
+          "message": "src/resolution.ts:47: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 57,
+          "message": "src/resolution.ts:57: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM (envelopes CROSS JOIN (SELECT (payload).* FROM contacts AS payload) AS p) WHERE `;",
+          "target": "contacts"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 59,
+          "message": "src/resolution.ts:59: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 6,
+          "message": "src/resolution.ts:6: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM envelopes CROSS JOIN LATERAL (SELECT (payload).* FROM contacts AS payload) AS p WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 65,
+          "message": "src/resolution.ts:65: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM envelopes CROSS JOIN LATERAL ((SELECT (payload).* FROM contacts AS payload)) AS p WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 67,
+          "message": "src/resolution.ts:67: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 71,
+          "message": "src/resolution.ts:71: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM envelopes CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p WHERE `;",
+          "target": "contacts"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 73,
+          "message": "src/resolution.ts:73: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 77,
+          "message": "src/resolution.ts:77: SELECT * reads every column of contacts, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM (envelopes CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p) WHERE `;",
+          "target": "contacts"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 79,
+          "message": "src/resolution.ts:79: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 8,
+          "message": "src/resolution.ts:8: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 83,
+          "message": "src/resolution.ts:83: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT p.id FROM (envelopes CROSS JOIN LATERAL ((SELECT (payload).* FROM contacts AS payload)) AS p) WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 85,
+          "message": "src/resolution.ts:85: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 89,
+          "message": "src/resolution.ts:89: SELECT * reads every column of widgets, including columns added later; list the columns the caller uses",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "const q = sql`SELECT (SELECT p.id FROM (widgets CROSS JOIN ((SELECT (payload).* FROM contacts AS payload)) AS p) LIMIT 1) FROM envelopes WHERE `;",
+          "target": "widgets"
+        },
+        {
+          "file": "src/resolution.ts",
+          "line": 91,
+          "message": "src/resolution.ts:91: executed SQL is not statically recoverable for explicit columns; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-explicit-columns",
+          "sourceLine": "return query(q);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-explicit-columns",
+            "postgres-grouping-not-aggregation"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

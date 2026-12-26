@@ -1,5 +1,7 @@
 # PostgreSQL source API
 
+<!-- cspell:ignore ordinality -->
+
 `parsePostgresSql` returns versioned, typed facts from SQL text. It runs on the
 native async worker without repository discovery, filesystem reads, invocation
 locks, PostgreSQL connections, or a database catalog.

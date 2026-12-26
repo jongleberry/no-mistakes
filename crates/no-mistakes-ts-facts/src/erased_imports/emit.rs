@@ -4,6 +4,7 @@ use std::sync::Arc;
 /// Keep absence distinct from an explicit false across multiple bases.
 #[derive(Clone, Debug, Default)]
 pub struct EmitOptions {
+    node_module_mode: Option<bool>,
     pub(super) verbatim: Option<bool>,
     configured: bool,
     // A present null resets an inherited mode, even in a later extends base.
@@ -67,6 +68,7 @@ impl EmitOptions {
 
     pub fn overlay(&mut self, later: Self) {
         self.configured |= later.configured;
+        self.node_module_mode = later.node_module_mode.or(self.node_module_mode);
         self.verbatim = later.verbatim.or(self.verbatim);
         self.module = later.module.or(self.module.take());
         self.resolution = later.resolution.or(self.resolution.take());
@@ -84,6 +86,11 @@ impl EmitOptions {
         let string = |key: &str| options.get(key).and_then(Value::as_str).map(Arc::from);
         let flag = |key: &str| options.get(key).and_then(Value::as_bool);
         self.overlay(Self {
+            node_module_mode: options.get("module").map(|module| {
+                module.as_str().is_some_and(|value| {
+                    value.eq_ignore_ascii_case("node16") || value.eq_ignore_ascii_case("nodenext")
+                })
+            }),
             verbatim: flag("verbatimModuleSyntax"),
             configured: true,
             module: options
@@ -100,6 +107,11 @@ impl EmitOptions {
             factory: string("jsxFactory").or_else(|| string("reactNamespace")),
             fragment: string("jsxFragmentFactory"),
         });
+    }
+
+    /// Whether the importer format determines the emitted static load.
+    pub fn node_module_mode(&self) -> bool {
+        self.node_module_mode.unwrap_or(false)
     }
 
     pub(super) fn strict_null_checks(&self) -> bool {

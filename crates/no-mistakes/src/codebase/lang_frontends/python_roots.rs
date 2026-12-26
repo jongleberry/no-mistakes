@@ -5,7 +5,6 @@
 //! roots of each configured package and looks the written name up in them.
 
 use super::super::facts::LangFactMap;
-use crate::codebase::ts_source::SourceStore;
 use crate::fx::{FxHashMap, FxHashSet};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -29,8 +28,7 @@ pub(super) fn resolve(
     names: &[String],
     absolute: &FxHashSet<String>,
     facts: &mut LangFactMap,
-    sources: &SourceStore,
-) {
+) -> (super::names::Modules, Vec<(PathBuf, String)>) {
     let regular: FxHashSet<&Path> = all_files
         .iter()
         .filter(|path| path.ends_with("__init__.py"))
@@ -46,7 +44,7 @@ pub(super) fn resolve(
         .collect();
     let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
-    let mut resolved = Vec::new();
+    let mut resolved = super::names::Modules::new();
     for file in facts.files.values() {
         let Some(own) = packages
             .iter()
@@ -54,7 +52,7 @@ pub(super) fn resolve(
         else {
             continue;
         };
-        let mut targets = BTreeSet::new();
+        let mut targets = BTreeMap::new();
         for import in file
             .imports
             .iter()
@@ -88,24 +86,22 @@ pub(super) fn resolve(
             if found.len() > 1 {
                 gaps.entry(ambiguous(root, import, &found))
                     .or_insert_with(|| file.path.clone());
-            } else {
-                targets.extend(found);
+            } else if let Some(target) = found.first() {
+                targets.insert(import.clone(), (*target).clone());
             }
         }
-        targets.remove(&file.path);
-        if !targets.is_empty() {
-            resolved.push((file.path.clone(), targets.into_iter().cloned().collect()));
+        resolved.insert(file.path.clone(), targets);
+    }
+    for (path, targets) in &resolved {
+        if let Some(file) = facts.files.get_mut(path) {
+            file.resolved_imports = targets.values().filter(|p| *p != path).cloned().collect();
         }
     }
-    for (path, targets) in resolved {
-        if let Some(file) = facts.files.get_mut(&path) {
-            file.resolved_imports = targets;
-        }
-    }
-    if !gaps.is_empty() {
-        let gaps = gaps.into_iter().map(|(message, file)| (file, message));
-        sources.record_python_import_gaps(root, gaps.collect());
-    }
+    let gaps = gaps
+        .into_iter()
+        .map(|(message, file)| (file, message))
+        .collect();
+    (resolved, gaps)
 }
 
 fn packages(

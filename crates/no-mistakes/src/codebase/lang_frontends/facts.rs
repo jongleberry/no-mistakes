@@ -61,8 +61,10 @@ pub(crate) struct KotlinSymbols {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
-    /// Visible Dart declarations, keyed by source file and referenced type.
-    pub dart_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
+    /// Visible Dart and Python declarations, keyed by source file and referenced type.
+    pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
+    pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
+    pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
@@ -80,6 +82,8 @@ pub(crate) struct LangFactMap {
     pub scanned_files: usize,
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
+    /// Literal includes outside the .rs inventory that could not supply Rust facts.
+    pub include_gaps: BTreeMap<PathBuf, &'static str>,
     /// Rust build-script files or includes that could not be parsed or located.
     pub build_target_gaps: BTreeMap<PathBuf, BuildTargetGap>,
     /// Rust files without a loaded package manifest or a parsed syntax tree, and

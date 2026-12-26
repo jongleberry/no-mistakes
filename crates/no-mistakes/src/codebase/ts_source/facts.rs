@@ -39,7 +39,7 @@ mod map;
 mod map_iter;
 mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
-pub(crate) use no_mistakes_rules_queues::facts as queue_facts;
+pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
 mod plan;
 pub use plan::TsFactPlan;
 pub(crate) mod react_analysis;
@@ -105,6 +105,7 @@ pub struct TsFileFacts {
     pub unknown_calls: Vec<UnknownCall>,
     pub call_sites: Vec<CallSiteFact>,
     pub call_owners: Vec<CallOwnerFact>,
+    pub manual_mock_specifiers: Vec<(String, no_mistakes_ts_facts::extract::ImportKind)>,
     pub resource_calls: Vec<ResourceCall>,
     pub resource_diagnostics: Vec<ResourceDiagnostic>,
     pub symbol_references: DemandVec<FunctionCall>,
@@ -161,6 +162,8 @@ pub struct TsFileFacts {
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
+    pub next_mappings:
+        Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
 
 include!("facts/slots.rs");

@@ -28,6 +28,7 @@ pub enum TsConfigDiagnosticKind {
     UnplacedRustName,
     DotnetMsbuildFallback,
     DeletedEntrypoint,
+    UnknownTypesVersion,
     SwiftManifestIncomplete,
     SwiftXcodeIncomplete,
     EmptyQueueGlob,

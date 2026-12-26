@@ -15,7 +15,8 @@ fn redirected_file_import<'a>(
     graph_files: &'a GraphFiles,
 ) -> Option<&'a Path> {
     let package = workspace.nearest_package(path)?;
-    if !package.redirects_to_package(key, kind.into(), resolver.custom_conditions(path)) {
+    let load = crate::codebase::ts_resolver::workspace_import_kind(resolver, workspace, path, kind);
+    if !package.redirects_to_package(key, load.into(), resolver.custom_conditions(path)) {
         return None;
     }
     let import_result = resolver.classify_import(key, path, workspace, graph_files, kind);

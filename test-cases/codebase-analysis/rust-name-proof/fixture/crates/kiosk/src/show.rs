@@ -1,5 +1,5 @@
 use crate::config::Config;
 
 pub fn show(_config: Config) {
-    println!("{}", tally::config::cap());
+    println!("{}", dbg!(tally::config::cap()));
 }

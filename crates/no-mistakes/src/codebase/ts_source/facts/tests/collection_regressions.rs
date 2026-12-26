@@ -322,3 +322,147 @@ fn graph_edges_match_with_and_without_call_facts_on_saved_fixtures() {
         }
     }
 }
+
+#[test]
+fn graph_builder_plans_request_every_call_and_reference_fact_they_read() {
+    use crate::codebase::dependencies::graph::{DepGraph, GraphBuildPlan, GraphFiles};
+    let repo = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../..");
+    let plans = [
+        ("default", GraphBuildPlan::default()),
+        (
+            "imports",
+            GraphBuildPlan {
+                imports: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "route_imports",
+            GraphBuildPlan {
+                route_imports: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "workspace",
+            GraphBuildPlan {
+                workspace: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "assets",
+            GraphBuildPlan {
+                assets: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "resources",
+            GraphBuildPlan {
+                resources: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "symbols",
+            GraphBuildPlan {
+                symbols: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "symbol_import_selectors",
+            GraphBuildPlan {
+                symbol_import_selectors: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "barrel_reexport_selectors",
+            GraphBuildPlan {
+                imports: true,
+                barrel_reexport_selectors: true,
+                vitest_barrel_runtime: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "calls",
+            GraphBuildPlan {
+                calls: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "extends",
+            GraphBuildPlan {
+                extends: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "mock_boundaries",
+            GraphBuildPlan {
+                mock_boundaries: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "builtin_receivers",
+            GraphBuildPlan {
+                builtin_receivers: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "assertion_owners",
+            GraphBuildPlan {
+                assertion_owners: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        (
+            "rust_test_plan",
+            GraphBuildPlan {
+                rust_test_facts: true,
+                rust_test_plan: true,
+                ..GraphBuildPlan::default()
+            },
+        ),
+        ("all", GraphBuildPlan::all()),
+        ("test_impact", GraphBuildPlan::test_impact()),
+    ];
+    for rel in [
+        "fixtures/test-plan/abstract-base-import-reachability",
+        "fixtures/test-plan/resource-impact",
+        "fixtures/tsconfig/nested-discovery/scan-config-use",
+    ] {
+        let root = crate::codebase::ts_resolver::normalize_path(&repo.join(rel));
+        let visible = crate::codebase::ts_source::discover_visible_paths(&root);
+        let graph_files = GraphFiles::from_files(visible);
+        let tsconfig = crate::codebase::ts_resolver::load_tsconfig(&root.join("tsconfig.json"))
+            .unwrap_or_else(|_| crate::codebase::ts_resolver::TsConfig::default());
+        for (plan_name, plan) in plans {
+            let built = DepGraph::build_with_plan_files_and_facts(
+                &root,
+                &tsconfig,
+                plan,
+                &graph_files,
+                None,
+            );
+            assert!(
+                built.is_ok(),
+                "graph build failed on {rel} under {plan_name}"
+            );
+        }
+    }
+    assert!(!GraphBuildPlan::all().ts_fact_plan().function_calls);
+    assert!(!GraphBuildPlan::all().ts_fact_plan().symbol_references);
+    assert!(!GraphBuildPlan::test_impact().ts_fact_plan().function_calls);
+    assert!(
+        !GraphBuildPlan::test_impact()
+            .ts_fact_plan()
+            .symbol_references
+    );
+}

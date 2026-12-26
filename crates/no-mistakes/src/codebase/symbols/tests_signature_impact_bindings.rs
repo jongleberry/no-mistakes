@@ -58,3 +58,25 @@ fn signature_impact_follows_all_export_names_of_one_local_binding() {
         );
     }
 }
+
+#[test]
+fn type_wrapped_function_initializers_keep_signature_references() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &impact_fixture_root().join("../../asserted-callable/fixture"),
+    );
+    let mut args = args_for(&root, vec!["ink.ts"], Format::Json);
+    args.mode = SymbolsMode::SignatureImpact;
+    args.symbol = Some("Ink".to_string());
+    let report = impact::collect_report(&args).unwrap();
+    for file in ["local.ts", "other.ts"] {
+        assert!(report.production_callers.iter().any(|caller| caller.file == file), "{file}");
+    }
+    for name in ["mix", "gloss", "glaze", "shade", "dip"] {
+        assert!(
+            report.production_callers.iter().any(|caller| {
+                caller.file == "mix.ts" && caller.symbol.as_deref() == Some(name)
+            }),
+            "{name}"
+        );
+    }
+}

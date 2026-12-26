@@ -1,0 +1,204 @@
+// no-mistakes-disable-file test-correspondence: end-to-end JSON manual mock plan tests under src/tests/
+use super::*;
+use no_mistakes_invocation::RepoPath;
+
+fn fixture_copy() -> (tempfile::TempDir, PathBuf) {
+    let source = no_mistakes::codebase::ts_resolver::normalize_path(&RepoPath::resolve_os_path(
+        Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/test-plan/json-manual-mock",
+    ));
+    let fixture = crate::test_support::materialize_saved_fixture(&source);
+    let root = fixture.path().canonicalize().unwrap();
+    (fixture, root)
+}
+
+fn assert_selected(plan: &crate::tests::TestPlan, expected: &[&str], context: &str) {
+    let mut selected: Vec<_> = plan
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect();
+    selected.sort_unstable();
+    assert_eq!(selected, expected, "{context}");
+    assert!(!plan.fallback_triggered, "{context}");
+}
+
+#[test]
+fn changed_json_manual_mock_selects_only_mocking_consumer_and_keeps_ts_precedence() {
+    let (_fixture, root) = fixture_copy();
+    for (framework, changed, expected) in [
+        (
+            TestFramework::Vitest,
+            "__mocks__/meadow.json",
+            "alder-vitest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "__mocks__/meadow.json",
+            "alder-jest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "mapped/__mocks__/pebble.json",
+            "larch-jest.test.ts",
+        ),
+        (
+            TestFramework::Vitest,
+            "__mocks__/meadow.ts",
+            "birch-vitest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "__mocks__/meadow.ts",
+            "birch-jest.test.ts",
+        ),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_selected(&plan, &[expected], &format!("{framework:?} {changed}"));
+    }
+}
+
+#[test]
+fn added_json_manual_mock_selects_consumer_when_untracked_and_when_committed() {
+    let (_fixture, root) = fixture_copy();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_add_all(&root);
+    let output = std::process::Command::new("git")
+        .current_dir(&root)
+        .args([
+            "rm",
+            "--cached",
+            "--",
+            "__mocks__/meadow.json",
+            "mapped/__mocks__/pebble.json",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success());
+    let commit = std::process::Command::new("git")
+        .current_dir(&root)
+        .args([
+            "-c",
+            "user.name=no-mistakes tests",
+            "-c",
+            "user.email=no-mistakes-tests@example.invalid",
+            "commit",
+            "-q",
+            "-m",
+            "baseline without json mocks",
+        ])
+        .output()
+        .unwrap();
+    assert!(commit.status.success());
+
+    for (framework, changed, expected) in [
+        (
+            TestFramework::Vitest,
+            "__mocks__/meadow.json",
+            "alder-vitest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "__mocks__/meadow.json",
+            "alder-jest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "mapped/__mocks__/pebble.json",
+            "larch-jest.test.ts",
+        ),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_selected(
+            &plan,
+            &[expected],
+            &format!("untracked {framework:?} {changed}"),
+        );
+    }
+
+    crate::test_support::git_commit_all(&root, "add json mocks");
+    for (framework, expected) in [
+        (TestFramework::Vitest, vec!["alder-vitest.test.ts"]),
+        (
+            TestFramework::Jest,
+            vec!["alder-jest.test.ts", "larch-jest.test.ts"],
+        ),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file.clear();
+        args.base = Some("HEAD~1".to_owned());
+        args.head = Some("HEAD".to_owned());
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_selected(&plan, &expected, &format!("committed add {framework:?}"));
+    }
+}
+
+#[test]
+fn deleted_json_manual_mock_selects_consumer_in_worktree_and_in_git_diff() {
+    let (_fixture, root) = fixture_copy();
+    crate::test_support::git_init(&root);
+    crate::test_support::git_commit_all(&root, "baseline with json mocks");
+    std::fs::remove_file(RepoPath::resolve_os_path(&root, "__mocks__/meadow.json")).unwrap();
+    std::fs::remove_file(RepoPath::resolve_os_path(
+        &root,
+        "mapped/__mocks__/pebble.json",
+    ))
+    .unwrap();
+
+    for (framework, changed, expected) in [
+        (
+            TestFramework::Vitest,
+            "__mocks__/meadow.json",
+            "alder-vitest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "__mocks__/meadow.json",
+            "alder-jest.test.ts",
+        ),
+        (
+            TestFramework::Jest,
+            "mapped/__mocks__/pebble.json",
+            "larch-jest.test.ts",
+        ),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file = vec![RepoPath::resolve_os_path(&root, changed)];
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_selected(
+            &plan,
+            &[expected],
+            &format!("worktree delete {framework:?} {changed}"),
+        );
+    }
+
+    let mut missing_args = framework_args(&root, TestFramework::Jest);
+    missing_args.changed_file = vec![RepoPath::resolve_os_path(&root, "__mocks__/missing.json")];
+    let missing_plan = crate::tests::plan::generate_plan(&missing_args).unwrap();
+    assert_selected(&missing_plan, &[], "unknown missing json mock");
+    assert!(missing_plan
+        .warnings
+        .iter()
+        .any(|warning| warning.r#type == "unknown-changed-file"
+            && warning.file == "__mocks__/missing.json"));
+
+    crate::test_support::git_commit_all(&root, "delete json mocks");
+    for (framework, expected) in [
+        (TestFramework::Vitest, vec!["alder-vitest.test.ts"]),
+        (
+            TestFramework::Jest,
+            vec!["alder-jest.test.ts", "larch-jest.test.ts"],
+        ),
+    ] {
+        let mut args = framework_args(&root, framework);
+        args.changed_file.clear();
+        args.base = Some("HEAD~1".to_owned());
+        args.head = Some("HEAD".to_owned());
+        let plan = crate::tests::plan::generate_plan(&args).unwrap();
+        assert_selected(&plan, &expected, &format!("committed delete {framework:?}"));
+    }
+}

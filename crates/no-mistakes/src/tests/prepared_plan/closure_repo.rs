@@ -89,8 +89,13 @@ pub(super) fn build_repository_graph(
             Box::new(facts) as Box<dyn TsFactLookup>
         }
     });
-    let skipped_warning =
-        super::skipped::warning(request, &graph_files, &graph_files, facts.as_ref());
+    let skipped_warning = super::skipped::warning(
+        request,
+        fact_plan,
+        &graph_files,
+        &graph_files,
+        facts.as_ref(),
+    );
     let graph = build_dep_graph(
         request,
         &graph_files,
@@ -172,6 +177,7 @@ pub(super) fn build_dep_graph(
         let files = graph_files.iter_visible().chain(inputs);
         graph.link_unreadable_launches(files.map(PathBuf::as_path));
         graph.link_name_gaps();
+        graph.link_possible_type_readers();
         if request.graph_plan.vitest_barrel_runtime
             && request.prepared_test_projects.plain_vitest_json
         {

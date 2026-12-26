@@ -86,6 +86,7 @@ impl<'a> Modules<'a> {
                         module: parent.clone(),
                         test_only: false,
                         include_only: true,
+                        expr_include: inc.expr_position,
                     });
                 self.includes_by_module
                     .entry(parent)
@@ -118,6 +119,7 @@ impl<'a> Modules<'a> {
                 module: parent,
                 test_only,
                 include_only: false,
+                expr_include: false,
             });
     }
 }

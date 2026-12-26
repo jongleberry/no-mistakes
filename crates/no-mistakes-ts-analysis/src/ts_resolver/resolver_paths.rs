@@ -64,7 +64,7 @@ impl ImportResolver<'_> {
             if matches!(self.policy, ImportResolutionPolicy::Standard)
                 && is_directory_relative_specifier(specifier)
             {
-                return Self::try_directory_index(&target, accepts);
+                return self.try_directory(&target, accepts);
             }
             return self
                 .try_path(&target, accepts)
@@ -99,7 +99,7 @@ impl ImportResolver<'_> {
         None
     }
 
-    /// Try `base` as-is, then with each known extension appended, then as an index file.
+    /// Try file candidates first, then the directory’s `package.json` main and index files.
     fn try_path(
         &self,
         base: &Path,
@@ -112,35 +112,11 @@ impl ImportResolver<'_> {
             return Self::try_queue_compatibility_path(base, accepts);
         }
         let base = normalize_path(base);
-        if let Some(extension) = explicit_extension(&base) {
-            // NodeNext/ESM: for an emitted `.js`/`.mjs`/`.cjs` specifier:
-            // 1. TypeScript source (`.ts`/`.tsx`/`.mts`/`.cts`) — highest priority.
-            // 2. Literal file — takes precedence over `.jsx` and declarations.
-            // 3. `.jsx`/`.d.*` fallbacks — only when the literal file is absent.
-            // A `.jsx` specifier takes the literal file first, then `.tsx`, `.ts` and `.d.ts`.
-            if let Some(source) =
-                Self::try_extensions(&base, emitted_source_candidates(extension), accepts)
-            {
-                return Some(source);
-            }
-            if accepts(&base, CandidateKind::File) {
-                return Some(base);
-            }
-            return Self::try_extensions(&base, emitted_fallback_candidates(extension), accepts);
-        }
-        if accepts(&base, CandidateKind::File) {
-            return Some(base);
-        }
-        for extension in EXTENSIONS {
-            let mut candidate = base.as_os_str().to_os_string();
-            candidate.push(extension);
-            let candidate = PathBuf::from(candidate);
-            if accepts(&candidate, CandidateKind::Exists) {
-                return Some(candidate);
-            }
-        }
-
-        Self::try_directory_index(&base, accepts)
+        let file = match explicit_extension(&base) {
+            Some(extension) => Self::try_explicit_extension_file(&base, extension, accepts),
+            None => Self::try_extensionless_file(&base, accepts),
+        };
+        file.or_else(|| self.try_directory(&base, accepts))
     }
 
     fn try_directory_index(

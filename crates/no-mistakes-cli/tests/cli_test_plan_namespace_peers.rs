@@ -104,8 +104,17 @@ fn php_mock_references_select_only_consumers() {
         "src/Pear.php",
         [
             "tests/CustomTest.php",
+            "tests/DoubleQuotedNamedTest.php",
+            "tests/DoubleQuotedTest.php",
             "tests/HiddenTest.php",
             "tests/KnownTest.php",
+            "tests/NamedBuilderTest.php",
+            "tests/NamedMockTest.php",
+            "tests/NamedMockTypeTest.php",
+            "tests/NamedPartialMockTest.php",
+            "tests/NamedPartialMockTypeTest.php",
+            "tests/NamedStubTest.php",
+            "tests/NamedStubTypeTest.php",
         ],
     );
 }

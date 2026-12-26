@@ -3,7 +3,7 @@ impl GraphFiles {
         &self,
         probe: &SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
-        jest: &[Vec<CompiledModuleNameMapping>],
+        jest: &[BoundMapper],
         withheld_mask: u8,
     ) -> Vec<PathBuf> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
@@ -53,22 +53,16 @@ impl GraphFiles {
     /// moving on to the next replacement. Only the winning path joins the graph.
     pub(crate) fn jest_mapped_target(
         &self,
-        mapper: &[CompiledModuleNameMapping],
+        mapper: &BoundMapper,
         specifier: &str,
+        load: ImportKind,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Option<PathBuf> {
-        apply_compiled_mapper(mapper, specifier)
-            .into_iter()
-            .find_map(|mapped| {
-                resolve_path_with_extensions(Path::new(&mapped), |path| {
-                    self.visible_path(path).is_some()
-                        || (path_has_admittable_dir(
-                            self.skipped_root(),
-                            path,
-                            self.candidate_dir_mask(),
-                        ) && self.get_or_init_tiers(session).contains_reachable(path))
-                })
-            })
+        mapper.resolve_visible(specifier, std::iter::once(load), |path| {
+            self.visible_path(path).is_some()
+                || (path_has_admittable_dir(self.skipped_root(), path, self.candidate_dir_mask())
+                    && self.get_or_init_tiers(session).contains_reachable(path))
+        })
     }
 }
 
@@ -78,7 +72,7 @@ fn file_has_candidate_specifier(
     in_skipped_dir: bool,
     prefilter: &SkippedPreFilter<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
-    jest: &[Vec<CompiledModuleNameMapping>],
+    jest: &[BoundMapper],
 ) -> bool {
     let mut found = false;
     let mut importer_rule: Option<Option<&SkippedConfigRule>> = None;
@@ -92,7 +86,7 @@ fn file_has_candidate_specifier(
             &mut importer_rule,
         ) || jest
             .iter()
-            .any(|mapper| !apply_compiled_mapper(mapper, specifier).is_empty())
+            .any(|mapper| mapper.matches_specifier(specifier))
     };
     for extracted in module_references(facts) {
         for_each_import_operation(extracted, |imp| {
@@ -117,17 +111,25 @@ fn skipped_targets(
     resolver: &GraphImportResolver<'_>,
     prefilter: &SkippedPreFilter<'_>,
     probe: &SkippedImportProbe<'_>,
-    jest: &[Vec<CompiledModuleNameMapping>],
+    jest: &[BoundMapper],
 ) -> Vec<PathBuf> {
     let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
     let mut targets = Vec::new();
     let mut importer_rule: Option<Option<&SkippedConfigRule>> = None;
     let mut check = |specifier: &str, kind: ImportKind| {
-        targets.extend(jest.iter().filter_map(|mapper| {
-            graph_files
-                .jest_mapped_target(mapper, specifier, probe.session)
-                .filter(|target| !graph_files.contains_visible(target))
-        }));
+        if !jest.is_empty() {
+            let load = crate::codebase::ts_resolver::workspace_import_kind(
+                resolver,
+                probe.workspace,
+                path,
+                kind,
+            );
+            targets.extend(jest.iter().filter_map(|mapper| {
+                graph_files
+                    .jest_mapped_target(mapper, specifier, load, probe.session)
+                    .filter(|target| !graph_files.contains_visible(target))
+            }));
+        }
         if !prefilter.specifier_may_target_skipped(
             specifier,
             path,

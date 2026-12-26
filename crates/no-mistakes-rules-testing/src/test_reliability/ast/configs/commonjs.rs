@@ -71,6 +71,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         chosen_span: Span,
         chosen_is_array: bool,
+        chosen_plain_primitive: bool,
     ) -> Vec<CommonJsWrite<'ast>> {
         let scope = self.bindings.semantic.scoping();
         let Some(refs) = scope.root_unresolved_references().get("module") else {
@@ -80,9 +81,13 @@ impl<'ast> Collector<'_, 'ast> {
         let mut writes = Vec::new();
         for &ref_id in refs {
             let node_id = scope.get_reference(ref_id).node_id();
-            if let Some(write) =
-                self.commonjs_write(node_id, chosen_span, chosen_is_array, last_return)
-            {
+            if let Some(write) = self.commonjs_write(
+                node_id,
+                chosen_span,
+                chosen_is_array,
+                chosen_plain_primitive,
+                last_return,
+            ) {
                 writes.push(write);
             }
         }
@@ -94,6 +99,7 @@ impl<'ast> Collector<'_, 'ast> {
         reference: NodeId,
         chosen_span: Span,
         chosen_is_array: bool,
+        chosen_plain_primitive: bool,
         last_return: Option<u32>,
     ) -> Option<CommonJsWrite<'ast>> {
         let nodes = self.bindings.semantic.nodes();
@@ -137,6 +143,7 @@ impl<'ast> Collector<'_, 'ast> {
                 path: &path,
                 chosen_span,
                 chosen_is_array,
+                chosen_plain_primitive,
                 wrapped,
             };
             let target = self.classify_commonjs_parent(parent, &rest, ctx)?;

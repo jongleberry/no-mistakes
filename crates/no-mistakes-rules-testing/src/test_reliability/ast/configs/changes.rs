@@ -43,15 +43,14 @@ impl<'ast> Collector<'_, 'ast> {
             if writes.alias_mutated || writes.opaque_before.is_some_and(|end| end <= pos) {
                 return ConstWrites::OpaqueMutation;
             }
-            let invalidated: Vec<_> = writes
-                .direct_writes
+            let (d, g) = (&writes.direct_writes, &writes.guarded_writes);
+            let invalidated: Vec<_> = d
                 .iter()
-                .filter_map(|&(end, prop)| (end <= pos).then_some(prop))
+                .filter_map(|&(e, p)| (e <= pos).then_some(p))
                 .collect();
-            let guarded: Vec<_> = writes
-                .guarded_writes
+            let guarded: Vec<_> = g
                 .iter()
-                .filter_map(|&(end, prop, c)| (end <= pos).then_some((prop, c)))
+                .filter_map(|&(e, p, c)| (e <= pos).then_some((p, c)))
                 .collect();
             self.read_constants
                 .record_write_effects(invalidated.len() + guarded.len());
@@ -83,25 +82,19 @@ impl<'ast> Collector<'_, 'ast> {
         let (mut wrapped, mut in_container) = (false, false);
         let mut parents = nodes.ancestor_kinds(reference);
         for parent in parents.by_ref() {
-            if is_transparent_wrapper(parent) {
-                span = parent.span();
-                continue;
-            }
-            if !in_container && path.step(parent, span) {
+            if is_transparent_wrapper(parent) || (!in_container && path.step(parent, span)) {
                 span = parent.span();
                 continue;
             }
             if !is_primitive && !self.is_provably_primitive_member(symbol, &path) {
                 if let Some(container) = self.value_wrapper_kind(parent, span) {
-                    wrapped = true;
-                    in_container |= container;
-                    span = parent.span();
+                    (wrapped, in_container, span) = (true, in_container | container, parent.span());
                     continue;
                 }
             }
-            let direct =
-                self.direct_write_target(symbol, parent, span, &path, is_primitive, wrapped);
-            if let Some((write_span, is_first_arg, is_array, force_opaque)) = direct {
+            if let Some((write_span, is_first_arg, is_array, force_opaque)) =
+                self.direct_write_target(symbol, parent, span, &path, is_primitive, wrapped)
+            {
                 if in_nested_fn {
                     return Some((write_span.end, false, WriteEffect::Opaque));
                 }
@@ -119,7 +112,15 @@ impl<'ast> Collector<'_, 'ast> {
             }
             let write_span = parent.span();
             let rest: Vec<_> = parents.collect();
-            if self.is_safe_escape_parent(parent, rest.iter().copied(), span, &path, in_nested_fn) {
+            let plain = self.is_plain_primitive_symbol(symbol);
+            if self.is_safe_escape_parent(
+                parent,
+                rest.iter().copied(),
+                span,
+                &path,
+                in_nested_fn,
+                plain,
+            ) {
                 return None;
             }
             if in_nested_fn {
@@ -182,17 +183,16 @@ impl<'ast> Collector<'_, 'ast> {
         let Some(name) = member.static_property_name().and_then(|n| n.as_str()) else {
             return false;
         };
-        let matched = match object.name.as_str() {
-            "Object" => matches!(
-                name,
+        let matched = matches!(
+            (object.name.as_str(), name),
+            (
+                "Object",
                 "assign" | "defineProperty" | "defineProperties" | "setPrototypeOf"
-            ),
-            "Reflect" => matches!(
-                name,
+            ) | (
+                "Reflect",
                 "set" | "defineProperty" | "deleteProperty" | "setPrototypeOf"
-            ),
-            _ => false,
-        };
+            )
+        );
         matched && call.arguments.first().is_some_and(|t| t.span() == span)
     }
 }

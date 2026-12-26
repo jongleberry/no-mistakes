@@ -66,3 +66,13 @@ test.describe.configure(reverseAlias);
 for (const ci of [false]) {
   test.describe.configure({ mode: ci ? "serial" : "parallel" });
 }
+
+const consoleOpts = {
+  retries: 2,
+  toString() {
+    this.retries = 0;
+    return "opts";
+  },
+};
+console.log("%s", consoleOpts);
+test.describe.configure(consoleOpts);

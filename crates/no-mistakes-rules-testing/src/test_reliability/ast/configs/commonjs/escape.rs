@@ -36,6 +36,7 @@ pub(super) struct CommonJsCtx<'a, 'ast> {
     pub(super) path: &'a MemberPath<'ast>,
     pub(super) chosen_span: Span,
     pub(super) chosen_is_array: bool,
+    pub(super) chosen_plain_primitive: bool,
     pub(super) wrapped: bool,
 }
 
@@ -49,7 +50,13 @@ impl<'ast> Collector<'_, 'ast> {
         if let Some(direct) = self.direct_commonjs_write(parent, parents, &ctx) {
             return direct;
         }
-        if self.is_safe_commonjs_escape(parent, parents, ctx.span, ctx.path) {
+        if self.is_safe_commonjs_escape(
+            parent,
+            parents,
+            ctx.span,
+            ctx.path,
+            ctx.chosen_plain_primitive,
+        ) {
             None
         } else {
             Some(CommonJsTarget::opaque(parent.span()))
@@ -109,13 +116,15 @@ impl<'ast> Collector<'_, 'ast> {
         parents: &[AstKind<'ast>],
         span: Span,
         path: &MemberPath<'ast>,
+        allow_console: bool,
     ) -> bool {
         if !is_commonjs_escaped_member(path) {
             return true;
         }
         match parent {
             AstKind::CallExpression(call) => {
-                call_arg_position(&call.arguments, span).is_some() && self.is_readonly_call(call)
+                call_arg_position(&call.arguments, span).is_some()
+                    && self.is_readonly_call(call, allow_console)
             }
             AstKind::VariableDeclarator(decl) => {
                 decl.init.as_ref().is_some_and(|i| i.span() == span)

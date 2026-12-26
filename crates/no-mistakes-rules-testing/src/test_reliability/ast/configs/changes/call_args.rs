@@ -119,6 +119,7 @@ impl<'ast> Collector<'_, 'ast> {
         span: Span,
         path: &MemberPath<'ast>,
         in_nested_fn: bool,
+        allow_console: bool,
     ) -> bool {
         match parent {
             AstKind::VariableDeclarator(decl) => {
@@ -133,7 +134,8 @@ impl<'ast> Collector<'_, 'ast> {
             }
             AstKind::CallExpression(call) if call.callee.span() == span => !path.has_member(),
             AstKind::CallExpression(call) => {
-                call_arg_position(&call.arguments, span).is_some() && self.is_readonly_call(call)
+                call_arg_position(&call.arguments, span).is_some()
+                    && self.is_readonly_call(call, allow_console)
             }
             AstKind::ExportDefaultDeclaration(_) | AstKind::ExportSpecifier(_) => true,
             AstKind::ReturnStatement(_) => !in_nested_fn || self.is_config_return_callback(parents),

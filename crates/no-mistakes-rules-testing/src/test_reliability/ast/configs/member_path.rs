@@ -5,6 +5,7 @@ use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
 
+mod call_guard;
 mod guard;
 pub(super) use guard::{write_guard, WriteGuard};
 

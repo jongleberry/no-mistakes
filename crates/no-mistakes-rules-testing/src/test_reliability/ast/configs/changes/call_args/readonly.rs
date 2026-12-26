@@ -71,12 +71,12 @@ pub(in super::super::super) fn is_readonly_condition_parent(
     }
 }
 
-fn is_readonly_global_method(object: &str, name: &str) -> bool {
+fn is_readonly_global_method(object: &str, name: &str, allow_console: bool) -> bool {
     match object {
         "Object" => READONLY_OBJECT_METHODS.contains(&name),
         "Reflect" => READONLY_REFLECT_METHODS.contains(&name),
         "Array" => name == "isArray",
-        "console" => true,
+        "console" => allow_console,
         _ => false,
     }
 }
@@ -114,13 +114,13 @@ impl<'ast> Collector<'_, 'ast> {
         Some((object.name.as_str(), name))
     }
 
-    fn is_global_readonly_callee(&self, callee: &Expression<'_>) -> bool {
+    fn is_global_readonly_callee(&self, callee: &Expression<'_>, allow_console: bool) -> bool {
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(id) = callee {
             return self.bindings.symbol(id).is_none() && id.name == "Boolean";
         }
         self.unbound_object_method(callee)
-            .is_some_and(|(object, name)| is_readonly_global_method(object, name))
+            .is_some_and(|(object, name)| is_readonly_global_method(object, name, allow_console))
     }
 
     pub(super) fn is_object_passthrough(
@@ -152,6 +152,7 @@ impl<'ast> Collector<'_, 'ast> {
     pub(in super::super::super) fn is_readonly_call(
         &self,
         call: &'ast CallExpression<'ast>,
+        allow_console: bool,
     ) -> bool {
         self.is_test_call(call)
             || self
@@ -162,6 +163,6 @@ impl<'ast> Collector<'_, 'ast> {
                         .last()
                         .is_some_and(|name| CONFIG_FACTORY_NAMES.contains(name))
                 })
-            || self.is_global_readonly_callee(&call.callee)
+            || self.is_global_readonly_callee(&call.callee, allow_console)
     }
 }

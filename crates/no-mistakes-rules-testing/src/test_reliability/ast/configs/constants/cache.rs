@@ -16,7 +16,10 @@ pub(in super::super) struct SymbolWrites<'ast> {
 pub(in super::super) enum PrimitiveMembers {
     None,
     ArrayLength,
-    Object(FxHashMap<String, bool>),
+    Object {
+        props: FxHashMap<String, bool>,
+        plain_primitive: bool,
+    },
 }
 
 pub(in super::super) enum ConstWrites<'ast> {

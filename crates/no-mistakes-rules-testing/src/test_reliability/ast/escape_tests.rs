@@ -110,7 +110,7 @@ fn unproven_member_calls_and_commonjs_escapes_do_not_report_stale_retries() {
         ("module.exports = { retries: 2, includes() { this.retries = 0; } }; module.exports.includes();", "playwright.config.cjs", cjs_pw, (false, true)),
         ("module.exports = { retries: 2, push() { this.retries = 0; } }; module.exports.push();", "playwright.config.cjs", cjs_pw, (false, true)),
         ("module.exports = { retries: 2 }; const m = module; m.exports.retries = 0;", "playwright.config.cjs", cjs_pw, (false, true)),
-        ("module.exports = { retries: 2 }; const alias = module.exports; console.log(alias.retries);", "playwright.config.cjs", cjs_pw, (true, false)),
+        ("module.exports = { retries: 2 }; const alias = module.exports; Boolean(alias.retries);", "playwright.config.cjs", cjs_pw, (true, false)),
         ("module.exports = { retries: 2 }; if (module.exports) console.log(module.exports.retries);", "playwright.config.cjs", cjs_pw, (true, false)),
     ]);
 }

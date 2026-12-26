@@ -28,3 +28,15 @@ if (ci) {
     test.describe.configure({ mode: ci ? "parallel" : "serial" });
   }
 }
+
+if (ci) {
+  void test.describe.configure({ mode: ci ? "parallel" : "serial", retries: ci ? 0 : 2 });
+}
+
+if (ci) {
+  const _ = test.describe.configure({ mode: ci ? "parallel" : "serial" });
+}
+
+if (ci) {
+  (0, test.describe.configure({ mode: ci ? "parallel" : "serial" }));
+}

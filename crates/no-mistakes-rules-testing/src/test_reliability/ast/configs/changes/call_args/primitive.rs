@@ -7,6 +7,8 @@ use oxc_ast::ast::{Expression, ObjectPropertyKind};
 use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
 
+const MAX_PLAIN_DEPTH: usize = 4;
+
 impl Collector<'_, '_> {
     pub(in super::super::super) fn is_provably_primitive_member(
         &self,
@@ -21,12 +23,55 @@ impl Collector<'_, '_> {
             || self.build_primitive_members(symbol),
             |members| match members {
                 PrimitiveMembers::ArrayLength => path.direct_property() == Some("length"),
-                PrimitiveMembers::Object(map) if path.depth() == 1 => path
+                PrimitiveMembers::Object { props, .. } if path.depth() == 1 => path
                     .direct_property()
-                    .is_some_and(|p| map.get(p).copied().unwrap_or(false)),
+                    .is_some_and(|p| props.get(p).copied().unwrap_or(false)),
                 _ => false,
             },
         )
+    }
+
+    pub(in super::super::super) fn is_plain_primitive_symbol(&self, symbol: SymbolId) -> bool {
+        self.read_constants.check_primitive_member(
+            symbol,
+            || self.build_primitive_members(symbol),
+            |members| {
+                matches!(
+                    members,
+                    PrimitiveMembers::Object {
+                        plain_primitive: true,
+                        ..
+                    }
+                )
+            },
+        )
+    }
+
+    pub(in super::super::super) fn is_plain_primitive_expr(
+        &self,
+        expr: &Expression<'_>,
+        depth: usize,
+    ) -> bool {
+        if depth > MAX_PLAIN_DEPTH {
+            return false;
+        }
+        if self.is_definitely_primitive(expr) {
+            return true;
+        }
+        match unwrap_ts_wrappers(expr) {
+            Expression::ObjectExpression(obj) => obj.properties.iter().all(|entry| {
+                let ObjectPropertyKind::ObjectProperty(prop) = entry else {
+                    return false;
+                };
+                property_key_name(&prop.key).is_some_and(|k| k != "__proto__")
+                    && self.is_plain_primitive_expr(&prop.value, depth + 1)
+            }),
+            Expression::ArrayExpression(arr) => arr.elements.iter().all(|el| {
+                el.as_expression()
+                    .is_some_and(|e| self.is_plain_primitive_expr(e, depth + 1))
+            }),
+            _ => false,
+        }
     }
 
     fn build_primitive_members(&self, symbol: SymbolId) -> PrimitiveMembers {
@@ -43,7 +88,7 @@ impl Collector<'_, '_> {
         match init {
             Expression::ArrayExpression(_) => PrimitiveMembers::ArrayLength,
             Expression::ObjectExpression(obj) => {
-                let mut map = FxHashMap::default();
+                let mut entries = FxHashMap::default();
                 for entry in &obj.properties {
                     self.read_constants.record_primitive_prop_visit();
                     let ObjectPropertyKind::ObjectProperty(prop) = entry else {
@@ -55,9 +100,16 @@ impl Collector<'_, '_> {
                     if key == "__proto__" {
                         return PrimitiveMembers::None;
                     }
-                    map.insert(key.into_owned(), self.is_definitely_primitive(&prop.value));
+                    let is_prim = self.is_definitely_primitive(&prop.value);
+                    let is_plain = is_prim || self.is_plain_primitive_expr(&prop.value, 1);
+                    entries.insert(key.into_owned(), (is_prim, is_plain));
                 }
-                PrimitiveMembers::Object(map)
+                let plain_primitive = entries.values().all(|&(_, tree)| tree);
+                let props = entries.into_iter().map(|(k, (p, _))| (k, p)).collect();
+                PrimitiveMembers::Object {
+                    props,
+                    plain_primitive,
+                }
             }
             _ => PrimitiveMembers::None,
         }

@@ -1,0 +1,5 @@
+{
+  "name": "@acme/string-exports",
+  "private": true,
+  "exports": "./src/index.ts"
+}

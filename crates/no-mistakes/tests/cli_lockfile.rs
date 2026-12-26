@@ -147,6 +147,7 @@ fn lockfile_diff_subcommand_invalid_base_is_rejected() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("base ref `nonexistent-branch-xyzzy` does not exist"));
+    assert!(output.stdout.is_empty());
 }
 
 #[test]

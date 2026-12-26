@@ -1,11 +1,12 @@
 use super::super::checkout::{job_effective_checkout, next_checkout_state, CheckoutState};
+use super::super::diff::Script;
 use super::super::options::CompiledOptions;
 use super::super::pairs::{check_env_pairs, check_flag_pairs, check_with_pairs, PairOutput};
 use super::super::pairs_locate::shape_unanalyzable;
 use super::super::step_judge::{judge_step, Step};
 use super::super::yaml_shapes::{env_of, get, guards};
 use super::{literal_map, Scope};
-use crate::run_scripts::scalar_name;
+use crate::run_scripts::{assume_bourne, is_bourne_step, run_default, scalar_name};
 use crate::script_expressions::StepRun;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::{Mapping, Value};
@@ -87,6 +88,9 @@ pub(super) fn walk(input: &mut JobWalk<'_, '_>) {
             );
             check_with_pairs(&ctx, job, &opts.revision_pairs, &mut out);
         }
+        let shell = run_default(job, "shell")
+            .and_then(Value::as_str)
+            .or(scope.workflow_shell);
         let mut checkout = CheckoutState::initial(pull, queue);
         for (index, step) in steps.into_iter().flatten().enumerate() {
             let Some(step_map) = literal_map(step) else {
@@ -109,6 +113,10 @@ pub(super) fn walk(input: &mut JobWalk<'_, '_>) {
             let located_step = located
                 .iter()
                 .find(|item| item.job == name && item.step == index + 1);
+            let parsed = get(step_map, "run").and_then(Value::as_str).map(|script| {
+                let shell = get(step_map, "shell").and_then(Value::as_str).or(shell);
+                Script::new(script, is_bourne_step(shell, assume_bourne(job)))
+            });
             if !opts.revision_pairs.is_empty() {
                 let ctx = scope.ctx(Some(&name), Some(index + 1), checkout, located_step);
                 let mut out = PairOutput {
@@ -123,11 +131,11 @@ pub(super) fn walk(input: &mut JobWalk<'_, '_>) {
                     &mut out,
                 );
                 check_with_pairs(&ctx, step_map, &opts.revision_pairs, &mut out);
-                if let Some(script) = get(step_map, "run").and_then(Value::as_str) {
+                if let Some(script) = &parsed {
                     check_flag_pairs(&ctx, script, &env, &opts.revision_pairs, &mut out);
                 }
             }
-            let Some(script) = get(step_map, "run").and_then(Value::as_str) else {
+            let Some(parsed) = parsed else {
                 continue;
             };
             let step = Step {
@@ -136,7 +144,8 @@ pub(super) fn walk(input: &mut JobWalk<'_, '_>) {
                 mixed: scope.mixed,
                 job: &name,
                 index: index + 1,
-                script,
+                script: parsed.source,
+                parsed,
                 env,
                 located: located_step,
                 document: scope.document,

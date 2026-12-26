@@ -101,8 +101,8 @@ fn workspace_imports_resolve_and_missing_subpaths_fail_closed() {
             (
                 "@fx/lib/alias-missing",
                 "static",
-                Status::Unresolved,
-                None,
+                Status::Resolved,
+                Some("packages/lib/alias-missing.mts"),
                 false,
             ),
             (
@@ -170,15 +170,21 @@ fn workspace_target_outside_prepared_visibility_is_unresolved() {
         ImportResolver::new_in_session(target.tsconfig().unwrap(), Some(&visible), &target.session);
     let facts =
         super::super::reverse::collect_target_import_facts(&target, std::slice::from_ref(&target));
-    let import = facts[&target.abs_file]
+    let file_facts = &facts[&target.abs_file];
+    let import = file_facts
         .imports
         .iter()
         .find(|imp| imp.specifier == "@fx/lib/target")
         .unwrap();
-    let row = classify_prepared(
+    let row = classify(
         import,
-        &target.abs_file,
-        &root,
+        Importer {
+            emit: &Default::default(),
+            file: &target.abs_file,
+            root: &root,
+            facts: file_facts,
+            sources: &target.sources,
+        },
         &resolver,
         &target.session.workspace(&root),
         &visible,

@@ -67,6 +67,7 @@ fn collect_import_edges(
     pass
 }
 
+include!("edge_import_template_index.rs");
 include!("edge_import_template_prefix.rs");
 
 fn project_injected_paths(

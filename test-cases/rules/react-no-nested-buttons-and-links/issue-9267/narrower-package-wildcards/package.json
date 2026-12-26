@@ -1,0 +1,5 @@
+{
+  "name": "narrower-package-wildcards-fixture",
+  "private": true,
+  "workspaces": ["packages/*", "app"]
+}

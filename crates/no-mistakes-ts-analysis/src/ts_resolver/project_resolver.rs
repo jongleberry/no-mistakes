@@ -28,6 +28,42 @@ impl<'a> ProjectImportResolver<'a> {
             }
         }
     }
+
+    #[doc(hidden)]
+    pub fn new_with_prepared_visible(
+        tsconfig: &'a TsConfig,
+        catalog: Option<&'a TsConfigCatalog>,
+        visible: Arc<dyn VisiblePathLookup>,
+        shared_cache: Option<&'a ImportResolutionCache>,
+        session: &'a dyn crate::ts_resolver::ResolverSession,
+    ) -> Self {
+        match catalog {
+            Some(catalog) => {
+                let resolver =
+                    ScopedImportResolver::new_in_session_with_prepared(catalog, visible, session);
+                Self::Scoped(Box::new(match shared_cache {
+                    Some(cache) => resolver.with_shared_cache(cache),
+                    None => resolver,
+                }))
+            }
+            None => {
+                let resolver =
+                    ImportResolver::new_in_session_with_prepared(tsconfig, visible, session);
+                Self::Legacy(match shared_cache {
+                    Some(cache) => resolver.with_shared_cache(cache),
+                    None => resolver,
+                })
+            }
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn cached_scope_index_for(&self, importing_file: &Path) -> Option<Option<usize>> {
+        match self {
+            Self::Scoped(resolver) => resolver.cached_importer_selection(importing_file),
+            Self::Legacy(_) => None,
+        }
+    }
 }
 
 impl ImportResolution for ProjectImportResolver<'_> {
@@ -102,6 +138,15 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
+    fn matches_only_catchall_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
+        match self {
+            Self::Scoped(resolver) => {
+                resolver.matches_only_catchall_paths_alias(specifier, importing_file)
+            }
+            Self::Legacy(resolver) => resolver.matches_only_catchall_alias(specifier),
+        }
+    }
+
     fn mapped_paths(&self, specifier: &str, importing_file: &Path) -> Vec<PathBuf> {
         match self {
             Self::Scoped(resolver) => resolver.mapped_paths(specifier, importing_file),
@@ -109,7 +154,11 @@ impl ImportResolution for ProjectImportResolver<'_> {
         }
     }
 
-    fn mapped_prefix_paths(&self, prefix: &str, importing_file: &Path) -> Vec<PathBuf> {
+    fn mapped_prefix_paths(
+        &self,
+        prefix: &str,
+        importing_file: &Path,
+    ) -> Vec<MappedPrefixEntry> {
         match self {
             Self::Scoped(resolver) => resolver.mapped_prefix_paths(prefix, importing_file),
             Self::Legacy(resolver) => resolver.mapped_prefix_paths(prefix),

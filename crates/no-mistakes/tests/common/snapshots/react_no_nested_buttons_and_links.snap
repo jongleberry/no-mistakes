@@ -1333,6 +1333,389 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "issue_9267_catchall_rooted_prefix": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/plugins/plugin-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_exact_only_imports": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/ui/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at src/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_external_wildcard_with_local_imports": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/primary-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_narrower_alias_dir_boundary": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_narrower_package_wildcards": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "app/src/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "app/src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/ext/src/ext-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/ui/src/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/ui/src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_rooted_paths_alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/ui-kit/controls/kit-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_unbuilt_exact_alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/button/src/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/link/src/link-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_unbuilt_exact_alias_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/button/src/button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/link/src/link-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_unbuilt_narrower_wildcard_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/gen/ok-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/icons/icon-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:2 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_unbuilt_rooted_exact_alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/components/action-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_unbuilt_rooted_wildcard_alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/components/action-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "other_renders": {
     "exitCode": 1,
     "report": {

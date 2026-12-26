@@ -87,10 +87,8 @@ fn run(args: &[&str]) -> Output {
         .expect("no-mistakes should run")
 }
 
-// Covers --head failure path in run_diff: when git show <head>:<file> fails,
-// emits a warning to stderr and skips the entry (empty JSON array output).
 #[test]
-fn lockfile_diff_head_failure_warns_and_skips() {
+fn lockfile_diff_rejects_unavailable_explicit_head() {
     let dir = committed_repo("lockfile-diff-pnpm-x");
     let root = dir.path();
     let output = run(&[
@@ -105,9 +103,15 @@ fn lockfile_diff_head_failure_warns_and_skips() {
         "--lockfile",
         "pnpm-lock.yaml",
     ]);
-    assert!(output.status.success());
-    let arr: Vec<serde_json::Value> = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(arr.len(), 0, "entry skipped when head ref is missing");
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(
+        error.contains(
+            "head ref `nonexistent-ref-xyz` does not exist or does not resolve to a tree"
+        ),
+        "{error}"
+    );
+    assert!(output.stdout.is_empty());
 }
 
 // Covers find_git_root in run_diff: when --root is a monorepo subdirectory,
@@ -176,7 +180,6 @@ fn lockfile_diff_newly_added_lockfile_reports_added_packages() {
     );
 }
 
-// With --head, an invalid --base fails validation before manager detection.
 #[test]
 fn lockfile_diff_invalid_base_with_head_is_rejected() {
     let dir = committed_repo("lockfile-diff-pnpm-x");
@@ -196,6 +199,7 @@ fn lockfile_diff_invalid_base_with_head_is_rejected() {
     assert_eq!(output.status.code(), Some(2));
     assert!(String::from_utf8_lossy(&output.stderr)
         .contains("base ref `nonexistent-base-xyz` does not exist"));
+    assert!(output.stdout.is_empty());
 }
 
 // Covers the "deleted lockfile at head" path: when --head is a valid ref but the
@@ -375,11 +379,8 @@ fn lockfile_diff_explicit_binary_lockfile_warns() {
     assert_eq!(arr.len(), 0, "binary lockfile produces empty diff: {arr:?}");
 }
 
-// Covers lockfile.rs lines 70-74: when --head is invalid and no explicit --lockfile
-// is given, the outer git_ref_exists check fires before detect_lockfiles_from_head,
-// emits a warning, and returns success with empty output.
 #[test]
-fn lockfile_diff_invalid_head_without_explicit_lockfile_warns_and_succeeds() {
+fn lockfile_diff_rejects_unavailable_discovery_head() {
     let dir = committed_repo("lockfile-diff-pnpm-x");
     let root = dir.path();
     let output = run(&[
@@ -392,17 +393,15 @@ fn lockfile_diff_invalid_head_without_explicit_lockfile_warns_and_succeeds() {
         "--head",
         "nonexistent-ref-xyz",
     ]);
-    assert!(output.status.success());
-    let stderr = String::from_utf8_lossy(&output.stderr);
+    let error = String::from_utf8_lossy(&output.stderr);
+    assert_eq!(output.status.code(), Some(2), "{error}");
     assert!(
-        stderr.contains("does not exist"),
-        "should warn about invalid head ref: {stderr}"
+        error.contains(
+            "head ref `nonexistent-ref-xyz` does not exist or does not resolve to a tree"
+        ),
+        "{error}"
     );
-    // Early return before JSON output — stdout is empty, not `[]`
-    assert!(
-        stdout(&output).trim().is_empty(),
-        "should produce no output when returning early"
-    );
+    assert!(output.stdout.is_empty());
 }
 
 #[test]

@@ -446,3 +446,45 @@ fn conditional_workspace_imports_compact_closure_matches_lazy_and_eager() {
         );
     }
 }
+
+#[test]
+fn opal_loads_agree_in_both_directions_and_report_computed_paths() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/importers/opal-loads"),
+    );
+    let query = |file: &str, direction, depth| {
+        let args = TraverseArgs {
+            files: vec![file.into()],
+            root: Some(root.clone()),
+            depth: Some(depth),
+            ..Default::default()
+        };
+        serde_json::from_str::<Value>(&run_json(args, direction).unwrap()).unwrap()
+    };
+    for (target, readers) in [
+        ("opal.js", vec!["lazy.mjs", "start.mjs", "wake.cjs"]),
+        ("prism.ts", vec!["hue.ts"]),
+    ] {
+        let reverse = query(target, Direction::Dependents, 1);
+        assert_eq!(sorted_graph_paths(&reverse), readers);
+        assert_eq!(reverse["diagnostics"][0]["kind"], "computed-import");
+        for reader in readers {
+            let forward = query(reader, Direction::Deps, 1);
+            assert_eq!(sorted_graph_paths(&forward), [target]);
+            assert_eq!(forward["diagnostics"], serde_json::json!([]));
+        }
+    }
+    let shallow = query("entry.ts", Direction::Deps, 1);
+    assert_eq!(sorted_graph_paths(&shallow), ["unknown.ts"]);
+    assert_eq!(shallow["diagnostics"], serde_json::json!([]));
+    let deep = query("entry.ts", Direction::Deps, 2);
+    assert_eq!(deep["diagnostics"][0]["kind"], "computed-import");
+    let package = query("opal-tools", Direction::Dependents, 1);
+    assert_eq!(package["files"], serde_json::json!([]));
+    assert_eq!(package["diagnostics"][0]["kind"], "computed-import");
+    let zero = query("unknown.ts", Direction::Deps, 0);
+    assert_eq!(zero["diagnostics"], serde_json::json!([]));
+    let unknown = query("unknown.ts", Direction::Deps, 1);
+    assert_eq!(unknown["files"], serde_json::json!([]));
+    assert_eq!(unknown["diagnostics"][0]["kind"], "computed-import");
+}

@@ -1,5 +1,11 @@
 # `no-mistakes importers`
 
+Literal dynamic imports, bare `require` calls, side-effect imports and TypeScript
+`import("./prism").Gleam` expressions count once per importing file. These
+loads establish a file dependency without implying a named runtime binding.
+A computed path that could name the target leaves `partial` true and identifies
+the caller in `incompleteFiles`.
+
 List the files that directly import a single file, with a dependents count.
 
 ```sh

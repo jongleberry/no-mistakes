@@ -350,3 +350,21 @@ fn skipped_import_plans_preserve_direct_importers_with_test_impact() {
         assert_eq!(expanded.test_impact.unwrap().tests, tests, "{config:?}");
     }
 }
+
+#[test]
+fn opal_loads_include_type_expressions_and_leave_computed_loads_uncertain() {
+    for (target, readers) in [
+        ("opal.js", vec!["lazy.mjs", "start.mjs", "wake.cjs"]),
+        ("prism.ts", vec!["hue.ts"]),
+    ] {
+        let mut query = args(target, false);
+        query.root = Some(importers_fixture_root("opal-loads"));
+        let report = compute(&query).unwrap();
+        assert_eq!(report.direct_importers, readers);
+        assert_eq!(report.dependents_count, readers.len());
+        let json = serde_json::to_value(report).unwrap();
+        assert_eq!(json["partial"], true);
+        assert_eq!(json["incompleteFiles"][0]["file"], "unknown.ts");
+        assert_eq!(json["incompleteFiles"][0]["reason"], "computed-import");
+    }
+}

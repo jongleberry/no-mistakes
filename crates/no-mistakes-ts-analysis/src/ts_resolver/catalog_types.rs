@@ -25,6 +25,7 @@ pub enum TsConfigDiagnosticKind {
     UnreadableSource,
     UnreadRustInclude,
     UnreadableLaunchFolder,
+    ComputedImport,
     UnplacedRustName,
     DotnetMsbuildFallback,
     DeletedEntrypoint,

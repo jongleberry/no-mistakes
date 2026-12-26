@@ -18,10 +18,7 @@ fn reached_before_filters(entries: &[graph::NodeEntry]) -> Vec<NodeId> {
 }
 
 /// The files of the answer, with the ones asked about.
-fn answered_files<'a>(
-    nodes: [&'a [NodeId]; 2],
-    entries: &'a [graph::NodeEntry],
-) -> Vec<&'a Path> {
+fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry]) -> Vec<&'a Path> {
     nodes
         .into_iter()
         .flatten()
@@ -44,6 +41,12 @@ fn graph_gap_diagnostics(
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
     let mut diagnostics = Vec::new();
+    if wants(EdgeKind::DynamicImport) || wants(EdgeKind::Require) {
+        let answered = answered_files([roots, before], &[]);
+        diagnostics.extend(computed_import_diagnostics(
+            shared, direction, &answered, wants,
+        ));
+    }
     if launches || names {
         let graph = report_graph(use_symbols, shared, allowed)?;
         if launches {
@@ -121,3 +124,5 @@ fn name_diagnostics(
         })
         .collect()
 }
+
+include!("shared_traversal_computed.rs");

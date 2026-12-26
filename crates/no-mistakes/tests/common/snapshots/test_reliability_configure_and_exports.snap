@@ -317,18 +317,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/configure-nested-uncomparable.spec.ts",
-          "line": 24,
+          "line": 25,
           "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "playwright-no-serial",
-          "sourceLine": "test.describe.configure({ mode: localVsCiMode });",
+          "sourceLine": "test.describe.configure({ mode: opaqueMode });",
           "target": "unanalyzable"
         },
         {
           "file": "tests/configure-nested-uncomparable.spec.ts",
-          "line": 28,
+          "line": 29,
           "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "playwright-no-serial",
-          "sourceLine": "test.describe.configure({ mode: nestedStrictEqMode });",
+          "sourceLine": "test.describe.configure({ mode: falsyEqEmptyMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 33,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: rawBoolNeqMode });",
           "target": "unanalyzable"
         },
         {
@@ -683,18 +691,26 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         },
         {
           "file": "tests/configure-nested-uncomparable.spec.ts",
-          "line": 24,
+          "line": 25,
           "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "playwright-no-serial",
-          "sourceLine": "test.describe.configure({ mode: localVsCiMode });",
+          "sourceLine": "test.describe.configure({ mode: opaqueMode });",
           "target": "unanalyzable"
         },
         {
           "file": "tests/configure-nested-uncomparable.spec.ts",
-          "line": 28,
+          "line": 29,
           "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
           "rule": "playwright-no-serial",
-          "sourceLine": "test.describe.configure({ mode: nestedStrictEqMode });",
+          "sourceLine": "test.describe.configure({ mode: falsyEqEmptyMode });",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "tests/configure-nested-uncomparable.spec.ts",
+          "line": 33,
+          "message": "cannot determine Playwright describe serial mode: a nested branch condition cannot be compared safely, so whether this serial setting applies cannot be proven. Assign each condition to a `const` and simplify nested conditionals.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: rawBoolNeqMode });",
           "target": "unanalyzable"
         },
         {

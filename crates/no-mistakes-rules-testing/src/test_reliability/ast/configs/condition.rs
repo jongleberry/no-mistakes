@@ -2,11 +2,14 @@ use super::super::Collector;
 use super::choices::{Choice, Choices};
 use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{BinaryExpression, Expression};
+use oxc_ast::ast::{BinaryExpression, CallExpression, Expression, IdentifierReference};
+use oxc_semantic::SymbolId;
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 mod key;
-use key::{compare_keys, KeyRelation, LiteralKey, MAX_CONDITION_DEPTH};
+mod relation;
+use key::MAX_CONDITION_DEPTH;
+use relation::{compare_keys, KeyRelation, LiteralKey};
 
 pub(super) enum BranchOutcome {
     Forced(bool),
@@ -55,12 +58,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
         let expr = unwrap_ts_wrappers(expression);
         if let Some(lit) = self.literal_key(expr) {
-            return Some(match lit {
-                LiteralKey::Bool(val) => val,
-                LiteralKey::Null | LiteralKey::Undefined => false,
-                LiteralKey::String(s) => !s.is_empty(),
-                LiteralKey::Number(bits) => f64::from_bits(bits) != 0.0,
-            });
+            return Some(lit.is_truthy());
         }
         match expr {
             Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
@@ -68,13 +66,28 @@ impl<'ast> Collector<'_, 'ast> {
             }
             Expression::BinaryExpression(bin) => self.const_strict_eq(bin, depth + 1),
             Expression::Identifier(ident) => {
-                let symbol = self.bindings.symbol(ident)?;
-                if !self.is_immutable_symbol(symbol) {
-                    return None;
-                }
-                self.const_bool(self.bindings.constant_initializer(ident)?, depth + 1)
+                self.const_bool(self.immutable_const_init(ident)?, depth + 1)
             }
             _ => None,
+        }
+    }
+
+    fn is_known_boolean(&self, expression: &'ast Expression<'ast>, depth: usize) -> bool {
+        if depth > MAX_CONDITION_DEPTH {
+            return false;
+        }
+        match unwrap_ts_wrappers(expression) {
+            Expression::BooleanLiteral(_) => true,
+            Expression::UnaryExpression(unary) => unary.operator == UnaryOperator::LogicalNot,
+            Expression::BinaryExpression(bin) => matches!(
+                bin.operator,
+                BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+            ),
+            Expression::CallExpression(call) => self.boolean_call_arg(call).is_some(),
+            Expression::Identifier(ident) => self
+                .immutable_const_init(ident)
+                .is_some_and(|init| self.is_known_boolean(init, depth + 1)),
+            _ => false,
         }
     }
 
@@ -84,9 +97,22 @@ impl<'ast> Collector<'_, 'ast> {
             BinaryOperator::StrictInequality => false,
             _ => return None,
         };
-        let left = self.const_literal(&bin.left, depth)?;
-        let right = self.const_literal(&bin.right, depth)?;
-        Some((left == right) == equal)
+        if let (Some(left), Some(right)) = (
+            self.const_literal(&bin.left, depth),
+            self.const_literal(&bin.right, depth),
+        ) {
+            return Some((left == right) == equal);
+        }
+        let non_bool_vs_bool = |a, b| {
+            self.is_known_boolean(a, depth)
+                && self
+                    .const_literal(b, depth)
+                    .is_some_and(|lit| !matches!(lit, LiteralKey::Bool(_)))
+        };
+        if non_bool_vs_bool(&bin.left, &bin.right) || non_bool_vs_bool(&bin.right, &bin.left) {
+            return Some(!equal);
+        }
+        None
     }
 
     fn const_literal(
@@ -110,11 +136,7 @@ impl<'ast> Collector<'_, 'ast> {
         let Expression::Identifier(ident) = expr else {
             return None;
         };
-        let symbol = self.bindings.symbol(ident)?;
-        if !self.is_immutable_symbol(symbol) {
-            return None;
-        }
-        self.const_literal(self.bindings.constant_initializer(ident)?, depth + 1)
+        self.const_literal(self.immutable_const_init(ident)?, depth + 1)
     }
 
     fn literal_key(&self, expr: &'ast Expression<'ast>) -> Option<LiteralKey> {
@@ -135,5 +157,33 @@ impl<'ast> Collector<'_, 'ast> {
             }
             _ => None,
         }
+    }
+
+    fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
+        let scope = self.bindings.semantic.scoping();
+        !scope.get_resolved_references(symbol).any(|r| r.is_write())
+    }
+
+    fn immutable_const_init(
+        &self,
+        ident: &IdentifierReference<'ast>,
+    ) -> Option<&'ast Expression<'ast>> {
+        let symbol = self.bindings.symbol(ident)?;
+        self.is_immutable_symbol(symbol)
+            .then(|| self.bindings.constant_initializer(ident))
+            .flatten()
+    }
+
+    fn boolean_call_arg(&self, call: &'ast CallExpression<'ast>) -> Option<&'ast Expression<'ast>> {
+        let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
+            return None;
+        };
+        if callee.name != "Boolean" || self.bindings.symbol(callee).is_some() {
+            return None;
+        }
+        let [arg] = call.arguments.as_slice() else {
+            return None;
+        };
+        arg.as_expression()
     }
 }

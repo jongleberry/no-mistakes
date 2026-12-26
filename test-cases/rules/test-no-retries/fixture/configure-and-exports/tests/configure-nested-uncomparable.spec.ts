@@ -19,10 +19,15 @@ const symEqMode = envName === mutableCi ? "parallel" : (envName === mutableCi ? 
 test.describe.configure({ mode: symEqMode });
 
 const ci = Boolean(process.env.CI);
-const local = !ci;
-const localVsCiMode = ci ? (local === false ? "parallel" : "serial") : "parallel";
-test.describe.configure({ mode: localVsCiMode });
+const nightly = Boolean(process.env.NIGHTLY);
+const both = ci && nightly;
+const opaqueMode = ci ? "parallel" : (both ? "serial" : "parallel");
+test.describe.configure({ mode: opaqueMode });
 
-const isCi = envName === "ci";
-const nestedStrictEqMode = isCi ? "parallel" : (isCi === true ? "serial" : "parallel");
-test.describe.configure({ mode: nestedStrictEqMode });
+const rawCi = process.env.CI;
+const falsyEqEmptyMode = rawCi ? "parallel" : (rawCi === "" ? "serial" : "parallel");
+test.describe.configure({ mode: falsyEqEmptyMode });
+
+const rawFlag = process.env.FLAG;
+const rawBoolNeqMode = rawFlag !== true ? (rawFlag === false ? "parallel" : "serial") : "parallel";
+test.describe.configure({ mode: rawBoolNeqMode });

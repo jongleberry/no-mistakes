@@ -1,78 +1,13 @@
 use super::super::super::Collector;
 use super::super::choices::Choice;
+use super::relation::{ConditionKey, LiteralKey, MemberRoot};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
-use oxc_semantic::SymbolId;
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 pub(super) const MAX_CONDITION_DEPTH: usize = 16;
 
-#[derive(PartialEq, Eq)]
-pub(super) enum MemberRoot {
-    Symbol(SymbolId),
-    Process,
-    ImportMeta,
-}
-
-#[derive(PartialEq, Eq)]
-pub(super) enum LiteralKey {
-    Bool(bool),
-    Null,
-    Undefined,
-    String(String),
-    Number(u64),
-}
-
-#[derive(PartialEq, Eq)]
-pub(super) enum ConditionKey {
-    Symbol(SymbolId),
-    Member(MemberRoot, Vec<String>),
-    StrictEq(Box<ConditionKey>, LiteralKey),
-}
-
-pub(super) enum KeyRelation {
-    Forced(bool),
-    Independent,
-    Uncomparable,
-}
-
-fn base_subject(key: &ConditionKey) -> &ConditionKey {
-    match key {
-        ConditionKey::StrictEq(subject, _) => subject,
-        subject => subject,
-    }
-}
-
-pub(super) fn compare_keys(
-    known: &ConditionKey,
-    known_taken: bool,
-    inner: &ConditionKey,
-    inner_taken: bool,
-) -> KeyRelation {
-    if known == inner {
-        return KeyRelation::Forced(known_taken == inner_taken);
-    }
-    if let (ConditionKey::StrictEq(s1, l1), ConditionKey::StrictEq(s2, l2)) = (known, inner) {
-        if s1 == s2 && l1 != l2 {
-            return if known_taken {
-                KeyRelation::Forced(!inner_taken)
-            } else {
-                KeyRelation::Independent
-            };
-        }
-    }
-    if base_subject(known) == base_subject(inner) {
-        return KeyRelation::Uncomparable;
-    }
-    KeyRelation::Independent
-}
-
 impl<'ast> Collector<'_, 'ast> {
-    pub(super) fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
-        let scope = self.bindings.semantic.scoping();
-        !scope.get_resolved_references(symbol).any(|r| r.is_write())
-    }
-
     pub(super) fn comparable_choice(&self, choice: Choice<'ast>) -> Option<(ConditionKey, bool)> {
         self.comparable_expr(choice.test, choice.taken, 0)
     }
@@ -87,12 +22,23 @@ impl<'ast> Collector<'_, 'ast> {
             return None;
         }
         let mut expr = unwrap_ts_wrappers(expression);
-        while let Expression::UnaryExpression(unary) = expr {
-            if unary.operator != UnaryOperator::LogicalNot {
-                return None;
+        loop {
+            match expr {
+                Expression::UnaryExpression(unary) => {
+                    if unary.operator != UnaryOperator::LogicalNot {
+                        return None;
+                    }
+                    taken = !taken;
+                    expr = unwrap_ts_wrappers(&unary.argument);
+                }
+                Expression::CallExpression(call) => {
+                    let Some(arg) = self.boolean_call_arg(call) else {
+                        return None;
+                    };
+                    expr = unwrap_ts_wrappers(arg);
+                }
+                _ => break,
             }
-            taken = !taken;
-            expr = unwrap_ts_wrappers(&unary.argument);
         }
         if let Expression::BinaryExpression(bin) = expr {
             let equal = match bin.operator {
@@ -100,14 +46,96 @@ impl<'ast> Collector<'_, 'ast> {
                 BinaryOperator::StrictInequality => false,
                 _ => return None,
             };
-            let (subject, lit) = self.strict_eq_pair(&bin.left, &bin.right, depth + 1)?;
-            let expected = if equal { taken } else { !taken };
-            return Some((ConditionKey::StrictEq(Box::new(subject), lit), expected));
+            return self.strict_eq_expr(&bin.left, &bin.right, equal, taken, depth + 1);
         }
         if let Expression::Identifier(ident) = expr {
             return self.resolve_ident(ident, taken, depth);
         }
         Some((self.comparable_member(expr)?, taken))
+    }
+
+    fn strict_eq_expr(
+        &self,
+        left: &'ast Expression<'ast>,
+        right: &'ast Expression<'ast>,
+        equal: bool,
+        taken: bool,
+        depth: usize,
+    ) -> Option<(ConditionKey, bool)> {
+        let (other, lit) = if let Some(lit) = self.literal_key(right) {
+            (left, lit)
+        } else {
+            (right, self.literal_key(left)?)
+        };
+        if let Some((key, polarity)) = self.resolve_boolean(other, depth) {
+            let LiteralKey::Bool(b) = lit else {
+                return None;
+            };
+            return Some((key, (polarity == b) == (equal == taken)));
+        }
+        let subject = self.resolve_value(other, depth)?;
+        let expected = if equal { taken } else { !taken };
+        Some((ConditionKey::StrictEq(Box::new(subject), lit), expected))
+    }
+
+    fn resolve_boolean(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> Option<(ConditionKey, bool)> {
+        if depth > MAX_CONDITION_DEPTH {
+            return None;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        match expr {
+            Expression::UnaryExpression(unary) if unary.operator == UnaryOperator::LogicalNot => {
+                self.comparable_expr(&unary.argument, false, depth + 1)
+            }
+            Expression::CallExpression(call) => {
+                let arg = self.boolean_call_arg(call)?;
+                self.comparable_expr(arg, true, depth + 1)
+            }
+            Expression::BinaryExpression(bin)
+                if matches!(
+                    bin.operator,
+                    BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
+                ) =>
+            {
+                self.comparable_expr(expr, true, depth + 1)
+            }
+            Expression::Identifier(ident) => {
+                self.resolve_boolean(self.immutable_const_init(ident)?, depth + 1)
+            }
+            _ => None,
+        }
+    }
+
+    fn resolve_value(
+        &self,
+        expression: &'ast Expression<'ast>,
+        depth: usize,
+    ) -> Option<ConditionKey> {
+        if depth > MAX_CONDITION_DEPTH {
+            return None;
+        }
+        let expr = unwrap_ts_wrappers(expression);
+        if let Expression::Identifier(ident) = expr {
+            let symbol = self.bindings.symbol(ident)?;
+            if !self.is_immutable_symbol(symbol) {
+                return None;
+            }
+            if let Some(init) = self.bindings.constant_initializer(ident) {
+                if self.is_known_boolean(init, depth + 1) {
+                    return None;
+                }
+                return Some(
+                    self.resolve_value(init, depth + 1)
+                        .unwrap_or(ConditionKey::OpaqueSymbol(symbol)),
+                );
+            }
+            return Some(ConditionKey::Symbol(symbol));
+        }
+        self.comparable_member(expr)
     }
 
     fn resolve_ident(
@@ -124,25 +152,12 @@ impl<'ast> Collector<'_, 'ast> {
             return None;
         }
         if let Some(init) = self.bindings.constant_initializer(ident) {
-            if let Some(resolved) = self.comparable_expr(init, taken, depth + 1) {
-                return Some(resolved);
-            }
+            return Some(
+                self.comparable_expr(init, taken, depth + 1)
+                    .unwrap_or((ConditionKey::OpaqueSymbol(symbol), taken)),
+            );
         }
         Some((ConditionKey::Symbol(symbol), taken))
-    }
-
-    fn comparable_subject(
-        &self,
-        expression: &'ast Expression<'ast>,
-        depth: usize,
-    ) -> Option<ConditionKey> {
-        match unwrap_ts_wrappers(expression) {
-            Expression::Identifier(ident) => {
-                let (key, polarity) = self.resolve_ident(ident, true, depth)?;
-                (polarity && !matches!(key, ConditionKey::StrictEq(..))).then_some(key)
-            }
-            expr => self.comparable_member(expr),
-        }
     }
 
     fn comparable_member(&self, expr: &'ast Expression<'ast>) -> Option<ConditionKey> {
@@ -169,18 +184,5 @@ impl<'ast> Collector<'_, 'ast> {
         };
         props.reverse();
         Some(ConditionKey::Member(root, props))
-    }
-
-    fn strict_eq_pair(
-        &self,
-        left: &'ast Expression<'ast>,
-        right: &'ast Expression<'ast>,
-        depth: usize,
-    ) -> Option<(ConditionKey, LiteralKey)> {
-        if let Some(lit) = self.literal_key(right) {
-            return Some((self.comparable_subject(left, depth)?, lit));
-        }
-        let lit = self.literal_key(left)?;
-        Some((self.comparable_subject(right, depth)?, lit))
     }
 }

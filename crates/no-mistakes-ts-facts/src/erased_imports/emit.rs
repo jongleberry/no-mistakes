@@ -6,7 +6,8 @@ use std::sync::Arc;
 pub struct EmitOptions {
     pub(super) verbatim: Option<bool>,
     configured: bool,
-    module: Option<Arc<str>>,
+    // A present null resets an inherited module, even in a later extends base.
+    module: Option<Option<Arc<str>>>,
     resolution: Option<Arc<str>>,
     strict: Option<bool>,
     strict_null_checks: Option<bool>,
@@ -58,7 +59,7 @@ impl EmitOptions {
     pub fn resolution_mode(&self) -> Option<&str> {
         self.configured.then(|| {
             crate::module_resolution::effective_mode(
-                self.module.as_deref(),
+                self.module.as_ref().and_then(|module| module.as_deref()),
                 self.resolution.as_deref(),
             )
         })
@@ -85,7 +86,9 @@ impl EmitOptions {
         self.overlay(Self {
             verbatim: flag("verbatimModuleSyntax"),
             configured: true,
-            module: string("module"),
+            module: options
+                .get("module")
+                .map(|value| value.as_str().map(Arc::from)),
             resolution: string("moduleResolution"),
             strict: flag("strict"),
             strict_null_checks: flag("strictNullChecks"),

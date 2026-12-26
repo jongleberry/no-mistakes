@@ -23,10 +23,7 @@ fn main() -> ExitCode {
 
 // Keep the binary test names used by subprocess filters and CI timings.
 #[cfg(all(test, unix))]
-#[path = "main"]
-mod invocation {
-    mod tests;
-}
+mod invocation;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "main/diagnostics_args_tests.rs"]

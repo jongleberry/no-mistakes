@@ -116,7 +116,7 @@ export class Derived extends Base {
 }
 
 export async function tour(page: Page) {
-  await page.goto("/stored");
+  await page.goto("/stored", { timeout: 1000 });
   await page.goto("/field");
 }
 

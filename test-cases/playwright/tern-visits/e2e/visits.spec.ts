@@ -1,4 +1,4 @@
-import { resetPage, shadowLog } from "./unsafe";
+import { ChangingPage, resetPage, shadowLog } from "./unsafe";
 import { closed, tour, partial } from "./visits";
 import { test } from "@playwright/test";
 import {
@@ -131,4 +131,8 @@ test("page closed", async ({ page }) => {
 
 test("replaced in barrel", async ({ page }) => {
   await new Orders(page).arrive();
+});
+
+test("changed during options", async ({ page }) => {
+  await new ChangingPage(page).arrive();
 });

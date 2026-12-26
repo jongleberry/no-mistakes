@@ -38,8 +38,11 @@ fn collect(
     }
     let Some(body) = &function.body else { return };
     for statement in &body.statements {
-        if let Some(url) = literal(statement, function, field, semantic) {
+        if let Some((url, stable)) = literal(statement, function, field, semantic) {
             urls.push(url);
+            if !stable {
+                break;
+            }
             continue;
         }
         // No branch, early exit or receiver write before the navigation.
@@ -107,7 +110,7 @@ fn literal(
     function: &Function<'_>,
     field: Option<&str>,
     semantic: &Semantic<'_>,
-) -> Option<String> {
+) -> Option<(String, bool)> {
     let call = awaited(statement)?;
     let Expression::StaticMemberExpression(member) = &call.callee else {
         return None;
@@ -137,7 +140,16 @@ fn literal(
     let Argument::StringLiteral(url) = call.arguments.first()? else {
         return None;
     };
-    Some(crate::ast::js_literal(url).into_owned())
+    // The receiver is evaluated before options. An effectful option can
+    // change it for the next statement, even when this URL is literal.
+    let stable = call.arguments.iter().skip(1).all(|arg| match arg {
+        Argument::ObjectExpression(options) => options.properties.iter().all(|property| {
+            matches!(property, oxc_ast::ast::ObjectPropertyKind::ObjectProperty(p)
+                if !p.key.is_computed() && p.value.is_literal())
+        }),
+        _ => false,
+    });
+    Some((crate::ast::js_literal(url).into_owned(), stable))
 }
 
 mod candidates;

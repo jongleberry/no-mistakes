@@ -135,5 +135,12 @@ expression: "serde_json::to_string_pretty(&rules).unwrap()"
     "message": "Navigation through `Orders` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
     "rule": "playwright-coverage",
     "target": "Orders"
+  },
+  {
+    "file": "e2e/visits.spec.ts",
+    "line": 137,
+    "message": "Navigation through `ChangingPage` is unanalyzable. Use an unconditional visit with a literal URL on the supplied page and a stable receiver.",
+    "rule": "playwright-coverage",
+    "target": "ChangingPage"
   }
 ]

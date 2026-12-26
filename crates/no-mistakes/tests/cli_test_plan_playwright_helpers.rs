@@ -47,8 +47,8 @@ fn imported_visits_across_barrels_and_suites() {
     let inventory = query(&["playwright", "tests"]);
     let tests = inventory["tests"].as_array().unwrap();
     let edges = edges["edges"].as_array().unwrap();
-    assert_eq!(tests.len(), 10, "{tests:?}");
-    assert_eq!(edges.len(), 13, "{edges:?}");
+    assert_eq!(tests.len(), 11, "{tests:?}");
+    assert_eq!(edges.len(), 14, "{edges:?}");
     for name in [
         "stored", "field", "assigned", "second", "barrel", "renamed", "nested",
     ] {

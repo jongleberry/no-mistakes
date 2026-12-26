@@ -21,9 +21,11 @@ impl FlowIndex {
     pub(super) fn visit_flow_return(&mut self, stmt: &ReturnStatement<'_>) {
         self.record_batch_return(stmt);
         if let Some(value) = &stmt.argument {
-            if !self.forwards_selected_cursor(value) {
-                self.visit_return_value(value);
-            }
+            self.with_exit(true, |flow| {
+                if !flow.forwards_selected_cursor(value) {
+                    flow.visit_return_value(value);
+                }
+            });
         }
         self.record_pending_cursor_loss();
         if let Some(paths) = self.batch_paths() {

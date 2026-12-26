@@ -62,7 +62,7 @@ pub struct HeldClientFacts {
     pub checkouts: Vec<HeldClientCheckout>,
     /// Helpers that release a closed-over client before a pool or external call.
     pub closure_guards: Vec<HeldClosureGuard>,
-    /// Saved calls that may resume during a whole-callback transaction hold.
+    /// Calls returned from a transaction callback, directly or through a saved binding, that may resume during the hold.
     pub callback_joins: FxHashSet<(u32, u32)>,
     /// Spans of call results with no possible consumer.
     pub detached_results: FxHashSet<(u32, u32)>,

@@ -77,8 +77,8 @@ test(
       /export type QueueRateLimitFindingKind = "shared-queue-rate-limit" \| "worker-rate-limit-per-process";/,
     );
     assert.match(
-      declarations,
-      /export interface QueueCheckOptions extends ProjectOptions \{[^}]*config\?: string;/,
+      readFileSync(join(packageRoot, "project-option-types.d.ts"), "utf8"),
+      /export interface QueueCheckOptions extends ProjectOptions \{[\s\S]*?includeDiagnostics\?: boolean;/,
     );
     assert.match(declarations, /export interface QueueCheckReport \{/);
     assertPublicNodeNextFixtureCompiles(

@@ -1,5 +1,7 @@
 mod assumed;
 mod fill;
+mod poisoned;
+mod publish;
 mod replaced;
 use super::unpublish::{unpublish, unpublish_origins};
 use crate::embedded::placeholders::publish_placeholders_with_positions;
@@ -9,6 +11,7 @@ use crate::embedded::{EmbeddedSqlCall, EmbeddedSqlKind, EmbeddedSqlVariant};
 use crate::fx::FxHashMap;
 pub use assumed::assumes_a_value;
 use fill::fill_all;
+use publish::variant as publish_variant;
 pub use replaced::Replaced;
 
 /// Every alternative text of each hole, by the site index the walk gave it.
@@ -58,12 +61,14 @@ pub fn splice_grouped(
                 call.sql_source_positions = filled.sql_source_positions.clone();
                 call.recovered_placeholder_positions =
                     filled.recovered_placeholder_positions.clone();
+                call.poisoned_member_position = filled.poisoned_member_position;
             } else {
                 call.sql_text = None;
                 call.kind = EmbeddedSqlKind::Dynamic;
                 call.declaration_line = None;
                 call.sql_source_positions.clear();
                 call.recovered_placeholder_positions.clear();
+                call.poisoned_member_position = None;
             }
         }
         return Some(call);
@@ -89,12 +94,19 @@ pub fn splice_grouped(
         line: first_line,
         sql,
     };
-    let mut filled = fill_all(&caller, holes, replaced, groups, budget)?;
+    let poisoned = poisoned::internal_offset(
+        published,
+        &template.recovered_placeholder_positions,
+        template.poisoned_member_position,
+    );
+    let mut filled = fill_all(&caller, holes, replaced, poisoned, groups, budget)?;
     if filled.len() > 1 {
         let mut variants = Vec::new();
-        for joined in filled {
+        for (joined, poisoned) in filled {
             let mut variant = publish_variant(joined, Vec::new());
             variant.poisoned_member = template.poisoned_member;
+            variant.poisoned_member_position =
+                poisoned.and_then(|at| poisoned::coordinate_at(&variant.sql_text, at));
             EmbeddedSqlVariant::push_unique(&mut variants, variant);
         }
         return Some(EmbeddedSqlCall {
@@ -104,13 +116,15 @@ pub fn splice_grouped(
             declaration_line: None,
             sql_source_positions: Vec::new(),
             recovered_placeholder_positions: Vec::new(),
+            poisoned_member_position: None,
             ..template.clone()
         });
     }
-    let joined = filled.pop()?;
+    let (joined, poisoned) = filled.pop()?;
     let sql_source_offsets = rewrite_origins(&joined.sql, &joined.origins, 0, true);
     let (sql_text, recovered_placeholder_positions) =
         publish_placeholders_with_positions(joined.sql);
+    let poisoned_member_position = poisoned.and_then(|at| poisoned::coordinate_at(&sql_text, at));
     Some(EmbeddedSqlCall {
         sql_text: Some(sql_text),
         kind: EmbeddedSqlKind::Composed,
@@ -118,6 +132,7 @@ pub fn splice_grouped(
         sql_source_positions: joined.positions,
         sql_source_offsets: sql_source_offsets.into(),
         recovered_placeholder_positions,
+        poisoned_member_position,
         ..template.clone()
     })
 }
@@ -147,20 +162,27 @@ fn splice_variant(
         line: variant.line,
         positions: variant.sql_source_positions.clone(),
     };
+    let poisoned = poisoned::internal_offset(
+        &variant.sql_text,
+        positions,
+        variant.poisoned_member_position,
+    );
     Some(
         fill::fill_with_boundaries(
             &caller,
             holes,
             replaced,
-            fill::internal_boundary(variant),
+            [fill::internal_boundary(variant), poisoned],
             groups,
             budget,
         )?
         .into_iter()
-        .map(|(joined, boundary)| {
+        .map(|(joined, [boundary, poisoned])| {
             let mut filled = publish_variant(joined, variant.append_sites.clone());
             filled.variants_truncated = variant.variants_truncated;
             filled.poisoned_member = variant.poisoned_member;
+            filled.poisoned_member_position =
+                poisoned.and_then(|at| poisoned::coordinate_at(&filled.sql_text, at));
             filled.closed_domain = variant.closed_domain;
             filled.type_annotation = variant.type_annotation;
             filled.first_append_offset = boundary;
@@ -168,25 +190,4 @@ fn splice_variant(
         })
         .collect(),
     )
-}
-
-fn publish_variant(joined: RecoveredSql, append_sites: Vec<u32>) -> EmbeddedSqlVariant {
-    let invocations = joined.invocations.publish(&joined.sql);
-    let sql_source_offsets = rewrite_origins(&joined.sql, &joined.origins, 0, true);
-    let (sql_text, recovered_placeholder_positions) =
-        publish_placeholders_with_positions(joined.sql);
-    EmbeddedSqlVariant {
-        invocations,
-        sql_text,
-        sql_source_offsets: sql_source_offsets.into(),
-        line: joined.line,
-        sql_source_positions: joined.positions,
-        recovered_placeholder_positions,
-        append_sites,
-        first_append_offset: None,
-        variants_truncated: false,
-        poisoned_member: false,
-        closed_domain: false,
-        type_annotation: false,
-    }
 }

@@ -1,10 +1,15 @@
 use super::{syntax::Syntax, LOCATORS};
 use oxc_ast::{
-    ast::{CallExpression, Expression, IdentifierReference, ObjectPropertyKind},
+    ast::{CallExpression, Expression, ObjectPropertyKind},
     AstKind,
 };
 use oxc_ast_visit::Visit;
 use oxc_semantic::SymbolId;
+use std::sync::Arc;
+
+mod reads;
+pub(in crate::test_flow) use reads::is_state_read;
+use reads::{is_operation, read_root, ReadRoot};
 
 #[derive(Clone, Copy, Default)]
 pub enum Trial {
@@ -23,13 +28,18 @@ pub struct ContainerFacts {
     pub trial: Trial,
     pub literal_options: bool,
     /// The properties of an object literal whose values are all plain.
-    pub record: Option<Vec<(std::sync::Arc<str>, super::Value)>>,
+    pub record: Option<Vec<(Arc<str>, super::Value)>>,
+    /// The elements of an array literal whose values are all plain.
+    pub elements: Option<Vec<super::Value>>,
 }
 
 #[derive(Default)]
 pub struct ContainerReferences {
     pub bindings: Vec<SymbolId>,
+    pub active_bindings: Vec<SymbolId>,
     pub uses_this: bool,
+    pub uses_hook_object: bool,
+    pub active_hook_object: bool,
     /// Calls something other than a locator or a state read.
     pub calls_other: bool,
     /// The bindings those reads are made on, which must be pages or locators.
@@ -39,7 +49,10 @@ pub struct ContainerReferences {
 impl ContainerReferences {
     pub fn extend(&mut self, other: Self) {
         self.bindings.extend(other.bindings);
+        self.active_bindings.extend(other.active_bindings);
         self.uses_this |= other.uses_this;
+        self.uses_hook_object |= other.uses_hook_object;
+        self.active_hook_object |= other.active_hook_object;
         self.calls_other |= other.calls_other;
         self.read_roots.extend(other.read_roots);
     }
@@ -55,6 +68,7 @@ pub(super) fn collect<'ast>(
     let mut visitor = References {
         syntax,
         operation_depth: 0,
+        await_depth: 0,
         facts: ContainerFacts {
             trial,
             literal_options: matches!(expression, Expression::ObjectExpression(object)
@@ -78,6 +92,7 @@ struct References<'a, 'b, 'ast> {
     syntax: &'a Syntax<'b, 'ast>,
     facts: ContainerFacts,
     operation_depth: usize,
+    await_depth: usize,
 }
 
 impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
@@ -99,6 +114,10 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if self.operation_depth != 0 {
             self.facts.operations.bindings.push(receiver);
         }
+        if self.await_depth != 0 {
+            self.facts.references.active_bindings.push(receiver);
+            self.facts.operations.active_bindings.push(receiver);
+        }
         self.operation_depth += 1;
         for argument in &call.arguments {
             self.visit_argument(argument);
@@ -110,12 +129,36 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if is_operation(kind) {
             self.operation_depth += 1;
         }
+        if matches!(kind, AstKind::AwaitExpression(_)) {
+            self.await_depth += 1;
+        }
         match kind {
             AstKind::IdentifierReference(id) => {
                 if let Some(symbol) = self.syntax.symbol(id) {
                     self.facts.references.bindings.push(symbol);
                     if self.operation_depth != 0 {
                         self.facts.operations.bindings.push(symbol);
+                    }
+                    if self.await_depth != 0 {
+                        self.facts.references.active_bindings.push(symbol);
+                        self.facts.operations.active_bindings.push(symbol);
+                    }
+                } else if self.syntax.is_hook_object(id) {
+                    self.facts.references.uses_hook_object = true;
+                    if self.await_depth != 0 {
+                        self.facts.references.active_hook_object = true;
+                        self.facts.operations.active_hook_object = true;
+                    }
+                } else if let Some(symbol) = self.syntax.loop_head_symbol(id) {
+                    if self.await_depth != 0 {
+                        self.facts.references.active_bindings.push(symbol);
+                        self.facts.operations.active_bindings.push(symbol);
+                    }
+                    if self.syntax.is_read(id) {
+                        self.facts.references.bindings.push(symbol);
+                        if self.operation_depth != 0 {
+                            self.facts.operations.bindings.push(symbol);
+                        }
                     }
                 }
             }
@@ -130,6 +173,9 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
     fn leave_node(&mut self, kind: AstKind<'ast>) {
         if is_operation(kind) {
             self.operation_depth -= 1;
+        }
+        if matches!(kind, AstKind::AwaitExpression(_)) {
+            self.await_depth -= 1;
         }
     }
 }
@@ -147,71 +193,4 @@ impl<'ast> References<'_, '_, 'ast> {
         };
         self.syntax.symbol(receiver)
     }
-}
-
-const READS: &[&str] = &[
-    "count",
-    "getAttribute",
-    "innerText",
-    "inputValue",
-    "isChecked",
-    "isDisabled",
-    "isEditable",
-    "isEnabled",
-    "isHidden",
-    "isVisible",
-    "textContent",
-    "url",
-];
-
-enum ReadRoot<'a, 'ast> {
-    Name(&'a IdentifierReference<'ast>),
-    /// A field of `this`, such as a page object's locator.
-    Field,
-}
-
-/// What a locator or state read is made on; `None` for any other call.
-fn read_root<'a, 'ast>(call: &'a CallExpression<'ast>) -> Option<ReadRoot<'a, 'ast>> {
-    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
-        return None;
-    };
-    let name = member.property.name.as_str();
-    if !READS.contains(&name) && !LOCATORS.contains(&name) {
-        return None;
-    }
-    let mut receiver = member.object.get_inner_expression();
-    let mut through_field = false;
-    loop {
-        receiver = match receiver {
-            Expression::Identifier(id) => return Some(ReadRoot::Name(id)),
-            Expression::ThisExpression(_) => return through_field.then_some(ReadRoot::Field),
-            Expression::StaticMemberExpression(member) => {
-                through_field = true;
-                member.object.get_inner_expression()
-            }
-            Expression::CallExpression(call) => {
-                let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression()
-                else {
-                    return None;
-                };
-                if !LOCATORS.contains(&member.property.name.as_str()) {
-                    return None;
-                }
-                member.object.get_inner_expression()
-            }
-            _ => return None,
-        };
-    }
-}
-
-fn is_operation(kind: AstKind<'_>) -> bool {
-    matches!(
-        kind,
-        AstKind::CallExpression(_)
-            | AstKind::NewExpression(_)
-            | AstKind::AwaitExpression(_)
-            | AstKind::TaggedTemplateExpression(_)
-            | AstKind::StaticMemberExpression(_)
-            | AstKind::ComputedMemberExpression(_)
-    )
 }

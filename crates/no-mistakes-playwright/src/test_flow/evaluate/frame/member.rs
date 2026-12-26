@@ -1,4 +1,5 @@
 use super::{Effects, Frame, Modules, Runtime};
+use crate::test_flow::evaluate::calls::carries_fixture;
 
 impl<'a> Frame<'a> {
     pub(super) fn member(
@@ -37,10 +38,17 @@ impl<'a> Frame<'a> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            Runtime::Sequence(items) if items.iter().any(carries_fixture) => {
+                return Err(
+                    "could not resolve a member of a container holding a Playwright fixture",
+                );
+            }
             Runtime::Record(record) => record.get(name).unwrap_or(Runtime::Other),
             Runtime::UnknownEvent => Runtime::UnknownEvent,
             Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),
             Runtime::Page(id) if name == "mouse" => Runtime::Mouse(id),
+            Runtime::OpaqueFixture => Runtime::OpaqueFixture,
+            Runtime::OpaqueAssertion if name == "not" => Runtime::OpaqueAssertion,
             assertion @ Runtime::Assertion(_) if name == "not" => assertion,
             _ => Runtime::Other,
         })

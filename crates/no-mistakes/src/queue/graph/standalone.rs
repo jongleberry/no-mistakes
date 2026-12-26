@@ -22,16 +22,19 @@ pub(super) fn analyze_project(
     )
 }
 
-pub(super) fn analyze_project_indexed(
+#[doc(hidden)]
+pub fn analyze_project_indexed_with_config(
     root: &Path,
     tsconfig_path: Option<&Path>,
+    config_path: Option<&Path>,
     filters: &[String],
-    snapshot: crate::codebase::ts_source::VisiblePathSnapshot,
 ) -> anyhow::Result<PreparedProjectReport> {
+    let root = root.canonicalize().unwrap_or_else(|_| root.to_path_buf());
+    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
     analyze_project_inner(
-        root,
+        &root,
         tsconfig_path,
-        None,
+        config_path,
         filters,
         snapshot,
         build_prepared_report,
@@ -84,15 +87,8 @@ fn analyze_project_inner<T>(
         ),
     };
     let filter = build_filter(filters)?;
-    let loaded_config = if config_path.is_some() {
-        Some(dataset.config(config_path)?)
-    } else {
-        dataset.config(None).ok()
-    };
-    let roles = loaded_config
-        .as_ref()
-        .map(|config| config.queue_factory_roles())
-        .unwrap_or_default();
+    let config = dataset.config(config_path)?;
+    let roles = config.queue_factory_roles();
     let files = visible_files
         .into_iter()
         .filter(|path| {
@@ -124,10 +120,8 @@ fn analyze_project_inner<T>(
         );
     crate::invocation::check_timeout()?;
     let mut facts = queue_project_facts_from_ts(ts_facts, filter.as_ref(), root);
-    if let Some(config) = loaded_config.as_ref() {
-        crate::queue::globs::record_unmatched_globs(root, config.as_ref(), &session, &mut facts);
-        crate::queue::job_options::stamp(&mut facts, &config.queues);
-    }
+    crate::queue::globs::record_unmatched_globs(root, &config, &session, &mut facts);
+    crate::queue::job_options::stamp(&mut facts, &config.queues);
 
     let scoped_resolver = crate::codebase::ts_resolver::ScopedImportResolver::new_in_session(
         &tsconfig_catalog,
@@ -141,17 +135,8 @@ fn analyze_project_inner<T>(
         &workspace,
         &visible_set,
     );
-    let lang = if let Some(config) = loaded_config.as_ref() {
-        crate::queue::lang::language_queue_sites(root, &session, config.as_ref(), filter.as_ref())?
-    } else {
-        Default::default()
-    };
-    let test_scope = loaded_config
-        .as_ref()
-        .map(|config| {
-            ConfiguredTestScope::from_session(root, config.as_ref(), &visible_paths, &session)
-        })
-        .unwrap_or_else(ConfiguredTestScope::empty);
+    let lang = crate::queue::lang::language_queue_sites(root, &session, &config, filter.as_ref())?;
+    let test_scope = ConfiguredTestScope::from_session(root, &config, &visible_paths, &session);
     Ok(resolve_queue_relationships_with_resolver(
         root,
         &facts,

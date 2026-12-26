@@ -39,6 +39,7 @@ pub(super) fn push_site(
         queue_file: None,
         declaration: None,
         ambiguous_defaults: false,
+        unnamed_queue: None,
         job,
         evidence,
     });

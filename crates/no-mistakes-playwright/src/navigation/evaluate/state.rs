@@ -13,6 +13,8 @@ pub(super) type Dependencies = u128;
 pub(super) const ANY_MEMBER: TextId = 0;
 /// Marks a text or a result that has no place yet.
 pub(super) const MISSING: u32 = u32::MAX;
+/// Larger files use sparse maps instead of dense per-spec tables.
+pub(super) const DENSE_LIMIT: usize = 64;
 
 /// Read by a result that depends on itself.
 const CYCLE: Dependencies = 1 << 127;
@@ -51,14 +53,25 @@ impl<'m> Evaluator<'m> {
 
     /// The evaluator's id of a text of this file.
     pub(super) fn text_id(&mut self, file: FileId, text: Text) -> TextId {
-        let file = self.files[file as usize].origin;
-        let known = self.files[file as usize].texts[text.0 as usize];
-        if known != MISSING {
-            return known;
+        let origin = self.files[file as usize].origin;
+        if let Some(&known) = self.files[origin as usize].texts.get(text.0 as usize) {
+            if known != MISSING {
+                return known;
+            }
+            let id = self.intern(Cow::Borrowed(self.facts(origin).text(text)));
+            self.files[origin as usize].texts[text.0 as usize] = id;
+            return id;
         }
-        let id = self.intern(Cow::Borrowed(self.facts(file).text(text)));
-        self.files[file as usize].texts[text.0 as usize] = id;
-        id
+        self.intern(Cow::Borrowed(self.facts(origin).text(text)))
+    }
+
+    pub(super) fn text_matches(&self, file: FileId, text: Text, name: TextId) -> bool {
+        let origin = self.files[file as usize].origin;
+        let data = &self.files[origin as usize];
+        if let Some(&known) = data.texts.get(text.0 as usize).filter(|&&id| id != MISSING) {
+            return known == name;
+        }
+        data.facts.text(text) == &*self.texts[name as usize]
     }
 
     pub(super) fn intern(&mut self, text: Cow<'m, str>) -> TextId {
@@ -71,10 +84,11 @@ impl<'m> Evaluator<'m> {
         id
     }
 
-    /// Where the result of `key` is stored.
     fn result(&mut self, key: Memo) -> usize {
         let place = match key {
-            Memo::Expression((file, id)) => &mut self.files[file as usize].results[id as usize],
+            Memo::Expression((file, id)) if !self.files[file as usize].results.is_empty() => {
+                &mut self.files[file as usize].results[id as usize]
+            }
             key => self.memo.entry(key).or_insert(MISSING),
         };
         if *place == MISSING {

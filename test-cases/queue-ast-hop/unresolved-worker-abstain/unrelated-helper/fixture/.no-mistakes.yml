@@ -1,5 +1,7 @@
 version: 2
 tests:
   vitest:
-    testInclude:
-      - "tests/**/*.test.mts"
+    projects:
+      unit:
+        include:
+          - "tests/**/*.test.mts"

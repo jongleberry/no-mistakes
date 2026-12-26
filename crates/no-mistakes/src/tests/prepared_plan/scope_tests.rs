@@ -202,6 +202,7 @@ fn collect_explicit_inputs_preserves_structured_and_parses_unstructured_entrypoi
         manual_files: Vec::new(),
         authoritative_files: Vec::new(),
         diff_files: Vec::new(),
+        unknown_files: Vec::new(),
     };
     let mut args = framework_args(&root, TestFramework::Vitest);
     args.entrypoints = vec![
@@ -453,6 +454,7 @@ fn playwright_and_tsconfig_diagnostics_keep_distinct_warning_types() {
         (Kind::UnreadableSource, "unreadable-source"),
         (Kind::UnreadRustInclude, "unread-rust-include"),
         (Kind::UnreadableLaunchFolder, "unreadable-launch-folder"),
+        (Kind::UnplacedRustName, "unplaced-rust-name"),
         (Kind::EmptyQueueGlob, "empty-queue-glob"),
         (Kind::UnreadableMarkdown, "unreadable-markdown"),
     ] {

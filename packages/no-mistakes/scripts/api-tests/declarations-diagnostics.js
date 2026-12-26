@@ -72,6 +72,7 @@ test("diagnostics selectors cover public analyses and text renderers", () => {
     "collectDiagnostics",
     "createWorkflowTopologyIndex",
     "diagnosticsSnapshot",
+    "runCli",
     "version",
     "writePlanningImpactArtifacts",
   ]);

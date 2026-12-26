@@ -50,6 +50,64 @@ or after the command name:
   `profile: "ci"` clears any supplied `timeout` / `lockTimeout` the same way.
   Each `ciTopology()` call reads the current workflow and configuration files.
 
+## Paths that do not exist
+
+An empty result means that nothing was found. A path that does not exist gets
+an error or a warning instead:
+
+| Input | Result |
+| --- | --- |
+| `--root` that is not a directory, for any command | `invalid --root: …`, exit 2 |
+| A file for `dependents`, `dependencies`, `related`, `flow` or `import-usages` | `not a file: scr/b.ts`, exit 2 (or a warning for an earlier Git deletion in list commands; see below) |
+| `FILE#NAME` for `dependents`, `dependencies --symbols`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
+| A changed file for `ci impact`, `impacted-checks` or `tests plan` | a warning that names the file, exit 0 |
+
+- A deleted file is valid while the Git index or `HEAD` has it. In `dependents`,
+  `dependencies`, `related` and `import-usages`, a file deleted in an earlier
+  commit does not stop the list: the command answers for the remaining files and
+  emits a warning (`deleted-entrypoint` diagnostic in graph queries, `warnings`
+  in `import-usages`, and stderr). A path Git never knew stays exit 2 when full
+  Git history is available. When Git history is shallow (such as a default
+  `--depth=1` CI checkout) or Git cannot read the repository (for example,
+  without `safe.directory`), Git cannot tell earlier deletions from misspelled
+  paths, so those four commands emit the neutral warning (`not on disk and not
+  known to Git: deleted earlier or misspelled`) and answer for the remaining
+  files. On a branch behind `origin/main`, `git diff --name-only origin/main`
+  can list files added on `main` (which `HEAD`'s history does not have, causing
+  exit 2 on a full clone); pass `--diff-filter=d` to exclude them and deleted
+  files. `tests plan` and `impacted-checks` also look in `--base` (which also
+  includes the diff from that revision in the plan). Outside a Git repository, a
+  deleted file counts as missing.
+- The certain warning (`not on disk; deleted in an earlier commit`) means that
+  Git history confirmed an earlier deletion; omit the path if you want a clean
+  run. The neutral warning (`not on disk and not known to Git: deleted earlier
+  or misspelled`), emitted by `ci impact`, `impacted-checks`, `tests plan`, and
+  by the four list queries in a shallow or unreadable Git repository, means the
+  file was deleted earlier or its path is misspelled. Correct the path if it is
+  a typo. If an earlier commit deleted the file, ignore the warning, or pass
+  the `--base` that still has it (which also includes the diff from that
+  revision in the plan). `ci impact` has no `--base`.
+- `dependents`, `dependencies` and `related` also take package names. `flow` and
+  `import-usages` take only files and reject package names. A missing name is a
+  path if it starts with `.` or `/`, contains `/` and an extension (except
+  domain-prefixed Go module paths whose extension is `.go` or not a recognized
+  file extension, such as `github.com/nats-io/nats.go` or `gopkg.in/yaml.v3`),
+  or ends in a recognized extension such as `.ts`, `.js`, `.sh`, `.svg` or `.vue`.
+  Misspelled paths below dotted folders such as `Acme.Web/Scv.cs` are rejected.
+  A declared or imported package such as `chart.js` or `lodash/fp.js` stays valid.
+  A missing name without an extension, such as `scr/utils`, counts as a package
+  and gives an empty result.
+- An unknown export is accepted when the file's exports cannot be listed in
+  full: it has `export *`, builds its CommonJS exports at run time, assigns
+  `module.exports = name`, does not parse, or another file still imports `NAME`.
+  With `--relationship call`, `NAME` can be a function that is not exported, so
+  it is not checked. A default export is addressed as `FILE#default`, not by its
+  local function or class name (such as `src/b.ts#Button`).
+- The Node API functions reject or warn in the same cases. Their root error
+  starts with `invalid root: `.
+- `tests impact` and the queue, server, React, Swift and Playwright commands
+  check only `--root`. Check their file arguments yourself.
+
 ## Exit-code contract
 
 | Status | Meaning | JSON `error.kind` |

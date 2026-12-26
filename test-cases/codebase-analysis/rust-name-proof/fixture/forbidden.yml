@@ -1,0 +1,20 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/kiosk
+      - crates/tally
+rules:
+  # `factory.rs` calls a method on a value whose type is not written, so it may
+  # reach the forbidden file. `quiet.rs` is the same without the call, and
+  # `run.rs` imports the type, so its link is certain.
+  - rule: forbidden-dependencies
+    scope: repository
+    options:
+      roots:
+        - crates/kiosk/src/factory.rs
+        - crates/kiosk/src/quiet.rs
+        - crates/kiosk/src/run.rs
+      forbiddenFiles:
+        - crates/tally/src/config.rs
+      relationships: [rust]

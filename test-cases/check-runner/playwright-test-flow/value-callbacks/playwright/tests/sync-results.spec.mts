@@ -194,3 +194,26 @@ test('JSON.stringify with replacer callback awaited later stays incomplete', asy
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('deferred page-object call from inline new awaited later stays incomplete', async ({ page }) => {
+  const open = (p: Page) => new CatalogPage(p).open();
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('deferred page-object call from stored and assigned new awaited later stays incomplete', async ({ page }) => {
+  const open = (p: Page) => {
+    const first = new CatalogPage(p);
+    let second: CatalogPage;
+    second = first;
+    return second.open();
+  };
+  const pending = open(sessionPage);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

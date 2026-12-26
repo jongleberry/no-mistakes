@@ -32,11 +32,31 @@ impl CallbackParamFinder<'_, '_> {
         }
     }
 
-    fn ident_tracked(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> bool {
+    pub(super) fn expr_is_constructed(&self, expr: &Expression<'_>) -> bool {
+        let mut current = expr.get_inner_expression();
+        while let Expression::AwaitExpression(awaited) = current {
+            current = awaited.argument.get_inner_expression();
+        }
+        match current {
+            Expression::NewExpression(new_expr) => self.args_track_handle(&new_expr.arguments),
+            Expression::Identifier(id) => self.ident_in(id, &self.constructed),
+            _ => false,
+        }
+    }
+
+    fn ident_in(
+        &self,
+        id: &oxc_ast::ast::IdentifierReference<'_>,
+        set: &no_mistakes_ts_facts::fx::FxHashSet<oxc_semantic::SymbolId>,
+    ) -> bool {
         id.reference_id
             .get()
             .and_then(|ref_id| self.semantic.scoping().get_reference(ref_id).symbol_id())
-            .is_some_and(|sym| self.tracked.contains(&sym))
+            .is_some_and(|sym| set.contains(&sym))
+    }
+
+    fn ident_tracked(&self, id: &oxc_ast::ast::IdentifierReference<'_>) -> bool {
+        self.ident_in(id, &self.tracked)
     }
 
     fn call_tracks_handle(&self, call: &CallExpression<'_>) -> bool {

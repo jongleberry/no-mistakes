@@ -38,6 +38,7 @@ pub(super) fn param_use(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Callb
     let mut finder = CallbackParamFinder {
         semantic,
         tracked: symbols.into_iter().collect(),
+        constructed: FxHashSet::default(),
         is_async,
         await_depth: 0,
         found_unawaited: false,
@@ -103,6 +104,7 @@ fn is_playwright_op_method(name: &str) -> bool {
 struct CallbackParamFinder<'a, 'ast> {
     semantic: &'a Semantic<'ast>,
     tracked: FxHashSet<SymbolId>,
+    constructed: FxHashSet<SymbolId>,
     is_async: bool,
     await_depth: usize,
     found_unawaited: bool,
@@ -129,7 +131,7 @@ impl CallbackParamFinder<'_, '_> {
         let name = member.property.name.as_str();
         self.expr_tracks_handle(&member.object)
             && !is_safe_callback_method(name)
-            && is_playwright_op_method(name)
+            && (is_playwright_op_method(name) || self.expr_is_constructed(&member.object))
     }
 }
 
@@ -137,8 +139,11 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'ast>) {
         if let Some(init) = &decl.init {
             if self.expr_tracks_handle(init) {
-                self.tracked
-                    .extend(collect_binding_symbols(&decl.id, self.semantic));
+                let symbols = collect_binding_symbols(&decl.id, self.semantic);
+                if self.expr_is_constructed(init) {
+                    self.constructed.extend(symbols.iter().copied());
+                }
+                self.tracked.extend(symbols);
             }
         }
         walk::walk_variable_declarator(self, decl);
@@ -146,8 +151,11 @@ impl<'ast> Visit<'ast> for CallbackParamFinder<'_, 'ast> {
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'ast>) {
         if self.expr_tracks_handle(&assign.right) {
-            self.tracked
-                .extend(collect_assignment_symbols(&assign.left, self.semantic));
+            let symbols = collect_assignment_symbols(&assign.left, self.semantic);
+            if self.expr_is_constructed(&assign.right) {
+                self.constructed.extend(symbols.iter().copied());
+            }
+            self.tracked.extend(symbols);
         }
         walk::walk_assignment_expression(self, assign);
     }

@@ -1,6 +1,7 @@
 /// Collects every configured edge kind and merges each into `forward`.
 /// Independent core kinds collect in parallel and merge in historical order.
 struct EdgeMaps<'a> {
+    supplemental_references: &'a mut FxHashSet<Edge>,
     forward: &'a mut EdgeMap,
     resource_edge_details: &'a mut ResourceEdgeDetails,
     selector_import_sites: &'a mut SelectorImportSites,
@@ -33,6 +34,7 @@ fn collect_and_merge_all_edges(
     Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
 )> {
     let EdgeMaps {
+        supplemental_references,
         forward,
         resource_edge_details,
         selector_import_sites,
@@ -100,6 +102,7 @@ fn collect_and_merge_all_edges(
         facts,
         resolution,
         EdgeMaps {
+            supplemental_references,
             forward: &mut *forward,
             resource_edge_details,
             selector_import_sites: &mut *selector_import_sites,

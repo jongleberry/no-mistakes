@@ -1,6 +1,6 @@
 use super::resolve::TargetPair;
 use super::resolve_cargo_deps::CrateDepTarget;
-use super::resolve_helpers::is_external_crate_head;
+use super::resolve_helpers::is_prelude_call;
 use super::resolve_index::RustCallIndex;
 use super::resolve_state::ResolveState;
 use super::resolve_target::{named_functions, RepoTarget};
@@ -95,19 +95,17 @@ impl RustCallIndex<'_> {
         if let Some(possible) = glob_candidates {
             return self.undecided_target(scope.file, possible);
         }
-        if !rest.is_empty()
-            && (absolute
-                || is_external_crate_head(head, self.files.get(scope.file), scope.mod_path))
-        {
-            return (
-                ResolvedCallTarget::ModuleExport {
-                    specifier: head.clone(),
-                    export_path: rest.join("::"),
-                    repository_target: None,
-                    callable_id: None,
-                },
-                None,
+        // Only fall back to the prelude after local names, imports, globs
+        // and Cargo dependencies have had the opportunity to shadow it.
+        if !absolute && is_prelude_call(head, rest) {
+            return external(
+                "std".into(),
+                format!("prelude::v1::{}", segments.join("::")),
             );
+        }
+        // A use path or leading :: alone cannot prove a non-workspace crate.
+        if !rest.is_empty() && matches!(head.as_str(), "std" | "core" | "alloc" | "proc_macro") {
+            return external(head.clone(), rest.join("::"));
         }
         (ResolvedCallTarget::Unknown, None)
     }
@@ -124,15 +122,7 @@ impl RustCallIndex<'_> {
             CrateDepTarget::Local(crate_root) => {
                 self.resolve_in_module(scope, (&crate_root, &[]), rest, depth - 1, state)
             }
-            CrateDepTarget::External(specifier) => (
-                ResolvedCallTarget::ModuleExport {
-                    specifier,
-                    export_path: rest.join("::"),
-                    repository_target: None,
-                    callable_id: None,
-                },
-                None,
-            ),
+            CrateDepTarget::External(specifier) => external(specifier, rest.join("::")),
             CrateDepTarget::Ambiguous(roots) => {
                 let candidates = roots
                     .iter()
@@ -147,4 +137,16 @@ impl RustCallIndex<'_> {
             }
         }
     }
+}
+
+fn external(specifier: String, export_path: String) -> TargetPair {
+    (
+        ResolvedCallTarget::ModuleExport {
+            specifier,
+            export_path,
+            repository_target: None,
+            callable_id: None,
+        },
+        None,
+    )
 }

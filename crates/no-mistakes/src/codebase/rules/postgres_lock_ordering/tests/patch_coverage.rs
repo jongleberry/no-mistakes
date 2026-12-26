@@ -29,7 +29,7 @@ fn facts(path: &Path, profile: &EmbeddedSqlOptions, calls: Vec<EmbeddedSqlCall>)
         );
         assert_eq!(embedded.calls.len(), calls.len());
         embedded.calls = calls;
-        embedded
+        embedded.into()
     }));
     facts.ts.insert(path.to_path_buf(), Arc::new(file));
     facts

@@ -3,10 +3,10 @@ pub(crate) mod classify;
 use super::super::setup_helper_graph;
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
-use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use crate::codebase::rules::RuleFinding;
 use crate::config::v2::{Effort, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
@@ -47,6 +47,7 @@ pub(in super::super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
 }
 
 pub(super) struct Group<'a> {
+    pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) files: &'a [PathBuf],
     pub(super) root: &'a Path,
     pub(super) resolver: &'a crate::codebase::ts_resolver::ScopedImportResolver<'a>,
@@ -87,6 +88,7 @@ pub(super) fn from_group(group: Group<'_>) -> Result<Outcome> {
     reached.dedup();
     let mut diagnostics = AnalysisDiagnostics::default();
     for file in &reached {
+        group.audit.record(group.shared, file);
         let classified = ready(&cache, file)?;
         for shape in classified.rejected {
             diagnostics.unanalyzable(group.unanalyzable, finding(group.root, file, &shape));

@@ -1,0 +1,3 @@
+[test]
+include = ["bun/*.test.ts"]
+exclude = ["bun/skipped.test.ts"]

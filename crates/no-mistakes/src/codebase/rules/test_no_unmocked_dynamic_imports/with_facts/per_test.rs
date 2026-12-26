@@ -16,6 +16,7 @@ use std::sync::Arc;
 pub(super) mod helper_mocks;
 
 pub(super) struct Request<'a> {
+    pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) config: &'a NoMistakesConfig,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
@@ -32,6 +33,7 @@ pub(super) struct Request<'a> {
 
 pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResult> {
     let Request {
+        audit,
         root,
         config,
         resolver,
@@ -66,6 +68,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
     let Some(facts) = file_facts.dynamic_imports.as_ref() else {
         anyhow::bail!("missing dynamic import facts for {}", file.display());
     };
+    audit.record(shared, &file);
     let mut mocks = manual_mocks.clone();
     mocks.extend(setup_mocks.iter().cloned());
     mocks.extend(resolve_mock_specifiers(
@@ -75,6 +78,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         Some(graph_files),
     ));
     mocks.extend(helper_mocks::collect(helper_mocks::Request {
+        audit,
         test_file: &file,
         graph,
         graph_files,

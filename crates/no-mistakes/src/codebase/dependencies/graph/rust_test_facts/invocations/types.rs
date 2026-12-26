@@ -30,6 +30,7 @@ pub(crate) struct RustCallableDecl {
     /// Declared in a trait body or a trait impl: the function carries no
     /// visibility of its own, so the type or trait visibility decides.
     pub trait_member: bool,
+    pub implemented_trait: Option<String>,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -128,6 +129,7 @@ pub(crate) struct RustExternalMod {
 pub(crate) struct RustFileInvocations {
     pub decls: Vec<RustCallableDecl>,
     pub types: Vec<(Vec<String>, String, RustVisibility)>,
+    pub type_aliases: Vec<(String, String)>,
     /// `(mod_path, enum name, variant names)` — enum variants are what
     /// `use Enum::*` brings into scope.
     pub enums: Vec<(Vec<String>, String, Vec<String>)>,

@@ -28,12 +28,17 @@ impl WalkCtx<'_> {
         }
         let owner_type = self.impl_type.clone().filter(|_| !is_local_fn);
         let mut parameters = type_parameters(node, self.source);
+        let mut implemented_trait = None;
         if let Some(owner) = node
             .parent()
             .and_then(|p| p.parent())
             .filter(|p| matches!(p.kind(), "impl_item" | "trait_item"))
         {
             parameters.extend(type_parameters(owner, self.source));
+            implemented_trait = owner
+                .child_by_field_name("trait")
+                .and_then(|ty| extract_type_path(ty, self.source))
+                .and_then(|mut path| path.segments.pop());
         }
         let return_type = node
             .child_by_field_name("return_type")
@@ -50,6 +55,7 @@ impl WalkCtx<'_> {
             is_local_fn,
             visibility: parse_visibility_modifier(node, self.source),
             trait_member: self.impl_is_trait && !is_local_fn,
+            implemented_trait,
         });
         let (prev_caller, prev_block, prev_impl_type_is_concrete, prev_impl_is_trait) = (
             self.caller_scope.replace(scope),
@@ -99,7 +105,7 @@ impl WalkCtx<'_> {
     }
 }
 
-fn type_parameters(node: Node<'_>, source: &str) -> Vec<String> {
+pub(super) fn type_parameters(node: Node<'_>, source: &str) -> Vec<String> {
     let Some(params) = node.child_by_field_name("type_parameters") else {
         return Vec::new();
     };

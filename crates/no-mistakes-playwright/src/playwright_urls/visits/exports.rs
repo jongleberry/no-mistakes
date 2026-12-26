@@ -1,6 +1,6 @@
 use super::{awaited, Target};
 use oxc_ast::ast::{
-    Argument, BindingPattern, Class, ClassElement, Declaration, Expression, Function,
+    Argument, BindingPattern, ClassElement, Declaration, Expression, Function,
     MethodDefinitionKind, Program, PropertyKey, Statement,
 };
 
@@ -10,6 +10,7 @@ fn destination(function: &Function<'_>, field: Option<&str>) -> Option<String> {
     if function.generator || function.params.rest.is_some() {
         return None;
     }
+
     let [statement] = function.body.as_ref()?.statements.as_slice() else {
         return None;
     };
@@ -42,33 +43,27 @@ fn destination(function: &Function<'_>, field: Option<&str>) -> Option<String> {
     Some(crate::ast::js_literal(url).into_owned())
 }
 
-fn page_field<'a>(class: &'a Class<'a>) -> Option<&'a str> {
-    if class.heritage.is_some() || !class.decorators.is_empty() {
-        return None;
-    }
-    let mut field = None;
-    for item in &class.body.body {
-        let ClassElement::MethodDefinition(method) = item else {
-            return None;
-        };
-        if method.key.is_computed() || !method.decorators.is_empty() {
-            return None;
-        }
-        if method.kind == MethodDefinitionKind::Constructor {
-            if !method.value.body.as_ref()?.statements.is_empty() {
-                return None;
-            }
-            let param = method.value.params.items.first()?;
-            if param.accessibility.is_none() && !param.readonly {
-                return None;
-            }
-            let BindingPattern::BindingIdentifier(id) = &param.pattern else {
-                return None;
-            };
-            field = Some(id.name.as_str());
+#[derive(Default)]
+struct Navigation(bool);
+
+impl<'a> oxc_ast_visit::Visit<'a> for Navigation {
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        if matches!(&call.callee, Expression::StaticMemberExpression(m) if m.property.name == "goto")
+        {
+            self.0 = true;
+        } else {
+            oxc_ast_visit::walk::walk_call_expression(self, call);
         }
     }
-    field
+}
+
+fn has_navigation(function: &Function<'_>) -> bool {
+    use oxc_ast_visit::Visit;
+    let mut navigation = Navigation::default();
+    if let Some(body) = &function.body {
+        navigation.visit_function_body(body);
+    }
+    navigation.0
 }
 
 pub fn targets(program: &Program<'_>) -> Vec<Target> {
@@ -80,19 +75,17 @@ pub fn targets(program: &Program<'_>) -> Vec<Target> {
         match &export.declaration {
             Declaration::FunctionDeclaration(function) => {
                 let Some(name) = &function.id else { continue };
-                if let Some(url) = destination(function, None) {
+                if has_navigation(function) {
                     found.push(Target {
                         export: name.name.to_string(),
                         method: None,
-                        url,
+                        url: destination(function, None),
                     });
                 }
             }
             Declaration::ClassDeclaration(class) => {
                 let Some(name) = &class.id else { continue };
-                let Some(field) = page_field(class) else {
-                    continue;
-                };
+
                 for item in &class.body.body {
                     let ClassElement::MethodDefinition(method) = item else {
                         continue;
@@ -103,11 +96,12 @@ pub fn targets(program: &Program<'_>) -> Vec<Target> {
                     let PropertyKey::StaticIdentifier(key) = &method.key else {
                         continue;
                     };
-                    if let Some(url) = destination(&method.value, Some(field)) {
+                    if has_navigation(&method.value) {
                         found.push(Target {
                             export: name.name.to_string(),
                             method: Some(key.name.to_string()),
-                            url,
+                            url: super::classes::page_field(class, key.name.as_str())
+                                .and_then(|field| destination(&method.value, Some(field))),
                         });
                     }
                 }

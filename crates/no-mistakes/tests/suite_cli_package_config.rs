@@ -17,6 +17,8 @@ mod cli_check_entry_message_paths;
 mod cli_pkgcfg_snapshot_config_path_references;
 #[path = "cli_pkgcfg_snapshot_forbidden_calls.rs"]
 mod cli_pkgcfg_snapshot_forbidden_calls;
+#[path = "cli_pkgcfg_snapshot_forbidden_calls_csharp.rs"]
+mod cli_pkgcfg_snapshot_forbidden_calls_csharp;
 #[path = "cli_pkgcfg_snapshot_forbidden_calls_mocks.rs"]
 mod cli_pkgcfg_snapshot_forbidden_calls_mocks;
 #[path = "cli_pkgcfg_snapshot_forbidden_dependencies.rs"]

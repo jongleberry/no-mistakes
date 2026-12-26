@@ -41,6 +41,7 @@ pub(super) fn project(
             continue;
         };
         for (_, facts) in &mut provider.embedded_sql {
+            let facts = std::sync::Arc::make_mut(facts);
             for (call, span) in facts.calls.iter_mut().zip(&facts.call_spans) {
                 if sites.contains(span)
                     && !call.identifier_members.is_empty()

@@ -26,15 +26,18 @@ impl Visits {
         let (semantic, mut targets) = prepared;
         let built = &semantic?.semantic;
         let scope = built.scoping();
-        targets.retain(|target| {
-            scope
+        for target in &mut targets {
+            if !scope
                 .get_root_binding(target.export.as_str().into())
                 .is_some_and(|id| {
                     !scope.symbol_is_mutated(id)
                         && scope.symbol_redeclarations(id).is_empty()
                         && (target.method.is_none() || construction_only(built, id))
                 })
-        });
+            {
+                target.url = None;
+            }
+        }
         let calls = semantic
             .filter(|_| plan.file(path).is_some())
             .map(|built| calls(program, source, &built.semantic))
@@ -54,35 +57,42 @@ impl Visits {
                 continue;
             };
             let mut urls = Vec::new();
+            let mut uncertain = Vec::new();
             for call in &file.calls {
                 let visit = &call.value;
                 let Some(path) = resolver.support_path(&visit.module, spec) else {
                     continue;
                 };
-                let Some(module) = files
+                let Some(target) = files
                     .get(&path)
                     .filter(|m| m.parse_error.is_none())
                     .and_then(|m| m.visits.as_ref())
+                    .and_then(|v| {
+                        v.targets
+                            .iter()
+                            .find(|t| t.export == visit.export && t.method == visit.method)
+                    })
                 else {
                     continue;
                 };
-                for target in &module.targets {
-                    if target.export == visit.export && target.method == visit.method {
-                        urls.push(TestOccurrence {
-                            value: target.url.clone(),
-                            line: call.line,
-                            status: call.status,
-                            scope: call.scope,
-                            test_name: call.test_name.clone(),
-                            describe_path: call.describe_path.clone(),
-                        });
-                    }
+                if let Some(url) = target.url.as_ref().filter(|_| visit.certain) {
+                    urls.push(TestOccurrence {
+                        value: url.clone(),
+                        line: call.line,
+                        status: call.status,
+                        scope: call.scope,
+                        test_name: call.test_name.clone(),
+                        describe_path: call.describe_path.clone(),
+                    });
+                } else if call.status != no_mistakes_playwright::test_calls::TestStatus::Skipped {
+                    uncertain.push((call.line, visit.export.clone()));
                 }
             }
-            if urls.is_empty() {
-                continue;
-            }
             if let Some(test) = files.get_mut(spec).and_then(|f| f.playwright.as_mut()) {
+                test.uncertain_visits = uncertain;
+                if urls.is_empty() {
+                    continue;
+                }
                 for variant in test.variants.values_mut() {
                     let values = &mut Arc::make_mut(variant).urls;
                     values.extend_from_slice(&urls);

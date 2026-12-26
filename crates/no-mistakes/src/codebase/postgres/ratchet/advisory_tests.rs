@@ -73,7 +73,8 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
             call_spans: vec![(10, 40)],
             calls: vec![non_ts_call.clone()],
             ..Default::default()
-        },
+        }
+        .into(),
     ));
     ts_file.postgres_file = pg_file.into_payload();
     facts.ts.insert(ts_path.clone(), Arc::new(ts_file));
@@ -181,7 +182,8 @@ fn advisory_digests_cover_native_non_ts_multi_sink_and_overlap_paths() {
                 ..Default::default()
             }],
             ..Default::default()
-        },
+        }
+        .into(),
     ));
     let fallback_file = crate::codebase::check_facts::CheckFileFacts {
         postgres_file: fallback_pg.into_payload(),

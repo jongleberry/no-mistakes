@@ -1,5 +1,5 @@
 use super::types::{
-    CSharpFileInvocations, CSharpNamespaceUsing, CSharpStaticUsing, CSharpUsingAlias,
+    CSharpFileInvocations, CSharpNamespaceUsing, CSharpStaticUsing, CSharpUsingAlias, Parameter,
 };
 use tree_sitter::Node;
 
@@ -43,18 +43,16 @@ pub(super) fn qualified_type_name(node: Node<'_>, source: &str) -> Option<String
             let name = clean_ident(&source[node.byte_range()]);
             (name != "var" && !name.is_empty()).then_some(name)
         }
-        "generic_name" => {
-            let mut cursor = node.walk();
-            let found = node
-                .named_children(&mut cursor)
-                .find(|c| c.kind() == "identifier")
-                .map(|c| clean_ident(&source[c.byte_range()]))
-                .filter(|s| !s.is_empty());
-            found
+        "generic_name" => callable_ident_name(node, source).map(|name| type_with_arity(name, node)),
+        "predefined_type" => Some(source[node.byte_range()].to_owned()),
+        "nullable_type" => {
+            let inner = node.named_child(0)?;
+            let mut name = qualified_type_name(inner, source)?;
+            if inner.kind() == "predefined_type" && name != "string" && name != "object" {
+                name.push('?');
+            }
+            Some(name)
         }
-        "nullable_type" => node
-            .named_child(0)
-            .and_then(|c| qualified_type_name(c, source)),
         "qualified_name" | "alias_qualified_name" => {
             let left = node
                 .child_by_field_name("qualifier")
@@ -76,6 +74,7 @@ pub(super) fn record_using_directive(
     node: Node<'_>,
     source: &str,
     enclosing_namespace: Option<String>,
+    conditional: bool,
     out: &mut CSharpFileInvocations,
 ) {
     let mut cursor = node.walk();
@@ -99,6 +98,7 @@ pub(super) fn record_using_directive(
                     alias,
                     target,
                     enclosing_namespace,
+                    conditional,
                     is_global,
                 });
             }
@@ -108,6 +108,7 @@ pub(super) fn record_using_directive(
             out.static_usings.push(CSharpStaticUsing {
                 target,
                 enclosing_namespace,
+                conditional,
                 is_global,
             });
         }
@@ -115,32 +116,64 @@ pub(super) fn record_using_directive(
         out.namespace_usings.push(CSharpNamespaceUsing {
             namespace,
             enclosing_namespace,
+            conditional,
             is_global,
         });
     }
 }
 
-pub(super) fn parameter_signature(node: Node<'_>, source: &str) -> String {
+pub(super) fn parameters(node: Node<'_>, source: &str) -> Vec<Parameter> {
     let mut cursor = node.walk();
     let Some(list) = node
         .named_children(&mut cursor)
         .find(|c| c.kind() == "parameter_list")
     else {
-        return String::new();
+        return Vec::new();
     };
     let mut p_cursor = list.walk();
     list.named_children(&mut p_cursor)
         .filter(|c| c.kind() == "parameter")
         .map(|p| {
-            p.child_by_field_name("type")
+            let name = p
+                .child_by_field_name("name")
+                .map(|n| clean_ident(&source[n.byte_range()]))
+                .unwrap_or_default();
+            let ty = p
+                .child_by_field_name("type")
                 .map(|t| {
                     source[t.byte_range()]
                         .split_whitespace()
                         .collect::<Vec<_>>()
                         .join(" ")
                 })
-                .unwrap_or_else(|| "_".to_string())
+                .unwrap_or_else(|| "_".to_string());
+            Parameter {
+                name,
+                ty,
+                mode: passing_mode(p, source),
+            }
         })
-        .collect::<Vec<_>>()
-        .join(",")
+        .collect()
+}
+
+pub(super) fn passing_mode(node: Node<'_>, source: &str) -> Option<&'static str> {
+    let mut cursor = node.walk();
+    for child in node.children(&mut cursor) {
+        if matches!(child.kind(), "modifier" | "ref" | "out" | "in") {
+            match &source[child.byte_range()] {
+                "ref" => return Some("ref"),
+                "out" => return Some("out"),
+                "in" => return Some("in"),
+                _ => {}
+            }
+        }
+    }
+    None
+}
+
+pub(super) fn type_with_arity(name: String, node: Node<'_>) -> String {
+    match callable_type_arity(node) {
+        0 => name,
+        arity => format!("{name}<{arity}>"),
+    }
 }

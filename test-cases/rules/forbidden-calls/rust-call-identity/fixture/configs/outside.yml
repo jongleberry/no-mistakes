@@ -1,0 +1,10 @@
+tests:
+  rust:
+    packages: [elsewhere]
+rules:
+  - rule: forbidden-calls
+    scope: repository
+    options:
+      rust: true
+      roots: [{ file: src/lib.rs }]
+      targets: [{ function: { file: src/forbidden.rs, symbol: forbidden } }]

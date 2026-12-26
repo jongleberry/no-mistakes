@@ -4,6 +4,7 @@ use super::{
 };
 use crate::codebase::symbols::ExportKindArg;
 
+mod includes;
 mod path_modules;
 mod reexports;
 

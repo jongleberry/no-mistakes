@@ -132,7 +132,7 @@ fn lockfile_changed_file_without_base_no_fallback_when_disabled() {
 }
 
 #[test]
-fn lockfile_diff_subcommand_invalid_base_exits_ok_with_warning() {
+fn lockfile_diff_subcommand_invalid_base_is_rejected() {
     let root = fixture("lockfile-impact-pnpm");
     let output = run(&[
         "lockfile",
@@ -144,18 +144,10 @@ fn lockfile_diff_subcommand_invalid_base_exits_ok_with_warning() {
         "--lockfile",
         "pnpm-lock.yaml",
     ]);
-    assert!(
-        output.status.success(),
-        "should exit 0 even on missing base: {}",
-        String::from_utf8_lossy(&output.stderr)
-    );
-    let out = stdout(&output);
-    let arr: serde_json::Value = serde_json::from_str(&out).unwrap();
-    assert_eq!(
-        arr.as_array().unwrap().len(),
-        0,
-        "no diff when base unreachable"
-    );
+    assert_eq!(output.status.code(), Some(2));
+    assert!(String::from_utf8_lossy(&output.stderr)
+        .contains("base ref `nonexistent-branch-xyzzy` does not exist"));
+    assert!(output.stdout.is_empty());
 }
 
 #[test]
@@ -355,28 +347,24 @@ fn lockfile_diff_head_reads_from_git() {
     );
 }
 
-// Covers the continue branch when detect_manager returns None for an unknown filename.
+// Reject unknown explicit lockfile paths before manager detection.
 #[test]
-fn lockfile_diff_unrecognized_lockfile_skipped() {
-    let dir = tempfile::tempdir().unwrap();
-    let root = dir.path();
-    let output = run(&[
-        "lockfile",
-        "diff",
-        "--root",
-        root.to_str().unwrap(),
-        "--base",
-        "HEAD",
-        "--lockfile",
-        "custom-lock.txt",
-    ]);
-    assert!(output.status.success());
-    let arr: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
-    assert_eq!(
-        arr.as_array().unwrap().len(),
-        0,
-        "unrecognized lockfile skipped"
-    );
+fn lockfile_diff_rejects_mistyped_path() {
+    let dir = committed_repo("lockfile-diff-pnpm-short");
+    for typo in ["custom-lock.txt", "scr/pnpm-lock.yaml"] {
+        let output = run(&[
+            "lockfile",
+            "diff",
+            "--root",
+            dir.path().to_str().unwrap(),
+            "--base",
+            "HEAD",
+            "--lockfile",
+            typo,
+        ]);
+        assert_eq!(output.status.code(), Some(2));
+        assert!(String::from_utf8_lossy(&output.stderr).contains(&format!("not a file: {typo}")));
+    }
 }
 
 // Covers npm manager_name.

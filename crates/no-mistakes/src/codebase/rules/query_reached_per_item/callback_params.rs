@@ -32,9 +32,7 @@ use arguments::ArgOutcome;
 pub(super) use emit::{emit_findings, EmitContext};
 pub(super) use no_mistakes_rules_quality::query_reached_per_item::accounting::account_downstream;
 pub(super) use resolve_import::{known_imports, CallbackSinks};
-pub(super) use tables::{
-    emit_table_calls, select_table_calls, Receivers, TableCalls, TableScope,
-};
+pub(super) use tables::{emit_table_calls, select_table_calls, Receivers, TableCalls, TableScope};
 use value_proof::exact_local_callable;
 
 pub(super) struct DirectParamSite {
@@ -54,14 +52,18 @@ pub(super) struct PerItemParamIndex {
     direct_params: Vec<DirectParamSite>,
     file_params: index::FileParamTargets,
     param_defaults: BTreeMap<(PathBuf, CallableId, usize), ValueExpression>,
-    callers_by_target: BTreeMap<(PathBuf, CallableId), Vec<PathBuf>>,
+    callers_by_target: CallersByTarget,
     file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>>,
     promise_overrides: promise_init::PromiseOverrideIndex,
     file_eager: index::FileEagerParents,
     mutated_exports: resolve_member::MutatedExports,
 }
 
+// Ordinals refer to the same immutable resolved-call slice used to build the index.
+type CallersByTarget = BTreeMap<(PathBuf, CallableId), Vec<usize>>;
+
 pub(super) struct EffectParamIndex<'a> {
+    sites: &'a [ResolvedCallSite],
     repetition: repetition::Repetition<'a>,
     shared: &'a PerItemParamIndex,
     params: ParamIndices,

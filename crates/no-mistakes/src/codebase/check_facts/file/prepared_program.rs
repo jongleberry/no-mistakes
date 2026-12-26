@@ -18,6 +18,7 @@ pub(super) struct Demand<'a> {
 }
 
 pub(super) struct PreparedProgramFacts<'a> {
+    pub visit_targets: Vec<no_mistakes_playwright::playwright_urls::visits::Candidate<'a>>,
     pub ts: TsFileFacts,
     pub semantic: Option<SemanticBuilderReturn<'a>>,
     pub test_reliability: Vec<Location>,
@@ -59,7 +60,14 @@ pub(super) fn collect<'a>(
         || (!vitest.is_empty()
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
+    let visit_targets = playwright
+        .filter(|_| has_export)
+        .map(|_| no_mistakes_playwright::playwright_urls::visits::targets(program))
+        .unwrap_or_default();
     let semantic = (collect_vitest
+        || !visit_targets.is_empty()
+        || (plan.request.dynamic_imports
+            && (source.contains("mock") || source.contains("Mock") || source.contains("\\u")))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
@@ -81,7 +89,11 @@ pub(super) fn collect<'a>(
         }
     }
     let mut ts_plan = plan.ts;
-    ts_plan.imports |= fixture_support || project_list_exports || plan.flow_test;
+    // Barrel files can carry navigation bindings without a local target.
+    let barrel =
+        playwright.is_some() && super::super::playwright_facts::Visits::has_reexports(program);
+    ts_plan.symbols |= barrel;
+    ts_plan.imports |= barrel || fixture_support || project_list_exports || plan.flow_test;
     let ts = facts::collect_file_facts_from_program_with_semantic(
         path,
         ts_plan,
@@ -174,6 +186,7 @@ pub(super) fn collect<'a>(
         crate::fetch::file_facts::ParsedFileFacts::from_program(path, root, source, program)
     });
     PreparedProgramFacts {
+        visit_targets,
         ts,
         vitest_default_excludes,
         semantic,

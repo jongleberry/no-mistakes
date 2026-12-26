@@ -28,6 +28,7 @@ fn project(config: Option<&str>, include: &str) -> ConfigProject {
         any_folder: Default::default(),
         matcher_warnings: Vec::new(),
         vitest_concurrent: false,
+        playwright_storage_state: None,
         vitest_setup: Vec::new(),
         module_name_mapper: Vec::new(),
         declared_deadlines: Default::default(),

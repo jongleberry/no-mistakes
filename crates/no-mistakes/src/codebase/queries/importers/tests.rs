@@ -319,3 +319,34 @@ fn expired_deadline_rejects_output_before_rendering() {
     assert!(error.to_string().contains("timed out"));
     assert!(output.is_empty());
 }
+
+#[test]
+fn skipped_import_plans_preserve_direct_importers_with_test_impact() {
+    let root = test_plan_fixture_root("fern-skipped-imports");
+    for (config, direct, tests) in [
+        (
+            None,
+            vec!["app/fixtures/stem.ts"],
+            vec!["app/grove.test.ts"],
+        ),
+        (
+            Some("enabled.yml"),
+            vec!["app/fixtures/stem.ts"],
+            vec!["app/canopy.test.ts", "app/grove.test.ts"],
+        ),
+        (Some("excluded.yml"), vec![], vec![]),
+    ] {
+        let config = config.map(|file| root.join(file));
+        let query = |tests| {
+            let mut input = args("app/leaf.ts", tests);
+            input.root = Some(root.clone());
+            compute_with_config(&input, config.as_deref()).unwrap()
+        };
+        let ordinary = query(false);
+        let expanded = query(true);
+        assert_eq!(ordinary.direct_importers, direct, "{config:?}");
+        assert_eq!(expanded.direct_importers, ordinary.direct_importers);
+        assert_eq!(expanded.dependents_count, ordinary.dependents_count);
+        assert_eq!(expanded.test_impact.unwrap().tests, tests, "{config:?}");
+    }
+}

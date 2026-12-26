@@ -89,6 +89,7 @@ pub(super) fn project(
                 .and_then(|file| file.postgres_if_present_mut())
                 .and_then(|postgres| postgres.embedded_sql.get_mut(profile))
             {
+                let facts = std::sync::Arc::make_mut(facts);
                 fill(facts, &literals);
                 if let Some(trust) = &mut facts.pending_relative.export_trust {
                     fill(&mut trust.facts, &literals);

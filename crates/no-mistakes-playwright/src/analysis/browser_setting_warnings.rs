@@ -88,13 +88,19 @@ pub fn one_per_config_line(uses: Vec<BrowserSettingUse>) -> Vec<BrowserSettingWa
             (a.key, &a.config_file, a.config_line) == (b.key, &b.config_file, b.config_line)
         })
         .map(|group| {
-            let specs = group.chunk_by(|a, b| a.test_file == b.test_file);
+            let mut specs = group.chunk_by(|a, b| a.test_file == b.test_file);
+            // Imported visits add the caller as coverage evidence. For a
+            // duplicate URL, point the diagnostic at the actual navigation.
+            let first = &group[0];
+            let usage = specs
+                .next()
+                .unwrap_or_default()
+                .iter()
+                .find(|item| item.usage_file.is_some() && item.usage == first.usage)
+                .unwrap_or(first);
             BrowserSettingWarning {
-                other_specs: specs
-                    .skip(1)
-                    .map(|uses| uses[0].test_file.clone())
-                    .collect(),
-                ..group[0].clone()
+                other_specs: specs.map(|uses| uses[0].test_file.clone()).collect(),
+                ..usage.clone()
             }
         })
         .collect()

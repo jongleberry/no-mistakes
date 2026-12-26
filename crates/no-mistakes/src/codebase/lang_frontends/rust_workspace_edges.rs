@@ -64,20 +64,16 @@ fn record_packages(workspace: &OrdinaryWorkspace, facts: &mut LangFactMap) {
         if let Some(lib) = &pkg.library {
             facts.package_roots.insert(pkg.name.clone(), lib.clone());
         }
-        if let Some(reachable) = &pkg.reachable {
-            let names = reachable
-                .iter()
-                .filter_map(|dir| workspace.packages.get(dir));
-            let names = names.map(|target| target.name.clone()).collect();
+        if let Some(r) = &pkg.reachable {
+            let names = r.iter().filter_map(|d| workspace.packages.get(d));
+            let names = names.map(|t| t.name.clone()).collect();
             facts.crate_reach.insert(pkg.name.clone(), names);
         }
-        for target_dir in &pkg.dep_packages {
-            if let Some(target_pkg) = workspace.packages.get(target_dir) {
-                if target_pkg.name != pkg.name {
-                    facts
-                        .package_path_deps
-                        .insert((pkg.name.clone(), target_pkg.name.clone()));
-                }
+        for dir in &pkg.dep_packages {
+            if let Some(target) = workspace.packages.get(dir).filter(|t| t.name != pkg.name) {
+                facts
+                    .package_path_deps
+                    .insert((pkg.name.clone(), target.name.clone()));
             }
         }
     }
@@ -90,7 +86,8 @@ pub(super) fn apply_workspace_facts(
     facts: &mut LangFactMap,
 ) -> Vec<LostNames> {
     record_packages(workspace, facts);
-    let (builds, ordinary) = target_files(workspace, external_by_file, &mut facts.unread_files);
+    let gaps = &mut facts.build_target_gaps;
+    let (builds, ordinary) = target_files(workspace, external_by_file, &facts.unread_files, gaps);
     for (file_path, external_paths) in external_by_file {
         let owner = workspace
             .owner_dir(file_path)

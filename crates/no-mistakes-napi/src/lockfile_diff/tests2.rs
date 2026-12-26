@@ -53,22 +53,16 @@ fn binary_lockfile_warning_is_additive_and_matches_the_saved_cli_fixture() {
 }
 
 #[test]
-fn lockfile_diff_json_impl_invalid_head_without_explicit_lockfile_returns_err() {
-    // Covers the git_ref_exists guard added before detect_lockfiles_from_head:
-    // when `head` is present but not a valid ref and no explicit lockfile is
-    // supplied, the function must return an error rather than silently returning [].
+fn lockfile_diff_reports_missing_base_before_missing_head() {
     let dir = tempfile::tempdir().unwrap();
     let options = format!(
         r#"{{"root": "{}", "base": "HEAD", "head": "nonexistent-ref-xyz"}}"#,
         dir.path().to_str().unwrap().replace('\\', "/")
     );
     let result = lockfile_diff_json_impl(crate::options::test_json_arg(options));
-    assert!(result.is_err(), "invalid head ref should return an error");
-    let err = result.unwrap_err();
-    assert!(
-        err.reason.contains("does not exist"),
-        "error should mention 'does not exist': {}",
-        err.reason
+    assert_eq!(
+        result.unwrap_err().reason,
+        "base ref `HEAD` does not exist or does not resolve to a tree"
     );
 }
 
@@ -161,6 +155,7 @@ fn find_git_root_returns_none_outside_a_repository() {
 
 #[test]
 fn git_ref_exists_is_false_for_missing_refs() {
+    use lockfile::git_ref_exists;
     let dir = tempfile::tempdir().unwrap();
     setup_git_repo(dir.path());
     assert!(!git_ref_exists(dir.path(), "missing-ref").unwrap());

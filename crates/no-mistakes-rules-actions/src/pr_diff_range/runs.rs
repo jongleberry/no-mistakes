@@ -20,6 +20,7 @@ fn literal_map(value: &Value) -> Option<&Mapping> {
 struct Scope<'a> {
     rel: &'a str,
     source: &'a str,
+    workflow_shell: Option<&'a str>,
     mixed: bool,
     pull: bool,
     queue: bool,
@@ -70,6 +71,10 @@ pub fn check_parsed(
     let scope = Scope {
         rel,
         source,
+        workflow_shell: value
+            .as_mapping()
+            .and_then(|m| crate::run_scripts::run_default(m, "shell"))
+            .and_then(Value::as_str),
         mixed,
         pull,
         queue,

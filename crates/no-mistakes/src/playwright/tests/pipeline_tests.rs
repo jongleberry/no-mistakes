@@ -194,7 +194,7 @@ fn analyze_discovers_tests_and_builds_reports() {
 
     let mut cli_related = cli.clone();
     cli_related.command = Command::Related {
-        files: vec![PathBuf::from("app/page.tsx")],
+        files: vec![PathBuf::from("app/settings/page.tsx")],
     };
     assert_eq!(run(cli_related.clone()).unwrap(), ExitCode::SUCCESS);
 
@@ -211,14 +211,14 @@ fn analyze_discovers_tests_and_builds_reports() {
     let related = build_related_report(
         &root,
         &analysis.edges.edges,
-        &[PathBuf::from("web/app/page.tsx")],
+        &[PathBuf::from("web/app/settings/page.tsx")],
     );
     print_related_text(&related);
     let _ = serde_json::to_string_pretty(&analysis).unwrap();
 
     let mut cli_tests = cli.clone();
     cli_tests.command = Command::Tests {
-        files: vec![PathBuf::from("web/app/page.tsx")],
+        files: vec![PathBuf::from("../tests/e2e/settings.spec.ts")],
     };
     assert_eq!(run(cli_tests.clone()).unwrap(), ExitCode::SUCCESS);
 

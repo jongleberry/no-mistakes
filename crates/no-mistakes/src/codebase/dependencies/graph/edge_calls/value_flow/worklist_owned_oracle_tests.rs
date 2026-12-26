@@ -134,7 +134,7 @@ pub(in super::super::super) fn refine_value_calls(
     processed.sort_unstable();
     replace_call_edges(
         &mut pass.edges,
-        processed.iter().map(|index| (&base[*index], &pass.sites[*index])),
+        processed.iter().map(|index| (base[*index].target_nodes(), &pass.sites[*index])),
         |site| site_source(inputs, site),
     );
     pass.parameter_cache.site_storage.finish();

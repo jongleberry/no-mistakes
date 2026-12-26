@@ -32,6 +32,21 @@ impl<'a> ScopedImportResolver<'a> {
     }
 
     #[doc(hidden)]
+    pub fn cached_importer_selection(&self, importing_file: &ScopedPath) -> Option<Option<usize>> {
+        if let Some(selection) = self.importer_selections.selections.get(importing_file) {
+            return Some(*selection);
+        }
+        let normalized = normalize_path(importing_file);
+        if let Some(selection) = self.importer_selections.selections.get(&normalized) {
+            return Some(*selection);
+        }
+        if self.fixed_resolver.is_some() && self.catalog.is_forced() {
+            return Some((!self.catalog.configs.is_empty()).then_some(0));
+        }
+        None
+    }
+
+    #[doc(hidden)]
     pub fn importer_selection_build_count(&self) -> usize {
         self.importer_selections
             .builds

@@ -105,12 +105,20 @@ fn swift_condition_clauses_else_and_ambiguous_lookups() {
 
     let ambig_init_sites = sites_in_caller(&graph, &cond, "callAmbiguousInitsAndScopedImports");
     assert_eq!(ambig_init_sites.len(), 3);
-    assert!(
-        ambig_init_sites
-            .iter()
-            .all(|s| s.target == ResolvedCallTarget::Unknown),
-        "ambiguous MultiInit(), App.MultiInit(), and duplicate scoped import must stay Unknown: {ambig_init_sites:?}"
-    );
+    for site in &ambig_init_sites[..2] {
+        assert!(matches!(
+            &site.target,
+            ResolvedCallTarget::RepositoryFunction { scope, .. } if scope == "MultiInit.init()"
+        ));
+    }
+    assert_eq!(ambig_init_sites[2].target, ResolvedCallTarget::Unknown);
+    assert!(has_call_edge(
+        &graph,
+        &cond,
+        "OverloadedRunner.callBareOverloaded",
+        &cond,
+        "OverloadedRunner.globalOverloadTarget()"
+    ));
     assert!(
         !has_call_edge(
             &graph,

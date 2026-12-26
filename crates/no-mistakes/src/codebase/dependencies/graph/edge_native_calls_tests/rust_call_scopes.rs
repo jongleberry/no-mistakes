@@ -190,3 +190,27 @@ fn rust_macro_argument_bindings_use_file_offsets() {
         "helper_fn"
     ));
 }
+
+#[test]
+fn blanket_self_is_not_the_concrete_namesake() {
+    let root = fixture_dir("rust");
+    let file = rel(&root, "crates/app/src/call_scopes.rs");
+    let graph = build_native_graph(&root, native_plan());
+
+    for (caller, count) in [("Service::relay", 2), ("Service::relay_ref", 1)] {
+        let sites = sites_in_caller(&graph, &file, caller);
+        assert_eq!(sites.len(), count, "{caller}");
+        for site in sites {
+            assert_eq!(site.target, ResolvedCallTarget::Unknown, "{caller}");
+        }
+    }
+    for target in ["Service::run", "Service::create"] {
+        assert!(has_call_edge(
+            &graph,
+            &file,
+            "Service::relay_concrete",
+            &file,
+            target
+        ));
+    }
+}

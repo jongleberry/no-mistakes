@@ -47,7 +47,7 @@ pub(super) fn extract_rust_syn(
     let mut capture_lines = Default::default();
     let mut members = RustMembers {
         impl_members,
-        exports_complete: file.attrs.is_empty() && file.items.iter().all(exports_indexed),
+        exports_complete: impls::file_exports_indexed(file),
         ..Default::default()
     };
     let (references, path_modules, paths, type_paths) = refs::collect_references(
@@ -156,7 +156,7 @@ fn collect_impl_declarations(items: &[ImplItem], out: &mut DeclarationRecords) {
     }
 }
 
-fn is_public(vis: &Visibility) -> bool {
+pub(super) fn is_public(vis: &Visibility) -> bool {
     !matches!(vis, Visibility::Inherited)
 }
 
@@ -170,28 +170,4 @@ pub(super) fn is_rust_keyword_or_primitive(ident: &str) -> bool {
         "f32", "f64",
     ];
     IGNORED.contains(&ident)
-}
-
-// Only reject unknown names for syntax covered by collect_item_declaration.
-// Attributes and item macros may generate additional exports.
-fn exports_indexed(item: &Item) -> bool {
-    match item {
-        Item::Fn(i) => i.attrs.is_empty(),
-        Item::Struct(i) => i.attrs.is_empty(),
-        Item::Enum(i) => i.attrs.is_empty(),
-        Item::Trait(i) => i.attrs.is_empty(),
-        Item::Type(i) => i.attrs.is_empty(),
-        Item::Const(i) => i.attrs.is_empty(),
-        Item::Static(i) => i.attrs.is_empty(),
-        Item::Impl(i) => {
-            i.trait_.is_none() && i.attrs.is_empty() && i.items.iter().all(impls::impl_indexed)
-        }
-        Item::Mod(i) => {
-            i.attrs.is_empty()
-                && i.content
-                    .as_ref()
-                    .is_none_or(|(_, items)| items.iter().all(exports_indexed))
-        }
-        _ => false,
-    }
 }

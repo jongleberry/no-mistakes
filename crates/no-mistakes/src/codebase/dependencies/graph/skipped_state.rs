@@ -20,6 +20,9 @@ struct SkippedFiles {
     /// Bitmask over [`BUILD_OUTPUT_DIR_MASK`] withheld while
     /// `filesystem.followBuildOutput` is `false`.
     withheld_build_output_mask: u8,
+    /// True when at least one non-excluded `fixtures` file lies outside
+    /// `build`, `coverage`, `dist`, and `target`.
+    fixtures_outside_build_output: bool,
     tiers: std::sync::OnceLock<std::sync::Arc<SkippedTiers>>,
     /// Cached repo-wide count of omitted build-output imports for dependents.
     omitted_build_output_count: std::sync::OnceLock<usize>,
@@ -30,13 +33,35 @@ struct SkippedFiles {
 }
 
 /// The two resolution views. An import resolves against `ordinary` first and
-/// only one without a target is tried against `reachable`, so no existing link
-/// moves. `reachable` has its own cache because resolver keys do not name the
+/// only one without a target is tried against `ordinary ∪ candidates`, so no
+/// existing link moves and ordinary paths are neither cloned nor re-normalized.
+/// The skipped tier keeps its own cache because resolver keys do not name the
 /// visible files.
 pub(crate) struct SkippedTiers {
     ordinary: GraphFiles,
-    reachable: GraphFiles,
+    candidates: GraphFiles,
+    reachable_visible:
+        std::sync::OnceLock<std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup>>,
     cache: crate::codebase::ts_resolver::ImportResolutionCache,
+}
+
+impl SkippedTiers {
+    pub(crate) fn reachable_visible(
+        &self,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+    ) -> &std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> {
+        self.reachable_visible.get_or_init(|| {
+            let base: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
+                session.normalized_visible(&self.ordinary);
+            let extra: std::sync::Arc<dyn crate::codebase::ts_resolver::VisiblePathLookup> =
+                session.normalized_visible(&self.candidates);
+            std::sync::Arc::new(UnionVisible::new(base, extra))
+        })
+    }
+
+    pub(crate) fn contains_reachable(&self, path: &Path) -> bool {
+        self.ordinary.contains_visible(path) || self.candidates.contains_visible(path)
+    }
 }
 
 impl GraphFiles {
@@ -66,6 +91,7 @@ impl GraphFiles {
                 },
                 candidate_dir_mask: masks.admittable,
                 withheld_build_output_mask: masks.withheld_build_output,
+                fixtures_outside_build_output: masks.fixtures_outside_build_output,
                 ..SkippedFiles::default()
             }
         };
@@ -124,8 +150,12 @@ impl GraphFiles {
     }
 
     fn reachable_visible_path(&self, target: &Path) -> Option<&Path> {
-        self.initialized_tiers()
-            .and_then(|tiers| tiers.reachable.visible_path(target))
+        self.initialized_tiers().and_then(|tiers| {
+            tiers
+                .ordinary
+                .visible_path(target)
+                .or_else(|| tiers.candidates.visible_path(target))
+        })
     }
 
     fn get_or_init_tiers(
@@ -137,7 +167,8 @@ impl GraphFiles {
             let candidates = self.materialize_skipped_candidates();
             std::sync::Arc::new(SkippedTiers {
                 ordinary: self.unadmitted_copy(),
-                reachable: self.with_files(&candidates),
+                candidates: GraphFiles::from_visible_candidates(candidates),
+                reachable_visible: std::sync::OnceLock::new(),
                 cache: Default::default(),
             })
         })
@@ -146,11 +177,13 @@ impl GraphFiles {
     fn mark_tiered(&mut self, source: SkippedCandidateSource, tiers: std::sync::Arc<SkippedTiers>) {
         let candidate_dir_mask = self.skipped.candidate_dir_mask;
         let withheld_build_output_mask = self.skipped.withheld_build_output_mask;
+        let fixtures_outside_build_output = self.skipped.fixtures_outside_build_output;
         self.skipped = SkippedFiles {
             root: self.skipped.root.clone(),
             source,
             candidate_dir_mask,
             withheld_build_output_mask,
+            fixtures_outside_build_output,
             tiers: std::sync::OnceLock::from(tiers),
             omitted_build_output_count: std::sync::OnceLock::new(),
             tiered: true,

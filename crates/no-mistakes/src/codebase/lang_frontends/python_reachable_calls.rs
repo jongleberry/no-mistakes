@@ -1,56 +1,124 @@
-// Nested helpers can call siblings and themselves. Resolve each call in its
-// lexical scope before adding the remaining module calls to the summary.
+#[derive(Clone, Copy)]
+enum EffectBody<'a> {
+    Function(&'a StmtFunctionDef),
+    Class(&'a ruff_python_ast::StmtClassDef),
+    Lambda(&'a ruff_python_ast::ExprLambda),
+}
+
+impl<'a> EffectBody<'a> {
+    fn collect(self, body: &mut BodyEffects<'a>) {
+        let params = match self {
+            Self::Class(class) => {
+                body.class = true;
+                body.visit_body(&class.body);
+                return;
+            }
+            Self::Function(f) => {
+                if !runs_body(f) {
+                    return;
+                }
+                body.visit_body(&f.body);
+                Some(&*f.parameters)
+            }
+            Self::Lambda(lambda) => {
+                body.visit_expr(&lambda.body);
+                lambda.parameters.as_deref()
+            }
+        };
+        if let Some(params) = params {
+            body.writes
+                .extend(params.iter().map(|p| p.name().to_string()));
+        }
+    }
+
+    fn position(self) -> ruff_text_size::TextSize {
+        match self {
+            Self::Function(f) => f.start(),
+            Self::Class(c) => c.start(),
+            Self::Lambda(l) => l.start(),
+        }
+    }
+}
+
+struct EffectScope<'a> {
+    body: BodyEffects<'a>,
+    outer: Option<usize>,
+}
+
+// Class namespaces participate in eager lookup, but are never closure
+// parents of their methods, nested classes, or lambdas.
+fn closure_parent(scopes: &[EffectScope<'_>], index: usize) -> Option<usize> {
+    if scopes[index].body.class {
+        scopes[index].outer
+    } else {
+        Some(index)
+    }
+}
+
 fn summarize_calls(root: &StmtFunctionDef, postponed: bool) -> CallEffects {
     let mut summary = CallEffects::default();
-    let mut pending = vec![(root.body.as_slice(), None, false)];
+    let mut pending = vec![(EffectBody::Function(root), None)];
     let mut seen = BTreeSet::new();
     let mut scopes = Vec::new();
-    while let Some((statements, parent, class)) = pending.pop() {
-        if !seen.insert(statements.first().map(Ranged::start)) {
+    while let Some((target, outer)) = pending.pop() {
+        if !seen.insert(target.position()) {
             continue;
         }
         let mut body = BodyEffects {
             postponed,
-            class,
             ..BodyEffects::default()
         };
-        body.visit_body(statements);
+        target.collect(&mut body);
         summary
             .writes
             .extend(body.globals.intersection(&body.writes).cloned());
         let current = scopes.len();
-        scopes.push((body.nested, body.globals, parent));
-        pending.extend(
-            body.classes
-                .into_iter()
-                .map(|class| (class, Some(current), true)),
-        );
-        for call in body.calls {
-            let mut scope = Some(current);
-            while let Some(index) = scope {
-                let (helpers, globals, outer) = &scopes[index];
-                if globals.contains(&call) {
-                    // A global declaration bypasses enclosing local helpers.
-                    scope = None;
-                    break;
-                }
-                if let Some(targets) = helpers.get(&call) {
-                    pending.extend(
-                        targets
-                            .iter()
-                            .filter(|f| runs_body(f))
-                            .map(|target| (target.body.as_slice(), Some(index), false)),
-                    );
-                    break;
-                }
-                scope = *outer;
-            }
-            if scope.is_none() {
-                summary.calls.insert(call);
+        let calls = std::mem::take(&mut body.calls);
+        let eager = std::mem::take(&mut body.eager);
+        scopes.push(EffectScope { body, outer });
+        let parent = closure_parent(&scopes, current);
+        pending.extend(eager.into_iter().map(|target| (target, parent)));
+        resolve_helpers(&scopes, current, calls, &mut pending, &mut summary);
+    }
+    summary
+}
+
+// Follow local aliases and lexical definitions iteratively. Only names with
+// no local binding need resolution against the live module namespace.
+fn resolve_helpers<'a>(
+    scopes: &[EffectScope<'a>],
+    current: usize,
+    calls: BTreeSet<String>,
+    pending: &mut Vec<(EffectBody<'a>, Option<usize>)>,
+    summary: &mut CallEffects,
+) {
+    let mut names: Vec<_> = calls.into_iter().map(|name| (current, name)).collect();
+    let mut seen = BTreeSet::new();
+    while let Some((index, name)) = names.pop() {
+        if !seen.insert((index, name.clone())) {
+            continue;
+        }
+        let scope = &scopes[index];
+        let body = &scope.body;
+        if body.globals.contains(&name) {
+            summary.calls.insert(name);
+            continue;
+        }
+        if let Some(targets) = body.nested.get(&name) {
+            let parent = closure_parent(scopes, index);
+            pending.extend(targets.iter().map(|&target| (target, parent)));
+        }
+        if let Some(aliases) = body.aliases.get(&name) {
+            names.extend(aliases.iter().map(|alias| (index, alias.clone())));
+        }
+        if !body.writes.contains(&name) {
+            if let Some(outer) = scope.outer {
+                names.push((outer, name));
+            } else {
+                summary.calls.insert(name);
             }
         }
     }
-    summary
 }
 
 impl Reader<'_> {
@@ -64,9 +132,6 @@ impl Reader<'_> {
                 continue;
             }
             let function = self.definitions[&position];
-            if !runs_body(function) {
-                continue;
-            }
             let effects = self
                 .effects
                 .entry(position)

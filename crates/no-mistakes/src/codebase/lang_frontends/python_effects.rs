@@ -46,11 +46,32 @@ struct BodyEffects<'a> {
     postponed: bool,
     class: bool,
     skip_body: bool,
-    classes: Vec<&'a [Stmt]>,
-    nested: BTreeMap<String, Vec<&'a StmtFunctionDef>>,
+    eager: Vec<EffectBody<'a>>,
+    nested: BTreeMap<String, Vec<EffectBody<'a>>>,
+    aliases: BTreeMap<String, BTreeSet<String>>,
     globals: BTreeSet<String>,
     writes: BTreeSet<String>,
     calls: BTreeSet<String>,
+}
+
+impl<'a> BodyEffects<'a> {
+    fn assignment(&mut self, target: &Expr, value: &'a Expr) {
+        let Expr::Name(target) = target else { return };
+        match value {
+            Expr::Lambda(lambda) => self
+                .nested
+                .entry(target.id.to_string())
+                .or_default()
+                .push(EffectBody::Lambda(lambda)),
+            Expr::Name(source) => {
+                self.aliases
+                    .entry(target.id.to_string())
+                    .or_default()
+                    .insert(source.id.to_string());
+            }
+            _ => {}
+        }
+    }
 }
 
 impl<'a> Visitor<'a> for BodyEffects<'a> {
@@ -59,10 +80,19 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             Stmt::Global(global) => self
                 .globals
                 .extend(global.names.iter().map(ToString::to_string)),
+            Stmt::Assign(assign) => {
+                for target in &assign.targets {
+                    self.assignment(target, &assign.value);
+                }
+            }
             // Local variable annotations are never evaluated, even when
             // function signatures and class annotations are eager.
-            Stmt::AnnAssign(assign) if !self.class => {
+            Stmt::AnnAssign(assign) => {
+                if self.class {
+                    self.visit_annotation(&assign.annotation);
+                }
                 if let Some(value) = &assign.value {
+                    self.assignment(&assign.target, value);
                     self.visit_expr(value);
                 }
                 self.visit_expr(&assign.target);
@@ -70,12 +100,15 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             }
             Stmt::FunctionDef(f) => {
                 self.writes.insert(f.name.to_string());
-                self.nested.entry(f.name.to_string()).or_default().push(f);
+                self.nested
+                    .entry(f.name.to_string())
+                    .or_default()
+                    .push(EffectBody::Function(f));
                 self.skip_body = true;
             }
             Stmt::ClassDef(c) => {
                 self.writes.insert(c.name.to_string());
-                self.classes.push(&c.body);
+                self.eager.push(EffectBody::Class(c));
                 self.skip_body = true;
             }
             _ => {}
@@ -134,6 +167,7 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             Expr::Name(name) if !name.ctx.is_load() => {
                 self.writes.insert(name.id.to_string());
             }
+            Expr::Named(named) => self.assignment(&named.target, &named.value),
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
@@ -146,7 +180,7 @@ impl<'a> Visitor<'a> for BodyEffects<'a> {
             }
             Expr::Call(call) => {
                 if let Expr::Lambda(lambda) = &*call.func {
-                    self.visit_expr(&lambda.body);
+                    self.eager.push(EffectBody::Lambda(lambda));
                 }
                 if let Expr::Name(name) = &*call.func {
                     self.calls.insert(name.id.to_string());

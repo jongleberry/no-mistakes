@@ -16,6 +16,8 @@ mod graph_literal_references;
 mod module_url_specifiers;
 #[path = "cli_codebase_acceptance/registry_extension.rs"]
 mod registry_extension;
+#[path = "cli_codebase_acceptance/resolve_check_alias.rs"]
+mod resolve_check_alias;
 #[path = "cli_codebase_acceptance/rsc_callers.rs"]
 mod rsc_callers;
 #[path = "cli_codebase_acceptance/workspace.rs"]

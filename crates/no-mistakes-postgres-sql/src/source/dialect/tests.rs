@@ -76,13 +76,17 @@ fn every_dialect_the_parsers_use_accepts_the_saved_forms() {
     }
 }
 
-fn source_facts(name: &str) -> crate::source::PostgresSqlFacts {
-    let sql = std::fs::read_to_string(
+fn source_fixture(name: &str) -> String {
+    std::fs::read_to_string(
         std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
             .join("../../fixtures/postgres-facts/source")
             .join(name),
     )
-    .unwrap();
+    .unwrap()
+}
+
+fn source_facts(name: &str) -> crate::source::PostgresSqlFacts {
+    let sql = source_fixture(name);
     parse_postgres_source(&PostgresSqlSource {
         sql,
         file_name: Some(name.into()),
@@ -314,4 +318,164 @@ fn every_extended_attribute_pairs_with_every_standard_option_in_both_orders() {
             }
         }
     }
+}
+
+fn expect_drop<'a>(
+    stmt: &'a crate::source::PostgresSqlStatement,
+    sql: &str,
+) -> &'a crate::source::PostgresSqlDrop {
+    assert_eq!(stmt.sql, &sql[stmt.span.start.offset..stmt.span.end.offset]);
+    let crate::source::PostgresSqlStatementKind::Drop { drop } = &stmt.facts else {
+        panic!("expected DROP, got {:?}", stmt.facts);
+    };
+    assert_eq!(drop.object_type, "DOMAIN");
+    drop
+}
+
+fn drop_names(drop: &crate::source::PostgresSqlDrop) -> Vec<&str> {
+    drop.names.iter().map(|n| n.sql.as_str()).collect()
+}
+
+fn expect_tables(
+    report: &crate::source::PostgresSqlFacts,
+    start: usize,
+    expected: &[(&str, usize)],
+) {
+    for (offset, (name, cols)) in expected.iter().enumerate() {
+        let stmt = &report.statements[start + offset];
+        let crate::source::PostgresSqlStatementKind::CreateTable { table, columns, .. } =
+            &stmt.facts
+        else {
+            panic!("expected CreateTable at {}: {:?}", stmt.sql, stmt.facts);
+        };
+        assert_eq!(table.sql, *name);
+        assert_eq!(columns.len(), *cols, "{}", stmt.sql);
+        if *name == "lichen_cols" {
+            assert!(!columns[0].nullable && !columns[1].nullable);
+        }
+    }
+}
+
+#[test]
+fn drop_domain_inside_conditionals_keeps_all_targets_and_spans() {
+    use crate::source::PostgresSqlStatementKind as Kind;
+    let sql = source_fixture("parser-leftovers-clean.sql");
+    let report = source_facts("parser-leftovers-clean.sql");
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let Kind::DoBlock { block } = &report.statements[0].facts else {
+        panic!("expected DoBlock, got {:?}", report.statements[0].facts);
+    };
+    assert!(block.complete, "{:?}", block.diagnostics);
+    let Kind::Conditional { branches } = &block.statements[0].facts else {
+        panic!("expected Conditional, got {:?}", block.statements[0].facts);
+    };
+    assert_eq!(branches.len(), 3);
+    let first = expect_drop(&branches[0].statements[0], &sql);
+    assert_eq!(drop_names(first), ["alder_code"]);
+    assert!(!first.if_exists && !first.cascade && !first.restrict);
+    let second = expect_drop(&branches[1].statements[0], &sql);
+    assert_eq!(drop_names(second), ["birch_code", "grove.cedar_code"]);
+    assert!(second.if_exists && second.cascade && !second.restrict);
+    let third = expect_drop(&branches[2].statements[0], &sql);
+    assert_eq!(drop_names(third), ["clover_code"]);
+    assert!(!third.if_exists && !third.cascade && third.restrict);
+
+    let Kind::DoBlock { block: nested } = &report.statements[1].facts else {
+        panic!("expected nested DoBlock");
+    };
+    assert!(nested.complete, "{:?}", nested.diagnostics);
+    let Kind::Conditional { branches: outer } = &nested.statements[0].facts else {
+        panic!("expected outer Conditional");
+    };
+    let Kind::Conditional { branches: inner } = &outer[0].statements[0].facts else {
+        panic!("expected inner Conditional");
+    };
+    let inner_drop = expect_drop(&inner[0].statements[0], &sql);
+    assert_eq!(drop_names(inner_drop), ["hazel_code", "pine_code"]);
+}
+
+#[test]
+fn materialized_view_options_accept_namespaced_and_bare_keys() {
+    let report = source_facts("parser-leftovers-clean.sql");
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    for stmt in &report.statements[2..8] {
+        assert!(
+            matches!(stmt.facts, crate::source::PostgresSqlStatementKind::Other),
+            "{}: {:?}",
+            stmt.sql,
+            stmt.facts
+        );
+    }
+}
+
+#[test]
+fn unicode_function_body_parses_after_extended_attributes() {
+    let report = source_facts("parser-leftovers-clean.sql");
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    for stmt in &report.statements[8..12] {
+        let f = expect_function(&stmt.facts);
+        assert!(f.language.is_some() && f.body_sql.is_some(), "{}", stmt.sql);
+    }
+}
+
+#[test]
+fn table_like_accepts_new_table_clauses() {
+    let report = source_facts("parser-leftovers-clean.sql");
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    expect_tables(
+        &report,
+        12,
+        &[
+            ("willow_copy", 0),
+            ("willow_opts", 0),
+            ("willow_no_oids", 0),
+            ("willow_temp", 0),
+            ("willow_ext", 1),
+            ("willow_temporal", 2),
+            ("willow_nn", 1),
+            ("willow_part", 0),
+            ("willow_inherited_nn", 0),
+            ("willow_inherits", 0),
+            ("willow_with_commit_ts", 0),
+        ],
+    );
+}
+
+#[test]
+fn typed_tables_accept_partition_with_on_commit_and_tablespace() {
+    let report = source_facts("parser-leftovers-clean.sql");
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    expect_tables(
+        &report,
+        23,
+        &[
+            ("lichen_part", 0),
+            ("lichen_part_ops", 0),
+            ("lichen_with", 0),
+            ("lichen_commit", 0),
+            ("lichen_commit_ts", 0),
+            ("lichen_drop", 0),
+            ("lichen_ts_only", 0),
+            ("lichen_cols", 2),
+            ("lichen_empty", 0),
+        ],
+    );
+}
+
+#[test]
+fn invalid_leftover_forms_diagnose_and_recover() {
+    use crate::source::PostgresSqlStatementKind as Kind;
+    let report = source_facts("parser-leftovers-invalid.sql");
+    assert_eq!(report.statements.len(), 4, "{:?}", report.statements);
+    assert!(matches!(report.statements[0].facts, Kind::Select { .. }));
+    assert_eq!(report.statements[0].sql, "SELECT 1;");
+    for stmt in &report.statements[1..3] {
+        let Kind::DoBlock { block } = &stmt.facts else {
+            panic!("expected DoBlock, got {:?}", stmt.facts);
+        };
+        assert!(!block.complete && !block.diagnostics.is_empty());
+    }
+    assert!(matches!(report.statements[3].facts, Kind::Select { .. }));
+    assert_eq!(report.statements[3].sql, "SELECT 2;");
+    assert_eq!(report.diagnostics.len(), 14, "{:?}", report.diagnostics);
 }

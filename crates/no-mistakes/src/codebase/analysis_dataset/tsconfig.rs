@@ -1,0 +1,57 @@
+use super::AnalysisDataset;
+use crate::codebase::ts_resolver::{self, TsConfig};
+use anyhow::Context;
+use std::path::Path;
+use std::sync::Arc;
+
+pub(super) type ConfigWithEmit = (Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions);
+
+impl AnalysisDataset {
+    pub(crate) fn tsconfig(
+        &self,
+        tsconfig_path: Option<&Path>,
+    ) -> anyhow::Result<Arc<ts_resolver::TsConfig>> {
+        Ok(self.tsconfig_with_emit(tsconfig_path)?.0.clone())
+    }
+
+    pub(crate) fn tsconfig_with_emit(
+        &self,
+        tsconfig_path: Option<&Path>,
+    ) -> anyhow::Result<Arc<ConfigWithEmit>> {
+        self.increment("manifest.requests", 1);
+
+        let key = tsconfig_path
+            .and_then(|path| super::manifest_key(&self.root, Some(path)))
+            .or_else(|| {
+                ts_resolver::find_tsconfig_from_visible(&self.root, &self.paths_for(&self.root))
+            });
+        let loaded = self.tsconfig.load(key.clone(), || {
+            let selected = match key {
+                Some(path) => ts_resolver::load_tsconfig_with_emit(&path, Some(&self.root_sources))
+                    .with_context(|| format!("loading tsconfig {}", path.display())),
+                None => Ok((
+                    TsConfig {
+                        dir: self.root.clone(),
+                        paths_dir: self.root.clone(),
+                        ..Default::default()
+                    },
+                    Default::default(),
+                )),
+            };
+            selected
+                .map(|(config, emit)| Arc::new((Arc::new(config), emit)))
+                .map_err(|error| Arc::<str>::from(format!("{error:#}")))
+        });
+        if loaded.loaded {
+            self.increment("manifest.parses", 1);
+            if loaded.value.is_err() {
+                self.increment("manifest.errors", 1);
+            }
+        } else {
+            self.increment("manifest.cache_hits", 1);
+        }
+        loaded
+            .value
+            .map_err(|error| anyhow::anyhow!(error.to_string()))
+    }
+}

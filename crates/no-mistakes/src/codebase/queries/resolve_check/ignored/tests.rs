@@ -176,6 +176,7 @@ fn a_prepared_report_has_the_same_rows() {
         .collect::<Vec<_>>();
     let plan = TsFactPlan {
         imports: true,
+        erased_imports: true,
         resources: true,
         ..TsFactPlan::default()
     };

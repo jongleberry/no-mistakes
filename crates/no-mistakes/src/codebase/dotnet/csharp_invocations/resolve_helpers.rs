@@ -7,7 +7,7 @@ pub(super) type TargetPair = (ResolvedCallTarget, Option<(PathBuf, String)>);
 
 pub(super) enum RepoDeclLookup {
     Found(TargetPair),
-    Ambiguous,
+    Unknown(&'static str),
     NotFound,
 }
 
@@ -112,6 +112,12 @@ impl super::resolve::FileResolveCtx<'_> {
         }
     }
 
+    pub(super) fn visible_type(&self, name: &str) -> bool {
+        self.types_by_fq
+            .get(name)
+            .is_some_and(|files| files.iter().any(|f| self.is_visible(f, name)))
+    }
+
     pub(super) fn resolve_type_fq(
         &self,
         inv: &super::types::CSharpInvocation,
@@ -119,12 +125,18 @@ impl super::resolve::FileResolveCtx<'_> {
     ) -> Option<String> {
         let call_ns = inv.namespace.as_deref();
         let expanded = self.expand_alias(call_ns, raw)?;
+        if let Some(ty) = predefined_receiver(&expanded) {
+            return Some(format!("System.{ty}"));
+        }
+        if expanded.ends_with('?') {
+            return None;
+        }
         if expanded.contains('.') {
             return Some(expanded);
         }
         if let Some(ns) = &inv.namespace {
             let same_ns = format!("{ns}.{expanded}");
-            if self.types_by_fq.contains_key(&same_ns) {
+            if self.visible_type(&same_ns) {
                 return Some(same_ns);
             }
         }
@@ -140,11 +152,7 @@ impl super::resolve::FileResolveCtx<'_> {
         let mut matches: Vec<String> = visible_usings
             .iter()
             .map(|u| format!("{u}.{expanded}"))
-            .filter(|c| {
-                self.types_by_fq
-                    .get(c)
-                    .is_some_and(|fs| fs.iter().any(|f| self.is_visible(f)))
-            })
+            .filter(|c| self.visible_type(c))
             .collect();
         matches.sort();
         matches.dedup();
@@ -155,4 +163,27 @@ impl super::resolve::FileResolveCtx<'_> {
             _ => None,
         }
     }
+}
+
+fn predefined_receiver(raw: &str) -> Option<&'static str> {
+    Some(match raw {
+        "bool" => "Boolean",
+        "byte" => "Byte",
+        "sbyte" => "SByte",
+        "short" => "Int16",
+        "ushort" => "UInt16",
+        "int" => "Int32",
+        "uint" => "UInt32",
+        "long" => "Int64",
+        "ulong" => "UInt64",
+        "nint" => "IntPtr",
+        "nuint" => "UIntPtr",
+        "char" => "Char",
+        "float" => "Single",
+        "double" => "Double",
+        "decimal" => "Decimal",
+        "object" => "Object",
+        "string" => "String",
+        _ => return None,
+    })
 }

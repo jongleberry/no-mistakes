@@ -166,7 +166,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             // The test evaluates before either arm: one that writes makes
             // what the arms read unproven exactly as a writey initializer
             // does, whatever the arms agree on.
-            if crate::embedded::walk::variants::switch::labels::contains_write(&conditional.test) {
+            if pattern_writes::contains_mutation(&conditional.test) {
                 SiteArg::Hidden
             } else {
                 let then = value(visitor, &conditional.consequent, nested)?;

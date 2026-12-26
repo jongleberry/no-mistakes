@@ -37,6 +37,9 @@ pub(in crate::embedded::walk) struct Assigned {
     /// Sharing edges with the scope the declaration walks in, resolved to
     /// their bindings once every declaration is known.
     pending_shares: Vec<(usize, String, String)>,
+    /// Arguments to bare callees with the callee name, resolved to mutations
+    /// once every declaration is known.
+    pub(super) pending_escapes: Vec<(usize, String, String)>,
     /// Resolved share edges: the object behind the first binding is the one
     /// behind the second, so a member write through either mutates both.
     shares: Vec<((usize, String), (usize, String))>,
@@ -54,6 +57,7 @@ impl Assigned {
             let owner = assigned.owner(scope, &name);
             assigned.scopes[owner].mutated.insert(name);
         }
+        assigned.resolve_escapes();
         for (scope, local, source) in std::mem::take(&mut assigned.pending_shares) {
             // An undeclared name — an import above all — is completion-owned,
             // never a local sharing participant. Edging to one would chain
@@ -110,22 +114,8 @@ impl Assigned {
     }
 
     pub(super) fn note_member_write_root(&mut self, expression: &oxc_ast::ast::Expression<'_>) {
-        let mut current = expression;
-        loop {
-            match unwrap_ts_wrappers(current) {
-                oxc_ast::ast::Expression::Identifier(id) => {
-                    self.pending_mutations
-                        .push((self.current, id.name.to_string()));
-                    return;
-                }
-                oxc_ast::ast::Expression::StaticMemberExpression(member) => {
-                    current = &member.object;
-                }
-                oxc_ast::ast::Expression::ComputedMemberExpression(member) => {
-                    current = &member.object;
-                }
-                _ => return,
-            }
+        if let Some(root) = targets::write_root_name(expression) {
+            self.pending_mutations.push((self.current, root));
         }
     }
 

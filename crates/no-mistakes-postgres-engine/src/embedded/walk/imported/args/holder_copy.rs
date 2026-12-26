@@ -18,7 +18,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
     // the capture a lie in both directions: a property read after the write
     // is not the value the pre-walk classification saw, and one read before
     // it may hide a fragment the write introduces. What it holds is unproven.
-    let writey = crate::embedded::walk::variants::switch::labels::contains_write(init);
+    let writey = super::pattern_writes::contains_mutation(init);
     let holder = match (writey, const_holder(visitor, init)) {
         (true, _)
             if matches!(

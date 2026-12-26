@@ -160,6 +160,11 @@ impl<'a> Visit<'a> for Assigned {
         self.note_call_escapes(call);
         walk::walk_call_expression(self, call);
     }
+
+    fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
+        self.bind_function_name(function);
+        walk::walk_function(self, function, flags);
+    }
 }
 
 impl Assigned {

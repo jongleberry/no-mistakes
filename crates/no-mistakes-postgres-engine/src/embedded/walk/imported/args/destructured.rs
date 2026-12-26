@@ -83,7 +83,7 @@ pub(in crate::embedded::walk) fn note_destructured(
     // exactly as writes in the pattern do: a property value read after the
     // write is not what the pre-evaluation classification saw.
     let writey = super::pattern_writes::pattern_writey(pattern)
-        || crate::embedded::walk::variants::switch::labels::contains_write(init);
+        || super::pattern_writes::contains_mutation(init);
     for property in &pattern.properties {
         let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
             (&property.value, &property.key)

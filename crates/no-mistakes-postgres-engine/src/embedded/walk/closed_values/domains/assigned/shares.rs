@@ -118,3 +118,22 @@ impl Assigned {
         }
     }
 }
+
+impl Assigned {
+    /// An argument passed to a bare callee the file itself declares escapes
+    /// exactly as a member-callee argument does: the callee is unproven, its
+    /// body may mutate what it receives, and no sharing edge connects its
+    /// parameter to the argument. An undeclared callee is an import — the
+    /// helpers the analysis proves pure — so it stays out of the scan exactly
+    /// as the share edges do.
+    pub(super) fn resolve_escapes(&mut self) {
+        for (scope, root, callee) in std::mem::take(&mut self.pending_escapes) {
+            let callee_scope = self.owner(scope, &callee);
+            if !self.scopes[callee_scope].names.contains(&callee) {
+                continue;
+            }
+            let owner = self.owner(scope, &root);
+            self.scopes[owner].mutated.insert(root);
+        }
+    }
+}

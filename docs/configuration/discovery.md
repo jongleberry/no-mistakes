@@ -13,4 +13,9 @@ dead. Imports into tracked build-output folders (`build`, `coverage`, `dist`,
 while off, queries report the skipped import count instead of reading those
 files.
 
+Test plans and the test impact reported by importers follow the same TS/JS
+chains. A change behind a shared fixture can select its tests even across
+project boundaries. Explicitly excluded directories stay outside the chain.
+Ordinary source targets keep priority over tracked output files.
+
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/discovery.md)

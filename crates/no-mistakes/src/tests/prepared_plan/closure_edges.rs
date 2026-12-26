@@ -2,7 +2,7 @@ use crate::codebase::dependencies::extract::is_indexable;
 use crate::codebase::dependencies::graph::{
     module_references, vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
 };
-use crate::codebase::ts_resolver::{ImportClassification, ScopedImportResolver};
+use crate::codebase::ts_resolver::{ImportClassification, ImportResolution};
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::workspace_resolution::IndexedWorkspaceMap;
 use crate::fx::PathSet;
@@ -29,7 +29,7 @@ use crate::integration_tests::test_config::jest::mapper::{
 
 pub(super) struct ClosureScope<'a> {
     pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
-    pub(super) resolver: &'a ScopedImportResolver<'a>,
+    pub(super) resolver: &'a dyn ImportResolution,
     pub(super) workspace: &'a IndexedWorkspaceMap,
     pub(super) lookup: &'a GraphFiles,
     pub(super) explicit_set: &'a PathSet,
@@ -115,7 +115,7 @@ pub(super) fn initial_frontier(
 pub(super) fn extract_resolved_targets(
     path: &Path,
     facts: &TsFileFacts,
-    resolver: &ScopedImportResolver<'_>,
+    resolver: &dyn ImportResolution,
     workspace: &IndexedWorkspaceMap,
     lookup: &GraphFiles,
     jest: &[Vec<CompiledModuleNameMapping>],
@@ -188,8 +188,10 @@ fn push_classification_targets(
     .into_iter()
     .flatten()
     {
-        if let Some(visible) = lookup.visible_path(candidate) {
-            targets.push(visible.to_path_buf());
+        if let Some(visible) =
+            crate::codebase::dependencies::graph::visible_or_escaped_path(lookup, None, candidate)
+        {
+            targets.push(visible);
         }
     }
 }

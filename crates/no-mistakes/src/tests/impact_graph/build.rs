@@ -5,6 +5,8 @@ use super::{
 };
 use crate::tests::{plan, queue_globs, unread_markdown};
 
+include!("missing_facts.rs");
+
 pub(super) fn finish(
     request: PreparedImpactGraphRequest<'_>,
     inputs: Inputs,
@@ -23,13 +25,12 @@ pub(super) fn finish(
     let Inputs {
         projects,
         graph_plan,
-        graph_files,
+        mut graph_files,
         codebase_config,
         catalog,
         tsconfig,
     } = inputs;
     let visible_paths = visible.paths_for(root);
-    let sources = Arc::clone(sources);
     let test_filter = TestFileFilter::for_impact_from_prepared_projects(
         root,
         config,
@@ -84,28 +85,7 @@ pub(super) fn finish(
     fact_paths.extend_from_slice(additional_indexable);
     fact_paths.sort();
     fact_paths.dedup();
-    let recovered_error_paths = fact_paths
-        .iter()
-        .filter(|path| {
-            facts
-                .get(path)
-                .is_some_and(|facts| facts.parse_error.is_some())
-        })
-        .cloned()
-        .collect::<HashSet<_>>();
-    let remaining = fact_paths
-        .iter()
-        .filter(|path| {
-            !facts.contains_key(path)
-                // Strict runner parsing can lose imports in recovered TS.
-                // Both impact projections need those dependency facts.
-                || recovered_error_paths.contains(*path)
-        })
-        .cloned()
-        .collect::<Vec<_>>();
-    let mut serial_fact_paths = recovered_error_paths.into_iter().collect::<Vec<_>>();
-    serial_fact_paths.sort();
-    serial_fact_paths.dedup();
+    let (remaining, serial_fact_paths) = missing_facts(&facts, &fact_paths);
     if no_mistakes::playwright::integration_routes::configured(config) {
         let playwright = prepared_graph_config
             .playwright_fact_plan(root, &tsconfig, visible)?
@@ -116,7 +96,7 @@ pub(super) fn finish(
             (Vec::new(), fact_paths, true),
             no_mistakes::codebase::check_facts::CheckFactPlan {
                 graph: fact_plan,
-                graph_context: fact_context,
+                graph_context: fact_context.clone(),
                 ..Default::default()
             },
             playwright,
@@ -124,7 +104,7 @@ pub(super) fn finish(
                 ts: facts,
                 routes: projects.graph_route_occurrences().clone(),
             },
-            Arc::clone(&sources),
+            Arc::clone(sources),
         );
         facts = no_mistakes::codebase::ts_source::facts::TsFactMap::from_shared_iter_with_plan(
             checks
@@ -141,10 +121,26 @@ pub(super) fn finish(
             &remaining,
             fact_plan,
             &fact_context,
-            &sources,
+            sources,
             &serial_fact_paths,
         ),
       );
+    }
+    if let Some(admitted) = graph_files.admit_skipped_imports(
+        crate::codebase::dependencies::graph::SkippedImportProbe {
+            tsconfig: &tsconfig,
+            tsconfig_catalog: Some(&catalog),
+            workspace: prepared_graph_config.workspace(),
+            import_resolution_cache: None,
+            session,
+        },
+        &facts,
+        |paths| {
+            use crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session as collect;
+            collect(session, paths, fact_plan, &fact_context, sources)
+        },
+    )? {
+        facts.extend(admitted);
     }
     let graph = DepGraph::build_with_plan_files_prepared_config_facts_resolution_cache_and_session(
         PreparedGraphBuild {
@@ -168,20 +164,15 @@ pub(super) fn finish(
         impact: ImpactGraph {
             config_warnings: projects
                 .dotnet_facts()
-                .map(|facts| plan::dotnet_warnings::evaluation(root, &sources, facts))
+                .map(|facts| plan::dotnet_warnings::evaluation(root, sources, facts))
                 .unwrap_or_default()
                 .into_iter()
-                .chain(queue_globs::warnings(
-                    root,
-                    config,
-                    &sources,
-                    &visible_paths,
-                ))
-                .chain(plan::unread_sources::warnings(root, None, &sources, &[]))
+                .chain(queue_globs::warnings(root, config, sources, &visible_paths))
+                .chain(plan::unread_sources::warnings(root, None, sources, &[]))
                 .collect(),
             unread_markdown: unread_markdown::unread_pages_with_dependents(
                 graph_files.all(),
-                &sources,
+                sources,
                 &graph,
             ),
             graph: graph.with_vitest_setup_projects(projects.vitest_setup_projects()),

@@ -1,6 +1,7 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+mod holder_arms;
 pub(in crate::embedded::walk) mod holders;
 mod literal;
 
@@ -168,16 +169,13 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             SiteArg::Scalar
         }
         // Both arms of a conditional may hold the value: only what they agree
-        // on is certain, so equal classifications keep theirs and any other
-        // choice is hidden rather than bound as a plain scalar.
+        // on is certain. An arm is at the conditional's own depth, so object
+        // literals classify exactly as the conditional itself does, and what
+        // they disagree on is hidden rather than bound as a plain scalar.
         Expression::ConditionalExpression(conditional) => {
-            let then = value(visitor, &conditional.consequent, false)?;
-            let otherwise = value(visitor, &conditional.alternate, false)?;
-            if then == otherwise {
-                then
-            } else {
-                SiteArg::Hidden
-            }
+            let then = value(visitor, &conditional.consequent, nested)?;
+            let otherwise = value(visitor, &conditional.alternate, nested)?;
+            holder_arms::merge_arms(then, otherwise)
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {

@@ -48,6 +48,11 @@ impl LiteralObjects {
             None => None,
         }
     }
+    pub(in crate::embedded::walk) fn forget_holder(&mut self, scope_index: usize, name: &str) {
+        if let Some(frame) = self.holders.get_mut(scope_index) {
+            frame.remove(name);
+        }
+    }
     pub(in crate::embedded::walk) fn note_holder(
         &mut self,
         scope_index: usize,

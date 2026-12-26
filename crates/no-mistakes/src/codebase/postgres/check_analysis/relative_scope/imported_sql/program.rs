@@ -10,7 +10,7 @@ use super::CheckFileFacts;
 use crate::codebase::check_facts::sql_source_prerequisites::FailedSqlSources;
 use crate::codebase::dependencies::extract::ImportedBindingKind;
 use crate::codebase::postgres::{
-    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, RecoveredSql, SiteArg, SiteKind,
+    Callee, Callees, EmbeddedSqlOptions, ImportedSite, Outcome, SiteArg, SiteKind,
 };
 use crate::codebase::ts_source::FileIdMap;
 use crate::fx::FxHashMap;
@@ -20,6 +20,9 @@ use std::path::{Path, PathBuf};
 use text::{clause_text, hole_text};
 mod filled;
 mod frame;
+mod settle;
+mod summary_text;
+
 mod frozen;
 mod given;
 mod text;
@@ -68,10 +71,10 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         let Some(import) = import else {
             return Some((from.to_path_buf(), name.to_string()));
         };
-        let exported = match member {
-            Some(member) if import.kind == ImportedBindingKind::Namespace => member,
-            Some(_) => return None,
-            None => &import.imported,
+        let exported = match (member, import.kind == ImportedBindingKind::Namespace) {
+            (Some(member), true) => member,
+            (Some(_), false) => return None,
+            (None, _) => &import.imported,
         };
         let target = self.locator.target(&import.specifier, from)?;
         let located = self.locator.locate(&target, exported);
@@ -82,34 +85,6 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
         }
     }
 
-    /// The fixed-shape summary of an imported helper, which fills a hole with
-    /// exactly one text. A helper in the executor's own module has none, and a
-    /// summary does not say where a fragment argument goes.
-    fn summary_text(
-        &mut self,
-        options: &EmbeddedSqlOptions,
-        from: &Path,
-        site: &ImportedSite,
-    ) -> Option<RecoveredSql> {
-        if site.kind != SiteKind::Sql || site.args.iter().any(SiteArg::holds_fragment) {
-            return None;
-        }
-        let (origin, local) = self.find(from, &site.local, None)?;
-        if origin == from {
-            return None;
-        }
-        let (_, embedded) = self
-            .files
-            .get(&origin)?
-            .postgres()
-            .embedded_sql
-            .iter()
-            .find(|(known, _)| known == options)?;
-        embedded
-            .exported_helpers
-            .get(&local)?
-            .fill(site, &origin, from)
-    }
     /// Every alternative text the helper called at `site` contributes.
     pub(in crate::codebase::postgres::check_analysis::relative_scope::imported_sql) fn fill(
         &mut self,

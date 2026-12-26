@@ -43,6 +43,11 @@ pub(super) fn record_declarator(
             invalidate_vars(&declarator.id, visitor);
         } else {
             visitor.bind_param(&declarator.id, false);
+            if let (BindingPattern::ObjectPattern(pattern), Some(init)) =
+                (&declarator.id, &declarator.init)
+            {
+                super::super::imported::args::holders::note_destructured(visitor, pattern, init);
+            }
         }
         return;
     };
@@ -166,7 +171,18 @@ pub(super) fn record_declarator(
         );
         visitor.note_text_const(init, scope_index, init_name, joined);
         note_fragment_const(visitor, init, scope_index, init_name);
-        if let Some(holder) = super::super::imported::args::holders::const_holder(visitor, init) {
+        let probe_holder = super::super::imported::args::holders::const_holder(visitor, init);
+        if let Some(holder) = probe_holder {
+            visitor
+                .literal_objects
+                .note_holder(scope_index, init_name, holder);
+        }
+    } else if !is_var {
+        // A `let` starts from its initializer; each later assignment merges
+        // into the record, so a conditional reassignment of another import
+        // cannot bind in silence either.
+        let probe_holder = super::super::imported::args::holders::const_holder(visitor, init);
+        if let Some(holder) = probe_holder {
             visitor
                 .literal_objects
                 .note_holder(scope_index, init_name, holder);

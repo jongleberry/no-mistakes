@@ -7,6 +7,15 @@ impl<'a> ScopeVisitor<'a> {
         &mut self,
         assign: &oxc_ast::ast::AssignmentExpression<'a>,
     ) {
+        if assign.operator == ast::AssignmentOperator::Assign {
+            if let AssignmentTarget::AssignmentTargetIdentifier(left) = &assign.left {
+                crate::embedded::walk::imported::args::holders::merge_assigned(
+                    self,
+                    left.name.as_str(),
+                    &assign.right,
+                );
+            }
+        }
         if let AssignmentTarget::AssignmentTargetIdentifier(left) = &assign.left {
             if let ast::Expression::Identifier(right) =
                 no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(&assign.right)

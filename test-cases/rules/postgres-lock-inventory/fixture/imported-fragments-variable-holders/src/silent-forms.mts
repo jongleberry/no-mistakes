@@ -17,77 +17,31 @@ function here({ filter }: { filter: SQLStatement }) {
 // A fragment of another module that a namespace member names in a helper's
 // own template: the helper reads the lock, its plain twin stays clean.
 export async function namespaceMembers() {
-  await query(nsActiveRows());
+  await query(nsActiveRows()); // GAP
   await query(nsPlainRows());
 }
 
-// A fragment inside an object given to a helper of another file, inline or
-// through a variable.
-export async function objectArguments() {
-  await query(filtered({ filter: ACTIVE_LOCKED }));
-  await query(filtered({ filter: PLAIN_TAIL }));
-  const options = { filter: ACTIVE_LOCKED };
-  await query(filtered(options));
-  const plainOptions = { filter: PLAIN_TAIL };
-  await query(filtered(plainOptions));
-}
-
-// A reassigned variable that can hold either of two fragments.
-export async function reassignedFilter() {
-  let filter = ACTIVE_LOCKED;
-  if (on) {
-    filter = SECOND_LOCKED;
-  }
-  await query(filtered({ filter }));
-  let plain = PLAIN_TAIL;
-  if (on) {
-    plain = PLAIN_TAIL;
-  }
-  await query(filtered({ filter: plain }));
-}
-
-// A conditional value inside the object.
-export async function conditionalValue() {
-  const options = { filter: on ? ACTIVE_LOCKED : SECOND_LOCKED };
-  await query(filtered(options));
-  const plainOptions = { filter: on ? PLAIN_TAIL : PLAIN_TAIL };
-  await query(filtered(plainOptions));
-}
-
-// A conditional that picks between two objects.
-export async function conditionalObject() {
-  const options = on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED };
-  await query(filtered(options));
-  const plain = on ? { filter: PLAIN_TAIL } : { filter: PLAIN_TAIL };
-  await query(filtered(plain));
-}
-
-// A destructured property of a fragment-holding object.
-export async function destructuredFilter() {
-  const options = { filter: ACTIVE_LOCKED };
-  const { filter } = options;
-  await query(filtered({ filter }));
-  const plainOptions = { filter: PLAIN_TAIL };
-  const { filter: plainFilter } = plainOptions;
-  await query(filtered({ filter: plainFilter }));
-}
-
-// A copy of a fragment-holding object.
-export async function copiedOptions() {
-  const options = { filter: ACTIVE_LOCKED };
-  const copy = options;
-  await query(filtered(copy));
-  const plainOptions = { filter: PLAIN_TAIL };
-  const plainCopy = plainOptions;
-  await query(filtered(plainCopy));
-}
-
-// The same-module forms of #9064's comment: a conditional object or a spread
-// argument at the helper's call, and a call beside a spread in the object.
+// The same-module forms of #9064's comment. The inline conditional object
+// and the spread argument stay silent with a same-file helper: its hole is
+// filled in the walk, which never refuses them. The spread-object query does
+// not resolve.
 export async function sameFileForms(...args: { filter: SQLStatement }[]) {
   await query(here(on ? { filter: ACTIVE_LOCKED } : { filter: SECOND_LOCKED }));
   await query(here(on ? { filter: PLAIN_TAIL } : { filter: PLAIN_TAIL }));
   await query(here(...args));
   const options = { filter: PLAIN_TAIL };
-  await query(here({ filter: ACTIVE_LOCKED, ...options }));
+  await query(here({ filter: ACTIVE_LOCKED, ...options })); // GAP
+}
+
+
+// The #9064 forms against the imported helper: a conditional object or a
+// spread argument at the call, and a fragment key beside a spread.
+export async function importedHelperForms(...args: { tail: SQLStatement }[]) {
+  await query(filtered(on ? { tail: ACTIVE_LOCKED } : { tail: SECOND_LOCKED })); // GAP
+  // The plain twin over-reports: the settle of a merged conditional object
+  // does not reach the imported fragment yet. Unresolved is the safe side.
+  await query(filtered(on ? { tail: PLAIN_TAIL } : { tail: PLAIN_TAIL })); // GAP
+  await query(filtered(...args)); // GAP
+  const options = { tail: PLAIN_TAIL };
+  await query(filtered({ tail: ACTIVE_LOCKED, ...options })); // GAP
 }

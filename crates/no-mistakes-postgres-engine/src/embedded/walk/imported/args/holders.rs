@@ -7,14 +7,14 @@
 //! helper's own text decides whether the value is a fragment there.
 //!
 //! Only a value with something in it that looks like a fragment is recorded
-//! at all. A spread or an element that cannot be classified alone is what the
-//! plain walk calls a scalar, and recording it would poison every later use
-//! of the variable, however plain its values are. Where a recorded holder has
-//! a part whose text is not known, that part is a [`SiteArg::Hidden`]: a tag
-//! that binds every value still reads the query, and only a tag that may
-//! write a fragment into the text refuses it.
+//! at all: recording a plain one would poison every later use of the variable.
+//! Where a recorded holder has a part whose text is not known, that part is a
+//! [`SiteArg::Hidden`]: a tag that binds every value still reads the query,
+//! and only a tag that may write a fragment into the text refuses it.
 
 use super::held;
+use super::holder_arms::{arm_value, merge_arms};
+pub(in crate::embedded::walk) use super::holder_arms::{merge_assigned, note_destructured};
 use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::tags::fragments::holds_fragment;
@@ -130,13 +130,35 @@ pub(in crate::embedded::walk) fn const_holder(
             }
             Some(Holder::Arg(SiteArg::Array(items)))
         }
+        // A copy of a variable holds exactly what its original does, and an
+        // imported name is what its export is, which the completion settles.
+        Expression::Identifier(ident) => {
+            match visitor
+                .literal_objects
+                .holder(&visitor.scopes, ident.name.as_str())
+            {
+                Some(Some(arg)) => Some(Holder::Arg(arg)),
+                Some(None) => Some(Holder::Unreadable),
+                None => visitor
+                    .imported_names
+                    .contains(ident.name.as_str())
+                    .then(|| Holder::Arg(SiteArg::Imported(ident.name.to_string()))),
+            }
+        }
+        // Each arm may be the object: what they agree on is certain, anything
+        // else is hidden rather than bound as a plain scalar.
+        Expression::ConditionalExpression(conditional) => {
+            if !shaped(&conditional.consequent) && !shaped(&conditional.alternate) {
+                return None;
+            }
+            let then = arm_value(visitor, &conditional.consequent)?;
+            let otherwise = arm_value(visitor, &conditional.alternate)?;
+            Some(Holder::Arg(merge_arms(then, otherwise)))
+        }
         _ => None,
     }
 }
 
-/// Besides the shapes [`holds_fragment`] knows, an imported name may stand for
-/// a fragment another module wrote: the holder is recorded so the completion
-/// can settle it, where an unrecorded variable would bind as a plain scalar.
 fn shaped_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
     if holds_fragment(
         expr,
@@ -152,6 +174,24 @@ fn shaped_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> bool {
             shaped_value(visitor, &conditional.consequent)
                 || shaped_value(visitor, &conditional.alternate)
         }
+        Expression::ObjectExpression(object) => {
+            object.properties.iter().any(|property| match property {
+                ObjectPropertyKind::ObjectProperty(property) => {
+                    shaped_value(visitor, &property.value)
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    shaped_value(visitor, &spread.argument)
+                }
+                ObjectPropertyKind::MethodProperty(_) => false,
+            })
+        }
+        Expression::ArrayExpression(array) => array.elements.iter().any(|element| {
+            let value = match element {
+                ArrayExpressionElement::SpreadElement(spread) => Some(&spread.argument),
+                element => element.as_expression(),
+            };
+            value.is_some_and(|value| shaped_value(visitor, value))
+        }),
         _ => false,
     }
 }

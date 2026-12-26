@@ -40,6 +40,21 @@ impl SiteArg {
     }
 }
 
+impl SiteArg {
+    /// Whether the value is or holds one that may be or hold a builder: the
+    /// fixed shape of a helper summary would bind it as a plain value.
+    pub fn holds_hidden(&self) -> bool {
+        match self {
+            Self::Hidden => true,
+            Self::Array(items) => items.iter().any(Self::holds_hidden),
+            Self::Object(props) | Self::OpenObject(props) => {
+                props.iter().any(|(_, value)| value.holds_hidden())
+            }
+            _ => false,
+        }
+    }
+}
+
 impl ImportedSite {
     /// The fragment literal whose text the walk wrote before the call's hole.
     ///

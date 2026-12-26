@@ -4,6 +4,7 @@ use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use std::collections::VecDeque;
 use tree_sitter::{Node, Parser};
 
+mod functions;
 mod locations;
 use locations::{guarded_directory, is_option_builtin, wrapper_prefix};
 
@@ -46,6 +47,7 @@ impl BashScope {
                 offsets.partition_point(|offset| *offset < byte)
             })
         };
+        let mut functions = functions::Calls::default();
         let mut pending = vec![tree.root_node()];
         while let Some(node) = pending.pop() {
             if matches!(node.kind(), "command_substitution" | "process_substitution") {
@@ -61,12 +63,9 @@ impl BashScope {
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));
             }
-            if scope.parsed.is_some() && node.kind() == "command" {
-                if let Some((name, end)) = directory_function(script, node) {
-                    scope
-                        .directory_functions
-                        .entry(name.to_owned())
-                        .or_insert(char_offset(end));
+            if let Some(parsed) = &scope.parsed {
+                if node.kind() == "function_definition" {
+                    functions.record(script, node, parsed, char_offset);
                 }
             }
             if bash && node.kind() == "command" {
@@ -88,6 +87,7 @@ impl BashScope {
             pending.extend(node.named_children(&mut cursor));
             pending[start..].reverse();
         }
+        scope.directory_functions = functions.effects();
         scope
     }
 
@@ -162,24 +162,4 @@ fn inspect_command(
         }
     }
     Ok(None)
-}
-
-// A brace body runs in the caller's shell. An intervening subshell
-// confines the directory change even when the function is called.
-fn directory_function<'a>(script: &'a str, mut node: Node<'_>) -> Option<(&'a str, usize)> {
-    let name = node.child_by_field_name("name")?;
-    if !matches!(&script[name.byte_range()], "cd" | "pushd" | "popd") {
-        return None;
-    }
-    while let Some(parent) = node.parent() {
-        match parent.kind() {
-            "subshell" => return None,
-            "function_definition" => {
-                let name = parent.child_by_field_name("name")?;
-                return Some((&script[name.byte_range()], parent.end_byte()));
-            }
-            _ => node = parent,
-        }
-    }
-    None
 }

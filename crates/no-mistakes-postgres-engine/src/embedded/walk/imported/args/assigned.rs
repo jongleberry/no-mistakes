@@ -108,9 +108,12 @@ pub(in crate::embedded::walk) fn merge_assigned(
         .flatten();
     // A logical or arithmetic assignment keeps the old value or takes one the
     // operator builds; a nested function's assignment may never run at all.
+    // A catch handler runs only when its try block throws, so its assignments
+    // may never happen either: the merge, not the overwrite, is what survives.
     let overwrite = plain_assign
         && visitor.control_depth == 0
         && visitor.loop_depth == 0
+        && visitor.caught_effect_depth == 0
         && !visitor.append_crosses_function(name);
     let hidden = |visitor: &mut ScopeVisitor<'_>| {
         visitor

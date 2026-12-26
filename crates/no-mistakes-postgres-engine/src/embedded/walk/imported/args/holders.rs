@@ -15,7 +15,8 @@ use super::holder_arms::{arm_value, merge_arms};
 use super::shaped::shaped_value;
 
 pub(in crate::embedded::walk) use super::assigned::merge_assigned;
-pub(in crate::embedded::walk) use super::holder_copy::{captured_read, note_visited_holder};
+pub(in crate::embedded::walk) use super::capture_guard::captured_read;
+pub(in crate::embedded::walk) use super::holder_copy::note_visited_holder;
 use crate::embedded::helpers::program::exec::ops::SPREAD;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;

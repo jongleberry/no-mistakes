@@ -2,6 +2,7 @@
 
 mod alias;
 mod assigned;
+mod capture_guard;
 mod destructured;
 mod holder_arms;
 mod holder_copy;

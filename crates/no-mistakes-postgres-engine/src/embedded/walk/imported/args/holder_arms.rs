@@ -106,6 +106,12 @@ pub(in crate::embedded::walk) fn destructured_holder(
     let Some(arg) = holder else {
         return Some(Holder::Unreadable);
     };
+    // Destructuring inside a nested function reads the source across the
+    // boundary exactly as copying it does: when that read is uncertain every
+    // property out of it is unproven, whatever the declaration recorded.
+    if super::capture_guard::capture_uncertain(visitor, ident.name.as_str(), ident.span.start) {
+        return Some(Holder::Unreadable);
+    }
     let props = match &arg {
         SiteArg::Object(props) | SiteArg::OpenObject(props) => props,
         _ => return None,

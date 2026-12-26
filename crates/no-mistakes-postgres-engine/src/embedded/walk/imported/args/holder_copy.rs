@@ -1,7 +1,6 @@
 //! The recording of what a declared variable holds for a helper call.
 
 use super::holders::const_holder;
-use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, VariableDeclarator};
@@ -82,7 +81,34 @@ pub(in crate::embedded::walk) fn note_visited_holder(
     declarator: &VariableDeclarator<'_>,
 ) {
     if visitor.declaring_var {
+        // A var initializer executes as an assignment where it stands, a
+        // repeated declaration's included, so it merges into whatever the
+        // binding already holds exactly as one. Var rebinds like let.
+        if let BindingPattern::BindingIdentifier(ident) = &declarator.id {
+            visitor
+                .literal_objects
+                .mutable_holders
+                .insert(ident.name.to_string());
+            if let Some(init) = &declarator.init {
+                super::holders::merge_assigned(
+                    visitor,
+                    ident.name.as_str(),
+                    init,
+                    oxc_ast::ast::AssignmentOperator::Assign,
+                );
+            }
+        }
         return;
+    }
+    // Rebindable regardless of what the initializer is, or whether there is
+    // one: a replacement before the invocation is invisible at the capture.
+    if !visitor.declaring_const {
+        crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
+            visitor
+                .literal_objects
+                .mutable_holders
+                .insert(name.to_string());
+        });
     }
     let scope_index = visitor.scopes.len() - 1;
     if let (BindingPattern::ObjectPattern(pattern), Some(init)) = (&declarator.id, &declarator.init)
@@ -95,57 +121,6 @@ pub(in crate::embedded::walk) fn note_visited_holder(
         return;
     };
     note_var_holder(visitor, init, scope_index, ident.name.as_str());
-    if !visitor.declaring_const {
-        visitor
-            .literal_objects
-            .mutable_holders
-            .insert(ident.name.to_string());
-    }
-}
-
-/// Every name the object behind `name` is shared by, transitively: a copy
-/// or a container stores the one object, so a member write through any of
-/// them mutates what each of the others reads.
-fn alias_component(visitor: &ScopeVisitor<'_>, name: &str) -> Vec<String> {
-    let mut component = vec![name.to_string()];
-    let mut index = 0;
-    while index < component.len() {
-        let reach = component[index].clone();
-        for (copy, source) in &visitor.literal_objects.holder_aliases {
-            for (from, to) in [(copy, source), (source, copy)] {
-                if *from == reach && !component.contains(to) {
-                    component.push(to.clone());
-                }
-            }
-        }
-        index += 1;
-    }
-    component
-}
-
-/// What a holder read sees. A read across a function boundary cannot know
-/// what the invocation sees: a mutable binding may be replaced, and an object
-/// any member write targets — const or not, directly or through a sharing
-/// alias — may have been mutated, before the nested function runs. Only the
-/// unproven reading is honest there.
-pub(in crate::embedded::walk) fn captured_read(
-    visitor: &ScopeVisitor<'_>,
-    name: &str,
-    position: u32,
-    held: Option<SiteArg>,
-) -> Option<SiteArg> {
-    let mutated = || {
-        alias_component(visitor, name)
-            .iter()
-            .any(|alias| visitor.mutates_object(alias, position))
-    };
-    if held.is_some()
-        && visitor.append_crosses_function(name)
-        && (visitor.literal_objects.mutable_holders.contains(name) || mutated())
-    {
-        return Some(SiteArg::Hidden);
-    }
-    held
 }
 
 /// Every bare identifier whose object the initializer shares by reference:

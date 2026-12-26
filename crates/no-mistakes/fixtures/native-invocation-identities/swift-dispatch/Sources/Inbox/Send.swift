@@ -25,6 +25,7 @@ func run(mailer: Mailer, queue: Queue) {
     Worker.send()
     let worker = Worker()
     worker.send()
+    record()
 }
 
 protocol Sending { func send(to address: String) }
@@ -80,3 +81,6 @@ struct Worker {
 }
 func safe() {}
 func risky() {}
+
+func record(_ value: String) { risky() }
+func record(_ value: Int = 0) { safe() }

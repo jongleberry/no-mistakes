@@ -163,7 +163,7 @@ pub(super) fn record_parameters(
     }
 }
 
-pub(super) fn unique_local_scope(
+pub(super) fn unique_scope(
     base: String,
     counts: &mut crate::fx::FxHashMap<String, usize>,
 ) -> String {

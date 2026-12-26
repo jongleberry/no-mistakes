@@ -1,6 +1,4 @@
-use super::parse_helpers::{
-    record_import, record_parameters, record_typealias, unique_local_scope,
-};
+use super::parse_helpers::{record_import, record_parameters, record_typealias};
 use super::parse_nav::{record_property, swift_node_scope};
 use super::types::SwiftFileInvocations;
 use crate::codebase::lang_frontends::native_syntax_gaps::collect_tree_syntax_gaps;
@@ -18,7 +16,7 @@ pub(crate) fn extract_swift_invocations(tree: &Tree, source: &str) -> SwiftFileI
         caller_scope: None,
         block_id: 0,
         in_expr_block: false,
-        local_scope_counts: fx_map(),
+        scope_counts: fx_map(),
         decl_scopes: &mut decl_scopes,
         out: &mut out,
     };
@@ -37,7 +35,7 @@ pub(super) struct WalkCtx<'a> {
     pub(super) caller_scope: Option<String>,
     pub(super) block_id: usize,
     pub(super) in_expr_block: bool,
-    local_scope_counts: FxHashMap<String, usize>,
+    pub(super) scope_counts: FxHashMap<String, usize>,
     pub(super) decl_scopes: &'a mut FxHashMap<usize, String>,
     pub(super) out: &'a mut SwiftFileInvocations,
 }
@@ -55,24 +53,19 @@ impl WalkCtx<'_> {
         (!self.types.is_empty()).then(|| self.types.join("."))
     }
 
-    pub(super) fn canonical_scope(&mut self, name: &str, is_local_fn: bool) -> String {
+    pub(super) fn canonical_scope(&self, name: &str, is_local_fn: bool) -> String {
         let leaf = if is_local_fn {
             format!("{name}#b{}", self.block_id)
         } else {
             name.to_string()
         };
-        let base = if let Some(caller) = &self.caller_scope {
+        if let Some(caller) = &self.caller_scope {
             format!("{caller}.{leaf}")
         } else {
             match self.current_type() {
                 Some(ty) => format!("{ty}.{leaf}"),
                 None => leaf,
             }
-        };
-        if is_local_fn {
-            unique_local_scope(base, &mut self.local_scope_counts)
-        } else {
-            base
         }
     }
 

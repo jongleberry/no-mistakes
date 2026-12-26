@@ -103,6 +103,10 @@ impl WalkCtx<'_> {
         } else {
             base.clone()
         };
+        // Labels and static membership alone cannot distinguish type-only
+        // overloads. Count occurrences before walking their bodies so an
+        // exact incoming edge can never inherit another overload's calls.
+        let scope = super::parse_helpers::unique_scope(scope, &mut self.scope_counts);
         self.decl_scopes.insert(node.id(), scope.clone());
         if is_local_fn {
             self.out.locals.push(SwiftLocalBinding {

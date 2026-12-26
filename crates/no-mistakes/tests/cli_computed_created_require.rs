@@ -90,7 +90,7 @@ fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
     );
     assert_eq!(
         other["files"],
-        json!([{"path":"other/package.json","depth":1,"via":["asset"]}])
+        json!([{"path":std::path::Path::new("other").join("package.json"),"depth":1,"via":["asset"]}])
     );
     let reverse = query(&["importers", "read.js"]);
     assert_eq!(reverse["incompleteFiles"][1]["file"], "unknown.js");

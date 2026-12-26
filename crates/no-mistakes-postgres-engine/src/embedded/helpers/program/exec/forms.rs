@@ -78,7 +78,7 @@ impl Machine<'_> {
                 Val::Free => out.push((path, value)),
                 Val::Str(_) | Val::Bool(_) | Val::Num(_) => out.push((path, value)),
                 Val::Obj(_) | Val::Arr(_) | Val::Sql(_) | Val::ScalarArray => {
-                    out.push((path, value))
+                    out.push((path, value));
                 }
             }
         }

@@ -93,10 +93,11 @@ fn local_target_resolves_module_declarations_and_disk_fallback() {
         Some(cjs_decl)
     );
 
-    let root = crate::ts_resolver::normalize_path(
-        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-            .join("../../test-cases/codebase-analysis/birch-ink/fixture"),
-    );
+    let root =
+        crate::ts_resolver::normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../test-cases/codebase-analysis/birch-ink/fixture",
+        ));
     let disk_config = TsConfig {
         dir: root.clone(),
         paths: Vec::new(),

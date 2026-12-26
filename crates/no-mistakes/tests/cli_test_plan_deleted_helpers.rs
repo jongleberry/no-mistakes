@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 

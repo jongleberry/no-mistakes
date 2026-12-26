@@ -58,7 +58,16 @@ impl<'a> Modules<'a> {
                 };
                 let files = self.files;
                 let children = declared_files(file, declaration, files, directory_owned, plan_mode);
-                if plan_mode && !declaration.test_only && children.is_empty() {
+                // A visible default cannot account for an excluded cfg_attr path.
+                let expected = 1 + declaration
+                    .conditional_paths
+                    .iter()
+                    .filter(|(_, test)| !test)
+                    .count();
+                if plan_mode
+                    && !declaration.test_only
+                    && children.iter().filter(|child| !child.test_only).count() < expected
+                {
                     self.unresolved_modules.insert(file.to_path_buf());
                 }
                 for child in children {

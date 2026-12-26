@@ -176,6 +176,8 @@ fn cargo_script_modules_rebuild_dependents() {
         "glint/fixtures/build.rs",
         "loom/build/build.rs",
         "loom/build/emit.rs",
+        "opal/build/build.rs",
+        "opal/src/hidden.rs",
     ] {
         let plan = plan_cargo_in(&root, &["--changed-file", changed]);
         if !selected_files(&plan).contains(&"kite/src/lib.rs") {
@@ -184,7 +186,10 @@ fn cargo_script_modules_rebuild_dependents() {
     }
     assert!(missed.is_empty(), "missing dependent for {missed:?}");
     let sibling = plan_cargo_in(&root, &["--changed-file", "glint/assets-other/build.rs"]);
-    assert!(!selected_files(&sibling).contains(&"kite/src/lib.rs"));
+    assert!(
+        !selected_files(&sibling).contains(&"kite/src/lib.rs"),
+        "{sibling:#}"
+    );
 }
 
 #[test]
@@ -200,4 +205,15 @@ fn cargo_script_modules_keep_uncertain_changes() {
             "{plan:#}"
         );
     }
+}
+
+#[test]
+fn cargo_script_read_in_another_package_selects_the_reader() {
+    let root = cargo_workspace_fixture().with_file_name("script-modules");
+    let plan = plan_cargo_in(&root, &["--changed-file", "kite/fixtures/seed.rs"]);
+    assert_eq!(
+        selected_files(&plan),
+        ["glint/src/lib.rs", "kite/src/lib.rs"],
+        "{plan:#}"
+    );
 }

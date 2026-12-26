@@ -3327,6 +3327,7 @@ script-modules Cargo.toml
   --manifest-path kite/Cargo.toml -p kite --lib
   --manifest-path loom/Cargo.toml -p loom --lib
   --manifest-path mist/Cargo.toml -p mist --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
   reason: `Cargo.toml` affects Cargo workspace dependencies
 script-modules glint/Cargo.toml
   --manifest-path glint/Cargo.toml -p glint --lib
@@ -3360,6 +3361,10 @@ script-modules glint/src/lib.rs
 script-modules kite/Cargo.toml
   --manifest-path kite/Cargo.toml -p kite --lib
   reason: `kite/Cargo.toml` manifest changed
+script-modules kite/fixtures/seed.rs
+  --manifest-path glint/Cargo.toml -p glint --lib
+  --manifest-path kite/Cargo.toml -p kite --lib
+  reason: `kite/fixtures/seed.rs` is read by the build script in `glint`; fixture `kite/fixtures/seed.rs` matched no static Cargo test reference
 script-modules kite/src/lib.rs
   --manifest-path kite/Cargo.toml -p kite --lib
 script-modules loom/Cargo.toml
@@ -3402,6 +3407,30 @@ script-modules mist/src/lib.rs
   --manifest-path kite/Cargo.toml -p kite --lib
   --manifest-path mist/Cargo.toml -p mist --lib
   reason: `mist/src/lib.rs` requires dependent crate rebuild
+script-modules opal/Cargo.toml
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/Cargo.toml` manifest changed
+script-modules opal/build.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/build.rs` requires dependent crate rebuild
+script-modules opal/build/build.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/build/build.rs` requires dependent crate rebuild
+script-modules opal/helper.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/helper.rs` requires dependent crate rebuild
+script-modules opal/src/hidden.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/src/hidden.rs` requires dependent crate rebuild
+script-modules opal/src/lib.rs
+  --manifest-path kite/Cargo.toml -p kite --lib
+  --manifest-path opal/Cargo.toml -p opal --lib
+  reason: `opal/src/lib.rs` requires dependent crate rebuild
 script-paths Cargo.toml
   --manifest-path fern/Cargo.toml -p fern --lib
   --manifest-path glint/Cargo.toml -p glint --lib

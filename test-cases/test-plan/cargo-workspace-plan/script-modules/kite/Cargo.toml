@@ -7,3 +7,4 @@ edition = "2021"
 glint = { path = "../glint" }
 loom = { path = "../loom" }
 mist = { path = "../mist" }
+opal = { path = "../opal" }

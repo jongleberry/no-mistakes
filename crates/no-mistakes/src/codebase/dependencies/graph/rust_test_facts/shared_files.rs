@@ -104,6 +104,16 @@ impl RustTestFacts {
         let owner = self.owner(file);
         let reached = |dir: &PathBuf| owners.is_some_and(|owners| owners.contains(dir));
         found.retain(|(dir, _)| owner != Some(dir) && !(reached(dir) && covered(dir)));
+        // A traced library test does not cover the output of a build script.
+        for dir in self.build_consumers(file) {
+            let package = relative_slash_path(root, dir);
+            found.push((
+                dir.clone(),
+                format!("is read by the build script in `{package}`"),
+            ));
+        }
+        found.sort();
+        found.dedup();
         found
     }
 }

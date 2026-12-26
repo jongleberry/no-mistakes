@@ -7,7 +7,9 @@ use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(in super::super) struct Compiled {
-    builds: FxHashMap<PathBuf, PathSet>,
+    scripts: PathSet,
+    /// A resource may belong to a different package from every script reading it.
+    build_inputs: FxHashMap<PathBuf, PathSet>,
     /// A compiled reader may supply resources to several packages' scripts.
     build_readers: FxHashMap<PathBuf, Vec<PathBuf>>,
     incomplete: PathSet,
@@ -20,12 +22,19 @@ pub(in super::super) struct Compiled {
 impl super::super::RustTestFacts {
     /// A removed module may no longer have a declaration in the current tree.
     pub fn build_input(&self, dir: &Path, path: &Path, deleted: bool) -> bool {
-        self.compiled.builds.get(dir).is_some_and(|files| {
-            // A read_dir input covers descendants, including files added since discovery.
-            deleted
-                || path.ancestors().any(|input| files.contains(input))
-                || self.compiled.incomplete.contains(dir)
-        })
+        (deleted && self.compiled.scripts.contains(dir))
+            || self.compiled.incomplete.contains(dir)
+            || self.build_consumers(path).any(|reader| reader == dir)
+    }
+
+    // A read_dir input covers descendants as well as the directory itself.
+    pub(in super::super) fn build_consumers<'a>(
+        &'a self,
+        path: &'a Path,
+    ) -> impl Iterator<Item = &'a PathBuf> {
+        path.ancestors()
+            .filter_map(|input| self.compiled.build_inputs.get(input))
+            .flatten()
     }
 }
 
@@ -71,17 +80,23 @@ impl Compiled {
             }
         }
         files.extend(resources);
-        self.builds.insert(dir.to_owned(), files);
+        self.scripts.insert(dir.to_owned());
+        for input in files {
+            self.build_inputs
+                .entry(input)
+                .or_default()
+                .insert(dir.to_owned());
+        }
     }
 
     /// Share the resource graph's resolved targets, including repository-relative
     /// suffix matches and computed fixture references.
     pub(super) fn record_resource(&mut self, reader: &Path, target: &Path) {
         for dir in self.build_readers.get(reader).into_iter().flatten() {
-            self.builds
-                .entry(dir.clone())
+            self.build_inputs
+                .entry(target.to_owned())
                 .or_default()
-                .insert(target.to_owned());
+                .insert(dir.clone());
         }
     }
 

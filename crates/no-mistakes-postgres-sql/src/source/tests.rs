@@ -40,6 +40,7 @@ mod procedural_selective_fk;
 mod procedural_utility_completeness;
 mod schema;
 mod schema_virtual;
+mod table_ddl;
 mod structured_replay;
 
 pub(super) fn fixture(name: &str) -> String {

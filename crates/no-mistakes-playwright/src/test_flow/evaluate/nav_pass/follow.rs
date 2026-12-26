@@ -1,5 +1,5 @@
 use super::args::returned_value;
-use super::expr::{carries_fixture, check_unknown_args, has_awaited_callback};
+use super::expr::{carries_fixture, check_unknown_args, is_pending_or_awaited_callback};
 use super::{NavCount, NavFrame, NavPass, NavValue};
 use crate::test_flow::evaluate::helpers::{
     self, bind, impl_helper_value, ExpandedArgs, MAX_DEPTH, OPAQUE_SPREAD, UNAWAITED,
@@ -8,7 +8,11 @@ use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::{Function, Value};
 use std::{path::Path, sync::Arc};
 
-impl_helper_value!(NavValue<'_>, carries_fixture, has_awaited_callback);
+impl_helper_value!(
+    NavValue<'_>,
+    carries_fixture,
+    is_pending_or_awaited_callback
+);
 
 impl<'a> NavPass<'a, '_, '_> {
     /// A call of a plain identifier or import that was handed a fixture.

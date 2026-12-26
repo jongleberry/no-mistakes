@@ -1,4 +1,4 @@
-use super::calls::{carries_fixture, has_awaited_callback};
+use super::calls::{carries_fixture, is_pending_or_awaited_callback};
 use super::helpers::{
     self, bind, impl_helper_value, ExpandedArgs, MAX_DEPTH, OPAQUE_SPREAD, UNAWAITED,
 };
@@ -8,7 +8,12 @@ use std::{path::Path, sync::Arc};
 
 mod paths;
 
-impl_helper_value!(Runtime<'_>, carries_fixture, has_awaited_callback, Boolean);
+impl_helper_value!(
+    Runtime<'_>,
+    carries_fixture,
+    is_pending_or_awaited_callback,
+    Boolean
+);
 
 impl<'a> Frame<'a> {
     /// A call of a plain identifier or import that was handed a fixture.

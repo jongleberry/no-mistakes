@@ -48,6 +48,7 @@ impl<'a> Frame<'a> {
                 awaited_callback: true,
                 ..
             } => Runtime::Callback(true),
+            Runtime::PendingCallback => Runtime::PendingCallback,
             Runtime::Record(record) => record.get(name).unwrap_or(Runtime::Other),
             Runtime::UnknownEvent => Runtime::UnknownEvent,
             Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),

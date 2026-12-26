@@ -1,8 +1,9 @@
 use super::{
     args::is_tracked,
     expr::{
-        carries_fixture, check_unknown_args, is_fixture_container, is_pending_call,
+        carries_fixture, check_unknown_args, expect_value, is_fixture_container, is_pending_call,
         is_pending_or_awaited_callback, nav_locator_chain, nav_user_action, page_listener_callback,
+        pending_call_result,
     },
     NavCount, NavFrame, NavPass, NavValue,
 };
@@ -29,7 +30,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     if expanded.opaque_spread {
                         return Err(OPAQUE_SPREAD);
                     }
-                    (NavValue::Assertion, NavCount::Exact(0))
+                    (expect_value(expanded.evaluated.first()), NavCount::Exact(0))
                 }
                 NavValue::OpaqueFixture => {
                     check_unknown_args(&expanded.evaluated)?;
@@ -38,7 +39,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 _ if expanded.evaluated.iter().any(carries_fixture) => {
                     self.call_function(frame, callee, expanded, line)?
                 }
-                _ if awaited && is_pending_or_awaited_callback(&callee_val) => {
+                _ if awaited && is_pending_call(&callee_val, &expanded.evaluated) => {
                     return Err(INLINE_CALLBACK)
                 }
                 _ => {
@@ -101,7 +102,7 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             NavValue::Page(page) => self.eval_page_call(frame, (page, method), args, awaited, line),
             NavValue::Expect if matches!(method, "soft" | "poll") => {
-                Ok((NavValue::Assertion, NavCount::Exact(0)))
+                Ok((expect_value(args.first()), NavCount::Exact(0)))
             }
             NavValue::Registrar if method == "step" => {
                 Err("could not analyze Playwright operations inside test.step")
@@ -126,7 +127,12 @@ impl<'a> NavPass<'a, '_, '_> {
             }
             NavValue::Callback(awaited_uses_param) if method == "bind" => {
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                Ok((NavValue::Callback(awaited_uses_param), NavCount::Exact(0)))
+                Ok((
+                    NavValue::Callback(
+                        awaited_uses_param || args.iter().any(is_pending_or_awaited_callback),
+                    ),
+                    NavCount::Exact(0),
+                ))
             }
             receiver if is_fixture_container(&receiver) => {
                 Err("could not resolve a call on a container holding a Playwright fixture")
@@ -136,12 +142,10 @@ impl<'a> NavPass<'a, '_, '_> {
                     record.escape();
                 }
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                let val = if !awaited && is_pending_call(&receiver, args) {
-                    NavValue::PendingCallback
-                } else {
-                    NavValue::Other
-                };
-                Ok((val, NavCount::Exact(0)))
+                Ok((
+                    pending_call_result(&receiver, args, awaited)?,
+                    NavCount::Exact(0),
+                ))
             }
         }
     }
@@ -184,7 +188,7 @@ impl<'a> NavPass<'a, '_, '_> {
             },
             _ => {
                 check_unknown_args(args).inspect_err(|_| self.note_call(Some(&method.into())))?;
-                Ok((NavValue::Other, zero))
+                Ok((pending_call_result(&NavValue::Other, args, awaited)?, zero))
             }
         }
     }

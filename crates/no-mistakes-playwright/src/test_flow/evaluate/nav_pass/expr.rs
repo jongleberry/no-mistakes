@@ -6,7 +6,7 @@ use crate::test_flow::{Value, ACTIONS};
 mod refs;
 pub(super) use refs::{
     carries_fixture, has_awaited_callback, is_fixture_container, is_pending_call,
-    is_pending_or_awaited_callback,
+    is_pending_or_awaited_callback, pending_call_result,
 };
 
 impl<'a> NavPass<'a, '_, '_> {
@@ -123,6 +123,14 @@ impl<'a> NavPass<'a, '_, '_> {
             total = total.add(nav);
         }
         Ok((out, total))
+    }
+}
+
+pub(super) fn expect_value<'a>(arg: Option<&NavValue<'a>>) -> NavValue<'a> {
+    if arg.is_some_and(is_pending_or_awaited_callback) {
+        NavValue::PendingCallback
+    } else {
+        NavValue::Assertion
     }
 }
 

@@ -47,6 +47,8 @@ pub(in crate::test_flow::evaluate) fn is_opaque(binding: &Runtime<'_>) -> bool {
 pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
     if matches!(arg, Some(Runtime::OpaqueFixture)) {
         Runtime::OpaqueAssertion
+    } else if arg.is_some_and(is_pending_or_awaited_callback) {
+        Runtime::PendingCallback
     } else {
         Runtime::Assertion(arg.and_then(assertion_subject))
     }
@@ -107,11 +109,21 @@ pub(in crate::test_flow::evaluate) fn has_awaited_callback(value: &Runtime<'_>) 
 }
 
 pub(in crate::test_flow::evaluate) fn is_pending_or_awaited_callback(value: &Runtime<'_>) -> bool {
-    matches!(value, Runtime::PendingCallback) || has_awaited_callback(value)
+    match value {
+        Runtime::PendingCallback => true,
+        Runtime::Sequence(items) => items.iter().any(is_pending_or_awaited_callback),
+        _ => has_awaited_callback(value),
+    }
 }
 
 pub(super) fn is_pending_call(target: &Runtime<'_>, args: &[Runtime<'_>]) -> bool {
-    is_pending_or_awaited_callback(target) || args.iter().any(has_awaited_callback)
+    is_pending_or_awaited_callback(target) || args.iter().any(is_pending_or_awaited_callback)
+}
+
+pub(super) fn is_fixture_container(value: &Runtime<'_>) -> bool {
+    matches!(value, Runtime::ContainerWithFixture { .. })
+        || matches!(value, Runtime::Sequence(items) if items.iter().any(carries_fixture))
+        || matches!(value, Runtime::Record(record) if record.any(carries_fixture))
 }
 
 pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {

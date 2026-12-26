@@ -48,6 +48,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 );
             }
             NavValue::CallbackContainer => (NavValue::Callback(true), NavCount::Exact(0)),
+            NavValue::PendingCallback => (NavValue::PendingCallback, NavCount::Exact(0)),
             NavValue::Record(record) => (
                 record.get(name).unwrap_or(NavValue::Other),
                 NavCount::Exact(0),

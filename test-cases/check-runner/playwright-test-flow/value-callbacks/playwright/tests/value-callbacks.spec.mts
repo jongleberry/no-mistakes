@@ -344,3 +344,82 @@ test('const-bound formatter in unawaited Promise.all stays clean', async ({ page
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound click callback in awaited Promise.resolve stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await Promise.resolve(clickAction(sessionPage));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in awaited Promise.race stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await Promise.race([clickAction(sessionPage)]);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback in unawaited Promise.resolve awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const wrapped = Promise.resolve(clickAction(sessionPage));
+  await wrapped;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback pending promise passed to awaited helper stays incomplete', async ({ browser, page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await withSessionPage(browser, clickAction(sessionPage) as never);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback pending promise passed to expect resolves stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await expect(clickAction(sessionPage)).resolves.toBeUndefined();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback pending promise passed to expect poll stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  await expect.poll(() => clickAction(sessionPage)).toBeUndefined();
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback pending promise destructured from object stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = clickAction(sessionPage);
+  const box = { pending };
+  const { pending: extracted } = box;
+  await extracted;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback passed to page.evaluate stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const pending = page.evaluate(clickAction);
+  await pending;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound formatter result in Promise.resolve and action stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  const formatted = labels.map(normalizeLabel);
+  const batch = Promise.resolve(formatted);
+  console.log(batch);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toHaveText(formatted);
+  await page.getByRole('textbox').fill(normalizeLabel(' query '));
+});

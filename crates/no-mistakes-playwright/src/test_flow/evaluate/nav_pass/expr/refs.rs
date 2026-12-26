@@ -56,7 +56,7 @@ impl NavFrame<'_> {
             || refs.active_bindings.iter().any(|id| {
                 self.bindings
                     .get(id)
-                    .is_some_and(|value| is_opaque(value) || has_awaited_callback(value))
+                    .is_some_and(|value| is_opaque(value) || is_pending_or_awaited_callback(value))
             })
     }
 
@@ -73,9 +73,11 @@ impl NavFrame<'_> {
     }
 
     pub(super) fn references_awaited_callback(&self, refs: &ContainerReferences) -> bool {
-        refs.bindings
-            .iter()
-            .any(|id| self.bindings.get(id).is_some_and(has_awaited_callback))
+        refs.bindings.iter().any(|id| {
+            self.bindings
+                .get(id)
+                .is_some_and(is_pending_or_awaited_callback)
+        })
     }
 }
 
@@ -115,14 +117,34 @@ pub(in crate::test_flow::evaluate::nav_pass) fn has_awaited_callback(value: &Nav
 pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_or_awaited_callback(
     value: &NavValue<'_>,
 ) -> bool {
-    matches!(value, NavValue::PendingCallback) || has_awaited_callback(value)
+    match value {
+        NavValue::PendingCallback => true,
+        NavValue::Sequence(items) => items.iter().any(is_pending_or_awaited_callback),
+        _ => has_awaited_callback(value),
+    }
 }
 
 pub(in crate::test_flow::evaluate::nav_pass) fn is_pending_call(
     target: &NavValue<'_>,
     args: &[NavValue<'_>],
 ) -> bool {
-    is_pending_or_awaited_callback(target) || args.iter().any(has_awaited_callback)
+    is_pending_or_awaited_callback(target) || args.iter().any(is_pending_or_awaited_callback)
+}
+
+pub(in crate::test_flow::evaluate::nav_pass) fn pending_call_result<'a>(
+    target: &NavValue<'a>,
+    args: &[NavValue<'a>],
+    awaited: bool,
+) -> Result<NavValue<'a>, &'static str> {
+    if is_pending_call(target, args) {
+        if awaited {
+            Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK)
+        } else {
+            Ok(NavValue::PendingCallback)
+        }
+    } else {
+        Ok(NavValue::Other)
+    }
 }
 
 fn is_opaque(value: &NavValue<'_>) -> bool {

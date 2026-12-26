@@ -2,14 +2,14 @@ use crate::codebase::rules;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
-use no_mistakes_rule_kernel::path_filter::RulePathFilter;
-use no_mistakes_rule_kernel::{config_entries::ConfigEntries, finding::RuleFinding};
-use no_mistakes_rules_actions::rules::host::{
+use no_mistakes_actions_engine::host::{
     ActionsRuleHost, ApplicationOrigin, FileSelection, PositionalYaml, SelectedRuleFiles,
     YamlParseError,
 };
-use no_mistakes_rules_actions::yaml_document::{Document, SingleDocumentError};
+use no_mistakes_actions_engine::yaml_document::{Document, SingleDocumentError};
+use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
+use no_mistakes_rule_kernel::path_filter::RulePathFilter;
+use no_mistakes_rule_kernel::{config_entries::ConfigEntries, finding::RuleFinding};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;

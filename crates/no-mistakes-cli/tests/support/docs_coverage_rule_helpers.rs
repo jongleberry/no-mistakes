@@ -28,6 +28,8 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
         root.join("crates/no-mistakes/src/playwright/rules.rs"),
     ]);
 
+    let actions = read(&root.join("crates/no-mistakes-actions-engine/src/ids.rs"));
+    let ids = regex::Regex::new(r#"pub const [A-Z_]+: &str =\s*"([^"]+)";"#).unwrap();
     sources
         .into_iter()
         .flat_map(|path| {
@@ -49,6 +51,7 @@ pub(crate) fn rule_ids_from_source(root: &Path) -> BTreeSet<String> {
                 })
                 .collect::<Vec<_>>()
         })
+        .chain(ids.captures_iter(&actions).map(|row| row[1].to_owned()))
         // Preserve the documented-rule inventory as evaluators move out of core.
         .chain(
             [

@@ -4,6 +4,7 @@ pub(super) use super::dockerfile_param::expand_param_value;
 pub(super) use super::options::{compile, validate_rule, Options};
 pub(super) use super::policy::{evaluate_image, registry_allowed};
 pub(super) use super::*;
+use std::sync::Arc;
 
 pub(super) use no_mistakes_rule_kernel::{config::rules::RuleDef, file_diagnostics::Unanalyzable};
 

@@ -50,7 +50,7 @@ impl<'a> WorkflowRunResolver<'a> {
             }
             if words[0] == "bun" {
                 let args = &words[1..];
-                let Ok(Some(input)) = no_mistakes_rules_actions::workflow_script_paths::bun_input(
+                let Ok(Some(input)) = no_mistakes_actions_engine::bun::bun_input(
                     args.iter().map(String::as_str),
                 ) else {
                     continue;

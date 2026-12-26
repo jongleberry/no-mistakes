@@ -43,9 +43,9 @@ fn unsupported_flag(token: &str, flag: &str) -> bool {
 }
 
 fn tokens(value: &str) -> Option<Vec<String>> {
-    no_mistakes_rules_actions::command_lex::words::split_quoted_words(
+    no_mistakes_actions_engine::command_lex::words::split_quoted_words(
         value,
-        no_mistakes_rules_actions::command_lex::words::Whitespace::Ascii,
+        no_mistakes_actions_engine::command_lex::words::Whitespace::Ascii,
     )
 }
 

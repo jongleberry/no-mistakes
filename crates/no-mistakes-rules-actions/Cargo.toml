@@ -24,6 +24,7 @@ exclude = [
 ]
 
 [dependencies]
+no-mistakes-actions-engine.workspace = true
 anyhow = "1"
 csv = "1.4"
 globset = "0.4"
@@ -32,7 +33,6 @@ no-mistakes-invocation.workspace = true
 no-mistakes-rule-kernel.workspace = true
 no-mistakes-ts-facts.workspace = true
 no-mistakes-workflow-topology.workspace = true
-parse-dockerfile = { version = "=0.1.9", default-features = false }
 rayon = "1.10"
 regex = "1"
 ruff_python_ast = "0.0.25"
@@ -43,7 +43,6 @@ serde_json = "1"
 serde_yaml = "0.9"
 tree-sitter = "=0.27.3"
 tree-sitter-bash = "=0.25.1"
-tree-sitter-containerfile = "=0.9.2"
 tree-sitter-powershell = "=0.26.6"
 
 [dev-dependencies]

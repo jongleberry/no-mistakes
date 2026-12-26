@@ -47,7 +47,7 @@ pub(super) fn scan_with_state(
 ) -> Result<ClassifiedInputFindings> {
     let mut result = ClassifiedInputFindings::default();
     for policy in &opts.policies {
-        let matching = no_mistakes_rules_actions::rules::file_matching::matching_files(
+        let matching = no_mistakes_actions_engine::file_matching::matching_files(
             root,
             &policy.files,
             files,

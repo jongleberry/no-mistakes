@@ -76,7 +76,7 @@ pub(crate) fn build_patterns() -> [Regex; 3] {
 
 pub(crate) fn has_shell_shebang(content: &str) -> bool {
     matches!(
-        no_mistakes_rules_actions::shebang::interpreter(content).as_deref(),
+        no_mistakes_actions_engine::shebang::interpreter(content).as_deref(),
         Some("sh" | "bash" | "zsh" | "fish" | "dash" | "ash" | "ksh")
     )
 }

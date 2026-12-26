@@ -1,5 +1,5 @@
 use super::{Location, Origin, Shape};
-use no_mistakes_rules_actions::workflow_step_lines::{walk_steps, Job};
+use no_mistakes_actions_engine::workflow_step_lines::{walk_steps, Job};
 use serde_yaml::Value;
 
 mod shell;

@@ -1,6 +1,6 @@
 //! The folder a command starts in, relative to the repository root. The root is
 //! `""`, and `None` is a folder that is not known from the workflow.
-use no_mistakes_rules_actions::shell_words::{self, Word};
+use no_mistakes_actions_engine::shell_words::{self, Word};
 use serde_yaml::Value;
 
 const WORKSPACE: [&str; 3] = [

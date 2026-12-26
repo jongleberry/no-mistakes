@@ -10,7 +10,7 @@ use serde_yaml::{Mapping, Value};
 
 pub mod run;
 
-pub const RULE_ID: &str = "github-actions-no-insta-snapshot-updates";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_NO_INSTA_SNAPSHOT_UPDATES as RULE_ID;
 pub const NAME: &str = "INSTA_UPDATE";
 const UNANALYZABLE_TARGET: &str = "unanalyzable";
 

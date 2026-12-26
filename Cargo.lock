@@ -1647,6 +1647,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "no-mistakes-actions-engine"
+version = "0.118.0"
+dependencies = [
+ "anyhow",
+ "globset",
+ "granit-parser 3.1.1",
+ "no-mistakes-rule-kernel",
+ "parse-dockerfile",
+ "rustc-hash",
+ "serde_json",
+ "serde_yaml",
+ "tree-sitter",
+ "tree-sitter-bash",
+ "tree-sitter-containerfile",
+]
+
+[[package]]
 name = "no-mistakes-core"
 version = "0.118.0"
 dependencies = [
@@ -1670,6 +1687,7 @@ dependencies = [
  "memchr",
  "merman-analysis",
  "nix 0.32.0",
+ "no-mistakes-actions-engine",
  "no-mistakes-dynamodb-engine",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
@@ -2046,11 +2064,11 @@ dependencies = [
  "csv",
  "globset",
  "granit-parser 3.1.1",
+ "no-mistakes-actions-engine",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
- "parse-dockerfile",
  "rayon",
  "regex",
  "ruff_python_ast",
@@ -2062,7 +2080,6 @@ dependencies = [
  "tempfile",
  "tree-sitter",
  "tree-sitter-bash",
- "tree-sitter-containerfile",
  "tree-sitter-powershell",
 ]
 
@@ -2076,12 +2093,12 @@ dependencies = [
  "html5ever",
  "insta",
  "merman-analysis",
+ "no-mistakes-actions-engine",
  "no-mistakes-coverage",
  "no-mistakes-invocation",
  "no-mistakes-metrics",
  "no-mistakes-postgres-sql",
  "no-mistakes-rule-kernel",
- "no-mistakes-rules-actions",
  "no-mistakes-ts-analysis",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
@@ -2141,11 +2158,11 @@ dependencies = [
  "ignore",
  "jsonc-parser",
  "memchr",
+ "no-mistakes-actions-engine",
  "no-mistakes-coverage",
  "no-mistakes-impacted-checks",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
- "no-mistakes-rules-actions",
  "no-mistakes-testing-engine",
  "no-mistakes-ts-facts",
  "no-mistakes-workflow-topology",
@@ -2179,9 +2196,9 @@ dependencies = [
  "globset",
  "ignore",
  "jsonc-parser",
+ "no-mistakes-actions-engine",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
- "no-mistakes-rules-actions",
  "no-mistakes-workflow-topology",
  "rayon",
  "serde",

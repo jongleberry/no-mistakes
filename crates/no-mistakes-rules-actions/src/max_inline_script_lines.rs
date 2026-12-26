@@ -5,7 +5,7 @@ use serde::Deserialize;
 mod analyze;
 pub use analyze::check_parsed;
 
-pub const RULE_ID: &str = "github-actions-max-inline-script-lines";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_MAX_INLINE_SCRIPT_LINES as RULE_ID;
 
 #[derive(Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]

@@ -41,6 +41,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let full = plan.module_bindings || plan.call_arguments || compare_imports;
     let (module_bindings, module_reads) =
         modules::collect(program, semantic, plan, full, parse_error.is_none());
+    let mocks = manual_mocks::specifiers(program, plan, semantic, module_bindings.as_deref());
     let import_facts = if plan.needs_import_facts() {
         let forwarders = module_bindings
             .as_ref()
@@ -111,12 +112,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         builtin_callback_calls: builtin_calls.callbacks,
         known_nonbuiltin_receiver_calls: builtin_calls.known_nonbuiltin,
         ancestry: ancestry::collect(plan, program, source, &import_facts),
-        manual_mock_specifiers: manual_mocks::specifiers(
-            program,
-            plan,
-            semantic,
-            module_bindings.as_deref(),
-        ),
+        manual_mock_specifiers: mocks,
         module_bindings,
         module_reads,
         operational_error: None,

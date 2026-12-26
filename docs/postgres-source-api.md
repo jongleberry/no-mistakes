@@ -369,6 +369,12 @@ HAVING, GROUP BY, ORDER BY, LIMIT or OFFSET. Set operations own separate ordered
 branch scopes and expose their operator and quantifier. Names preserve quoted
 identifier identity and schema qualification; relation aliases hide their
 underlying table names. Joined-group aliases hide the individual participants.
+A FROM `UNNEST` has kind `unnest`, implicit lateral visibility, a
+`withOrdinality` flag, and the declared relation and column aliases. Each
+array argument is visited before the alias becomes visible, so a nested
+SELECT owns its reads and the surrounding join can bind the output columns.
+Unsupported expressions still leave coverage incomplete.
+
 Derived tables expose their child scope, lateral status, and declared column
 aliases. This is syntactic ownership, not catalog-backed column lineage.
 
@@ -675,6 +681,7 @@ original source order. Each child includes `sql`, byte `span`,
 slice of `span`, including comments, quoted identifiers, and nested parentheses.
 Spans are UTF-8 byte offsets, so
 <!-- cspell:ignore subarray -->
+
 `Buffer.from(source).subarray(span.start.offset, span.end.offset).toString() === sql`. A child whose
 exact slice cannot be recovered is incomplete and does not keep truncated SQL.
 All IDs refer to the containing query report.

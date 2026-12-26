@@ -1,5 +1,5 @@
-use crate::codebase::ts_source::SourceStore;
-use crate::config::source_locations::ConfigLocations;
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::config::source_locations::ConfigLocations;
 use no_mistakes_rule_kernel::config_entries::{ConfigEntries, Entry};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::reread_source;
@@ -7,12 +7,12 @@ use std::collections::BTreeMap;
 use std::path::Path;
 
 #[derive(Default)]
-pub(super) struct Locations {
+pub(crate) struct Locations {
     by_file: BTreeMap<String, Option<ConfigLocations>>,
 }
 
 impl Locations {
-    pub(super) fn locate(
+    pub(crate) fn locate(
         &mut self,
         root: &Path,
         sources: &SourceStore,
@@ -29,7 +29,7 @@ impl Locations {
                 }
                 let file = &finding.file;
                 let document = self.by_file.entry(file.to_owned()).or_insert_with(|| {
-                    let path = crate::config::resolve(root, Path::new(file));
+                    let path = no_mistakes_core::config::resolve(root, Path::new(file));
                     reread_source(sources, &path)
                         .and_then(|source| ConfigLocations::parse(&source, &path))
                 });

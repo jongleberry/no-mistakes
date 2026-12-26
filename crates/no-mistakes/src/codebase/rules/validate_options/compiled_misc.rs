@@ -52,10 +52,9 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::forbidden_calls::RULE_ID, |rule, _| {
         rules::forbidden_calls::config::validate(&rule.strict_rule_options()?).map(drop)
     }),
-    (
-        rules::gh_api_argument_safety::RULE_ID,
-        rules::gh_api_argument_safety::validate_rule,
-    ),
+    (rules::gh_api_argument_safety::RULE_ID, |rule, context| {
+        (rules::rule_set::actions().gh_api_argument_safety.validate)(rule, context)
+    }),
     (rules::lint_rule_enforcement::RULE_ID, |rule, _| {
         rule.strict_rule_options::<rules::lint_rule_enforcement::Options>()?
             .validate()
@@ -110,8 +109,8 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     (rules::version_pin_consistency::RULE_ID, |rule, _| {
         rules::version_pin_consistency::validate_options(&rule.strict_rule_options()?).map(drop)
     }),
-    (rules::workflow_topology_policy::RULE_ID, |rule, _| {
-        rules::workflow_topology_policy::validate_options(&rule.strict_rule_options()?).map(drop)
+    (rules::workflow_topology_policy::RULE_ID, |rule, context| {
+        (rules::rule_set::actions().workflow_topology_policy.validate)(rule, context)
     }),
     (
         rules::production_exports_test_only::RULE_ID,
@@ -141,15 +140,13 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
         rules::test_reliability::options::validate_playwright_no_serial(rule.strict_rule_options()?)
             .map(drop)
     }),
-    (rules::BASH_EMPTY_ARRAY_NOUNSET, |rule, _| {
-        rules::shell_compatibility::validate_options(&rule.rule, &rule.strict_rule_options()?)
-            .map(drop)
+    (rules::BASH_EMPTY_ARRAY_NOUNSET, |rule, context| {
+        (rules::rule_set::actions().bash_empty_array_nounset.validate)(rule, context)
     }),
     (rules::NO_CROSS_PACKAGE_RELATIVE_IMPORTS, |rule, _| {
         rules::no_cross_package_relative_imports::accept_declared_options(rule)
     }),
-    (rules::ZSH_READONLY_PARAMETER, |rule, _| {
-        rules::shell_compatibility::validate_options(&rule.rule, &rule.strict_rule_options()?)
-            .map(drop)
+    (rules::ZSH_READONLY_PARAMETER, |rule, context| {
+        (rules::rule_set::actions().zsh_readonly_parameter.validate)(rule, context)
     }),
 ];

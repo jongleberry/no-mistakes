@@ -1,11 +1,12 @@
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::{Options, RULE_ID};
-use crate::codebase::rules::{self, source_access};
-use crate::codebase::ts_source::{relative_slash_path, SourceStore};
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_core::codebase::rules::host as rules;
+use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
+use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
 use no_mistakes_invocation::RepoPath;
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::sort_findings;
 use no_mistakes_rules_actions::docker_build_secrets::{
     check_dockerfile_document, check_workflow_yaml, compile_options, ActionScriptRef,
     CompiledOptions,
@@ -29,8 +30,7 @@ pub(super) fn run(
             continue;
         }
         let explicit_df_globs = rule.options.get("dockerfileGlobs").is_some();
-        let app_exclude =
-            rules::path_filter::GlobMatcher::new(&rule.exclude, "docker-build-secrets exclude")?;
+        let app_exclude = rules::GlobMatcher::new(&rule.exclude, "docker-build-secrets exclude")?;
         let selected = rules::selected_rule_files(root, config, rule, files)?;
         let policy = config.effective_rule_analysis(rule)?.unanalyzable;
         let ctx = YamlCtx {
@@ -47,7 +47,11 @@ pub(super) fn run(
             .collect();
         for mut result in per_file {
             if let Some(message) = &rule.message {
-                for item in result.findings.iter_mut().chain(result.advisories.iter_mut()) {
+                for item in result
+                    .findings
+                    .iter_mut()
+                    .chain(result.advisories.iter_mut())
+                {
                     item.message = with_message(Some(message), std::mem::take(&mut item.message));
                 }
             }
@@ -58,8 +62,8 @@ pub(super) fn run(
         rules::suppress_rule_findings_with_sources(root, &mut diagnostics.findings, sources);
         rules::suppress_rule_findings_with_sources(root, &mut diagnostics.advisories, sources);
     }
-    rules::sort_findings(&mut diagnostics.findings);
-    rules::sort_findings(&mut diagnostics.advisories);
+    sort_findings(&mut diagnostics.findings);
+    sort_findings(&mut diagnostics.advisories);
     Ok(diagnostics)
 }
 
@@ -75,7 +79,7 @@ fn check_path(ctx: &YamlCtx<'_>, path: &Path) -> Option<AnalysisDiagnostics> {
         });
     }
     if is_custom_action_manifest(&rel) {
-        let source = source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID).ok()?;
+        let source = rules::checked_source(ctx.sources, path, ctx.root, RULE_ID).ok()?;
         return has_action_runs_using(&source).then(|| check_yaml_file(ctx, &rel, &source, true));
     }
     if !ctx.options.secret_names.is_empty()
@@ -93,8 +97,11 @@ fn check_path(ctx: &YamlCtx<'_>, path: &Path) -> Option<AnalysisDiagnostics> {
     None
 }
 
-fn read_checked(ctx: &YamlCtx<'_>, path: &Path) -> Result<std::sync::Arc<str>, AnalysisDiagnostics> {
-    source_access::checked_source(ctx.sources, path, ctx.root, RULE_ID).map_err(|err| {
+fn read_checked(
+    ctx: &YamlCtx<'_>,
+    path: &Path,
+) -> Result<std::sync::Arc<str>, AnalysisDiagnostics> {
+    rules::checked_source(ctx.sources, path, ctx.root, RULE_ID).map_err(|err| {
         let mut d = AnalysisDiagnostics::default();
         d.unanalyzable(ctx.policy, *err);
         d
@@ -106,7 +113,7 @@ struct YamlCtx<'a> {
     sources: &'a SourceStore,
     policy: Unanalyzable,
     explicit_df_globs: bool,
-    app_exclude: &'a rules::path_filter::GlobMatcher,
+    app_exclude: &'a rules::GlobMatcher,
     options: &'a CompiledOptions,
 }
 
@@ -116,15 +123,22 @@ fn check_yaml_file(
     source: &str,
     action: bool,
 ) -> AnalysisDiagnostics {
-    check_workflow_yaml(rel, source, action, ctx.policy, ctx.options, &|script_rel| {
-        if ctx.options.exclude_paths.is_match(script_rel)
-            || (!ctx.app_exclude.is_empty() && ctx.app_exclude.is_match(script_rel))
-        {
-            ActionScriptRef::Missing
-        } else {
-            load_repo_script(ctx.root, ctx.sources, script_rel)
-        }
-    })
+    check_workflow_yaml(
+        rel,
+        source,
+        action,
+        ctx.policy,
+        ctx.options,
+        &|script_rel| {
+            if ctx.options.exclude_paths.is_match(script_rel)
+                || (!ctx.app_exclude.is_empty() && ctx.app_exclude.is_match(script_rel))
+            {
+                ActionScriptRef::Missing
+            } else {
+                load_repo_script(ctx.root, ctx.sources, script_rel)
+            }
+        },
+    )
 }
 
 fn is_custom_action_manifest(rel: &str) -> bool {
@@ -137,7 +151,14 @@ fn is_custom_action_manifest(rel: &str) -> bool {
 fn has_action_runs_using(source: &str) -> bool {
     serde_yaml::from_str::<serde_yaml::Value>(source)
         .ok()
-        .and_then(|val| val.as_mapping()?.get("runs")?.as_mapping()?.get("using")?.as_str().map(|_| true))
+        .and_then(|val| {
+            val.as_mapping()?
+                .get("runs")?
+                .as_mapping()?
+                .get("using")?
+                .as_str()
+                .map(|_| true)
+        })
         .is_some()
 }
 

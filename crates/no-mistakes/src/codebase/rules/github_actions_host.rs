@@ -17,19 +17,15 @@ use std::sync::Arc;
 mod selection;
 mod sources;
 
-pub(in crate::codebase::rules) struct NoMistakesActionsHost<'a> {
-    pub(in crate::codebase::rules) root: &'a Path,
-    pub(in crate::codebase::rules) config: &'a NoMistakesConfig,
-    pub(in crate::codebase::rules) sources: &'a SourceStore,
-    pub(in crate::codebase::rules) snapshot: Option<&'a VisiblePathSnapshot>,
+pub struct NoMistakesActionsHost<'a> {
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub sources: &'a SourceStore,
+    pub snapshot: Option<&'a VisiblePathSnapshot>,
 }
 
 impl<'a> NoMistakesActionsHost<'a> {
-    pub(in crate::codebase::rules) fn new(
-        root: &'a Path,
-        config: &'a NoMistakesConfig,
-        sources: &'a SourceStore,
-    ) -> Self {
+    pub fn new(root: &'a Path, config: &'a NoMistakesConfig, sources: &'a SourceStore) -> Self {
         Self {
             root,
             config,
@@ -38,7 +34,7 @@ impl<'a> NoMistakesActionsHost<'a> {
         }
     }
 
-    pub(in crate::codebase::rules) fn with_snapshot(
+    pub fn with_snapshot(
         root: &'a Path,
         config: &'a NoMistakesConfig,
         sources: &'a SourceStore,
@@ -196,5 +192,15 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
 
     fn rule_application_origins(&self, rule_id: &str) -> Vec<ApplicationOrigin> {
         self.config.rule_application_origins(rule_id)
+    }
+}
+
+impl no_mistakes_actions_engine::host::ContainerHost for NoMistakesActionsHost<'_> {
+    fn dockerfile_document(
+        &self,
+        path: &Path,
+        source: Arc<str>,
+    ) -> Arc<crate::codebase::dockerfile_document::DockerfileDocument> {
+        self.sources.dockerfile_document(path, source)
     }
 }

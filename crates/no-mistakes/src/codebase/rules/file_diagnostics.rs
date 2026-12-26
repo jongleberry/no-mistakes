@@ -40,7 +40,7 @@ pub(crate) fn application(
     })
 }
 
-pub(crate) fn route_application(
+pub fn route_application(
     config: &NoMistakesConfig,
     rule: &RuleDef,
     findings: Vec<RuleFinding>,

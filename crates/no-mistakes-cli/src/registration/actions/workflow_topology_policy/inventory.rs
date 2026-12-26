@@ -1,9 +1,9 @@
-use crate::codebase::ci_workflows::{
+use no_mistakes_core::codebase::ci_workflows::{
     secret_facts::{InventoryLocations, SecretDocuments},
     PreparedWorkflowTopologyInputs,
 };
-use crate::codebase::ts_source::SourceStore;
-use crate::codebase::workflow_topology::model::WorkflowTopology;
+use no_mistakes_core::codebase::ts_source::SourceStore;
+use no_mistakes_core::codebase::workflow_topology::model::WorkflowTopology;
 use no_mistakes_rules_actions::workflow_topology_policy::secret_inventory::InventoryFacts;
 use std::ops::Deref;
 use std::path::Path;

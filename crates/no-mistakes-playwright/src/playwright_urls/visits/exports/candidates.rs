@@ -31,31 +31,8 @@ fn count_visits(function: &Function<'_>) -> usize {
     navigation.0
 }
 
-pub(super) fn factory_navigates(
-    callee: &Expression<'_>,
-    semantic: &oxc_semantic::Semantic<'_>,
-) -> bool {
-    use oxc_ast::AstKind;
-    use oxc_ast_visit::Visit;
-    let Some(id) = super::super::symbol(semantic, callee) else {
-        return false;
-    };
-    match semantic.symbol_declaration(id).kind() {
-        AstKind::Function(function) => count_visits(function) > 0,
-        AstKind::VariableDeclarator(decl) => {
-            let Some(
-                init @ (Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_)),
-            ) = decl.init.as_ref().map(Expression::get_inner_expression)
-            else {
-                return false;
-            };
-            let mut navigation = Navigation::default();
-            navigation.visit_expression(init);
-            navigation.0 > 0
-        }
-        _ => false,
-    }
-}
+mod factories;
+pub(super) use factories::factory_navigates;
 
 pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
     let mut aliases = std::collections::HashMap::<_, Vec<_>>::new();
@@ -75,6 +52,7 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
             }
         }
     }
+    let mut factories = None;
     let mut found = Vec::new();
     for statement in &program.body {
         let (declaration, direct) = match statement {
@@ -106,11 +84,22 @@ pub fn targets<'a>(program: &'a Program<'a>) -> Vec<Candidate<'a>> {
                     continue;
                 };
                 let local = id.name.as_str();
+                let callee = call.callee.get_inner_expression();
+                let Expression::Identifier(name) = callee else {
+                    continue;
+                };
+                if (!direct && !aliases.contains_key(local))
+                    || !factories
+                        .get_or_insert_with(|| factories::names(program))
+                        .contains(name.name.as_str())
+                {
+                    continue;
+                }
                 found.extend(names(local).map(|name| Candidate {
                     local,
                     export: name.to_string(),
                     method: None,
-                    source: Source::Factory(call.callee.get_inner_expression()),
+                    source: Source::Factory(callee),
                     field: None,
                 }));
             }

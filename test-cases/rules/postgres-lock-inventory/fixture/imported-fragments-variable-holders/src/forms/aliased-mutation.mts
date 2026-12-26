@@ -36,3 +36,13 @@ export async function spreadOrdering() {
     : { filter: ACTIVE_LOCKED, ...overrides };
   await query(filtered(options));  // GAP
 }
+
+// A nested function's assignment may never run, so it cannot overwrite what
+// the outer variable holds.
+export async function nestedWrite() {
+  let filter = PLAIN_TAIL;
+  function lockLater() {
+    filter = ACTIVE_LOCKED;
+  }
+  await query(filtered({ filter }));  // GAP
+}

@@ -143,8 +143,11 @@ pub(in crate::embedded::walk) fn merge_assigned(
         return;
     };
     // A logical or arithmetic assignment keeps the old value or takes one the
-    // operator builds, so its record merges exactly as a branch's does.
-    let overwrite = plain_assign && visitor.control_depth == 0 && visitor.loop_depth == 0;
+    // operator builds; a nested function's assignment may never run at all.
+    let overwrite = plain_assign
+        && visitor.control_depth == 0
+        && visitor.loop_depth == 0
+        && !visitor.append_crosses_function(name);
     match (existing, classified()) {
         (Some(current), Some(new)) => {
             let merged = if overwrite {

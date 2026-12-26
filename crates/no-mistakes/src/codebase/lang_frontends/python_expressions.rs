@@ -124,19 +124,8 @@ impl<'a> Reader<'a> {
             base = &part.value;
         }
         let Expr::Name(name) = base else { return };
-        let Some(Some(root)) = self.lookup(name.id.as_str()) else {
-            return;
-        };
         parts.reverse();
-        let mut module = root.clone();
-        for part in parts {
-            module.push('.');
-            module.push_str(part);
-        }
-        self.file.record(
-            (module, attr.attr.to_string()),
-            attr.attr.start().to_usize(),
-        );
+        self.record_attribute(name.id.as_str(), parts, attr);
     }
 }
 

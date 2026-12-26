@@ -10,6 +10,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    attributes: Vec<Attribute>,
     aliases: BTreeMap<String, String>,
     imports: BTreeSet<String>,
     absolute: BTreeSet<String>,
@@ -50,29 +51,40 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
-        let mut captures = BTreeMap::new();
-        let imports = scope
-            .lines
+        let attributes = scope
+            .attributes
             .iter()
-            .map(|((module, name), line)| (name, std::slice::from_ref(module), *line, false));
+            .filter_map(|attr| attr.resolve(facts, modules, names, source))
+            .collect::<Vec<_>>();
+        let attributes = attributes.iter().map(|(from, name, module, line)| {
+            (*from, *name, std::slice::from_ref(module), *line, false)
+        });
+        let imports = scope.lines.iter().map(|((module, name), line)| {
+            (source, name, std::slice::from_ref(module), *line, false)
+        });
         let loads = scope
             .loads
             .iter()
-            .map(|(name, range, line)| (name, range.as_slice(), *line, true));
-        for (name, providers, line, star) in imports.chain(loads) {
+            .map(|(name, range, line)| (source, name, range.as_slice(), *line, true));
+        for (from, name, providers, line, star) in imports.chain(loads).chain(attributes) {
             // Keep the existing reference surface (type-like names).
             if !facts.files[source].references.contains(name) {
                 continue;
             }
             let Some((target, original)) =
-                declaration(facts, names, modules, source, providers, name, star)
+                declaration(facts, names, modules, from, providers, name, star)
             else {
                 continue;
             };
             if source == &target {
                 continue;
             }
-            captures
+            facts
+                .reference_lines
+                .entry(source.clone())
+                .or_default()
+                .entry(target.clone())
+                .or_default()
                 .entry(original.clone())
                 .and_modify(|n: &mut u32| *n = (*n).min(line))
                 .or_insert(line);
@@ -83,9 +95,6 @@ pub(super) fn link(
                 .entry(original)
                 .or_default()
                 .insert(target);
-        }
-        if let Some(file) = facts.files.get_mut(source) {
-            file.capture_lines = captures;
         }
     }
 }

@@ -81,3 +81,28 @@ fn python_visibility_skips_unreachable_imports() {
     );
     assert_eq!(report["files"], serde_json::json!([]));
 }
+
+#[test]
+fn python_visibility_distinguishes_same_named_targets_and_star_aliases() {
+    for (target, line, included, excluded) in [
+        ("shop/orders.py", 3, "restored.py", "overwritten.py"),
+        ("shop/users.py", 4, "overwritten.py", "restored.py"),
+    ] {
+        let report = python_report("python-providers", &["call-sites", target, "Status"]);
+        let sites = report["callSites"].as_array().unwrap();
+        assert!(
+            sites
+                .iter()
+                .any(|site| site["file"] == "both.py" && site["line"] == line),
+            "{report}"
+        );
+        assert!(
+            sites.iter().any(|site| site["file"] == included),
+            "{report}"
+        );
+        assert!(
+            !sites.iter().any(|site| site["file"] == excluded),
+            "{report}"
+        );
+    }
+}

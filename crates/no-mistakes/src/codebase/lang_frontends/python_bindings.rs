@@ -6,6 +6,7 @@ use ruff_text_size::Ranged;
 include!("python_expressions.rs");
 include!("python_branches.rs");
 include!("python_loops.rs");
+include!("python_attributes.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
 use std::collections::BTreeMap;
 use std::path::Path;

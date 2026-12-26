@@ -130,14 +130,13 @@ fn re_export_source_matches(
     }
 }
 
-pub(super) fn capture_line(facts: &Facts, path: &Path, name: &str) -> Option<u32> {
+pub(super) fn capture_line(facts: &Facts, path: &Path, target: &Path, name: &str) -> Option<u32> {
     let Facts::Lang(collected, project, _) = facts else {
         return None;
     };
-    project(collected)
-        .files
-        .get(path)?
-        .capture_lines
-        .get(name)
-        .copied()
+    let map = project(collected);
+    if let Some(lines) = map.reference_lines.get(path) {
+        return lines.get(target)?.get(name).copied();
+    }
+    map.files.get(path)?.capture_lines.get(name).copied()
 }

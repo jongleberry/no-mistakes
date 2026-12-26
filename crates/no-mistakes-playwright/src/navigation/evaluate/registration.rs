@@ -111,7 +111,11 @@ impl Evaluator<'_> {
                 overrides = true;
                 continue;
             };
-            for &(key, value) in self.properties(object) {
+            let Expr::Object(list) = self.expression(object.0, object.1) else {
+                continue;
+            };
+            let facts = self.facts_arc(object.0);
+            for &(key, value) in facts.properties(list) {
                 let value = (object.0, value);
                 match key {
                     Key::Named(name) => {

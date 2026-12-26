@@ -895,6 +895,12 @@ imports. Missing or blocked workspace subpaths are unresolved, including static,
 type-only, and literal dynamic references. Third-party and unmatched packages
 remain external; computed imports remain unresolved without becoming edges.
 
+A constant Node `createRequire` binding can read a relative JSON file under
+any local name. The loader's base determines which file changes affect the
+reader. A literal `.resolve()` lookup produces a `require-resolve` edge,
+while a proven read produces an `asset` edge. An unknown base or computed
+target leaves the reverse result incomplete.
+
 When TypeScript resolves JSON modules, type-only imports and re-exports of JSON
 produce a `type-import` edge. A JSON edit can change the inferred type and select
 dependent tests even though the import disappears at runtime.

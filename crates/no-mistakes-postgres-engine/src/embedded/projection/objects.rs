@@ -1,6 +1,7 @@
 //! Keep the object queries that still hold what the walk read.
 use super::super::object_queries::{collect_uses, Held};
-use super::super::{walk, EmbeddedSqlOptions, Program};
+use super::super::{walk, EmbeddedSqlOptions};
+use oxc_ast::ast::Program;
 
 pub(super) fn settle(
     program: &Program<'_>,
@@ -9,7 +10,9 @@ pub(super) fn settle(
 ) {
     let queries = &mut collected.object_queries;
     if queries.values().any(|query| query.named) {
-        let executors = queries.keys().copied().collect();
+        let executors = (queries.iter())
+            .map(|(span, query)| (*span, query.sql_index))
+            .collect();
         let uses = collect_uses(program, &executors);
         queries.retain(|span, query| {
             let held = uses.get(span);

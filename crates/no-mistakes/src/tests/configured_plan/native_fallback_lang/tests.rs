@@ -61,6 +61,28 @@ fn owning_root_picks_longest_configured_prefix() {
 }
 
 #[test]
+fn php_helpers_are_native_and_test_classes_are_not() {
+    let mut config = NoMistakesConfig::default();
+    config.tests.php.apps = vec![".".to_string(), "app".to_string()];
+    for path in [
+        "app/tests/Support/LoafFactory.php",
+        "tests/Support/LoafFactory.php",
+        "app/composer.json",
+    ] {
+        assert!(
+            is_language_native_change(TestFramework::Php, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+    for path in ["app/tests/Unit/LoafTest.php", "tests/Unit/LoafTest.php"] {
+        assert!(
+            !is_language_native_change(TestFramework::Php, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+}
+
+#[test]
 fn java_source_under_configured_package_is_native() {
     let mut config = NoMistakesConfig::default();
     config.tests.java.packages = vec![".".to_string()];
@@ -70,18 +92,25 @@ fn java_source_under_configured_package_is_native() {
         &config,
         "src/main/java/com/example/User.java",
     ));
-    assert!(!is_language_native_change(
-        TestFramework::Java,
-        Path::new("/repo"),
-        &config,
+    for path in [
         "src/test/java/com/example/UserTest.java",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Java,
-        Path::new("/repo"),
-        &config,
+        "app/src/test/java/com/example/UserTests.java",
+        "app/src/test/java/com/example/UserIT.java",
+    ] {
+        assert!(
+            !is_language_native_change(TestFramework::Java, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+    for path in [
         "src/test/java/com/example/Helper.java",
-    ));
+        "app/src/test/java/com/example/Helper.java",
+    ] {
+        assert!(
+            is_language_native_change(TestFramework::Java, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
     assert!(is_language_native_change(
         TestFramework::Java,
         Path::new("/repo"),
@@ -100,18 +129,25 @@ fn kotlin_source_under_configured_package_is_native() {
         &config,
         "src/main/kotlin/com/example/User.kt",
     ));
-    assert!(!is_language_native_change(
-        TestFramework::Kotlin,
-        Path::new("/repo"),
-        &config,
+    for path in [
         "src/test/kotlin/com/example/UserTest.kt",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Kotlin,
-        Path::new("/repo"),
-        &config,
+        "app/src/test/kotlin/com/example/UserTests.kt",
+        "app/src/test/kotlin/com/example/UserIT.kt",
+    ] {
+        assert!(
+            !is_language_native_change(TestFramework::Kotlin, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+    for path in [
         "src/test/kotlin/com/example/Helper.kt",
-    ));
+        "app/src/test/kotlin/com/example/Helper.kt",
+    ] {
+        assert!(
+            is_language_native_change(TestFramework::Kotlin, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
     assert!(is_language_native_change(
         TestFramework::Kotlin,
         Path::new("/repo"),
@@ -124,70 +160,102 @@ fn kotlin_source_under_configured_package_is_native() {
 fn elixir_source_under_configured_app_is_native() {
     let mut config = NoMistakesConfig::default();
     config.tests.elixir.apps = vec![".".to_string()];
-    assert!(is_language_native_change(
-        TestFramework::Elixir,
-        Path::new("/repo"),
-        &config,
+    for path in [
         "lib/my_app/user.ex",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Elixir,
-        Path::new("/repo"),
-        &config,
-        "test/my_app/user_test.exs",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Elixir,
-        Path::new("/repo"),
-        &config,
         "test/support/data_case.ex",
-    ));
-    assert!(is_language_native_change(
-        TestFramework::Elixir,
-        Path::new("/repo"),
-        &config,
+        "app/test/support/helper.ex",
+        "app/test/support/helper.exs",
+        "test/test_helper.exs",
         "mix.exs",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Elixir,
-        Path::new("/repo"),
-        &config,
+    ] {
+        assert!(
+            is_language_native_change(TestFramework::Elixir, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+    for path in [
+        "test/my_app/user_test.exs",
+        "app/test/loaf_test.exs",
         "config/config.exs",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Elixir,
-        Path::new("/repo"),
-        &config,
         "mix.lock",
-    ));
+    ] {
+        assert!(
+            !is_language_native_change(TestFramework::Elixir, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
 }
 
 #[test]
 fn dart_source_under_configured_package_is_native() {
     let mut config = NoMistakesConfig::default();
     config.tests.dart.packages = vec![".".to_string()];
-    assert!(is_language_native_change(
-        TestFramework::Dart,
-        Path::new("/repo"),
-        &config,
+    for path in [
         "lib/user.dart",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Dart,
-        Path::new("/repo"),
-        &config,
-        "test/user_test.dart",
-    ));
-    assert!(!is_language_native_change(
-        TestFramework::Dart,
-        Path::new("/repo"),
-        &config,
         "test/helper.dart",
+        "app/test/support/helper.dart",
+        "pubspec.yaml",
+    ] {
+        assert!(
+            is_language_native_change(TestFramework::Dart, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+    for path in ["test/user_test.dart", "app/test/loaf_test.dart"] {
+        assert!(
+            !is_language_native_change(TestFramework::Dart, Path::new("/repo"), &config, path),
+            "{path}"
+        );
+    }
+}
+
+#[test]
+fn manifest_suffixes_match_without_relaxing_test_exclusions() {
+    let mut config = NoMistakesConfig::default();
+    config.tests.java.packages = vec!["app".to_string()];
+    config.tests.kotlin.packages = vec!["app".to_string()];
+    config.tests.rails.apps = vec!["gemfiles".to_string()];
+
+    assert!(is_language_native_change(
+        TestFramework::Java,
+        Path::new("/repo"),
+        &config,
+        "app/publish-build.gradle",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Java,
+        Path::new("/repo"),
+        &config,
+        "app/src/test/java/com/example/UserTest.java",
     ));
     assert!(is_language_native_change(
-        TestFramework::Dart,
+        TestFramework::Kotlin,
         Path::new("/repo"),
         &config,
-        "pubspec.yaml",
+        "app/publish-build.gradle",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Kotlin,
+        Path::new("/repo"),
+        &config,
+        "app/src/test/kotlin/com/example/UserTest.kt",
+    ));
+    assert!(is_language_native_change(
+        TestFramework::Rails,
+        Path::new("/repo"),
+        &config,
+        "gemfiles/rails7.Gemfile",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Rails,
+        Path::new("/repo"),
+        &config,
+        "gemfiles/spec/user_spec.rb",
+    ));
+    assert!(!is_language_native_change(
+        TestFramework::Rails,
+        Path::new("/repo"),
+        &config,
+        "gemfiles/test/user_test.rb",
     ));
 }

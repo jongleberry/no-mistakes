@@ -52,39 +52,57 @@ impl ImportCollector {
         byte_offset: usize,
         flags: ImportOperationFlags,
     ) {
+        if self.keeps_import(kind) && !specifier.is_empty() {
+            record_eager_require(self, specifier, kind, flags.computed);
+            let import = self.import_site(specifier, kind, byte_offset, flags);
+            if self.deferred_field_owner.is_some() {
+                self.instance_field_imports.push(self.imports.len());
+            }
+            self.imports.push(import);
+        }
+    }
+
+    pub(super) fn keeps_import(&self, kind: ImportKind) -> bool {
+        !self.suppress_imports
+            || (self.collect_suppressed_runtime_imports
+                && matches!(
+                    kind,
+                    ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
+                ))
+    }
+
+    pub(super) fn import_site(
+        &self,
+        specifier: &str,
+        kind: ImportKind,
+        byte_offset: usize,
+        flags: ImportOperationFlags,
+    ) -> ExtractedImport {
         let runtime_import = matches!(
             kind,
             ImportKind::Dynamic | ImportKind::Require | ImportKind::RequireResolve
         );
-        if self.suppress_imports && !(self.collect_suppressed_runtime_imports && runtime_import) {
-            return;
-        }
-        if !specifier.is_empty() {
-            record_eager_require(self, specifier, kind, flags.computed);
-            // Flag a runtime import in the callback directly forming an exported
-            // value (e.g. `next/dynamic(() => import('./Foo'))`) so the edge
-            // survives reachability analysis. Limit it to one function level below
-            // the exported initializer so deeper, uninvoked nested imports keep
-            // their normal call-scope pruning.
-            let runtime_reachable = runtime_import
-                && self
-                    .runtime_reachable_base_depth
-                    .is_some_and(|base| self.function_stack.len() <= base + 1);
-            if self.deferred_field_owner.is_some() {
-                self.instance_field_imports.push(self.imports.len());
-            }
-            self.imports.push(ExtractedImport {
-                specifier: specifier.to_string(),
-                kind,
-                line: import_line_at(&self.line_starts, byte_offset),
-                function_scope: self.function_stack.last().cloned(),
-                function_scope_id: self.current_function_id(),
-                side_effect_only: flags.side_effect_only,
-                re_export: flags.re_export,
-                runtime_reachable,
-                mixed_type_and_value: flags.mixed_type_and_value,
-                computed: flags.computed,
-            });
+
+        // Flag a runtime import in the callback directly forming an exported
+        // value (e.g. `next/dynamic(() => import('./Foo'))`) so the edge
+        // survives reachability analysis. Limit it to one function level below
+        // the exported initializer so deeper, uninvoked nested imports keep
+        // their normal call-scope pruning.
+        let runtime_reachable = runtime_import
+            && self
+                .runtime_reachable_base_depth
+                .is_some_and(|base| self.function_stack.len() <= base + 1);
+        ExtractedImport {
+            specifier: specifier.to_string(),
+            kind,
+            line: import_line_at(&self.line_starts, byte_offset),
+            function_scope: self.function_stack.last().cloned(),
+            function_scope_id: self.current_function_id(),
+            side_effect_only: flags.side_effect_only,
+            re_export: flags.re_export,
+            runtime_reachable,
+            mixed_type_and_value: flags.mixed_type_and_value,
+            computed: flags.computed,
         }
     }
 

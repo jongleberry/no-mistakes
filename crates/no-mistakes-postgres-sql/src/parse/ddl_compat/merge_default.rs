@@ -34,3 +34,6 @@ pub(super) fn rewrite(code: &[TokenWithSpan]) -> Option<Vec<TokenWithSpan>> {
     output.extend_from_slice(&code[start..]);
     Some(output)
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

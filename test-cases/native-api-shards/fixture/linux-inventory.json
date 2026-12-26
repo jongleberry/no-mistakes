@@ -32,6 +32,10 @@
     "name": "compiled synthetic case 2 (1)"
   },
   {
+    "file": "packages/no-mistakes/scripts/merge-default.test.js",
+    "name": "compiled merge-default case"
+  },
+  {
     "file": "packages/no-mistakes/scripts/foreign-receiver-declaration-order-api.test.js",
     "name": "compiled synthetic case 3 (0)"
   },

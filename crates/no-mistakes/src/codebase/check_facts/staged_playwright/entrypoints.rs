@@ -19,30 +19,6 @@ pub(crate) fn collect_precollected_route_facts(
     precollected: PrecollectedRouteFacts,
     sources: std::sync::Arc<crate::codebase::ts_source::SourceStore>,
 ) -> CheckFactMap {
-    let files = FileIdMap::with_inventory(std::sync::Arc::clone(sources.inventory()));
-    collect_precollected_route_and_file_facts(
-        session,
-        root,
-        file_scope,
-        plan,
-        playwright,
-        (precollected, files),
-        sources,
-    )
-}
-
-pub(crate) fn collect_precollected_route_and_file_facts(
-    session: &crate::codebase::analysis_session::AnalysisSession,
-    root: &Path,
-    file_scope: (Vec<PathBuf>, Vec<PathBuf>, bool),
-    plan: CheckFactPlan,
-    playwright: PlaywrightFactPlan,
-    (precollected, precollected_files): (
-        PrecollectedRouteFacts,
-        FileIdMap<super::super::CheckFileFacts>,
-    ),
-    sources: std::sync::Arc<crate::codebase::ts_source::SourceStore>,
-) -> CheckFactMap {
     super::collect_with_precollected_ts_sources_and_session(
         session.into(),
         root,
@@ -52,7 +28,7 @@ pub(crate) fn collect_precollected_route_and_file_facts(
         super::super::SupplementalFactInput {
             facts: super::PrecollectedFacts {
                 ts: precollected.ts,
-                files: precollected_files,
+                files: FileIdMap::with_inventory(std::sync::Arc::clone(sources.inventory())),
                 routes: precollected.routes,
             },
             call_sites: &[],

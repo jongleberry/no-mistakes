@@ -9,10 +9,8 @@ pub(super) const UNKNOWN: ExprId = 0;
 /// The function that holds a module's top-level code.
 pub(super) const MODULE: FunctionId = 0;
 
-/// The value graph of one file. Statements keep no order.
-///
-/// A project has thousands of these, so texts and lists live in a few shared
-/// buffers instead of one allocation each.
+/// Value graph of one file (statements keep no order); texts and lists share
+/// buffers to avoid per-item allocations across thousands of files.
 #[derive(Debug, Default)]
 pub struct FileNavigation {
     characters: String,
@@ -141,6 +139,10 @@ pub(super) enum MemberKind {
 }
 
 impl FileNavigation {
+    pub fn has_goto(&self) -> bool {
+        !self.lines.is_empty()
+    }
+
     pub(super) fn text(&self, text: Text) -> &str {
         sort::text_at(&self.characters, &self.text_ends, text)
     }

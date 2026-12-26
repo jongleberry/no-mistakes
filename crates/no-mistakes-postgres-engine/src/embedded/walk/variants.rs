@@ -149,6 +149,7 @@ impl Recovered {
             first_append_offset,
             variants_truncated: self.variants_truncated,
             poisoned_member: false,
+            poisoned_member_position: None,
             closed_domain: self.closed_domain,
             type_annotation: self.type_annotation,
         }

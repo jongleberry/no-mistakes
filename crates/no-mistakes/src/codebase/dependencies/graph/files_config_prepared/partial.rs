@@ -4,19 +4,35 @@ impl PreparedGraphConfig {
     ) -> Vec<crate::codebase::playwright_hooks::UnresolvedPlaywrightProject> {
         self.unresolved_projects.lock().unwrap().iter().cloned().collect()
     }
-    fn playwright_scope(&self) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {
+    pub(crate) fn playwright_scope(
+        &self,
+    ) -> crate::codebase::playwright_hooks::PlaywrightGraphScope<'_> {
         crate::codebase::playwright_hooks::PlaywrightGraphScope {
             settings: &self.playwright_settings,
             unresolved: Some(&self.unresolved_projects),
             imports: None,
-            sources: None,
-            integration_routes_only: false,
+            navigation_lowering: None,
+            no_page_specs: self.no_page_specs,
+            integration_routes_only: self.integration_routes_only,
         }
     }
 
     #[doc(hidden)]
     pub fn playwright_settings(&self) -> &[crate::codebase::playwright_facts::Settings] {
         &self.playwright_settings
+    }
+
+    pub(crate) fn navigation_closure(&self) -> bool {
+        self.navigation_closure
+    }
+
+    pub(crate) fn effective_plan(&self, mut plan: GraphBuildPlan) -> GraphBuildPlan {
+        if self.playwright_failed {
+            plan.playwright_routes = false;
+            plan.playwright_integration_routes = false;
+            plan.playwright_selectors = false;
+        }
+        plan
     }
 
     #[doc(hidden)]
@@ -40,6 +56,7 @@ impl PreparedGraphConfig {
             self.disable_playwright();
         }
         if let Some(plan) = merged.as_mut() {
+            plan.navigation_closure = self.navigation_closure;
             plan.configure_module_resolution(
                 std::sync::Arc::new(tsconfig.clone()),
                 std::sync::Arc::clone(&self.workspace),

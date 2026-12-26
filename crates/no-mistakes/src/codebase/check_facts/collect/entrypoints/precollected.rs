@@ -8,14 +8,11 @@ pub(crate) fn collect_check_facts_with_precollected_graph_facts_and_sources(
     graph_files: Vec<PathBuf>,
     mut plan: CheckFactPlan,
     playwright: PlaywrightFactPlan,
-    (precollected_ts, precollected_routes, precollected_files): (
-        crate::codebase::ts_source::facts::TsFactMap,
-        std::collections::BTreeMap<
-            PathBuf,
-            Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>,
-        >,
-        crate::codebase::ts_source::FileIdMap<super::super::super::CheckFileFacts>,
-    ),
+    precollected_ts: crate::codebase::ts_source::facts::TsFactMap,
+    precollected_routes: std::collections::BTreeMap<
+        PathBuf,
+        Vec<crate::codebase::playwright_facts::integration::RouteOccurrence>,
+    >,
     sources: Arc<crate::codebase::ts_source::SourceStore>,
 ) -> CheckFactMap {
     if plan.graph_context.visible_files.is_none() {
@@ -23,19 +20,16 @@ pub(crate) fn collect_check_facts_with_precollected_graph_facts_and_sources(
         visible_files.extend(playwright.source_files().iter().cloned());
         plan.graph_context.set_visible_files(visible_files);
     }
-    super::super::super::collect_precollected_route_and_file_facts(
+    super::super::super::collect_precollected_route_facts(
         &AnalysisSession::disabled(),
         root,
         (Vec::new(), graph_files, true),
         plan,
         playwright,
-        (
-            super::super::super::PrecollectedRouteFacts {
-                ts: precollected_ts,
-                routes: precollected_routes,
-            },
-            precollected_files,
-        ),
+        super::super::super::PrecollectedRouteFacts {
+            ts: precollected_ts,
+            routes: precollected_routes,
+        },
         sources,
     )
 }

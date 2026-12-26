@@ -79,6 +79,43 @@ fn prepare_playwright_settings_with(
     Ok((settings, failures))
 }
 
+/// Whether a spec of `settings` can open a page. Specs and pages are found by
+/// path. A config that is not fully readable here counts as having a spec.
+pub(crate) fn may_open_pages(
+    root: &Path,
+    settings: &[crate::codebase::playwright_facts::Settings],
+    visible: &crate::codebase::ts_source::VisiblePathSnapshot,
+) -> bool {
+    use crate::playwright::analysis::pipeline_routes::may_have_routes;
+    settings.is_empty()
+        || settings.iter().any(|settings| {
+            may_have_routes(root, settings, visible)
+                && may_have_specs(root, settings, visible).unwrap_or(true)
+        })
+}
+
+fn may_have_specs(
+    root: &Path,
+    settings: &crate::codebase::playwright_facts::Settings,
+    visible: &crate::codebase::ts_source::VisiblePathSnapshot,
+) -> anyhow::Result<bool> {
+    use crate::playwright::playwright_config::{load_selected, GraphProjects};
+    let tsconfig = crate::codebase::ts_resolver::TsConfig {
+        dir: root.to_path_buf(),
+        paths_dir: root.to_path_buf(),
+        ..Default::default()
+    };
+    let projects = GraphProjects::new(&tsconfig, visible.source_store_for(root));
+    let config = load_selected(
+        root,
+        &settings.playwright_configs,
+        settings.project.as_deref(),
+        Some(&projects.sources),
+        Some(&projects),
+    )?;
+    crate::playwright::analysis::discover::may_have_test_files(root, settings, &config, visible)
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "settings_tests.rs"]
 mod tests;

@@ -10,7 +10,7 @@ use std::sync::Arc;
 mod snapshot_specifiers;
 use snapshot_specifiers::{collect_spec_imports, select_base_candidates};
 
-/// Maximum number of shared base modules snapshotted per run.
+/// Maximum number of shared base modules snapshotted for each frontend app.
 const MAX_SHARED_BASES: usize = 16;
 /// Keep snapshots well below `instances::LIMIT` (256).
 const MAX_SNAPSHOT_INSTANCES: usize = 64;

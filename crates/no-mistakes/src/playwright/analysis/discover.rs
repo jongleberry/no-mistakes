@@ -1,3 +1,4 @@
+use crate::codebase::ts_resolver::normalize_path;
 use crate::playwright::analysis::context::{
     DiscoveredTestFile, FileMatcher, TestProjectContext, TestProjectDiscovery,
 };
@@ -8,6 +9,7 @@ use crate::playwright::fsutil::{
 };
 use crate::playwright::playwright_config;
 use anyhow::Result;
+use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 
@@ -83,6 +85,38 @@ pub(crate) fn discover_test_files_from_visible(
         .into_iter()
         .flat_map(|(path, contexts)| group_selection(path, contexts.into_iter().collect()))
         .collect())
+}
+
+/// Whether a visible path can be a test file. It stops at the first one, and
+/// also accepts the symlinks and build folders that discovery leaves out.
+pub(crate) fn may_have_test_files(
+    root: &Path,
+    settings: &Settings,
+    playwright: &playwright_config::PlaywrightConfig,
+    snapshot: &VisiblePathSnapshot,
+) -> Result<bool> {
+    let include = build_config_globset(&settings.test_include)?;
+    let exclude = build_config_globset(&settings.test_exclude)?;
+    let any_path = |dir: &Path, matches: &(dyn Fn(&Path, &str) -> bool + Sync)| {
+        let paths = snapshot.paths_for(dir);
+        let dir = normalize_path(dir);
+        paths.par_iter().any(|path| {
+            let rel = relative_string(root, path);
+            normalize_path(path).starts_with(&dir) && matches(path, &rel) && !exclude.is_match(&rel)
+        })
+    };
+    if !settings.test_include.is_empty() {
+        return Ok(any_path(root, &|_, rel| include.is_match(rel)));
+    }
+    let projects = build_project_discovery(root, settings, playwright)?;
+    Ok(projects.iter().any(|project| {
+        any_path(&project.test_dir, &|path, rel| {
+            let rel_test = relative_string(&project.test_dir, path);
+            project
+                .selected(rel, &rel_test, &slash_path(path))
+                .is_some()
+        })
+    }))
 }
 
 // Keep base URLs and test-id attributes from uncertain projects out of proven edges.

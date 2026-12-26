@@ -4,6 +4,7 @@ import type {
   QueueCheckOptions,
   QueueCheckReport,
   QueueEdge,
+  QueueEdgesOptions,
   QueueRelatedOptions,
   QueueReport,
   WithInvocationOptions,
@@ -14,7 +15,9 @@ export function queues(
   options?: WithInvocationOptions<ProjectOptions>,
 ): Promise<WithInvocationResult<QueueReport>>;
 /** Async queue edges, including Kafka static topic literals. `QueueEdge` names the row. */
-export function queueEdges(options?: WithInvocationOptions<ProjectOptions>): Promise<QueueEdge[]>;
+export function queueEdges(
+  options?: WithInvocationOptions<QueueEdgesOptions>,
+): Promise<QueueEdge[]>;
 export function queueRelated(
   options: WithInvocationOptions<QueueRelatedOptions>,
 ): Promise<QueueEdge[]>;

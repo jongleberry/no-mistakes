@@ -57,6 +57,7 @@ pub struct TsFactPlan {
     pub rsc_environment: bool,
     pub trpc_router: bool,
     pub trpc_calls: bool,
+    /// What a Playwright spec can open through the code it uses.
     pub playwright_navigation: bool,
 }
 

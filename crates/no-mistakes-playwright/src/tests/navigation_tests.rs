@@ -417,3 +417,35 @@ fn shared_bases_match_independent_evaluation_and_reuse_modules() {
         "expected shared bases to reduce module loads ({eval_facts} < {fresh_facts})"
     );
 }
+
+#[test]
+fn nested_star_export_barrel_before_each_matches_single_spec() {
+    let root = no_mistakes_ts_analysis::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/test-plan/playwright-page-objects-nested-barrel/e2e"),
+    );
+    let mut files = BTreeMap::new();
+    for entry in std::fs::read_dir(&root).expect("nested barrel fixture") {
+        let path =
+            no_mistakes_ts_analysis::ts_resolver::normalize_path(&entry.expect("entry").path());
+        if path.extension().and_then(|ext| ext.to_str()) == Some("ts") {
+            let source = std::fs::read_to_string(&path).expect("fixture source");
+            let facts = with_program(&path, &source, navigation::collect)
+                .ok()
+                .map(Arc::new);
+            files.insert(path, facts);
+        }
+    }
+    let modules = FixtureModules { files };
+    for spec in ["a.spec.ts", "b.spec.ts"] {
+        let found = navigation::evaluate(&root.join(spec), &modules);
+        let urls: Vec<_> = found.urls.iter().map(String::as_str).collect();
+        assert_eq!(urls, ["/setup", "/used"], "{spec}");
+        assert!(
+            found.unreadable.is_empty(),
+            "{spec}: {:?}",
+            found.unreadable
+        );
+        assert!(found.unparsed.is_empty(), "{spec}: {:?}", found.unparsed);
+    }
+}

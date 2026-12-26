@@ -151,11 +151,10 @@ pub(crate) fn collect_domain_facts(
 
 pub(crate) fn collect_playwright_navigation(
     plan: TsFactPlan,
-    parse_error: Option<&str>,
     program: &Program<'_>,
     source: &str,
 ) -> Option<Arc<no_mistakes_playwright::navigation::FileNavigation>> {
-    if !plan.playwright_navigation || parse_error.is_some() {
+    if !plan.playwright_navigation {
         return None;
     }
     no_mistakes_ts_facts::hooks::record_work("playwright.navigation_files", 1);

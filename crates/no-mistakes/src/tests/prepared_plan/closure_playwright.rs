@@ -12,6 +12,9 @@ use crate::codebase::ts_source::{FileIdMap, VisiblePathSnapshot};
 use std::path::PathBuf;
 use std::sync::Arc;
 
+#[path = "closure_playwright_nav.rs"]
+mod nav;
+
 pub(super) fn collect_playwright_closure(
     request: &PreparedTestPlanRequest,
     fact_plan: TsFactPlan,
@@ -41,40 +44,43 @@ pub(super) fn collect_playwright_closure(
     {
         wave_plan.graph.imports = true;
     }
-    let discovery_visible = request
-        .visible_paths
-        .with_request_paths(&request.root, &request.discovery_files);
-    let mut nav_reachable = super::closure_playwright_nav::initial_playwright_navigation_roots(
-        request,
-        &discovery_playwright,
-        &discovery_visible,
-    );
-    let mut wave_nav_plan = wave_plan.clone();
-    wave_nav_plan.graph.playwright_navigation = true;
     let mut precollected = seed_precollected_check_facts(request, &discovery_playwright);
+    if request.graph_plan.playwright_routes
+        && !request
+            .prepared_graph_config
+            .playwright_scope()
+            .no_page_specs
+    {
+        frontier = nav::collect_spec_closure(
+            request,
+            &wave_plan,
+            &discovery_playwright,
+            scope,
+            files,
+            &mut precollected,
+            frontier,
+        );
+    }
     while !frontier.is_empty() {
-        let (to_parse_nav, to_parse_plain): (Vec<PathBuf>, Vec<PathBuf>) = frontier
+        let to_parse: Vec<PathBuf> = frontier
             .iter()
             .filter(|path| !precollected.contains_key(path))
             .cloned()
-            .partition(|path| nav_reachable.contains(path));
-        for (paths, plan) in [(to_parse_nav, &wave_nav_plan), (to_parse_plain, &wave_plan)] {
-            if !paths.is_empty() {
-                precollected.extend(collect_wave_check_file_facts(
-                    &request.root,
-                    &paths,
-                    plan,
-                    &discovery_playwright,
-                    &request.sources,
-                ));
-            }
+            .collect();
+        if !to_parse.is_empty() {
+            precollected.extend(collect_wave_check_file_facts(
+                &request.root,
+                &to_parse,
+                &wave_plan,
+                &discovery_playwright,
+                &request.sources,
+            ));
         }
         frontier = advance_frontier(
             &frontier,
             |path| precollected.get(path).map(|entry| entry.ts.as_ref()),
             scope,
             files,
-            Some(&mut nav_reachable),
         );
     }
     let graph_files = build_final_graph_files(request, std::mem::take(&mut files.paths));

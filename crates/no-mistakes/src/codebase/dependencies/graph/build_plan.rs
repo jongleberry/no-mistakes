@@ -1,7 +1,8 @@
 /// Selects which edge producers run while building a dependency graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Default)]
 pub struct GraphBuildPlan {
-    /// Build opt-in lexical call edges (excluded from `all()`).
+    /// Build opt-in lexical call edges. This is excluded from `all()` so
+    /// existing dependency output remains stable.
     pub calls: bool,
     /// Opt-in native (Rust, C#, Swift) invocation identities and callable edges.
     pub native_calls: bool,
@@ -31,7 +32,9 @@ pub struct GraphBuildPlan {
     pub scoped_transaction_handles: bool,
     #[doc(hidden)]
     pub held_client_facts: bool,
-    /// Build opt-in class `extends` edges and records (excluded from `all()`).
+    /// Build opt-in class `extends` edges and class declaration records.
+    /// Runs the call resolution pass but keeps its `Call` edges and call sites
+    /// out unless `calls` is also set. Excluded from `all()`.
     pub extends: bool,
     pub imports: bool,
     pub route_imports: bool,
@@ -83,7 +86,8 @@ impl GraphBuildPlan {
     pub fn all() -> Self {
         Self {
             imports: true,
-            // Playwright selector analysis still uses route-import edges internally.
+            // Legacy unfiltered traversal must opt in to RouteImport by name instead
+            // of unioning it with ordinary call-pruned imports.
             route_imports: false,
             workspace: true,
             package: true,
@@ -118,80 +122,9 @@ impl GraphBuildPlan {
             ..Self::all()
         }
     }
-
-    pub fn from_allowed(allowed: Option<&HashSet<EdgeKind>>) -> Self {
-        let Some(allowed) = allowed else {
-            return Self::all();
-        };
-        Self {
-            assertion_owners: allowed.contains(&EdgeKind::AssertionOwner),
-            builtin_receivers: false,
-            calls: allowed.contains(&EdgeKind::Call) || allowed.contains(&EdgeKind::AssertionOwner),
-            native_calls: false, native_call_traversal: None,
-            jsx_renders: false,
-            mock_boundaries: false,
-            effect_selectors: false,
-            call_module_lookup: false,
-            value_import_selectors: false,
-            identifier_provenance: false,
-            scoped_transaction_handles: false,
-            held_client_facts: false,
-            extends: allowed.contains(&EdgeKind::Extends),
-            // Resolved call and extends edges use the prepared import projection
-            // to find direct and re-exported callable targets. Traversal still
-            // emits only the selected relationship's edges.
-            imports: allowed.contains(&EdgeKind::Call)
-                || allowed.contains(&EdgeKind::Extends)
-                || allowed.contains(&EdgeKind::Import)
-                || allowed.contains(&EdgeKind::TypeImport)
-                || allowed.contains(&EdgeKind::DynamicImport)
-                || allowed.contains(&EdgeKind::ConditionalDynamicImport)
-                || allowed.contains(&EdgeKind::Require)
-                || allowed.contains(&EdgeKind::ConditionalRequire)
-                || allowed.contains(&EdgeKind::RequireResolve),
-            route_imports: allowed.contains(&EdgeKind::RouteImport),
-            workspace: allowed.contains(&EdgeKind::WorkspaceImport)
-                || allowed.contains(&EdgeKind::WorkspaceTypeImport),
-            package: allowed.contains(&EdgeKind::PackageDependency),
-            tests: allowed.contains(&EdgeKind::TestOf)
-                || allowed.iter().any(|kind| matches!(kind, EdgeKind::VitestSetup(_))),
-            markdown: allowed.contains(&EdgeKind::MarkdownLink),
-            ci: allowed.contains(&EdgeKind::CiInvocation),
-            workflow_topology: allowed.contains(&EdgeKind::WorkflowJob)
-                || allowed.contains(&EdgeKind::WorkflowStep)
-                || allowed.contains(&EdgeKind::WorkflowNeeds)
-                || allowed.contains(&EdgeKind::WorkflowUses)
-                || allowed.contains(&EdgeKind::WorkflowRun)
-                || allowed.contains(&EdgeKind::WorkflowArtifact),
-            routes: allowed.contains(&EdgeKind::RouteRef),
-            queues: allowed.contains(&EdgeKind::QueueEnqueue)
-                || allowed.contains(&EdgeKind::QueueWorker),
-            playwright_routes: allowed.contains(&EdgeKind::RouteTest)
-                || allowed.contains(&EdgeKind::Layout),
-            playwright_integration_routes: false,
-            playwright_selectors: allowed.contains(&EdgeKind::Selector),
-            http: allowed.contains(&EdgeKind::HttpCall),
-            process: allowed.contains(&EdgeKind::ProcessSpawn),
-            assets: allowed.contains(&EdgeKind::AssetImport),
-            resources: allowed.contains(&EdgeKind::Resource),
-            react: allowed.contains(&EdgeKind::ReactRender),
-            symbols: false, never_reexports: false, component_spreads: false,
-            symbol_import_selectors: false,
-            barrel_reexport_selectors: false,
-            vitest_barrel_runtime: false,
-            dotnet: [EdgeKind::DotnetUsing, EdgeKind::DotnetReference, EdgeKind::DotnetProjectDependency, EdgeKind::RouteRef, EdgeKind::HttpCall].iter().any(|k| allowed.contains(k)),
-            swift: [EdgeKind::SwiftImport, EdgeKind::SwiftReference, EdgeKind::SwiftPackageDependency, EdgeKind::RouteRef, EdgeKind::HttpCall].iter().any(|k| allowed.contains(k)),
-            terraform: allowed.contains(&EdgeKind::TerraformReference)
-                || allowed.contains(&EdgeKind::TerraformModuleRef)
-                || allowed.contains(&EdgeKind::TerraformOutputRef),
-            language_frontends: allowed_requests_language_frontends(allowed),
-            rust_test_facts: false, rust_test_plan: false,
-            correspondence_frontends: false,
-            trpc: allowed.contains(&EdgeKind::TrpcCall)
-                || allowed.contains(&EdgeKind::TrpcProcedure),
-        }
-    }
 }
+include!("build_plan_allowed.rs");
+
 include!("build_plan_queries.rs");
 
 include!("build_plan_merge.rs");

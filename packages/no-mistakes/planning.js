@@ -12,6 +12,7 @@ const {
   decamelizePlanOptions,
   loadPlanJson,
   readPlanFile,
+  rejectTwoPlans,
 } = require("./planning-artifact-inputs");
 const PLAN_INPUT_REPORTS = new Set(["testsComment", "testsGraph", "testsGraphMermaid"]);
 
@@ -27,6 +28,7 @@ function createJsonApis(descriptors) {
 }
 
 async function prepareWhyPlan(options = {}) {
+  rejectTwoPlans(options);
   const next = { ...options };
   let document = next.planJson;
   if (document == null && typeof next.plan === "string") {

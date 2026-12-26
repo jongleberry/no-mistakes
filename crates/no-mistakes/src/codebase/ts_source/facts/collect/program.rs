@@ -20,6 +20,10 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);
+    let playwright_navigation = parse_error
+        .is_none()
+        .then(|| domain::collect_playwright_navigation(plan, program, source))
+        .flatten();
     let needs_semantic = semantic.is_none();
     let (record_waits, build_queue_semantic) =
         super::queue_semantic_demand(path, context, source, plan.queue_project, needs_semantic);
@@ -99,8 +103,6 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         parse_error.as_deref(),
     );
     let builtin_calls = builtin_receivers::collect_for_plan(plan, program);
-    let playwright_navigation =
-        domain::collect_playwright_navigation(plan, parse_error.as_deref(), program, source);
     let mut facts = TsFileFacts {
         sql_relations,
         literal_sets: super::super::literal_sets::for_file(context, path, program),
@@ -165,6 +167,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         has_unknown_top_level_call: import_facts.has_unknown_top_level_call,
         is_pure_reexport_module,
         inert_module_body,
+        has_goto_member: import_facts.has_goto_member,
         symbols,
         cross_module,
         route_refs: domain.route_refs,

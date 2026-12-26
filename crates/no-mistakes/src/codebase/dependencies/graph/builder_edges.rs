@@ -89,7 +89,6 @@ fn collect_and_merge_all_edges(
                 targets: &import_targets,
                 resolver: &package_resolver,
             }),
-            sources: Some(resolution.sources.as_ref()),
             integration_routes_only: !edge_inputs.plan.playwright_routes,
             ..edge_inputs.playwright_settings
         },

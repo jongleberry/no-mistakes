@@ -59,7 +59,7 @@ an error or a warning instead:
 | --- | --- |
 | `--root` that is not a directory, for any command | `invalid --root: …`, exit 2 |
 | A file for `dependents`, `dependencies`, `related`, `flow` or `import-usages` | `not a file: scr/b.ts`, exit 2 (or a warning for an earlier Git deletion in list commands; see below) |
-| A file for `queues edges`, `queues related`, `server routes`, `server edges`, `server related`, or Node `serverContracts` (`files`/`roots`) | `not a file: scr/b.ts`, exit 2 (known queue nodes and `/`-prefixed route filters outside `--root` stay accepted) |
+| A file for `queues edges`, `queues related`, `server routes`, `server edges`, `server related`, or Node `serverContracts` (`files`/`roots`) | `not a file: scr/b.ts`, exit 2 (known queue nodes and `/`-prefixed route filters outside `--root` stay accepted, as do extensionless routes under `--root`) |
 | `FILE#NAME` for `dependents`, `dependencies --symbols`, `related` or `flow`, when `FILE` does not export `NAME` | ``src/b.ts exports no `nope` ``, exit 2 |
 | A changed file for `ci impact`, `impacted-checks` or `tests plan` | a warning that names the file, exit 0 |
 

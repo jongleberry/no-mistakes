@@ -144,3 +144,10 @@ fn checked_spellings_supports_known_nodes_fragments_and_routes() {
         format!("not a file: {abs_missing}")
     );
 }
+
+#[test]
+fn checked_server_route_can_share_the_root_prefix_without_an_edge() {
+    let names = ["/app/orders".to_owned()];
+    let checked = checked_spellings(Path::new("/app"), &names, RootKind::Server, |_| false);
+    assert_eq!(checked.unwrap()[0], names[0]);
+}

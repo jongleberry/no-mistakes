@@ -18,7 +18,7 @@ pub(crate) enum RootKind {
 }
 
 /// Like [`checked_root_relative_spellings`], accepting known graph nodes and
-/// optionally `file#job` fragments or `/`-prefixed route filters outside `root`.
+/// optionally `file#job` fragments or `/`-prefixed route filters.
 pub(crate) fn checked_spellings(
     root: &Path,
     arguments: &[String],
@@ -46,7 +46,8 @@ pub(crate) fn checked_spellings(
         let resolved = normalize_path(&crate::config::resolve(&root, &raw));
         if matches!(kind, RootKind::Server)
             && argument.starts_with('/')
-            && !resolved.starts_with(&root)
+            // A filtered route can share the project prefix, e.g. /app/orders.
+            && (!resolved.starts_with(&root) || raw.extension().is_none())
         {
             continue;
         }

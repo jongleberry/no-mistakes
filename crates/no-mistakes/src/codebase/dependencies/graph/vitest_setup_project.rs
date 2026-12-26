@@ -8,8 +8,8 @@ pub(crate) struct VitestSetupProject {
     /// These may be non-TS/JS tests, so they do not necessarily have a base graph
     /// node before lazy setup edges are materialized.
     pub(crate) tests: Vec<PathBuf>,
-    /// The ones among them that no project matches. This project can own them because
-    /// its `root` was not read.
+    /// Tests this project could own because its `root` or `testDir` was unreadable.
+    /// For Playwright, other projects can also match these tests.
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
     pub(crate) storage_state: Option<Vec<StorageState>>,

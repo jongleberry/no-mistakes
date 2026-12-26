@@ -101,11 +101,18 @@ fn identifier(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     parser.parse_identifier().map(|_| ())
 }
 
+fn qualified_part(parser: &mut Parser<'_>) -> Result<(), ParserError> {
+    if !crate::parse::attribute(&parser.peek_token_ref().token) {
+        return parser.expected_ref("PostgreSQL identifier", parser.peek_token_ref());
+    }
+    parser.parse_identifier().map(|_| ())
+}
+
 fn qualified_names(parser: &mut Parser<'_>) -> Result<(), ParserError> {
     parser.parse_comma_separated(|parser| {
         identifier(parser)?;
         while parser.consume_token(&Token::Period) {
-            identifier(parser)?;
+            qualified_part(parser)?;
         }
         Ok(())
     })?;

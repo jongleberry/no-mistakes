@@ -49,7 +49,7 @@ pub(super) fn table_head(tokens: &[Token]) -> Option<usize> {
     Some(at)
 }
 
-pub(super) fn attribute(token: &Token) -> bool {
+pub(crate) fn attribute(token: &Token) -> bool {
     matches!(token, Token::Word(word) if !word.value.is_empty()
         && (word.quote_style.is_none() || word.quote_style == Some('"')))
 }

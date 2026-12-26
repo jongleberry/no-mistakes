@@ -41,25 +41,41 @@ fn domain(p: &mut Parser<'_>) -> Result<Statement, ParserError> {
     p.parse_object_name(false)?;
     let _ = p.parse_keyword(K::AS);
     p.parse_data_type()?;
-    if p.parse_keyword(K::COLLATE) {
-        p.parse_object_name(false)?;
-    }
-    if p.parse_keyword(K::DEFAULT) {
-        p.parse_expr()?;
-    }
-    while p.peek_keyword(K::CONSTRAINT)
-        || p.peek_keyword(K::CHECK)
-        || p.peek_keyword(K::NULL)
-        || p.peek_keyword(K::NOT)
-    {
-        if p.parse_keyword(K::CONSTRAINT) {
-            p.parse_identifier()?;
-        }
-        if p.parse_keyword(K::CHECK) {
-            p.parse_parenthesized(|p| p.parse_expr())?;
+    let (mut has_collate, mut has_default) = (false, false);
+    loop {
+        if p.parse_keyword(K::COLLATE) {
+            if has_collate {
+                return Err(ParserError::ParserError(
+                    "Repeated COLLATE in CREATE DOMAIN".into(),
+                ));
+            }
+            has_collate = true;
+            p.parse_object_name(false)?;
+        } else if p.peek_keyword(K::DEFAULT) {
+            if has_default {
+                return Err(ParserError::ParserError(
+                    "Repeated DEFAULT in CREATE DOMAIN".into(),
+                ));
+            }
+            has_default = true;
+            // Parse inside ColumnDefinition state so trailing NOT NULL or COLLATE stays a domain clause.
+            p.parse_optional_column_option()?;
+        } else if p.peek_keyword(K::CONSTRAINT)
+            || p.peek_keyword(K::CHECK)
+            || p.peek_keyword(K::NULL)
+            || p.peek_keyword(K::NOT)
+        {
+            if p.parse_keyword(K::CONSTRAINT) {
+                p.parse_identifier()?;
+            }
+            if p.parse_keyword(K::CHECK) {
+                p.parse_parenthesized(|p| p.parse_expr())?;
+            } else {
+                let _ = p.parse_keyword(K::NOT);
+                p.expect_keyword_is(K::NULL)?;
+            }
         } else {
-            let _ = p.parse_keyword(K::NOT);
-            p.expect_keyword_is(K::NULL)?;
+            break;
         }
     }
     Ok(super::utility::marker())

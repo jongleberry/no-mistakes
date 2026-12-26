@@ -144,7 +144,7 @@ pub(super) fn collect(
     function.wrapper = wrapper;
 }
 
-/// Conflicting bodies remain one incomplete declaration and preserve the AS body.
+/// Skips the rest of a `BEGIN ATOMIC` body, including its closing `END`.
 pub(in crate::source) fn discard(parser: &mut Parser<'_>) {
     let boundary = parser.token_at(end(parser, parser.index())).span.start;
     while parser.peek_token().span.start != boundary && parser.peek_token().token != Token::EOF {

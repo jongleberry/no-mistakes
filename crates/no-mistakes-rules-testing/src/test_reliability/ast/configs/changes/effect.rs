@@ -24,12 +24,22 @@ pub(in super::super) fn classify_write_effect<'ast>(
     }
 }
 
+fn is_relevant_config_key(prop: &str) -> bool {
+    matches!(
+        prop,
+        "retries" | "retry" | "mode" | "workers" | "fullyParallel" | "test" | "projects" | "name"
+    )
+}
+
 fn classify_first_arg_write<'ast>(path: &MemberPath<'ast>) -> WriteEffect<'ast> {
     if !path.has_member() {
         WriteEffect::Opaque
     } else {
-        path.first_property()
-            .map_or(WriteEffect::Opaque, WriteEffect::Invalidates)
+        match path.first_property() {
+            Some(prop) if is_relevant_config_key(prop) => WriteEffect::Invalidates(prop),
+            Some(_) => WriteEffect::NarrowOther,
+            None => WriteEffect::Opaque,
+        }
     }
 }
 
@@ -39,12 +49,18 @@ fn classify_array_write<'ast>(path: &MemberPath<'ast>) -> WriteEffect<'ast> {
     } else if path.depth() == 1 {
         WriteEffect::Opaque
     } else {
-        path.first_property()
-            .map_or(WriteEffect::Opaque, WriteEffect::Invalidates)
+        match path.first_property() {
+            Some(prop) if is_relevant_config_key(prop) => WriteEffect::Invalidates(prop),
+            Some(_) => WriteEffect::NarrowOther,
+            None => WriteEffect::Opaque,
+        }
     }
 }
 
 fn invalidate_with_guard<'ast>(prop: &'ast str, guard: WriteGuard<'ast>) -> WriteEffect<'ast> {
+    if !is_relevant_config_key(prop) {
+        return WriteEffect::NarrowOther;
+    }
     match guard {
         WriteGuard::Unconditional | WriteGuard::Complex => WriteEffect::Invalidates(prop),
         WriteGuard::Guarded(choice) => WriteEffect::GuardedInvalidates(prop, choice),

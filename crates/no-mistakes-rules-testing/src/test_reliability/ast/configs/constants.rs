@@ -8,7 +8,7 @@ use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 
-#[derive(Clone, Default)]
+#[derive(Default)]
 pub(super) struct SymbolWrites<'ast> {
     pub(super) any_write: bool,
     pub(super) alias_mutated: bool,
@@ -39,6 +39,7 @@ pub(in super::super) struct ReadConstants<'ast> {
     pub(in super::super) write_scans: std::cell::Cell<usize>,
     pub(in super::super) return_scans: std::cell::Cell<usize>,
     pub(in super::super) export_ref_scans: std::cell::Cell<usize>,
+    pub(in super::super) write_effects_applied: std::cell::Cell<usize>,
 }
 
 impl<'ast> ReadConstants<'ast> {
@@ -55,8 +56,16 @@ impl<'ast> ReadConstants<'ast> {
         value
     }
 
-    pub(super) fn get_symbol_writes(&self, symbol: SymbolId) -> Option<SymbolWrites<'ast>> {
-        self.symbol_writes.borrow().get(&symbol).cloned()
+    pub(super) fn has_symbol_writes(&self, symbol: SymbolId) -> bool {
+        self.symbol_writes.borrow().contains_key(&symbol)
+    }
+
+    pub(super) fn with_symbol_writes<R>(
+        &self,
+        symbol: SymbolId,
+        f: impl FnOnce(Option<&SymbolWrites<'ast>>) -> R,
+    ) -> R {
+        f(self.symbol_writes.borrow().get(&symbol))
     }
 
     pub(super) fn insert_symbol_writes(&self, symbol: SymbolId, writes: SymbolWrites<'ast>) {
@@ -65,6 +74,11 @@ impl<'ast> ReadConstants<'ast> {
 
     pub(super) fn record_write_scan(&self) {
         self.write_scans.set(self.write_scans.get() + 1);
+    }
+
+    pub(super) fn record_write_effects(&self, count: usize) {
+        self.write_effects_applied
+            .set(self.write_effects_applied.get() + count);
     }
 
     pub(super) fn record_return_scan(&self) {

@@ -25,40 +25,41 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     pub(super) fn is_symbol_changed(&self, symbol: SymbolId) -> bool {
-        self.symbol_writes(symbol).any_write
+        self.ensure_symbol_writes(symbol);
+        self.read_constants
+            .with_symbol_writes(symbol, |w| w.is_some_and(|w| w.any_write))
     }
 
     pub(super) fn const_writes(&self, name: &IdentifierReference<'ast>) -> ConstWrites<'ast> {
         let Some(symbol) = self.bindings.symbol(name) else {
             return ConstWrites::None;
         };
-        let writes = self.symbol_writes(symbol);
-        if !writes.any_write {
-            return ConstWrites::None;
-        }
-        if writes.alias_mutated
-            || writes
-                .opaque_before
-                .is_some_and(|end| end <= name.span.start)
-        {
-            return ConstWrites::OpaqueMutation;
-        }
-        let invalidated = writes
-            .direct_writes
-            .into_iter()
-            .filter_map(|(write_end, prop)| (write_end <= name.span.start).then_some(prop))
-            .collect();
-        let guarded = writes
-            .guarded_writes
-            .into_iter()
-            .filter_map(|(write_end, prop, choice)| {
-                (write_end <= name.span.start).then_some((prop, choice))
-            })
-            .collect();
-        ConstWrites::Direct {
-            invalidated,
-            guarded,
-        }
+        let pos = name.span.start;
+        self.ensure_symbol_writes(symbol);
+        self.read_constants.with_symbol_writes(symbol, |writes| {
+            let Some(writes) = writes.filter(|w| w.any_write) else {
+                return ConstWrites::None;
+            };
+            if writes.alias_mutated || writes.opaque_before.is_some_and(|end| end <= pos) {
+                return ConstWrites::OpaqueMutation;
+            }
+            let invalidated: Vec<_> = writes
+                .direct_writes
+                .iter()
+                .filter_map(|&(end, prop)| (end <= pos).then_some(prop))
+                .collect();
+            let guarded: Vec<_> = writes
+                .guarded_writes
+                .iter()
+                .filter_map(|&(end, prop, c)| (end <= pos).then_some((prop, c)))
+                .collect();
+            self.read_constants
+                .record_write_effects(invalidated.len() + guarded.len());
+            ConstWrites::Direct {
+                invalidated,
+                guarded,
+            }
+        })
     }
 
     pub(super) fn reads_changed(&self, value: &Expression<'ast>) -> bool {

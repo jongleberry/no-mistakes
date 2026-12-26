@@ -26,15 +26,12 @@ struct WriteSearch<'ast> {
 }
 
 impl<'ast> Collector<'_, 'ast> {
-    pub(super) fn symbol_writes(&self, symbol: SymbolId) -> SymbolWrites<'ast> {
-        if let Some(cached) = self.read_constants.get_symbol_writes(symbol) {
-            return cached;
+    pub(super) fn ensure_symbol_writes(&self, symbol: SymbolId) {
+        if self.read_constants.has_symbol_writes(symbol) {
+            return;
         }
         let mut state = WriteSearch::default();
         self.tarjan_writes(symbol, &mut state);
-        self.read_constants
-            .get_symbol_writes(symbol)
-            .unwrap_or_default()
     }
 
     fn scan_symbol(&self, symbol: SymbolId) -> ScannedSymbol<'ast> {
@@ -132,7 +129,7 @@ impl<'ast> Collector<'_, 'ast> {
         let mut lowlink = index;
         let scanned = self.scan_symbol(symbol);
         for &next in &scanned.neighbors {
-            if self.read_constants.get_symbol_writes(next).is_some() {
+            if self.read_constants.has_symbol_writes(next) {
                 continue;
             }
             if let Some(&next_index) = state.indices.get(&next) {
@@ -161,8 +158,7 @@ impl<'ast> Collector<'_, 'ast> {
         let ext_mutated = component.iter().any(|(_, info)| {
             info.neighbors.iter().any(|&next| {
                 self.read_constants
-                    .get_symbol_writes(next)
-                    .is_some_and(|writes| writes.any_write)
+                    .with_symbol_writes(next, |writes| writes.is_some_and(|w| w.any_write))
             })
         });
         let mutated_count = component

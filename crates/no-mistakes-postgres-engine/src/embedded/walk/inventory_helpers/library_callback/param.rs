@@ -170,3 +170,25 @@ fn bind_object_param<'a>(
         }
     }
 }
+
+pub(super) fn uses_arguments(block: &oxc_ast::ast::FunctionBody<'_>) -> bool {
+    struct Finder {
+        found: bool,
+    }
+    impl<'a> Visit<'a> for Finder {
+        fn visit_identifier_reference(&mut self, it: &oxc_ast::ast::IdentifierReference<'a>) {
+            if it.name == "arguments" {
+                self.found = true;
+            }
+        }
+        fn visit_function(
+            &mut self,
+            _: &oxc_ast::ast::Function<'a>,
+            _: oxc_syntax::scope::ScopeFlags,
+        ) {
+        }
+    }
+    let mut finder = Finder { found: false };
+    finder.visit_function_body(block);
+    finder.found
+}

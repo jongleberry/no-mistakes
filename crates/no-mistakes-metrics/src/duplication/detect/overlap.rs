@@ -21,7 +21,7 @@ pub(super) fn trim(matched: &mut CpdClone, sources: &[&[SourceToken]], min_token
         .expect("prepared source IDs are indexes");
     for span in [a, b] {
         span.range[1] = span.range[0] + distance - 1;
-        span.end = sources[id][span.range[1] as usize].token.end.clone();
+        span.end = sources[id][span.range[1] as usize].end_location();
     }
     matched.token_count = distance;
     true

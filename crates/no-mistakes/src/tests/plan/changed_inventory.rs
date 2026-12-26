@@ -76,12 +76,7 @@ pub(crate) fn generate_plan_with_prepared(
             &mut plan.warnings,
             &prepared.python_warnings(args.framework),
         );
-        let unread = super::unread_sources::warnings(
-            &prepared.root,
-            args.framework,
-            prepared.source_store(),
-            &plan.warnings,
-        );
+        let unread = super::unread_sources::for_plan(args, prepared, &plan);
         plan.warnings.extend(unread);
         plan.finish(args.include_comment, &prepared.config.tests.swift.packages);
         prepared.apply_native_filters(&mut plan);

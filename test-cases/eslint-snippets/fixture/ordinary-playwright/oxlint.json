@@ -1,0 +1,37 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": {
+    "correctness": "off"
+  },
+  "rules": {
+    "no-mistakes/playwright-assert-after-navigation": "error",
+    "no-mistakes/playwright-assertion-timeout-cap": "error",
+    "no-mistakes/playwright-consistent-attribute": "error",
+    "no-mistakes/playwright-defaults": "error",
+    "no-mistakes/playwright-literals": "error",
+    "no-mistakes/playwright-naming-convention": "error",
+    "no-mistakes/playwright-no-absence-only-assertions": "error",
+    "no-mistakes/playwright-no-browser-new-page": "error",
+    "no-mistakes/playwright-no-empty": "error",
+    "no-mistakes/playwright-no-hoisted-unique-token": [
+      "error",
+      { "tokenFactories": ["randomSuffix"] }
+    ],
+    "no-mistakes/playwright-no-meta-chord": "error",
+    "no-mistakes/playwright-no-raw-scroll-pagination": "error",
+    "no-mistakes/playwright-no-swallowed-visibility": "error",
+    "no-mistakes/playwright-no-voided-locator": "error",
+    "no-mistakes/playwright-prefer-get-by-test-id": "error",
+    "no-mistakes/playwright-require-exported-component-attribute": "error",
+    "no-mistakes/playwright-require-interaction": "error",
+    "no-mistakes/playwright-require-interactive-test-id": "error",
+    "no-mistakes/playwright-selector-priority": "error",
+    "no-mistakes/playwright-test-timeout-cap": "error",
+    "no-mistakes/playwright-unique": "error"
+  }
+}

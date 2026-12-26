@@ -96,6 +96,7 @@ pub(super) fn extern_crate(parsed: &mut super::Parsed, item: &syn::ItemExternCra
         scope: parsed.scope.clone(),
         absolute: library != "self",
         import: None,
+        use_line: None,
         macro_call: false,
         segments: vec![if library == "self" {
             "crate".to_owned()
@@ -121,6 +122,7 @@ pub(super) fn record_use(parsed: &mut super::Parsed, usage: &syn::ItemUse) {
             segments,
             absolute: usage.leading_colon.is_some(),
             import: Some(true),
+            use_line: Some(usage.use_token.span.start().line as u32),
             macro_call: false,
         };
         match alias {

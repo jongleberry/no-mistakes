@@ -1,0 +1,14 @@
+version: 2
+tests:
+  rust:
+    packages:
+      - crates/consumer
+      - crates/ledger
+      - crates/wire_http
+      - crates/clock_unix
+      - crates/clock_other
+      - crates/router
+      - crates/codec
+      - crates/nested_mod
+      - crates/alias_lib
+      - crates/patched_svc

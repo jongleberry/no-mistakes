@@ -329,3 +329,23 @@ fn github_actions_download_integrity_nested_clean_twin_passes() {
     assert_eq!(report["clean"]["exitCode"], 0, "{report:?}");
     assert_eq!(report["strict-line"]["exitCode"], 0, "{report:?}");
 }
+
+#[test]
+fn github_actions_download_integrity_tree_nested_forms_match_snapshot() {
+    let fail = rules_path(RULE, "configs", "fail.yml");
+    assert_saved_fixture(
+        "github_actions_download_integrity_tree_nested_forms",
+        &[
+            (
+                "nested",
+                rules_path(RULE, "fixture", "tree-nested-forms"),
+                fail.clone(),
+            ),
+            (
+                "clean",
+                rules_path(RULE, "fixture", "tree-nested-forms-clean"),
+                fail,
+            ),
+        ],
+    );
+}

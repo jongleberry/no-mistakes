@@ -22,7 +22,13 @@ export interface ImportUsagesOptions {
   filters?: string[];
 }
 
+export interface ImportUsageWarning {
+  path: string;
+  message: string;
+}
+
 export interface ImportUsagesResult {
   roots: string[];
   files: ImportUsageFile[];
+  warnings?: ImportUsageWarning[];
 }

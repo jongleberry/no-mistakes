@@ -35,6 +35,7 @@ fn server_commands_execute_saved_routes_and_propagate_invalid_filter_errors() {
                         common: GraphCommandArgs {
                             root: root.clone(),
                             tsconfig: None,
+                            config: None,
                             filters: if invalid_filter {
                                 vec!["[".into()]
                             } else {

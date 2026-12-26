@@ -1,9 +1,9 @@
 //! `no-mistakes ci` — GitHub Actions workflow-graph commands.
 
 use crate::cli::{resolve_format, Format};
+use crate::codebase::ci_graph::analyze_env_from_snapshot;
 use crate::codebase::ci_graph::env_query::{CiEnvReport, EnvLocationKind, EnvScope};
 use crate::codebase::ci_graph::impact::CiImpactReport;
-use crate::codebase::ci_graph::{analyze_env_from_snapshot, analyze_impact, relative_slash};
 use crate::codebase::workflow_topology::impact::CiTopologyImpactReport;
 use crate::codebase::workflow_topology::load_workflow_topology_from_snapshot;
 use crate::codebase::workflow_topology::model::WorkflowTopology;
@@ -134,6 +134,7 @@ const _: fn(CiArgs) -> Result<ExitCode> = run;
 fn run_impact(args: CiImpactArgs) -> Result<ExitCode> {
     let report = impact_report(&args.root, args.config.as_deref(), &args.files)?;
     let format = resolve_format(args.json, args.format, std::io::stdout().is_terminal());
+    unknown_files::print_for_paths(&report, format);
     print!("{}", render::render_impact(&report, format)?);
     Ok(ExitCode::SUCCESS)
 }
@@ -175,8 +176,7 @@ pub fn impact_report(
     let visible_paths = snapshot.paths_for(&root);
     let config = load_v2_config_from_visible(&root, config, &visible_paths)?;
     let set = crate::codebase::ci_graph::load_from_snapshot(&root, &config.ci, &snapshot);
-    let changed: Vec<String> = files.iter().map(|file| changed_rel(&root, file)).collect();
-    Ok(analyze_impact(&set, &changed))
+    unknown_files::impact_with_warnings(&root, &set, files)
 }
 
 /// Compute the env report for a variable (shared by CLI and N-API).
@@ -232,12 +232,8 @@ fn resolve_root(root: &Path) -> Result<PathBuf> {
     Ok(crate::codebase::ts_resolver::normalize_path(&root))
 }
 
-fn changed_rel(root: &Path, file: &Path) -> String {
-    let abs = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, file));
-    relative_slash(root, &abs)
-}
-
 mod render;
+mod unknown_files;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;

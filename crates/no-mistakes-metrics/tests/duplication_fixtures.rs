@@ -24,6 +24,17 @@ fn tokens(filename: &str) -> Vec<SourceToken> {
 }
 
 #[test]
+fn retains_compact_duplication_tokens_without_geometric_spare_capacity() {
+    let send = tokens("send.ts");
+    // Reserve for the parser's tokens including its trailing EOF.
+    let retained = send.capacity() * std::mem::size_of::<SourceToken>();
+    assert!(
+        retained <= (send.len() + 1) * 32,
+        "retained {retained} bytes"
+    );
+}
+
+#[test]
 fn detects_consistent_renames_and_honors_suppression_boundaries() {
     let send = tokens("send.ts");
     let refund = tokens("refund.ts");

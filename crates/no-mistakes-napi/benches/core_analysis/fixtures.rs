@@ -6,18 +6,27 @@ use no_mistakes::codebase::ts_source::discover_visible_paths;
 use no_mistakes::impacted_checks::ImpactedChecksArgs;
 use std::path::{Path, PathBuf};
 
+pub(super) const EXPECTED_CORE_ANALYSIS_CHECK_KEYS: usize = 8;
+pub(super) const EXPECTED_GRAPH_GATES_CHECK_KEYS: usize = 7;
 pub(super) const EXPECTED_SOURCE_FILES: usize = 14;
 pub(super) const EXPECTED_IMPACTED_CHECKS: usize = 1;
 // Ten distinct graph keys, including `src/lazy.ts`'s `import()`. Equivalent
 // legacy-symbol lookups now reuse those session-scoped keys.
 pub(super) const EXPECTED_MULTI_REPORT_RESOLVER_KEYS: u64 = 10;
-// Fourteen TS sources, one Rust rule source, and four config/manifest parses.
-// Graph edge collectors now reuse those manifests, so requests/cache-hits rise.
-pub(super) const EXPECTED_CHECK_SOURCE_READS: u64 = 19;
-pub(super) const EXPECTED_CHECK_MANIFEST_PARSES: u64 = 4;
-pub(super) const EXPECTED_CHECK_MANIFEST_REQUESTS: u64 = 10;
-pub(super) const EXPECTED_CHECK_MANIFEST_CACHE_HITS: u64 = 6;
 pub(super) const EXPECTED_CHECK_RESOLVER_KEYS: u64 = 14;
+
+pub(super) fn assert_check_keys(root: &Path, expected: usize) {
+    let report =
+        no_mistakes::benchmark_support::check_json(root).expect("check preflight should succeed");
+    let value: serde_json::Value =
+        serde_json::from_str(&report).expect("check report should be JSON");
+    assert_eq!(
+        value.as_object().map(|object| object.len()),
+        Some(expected),
+        "check top-level keys drifted for {}",
+        root.display()
+    );
+}
 
 pub(super) fn fixture_root() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

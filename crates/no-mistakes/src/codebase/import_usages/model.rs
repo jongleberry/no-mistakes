@@ -19,9 +19,17 @@ pub struct ImportUsageFile {
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
+pub struct ImportUsageWarning {
+    pub path: String,
+    pub message: String,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq, Eq)]
 pub struct ImportUsagesReport {
     pub roots: Vec<String>,
     pub files: Vec<ImportUsageFile>,
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub warnings: Vec<ImportUsageWarning>,
 }
 
 pub fn import_usage(import: &ExtractedImport) -> ImportUsage {

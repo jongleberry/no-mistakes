@@ -297,6 +297,12 @@ never looks like a mismatch. To fix it, write the values out in the
 declaration, or point `target` at the declaration that lists them. A spread
 before `property` in the same entry is fine, because `property` overrides it.
 
+For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
+the array. Both report `target: X` with `property: a` as unanalyzable. Move
+the list to `const TREES = ['oak', 'ash']` and use `ts-array-literal` with
+`target: TREES`. Use static outer keys for `ts-const-object-property`. If a
+key repeats, only its last entry supplies the selected property.
+
 A declaration that does not exist is an empty set, so set `minSize: 1` to fail
 when it is renamed. For `ts-literal-union` and `ts-const-object-values` it is
 unanalyzable instead.

@@ -24,7 +24,11 @@ impl Walker<'_> {
                     }
                 }
                 "file_redirect" | "herestring_redirect" => self.walk_nested(child),
-                "heredoc_start" | "heredoc_end" | "file_descriptor" => {}
+                "heredoc_start" => {
+                    let range = operator..self.char_offset(child.end_byte());
+                    self.heredoc_ranges.push(range);
+                }
+                "heredoc_end" | "file_descriptor" => {}
                 _ => self.walk(child, false, false),
             }
         }

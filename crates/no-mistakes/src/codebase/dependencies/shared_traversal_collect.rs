@@ -8,7 +8,9 @@ pub fn collect_and_filter_entries_shared(
     shared.add_explicit_roots(&explicit_roots);
     validate_candidate_bounds(args, direction)?;
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
-    if !(import_only && matches!(direction, Direction::Deps)) {
+    if !(import_only && matches!(direction, Direction::Deps))
+        || shared.has_missing_paths(args, cwd_early)
+    {
         shared.ensure_facts();
     }
     let result = collect_and_filter_entries_prepared(args, direction, cwd_early, shared)?;
@@ -57,16 +59,13 @@ pub fn collect_and_filter_entries_prepared(
         &entrypoints,
         has_callable_relationship(allowed.as_ref()),
     )?;
+    let deleted_diagnostics =
+        shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 
-    let roots: Vec<NodeId> = entrypoints
-        .iter()
-        .map(|entrypoint| entrypoint.node.clone())
-        .collect();
+    let roots: Vec<NodeId> = entrypoints.iter().map(|e| e.node.clone()).collect();
     let ordinary_excluded = ordinary_exclusions(shared, &entrypoints);
     let import_only = !args.include_symbols && relationships_are_import_only(&args.relationships);
-    let any_symbol = entrypoints
-        .iter()
-        .any(|entrypoint| entrypoint.symbol.is_some());
+    let any_symbol = entrypoints.iter().any(|e| e.symbol.is_some());
     let mut allowed_key = allowed
         .iter()
         .flat_map(|allowed| allowed.iter().copied())
@@ -184,6 +183,7 @@ pub fn collect_and_filter_entries_prepared(
         [&roots, &before],
         &entries,
     )?);
+    runtime_diagnostics.extend(deleted_diagnostics);
     runtime_diagnostics.extend(frontend_diagnostics(shared, allowed.as_ref()));
     let build_plan = graph::GraphBuildPlan::from_allowed(allowed.as_ref());
     runtime_diagnostics.extend(configuration_diagnostics(shared, build_plan));

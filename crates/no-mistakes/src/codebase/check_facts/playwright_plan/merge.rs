@@ -8,6 +8,7 @@ impl PlaywrightFactPlan {
         if self.module_resolution.is_none() {
             self.module_resolution = other.module_resolution.clone();
         }
+        self.navigation_closure |= other.navigation_closure;
         self.regex_cache.extend(other.regex_cache);
         self.include_flow_tests(other.flow_tests.iter().cloned());
         for (path, packages) in other.flow_packages {

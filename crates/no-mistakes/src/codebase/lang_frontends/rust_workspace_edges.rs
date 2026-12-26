@@ -46,13 +46,10 @@ pub(super) fn resolve_file_location<'a>(
                 }
             })
         });
-    let module = if is_custom_lib {
-        None
-    } else {
-        src_root
-            .as_ref()
-            .and_then(|pkg| rust_module_from_path(pkg, path))
-    };
+    let module = src_root
+        .as_ref()
+        .filter(|_| !is_custom_lib)
+        .and_then(|pkg| rust_module_from_path(pkg, path));
     FileLocation {
         package,
         package_root,
@@ -177,6 +174,9 @@ pub(super) fn apply_workspace_facts(
             members.named_items = targets.items;
         }
         if let Some(file) = facts.files.get_mut(&file_path) {
+            if let Some(paths) = named.path_modules.get(&file_path) {
+                super::super::declaration_lines::bind_path_modules(file, paths);
+            }
             let mut files = targets.files;
             files.retain(|target| file.resolved_imports.binary_search(target).is_err());
             file.named_imports = files;

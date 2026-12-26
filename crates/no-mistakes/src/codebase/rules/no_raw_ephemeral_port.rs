@@ -14,7 +14,7 @@ mod scan;
 pub const RULE_ID: &str = "no-raw-ephemeral-port";
 
 pub(super) const DEFAULT_MESSAGE: &str =
-    "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice";
+    "raw ephemeral port 0 bind/listen can occupy a deterministic runner slice. Pass the port assigned by your runner or allocator.";
 
 const DEFAULT_INCLUDE: &[&str] = &[
     "**/*.bash",

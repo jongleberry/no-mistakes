@@ -5,10 +5,10 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 pub(in crate::codebase::rules) use no_mistakes_rules_testing::vitest_project_policy::options;
+pub use no_mistakes_rules_testing::vitest_project_policy::RULE_ID;
 use no_mistakes_rules_testing::vitest_project_policy::{
     evaluate_application, IncompleteFailure, Options, PolicySourceParser,
 };
-pub use no_mistakes_rules_testing::vitest_project_policy::RULE_ID;
 use oxc_ast::ast::Program;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -25,10 +25,14 @@ struct SourceStoreParser<'a> {
 
 impl PolicySourceParser for SourceStoreParser<'_> {
     fn read_lossy(&self, path: &Path) -> Option<Arc<str>> {
+        // `lexical_policy::Reader` turns `None` into an opaque module (`IncompleteFailure`).
+        // ast-grep-ignore: no-discarded-source-read
         self.sources.read_source_path(path).ok()
     }
 
     fn read_strict(&self, path: &Path) -> Option<Arc<str>> {
+        // `declared::check` turns `None` into an `IncompleteFailure` for the file.
+        // ast-grep-ignore: no-discarded-source-read
         self.sources.read_path(path).ok()
     }
 
@@ -99,11 +103,13 @@ pub fn diagnostics_with_files_and_sources(
                 evaluate_application(root, &options, &path, allowed, &declaration_paths, &parser);
             application.incomplete.retain(|failure| {
                 !failure.file.as_ref().is_some_and(|file| {
-                    sources
-                        .read_path(&crate::config::resolve(root, file))
-                        .is_ok_and(|source| {
-                            crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
-                        })
+                    no_mistakes_rule_kernel::source_access::reread_source(
+                        sources,
+                        &crate::config::resolve(root, file),
+                    )
+                    .is_some_and(|source| {
+                        crate::codebase::ts_source::has_disable_file_comment(&source, RULE_ID)
+                    })
                 })
             });
             if !defer_suppression {

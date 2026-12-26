@@ -1,9 +1,102 @@
 use crate::safe_api;
 
+mod concrete {
+    pub struct Gauge;
+    impl Gauge {
+        pub fn create() {}
+    }
+}
+
+pub fn nearer_glob<Gauge: Dispatch>() {
+    {
+        use crate::call_scopes::concrete::*;
+        Gauge::create();
+    }
+    Gauge::create();
+}
+
+#[allow(non_camel_case_types)]
+fn absolute_factory<parser>() -> ::parser::Lens {
+    ::parser::Lens
+}
+
+pub fn absolute_result() {
+    absolute_factory::<()>().read();
+}
+
 pub struct Service;
 
 impl Service {
     pub fn run(&self) {}
+
+    pub fn select<T>(&self) {}
+    pub fn forward<Service: Dispatch>(&self, other: &Self) {
+        self.run();
+        Self::create();
+        other.run();
+        Self::create().run();
+        Service::create();
+    }
+    pub fn create() -> Self {
+        Service
+    }
+}
+
+pub trait Dispatch {
+    fn select<T>(&self) {}
+    fn create() -> Self;
+
+    fn forward(&self) {
+        self.select::<u8>();
+    }
+}
+
+pub fn concrete_receiver(value: &Service) {
+    value.select::<u8>();
+    Service::create();
+}
+
+pub fn generic_receiver<Service: Dispatch>(value: &Service) {
+    value.select::<u8>();
+    Service::create();
+}
+
+pub fn generic_factory<Service: Dispatch>() -> Service {
+    Service::create()
+}
+
+pub fn outer<Service: Dispatch>() {
+    mod inner {
+        struct Service;
+        impl Service {
+            fn create() {}
+        }
+        pub fn call() {
+            Service::create();
+        }
+    }
+    Service::create();
+}
+
+pub fn local_module<Beacon: Dispatch>() {
+    {
+        #[allow(non_snake_case)]
+        mod Beacon {
+            pub fn create() {}
+        }
+        Beacon::create();
+    }
+    Beacon::create();
+}
+
+pub fn nearer_import<Service: Dispatch>(value: &Service) {
+    use crate::call_scopes::Service;
+    Service::create();
+    value.select::<u8>();
+}
+
+pub fn generic_result<T: Dispatch>() {
+    generic_factory::<T>().select::<u8>();
 }
 
 pub struct Other;

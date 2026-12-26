@@ -31,7 +31,7 @@ pub fn collect(text: &str, bare: bool) -> Vec<SecretReference> {
     found
 }
 
-fn expression_end(text: &str) -> Option<usize> {
+pub(crate) fn expression_end(text: &str) -> Option<usize> {
     let bytes = text.as_bytes();
     let mut at = 0;
     while at < bytes.len() {
@@ -65,7 +65,7 @@ fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretReference>) {
         }
         let start = at;
         at += 7;
-        let access = static_access(text, at);
+        let access = static_access(text, at, false);
         let name = access.as_ref().map(|(name, _)| name.clone());
         if let Some((_, end)) = access {
             at = end;
@@ -77,7 +77,11 @@ fn scan(text: &str, base_offset: usize, found: &mut Vec<SecretReference>) {
     }
 }
 
-fn static_access(text: &str, mut at: usize) -> Option<(String, usize)> {
+pub(crate) fn static_access(
+    text: &str,
+    mut at: usize,
+    allow_double_quotes: bool,
+) -> Option<(String, usize)> {
     let bytes = text.as_bytes();
     skip_space(bytes, &mut at);
     if bytes.get(at) == Some(&b'.') {
@@ -96,7 +100,7 @@ fn static_access(text: &str, mut at: usize) -> Option<(String, usize)> {
     skip_space(bytes, &mut at);
     // GitHub expression strings are single-quoted. Double quotes throw, so
     // `secrets["FOO"]` is not the static name FOO.
-    if bytes.get(at) != Some(&b'\'') {
+    if bytes.get(at) != Some(&b'\'') && !(allow_double_quotes && bytes.get(at) == Some(&b'"')) {
         return None;
     }
     let end = quoted_end(bytes, at);
@@ -115,7 +119,7 @@ fn skip_space(bytes: &[u8], at: &mut usize) {
     }
 }
 
-fn has_disqualifying_prefix(bytes: &[u8], at: usize) -> bool {
+pub(crate) fn has_disqualifying_prefix(bytes: &[u8], at: usize) -> bool {
     let Some(mut prev) = at.checked_sub(1) else {
         return false;
     };
@@ -140,7 +144,7 @@ fn property_identifier(byte: u8) -> bool {
     identifier(byte) || byte == b'-'
 }
 
-fn quoted_end(bytes: &[u8], start: usize) -> usize {
+pub(crate) fn quoted_end(bytes: &[u8], start: usize) -> usize {
     let quote = bytes[start];
     let mut at = start + 1;
     while at < bytes.len() {

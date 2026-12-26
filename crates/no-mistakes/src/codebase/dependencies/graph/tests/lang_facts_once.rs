@@ -134,6 +134,7 @@ fn lang_facts_once_queue_routes_and_graph_extract_each_file_once() {
         &crate::codebase::analysis_session::PathInterner::new(),
         &session,
         super::FrontendEdgeFlags {
+            symbols: false,
             correspondence: false,
             skip_rust: false,
         },

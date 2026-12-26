@@ -27,7 +27,10 @@ fn prepared_scope_report_helpers_surface_missing_inputs() {
     let root = fixture_root("simple");
     let prepared: AnalyzeProjectOptions = serde_json::from_value(json!({
         "root": root,
-        "reports": [{ "type": "symbols", "files": ["a.mts"] }]
+        "reports": [
+            { "type": "symbols", "files": ["a.mts"] },
+            { "type": "dependencies", "files": ["a.mts"] }
+        ]
     }))
     .unwrap();
     let context = AnalyzeProjectContext::prepare(&prepared).unwrap();

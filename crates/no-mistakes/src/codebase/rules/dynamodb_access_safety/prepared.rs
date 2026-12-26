@@ -102,7 +102,7 @@ pub(super) fn applications<'a>(
                         session.record_work("dynamodb.rust.parses", 1);
                     }
                 })),
-                DynamoLanguage::TypeScript => scans::extract_ts_from_facts(&file, &rel, &source, &wrappers, facts, &resolver),
+                DynamoLanguage::TypeScript => scans::extract_ts_from_facts(root, &file, &rel, &source, &wrappers, facts, &resolver),
             };
             projections.push((consumers, projection));
         }

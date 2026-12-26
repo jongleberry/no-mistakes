@@ -85,6 +85,22 @@ impl TsConfigCatalog {
         self.configs.iter().any(|entry| !entry.config.paths.is_empty())
     }
 
+    pub fn has_base_url(&self) -> bool {
+        self.configs
+            .iter()
+            .any(|entry| entry.config.base_url.is_some())
+    }
+
+    pub fn any_base_url(&self, predicate: impl Fn(&Path) -> bool) -> bool {
+        self.configs
+            .iter()
+            .any(|entry| entry.config.base_url.as_deref().is_some_and(&predicate))
+    }
+
+    pub fn any_config(&self, predicate: impl Fn(&TsConfig) -> bool) -> bool {
+        self.configs.iter().any(|entry| predicate(&entry.config))
+    }
+
     pub fn config_for(&self, importing_file: &Path) -> &TsConfig {
         self.selection(importing_file)
             .map(|index| &self.configs[index].config)

@@ -59,17 +59,17 @@ impl PreparedScope {
                 Ok(())
             }
             None => {
-                if matches!(
-                    request.report_type.as_str(),
-                    "flow" | "effects" | "rscCallers"
-                ) || (request.report_type == "symbols"
-                    && request
-                        .options
-                        .get("mode")
-                        .and_then(serde_json::Value::as_str)
-                        == Some("signature-impact"))
-                {
+                if request.report_type == "flow" {
                     self.traversal.graph_shared()?;
+                } else if matches!(request.report_type.as_str(), "effects" | "rscCallers")
+                    || (request.report_type == "symbols"
+                        && request
+                            .options
+                            .get("mode")
+                            .and_then(serde_json::Value::as_str)
+                            == Some("signature-impact"))
+                {
+                    self.traversal.ordinary_graph_shared()?;
                 }
                 Ok(())
             }

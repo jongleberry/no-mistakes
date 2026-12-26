@@ -1,0 +1,6 @@
+tests:
+  playwright:
+    testInclude: ['e2e/**/*.spec.ts']
+    selectorRoots: ['app']
+    selectors:
+      testIds: ['data-pw']

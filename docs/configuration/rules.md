@@ -1,7 +1,18 @@
 # Rule Applications
 
-A rule can apply to several scopes with different policies. Each application
-identifies the code it governs and the behavior that produces a finding.
+Use `repository` to run a rule across the repository. Use `rule` with
+`projects` to limit it to selected projects. Each list entry stands on its
+own, so the same rule can have different options in different places.
+
+```yaml
+rules:
+  - repository: github-actions-pinned-hash
+  - rule: unique-exports
+    projects: [web]
+```
+
+The first entry is equivalent to `rule: github-actions-pinned-hash` with
+`scope: repository`. Existing configurations keep their meaning.
 
 When a directory disappears, an application can keep excluding files that no
 longer exist. A complete inventory lets the checker flag those stale exclusions

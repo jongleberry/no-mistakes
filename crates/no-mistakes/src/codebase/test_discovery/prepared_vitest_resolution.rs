@@ -9,7 +9,7 @@ impl PreparedTestProjects {
         visible_paths: &[std::path::PathBuf],
         workspace: &crate::codebase::workspaces::IndexedWorkspaceMap,
     ) {
-        let runners = [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest];
+        let runners = [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright];
         if !runners.into_iter().any(|runner| {
             self.projects
                 .get(&runner)

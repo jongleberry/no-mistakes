@@ -33,6 +33,10 @@ fn route_helpers_build_and_match_app_router_paths() {
         Some("/settings")
     );
     assert_eq!(
+        route_from_page_relative(Path::new("feed/@modal/(..)photo/[id]/page.tsx")),
+        None
+    );
+    assert_eq!(
         route_from_page_relative(Path::new("_secret/page.tsx")),
         None
     );

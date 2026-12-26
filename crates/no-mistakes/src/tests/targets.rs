@@ -115,13 +115,15 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
         } else if !discovered.failed_projects.is_empty() {
             unowned.push(rel);
         } else {
+            let framework = framework_name(args.framework);
+            let message = if discovered.support.contains(&abs) {
+                format!("`{rel}` holds no tests. Run the tests that `tests plan {framework} --changed-file {rel}` selects")
+            } else {
+                format!("`{rel}` is not owned by a {framework} test project")
+            };
             warnings.push(TargetWarning {
                 r#type: "unmatched-test".to_string(),
-                message: format!(
-                    "`{}` is not owned by a {} test project",
-                    rel,
-                    framework_name(args.framework)
-                ),
+                message,
                 file: rel,
             });
         }

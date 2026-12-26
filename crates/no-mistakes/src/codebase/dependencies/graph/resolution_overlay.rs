@@ -143,6 +143,9 @@ pub(crate) fn visible_or_escaped_path(
     if let Some(path) = graph_files.visible_path(target) {
         return Some(path.to_path_buf());
     }
+    if let Some(path) = graph_files.reachable_visible_path(target) {
+        return Some(path.to_path_buf());
+    }
     let lookup = resolution_visible?;
     lookup
         .visible_alias(target)

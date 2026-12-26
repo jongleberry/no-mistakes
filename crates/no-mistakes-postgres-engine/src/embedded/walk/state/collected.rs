@@ -42,6 +42,7 @@ pub(crate) struct CollectedCalls {
     /// Confirmed forwarded applications: outer call span to SQL argument index.
     pub(crate) forwarded_sql_slots: crate::fx::FxHashMap<(u32, u32), usize>,
     pub(crate) unproven_member_queries: Vec<crate::embedded::UnprovenMemberQuery>,
+    pub(crate) unread_executor_lines: Vec<u32>,
 }
 
 pub(super) fn vitest_imports(

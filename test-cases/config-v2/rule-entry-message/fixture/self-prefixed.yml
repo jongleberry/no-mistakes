@@ -1,0 +1,6 @@
+rules:
+  - rule: package-json-required-fields
+    scope: repository
+    message: package.json
+    options:
+      license: MIT

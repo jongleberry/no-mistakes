@@ -69,27 +69,6 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    // Converting entries reads each pair but only coerces its key.
-    fn entry_keys(&mut self, input: &Expression<'ast>) {
-        if let Expression::ArrayExpression(entries) = input.get_inner_expression() {
-            for entry in entries
-                .elements
-                .iter()
-                .filter_map(ArrayExpressionElement::as_expression)
-            {
-                if let Expression::ArrayExpression(pair) = entry.get_inner_expression() {
-                    if let Some(key) = pair
-                        .elements
-                        .first()
-                        .and_then(ArrayExpressionElement::as_expression)
-                    {
-                        self.coerce(key);
-                    }
-                }
-            }
-        }
-    }
-
     pub(super) fn convert_target(&mut self, target: &oxc_ast::ast::SimpleAssignmentTarget<'ast>) {
         if let Some(member) = target.as_member_expression() {
             self.record_target(member.object());
@@ -139,6 +118,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.literal_member(value, None, false);
                 if kind == Conversion::Json {
                     self.literal_member(value, Some("toJSON"), true);
+                    self.serialized_returns(&object.properties);
                 } else if kind == Conversion::Primitive {
                     for hook in ["toString", "valueOf"] {
                         self.literal_member(value, Some(hook), true);

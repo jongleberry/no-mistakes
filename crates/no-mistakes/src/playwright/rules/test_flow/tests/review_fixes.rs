@@ -290,11 +290,11 @@ fn logged_values_and_collections() {
                 ],
                 vec![
                     7, 15, 23, 31, 111, 126, 140, 154, 168, 182, 196, 211, 219, 227, 275, 291, 315,
-                    323, 330
+                    323, 330, 344, 352, 360, 376, 384, 392, 408, 416, 424
                 ]
             ],
             "{results:#?}"
         );
-        assert_eq!(incomplete.len(), 355);
+        assert_eq!(incomplete.len(), 364);
     }
 }

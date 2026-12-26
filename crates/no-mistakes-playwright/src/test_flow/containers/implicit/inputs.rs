@@ -1,0 +1,115 @@
+use super::super::{conversions::Conversion, ContainerReferences};
+use super::{
+    resolve, ArrayExpressionElement, ContainerFacts, Expression, ObjectPropertyKind, References,
+    Syntax,
+};
+use oxc_ast::ast::{ArrowFunctionBody, FunctionBody, Statement};
+use oxc_ast_visit::Visit;
+
+pub(in crate::test_flow) fn loop_source<'ast>(
+    syntax: &Syntax<'_, 'ast>,
+    value: &Expression<'ast>,
+) -> ContainerReferences {
+    let mut visitor = References {
+        syntax,
+        operation_depth: 0,
+        await_depth: 0,
+        execution: Default::default(),
+        facts: ContainerFacts::default(),
+    };
+    if !matches!(resolve(syntax, value), Expression::ArrayExpression(_)) {
+        visitor.iterate(value);
+    }
+    visitor.visit_expression(value);
+    visitor.facts.references
+}
+
+impl<'ast> References<'_, '_, 'ast> {
+    // Entry objects need not be arrays. Only positions 0 and 1 are read,
+    // and only the first value undergoes property-key conversion.
+    pub(in crate::test_flow::containers) fn entry_keys(&mut self, input: &Expression<'ast>) {
+        let Expression::ArrayExpression(entries) = input.get_inner_expression() else {
+            return;
+        };
+        for entry in entries
+            .elements
+            .iter()
+            .filter_map(ArrayExpressionElement::as_expression)
+        {
+            match entry.get_inner_expression() {
+                Expression::ArrayExpression(pair) => {
+                    if let Some(key) = pair
+                        .elements
+                        .first()
+                        .and_then(ArrayExpressionElement::as_expression)
+                    {
+                        self.coerce(key);
+                    }
+                }
+                Expression::ObjectExpression(pair) => {
+                    for index in ["0", "1"] {
+                        self.literal_member(entry.get_inner_expression(), Some(index), false);
+                    }
+                    for item in &pair.properties {
+                        if let ObjectPropertyKind::ObjectProperty(field) = item {
+                            if field.key.static_name().is_none_or(|key| key == "0") {
+                                self.coerce(&field.value);
+                            }
+                        }
+                    }
+                }
+                other => self.record_target(other),
+            }
+        }
+    }
+
+    // JSON reads the replacement object before recursively serializing its
+    // properties. Return expressions are visited before the ordinary AST walk
+    // reaches their getters, just like other implicit call targets.
+    pub(in crate::test_flow::containers) fn serialized_returns(
+        &mut self,
+        properties: &[ObjectPropertyKind<'ast>],
+    ) {
+        for item in properties {
+            match item {
+                ObjectPropertyKind::MethodProperty(method)
+                    if method.key.is_specific_static_name("toJSON") =>
+                {
+                    self.returned_fields(method.value.body.as_deref());
+                }
+                ObjectPropertyKind::ObjectProperty(field)
+                    if field.key.is_specific_static_name("toJSON") =>
+                {
+                    match field.value.get_inner_expression() {
+                        Expression::ArrowFunctionExpression(arrow) => match &arrow.body {
+                            ArrowFunctionBody::FunctionBody(block) => {
+                                self.returned_fields(Some(block));
+                            }
+                            body => {
+                                if let Some(value) = body.as_expression() {
+                                    self.converted(value, Conversion::DeepRead);
+                                }
+                            }
+                        },
+                        Expression::FunctionExpression(func) => {
+                            self.returned_fields(func.body.as_deref());
+                        }
+                        _ => {}
+                    }
+                }
+                _ => {}
+            }
+        }
+    }
+
+    fn returned_fields(&mut self, body: Option<&FunctionBody<'ast>>) {
+        let Some(body) = body else { return };
+        for statement in &body.statements {
+            if let Statement::ReturnStatement(stmt) = statement {
+                if let Some(value) = &stmt.argument {
+                    self.converted(value, Conversion::DeepRead);
+                }
+            }
+        }
+    }
+}

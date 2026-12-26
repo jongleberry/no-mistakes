@@ -72,7 +72,7 @@ impl Syntax<'_, '_> {
                 } else {
                     super::patterns::collect_for_of_symbols(&stmt.left, self.semantic)
                 };
-                let mut header = containers::collect(self, &stmt.right, Trial::Absent).references;
+                let mut header = containers::implicit::loop_source(self, &stmt.right);
                 super::patterns::collect_for_of_defaults(self, &stmt.left, &mut header);
                 (
                     stmt.span.start,

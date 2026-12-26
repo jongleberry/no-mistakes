@@ -142,7 +142,9 @@ fn maybe_then<'ast>(syntax: &Syntax<'_, 'ast>, key: &oxc_ast::ast::PropertyKey<'
 }
 
 use oxc_span::GetSpan;
+mod inputs;
 mod inspection;
+pub(in crate::test_flow) use inputs::loop_source;
 
 mod formatting;
 pub(in crate::test_flow) use formatting::formatted;

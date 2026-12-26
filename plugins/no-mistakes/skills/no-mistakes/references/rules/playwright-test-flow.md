@@ -239,6 +239,9 @@ Shallow array reads leave element getters alone, and `console.dir`
 disables custom inspection by default. Numeric index inference requires
 an array because `Set.forEach` repeats the value and `Map.forEach`
 passes the key as its second argument.
+A `for…of` loop starts iteration even when its body is empty.
+`Object.fromEntries` reads both positions of each pair, and JSON
+serialization can run getters on the object returned by `toJSON`.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

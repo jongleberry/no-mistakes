@@ -4,14 +4,29 @@ impl PreparedTestProjects {
     pub(crate) fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
-        [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest]
+        [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright]
             .into_iter()
             .flat_map(|runner| {
                 let projects = self.prepared_projects(runner).unwrap_or_default();
-                let any_folder = self.any_folder_tests(projects);
+                let any_folder = if runner == TestRunner::Playwright {
+                    vec![BTreeSet::new(); projects.len()]
+                } else {
+                    self.any_folder_tests(projects)
+                };
                 projects.iter().zip(any_folder).map(move |(project, tests)| (runner, project, tests))
             })
             .filter_map(|(runner, project, any_folder_tests)| {
+                if runner == TestRunner::Playwright && project.playwright_storage_state.is_none() {
+                    return None;
+                }
+                let storage_state = project.playwright_storage_state.as_ref().map(|(path, certain)| {
+                    let absolute = no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, path);
+                    crate::codebase::dependencies::graph::StorageState {
+                        project: project.runner_project_arg.clone(),
+                        file: crate::codebase::ts_resolver::normalize_path(&absolute),
+                        certain: *certain && project.matcher_warnings.is_empty() && project.directory_fallback.is_none(),
+                    }
+                });
                 let filter = compile_candidate_filter(project).ok()?;
                 let mut setups = project
                     .vitest_setup
@@ -54,7 +69,7 @@ impl PreparedTestProjects {
                 }
                 setups.sort();
                 setups.dedup();
-                (!setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
+                (storage_state.is_some() || !setups.is_empty() || !project.module_name_mapper.is_empty()).then(|| {
                     let tests: Vec<_> = self
                         .discovery_files
                         .iter()
@@ -75,6 +90,7 @@ impl PreparedTestProjects {
                         tests,
                         any_folder_tests,
                         setups,
+                        storage_state,
                         module_name_mapper: project.module_name_mapper.clone(),
                     })
                 }).flatten()

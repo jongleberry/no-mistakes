@@ -177,6 +177,7 @@ fn with_materialized_vitest_cache(mut graph: DepGraph) -> DepGraph {
         .unwrap(),
         tests: Vec::new(),
         any_folder_tests: Default::default(),
+        storage_state: None,
         setups: Vec::new(),
         module_name_mapper: Vec::new(),
     }]);

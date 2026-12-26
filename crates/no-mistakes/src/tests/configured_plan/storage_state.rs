@@ -1,36 +1,24 @@
 use super::super::{Confidence, ImpactReason, SelectedTest};
 use super::{relative_path, DiscoveredTests};
-use crate::codebase::ts_resolver::normalize_path;
-use crate::integration_tests::types::ConfigProject;
-use no_mistakes_invocation::RepoPath;
+use crate::codebase::dependencies::graph::DepGraph;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn candidates<'a>(
     root: &Path,
-    projects: &[ConfigProject],
+    graph: &DepGraph,
     discovered: &DiscoveredTests,
     changed: impl Iterator<Item = &'a PathBuf>,
 ) -> Vec<SelectedTest> {
-    if !projects
-        .iter()
-        .any(|p| p.playwright_storage_state.is_some())
-    {
+    let mut projects = graph.storage_state_projects().peekable();
+    if projects.peek().is_none() {
         return Vec::new();
     }
     let changed = changed.collect::<BTreeSet<_>>();
     let mut owners = BTreeMap::new();
-    for project in projects {
-        let Some(path) = &project.playwright_storage_state else {
-            continue;
-        };
-        // Playwright opens storageState from cwd even for nested configs.
-        let path = normalize_path(&RepoPath::resolve_os_path(root, path));
-        if changed.contains(&path) {
-            owners.insert(
-                (&project.config, &project.runner_project_arg),
-                relative_path(root, &path),
-            );
+    for (config, state) in projects {
+        if changed.contains(&state.file) {
+            owners.insert((config, &state.project), relative_path(root, &state.file));
         }
     }
     if owners.is_empty() {

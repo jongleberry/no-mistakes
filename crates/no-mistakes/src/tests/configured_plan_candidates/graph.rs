@@ -43,11 +43,21 @@ fn graph_candidates(
         } else {
             graph.barrel_aware_reverse_bfs(&start_node, all_test_set, &barrels)
         };
+        let state_consumers = (framework == super::args::TestFramework::Playwright)
+            .then(|| graph.storage_state_consumers(changed));
         for (test_node, path) in reachable_tests {
             let edge_path: Vec<_> = path.iter().map(|(_, kind)| *kind).collect();
             let NodeId::File(test_path) = &test_node else {
                 continue;
             };
+            // Configured storage reads use the graph's project provenance so
+            // a shared spec only runs in the projects that consume this file.
+            if edge_path == [EdgeKind::Resource]
+                && graph.resource_edge_details(test_path, changed).is_none()
+                && state_consumers.as_ref().is_some_and(|tests| tests.contains(test_path.as_ref()))
+            {
+                continue;
+            }
             let is_coverage = coverage_group::is_browser_coverage(framework, &edge_path);
             if (group == TestPlanGroupType::Coverage) != is_coverage {
                 continue;

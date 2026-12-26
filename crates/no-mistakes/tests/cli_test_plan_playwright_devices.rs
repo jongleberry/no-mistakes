@@ -37,6 +37,65 @@ fn the_generated_device_projects_inherit_the_root_base_url_and_test_id_attribute
 }
 
 #[test]
+fn changed_playwright_storage_state_narrows_a_shared_spec() {
+    let root = fixture("plume-storage");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "auth/sunbird.json",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let targets = plan["selected_tests"][0]["targets"].as_array().unwrap();
+    assert_eq!(targets.len(), 1, "{plan}");
+    assert_eq!(targets[0]["project"], "sunbird");
+}
+
+#[test]
+fn changed_playwright_storage_state_has_no_edge_for_an_uncertain_override() {
+    let root = fixture("lark-projects");
+    let output = run(&[
+        "tests",
+        "plan",
+        "--changed-file",
+        "feather/common.json",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(selected[0]["test_file"], "feather/e2e/seed.spec.ts");
+}
+
+#[test]
+fn changed_playwright_storage_state_is_a_shared_resource_edge() {
+    let root = fixture("lark-projects");
+    for mut args in [
+        vec!["tests", "plan", "--changed-file", "feather/state.json"],
+        vec!["tests", "impact", "feather/state.json"],
+    ] {
+        args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{args:?} {plan}");
+        assert_eq!(selected[0]["test_file"], "feather/e2e/robin.spec.ts");
+        assert_eq!(selected[0]["reasons"][0]["via"], json!(["resource"]));
+    }
+}
+
+#[test]
 fn changed_playwright_storage_state_selects_only_the_consuming_project() {
     let root = fixture("lark-projects");
     let output = run(&[

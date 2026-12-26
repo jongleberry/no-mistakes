@@ -52,6 +52,9 @@ impl DepGraph {
                         || !vitest_project_is_dominated(project, &matched_refs)
                 })
             {
+                if let Some(state) = project.storage_state.as_ref().filter(|s| s.certain) {
+                    edges.push(CanonicalEdge::new(NodeId::file(&test), NodeId::file(&state.file), EdgeKind::Resource));
+                }
                 edges.extend(project.setups.iter().map(|(setup, field)| {
                     CanonicalEdge::new(
                         NodeId::file(test.clone()),

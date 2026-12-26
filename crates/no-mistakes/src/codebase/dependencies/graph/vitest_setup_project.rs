@@ -12,10 +12,30 @@ pub(crate) struct VitestSetupProject {
     /// its `root` was not read.
     pub(crate) any_folder_tests: std::collections::BTreeSet<PathBuf>,
     pub(crate) setups: Vec<(PathBuf, VitestSetupField)>,
+    pub(crate) storage_state: Option<StorageState>,
     pub(crate) module_name_mapper: Vec<crate::integration_tests::types::ModuleNameMapping>,
 }
 
+pub(crate) struct StorageState {
+    pub(crate) project: Option<String>,
+    pub(crate) file: PathBuf,
+    pub(crate) certain: bool,
+}
+
 impl DepGraph {
+    pub(crate) fn storage_state_consumers(&self, changed: &Path) -> crate::fx::PathSet {
+        self.vitest_setup_projects.iter()
+            .filter(|project| project.storage_state.as_ref().is_some_and(|s| s.certain && s.file == changed))
+            .flat_map(|project| project.tests.iter().cloned())
+            .collect()
+    }
+
+    pub(crate) fn storage_state_projects(&self) -> impl Iterator<Item = (&Option<String>, &StorageState)> {
+        self.vitest_setup_projects.iter().filter_map(|project| {
+            Some((&project.config, project.storage_state.as_ref()?))
+        })
+    }
+
     /// Reuse the owning project's mapped traversal with deleted candidates
     /// visible, so a surviving lower-priority replacement cannot mask deletion.
     pub(crate) fn deleted_jest_importers(

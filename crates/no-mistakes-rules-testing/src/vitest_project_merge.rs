@@ -86,7 +86,7 @@ pub struct ConfigProject<W, S, D, P> {
     /// Setup modules statically declared for this effective project.
     pub vitest_setup: Vec<S>,
     /// Playwright resolves this file from the runner working directory.
-    pub playwright_storage_state: Option<String>,
+    pub playwright_storage_state: Option<(String, bool)>,
     pub vitest_concurrent: bool,
     pub declared_deadlines: D,
     /// Project-scoped Jest `moduleNameMapper` rules with `<rootDir>` expanded.

@@ -12,7 +12,7 @@ jobs:
       - run: printf '%s\n' "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | bash
       - run: printf 'check --base %s --head %s\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
       - run: printf '%s ' check --base "${{ github.event.pull_request.base.sha }}" --head "${{ github.sha }}" | sh
-      - run: printf 'echo 100%% && %b\n' "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | sh
+      - run: printf 'echo 100%% && %s\n' "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | sh
       - run: eval 'check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}'
       - run: eval check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
       - run: eval -- check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
@@ -29,3 +29,4 @@ jobs:
       - run: command echo "check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}" | sh
       - run: bash -c 'check "$@"' check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}
       - run: printf 'check --base %q --head %q\n' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: echo -e 'echo ok\ncheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh

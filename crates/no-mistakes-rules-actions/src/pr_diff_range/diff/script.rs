@@ -4,6 +4,7 @@ pub(in crate::pr_diff_range) struct Script<'a> {
     pub source: &'a str,
     pub commands: Vec<Vec<Word>>,
     pub nested: Vec<Vec<Word>>,
+    pub unread: Vec<(usize, String)>,
     pub exprs: Vec<String>,
 }
 
@@ -12,6 +13,7 @@ impl<'a> Script<'a> {
         let (text, exprs) = super::super::exprs::extract(source);
         let mut commands = Vec::new();
         let mut nested = Vec::new();
+        let mut unread = Vec::new();
         if let Some(parsed) = bourne
             .then(|| crate::shell_commands::parse_inventory(&text, false))
             .flatten()
@@ -26,7 +28,7 @@ impl<'a> Script<'a> {
             for (index, command) in parsed.commands.into_iter().enumerate() {
                 if command.words.is_empty()
                     || command.prints_arguments()
-                    || (has_nested[index] && !command.has_forwarded_args())
+                    || (has_nested[index] && command.delegates_to_nested())
                 {
                     continue;
                 }
@@ -48,12 +50,17 @@ impl<'a> Script<'a> {
                         .collect(),
                 );
             }
+            for item in parsed.unread {
+                let line = breaks.partition_point(|&i| i < item.value.offset(0)) + 1;
+                unread.push((line, item.value.text));
+            }
         } else {
             commands = fallback(&text);
         }
         Self {
             source,
             nested,
+            unread,
             commands,
             exprs,
         }

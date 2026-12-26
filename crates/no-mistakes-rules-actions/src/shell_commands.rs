@@ -59,9 +59,19 @@ impl Command {
         stdin::printed_command(&self.words).is_some()
     }
 
-    /// Whether a nested shell `-c` command receives trailing positional arguments.
-    pub(crate) fn has_forwarded_args(&self) -> bool {
-        nested::forwards_args(self)
+    /// Whether this command itself delegates execution to its parsed nested
+    /// script without trailing positional arguments.
+    pub(crate) fn delegates_to_nested(&self) -> bool {
+        let Some((head, rest)) = stdin::command_head(&self.words) else {
+            return false;
+        };
+        match head.base_name() {
+            "eval" | "ssh" => true,
+            name if nested::is_shell(name) => {
+                nested::shell_script(rest).is_some_and(|(_, trailing)| !trailing)
+            }
+            _ => false,
+        }
     }
 }
 

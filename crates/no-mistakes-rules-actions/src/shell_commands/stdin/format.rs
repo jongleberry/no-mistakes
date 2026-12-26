@@ -2,26 +2,52 @@
 
 use super::super::{Text, Word};
 
+pub(super) enum Stdout {
+    Parsed(Text),
+    Unread(Text),
+}
+
 enum Spec {
     Raw,
-    Breaks,
     Quoted,
 }
 
-pub(super) fn echo_stdout(args: &[Word]) -> Option<Text> {
+pub(super) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
+    let mut interpret_escapes = false;
     let skip = args
         .iter()
         .take_while(|word| {
-            word.text().strip_prefix('-').is_some_and(|flags| {
-                !flags.is_empty() && flags.bytes().all(|b| matches!(b, b'n' | b'e' | b'E'))
-            })
+            let Some(flags) = word.text().strip_prefix('-') else {
+                return false;
+            };
+            if flags.is_empty() || !flags.bytes().all(|b| matches!(b, b'n' | b'e' | b'E')) {
+                return false;
+            }
+            for byte in flags.bytes() {
+                if byte == b'e' {
+                    interpret_escapes = true;
+                } else if byte == b'E' {
+                    interpret_escapes = false;
+                }
+            }
+            true
         })
         .count();
     let rest = &args[skip..];
-    (!rest.is_empty()).then(|| line_breaks(&Text::join(rest.iter().map(|word| &word.value))))
+    if rest.is_empty() {
+        return None;
+    }
+    let joined = Text::join(rest.iter().map(|word| &word.value));
+    if !interpret_escapes {
+        return Some(Stdout::Parsed(joined));
+    }
+    Some(match expand_escapes(&joined) {
+        Some(text) => Stdout::Parsed(text),
+        None => Stdout::Unread(joined),
+    })
 }
 
-pub(super) fn printf_stdout(args: &[Word]) -> Option<Text> {
+pub(super) fn printf_stdout(args: &[Word]) -> Option<Stdout> {
     let args = match args.first() {
         Some(word) if word.text() == "--" => &args[1..],
         Some(word) if word.text().starts_with("-v") => return None,
@@ -29,23 +55,36 @@ pub(super) fn printf_stdout(args: &[Word]) -> Option<Text> {
     };
     let first = args.first()?;
     let rest = &args[1..];
-    if rest.is_empty() {
-        return Some(line_breaks(&first.value));
-    }
-    format_printf(&first.value, rest)
+    Some(match format_printf(&first.value, rest) {
+        Some(text) => Stdout::Parsed(text),
+        None => Stdout::Unread(Text::join(args.iter().map(|word| &word.value))),
+    })
 }
 
-/// `printf` turns a written `\n` into a line break.
-fn line_breaks(source: &Text) -> Text {
-    let mut out = Text::default();
-    let mut start = 0;
-    for (at, _) in source.text.match_indices("\\n") {
-        out.push_from(source, start..at);
-        out.push('\n', source.offset(at));
-        start = at + 2;
+fn simple_escape(bytes: &[u8], at: usize) -> Option<(char, usize)> {
+    match bytes.get(at + 1).copied()? {
+        b'n' => Some(('\n', at + 2)),
+        b'\\' => Some(('\\', at + 2)),
+        _ => None,
     }
-    out.push_from(source, start..source.text.len());
-    out
+}
+
+fn expand_escapes(source: &Text) -> Option<Text> {
+    let mut out = Text::default();
+    let bytes = source.text.as_bytes();
+    let mut at = 0;
+    while at < bytes.len() {
+        if bytes[at] == b'\\' {
+            let (ch, next) = simple_escape(bytes, at)?;
+            out.push(ch, source.offset(at));
+            at = next;
+        } else {
+            let ch = source.text[at..].chars().next().expect("char boundary");
+            out.push(ch, source.offset(at));
+            at += ch.len_utf8();
+        }
+    }
+    Some(out)
 }
 
 fn format_printf(format: &Text, args: &[Word]) -> Option<Text> {
@@ -57,29 +96,28 @@ fn format_printf(format: &Text, args: &[Word]) -> Option<Text> {
         let mut at = 0;
         while at < bytes.len() {
             match bytes[at] {
-                b'\\' if bytes.get(at + 1) == Some(&b'n') => {
-                    out.push('\n', format.offset(at));
-                    at += 2;
+                b'\\' => {
+                    let (ch, next) = simple_escape(bytes, at)?;
+                    out.push(ch, format.offset(at));
+                    at = next;
                 }
-                b'%' if bytes.get(at + 1) == Some(&b'%') => {
-                    out.push('%', format.offset(at));
-                    at += 2;
-                }
-                b'%' => {
-                    let spec = printf_spec(bytes.get(at + 1).copied())?;
-                    if let Some(arg) = args.get(index) {
-                        match spec {
-                            Spec::Raw => out.push_from(&arg.value, 0..arg.value.text.len()),
-                            Spec::Breaks => {
-                                let expanded = line_breaks(&arg.value);
-                                out.push_from(&expanded, 0..expanded.text.len());
-                            }
-                            Spec::Quoted => push_shell_quoted(&mut out, &arg.value),
-                        }
+                b'%' => match bytes.get(at + 1).copied()? {
+                    b'%' => {
+                        out.push('%', format.offset(at));
+                        at += 2;
                     }
-                    index += 1;
-                    at += 2;
-                }
+                    spec => {
+                        let kind = printf_spec(spec)?;
+                        if let Some(arg) = args.get(index) {
+                            match kind {
+                                Spec::Raw => out.push_from(&arg.value, 0..arg.value.text.len()),
+                                Spec::Quoted => push_shell_quoted(&mut out, &arg.value),
+                            }
+                        }
+                        index += 1;
+                        at += 2;
+                    }
+                },
                 _ => {
                     let ch = format.text[at..].chars().next().expect("char boundary");
                     out.push(ch, format.offset(at));
@@ -94,10 +132,9 @@ fn format_printf(format: &Text, args: &[Word]) -> Option<Text> {
     Some(out)
 }
 
-fn printf_spec(byte: Option<u8>) -> Option<Spec> {
-    match byte? {
+fn printf_spec(byte: u8) -> Option<Spec> {
+    match byte {
         b's' => Some(Spec::Raw),
-        b'b' => Some(Spec::Breaks),
         b'q' => Some(Spec::Quoted),
         _ => None,
     }

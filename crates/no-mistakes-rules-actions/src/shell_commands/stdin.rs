@@ -4,7 +4,7 @@
 mod format;
 
 use super::consumer::feeds_shell;
-use super::{read, word, Place, Script, Text, Word};
+use super::{read, word, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use tree_sitter::Node;
@@ -14,8 +14,8 @@ pub(super) enum Printer {
     Printf,
 }
 
-/// Unwrap leading shell wrappers and identify `echo` or `printf`.
-pub(super) fn printed_command(words: &[Word]) -> Option<(Printer, &[Word])> {
+/// Unwrap leading shell wrappers and return the command head and its arguments.
+pub(super) fn command_head(words: &[Word]) -> Option<(&Word, &[Word])> {
     let wrapped: Vec<_> = words
         .iter()
         .map(|word| WrapperWord {
@@ -27,13 +27,19 @@ pub(super) fn printed_command(words: &[Word]) -> Option<(Printer, &[Word])> {
     let WrapperOutcome::Command(command) = read_wrappers(&wrapped) else {
         return None;
     };
-    let first = words.get(command.command_index)?;
+    let head = words.get(command.command_index)?;
+    Some((head, &words[command.command_index + 1..]))
+}
+
+/// Unwrap leading shell wrappers and identify `echo` or `printf`.
+pub(super) fn printed_command(words: &[Word]) -> Option<(Printer, &[Word])> {
+    let (first, args) = command_head(words)?;
     let printer = match first.base_name() {
         "echo" => Printer::Echo,
         "printf" => Printer::Printf,
         _ => return None,
     };
-    Some((printer, &words[command.command_index + 1..]))
+    Some((printer, args))
 }
 
 pub(super) fn read_redirect(source: &Text, redirect: Node<'_>, place: Place, script: &mut Script) {
@@ -101,8 +107,13 @@ pub(super) fn read_pipeline(source: &Text, pipeline: Node<'_>, place: Place, scr
             Printer::Echo => format::echo_stdout(args),
             Printer::Printf => format::printf_stdout(args),
         };
-        if let Some(text) = output {
-            run(text, place, script);
+        match output {
+            Some(format::Stdout::Parsed(text)) => run(text, place, script),
+            Some(format::Stdout::Unread(text)) => script.unread.push(Unread {
+                value: text,
+                parent: place.parent,
+            }),
+            None => {}
         }
     }
 }

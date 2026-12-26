@@ -1,0 +1,11 @@
+on: pull_request
+jobs:
+  unanalyzable:
+    runs-on: ubuntu-latest
+    steps:
+      - run: printf '%b check --base %s --head %s\n' '\c' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: printf '%d; check --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}\n' 0 | sh
+      - run: printf 'echo %.0s --base %s --head %s\n' '; check' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: printf 'echo %-10s --base=%s --head=%s\n' '; check' "${{ github.event.pull_request.base.sha }}" "${{ github.sha }}" | sh
+      - run: echo -e 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh
+      - run: printf 'echo ok\ccheck --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' | sh

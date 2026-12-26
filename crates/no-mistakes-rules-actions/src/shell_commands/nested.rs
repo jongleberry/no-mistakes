@@ -59,16 +59,6 @@ pub(super) fn joined(words: &[Word]) -> Option<Text> {
     (!words.is_empty()).then(|| Text::join(words.iter().map(|word| &word.value)))
 }
 
-/// Whether a shell `-c` command carries trailing positional arguments that are
-/// not represented in its parsed script text.
-pub(super) fn forwards_args(command: &Command) -> bool {
-    let words = &command.words;
-    words.iter().enumerate().any(|(index, word)| {
-        is_shell(word.base_name())
-            && shell_script(&words[index + 1..]).is_some_and(|(_, trailing)| trailing)
-    })
-}
-
 /// The operand of `-c` and whether positional arguments follow it, also in a
 /// cluster such as `-euo pipefail -c` or `-lc`.
 pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {

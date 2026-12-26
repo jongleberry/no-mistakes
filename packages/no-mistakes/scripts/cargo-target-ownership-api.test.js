@@ -64,6 +64,62 @@ test(
 );
 
 test(
+  "compiled async Cargo targets resolve exact library entries without widening test discovery",
+  { skip: !compiled },
+  async () => {
+    const cjs = require("../index.js");
+    const esm = await import("../index.mjs");
+    const root = join(__dirname, "../../../fixtures/test-plan/cargo-inline-lib-target");
+    const options = { root, framework: "cargo", files: ["src/lib.rs"] };
+    const report = await cjs.testsTargets(options);
+    assert.deepEqual(await esm.testsTargets(options), report);
+    assert.deepEqual(
+      report.tests[0].targets.map((target) => target.runnerArgs),
+      [["--manifest-path", "Cargo.toml", "-p", "duskfern", "--lib"]],
+    );
+    const ordinaryRoot = join(
+      __dirname,
+      "../../../fixtures/test-plan/cargo-inline-lib-target-ordinary",
+    );
+    const ordinary = await cjs.testsTargets({
+      root: ordinaryRoot,
+      framework: "cargo",
+      files: ["src/lib.rs"],
+    });
+    assert.equal(ordinary.tests[0].targets[0].runnerArgs.at(-1), "--lib");
+    const ordinaryPlan = await cjs.testsPlan({
+      root: ordinaryRoot,
+      framework: "cargo",
+      changedFiles: ["src/lib.rs"],
+    });
+    // A source without inline tests still triggers the existing package fallback.
+    assert.equal(ordinaryPlan.fallbackTriggered, true);
+    assert.deepEqual(ordinaryPlan.selectedTests.map((row) => row.testFile), ["src/lib.rs"]);
+
+    const disabledRoot = join(
+      __dirname,
+      "../../../fixtures/test-plan/cargo-inline-lib-target-disabled",
+    );
+    const disabled = await cjs.testsTargets({
+      root: disabledRoot,
+      framework: "cargo",
+      files: ["src/lib.rs"],
+    });
+    assert.deepEqual(disabled.tests[0].targets, []);
+    assert.ok(disabled.warnings.some((warning) => warning.type === "cargo-target-unresolved"));
+
+    const scopedRoot = join(__dirname, "../../../fixtures/test-plan/cargo-target-ownership");
+    const scoped = await cjs.testsTargets({
+      root: scopedRoot,
+      config: join(scopedRoot, ".no-mistakes-scoped.yml"),
+      framework: "cargo",
+      files: ["crates/custom/library/entry.rs"],
+    });
+    assert.ok(scoped.warnings.some((warning) => warning.type === "unmatched-test"));
+  },
+);
+
+test(
   "compiled async Cargo external entries preserve declaring scopes and multiple owners",
   { skip: !compiled },
   async () => {

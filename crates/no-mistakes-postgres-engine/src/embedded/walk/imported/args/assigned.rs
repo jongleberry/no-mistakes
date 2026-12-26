@@ -85,7 +85,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
             Expression::ObjectExpression(_)
             | Expression::ArrayExpression(_)
             | Expression::ConditionalExpression(_)
-                if super::pattern_writes::contains_mutation(right) =>
+                if super::pattern_writes::contains_mutation(right, visitor) =>
             {
                 None
             }
@@ -104,7 +104,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
         Expression::ObjectExpression(_)
             | Expression::ArrayExpression(_)
             | Expression::ConditionalExpression(_)
-    ) && super::pattern_writes::contains_mutation(right);
+    ) && super::pattern_writes::contains_mutation(right, visitor);
     let scope_index = visitor
         .scopes
         .iter()

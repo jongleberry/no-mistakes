@@ -103,6 +103,15 @@ impl Assigned {
             .is_none_or(|&scope| self.scopes[self.owner(scope, name)].captured.contains(name))
     }
 
+    /// Whether a bare callee resolves to a binding the file itself declares
+    /// at `position` — the line the escape resolution draws: a local function
+    /// is unproven, while an undeclared one is an import or a global.
+    pub(in crate::embedded::walk) fn declares_locally(&self, name: &str, position: u32) -> bool {
+        self.sites
+            .get(&position)
+            .is_none_or(|&scope| self.scopes[self.owner(scope, name)].names.contains(name))
+    }
+
     /// Whether the binding `name` resolves to at `position` has its object
     /// targeted by a member write anywhere in the program. A read across a
     /// function boundary cannot know whether the mutation ran before the

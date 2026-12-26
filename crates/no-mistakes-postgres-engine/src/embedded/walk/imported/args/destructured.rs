@@ -27,13 +27,10 @@ pub(in crate::embedded::walk) fn owning_scope(
         .unwrap_or(innermost)
 }
 
-/// The bare identifier behind an inline literal's property, when destructuring
-/// reads that property out of the literal: `{ inner: copy } = { inner }`
-/// shares the one object behind `inner` exactly as copying it does.
-fn inline_shared_source<'e>(
-    init: &'e Expression<'e>,
-    key: &str,
-) -> Option<&'e oxc_ast::ast::IdentifierReference<'e>> {
+/// The value an inline literal's property holds, when destructuring reads
+/// that property out of the literal: `{ inner: copy } = { inner }` shares
+/// the object behind whatever the property selects exactly as copying does.
+fn inline_property_value<'e>(init: &'e Expression<'e>, key: &str) -> Option<&'e Expression<'e>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
         return None;
     };
@@ -45,10 +42,7 @@ fn inline_shared_source<'e>(
             oxc_ast::ast::PropertyKey::StaticIdentifier(name) if name.name.as_str() == key => {}
             _ => return None,
         }
-        match unwrap_ts_wrappers(&property.value) {
-            Expression::Identifier(ident) => Some(&**ident),
-            _ => None,
-        }
+        Some(&property.value)
     })
 }
 
@@ -82,8 +76,8 @@ pub(in crate::embedded::walk) fn note_destructured(
     // Writes in the initializer's own evaluation reorder what it reads
     // exactly as writes in the pattern do: a property value read after the
     // write is not what the pre-evaluation classification saw.
-    let writey = super::pattern_writes::pattern_writey(pattern)
-        || super::pattern_writes::contains_mutation(init);
+    let writey = super::pattern_writes::pattern_writey(pattern, visitor)
+        || super::pattern_writes::contains_mutation(init, visitor);
     for property in &pattern.properties {
         let (oxc_ast::ast::BindingPattern::BindingIdentifier(local), key) =
             (&property.value, &property.key)
@@ -115,25 +109,32 @@ pub(in crate::embedded::walk) fn note_destructured(
                         | Holder::Arg(SiteArg::OpenObject(_))
                         | Holder::Arg(SiteArg::Array(_))
                 ) {
-                    let source = match unwrap_ts_wrappers(init) {
-                        Expression::Identifier(source) => Some(&**source),
-                        _ => inline_shared_source(init, key),
+                    // Every bare identifier whose object the property read
+                    // shares: the whole-identifier initializer, or whatever
+                    // the inline literal's matching property selects — a
+                    // conditional or logical selection shares exactly as a
+                    // bare one does, at any depth.
+                    let shared = match unwrap_ts_wrappers(init) {
+                        Expression::Identifier(_) => Some(init),
+                        _ => inline_property_value(init, key),
                     };
                     // An imported or untracked name is completion-owned, never
                     // a local sharing participant: edging to one chains every
                     // holder of the shared fragment together.
-                    if let Some(source) = source {
-                        if !visitor.imported_names.contains(source.name.as_str())
-                            && visitor
-                                .literal_objects
-                                .holder(&visitor.scopes, source.name.as_str())
-                                .is_some()
-                        {
-                            visitor
-                                .literal_objects
-                                .holder_aliases
-                                .push((local.name.to_string(), source.name.to_string()));
-                        }
+                    if let Some(shared) = shared {
+                        super::holder_copy::for_each_shared_source(shared, &mut |source| {
+                            if !visitor.imported_names.contains(source.name.as_str())
+                                && visitor
+                                    .literal_objects
+                                    .holder(&visitor.scopes, source.name.as_str())
+                                    .is_some()
+                            {
+                                visitor
+                                    .literal_objects
+                                    .holder_aliases
+                                    .push((local.name.to_string(), source.name.to_string()));
+                            }
+                        });
                     }
                 }
                 visitor

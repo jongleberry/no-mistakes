@@ -3,29 +3,35 @@
 /// Whether anything the pattern evaluates writes: a default or computed key
 /// at any depth, since nested patterns evaluate in pattern order interleaved
 /// with the reads exactly as the top level does.
-pub(super) fn pattern_writey(pattern: &oxc_ast::ast::ObjectPattern<'_>) -> bool {
-    let scan = contains_mutation;
+pub(super) fn pattern_writey(
+    pattern: &oxc_ast::ast::ObjectPattern<'_>,
+    visitor: &crate::embedded::walk::ScopeVisitor<'_>,
+) -> bool {
+    let scan = |expression: &Expression<'_>| contains_mutation(expression, visitor);
     pattern.properties.iter().any(|property| {
         // A computed key evaluates in pattern order too, before the
         // properties after it read, exactly as a default does.
-        property.key.as_expression().is_some_and(|key| scan(key)) || binding_writey(&property.value)
+        property.key.as_expression().is_some_and(&scan) || binding_writey(&property.value, visitor)
     })
 }
 
-fn binding_writey(pattern: &oxc_ast::ast::BindingPattern<'_>) -> bool {
+fn binding_writey(
+    pattern: &oxc_ast::ast::BindingPattern<'_>,
+    visitor: &crate::embedded::walk::ScopeVisitor<'_>,
+) -> bool {
     use oxc_ast::ast::BindingPattern as Pattern;
-    let scan = contains_mutation;
+    let scan = |expression: &Expression<'_>| contains_mutation(expression, visitor);
     match pattern {
         Pattern::AssignmentPattern(default) => {
-            scan(&default.right) || binding_writey(&default.left)
+            scan(&default.right) || binding_writey(&default.left, visitor)
         }
-        Pattern::ObjectPattern(object) => pattern_writey(object),
+        Pattern::ObjectPattern(object) => pattern_writey(object, visitor),
         Pattern::ArrayPattern(array) => {
             array
                 .elements
                 .iter()
                 .any(|element| match element.as_binding_pattern() {
-                    Some(binding) => binding_writey(binding),
+                    Some(binding) => binding_writey(binding, visitor),
                     None => false,
                 })
         }
@@ -38,34 +44,53 @@ use oxc_ast::ast::{CallExpression, Expression};
 use oxc_ast_visit::{walk, Visit};
 
 /// Whether evaluating the expression may mutate objects the rest of it
-/// reads: an explicit write, or a member-callee call — nothing local proves
-/// whether the receiver or the objects passed in are mutated, so
-/// `Object.assign` and its neighbors reorder the reads exactly as an
-/// assignment does. Bare callees stay out of it: the helper imports the
-/// analysis proves pure are the common case there, and counting them makes
-/// every call a write. The switch-label write scan keeps its own narrower
-/// question — its fixtures pin pure member invocations as write-free — so
-/// this wrapper belongs to the holder classification alone.
-pub(in crate::embedded::walk) fn contains_mutation(expression: &Expression<'_>) -> bool {
+/// reads: an explicit write, or a call nothing local proves pure. A
+/// member-callee call may mutate its receiver or the objects passed in, as
+/// `Object.assign` does; a bare callee the file itself declares is unproven
+/// exactly as the escape scan answers, since no sharing edge connects its
+/// parameters to the arguments it may mutate. Undeclared bare callees stay
+/// out of it: they are the imports the analysis proves pure and the globals
+/// no local write can reach, and counting them makes every call a write.
+/// The switch-label write scan keeps its own narrower question — its
+/// fixtures pin pure member invocations as write-free — so this wrapper
+/// belongs to the holder classification alone.
+pub(in crate::embedded::walk) fn contains_mutation(
+    expression: &Expression<'_>,
+    visitor: &crate::embedded::walk::ScopeVisitor<'_>,
+) -> bool {
     if crate::embedded::walk::variants::switch::labels::contains_write(expression) {
         return true;
     }
-    #[derive(Default)]
-    struct Calls {
+    struct Calls<'c> {
         found: bool,
+        visitor: &'c crate::embedded::walk::ScopeVisitor<'c>,
     }
-    impl<'a> Visit<'a> for Calls {
+    impl<'a> Visit<'a> for Calls<'_> {
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-            if matches!(
-                unwrap_ts_wrappers(&call.callee),
-                Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_)
-            ) {
-                self.found = true;
+            match unwrap_ts_wrappers(&call.callee) {
+                Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_) => {
+                    self.found = true;
+                }
+                // A bare callee the file itself declares is unproven exactly
+                // as the escape scan answers: its body may mutate what it
+                // receives. An undeclared one is an import or a global — the
+                // analyzable helpers — and stays out.
+                Expression::Identifier(callee)
+                    if self
+                        .visitor
+                        .declares_locally(callee.name.as_str(), call.span.start) =>
+                {
+                    self.found = true;
+                }
+                _ => {}
             }
             walk::walk_call_expression(self, call);
         }
     }
-    let mut calls = Calls::default();
+    let mut calls = Calls {
+        found: false,
+        visitor,
+    };
     calls.visit_expression(expression);
     calls.found
 }

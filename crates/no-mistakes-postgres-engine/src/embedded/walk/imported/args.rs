@@ -10,6 +10,7 @@ pub(in crate::embedded::walk) mod holders;
 mod literal;
 mod pattern_writes;
 mod shaped;
+mod var_pattern;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;
@@ -166,7 +167,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             // The test evaluates before either arm: one that writes makes
             // what the arms read unproven exactly as a writey initializer
             // does, whatever the arms agree on.
-            if pattern_writes::contains_mutation(&conditional.test) {
+            if pattern_writes::contains_mutation(&conditional.test, visitor) {
                 SiteArg::Hidden
             } else {
                 let then = value(visitor, &conditional.consequent, nested)?;

@@ -18,7 +18,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
     // the capture a lie in both directions: a property read after the write
     // is not the value the pre-walk classification saw, and one read before
     // it may hide a fragment the write introduces. What it holds is unproven.
-    let writey = super::pattern_writes::contains_mutation(init);
+    let writey = super::pattern_writes::contains_mutation(init, visitor);
     let holder = match (writey, const_holder(visitor, init)) {
         (true, _)
             if matches!(
@@ -99,37 +99,7 @@ pub(in crate::embedded::walk) fn note_visited_holder(
             }
             return;
         }
-        // A destructuring var reuses its binding exactly as a plain one does:
-        // what the pattern reads replaces whatever the binding held, so it
-        // records exactly as a let destructuring would.
-        crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
-            visitor
-                .literal_objects
-                .mutable_holders
-                .insert(name.to_string());
-        });
-        if let (BindingPattern::ObjectPattern(pattern), Some(init)) =
-            (&declarator.id, &declarator.init)
-        {
-            // Under uncertain control flow the initializer may never run, so
-            // the install is the merge of both paths, not the overwrite —
-            // exactly as merge_assigned answers for the plain var.
-            if visitor.control_depth > 0
-                || visitor.loop_depth > 0
-                || visitor.caught_effect_depth > 0
-            {
-                crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
-                    let target = super::destructured::owning_scope(visitor, name, true);
-                    visitor.literal_objects.note_holder(
-                        target,
-                        name,
-                        crate::embedded::walk::const_literals::Holder::Unreadable,
-                    );
-                });
-            } else {
-                super::destructured::note_destructured(visitor, pattern, init, true);
-            }
-        }
+        super::var_pattern::note_var_pattern(visitor, declarator);
         return;
     }
     // Rebindable regardless of what the initializer is, or whether there is

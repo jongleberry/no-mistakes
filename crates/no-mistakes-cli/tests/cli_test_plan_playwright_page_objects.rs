@@ -36,6 +36,36 @@ fn selected(report: &Value) -> Vec<&str> {
 }
 
 #[test]
+fn navigation_waves_reuse_the_existing_fact_map() {
+    let root =
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/test-plan/playwright-lantern");
+    let output = run(&[
+        "tests",
+        "plan",
+        "playwright",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "app/harbor/page.tsx",
+        "--json",
+        "--verbose-timings",
+    ]);
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{stderr}");
+    let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(selected(&report), ["e2e/lantern.spec.ts"]);
+    assert_eq!(
+        report["selected_tests"][0]["reasons"][0]["via"],
+        json!(["route"])
+    );
+    assert!(
+        stderr.contains("[work] playwright.navigation_files: 3\n"),
+        "{stderr}"
+    );
+    assert!(!stderr.contains("[work] check.fact_maps:"), "{stderr}");
+}
+
+#[test]
 fn a_page_selects_only_the_specs_that_open_it() {
     for (page, spec) in [
         ("app/about/page.tsx", "e2e/about.spec.ts"),

@@ -105,10 +105,10 @@ fn versioned_default(
     probe_versioned_target(&package.dir.join("index"), resolve)
 }
 
-fn explicit_js_target(path: &str) -> bool {
+fn explicit_replacement(path: &Path) -> bool {
     matches!(
-        Path::new(path).extension().and_then(|s| s.to_str()),
-        Some("js" | "jsx" | "cjs" | "mjs")
+        path.extension().and_then(|s| s.to_str()),
+        Some("js" | "jsx" | "cjs" | "mjs" | "ts" | "tsx" | "cts" | "mts" | "json")
     )
 }
 

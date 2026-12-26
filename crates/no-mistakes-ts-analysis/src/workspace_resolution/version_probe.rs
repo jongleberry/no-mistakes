@@ -1,16 +1,16 @@
 // Probe the type pass before runtime fallbacks. A missing TypeScript entry
 // may still have a declaration, including a compound .d.mts or .d.cts name.
-fn probe_versioned_target(
+fn probe_versioned_file(
     path: &Path,
     resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
 ) -> Option<PathBuf> {
     let ext = path.extension().and_then(|ext| ext.to_str());
     let suffixes: &[&str] = match ext {
-        Some("cjs" | "cts") => &["cts", "d.cts", "cjs"],
-        Some("mjs" | "mts") => &["mts", "d.mts", "mjs"],
-        Some("jsx" | "tsx") => &["tsx", "ts", "d.ts", "jsx", "js"],
-        Some("json") => &["d.json.ts", "json"],
-        _ => &["ts", "tsx", "d.ts", "js", "jsx"],
+        Some("cjs" | "cts") => &["cts", "d.cts"],
+        Some("mjs" | "mts") => &["mts", "d.mts"],
+        Some("jsx" | "tsx") => &["tsx", "ts", "d.ts"],
+        Some("json") => &["d.json.ts"],
+        _ => &["ts", "tsx", "d.ts"],
     };
     let replace = matches!(
         ext,
@@ -46,7 +46,17 @@ fn probe_versioned_target(
             return Some(file);
         }
     }
-    if !replace {
+    None
+}
+
+fn probe_versioned_target(
+    path: &Path,
+    resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
+) -> Option<PathBuf> {
+    if let Some(file) = probe_versioned_file(path, resolve) {
+        return Some(file);
+    }
+    if !explicit_replacement(path) {
         for name in ["index.ts", "index.tsx", "index.d.ts"] {
             if let Some(file) = resolve(&path.join(name)) {
                 return Some(file);

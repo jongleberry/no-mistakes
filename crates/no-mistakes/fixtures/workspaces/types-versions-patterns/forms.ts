@@ -15,4 +15,6 @@ import type { Tag as N } from 'strand/view';
 import type { Tag as O } from 'strand/sea';
 import type { Tag as P } from 'strand/style';
 import type { Tag as Q } from 'strand/bay';
-export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q;
+import type { Tag as R } from 'delta/point';
+import type * as Data from 'delta/data';
+export type Tags = A | B | C | D | E | F | G | H | I | J | K | L | M | N | O | P | Q | R | typeof Data;

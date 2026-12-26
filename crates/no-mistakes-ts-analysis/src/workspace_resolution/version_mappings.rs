@@ -18,11 +18,18 @@ impl TypeVersions {
         package: &Path,
         subpath: &str,
         resolve: &mut impl FnMut(&Path) -> Option<PathBuf>,
-    ) -> Option<PathBuf> {
+    ) -> Option<VersionTargets> {
         let dir = normalize_path(&package.join(subpath));
         let entry = self.nested_entries.get(&dir)?;
-        probe_versioned_target(&normalize_path(&dir.join(entry)), resolve)
+        // A subpackage ends the parent map lookup, even if it has no entry.
+        let certain = probe_versioned_file(&dir, resolve)
+            .or_else(|| probe_versioned_target(&normalize_path(&dir.join(entry)), resolve))
             .or_else(|| probe_versioned_target(&dir.join("index"), resolve))
+            .or_else(|| resolve(&dir));
+        Some(VersionTargets {
+            certain,
+            possible: Vec::new(),
+        })
     }
 }
 
@@ -38,7 +45,12 @@ fn mapped_paths(paths: &serde_json::Value, key: &str) -> Option<Vec<(String, boo
             .as_array()?
             .iter()
             .filter_map(serde_json::Value::as_str)
-            .map(|path| (path.replacen('*', &matched, 1), explicit_js_target(path)))
+            .map(|path| {
+                (
+                    path.replacen('*', &matched, 1),
+                    explicit_replacement(Path::new(path)),
+                )
+            })
             .collect(),
     )
 }

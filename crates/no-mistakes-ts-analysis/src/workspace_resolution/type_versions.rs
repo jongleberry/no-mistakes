@@ -78,12 +78,10 @@ impl TypeVersions {
         mut resolve: impl FnMut(&Path) -> Option<PathBuf>,
     ) -> Option<VersionTargets> {
         let data = self.packages.get(&package.dir)?;
-        if let Some(entry) = subpath.and_then(|s| self.nested_target(&package.dir, s, &mut resolve))
+        if let Some(targets) =
+            subpath.and_then(|s| self.nested_target(&package.dir, s, &mut resolve))
         {
-            return Some(VersionTargets {
-                certain: Some(entry),
-                possible: Vec::new(),
-            });
+            return Some(targets);
         }
         let version = importer
             .ancestors()

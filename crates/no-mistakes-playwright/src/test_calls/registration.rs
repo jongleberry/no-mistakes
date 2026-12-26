@@ -42,6 +42,10 @@ impl Registration {
         non_runnable_annotation_status(call, &self.0)
     }
 
+    pub(crate) fn hook(&self, call: &CallExpression<'_>) -> Option<(usize, super::HookKind)> {
+        super::hook::classify(call, &self.0)
+    }
+
     pub(crate) fn suite(&self) -> bool {
         self.0.iter().any(|part| part == "describe")
     }

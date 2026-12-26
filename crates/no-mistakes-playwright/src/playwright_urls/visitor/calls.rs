@@ -134,8 +134,15 @@ impl<'a> UrlVisitor<'a, '_> {
         }
     }
 
-    pub(super) fn visit_hook_callback_call(&mut self, call: &CallExpression<'a>) -> bool {
-        let Some((callback_index, hook_kind)) = playwright_tests::hook_callback(call) else {
+    pub(super) fn visit_hook_callback_call(
+        &mut self,
+        call: &CallExpression<'a>,
+        registration: Option<&Registration>,
+    ) -> bool {
+        let Some((callback_index, hook_kind)) = registration
+            .and_then(|reg| reg.hook(call))
+            .or_else(|| playwright_tests::hook_callback(call))
+        else {
             return false;
         };
         let scope = match hook_kind {

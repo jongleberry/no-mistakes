@@ -327,3 +327,65 @@ fn absolute_navigation_can_reach_a_page_under_a_next_mount() {
         "{plan}"
     );
 }
+
+#[test]
+fn ambiguous_guide_visits_warn_without_proving_an_edge() {
+    let args = [
+        "tests",
+        "plan",
+        "playwright",
+        "--changed-file",
+        "app/guide/page.tsx",
+        "--format",
+        "json",
+    ];
+    let clean = report_for("orchard-known", &args);
+    assert_eq!(
+        clean["selected_tests"][0]["test_file"],
+        "specs/pear.spec.ts"
+    );
+    assert_eq!(clean["warnings"], serde_json::json!([]));
+    for case in [
+        "orchard-bare",
+        "orchard-slash",
+        "orchard-pattern",
+        "orchard-setting",
+    ] {
+        let plan = report_for(case, &args);
+        assert_eq!(
+            plan["selected_tests"],
+            serde_json::json!([]),
+            "{case}: {plan}"
+        );
+        let output = run(&[
+            "playwright",
+            "check",
+            "--json",
+            "--root",
+            fixture(case).to_str().unwrap(),
+        ]);
+        assert_eq!(output.status.code(), Some(1));
+        let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        assert_eq!(coverage["summary"]["coveredRoutes"], 0);
+        let warning = &plan["warnings"][0];
+        if case == "orchard-setting" {
+            assert_eq!(warning["type"], "playwright-browser-setting-unreadable");
+            assert_eq!(warning["file"], "playwright.config.ts");
+            assert_eq!(coverage["browserSettingWarnings"][0], warning["message"]);
+        } else {
+            assert_eq!(
+                warning["type"], "playwright-navigation-unresolved",
+                "{case}: {plan}"
+            );
+            assert_eq!(warning["file"], "specs/pear.spec.ts");
+            if case == "orchard-pattern" {
+                assert_eq!(
+                    coverage["routes"][0]["possibleTests"],
+                    serde_json::json!(["specs/pear.spec.ts"])
+                );
+            } else {
+                assert!(coverage.get("warnings").is_none(), "{coverage}");
+            }
+        }
+    }
+}

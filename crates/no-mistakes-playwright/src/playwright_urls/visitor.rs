@@ -77,7 +77,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         }
         self.collect_call_urls(call);
         if !self.visit_test_callback_call(call, registration.as_ref())
-            && !self.visit_hook_callback_call(call)
+            && !self.visit_hook_callback_call(call, registration.as_ref())
             && !self.visit_annotation_call(call, registration.as_ref())
         {
             walk::walk_call_expression(self, call);

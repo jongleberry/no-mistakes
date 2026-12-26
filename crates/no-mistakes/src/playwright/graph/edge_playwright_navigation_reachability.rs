@@ -135,7 +135,14 @@ pub(super) fn resolve_relative(
     for (raw, file, line) in std::mem::take(&mut found.relative) {
         if spec.contexts.iter().any(|context| {
             context.base_url.as_ref().is_none_or(|base| {
-                no_mistakes_playwright::url::navigation_paths(&raw, std::slice::from_ref(base))
+                // Origin-only projects still use the original matcher. A relative
+                // URL it cannot credit must retain the unresolved plan warning.
+                no_mistakes_playwright::analysis::context::RouteIndex::base_directory(base)
+                    .is_none()
+                    || no_mistakes_playwright::url::navigation_paths(
+                        &raw,
+                        std::slice::from_ref(base),
+                    )
                     .is_empty()
             })
         }) {

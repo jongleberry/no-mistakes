@@ -13,6 +13,10 @@ pub fn hook_callback(call: &CallExpression<'_>) -> Option<(usize, HookKind)> {
     if !matches!(path.first().map(String::as_str), Some("test")) {
         return None;
     }
+    classify(call, &path)
+}
+
+pub(super) fn classify(call: &CallExpression<'_>, path: &[String]) -> Option<(usize, HookKind)> {
     let kind = if path
         .iter()
         .any(|part| matches!(part.as_str(), "beforeEach" | "beforeAll"))

@@ -23,18 +23,10 @@ impl RouteIndex {
         }
         for base in bases {
             let one = std::slice::from_ref(base);
-            let directory = split_origin(base)
-                .map(|(_, path)| {
-                    path.split(['?', '#'])
-                        .next()
-                        .unwrap_or_default()
-                        .trim_end_matches('/')
-                })
-                .unwrap_or_default();
-            if directory.is_empty() {
+            let Some(directory) = Self::base_directory(base) else {
                 visits.paths.extend(normalize_url(raw, one));
                 continue;
-            }
+            };
             for path in navigation_paths(raw, one) {
                 match &self.next_mount {
                     AppMount::Absent => visits.paths.push(path),
@@ -52,6 +44,29 @@ impl RouteIndex {
         visits
     }
 
+    pub fn base_directory(base: &str) -> Option<&str> {
+        let (_, path) = split_origin(base)?;
+        let directory = path.split(['?', '#']).next()?.trim_end_matches('/');
+        (!directory.is_empty()).then_some(directory)
+    }
+
+    pub fn diagnostic_path<'a>(&self, path: &'a str) -> Option<&'a str> {
+        match &self.next_mount {
+            AppMount::Known(mount) => local_path(path, mount),
+            _ => Some(path),
+        }
+    }
+
+    fn partial_pages(&self, path: &str) -> BTreeSet<String> {
+        if !path.contains("${") {
+            return BTreeSet::new();
+        }
+        self.unlinked(path)
+            .into_iter()
+            .map(|route| route.route_file.to_string())
+            .collect()
+    }
+
     fn best_pages(&self, path: &str) -> BTreeSet<String> {
         let matches = self.matching(path);
         let specificity = |route: &RouteTarget| route_specificity(&route.segments);
@@ -65,7 +80,9 @@ impl RouteIndex {
 
     fn compare_mounts(&self, path: &str, directory: &str, visits: &mut Visits) {
         let original = self.best_pages(path);
+        let partial = self.partial_pages(path);
         let mut possible = original.clone();
+        possible.extend(partial.iter().cloned());
         let mut changed = false;
         // A relative visit can escape the base directory. Every proper
         // destination prefix could be the mount, including a sibling.
@@ -83,7 +100,9 @@ impl RouteIndex {
         for mount in prefixes.chain(root) {
             if let Some(local) = local_path(path, mount) {
                 let mounted = self.best_pages(local);
-                changed |= mounted != original;
+                let unlinked = self.partial_pages(local);
+                changed |= mounted != original || unlinked != partial;
+                possible.extend(unlinked);
                 possible.extend(mounted);
             }
         }

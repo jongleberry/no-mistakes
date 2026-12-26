@@ -120,7 +120,16 @@ impl Navigations<'_> {
                         .flat_map(|url| {
                             let paths = self.context.route_index.navigation_paths(url, &base_urls);
                             if paths.is_empty() {
-                                return test_file.unread_origin_path(url).into_iter().collect();
+                                return test_file
+                                    .unread_origin_path(url)
+                                    .and_then(|path| {
+                                        self.context
+                                            .route_index
+                                            .diagnostic_path(&path)
+                                            .map(str::to_owned)
+                                    })
+                                    .into_iter()
+                                    .collect();
                             }
                             paths
                         })

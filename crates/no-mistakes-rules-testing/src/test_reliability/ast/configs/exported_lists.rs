@@ -29,6 +29,7 @@ pub fn collect_exported_project_lists<'a>(
         read_constants: ReadConstants::default(),
     };
     let mut result = ExportedProjectLists::default();
+    let mut last_cjs = None;
     for statement in &program.body {
         match statement {
             Statement::ExportDeclaration(e) => {
@@ -46,11 +47,16 @@ pub fn collect_exported_project_lists<'a>(
                 record_expr(&mut collector, &mut result, "default", &e.expression);
             }
             Statement::ExpressionStatement(s) => {
-                if let Some(expr) = collector.commonjs_export(&s.expression) {
-                    record_expr(&mut collector, &mut result, "default", expr);
+                if let Some((span, expr)) = collector.commonjs_export(&s.expression) {
+                    last_cjs = Some((span, expr));
                 }
             }
             _ => {}
+        }
+    }
+    if let Some((span, expr)) = last_cjs {
+        if collector.commonjs_export_writes(span, true).is_empty() {
+            record_expr(&mut collector, &mut result, "default", expr);
         }
     }
     changed::collect_changed_imports(&collector, program, &mut result);
@@ -115,11 +121,11 @@ fn record_expr<'ast>(
         collector.locations.clear();
         let vitest_list = ProjectList::read(collector, expr, Runner::Vitest);
         collector.vitest_projects(vitest_list);
-        drop_repeated_unverified(&mut collector.locations);
+        drop_repeated_unverified(&mut collector.locations, 0);
         let vitest = std::mem::take(&mut collector.locations);
         let pw_list = ProjectList::read(collector, expr, Runner::Playwright);
         collector.playwright_project_list(pw_list);
-        drop_repeated_unverified(&mut collector.locations);
+        drop_repeated_unverified(&mut collector.locations, 0);
         let playwright = std::mem::take(&mut collector.locations);
         result.lists.insert(
             exported_name.to_owned(),

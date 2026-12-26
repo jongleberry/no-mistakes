@@ -1,0 +1,47 @@
+tests:
+  playwright:
+    configs:
+      - playwright/cjs-changed.config.cjs
+      - playwright/cjs-reassigned.config.cjs
+      - playwright/cjs-assign.config.cjs
+      - playwright/cjs-assign-reset.config.cjs
+      - playwright/cjs-clean.config.cjs
+      - playwright/cjs-unrelated-write.config.cjs
+      - playwright/cjs-full-reassign.config.cjs
+      - playwright/cjs-full-reassign-clean.config.cjs
+      - playwright/cjs-reset-retries.config.cjs
+      - playwright/cjs-imported-projects.config.ts
+      - playwright/cjs-imported-projects-clean.config.ts
+      - playwright/const-projects-push.config.ts
+      - playwright/cjs-projects-push.config.cjs
+      - playwright/const-projects-push-clean.config.ts
+      - playwright/cjs-conditional-write.config.cjs
+      - playwright/const-conditional-write.config.ts
+      - playwright/const-conditional-write-clean.config.ts
+      - playwright/const-reset-workers-clean.config.ts
+      - playwright/serial-const.config.ts
+      - playwright/serial-const-clean.config.ts
+      - playwright/serial-const-choice.config.ts
+      - playwright/serial-const-choice-clean.config.ts
+      - playwright/serial-const-literal-clean.config.ts
+    testExclude:
+      - tests/excluded-configure.spec.ts
+  vitest:
+    configs:
+      - vitest/cjs-changed.config.cjs
+      - vitest/cjs-clean.config.cjs
+      - vitest/cjs-workspace-write.config.cjs
+      - vitest/cjs-workspace-reassign-clean.config.cjs
+      - vitest/const-test-nested-write.config.ts
+      - vitest/cjs-test-nested-write.config.cjs
+      - vitest/const-test-nested-write-clean.config.ts
+      - vitest/const-conditional-test-write.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      unanalyzable: advise
+  - rule: playwright-no-serial
+    scope: repository
+    options:
+      unanalyzable: advise

@@ -2,7 +2,7 @@ use super::{
     coverage_paths::CoveragePath,
     findings::missed_path,
     globs::selected_by_paths_filter,
-    workflow_filters::{CiFilter, UnknownCaller},
+    workflow_filters::{CiFilter, InvalidTriggerGlob, UnknownCaller},
     CoverageUnit, RULE_ID,
 };
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(super) struct Uncovered {
     paths: Vec<RuleFinding>,
     /// One finding per project, workflow and filter, however many paths it has.
-    unknown_callers: BTreeMap<(String, String, String), RuleFinding>,
+    unanalyzable: BTreeMap<(String, String, String), RuleFinding>,
 }
 
 impl Uncovered {
@@ -35,28 +35,56 @@ impl Uncovered {
             return;
         }
         let mut known = Vec::new();
+        let mut has_invalid_glob = false;
         for filter in &selecting {
-            let Some(caller) = filter.unknown_caller() else {
-                known.push(*filter);
-                continue;
-            };
             let key = (
                 unit.project.clone(),
                 filter.workflow.clone(),
                 filter.name.clone(),
             );
-            self.unknown_callers
+            if let Some(invalid) = filter.invalid_trigger_glob() {
+                has_invalid_glob = true;
+                self.unanalyzable
+                    .entry(key)
+                    .or_insert_with(|| invalid_trigger_glob(filter, unit, invalid));
+                continue;
+            }
+            let Some(caller) = filter.unknown_caller() else {
+                known.push(*filter);
+                continue;
+            };
+            self.unanalyzable
                 .entry(key)
                 .or_insert_with(|| unknown_caller(filter, unit, caller));
         }
-        if !known.is_empty() {
+        if !has_invalid_glob && !known.is_empty() {
             self.paths
                 .push(missed_path(matched, unit, path, &trigger_advice(&known)));
         }
     }
 
     pub(super) fn into_parts(self) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-        (self.paths, self.unknown_callers.into_values().collect())
+        (self.paths, self.unanalyzable.into_values().collect())
+    }
+}
+
+fn invalid_trigger_glob(
+    filter: &CiFilter,
+    unit: &CoverageUnit,
+    invalid: &InvalidTriggerGlob,
+) -> RuleFinding {
+    RuleFinding {
+        causes: Vec::new(),
+        uncovered_lines: Vec::new(),
+        rule: RULE_ID.to_string(),
+        file: filter.workflow.clone(),
+        line: 1,
+        message: format!(
+            "Vitest project `{}`: filter `{}` depends on `{}` in {} whose glob pattern could not be compiled ({}), so its coverage cannot be checked; fix the invalid glob pattern",
+            unit.project, filter.name, invalid.option, invalid.workflow, invalid.error
+        ),
+        import: None,
+        target: Some(filter.name.clone()),
     }
 }
 

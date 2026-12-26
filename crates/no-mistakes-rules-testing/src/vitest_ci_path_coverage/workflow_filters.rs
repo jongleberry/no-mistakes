@@ -13,8 +13,8 @@ use no_mistakes_rule_kernel::source_access::RuleSources;
 use no_mistakes_workflow_topology::ci_workflows::{ParsedWorkflowSet, WorkflowDocumentErrorKind};
 use serde::Deserialize;
 use std::path::Path;
-pub use triggers::UnknownCaller;
 use triggers::WorkflowTriggers;
+pub use triggers::{InvalidTriggerGlob, UnknownCaller};
 
 #[cfg(test)]
 mod tests;
@@ -39,6 +39,11 @@ pub struct CiFilter {
 impl CiFilter {
     pub fn workflow_allows(&self, path: &str) -> bool {
         self.triggers.allows(path)
+    }
+
+    /// The first uncompilable `paths` or `paths-ignore` glob on this workflow or a caller.
+    pub fn invalid_trigger_glob(&self) -> Option<&InvalidTriggerGlob> {
+        self.triggers.invalid_glob()
     }
 
     /// Why it is unknown which file changes start the workflow, when it has no

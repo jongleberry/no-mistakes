@@ -57,9 +57,15 @@ describe("checkout", { retry: 2 }, () => {
 
 The rule checks static settings and calls. It reports a recognized retry
 setting with an unknown count. A part of a runner config that its file does not
-show, such as `export default makeConfig()` or `{ test: testOptions }`, may set
-retries out of sight. A clean result would then claim more than the rule knows,
-so it reports that part as `unanalyzable` until the config sets the count itself.
+show, such as `export default makeConfig()` or `{ test: testOptions }`, a later
+or partial write to `module.exports` (such as `module.exports.retries = 2` or
+`Object.assign(module.exports, ...)`), or an unreadable argument to Playwright's
+`test.describe.configure(...)` (such as an imported object, a mutated `const`,
+or a spread argument), may set retries out of sight. A clean result would then
+claim more than the rule knows, so it reports that part as `unanalyzable` until
+the config or call sets the count itself.
+`test.describe.configure(...)` reads object literals, spreads, conditionals,
+and local `const`s (including `const` retry counts).
 The `unanalyzable` option decides what such a part does: `advise` lists it
 without failing the check. The rule reads only what a reader sees at once, such as
 an object literal, a `const` or a spread of one, as the
@@ -79,7 +85,10 @@ A config that chooses between settings, such as retries in CI and none locally,
 is judged once for each branch. Retries in one branch hide a flaky test there,
 so another branch without them does not excuse the config. Conditions with the
 same text count as one condition, so a condition that changes between two reads
-is not covered. The
+is not covered. Nested conditionals carry each branch's condition into inner
+branches, and a nested condition that cannot be compared safely (such as a call
+expression or reassigned binding) is reported through `options.unanalyzable`
+instead of as an ordinary finding. The
 [saved example](../../test-cases/rules/test-no-retries/fixture/choices) shows
 the forms.
 

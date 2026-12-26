@@ -5,7 +5,7 @@ use super::unread::Unread;
 use crate::test_reliability::Position;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Expression, ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::LogicalOperator;
 
@@ -17,18 +17,24 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Configs<'ast> {
         match unwrap_ts_wrappers(expression) {
             Expression::ObjectExpression(object) => self.object_configs(object, runner),
-            Expression::ConditionalExpression(choice) => Configs::either([
-                self.configs(&choice.consequent, runner)
-                    .when(&choice.test, true),
-                self.configs(&choice.alternate, runner)
-                    .when(&choice.test, false),
-            ]),
+            Expression::ConditionalExpression(choice) => match self.const_bool(&choice.test, 0) {
+                Some(true) => self.configs(&choice.consequent, runner),
+                Some(false) => self.configs(&choice.alternate, runner),
+                None => Configs::either([
+                    self.when_choice(self.configs(&choice.consequent, runner), &choice.test, true),
+                    self.when_choice(self.configs(&choice.alternate, runner), &choice.test, false),
+                ]),
+            },
             // `...(ci && { retry: 2 })` sets nothing when the condition is false.
             Expression::LogicalExpression(choice) if choice.operator == LogicalOperator::And => {
-                Configs::either([
-                    self.configs(&choice.right, runner).when(&choice.left, true),
-                    Configs::empty().when(&choice.left, false),
-                ])
+                match self.const_bool(&choice.left, 0) {
+                    Some(true) => self.configs(&choice.right, runner),
+                    Some(false) => Configs::empty(),
+                    None => Configs::either([
+                        self.when_choice(self.configs(&choice.right, runner), &choice.left, true),
+                        self.when_choice(Configs::empty(), &choice.left, false),
+                    ]),
+                }
             }
             Expression::CallExpression(call) => {
                 if let Some(arguments) = self.merged_arguments(call, runner) {
@@ -38,7 +44,7 @@ impl<'ast> Collector<'_, 'ast> {
                             Some(value) => self.configs(value, runner),
                             None => Configs::unread_part(Unread::at(argument.span())),
                         });
-                    return Configs::merged(read.collect());
+                    return self.merged_configs(read.collect());
                 }
                 match self.called_value(call) {
                     Some(value) => self.once(value, runner, Configs::unread(expression), || {
@@ -76,6 +82,21 @@ impl<'ast> Collector<'_, 'ast> {
         object: &'ast ObjectExpression<'ast>,
         runner: Runner,
     ) -> Configs<'ast> {
+        if let Some(span) = object.properties.iter().find_map(|entry| match entry {
+            ObjectPropertyKind::MethodProperty(method)
+                if method.kind != ObjectMethodKind::Method =>
+            {
+                Some(method.key.span())
+            }
+            ObjectPropertyKind::ObjectProperty(prop)
+                if property_key_name(&prop.key).as_deref() == Some("__proto__") =>
+            {
+                Some(prop.key.span())
+            }
+            _ => None,
+        }) {
+            return Configs::unread_part(Unread::at(span));
+        }
         let id = object.span.start;
         let mut parts = Vec::new();
         for entries in object.properties.chunk_by(|left, right| {
@@ -102,7 +123,7 @@ impl<'ast> Collector<'_, 'ast> {
                 certain: true,
             }));
         }
-        Configs::merged(parts)
+        self.merged_configs(parts)
     }
 
     /// The configurations of `argument` as entries of the object `id`. A merge
@@ -133,21 +154,30 @@ impl<'ast> Collector<'_, 'ast> {
     /// The `test` blocks that `config` has.
     pub(super) fn test_blocks(&self, config: &Config<'ast>, runner: Runner) -> Configs<'ast> {
         let name = "test";
-        let parts = config.parts(name).into_iter().map(|layer| {
-            let read = match layer.property(name) {
-                None => Configs::layer(layer),
+        let parts = self.config_parts(config, name).into_iter().map(|part| {
+            let read = match part.layer.property(name) {
+                None => Configs::layer(part.layer),
                 Some(ConfigProperty {
                     value: Some(value), ..
                 }) => self.configs(value, runner).standing(Position::Test),
                 Some(method) => Configs::unread_part(Unread::at(method.key_span)),
             };
-            if layer.certain {
+            let read = if part.layer.certain {
                 read
             } else {
                 read.uncertain()
+            };
+            let kept = self.within_choices(read, &part.survival);
+            if part.guards.is_empty() {
+                return kept;
             }
+            let skipped = part.guards.into_iter().map(|guard| {
+                let empty = self.within_choices(Configs::empty(), &config.choices);
+                self.when_choice(empty, guard.test, guard.taken)
+            });
+            Configs::either(std::iter::once(kept).chain(skipped))
         });
-        Configs::merged(parts.collect()).within(config)
+        self.merged_configs(parts.collect())
     }
 }
 

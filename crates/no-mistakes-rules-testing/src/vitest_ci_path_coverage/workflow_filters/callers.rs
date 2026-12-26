@@ -1,4 +1,4 @@
-use super::triggers::{UnknownCaller, WorkflowTriggers};
+use super::triggers::{InvalidTriggerGlob, UnknownCaller, WorkflowTriggers};
 use super::workflow_paths::{workflow_path_filters, workflow_starts, WorkflowPathFilters};
 use no_mistakes_workflow_topology::ci_workflows::ParsedWorkflowSet;
 use no_mistakes_workflow_topology::workflow_topology::workflow_values::call_edge;
@@ -40,11 +40,23 @@ impl<'a> WorkflowCallers<'a> {
                         ..Default::default()
                     }
                 }
-                WorkflowPathFilters::Restricted(predicates) => triggers.limits.extend(
-                    predicates
-                        .into_iter()
-                        .map(|predicate| (path.to_string(), predicate)),
-                ),
+                WorkflowPathFilters::Restricted {
+                    predicates,
+                    invalid_globs,
+                } => {
+                    triggers.limits.extend(
+                        predicates
+                            .into_iter()
+                            .map(|predicate| (path.to_string(), predicate)),
+                    );
+                    triggers
+                        .invalid_globs
+                        .extend(invalid_globs.into_iter().map(|glob| InvalidTriggerGlob {
+                            workflow: path.to_string(),
+                            option: glob.option,
+                            error: glob.error,
+                        }));
+                }
                 WorkflowPathFilters::NotFileTriggered => {}
             }
             let start = workflow_starts(value);
@@ -65,6 +77,8 @@ impl<'a> WorkflowCallers<'a> {
                     .filter(|(caller, _)| seen.insert(*caller)),
             );
         }
+        triggers.invalid_globs.sort();
+        triggers.invalid_globs.dedup();
         triggers.unknown = match uncalled.into_iter().next() {
             Some(workflow) => Some(UnknownCaller::Uncalled(workflow)),
             None => triggers.starts.is_empty().then_some(UnknownCaller::Cycle),

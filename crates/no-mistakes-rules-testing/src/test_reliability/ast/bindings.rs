@@ -14,6 +14,7 @@ mod registrations;
 pub(super) use crate::test_module::Runner;
 
 pub(super) struct Bindings<'scope, 'ast> {
+    pub(super) program: &'ast Program<'ast>,
     pub(super) semantic: &'scope Semantic<'ast>,
     imports: FxHashMap<SymbolId, (Runner, Option<Cow<'ast, str>>)>,
     other_imports: FxHashMap<SymbolId, ImportRef>,
@@ -79,6 +80,7 @@ impl<'scope, 'ast> Bindings<'scope, 'ast> {
             }
         }
         Self {
+            program,
             semantic,
             imports,
             other_imports,

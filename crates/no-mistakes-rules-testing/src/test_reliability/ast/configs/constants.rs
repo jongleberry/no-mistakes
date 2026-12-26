@@ -1,14 +1,80 @@
-use super::super::{bindings::Runner, retry_count, Collector};
+use super::super::{bindings::Runner, Collector};
+use super::choices::Choice;
 use super::combinations::Configs;
+use super::unread::Unread;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
+use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
 use std::cell::RefCell;
 
-/// The configurations of values that were read before, by their address. A
-/// constant that names another one twice would double the work at each step.
+#[derive(Clone, Default)]
+pub(super) struct SymbolWrites<'ast> {
+    pub(super) any_write: bool,
+    pub(super) alias_mutated: bool,
+    pub(super) opaque_before: Option<u32>,
+    pub(super) direct_writes: Vec<(u32, &'ast str)>,
+    pub(super) guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
+}
+
+pub(super) enum ConstWrites<'ast> {
+    None,
+    Direct {
+        invalidated: Vec<&'ast str>,
+        guarded: Vec<(&'ast str, Choice<'ast>)>,
+    },
+    OpaqueMutation,
+}
+
+/// Memoized config reads and per-symbol immutability/write summaries for one
+/// file. Reusing them avoids exponential config walks and repeated reference
+/// scans across conditions and repeated constant arguments.
 #[derive(Default)]
-pub(in super::super) struct ReadConstants<'ast>(RefCell<FxHashMap<(usize, bool), Configs<'ast>>>);
+pub(in super::super) struct ReadConstants<'ast> {
+    configs: RefCell<FxHashMap<(usize, bool), Configs<'ast>>>,
+    immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
+    symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
+    pub(super) top_level_returns: std::cell::OnceCell<Vec<u32>>,
+    pub(super) non_direct_cjs_exports: std::cell::OnceCell<bool>,
+    pub(in super::super) write_scans: std::cell::Cell<usize>,
+    pub(in super::super) return_scans: std::cell::Cell<usize>,
+    pub(in super::super) export_ref_scans: std::cell::Cell<usize>,
+}
+
+impl<'ast> ReadConstants<'ast> {
+    pub(super) fn cached_immutable(
+        &self,
+        symbol: SymbolId,
+        compute: impl FnOnce() -> bool,
+    ) -> bool {
+        if let Some(&cached) = self.immutable_symbols.borrow().get(&symbol) {
+            return cached;
+        }
+        let value = compute();
+        self.immutable_symbols.borrow_mut().insert(symbol, value);
+        value
+    }
+
+    pub(super) fn get_symbol_writes(&self, symbol: SymbolId) -> Option<SymbolWrites<'ast>> {
+        self.symbol_writes.borrow().get(&symbol).cloned()
+    }
+
+    pub(super) fn insert_symbol_writes(&self, symbol: SymbolId, writes: SymbolWrites<'ast>) {
+        self.symbol_writes.borrow_mut().insert(symbol, writes);
+    }
+
+    pub(super) fn record_write_scan(&self) {
+        self.write_scans.set(self.write_scans.get() + 1);
+    }
+
+    pub(super) fn record_return_scan(&self) {
+        self.return_scans.set(self.return_scans.get() + 1);
+    }
+
+    pub(super) fn record_export_ref_scan(&self) {
+        self.export_ref_scans.set(self.export_ref_scans.get() + 1);
+    }
+}
 
 impl<'ast> Collector<'_, 'ast> {
     /// Every configuration that `expression` can evaluate to.
@@ -35,10 +101,13 @@ impl<'ast> Collector<'_, 'ast> {
         let configs = self.once(value, runner, Configs::unread(value), || {
             self.configs(value, runner)
         });
-        Some(if self.is_changed(name) {
-            configs.changed(name.span)
-        } else {
-            configs
+        Some(match self.const_writes(name) {
+            ConstWrites::None => configs,
+            ConstWrites::Direct {
+                invalidated,
+                guarded,
+            } => configs.changed(name.span, &invalidated, &guarded),
+            ConstWrites::OpaqueMutation => Configs::unread_part(Unread::at(name.span)),
         })
     }
 
@@ -50,7 +119,7 @@ impl<'ast> Collector<'_, 'ast> {
         circle: Configs<'ast>,
         read: impl FnOnce() -> Configs<'ast>,
     ) -> Configs<'ast> {
-        let known = &self.read_constants.0;
+        let known = &self.read_constants.configs;
         let key = (std::ptr::from_ref(source).addr(), runner == Runner::Vitest);
         if let Some(known) = known.borrow().get(&key) {
             return known.clone();
@@ -75,16 +144,5 @@ impl<'ast> Collector<'_, 'ast> {
             value = initializer;
         }
         value
-    }
-
-    /// The highest retry count that `value` can have.
-    pub(super) fn count(&self, value: &'ast Expression<'ast>) -> Option<u64> {
-        match unwrap_ts_wrappers(self.resolve_const(value)) {
-            Expression::ConditionalExpression(choice) => {
-                let highest = self.count(&choice.consequent)?;
-                Some(highest.max(self.count(&choice.alternate)?))
-            }
-            value => retry_count(value),
-        }
     }
 }

@@ -1,8 +1,12 @@
-use super::super::ConfigProperty;
-use super::choices::Choices;
+use super::super::{Collector, ConfigProperty};
+use super::choices::{Choice, Choices};
 use super::combinations::stacked;
+use super::condition::BranchOutcome;
 use super::unread::Unread;
-use oxc_ast::ast::ObjectPropertyKind;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
+
+mod resolve;
 
 #[derive(Clone, Copy)]
 pub(super) enum Source<'ast> {
@@ -10,6 +14,11 @@ pub(super) enum Source<'ast> {
     Entries(&'ast [ObjectPropertyKind<'ast>]),
     /// A value that may set anything.
     Unread(Unread<'ast>),
+    /// An unconditional direct overwrite/delete that invalidates `prop` on
+    /// earlier layers of the same object.
+    Invalidates(&'ast str),
+    /// A conditional overwrite/delete guarded by `Choice`.
+    GuardedInvalidates(&'ast str, Choice<'ast>),
 }
 
 impl Source<'_> {
@@ -18,6 +27,10 @@ impl Source<'_> {
             (Self::Entries(entries), Self::Entries(known)) => std::ptr::eq(*entries, *known),
             (Self::Unread(unread), Self::Unread(known)) => {
                 unread.span == known.span && unread.position == known.position
+            }
+            (Self::Invalidates(prop), Self::Invalidates(known)) => prop == known,
+            (Self::GuardedInvalidates(prop, a), Self::GuardedInvalidates(known, b)) => {
+                prop == known && a.taken == b.taken && std::ptr::eq(a.test, b.test)
             }
             _ => false,
         }
@@ -39,7 +52,7 @@ impl<'ast> Layer<'ast> {
     pub(super) fn property(&self, name: &str) -> Option<ConfigProperty<'ast>> {
         match self.source {
             Source::Entries(entries) => super::super::entry(entries, name),
-            Source::Unread(_) => None,
+            Source::Unread(_) | Source::Invalidates(_) | Source::GuardedInvalidates(..) => None,
         }
     }
 }
@@ -49,6 +62,7 @@ pub(super) struct Setting<'ast> {
     pub(super) property: ConfigProperty<'ast>,
     /// False when a choice in joined layers may set another value.
     pub(super) certain: bool,
+    pub(super) choices: Choices<'ast>,
 }
 
 /// One configuration that a config can evaluate to: its parts in order. A
@@ -64,10 +78,19 @@ impl<'ast> Config<'ast> {
     pub(super) fn settings(&self, name: &str) -> Vec<Setting<'ast>> {
         let mut found: Vec<Setting<'ast>> = Vec::new();
         for layer in self.layers.iter().rev() {
-            if let Some(mut property) = layer.property(name) {
-                property.value = property.value.map(|value| self.choices.branch(value));
+            if let Source::Invalidates(prop) = layer.source {
+                if prop == name {
+                    break;
+                }
+                continue;
+            }
+            if let Some(property) = layer.property(name) {
                 let certain = layer.certain && found.is_empty();
-                found.push(Setting { property, certain });
+                found.push(Setting {
+                    property,
+                    certain,
+                    choices: self.choices.clone(),
+                });
                 if layer.certain {
                     break;
                 }
@@ -83,38 +106,21 @@ impl<'ast> Config<'ast> {
             .take_while(|layer| !layer.certain || layer.property(name).is_none())
             .filter_map(|layer| match layer.source {
                 Source::Unread(unread) => Some(unread),
-                Source::Entries(_) => None,
+                Source::Entries(_) | Source::Invalidates(_) | Source::GuardedInvalidates(..) => {
+                    None
+                }
             })
             .collect()
     }
 
-    /// The parts that `name` is merged from, in order: what sets it, and what
-    /// cannot be read.
-    pub(super) fn parts(&self, name: &str) -> Vec<Layer<'ast>> {
-        let mut replaced = Vec::new();
-        let mut parts: Vec<_> = self
-            .layers
-            .iter()
-            .rev()
-            .filter(|layer| {
-                let sets = layer.property(name).is_some();
-                let kept = !replaced.contains(&layer.object);
-                if sets && layer.certain {
-                    replaced.push(layer.object);
-                }
-                kept && (sets || matches!(layer.source, Source::Unread(_)))
-            })
-            .copied()
-            .collect();
-        parts.reverse();
-        parts
-    }
-
     /// None also when joined layers give more than one name: an exception for
     /// one of them must not cover the settings of another.
-    pub(super) fn project_name(&self) -> Option<String> {
+    pub(super) fn project_name(&self, collector: &Collector<'_, 'ast>) -> Option<String> {
         let settings = self.settings("name").into_iter();
-        let mut names = settings.map(|name| super::literal_name(name.property.value?));
+        let mut names = settings.map(|name| {
+            let value = collector.branch_under(name.property.value?, &self.choices);
+            super::literal_name(value)
+        });
         let first = names.next()??;
         names
             .all(|name| name.as_ref() == Some(&first))
@@ -123,10 +129,28 @@ impl<'ast> Config<'ast> {
 
     /// This configuration with `later` on top, unless they belong to opposite
     /// branches of the same condition.
-    pub(super) fn under(&self, later: &Self) -> Option<Self> {
-        self.choices.allow(&later.choices).then(|| Self {
+    pub(super) fn under(&self, later: &Self, collector: &Collector<'_, 'ast>) -> Option<Self> {
+        let choices = self.choices.and(&later.choices);
+        collector.choices_feasible(&choices).then(|| Self {
             layers: stacked([self.layers.as_slice(), &later.layers].concat()),
-            choices: self.choices.and(&later.choices),
+            choices,
         })
+    }
+}
+
+impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn branch_under(
+        &self,
+        mut value: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
+    ) -> &'ast Expression<'ast> {
+        while let Expression::ConditionalExpression(choice) = unwrap_ts_wrappers(value) {
+            value = match self.compare_condition(&choice.test, choices) {
+                BranchOutcome::Forced(true) => &choice.consequent,
+                BranchOutcome::Forced(false) => &choice.alternate,
+                _ => break,
+            };
+        }
+        value
     }
 }

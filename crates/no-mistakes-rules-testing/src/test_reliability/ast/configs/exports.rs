@@ -1,8 +1,10 @@
 use super::super::{bindings::Runner, Collector};
+use super::changes::WriteEffect;
 use super::combinations::Configs;
 use super::functions::LocalFunction;
 use super::project_list::ProjectList;
 use super::unread::{Place, Unread};
+use crate::test_reliability::Position;
 use no_mistakes_ts_facts::ast::module_export_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
@@ -21,6 +23,8 @@ pub(super) enum Export<'ast> {
     Callback(LocalFunction<'ast>),
     /// `export { default } from "./base"`.
     Module(Unread<'ast>),
+    /// `module.exports = ...` with the assignment span.
+    CommonJs(Span, &'ast Expression<'ast>),
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -51,7 +55,7 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 Statement::ExpressionStatement(statement) => self
                     .commonjs_export(&statement.expression)
-                    .map(Export::Value),
+                    .map(|(span, expr)| Export::CommonJs(span, expr)),
                 _ => None,
             })
     }
@@ -63,6 +67,42 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Configs<'ast> {
         match export {
             Some(Export::Value(expression)) => self.configs(expression, runner),
+            Some(Export::CommonJs(export_span, expression)) => {
+                let configs = self.configs(expression, runner);
+                let is_array = matches!(
+                    unwrap_ts_wrappers(self.resolve_const(expression)),
+                    Expression::ArrayExpression(_)
+                );
+                let writes = self.commonjs_export_writes(*export_span, is_array);
+                match writes
+                    .iter()
+                    .map(|write| write.span)
+                    .min_by_key(|s| s.start)
+                {
+                    Some(span)
+                        if writes
+                            .iter()
+                            .any(|write| matches!(write.effect, WriteEffect::Opaque)) =>
+                    {
+                        Configs::unread_part(Unread::at(span))
+                    }
+                    Some(span) => {
+                        let mut invalidated = Vec::new();
+                        let mut guarded = Vec::new();
+                        for write in &writes {
+                            match write.effect {
+                                WriteEffect::Invalidates(prop) => invalidated.push(prop),
+                                WriteEffect::GuardedInvalidates(prop, choice) => {
+                                    guarded.push((prop, choice));
+                                }
+                                WriteEffect::Opaque | WriteEffect::NarrowOther => {}
+                            }
+                        }
+                        configs.changed(span, &invalidated, &guarded)
+                    }
+                    None => configs,
+                }
+            }
             Some(Export::Name(name)) => self
                 .constant_configs(name, runner)
                 .or_else(|| {
@@ -86,7 +126,7 @@ impl<'ast> Collector<'_, 'ast> {
 
     /// The projects of a Vitest workspace file, which exports a list.
     pub(super) fn workspace(&self, export: Option<&Export<'ast>>) -> Option<Vec<Configs<'ast>>> {
-        let Some(Export::Value(value)) = export else {
+        let Some(Export::Value(value) | Export::CommonJs(_, value)) = export else {
             return None;
         };
         let list = match unwrap_ts_wrappers(self.resolve_const(value)) {
@@ -99,13 +139,32 @@ impl<'ast> Collector<'_, 'ast> {
             }
             _ => return None,
         };
-        Some(ProjectList::read(self, list, Runner::Vitest))
+        let mut projects = ProjectList::read(self, list, Runner::Vitest);
+        if let Some(Export::CommonJs(export_span, _)) = export {
+            let writes = self.commonjs_export_writes(*export_span, true);
+            if let Some(span) = writes
+                .iter()
+                .map(|write| write.span)
+                .min_by_key(|s| s.start)
+            {
+                let unread = Configs::unread_part(Unread::at(span)).standing(Position::Projects);
+                if writes
+                    .iter()
+                    .any(|write| matches!(write.effect, WriteEffect::Opaque))
+                {
+                    projects = vec![unread];
+                } else {
+                    projects.push(unread);
+                }
+            }
+        }
+        Some(projects)
     }
 
     pub(super) fn commonjs_export(
         &self,
         expression: &'ast Expression<'ast>,
-    ) -> Option<&'ast Expression<'ast>> {
+    ) -> Option<(Span, &'ast Expression<'ast>)> {
         let Expression::AssignmentExpression(assignment) = unwrap_ts_wrappers(expression) else {
             return None;
         };
@@ -119,7 +178,7 @@ impl<'ast> Collector<'_, 'ast> {
             && member.property.name == "exports"
             && module.name == "module"
             && self.bindings.symbol(module).is_none())
-        .then_some(&assignment.right)
+        .then_some((assignment.span, &assignment.right))
     }
 }
 

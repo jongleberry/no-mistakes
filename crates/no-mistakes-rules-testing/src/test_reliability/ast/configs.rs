@@ -1,16 +1,21 @@
-use super::{bindings::Runner, test_static_alternatives, Collector, Shape, SourceDemand};
-use no_mistakes_ts_facts::ast::js_literal;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, Program};
+use super::{bindings::Runner, Collector, Shape, SourceDemand};
+use crate::test_reliability::Position;
+use no_mistakes_ts_facts::{ast::js_literal, syntax_helpers::unwrap_ts_wrappers};
+use oxc_ast::ast::{Argument, Expression, Program};
+use oxc_span::GetSpan;
 
+mod alternatives;
 mod changes;
 mod choices;
 mod combinations;
+mod commonjs;
+mod condition;
 mod constants;
 mod exported_lists;
 mod exports;
 mod functions;
 mod layers;
+mod member_path;
 mod origins;
 mod project_list;
 mod projects;
@@ -18,7 +23,10 @@ mod read;
 mod returns;
 mod unread;
 
+pub(super) use alternatives::{RetryEval, SerialMatch};
+pub(super) use choices::Choices;
 pub(super) use combinations::Configs;
+pub(super) use condition::ChoicesFeasibility;
 pub(super) use constants::ReadConstants;
 pub use exported_lists::{collect_exported_project_lists, has_local_project_list_exports};
 pub(super) use functions::LocalFunction;
@@ -58,7 +66,7 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     pub(super) fn playwright_project_list(&mut self, projects: Vec<Configs<'ast>>) {
-        for (name, project) in projects::merge_projects_by_name(projects) {
+        for (name, project) in self.merge_projects_by_name(projects) {
             for project in project.0 {
                 self.playwright_retry_options(&project, name.as_deref());
             }
@@ -72,8 +80,8 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     fn vitest_retry(&mut self, test: &Config<'ast>) {
-        let project = test.project_name();
-        for retry in test.settings("retry") {
+        let project = test.project_name(self);
+        for retry in self.config_settings(test, "retry") {
             self.setting_retry(Runner::Vitest, retry, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());
@@ -108,8 +116,32 @@ impl<'ast> Collector<'_, 'ast> {
         );
     }
 
+    pub(super) fn playwright_configure_options(
+        &mut self,
+        argument: &'ast Argument<'ast>,
+        choices: &Choices<'ast>,
+    ) {
+        let configs = match argument.as_expression() {
+            Some(e) => self.configs(e, Runner::Playwright),
+            None => Configs::unread_part(unread::Unread::at(argument.span())),
+        };
+        let configs = self.within_choices(configs.standing(Position::Configure), choices);
+        for config in &configs.0 {
+            self.playwright_retry_options(config, None);
+            self.serial_setting(
+                config,
+                "mode",
+                "Playwright describe serial mode",
+                None,
+                |value| {
+                    matches!(value, Expression::StringLiteral(text) if js_literal(text).as_ref() == "serial")
+                },
+            );
+        }
+    }
+
     fn playwright_retry_options(&mut self, config: &Config<'ast>, project: Option<&str>) {
-        for retries in config.settings("retries") {
+        for retries in self.config_settings(config, "retries") {
             self.setting_retry(Runner::Playwright, retries, project);
         }
         self.record_unread("Playwright retries", config, "retries", project);
@@ -122,11 +154,15 @@ impl<'ast> Collector<'_, 'ast> {
             _ => "Playwright retries",
         };
         let value = setting.property.value;
-        let count = value.and_then(|value| self.count(value));
-        let shape = if setting.certain {
-            Shape::Retry(target, count)
-        } else {
-            Shape::ReplaceableRetry(target, count)
+        let eval = value.map_or(RetryEval::Unverified, |v| {
+            self.retry_count_under(v, &setting.choices)
+        });
+        let shape = match eval {
+            RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),
+            RetryEval::Known(count) => Shape::ReplaceableRetry(target, Some(count)),
+            RetryEval::Unverified if setting.certain => Shape::Retry(target, None),
+            RetryEval::Unverified => Shape::ReplaceableRetry(target, None),
+            RetryEval::Unanalyzable => Shape::UnreadRetry(target, Position::Condition),
         };
         self.record(shape, setting.property.key_span, project);
     }
@@ -140,16 +176,17 @@ impl<'ast> Collector<'_, 'ast> {
         project: Option<&str>,
         serial: impl Fn(&Expression<'_>) -> bool,
     ) {
-        for setting in config.settings(name) {
-            let value = setting.property.value;
-            if value.is_some_and(|value| test_static_alternatives(value, &serial)) {
-                let shape = if setting.certain {
-                    Shape::Serial(target)
-                } else {
-                    Shape::ReplaceableSerial(target)
-                };
-                self.record(shape, setting.property.key_span, project);
-            }
+        for setting in self.config_settings(config, name) {
+            let Some(value) = setting.property.value else {
+                continue;
+            };
+            let shape = match self.serial_alternative(value, &setting.choices, &serial) {
+                SerialMatch::Clean => continue,
+                SerialMatch::Serial if setting.certain => Shape::Serial(target),
+                SerialMatch::Serial => Shape::ReplaceableSerial(target),
+                SerialMatch::Unanalyzable => Shape::UnreadSerial(target),
+            };
+            self.record(shape, setting.property.key_span, project);
         }
     }
 }

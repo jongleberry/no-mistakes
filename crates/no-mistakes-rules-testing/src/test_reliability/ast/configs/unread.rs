@@ -1,5 +1,7 @@
 use super::super::{Collector, Shape};
+use super::choices::Choice;
 use super::combinations::Configs;
+use super::condition::ChoicesFeasibility;
 use super::layers::{Config, Layer, Source};
 use crate::test_reliability::{playwright_provenance::ImportRef, Position, SettingsImport};
 use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
@@ -64,14 +66,43 @@ impl<'ast> Configs<'ast> {
         self
     }
 
-    /// These configurations after a change at `span` that may set anything. It
-    /// belongs to the object that it changes.
-    pub(super) fn changed(mut self, span: Span) -> Self {
+    /// These configurations after a change at `span` that unconditionally
+    /// overwrites or deletes each property in `invalidated`, conditionally
+    /// overwrites each `(property, choice)` in `guarded`, and may set
+    /// anything else.
+    pub(super) fn changed(
+        mut self,
+        span: Span,
+        invalidated: &[&'ast str],
+        guarded: &[(&'ast str, Choice<'ast>)],
+    ) -> Self {
         for config in &mut self.0 {
-            let object = config.layers.last().map(|layer| layer.object);
+            let object = config
+                .layers
+                .last()
+                .map_or(span.start, |layer| layer.object);
+            let mut seen = rustc_hash::FxHashSet::default();
+            for &property in invalidated {
+                if seen.insert(property) {
+                    config.layers.push(Layer {
+                        source: Source::Invalidates(property),
+                        object,
+                        certain: true,
+                    });
+                }
+            }
+            for &(property, choice) in guarded {
+                if !seen.contains(property) {
+                    config.layers.push(Layer {
+                        source: Source::GuardedInvalidates(property, choice),
+                        object,
+                        certain: true,
+                    });
+                }
+            }
             config.layers.push(Layer {
                 source: Source::Unread(Unread::at(span)),
-                object: object.unwrap_or(span.start),
+                object,
                 certain: true,
             });
         }
@@ -88,6 +119,12 @@ impl<'ast> Collector<'_, 'ast> {
         name: &str,
         project: Option<&str>,
     ) {
+        if matches!(
+            self.choices_feasibility(&config.choices),
+            ChoicesFeasibility::Impossible
+        ) {
+            return;
+        }
         for unread in config.unread(name) {
             let shape = Shape::UnreadRetry(target, unread.position);
             let mut location = self.location(shape, unread.span, project);

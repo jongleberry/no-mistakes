@@ -42,3 +42,23 @@ fn import_usages_subcommand_outputs_direct_import_rows() {
         row["specifier"] == "@scope/pkg/register" && row["kind"] == "require-resolve"
     }));
 }
+
+#[test]
+fn import_usages_rejects_missing_scan_root() {
+    let root = fixture_root();
+    let run = |dir: &str| {
+        Command::new(bin())
+            .args(["import-usages", "--root"])
+            .arg(&root)
+            .args(["--scan-root", dir, "--json"])
+            .output()
+            .unwrap()
+    };
+    let valid = run("src");
+    assert!(valid.status.success());
+    assert!(stdout(&valid).contains("src/main.mts"));
+    let output = run("src/missing");
+    assert_eq!(output.status.code(), Some(2));
+    assert!(output.stdout.is_empty());
+    assert!(String::from_utf8_lossy(&output.stderr).contains("invalid --scan-root src/missing"));
+}

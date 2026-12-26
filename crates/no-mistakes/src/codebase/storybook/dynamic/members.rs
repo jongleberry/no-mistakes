@@ -1,10 +1,10 @@
 //! The names that a story reads from a module object: `ui.Badge`, `<ui.Badge />`.
 
 use super::Taken;
+use crate::fx::FxHashMap;
 use oxc_ast::{ast::Program, AstKind};
 use oxc_semantic::SemanticBuilder;
 use oxc_span::GetSpan;
-use std::collections::HashMap;
 
 /// A binding that holds the module object of an `import()`.
 pub(super) struct Module {
@@ -23,12 +23,18 @@ pub(super) fn read(modules: &[Module], program: &Program<'_>) -> Vec<Taken> {
     let builder = SemanticBuilder::new().with_build_nodes(true);
     let semantic = builder.build(program).semantic;
     let (scoping, nodes) = (semantic.scoping(), semantic.nodes());
-    let bindings: HashMap<u32, &Module> = modules.iter().map(|m| (m.binding, m)).collect();
+    let bindings: FxHashMap<u32, &Module> = modules.iter().map(|m| (m.binding, m)).collect();
     let mut taken = Vec::new();
     for symbol in scoping.symbol_ids() {
         let Some(module) = bindings.get(&scoping.symbol_span(symbol).start) else {
             continue;
         };
+        if scoping
+            .get_resolved_references(symbol)
+            .any(|reference| reference.is_write())
+        {
+            continue;
+        }
         for reference in scoping.get_resolved_references(symbol) {
             let node = reference.node_id();
             let span = nodes.kind(node).span();

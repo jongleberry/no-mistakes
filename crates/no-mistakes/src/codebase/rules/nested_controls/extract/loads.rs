@@ -3,7 +3,7 @@
 mod specifier;
 
 use super::bindings::symbol;
-use super::facts::Loaded;
+use super::facts::{DynamicLoad, Loaded};
 use super::props::{Kind, UnanalyzableReason};
 use super::Collector;
 use crate::ast::property_key_name;
@@ -30,7 +30,10 @@ impl Collector<'_, '_, '_> {
         if is_non_component_template(source) {
             return;
         }
-        self.facts.dynamic_loads.push(template_prefix(source));
+        self.facts.dynamic_loads.push(DynamicLoad {
+            line: span_start as usize,
+            prefix: template_prefix(source),
+        });
         self.matches.push((
             span_start,
             Kind::Unanalyzable(UnanalyzableReason::DynamicLoad),

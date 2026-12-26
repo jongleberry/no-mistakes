@@ -1,6 +1,6 @@
 use super::{expr::carries_fixture, NavCount, NavFrame, NavObject, NavPass, NavValue};
 use crate::schema::ImportRef;
-use crate::test_flow::evaluate::helpers::MAX_DEPTH;
+use crate::test_flow::evaluate::helpers::{self, MAX_DEPTH};
 use crate::test_flow::evaluate::MAX_OBJECT_EXPANSIONS;
 use crate::test_flow::Value;
 use no_mistakes_ts_facts::fx::FxHashMap;
@@ -40,6 +40,11 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            NavValue::Sequence(items) if items.iter().any(carries_fixture) => {
+                return Err(
+                    "could not resolve a member of a container holding a Playwright fixture",
+                );
+            }
             NavValue::Record(record) => (
                 record.get(name).unwrap_or(NavValue::Other),
                 NavCount::Exact(0),
@@ -49,6 +54,7 @@ impl<'a> NavPass<'a, '_, '_> {
                 (NavValue::Keyboard(id), NavCount::Exact(0))
             }
             NavValue::Page(id) if name == "mouse" => (NavValue::Mouse(id), NavCount::Exact(0)),
+            NavValue::OpaqueFixture => (NavValue::OpaqueFixture, NavCount::Exact(0)),
             NavValue::Assertion if name == "not" => (NavValue::Assertion, NavCount::Exact(0)),
             _ => (NavValue::Other, NavCount::Exact(0)),
         })
@@ -58,43 +64,23 @@ impl<'a> NavPass<'a, '_, '_> {
         &mut self,
         frame: &NavFrame<'a>,
         import: Option<&ImportRef>,
-        args: &[Value],
+        raw_args: &[Value],
         line: u32,
     ) -> Result<(NavValue<'a>, NavCount), &'static str> {
-        let (args, nav) = self.eval_args(frame, args, line)?;
-        if args.iter().any(|arg| matches!(arg, NavValue::UnknownEvent)) {
-            return Err("could not resolve the Playwright event name");
-        }
-        if !args.iter().any(carries_fixture) {
+        let (args, nav) = self.expand_args(frame, raw_args, false, line)?;
+        let Some(constructed) =
+            helpers::resolve_object(self.modules, frame.file, import, &args, |value| {
+                matches!(value, NavValue::Page(_))
+            })?
+        else {
             return Ok((NavValue::Other, nav));
-        }
-        let (file, class) = import
-            .and_then(|import| self.modules.class(frame.file, import))
-            .ok_or("could not resolve a supported page-object class or constructor")?;
-        let properties = class
-            .constructor_properties
-            .iter()
-            .map(|(name, index)| {
-                (
-                    name.as_str(),
-                    args.get(*index).cloned().unwrap_or(NavValue::Other),
-                )
-            })
-            .collect::<FxHashMap<_, _>>();
-        if !properties.values().any(|p| matches!(p, NavValue::Page(_))) {
-            return Err("could not bind the page fixture to a page-object constructor property");
-        }
-        let params = class
-            .params
-            .iter()
-            .filter_map(|(symbol, index)| Some((*symbol, args.get(*index)?.clone())))
-            .collect();
+        };
         Ok((
             NavValue::Object(Rc::new(NavObject {
-                file,
-                class,
-                properties: properties.into(),
-                params,
+                file: constructed.file,
+                class: constructed.class,
+                properties: constructed.properties.into(),
+                params: constructed.params,
             })),
             nav,
         ))

@@ -1,0 +1,22 @@
+---
+source: crates/no-mistakes/tests/cli_rust_name_proof.rs
+expression: "pretty(&found[\"rules\"])"
+---
+[
+  {
+    "file": "crates/kiosk/src/factory.rs",
+    "import": "rust-use",
+    "line": 1,
+    "message": "cannot verify whether crates/kiosk/src/factory.rs reaches forbidden 'crates/tally/src/config.rs': `limit` in crates/kiosk/src/factory.rs may be the one that crates/tally/src/config.rs declares, and nothing it is written on says which. Write or import the type so the link can be read, or set options.unanalyzable to advise or ignore.",
+    "rule": "forbidden-dependencies",
+    "target": "unanalyzable"
+  },
+  {
+    "file": "crates/kiosk/src/run.rs",
+    "import": "rust-use",
+    "line": 1,
+    "message": "crates/kiosk/src/run.rs reaches forbidden file 'crates/tally/src/config.rs' via rust-use. Reproduce: no-mistakes dependencies 'crates/kiosk/src/run.rs' --filter 'crates/tally/src/config.rs' --relationship rust --format json",
+    "rule": "forbidden-dependencies",
+    "target": "crates/tally/src/config.rs"
+  }
+]

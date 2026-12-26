@@ -1,0 +1,8 @@
+{
+  "name": "@acme/built",
+  "private": true,
+  "exports": {
+    "./button": "./src/button.tsx",
+    "./other": "./src/other-button.tsx"
+  }
+}

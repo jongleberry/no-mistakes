@@ -57,6 +57,7 @@ pub(super) fn extend_xcode_projects(
                     scope: None,
                     include: member_globs,
                     exclude,
+                    jest: None,
                     directory_fallback: None,
                     declared_deadlines: Default::default(),
                     unproven_include: Vec::new(),

@@ -1,6 +1,7 @@
 mod batch_flow;
 mod bindings;
 mod bounds;
+mod branch_value;
 mod builder;
 mod builder_batch;
 mod builder_scalar;

@@ -67,7 +67,11 @@ an object literal, a `const` or a spread of one, as the
 show. It does not work out what a helper with parameters or a `map` returns: a
 wrong guess would let a retry count pass as clean.
 The [saved example](../../test-cases/rules/test-no-retries/fixture/unread) shows
-each form next to one that is clean. If it cannot establish whether a receiver
+each form next to one that is clean. For `projects`, the rule also follows a
+named or default import through static re-exports to an unchanged `const` array
+in a module of the repository, as the
+[imported project list cases](../../test-cases/rules/test-no-retries/fixture/imported-projects)
+show. If it cannot establish whether a receiver
 is a Playwright test, the report can mark the analysis incomplete.
 Reruns inside external scripts can escape detection.
 

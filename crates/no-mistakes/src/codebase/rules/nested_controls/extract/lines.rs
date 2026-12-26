@@ -31,6 +31,9 @@ impl Collector<'_, '_, '_> {
                 *offset = line(*offset);
             }
         }
+        for load in &mut self.facts.dynamic_loads {
+            load.line = line(load.line);
+        }
         self.facts
     }
 }

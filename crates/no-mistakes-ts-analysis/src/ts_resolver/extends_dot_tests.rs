@@ -45,6 +45,10 @@ fn extends_dot_and_dotdot_read_directory_tsconfig_over_sibling_json() {
             resolve_extended_config(&root.join("workspace/app"), "../.."),
             root.join("tsconfig.json")
         );
+        assert_eq!(
+            resolve_extended_config(&root.join("workspace"), "./app/"),
+            root.join("workspace/app.json")
+        );
         let visible = [
             "tsconfig.json",
             "workspace.json",

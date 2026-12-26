@@ -23,7 +23,7 @@ pub fn resolve_mounts_with_resolver(
     let mut mounts = Vec::new();
     for (path, file_facts) in facts {
         for (index, mount) in file_facts.mounts.iter().enumerate() {
-            let resolved = if let Some(&line) = file_facts.hono_mount_lines.get(&index) {
+            let destination = if let Some(&line) = file_facts.hono_mount_lines.get(&index) {
                 let child = super::hono_imports::resolve_child(path, &mount.child, facts, resolver);
                 if child.is_none() && !file_facts.evidence_only {
                     warn(path, line);
@@ -34,7 +34,7 @@ pub fn resolve_mounts_with_resolver(
             } else {
                 continue;
             };
-            if let Some((child_file, child)) = resolved {
+            if let Some((child_file, child)) = destination {
                 mounts.push(ResolvedMount {
                     parent_file: path.clone(),
                     parent: mount.parent.clone(),

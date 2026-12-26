@@ -3,7 +3,9 @@ use super::root::{validate_root_options, Root};
 use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use crate::config::v2::schema::StringOrList;
 use anyhow::Result;
-use no_mistakes_rule_kernel::validate_options::{invalid, option};
+use no_mistakes_rule_kernel::config::option_shapes::plain_expectation;
+use no_mistakes_rule_kernel::validate_options::{invalid, ConfigPath};
+use serde::de::IntoDeserializer;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
@@ -38,8 +40,21 @@ pub(crate) fn root_options(
     if let Some(exclude) = exclude_roots {
         mapping.insert("excludeRoots".into(), serde_yaml::to_value(exclude)?);
     }
-    let options: RootOptions = serde_yaml::from_value(mapping.into())
-        .map_err(|error| invalid(rule, option("roots"), format!("invalid roots: {error}")))?;
+    let options: RootOptions =
+        serde_path_to_error::deserialize(serde_yaml::Value::Mapping(mapping).into_deserializer())
+            .map_err(|error| {
+            let mut path = ConfigPath::default().key("options");
+            for segment in error.path() {
+                path = match segment {
+                    serde_path_to_error::Segment::Map { key } => path.key(key),
+                    serde_path_to_error::Segment::Seq { index } => path.index(*index),
+                    serde_path_to_error::Segment::Enum { variant } => path.key(variant),
+                    serde_path_to_error::Segment::Unknown => break,
+                };
+            }
+            let detail = plain_expectation(&error.inner().to_string());
+            invalid(rule, path, detail)
+        })?;
     validate_root_options(rule, &options.roots, options.exclude_roots.as_ref())?;
     Ok(options)
 }

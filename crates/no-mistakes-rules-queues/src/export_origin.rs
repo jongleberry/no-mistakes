@@ -174,6 +174,7 @@ impl<R: ImportResolverFacade> Walk<'_, R> {
 
 #[path = "export_origin_decide.rs"]
 mod decide;
+pub(crate) use decide::imported_binding;
 use decide::{decide, Step};
 
 #[cfg(test)]

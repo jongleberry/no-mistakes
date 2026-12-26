@@ -27,6 +27,15 @@ pub(super) fn merge_sql_unprefixed(
         .collect()
 }
 
+pub(super) fn take_from(
+    completed: &mut super::CompletedDomainChecks,
+) -> Vec<no_mistakes::codebase::rules::RuleFinding> {
+    let mut out = std::mem::take(&mut completed.queues.advisories);
+    out.extend(std::mem::take(&mut completed.rules.advisories));
+    out.extend(std::mem::take(&mut completed.filesystem_rules.advisories));
+    out
+}
+
 pub(super) fn collect(
     enabled: bool,
     include_suppressed: bool,

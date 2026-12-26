@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/native.mjs",
           "import": "<unknown>",
           "line": 3,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "run() { return this.#helper() }",
           "target": "unknown call"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/private.ts",
           "import": "<unknown>",
           "line": 25,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "run() { return this['helper']() }",
           "target": "unknown call"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/private.ts",
           "import": "<unknown>",
           "line": 30,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "run() { return this.#helper() }",
           "target": "unknown call"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/private.ts",
           "import": "this.helper",
           "line": 35,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "run() { return this.helper() }",
           "target": "unknown call"
@@ -51,7 +51,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/private.ts",
           "import": "this.helper",
           "line": 8,
-          "message": "forbidden call (application #1): unknown call; call a statically imported function with literal arguments so the rule can check it",
+          "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
           "rule": "forbidden-calls",
           "sourceLine": "private invoke() { return this.helper() }",
           "target": "unknown call"

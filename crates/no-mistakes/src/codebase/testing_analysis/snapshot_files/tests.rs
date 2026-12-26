@@ -110,3 +110,75 @@ fn external_snapshot_keeps_fallback_owners_outside_scoped_jest_or_bun_suites() {
         SnapshotKind::ExternalSnap
     ));
 }
+
+#[test]
+fn always_include_overrides_suite_excludes_for_every_snapshot_owner_kind() {
+    use crate::codebase::testing_analysis::{
+        project_filter::ProjectTestFilter, runner::TestRunner, test_filter::TestFileFilter,
+    };
+
+    let root = Path::new("/repo");
+    let cases = [
+        (
+            TestRunner::Vitest,
+            "vitest/*.test.ts",
+            "vitest/skipped.test.ts",
+            SnapshotKind::ExternalSnap,
+        ),
+        (
+            TestRunner::Jest,
+            "jest/*.test.ts",
+            "jest/skipped.test.ts",
+            SnapshotKind::ExternalSnap,
+        ),
+        (
+            TestRunner::Bun,
+            "bun/*.test.ts",
+            "bun/skipped.test.ts",
+            SnapshotKind::ExternalSnap,
+        ),
+        (
+            TestRunner::Node,
+            "node/*.test.mjs",
+            "node/skipped.test.mjs",
+            SnapshotKind::NodeSibling,
+        ),
+        (
+            TestRunner::Playwright,
+            "e2e/*.spec.ts",
+            "e2e/skipped.spec.ts",
+            SnapshotKind::PlaywrightDir,
+        ),
+    ];
+    let filters = cases
+        .iter()
+        .map(|&(runner, include, exclude, _)| {
+            (
+                runner,
+                ProjectTestFilter::from_patterns(&[include.to_string()], &[exclude.to_string()])
+                    .unwrap(),
+            )
+        })
+        .collect::<Vec<_>>();
+    let mut config = crate::config::v2::NoMistakesConfig::default();
+    config.tests.impact.always_include_tests = cases
+        .iter()
+        .map(|&(_, _, excluded_file, _)| excluded_file.to_string())
+        .collect();
+
+    let plan_filter = TestFileFilter::from_prepared_projects(root, &config, &[], filters.clone());
+    let impact_filter =
+        TestFileFilter::for_impact_from_prepared_projects(root, &config, &[], filters);
+
+    for (_, _, excluded_file, kind) in cases {
+        let test_path = root.join(excluded_file);
+        assert!(
+            !plan_filter.is_snapshot_owner_for(root, &test_path, kind),
+            "plan filter should keep excluding {excluded_file}"
+        );
+        assert!(
+            impact_filter.is_snapshot_owner_for(root, &test_path, kind),
+            "impact filter should include {excluded_file}"
+        );
+    }
+}

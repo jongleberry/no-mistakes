@@ -111,6 +111,9 @@ impl TestFileFilter {
         kind: SnapshotKind,
     ) -> bool {
         let rel = crate::codebase::ts_source::relative_slash_path(root, path);
+        if self.always_includes(&rel) {
+            return true;
+        }
         match kind {
             SnapshotKind::ExternalSnap => {
                 let vitest_configured = self

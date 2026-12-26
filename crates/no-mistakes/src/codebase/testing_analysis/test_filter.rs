@@ -128,16 +128,17 @@ impl TestFileFilter {
         self.configured_suite_match(&rel) == Some(true)
     }
 
+    pub(super) fn always_includes(&self, path: &str) -> bool {
+        self.always_include
+            .as_ref()
+            .is_some_and(|set| set.is_match(path))
+    }
+
     pub fn is_match_rel(&self, rel_path: &str) -> bool {
         if super::snapshot_files::is_snapshot_path(rel_path) {
             return false;
         }
-        // Opt-in stub/mock tests are always surfaced, bypassing suite excludes.
-        if self
-            .always_include
-            .as_ref()
-            .is_some_and(|set| set.is_match(rel_path))
-        {
+        if self.always_includes(rel_path) {
             return true;
         }
         if let Some(is_match) = self.configured_suite_match(rel_path) {
@@ -169,10 +170,7 @@ impl TestFileFilter {
     }
 }
 
-/// Compile an opt-in glob list into a [`GlobSet`]. Returns `None` when the list
-/// is empty (the unconfigured default) or when every pattern is malformed.
-/// Malformed patterns are skipped so a single bad glob does not silently
-/// disable the valid ones, and a panic is never possible.
+/// Ignore malformed globs and leave the override unset if none are valid.
 fn compile_optional_globset(patterns: &[String]) -> Option<GlobSet> {
     if patterns.is_empty() {
         return None;

@@ -233,6 +233,26 @@ fn bun_external_snapshots_select_owning_test_and_leave_unowned_unaccounted() {
     );
 }
 
+fn impact_plan_with_config(
+    root: &Path,
+    config: &str,
+    entries: &[&str],
+) -> crate::tests::TestPlan {
+    crate::tests::impact::generate_impact_plan(&crate::tests::ImpactArgs {
+        entrypoints: entries.iter().map(|entry| (*entry).to_owned()).collect(),
+        entrypoint_symbols: Vec::new(),
+        include_symbols: false,
+        root: root.to_path_buf(),
+        config: Some(no_mistakes_invocation::RepoPath::resolve_os_path(
+            root, config,
+        )),
+        tsconfig: None,
+        format: None,
+        json: true,
+    })
+    .unwrap()
+}
+
 #[test]
 fn node_sibling_snapshots_select_owning_test_and_leave_unowned_unaccounted() {
     let (_fixture, root) = saved_snapshot_fixture("snapshot-files-node");
@@ -246,4 +266,96 @@ fn node_sibling_snapshots_select_owning_test_and_leave_unowned_unaccounted() {
             "test/orphan.test.mjs.snapshot",
         ],
     );
+}
+
+#[test]
+fn impact_always_include_surfaces_excluded_snapshot_owners_across_runners() {
+    use crate::tests::TestFramework::{Bun, Jest, Node, Playwright, Vitest};
+
+    let (_fixture, root) = saved_snapshot_fixture("snapshot-files-impact-override");
+    let cases = [
+        (
+            Vitest,
+            "vitest/__snapshots__/skipped.test.ts.snap",
+            "vitest/skipped.test.ts",
+        ),
+        (
+            Jest,
+            "jest/__snapshots__/skipped.test.ts.snap",
+            "jest/skipped.test.ts",
+        ),
+        (
+            Bun,
+            "bun/__snapshots__/skipped.test.ts.snap",
+            "bun/skipped.test.ts",
+        ),
+        (
+            Node,
+            "node/skipped.test.mjs.snapshot",
+            "node/skipped.test.mjs",
+        ),
+        (
+            Playwright,
+            "e2e/skipped.spec.ts-snapshots/hero-chromium-linux.png",
+            "e2e/skipped.spec.ts",
+        ),
+    ];
+
+    for (runner, snapshot, test_file) in cases {
+        let base_impact = impact_plan_with_config(&root, ".no-mistakes.yml", &[snapshot]);
+        assert!(
+            base_impact.selected_tests.is_empty(),
+            "base impact {runner:?} {snapshot}: {:?}",
+            base_impact.selected_tests
+        );
+
+        let override_impact = impact_plan_with_config(&root, "override.yml", &[snapshot]);
+        let selected = override_impact
+            .selected_tests
+            .iter()
+            .map(|test| test.test_file.as_str())
+            .collect::<Vec<_>>();
+        assert_eq!(selected, [test_file], "override impact {runner:?}");
+
+        for framework in [None, Some(runner)] {
+            let mut args = resource_plan_args(
+                &root,
+                no_mistakes_invocation::RepoPath::resolve_os_path(&root, snapshot),
+            );
+            args.config = Some(no_mistakes_invocation::RepoPath::resolve_os_path(
+                &root,
+                "override.yml",
+            ));
+            args.framework = framework;
+            let plan = generate_plan(&args).unwrap();
+            assert!(
+                plan.selected_tests.is_empty(),
+                "plan {framework:?} {snapshot}: {:?}",
+                plan.selected_tests
+            );
+            assert_eq!(
+                plan.unaccounted_changed_files,
+                [snapshot],
+                "plan {framework:?} {snapshot}"
+            );
+        }
+    }
+
+    let all_snapshots = cases
+        .iter()
+        .map(|&(_, snapshot, _)| snapshot)
+        .collect::<Vec<_>>();
+    let mut expected = cases
+        .iter()
+        .map(|&(_, _, test_file)| test_file)
+        .collect::<Vec<_>>();
+    expected.sort_unstable();
+    let batched = impact_plan_with_config(&root, "override.yml", &all_snapshots);
+    let mut actual = batched
+        .selected_tests
+        .iter()
+        .map(|test| test.test_file.as_str())
+        .collect::<Vec<_>>();
+    actual.sort_unstable();
+    assert_eq!(actual, expected);
 }

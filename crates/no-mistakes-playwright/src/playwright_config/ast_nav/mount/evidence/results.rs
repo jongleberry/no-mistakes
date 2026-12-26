@@ -12,7 +12,7 @@ impl<'a> Evidence<'_, 'a> {
         if let Some(start) = self.locals.get(name) {
             return *start;
         }
-        if self.written.contains(name) {
+        if self.bindings.contains_key(&format!("?{name}")) || self.written.contains(name) {
             return Some(id.span.start);
         }
         if seen.insert(name) {

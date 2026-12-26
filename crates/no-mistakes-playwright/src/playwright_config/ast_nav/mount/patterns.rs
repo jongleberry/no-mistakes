@@ -80,45 +80,58 @@ pub(super) fn bind_pattern<'a>(
                     let item = match lookup(object, bindings, &name) {
                         Property::Value(entry, _) => Some(&entry.value),
                         Property::Absent => None,
-                        Property::Accessor(_) | Property::Unknown(_) => continue,
+                        Property::Accessor(_) | Property::Unknown(_) => {
+                            if parameter {
+                                opaque(&field.value, inner, bindings);
+                            }
+                            continue;
+                        }
                     };
                     pending.extend(selected(&field.value, item, bindings));
                 }
             }
-            (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(array)) => {
+            (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(_)) => {
+                let array = super::arguments::array(inner, bindings);
                 if let Some(rest) = fields.rest.as_ref().filter(|_| parameter) {
                     if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
-                        for (index, item) in array
-                            .elements
-                            .iter()
-                            .skip(fields.elements.len())
-                            .enumerate()
+                        if array.incomplete {
+                            opaque(&rest.argument, inner, bindings);
+                        }
+                        for (index, item) in
+                            array.values.iter().skip(fields.elements.len()).enumerate()
                         {
-                            if let Some(value) = item.as_expression() {
+                            if let Some(value) = item {
                                 bindings.insert(format!("{name}[{index}]"), value);
                             }
                         }
                     }
                 }
                 for (index, field) in fields.elements.iter().enumerate() {
-                    let item = array.elements.get(index);
-                    if matches!(
-                        item,
-                        Some(oxc_ast::ast::ArrayExpressionElement::SpreadElement(_))
-                    ) {
-                        break;
-                    }
                     if let Some(field) = field.as_binding_pattern() {
-                        pending.extend(selected(
-                            field,
-                            item.and_then(|item| item.as_expression()),
-                            bindings,
-                        ));
+                        if array.incomplete && index >= array.values.len() {
+                            opaque(field, inner, bindings);
+                        } else {
+                            let item = array.values.get(index).copied().flatten();
+                            pending.extend(selected(field, item, bindings));
+                        }
                     }
                 }
             }
+            _ if parameter => opaque(pattern, inner, bindings),
             _ => {}
         }
+    }
+}
+
+// Keep unresolved bindings distinct from absent values. Only a return
+// that actually reads one of these names needs the diagnostic.
+fn opaque<'a>(
+    pattern: &BindingPattern<'_>,
+    value: &'a Expression<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) {
+    for id in pattern.get_binding_identifiers() {
+        bindings.insert(format!("?{}", id.name), value);
     }
 }
 

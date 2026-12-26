@@ -40,7 +40,10 @@ pub(super) fn with_keys<'a>(
         match inner {
             Expression::AwaitExpression(wait) => value = &wait.argument,
             Expression::Identifier(id) => {
-                if written.contains(id.name.as_str()) || written.overlaps(id.name.as_str(), &keys) {
+                if bindings.contains_key(&format!("?{}", id.name))
+                    || written.contains(id.name.as_str())
+                    || written.overlaps(id.name.as_str(), &keys)
+                {
                     *evidence = Some(id.span.start);
                     return None;
                 }

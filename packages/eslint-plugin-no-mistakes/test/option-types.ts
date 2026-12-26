@@ -238,6 +238,9 @@ export const invalidNullableFetchOptions: ServerRequireNullableFetchWrapperOptio
   unanalyzable: "warn",
 };
 
-export const keys: plugin.PlaywrightNoMetaChordOptions = { registrationPackages: ["kit"] };
+export const keys: plugin.PlaywrightNoMetaChordOptions = {
+  pageCallbackFixtures: ["withPage"],
+  registrationPackages: ["kit"],
+};
 export const operation: plugin.AsyncOperationImport = { source: "tile-kit", name: "render" };
 export const asyncThrows: plugin.TestNoAsyncToThrowOptions = { asyncImports: [operation] };

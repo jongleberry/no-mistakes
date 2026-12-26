@@ -8,6 +8,12 @@ mod tags;
 
 use tags::split_tags;
 
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum ActionBuildOutput {
+    Build,
+    Uncertain,
+}
+
 pub(super) struct ActionBuild {
     pub(super) root: usize,
     pub(super) job: String,
@@ -17,6 +23,7 @@ pub(super) struct ActionBuild {
     pub(super) parallel_group: Option<usize>,
     pub(super) parallel_definitely_runs: bool,
     pub(super) tags: Vec<String>,
+    pub(super) output: ActionBuildOutput,
 }
 
 struct Scan<'a> {
@@ -112,6 +119,9 @@ fn collect_step(
     if !is_build_push(scan.document, step) || !loads(scan.document, step) {
         return;
     }
+    let Some(output) = call_output(scan.document, step) else {
+        return;
+    };
     let tags = scan
         .document
         .field(step, "with")
@@ -128,7 +138,29 @@ fn collect_step(
         parallel_group: parallel.group,
         parallel_definitely_runs: parallel.definitely_runs,
         tags,
+        output,
     });
+}
+
+fn call_output(document: &Document, step: usize) -> Option<ActionBuildOutput> {
+    let Some(call) = document
+        .field(step, "with")
+        .and_then(|with| document.field(with, "call"))
+        .and_then(|call| document.scalar_or_primitive(call))
+    else {
+        return Some(ActionBuildOutput::Build);
+    };
+    let call = call.trim();
+    if call == "build" {
+        return Some(ActionBuildOutput::Build);
+    }
+    if matches!(
+        call,
+        "check" | "outline" | "targets" | "subrequests.describe"
+    ) {
+        return None;
+    }
+    Some(ActionBuildOutput::Uncertain)
 }
 
 fn is_build_push(document: &Document, step: usize) -> bool {

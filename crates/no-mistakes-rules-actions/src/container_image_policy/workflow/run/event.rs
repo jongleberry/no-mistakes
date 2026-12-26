@@ -1,6 +1,6 @@
 //! Build and run events ordered as workflow steps.
 
-use super::action_builds::ActionBuild;
+use super::action_builds::{ActionBuild, ActionBuildOutput};
 use super::{built, docker, env, identity, judge, nested_step_definitely_runs, ExportedEnv};
 use crate::shell_commands::RunStep;
 use crate::yaml_document::Document;
@@ -36,7 +36,9 @@ pub(super) fn scan_event(
 ) -> bool {
     match event {
         Event::Build(action_build) => {
-            let certainty = if nested_step_definitely_runs(
+            let certainty = if action_build.output == ActionBuildOutput::Uncertain {
+                built::BuildCertainty::Uncertain
+            } else if nested_step_definitely_runs(
                 context.document,
                 action_build.step_node,
                 action_build.parallel_definitely_runs,

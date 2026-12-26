@@ -25,7 +25,7 @@ mod use_image;
 use apply::{apply_fact, unanalyzable};
 use certainty::{
     command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
-    disables_errexit_before, final_pipeline_command, shell_mode,
+    final_pipeline_command, shell_mode, ShellOptionStates,
 };
 pub(super) use collect_builds::collect_builds;
 use local_images::{built_keys, insert_built};
@@ -86,13 +86,18 @@ pub(super) fn scan_step(
         }
     }
     let mut pipeline_builds = pipeline_builds::PipelineBuilds::default();
+    let shell_options = ShellOptionStates::new(&script.commands);
     let mut and_builds: FxHashMap<String, Vec<std::ops::Range<usize>>> = FxHashMap::default();
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
         pipeline_builds.promote_before(built, command_start(command));
         let deferred = execution_scope::nested_under_trap(&script.commands, command);
-        let (errexit, pipefail) =
-            shell_mode(&script.commands, command, (step.errexit, step.pipefail));
+        let (errexit, pipefail) = shell_mode(
+            &script.commands,
+            command,
+            (step.errexit, step.pipefail),
+            shell_options.pipefail_before(command_index),
+        );
         let failure_without_pipefail =
             command.pipeline.is_some() && !final_pipeline_command(command) && !pipefail;
         let certainty = if deferred
@@ -100,7 +105,7 @@ pub(super) fn scan_step(
             || command_failure_may_be_tolerated(&script.commands, command)
             || !command_definitely_runs(&script.commands, command)
             || !errexit
-            || disables_errexit_before(&script.commands, command)
+            || shell_options.disables_errexit_before(command_index)
             || failure_without_pipefail
         {
             BuildCertainty::Uncertain

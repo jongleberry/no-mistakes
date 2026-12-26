@@ -60,6 +60,8 @@ pub(super) fn collect<'a>(
             && (testing_analysis::hooks().has_vitest_candidate_exports)(program));
     let dynamodb = plan.request.dynamodb_access_safety_scans.get(path);
     let semantic = (collect_vitest
+        || (plan.request.dynamic_imports
+            && (source.contains("mock") || source.contains("Mock") || source.contains("\\u")))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)

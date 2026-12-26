@@ -1,4 +1,5 @@
 mod aliases;
+mod bindings;
 pub mod setup;
 mod syntax;
 
@@ -40,12 +41,16 @@ pub struct Collector<'s> {
 }
 
 impl<'s> Collector<'s> {
-    pub fn new(source: &'s str, program: &Program<'_>) -> Self {
+    pub fn new(
+        source: &'s str,
+        program: &Program<'_>,
+        semantic: Option<&oxc_semantic::Semantic<'_>>,
+    ) -> Self {
         Self {
             source,
             facts: TestFacts::default(),
             mock_import_starts: HashSet::new(),
-            reachability: setup::Scan::new(source, program),
+            reachability: setup::Scan::new(source, program, semantic),
         }
     }
 
@@ -80,15 +85,17 @@ impl<'s> Collector<'s> {
 
     pub fn record_call_expression(&mut self, call: &CallExpression<'_>) {
         self.reachability.record_call(call);
-        if !is_mock_call(call) {
+        let Some(method @ ("mock" | "doMock" | "unstable_mockModule" | "setMock")) =
+            self.reachability.mock_method(call)
+        else {
             return;
-        }
+        };
         let Some(first) = call.arguments.first() else {
             return;
         };
         if let Some(specifier) = string_arg(first) {
             self.facts.mock_specifiers.push(specifier);
-        } else if accepts_typed_import_specifier(call) {
+        } else if matches!(method, "mock" | "doMock") {
             if let Argument::ImportExpression(import) = first {
                 if let Some(specifier) = string_expr(&import.source) {
                     self.facts.mock_specifiers.push(specifier);
@@ -119,39 +126,6 @@ impl<'a> Visit<'a> for Collector<'_> {
         self.record_import_equals(declaration);
         walk::walk_ts_import_equals_declaration(self, declaration);
     }
-}
-
-/// Returns the `vi`/`jest` mock method name for `call` (e.g. `"mock"`, `"doMock"`), or
-/// `None` if the callee is not a `vi.<method>()` / `jest.<method>()` static member call.
-/// Shared by `is_mock_call` and `accepts_typed_import_specifier` so both callee shapes are
-/// matched in one place.
-fn mock_method_name<'e>(call: &'e CallExpression<'_>) -> Option<&'e str> {
-    let Expression::StaticMemberExpression(member) = &call.callee else {
-        return None;
-    };
-    let Expression::Identifier(object) = &member.object else {
-        return None;
-    };
-    if !matches!(object.name.as_str(), "vi" | "jest") {
-        return None;
-    }
-    Some(member.property.name.as_str())
-}
-
-fn is_mock_call(call: &CallExpression<'_>) -> bool {
-    matches!(
-        mock_method_name(call),
-        Some("mock" | "doMock" | "unstable_mockModule" | "setMock")
-    )
-}
-
-/// Whether `call`'s first argument may be a typed `import(...)` mock specifier. Only
-/// `vi.mock` / `vi.doMock` / `jest.mock` / `jest.doMock` support the module-promise
-/// overload; `jest.setMock` and `jest.unstable_mockModule` accept a plain string module
-/// name only, so a literal `import(...)` passed there is a genuine runtime dynamic import
-/// (its result is not used as a specifier) and must still be tracked as one.
-fn accepts_typed_import_specifier(call: &CallExpression<'_>) -> bool {
-    matches!(mock_method_name(call), Some("mock" | "doMock"))
 }
 
 fn string_arg(arg: &Argument<'_>) -> Option<String> {

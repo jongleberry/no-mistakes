@@ -291,6 +291,51 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "mock_bindings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "control.test.ts",
+          "import": "two",
+          "line": 3,
+          "message": "dynamic import dependency `two` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test('load', async () => await import('two'))"
+        },
+        {
+          "file": "shadow.test.ts",
+          "import": "two",
+          "line": 10,
+          "message": "dynamic import dependency `two` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import('two')"
+        },
+        {
+          "file": "typed.test.ts",
+          "import": "three",
+          "line": 5,
+          "message": "dynamic import dependency `three` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await jest.mock(import('three'))"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "report": {
     "exitCode": 1,
     "report": {

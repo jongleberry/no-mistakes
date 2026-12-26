@@ -87,7 +87,13 @@ pub(crate) fn collect_with_postgres(
             runner, path, program, source,
         )
     });
-    let fused = super::program_walk::collect_fused_check_program(path, source, program, plan);
+    let fused = super::program_walk::collect_fused_check_program(
+        path,
+        source,
+        program,
+        plan,
+        prepared.semantic.as_ref().map(|built| &built.semantic),
+    );
     let server_route_client_boundary = plan.server_route_client_boundary.then(|| {
         if crate::codebase::check_facts::family_scope::applies(&plan.boundary_paths, path) {
             (react_analysis::hooks().extract_server_route_client_boundary)(path, source, program)

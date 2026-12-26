@@ -13,7 +13,7 @@ use std::sync::Arc;
 
 fn classify(path: &Path, source: &str) -> anyhow::Result<Classified> {
     crate::ast::with_program(path, source, |program, source| {
-        let mut scan = Scan::new(source, program);
+        let mut scan = Scan::new(source, program, None);
         scan.visit_program(program);
         Classified::from(scan.into_reachability())
     })

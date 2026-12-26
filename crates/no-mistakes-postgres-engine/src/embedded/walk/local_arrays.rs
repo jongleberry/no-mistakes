@@ -1,8 +1,12 @@
 //! What the scopes of a module prove about arrays declared inside a function:
 //! which are plain lists of SQL text, and which holes print a whole number.
+use super::variants::template::append::receiver;
+use crate::embedded::{first_call_argument, helpers::program::Lists};
 use crate::explain_write_rollback::embedded::handle_syntax;
 use crate::fx::{FxHashMap, FxHashSet};
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Program};
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::SemanticBuilder;
 use oxc_span::{GetSpan, Span};
@@ -22,6 +26,8 @@ pub(super) struct LocalArrays {
     /// Reads of the `length` of a list.
     lengths: FxHashSet<Span>,
     numbers: FxHashSet<Span>,
+    pub(super) lists: Lists,
+    projections: FxHashSet<Span>,
 }
 
 impl LocalArrays {
@@ -37,6 +43,7 @@ impl LocalArrays {
             .semantic;
         for node in semantic.nodes().iter() {
             match node.kind() {
+                AstKind::CallExpression(call) => found.note_projection(call),
                 AstKind::VariableDeclarator(declarator) => {
                     let BindingPattern::BindingIdentifier(name) = &declarator.id else {
                         continue;
@@ -67,6 +74,36 @@ impl LocalArrays {
             }
         }
         found
+    }
+
+    // A conditional append needs preceding helper text in every alternative.
+    // Other calls use the prepared pass, which preserves exact helper evidence.
+    fn note_projection(&mut self, call: &CallExpression<'_>) {
+        if !matches!(
+            first_call_argument(call).map(unwrap_ts_wrappers),
+            Some(Expression::ConditionalExpression(_))
+        ) {
+            return;
+        }
+        let mut link = call;
+        while let Some(Expression::CallExpression(inner)) = receiver(link).map(unwrap_ts_wrappers) {
+            if receiver(inner).is_none() {
+                break;
+            }
+            match first_call_argument(inner).map(unwrap_ts_wrappers) {
+                Some(Expression::CallExpression(helper)) => {
+                    self.projections.insert(helper.span);
+                }
+                // The earlier conditional covers the rest of this chain.
+                Some(Expression::ConditionalExpression(_)) => break,
+                _ => {}
+            }
+            link = inner;
+        }
+    }
+
+    pub(super) fn projection_lists(&self, call: Span) -> Option<&Lists> {
+        self.projections.contains(&call).then_some(&self.lists)
     }
 
     pub(super) fn separator(&self, span: Span) -> Option<&str> {

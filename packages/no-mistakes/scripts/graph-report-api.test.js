@@ -571,3 +571,21 @@ test(
     }
   },
 );
+
+test(
+  "bundler imports append an omitted source extension only after literal resolution misses",
+  { skip: !compiled },
+  async () => {
+    const { dependencies } = require("../index.js");
+    const root = join(__dirname, "../../../fixtures/codebase-analysis/bundler-suffix");
+    for (const [file, expected] of [
+      ["main.ts", ["dew.css.js", "flow.scss.js", "twig.tsx.js"]],
+      ["literal.ts", ["real.tsx"]],
+      ["implicit/entry.ts", ["dew.css.js"]],
+      ["esm/entry.mts", []],
+    ]) {
+      const result = await dependencies({ root, files: [file], depth: 1 });
+      assert.deepEqual(result.files.map(({ path }) => path).sort(), expected);
+    }
+  },
+);

@@ -1,10 +1,10 @@
 //! Escape handling for non-literal `import()`/`require()` in unselected files
 //! and unresolved namespace exports handed on whole.
 
-use super::escaped::Found;
+use super::found::Found;
 use super::Link;
+use crate::codebase::dependencies::graph::{normalized_slash_path, TemplatePrefixTarget};
 use crate::codebase::ts_source::relative_slash_path;
-use crate::codebase::workspace_resolution::WorkspaceLoadKind;
 use crate::fx::FxHashSet;
 use std::path::Path;
 
@@ -59,30 +59,82 @@ impl Link<'_> {
                 }
             }
             Some(prefix) => {
-                let undeclared = self.workspace.as_deref().is_some_and(|workspace| {
-                    workspace.specifier_is_undeclared(prefix, path, WorkspaceLoadKind::Import)
-                });
-                if !undeclared {
-                    return;
-                }
-                let stripped = prefix.trim_start_matches(ALIAS_MARKS).trim_start_matches('/');
-                let needle = format!("/{stripped}");
-                for module_path in self.facts.ts.keys() {
-                    if module_path == path {
-                        continue;
+                let target = self
+                    .graph
+                    .and_then(|graph| graph.template_prefix_target(path, prefix));
+                match target {
+                    Some(TemplatePrefixTarget::External) => {}
+                    Some(TemplatePrefixTarget::Prefixes {
+                        prefixes,
+                        package_dir,
+                        fallback_all,
+                    }) => {
+                        if *fallback_all {
+                            self.escape_all_other_modules(path, found, unresolved_names);
+                        } else {
+                            let mut matched = false;
+                            for module_path in self.facts.ts.keys() {
+                                if module_path == path {
+                                    continue;
+                                }
+                                let slash = normalized_slash_path(module_path);
+                                if prefixes.iter().any(|p| slash.starts_with(p.as_str())) {
+                                    self.module(module_path, found, unresolved_names);
+                                    matched = true;
+                                }
+                            }
+                            if !matched {
+                                if let Some(dir) = package_dir {
+                                    for module_path in self.facts.ts.keys() {
+                                        if module_path != path && module_path.starts_with(dir) {
+                                            self.module(module_path, found, unresolved_names);
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
-                    let rel = relative_slash_path(root, module_path);
-                    if stripped.is_empty() || rel.starts_with(stripped) || rel.contains(&needle) {
-                        self.module(module_path, found, unresolved_names);
+                    Some(TemplatePrefixTarget::Undeclared) | None => {
+                        self.escape_undeclared_prefix(root, path, prefix, found, unresolved_names);
                     }
                 }
             }
-            None => {
-                for module_path in self.facts.ts.keys() {
-                    if module_path != path {
-                        self.module(module_path, found, unresolved_names);
-                    }
-                }
+            None => self.escape_all_other_modules(path, found, unresolved_names),
+        }
+    }
+
+    fn escape_undeclared_prefix(
+        &self,
+        root: &Path,
+        path: &Path,
+        prefix: &str,
+        found: &mut Found,
+        unresolved_names: &mut FxHashSet<String>,
+    ) {
+        let stripped = prefix
+            .trim_start_matches(ALIAS_MARKS)
+            .trim_start_matches('/');
+        let needle = format!("/{stripped}");
+        for module_path in self.facts.ts.keys() {
+            if module_path == path {
+                continue;
+            }
+            let rel = relative_slash_path(root, module_path);
+            if stripped.is_empty() || rel.starts_with(stripped) || rel.contains(&needle) {
+                self.module(module_path, found, unresolved_names);
+            }
+        }
+    }
+
+    fn escape_all_other_modules(
+        &self,
+        path: &Path,
+        found: &mut Found,
+        unresolved_names: &mut FxHashSet<String>,
+    ) {
+        for module_path in self.facts.ts.keys() {
+            if module_path != path {
+                self.module(module_path, found, unresolved_names);
             }
         }
     }

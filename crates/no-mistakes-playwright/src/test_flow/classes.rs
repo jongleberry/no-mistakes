@@ -48,7 +48,7 @@ pub(super) fn collect(syntax: &Syntax<'_, '_>, class: &Class<'_>) -> Option<Clas
                     .value
                     .body
                     .as_ref()
-                    .and_then(|body| syntax.statements(&body.statements));
+                    .and_then(|body| syntax.statements(&body.statements).ok());
                 facts.methods.insert(name, body);
             }
             _ => {
@@ -115,7 +115,7 @@ fn constructor(syntax: &Syntax<'_, '_>, ctor: &Function<'_>, facts: &mut ClassFa
 // Field facts are read lazily, so only retain expressions that cannot perform
 // actions when the instance is created.
 fn field_value(syntax: &Syntax<'_, '_>, expression: &Expression<'_>) -> Option<Value> {
-    let value = syntax.value(expression)?;
+    let value = syntax.value(expression).ok()?;
     is_inert_field(&value).then_some(value)
 }
 

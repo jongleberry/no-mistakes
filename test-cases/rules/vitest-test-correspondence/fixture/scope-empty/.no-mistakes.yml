@@ -1,0 +1,6 @@
+rules:
+  - rule: vitest-test-correspondence
+    scope: repository
+    options:
+      scopes: [""]
+      testExtensions: [".test.ts"]

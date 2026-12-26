@@ -1,0 +1,10 @@
+{
+  "name": "@acme/app",
+  "private": true,
+  "imports": {
+    "#ui/*": "@acme/ui/*",
+    "#local/button": "@acme/built/button",
+    "#local/compiled": "@acme/compiled/button",
+    "#local/*": "./src/local/*"
+  }
+}

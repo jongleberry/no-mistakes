@@ -18,14 +18,14 @@ pub(super) struct Outcome {
     pub(super) diagnostics: AnalysisDiagnostics,
 }
 
-pub(super) struct Policy {
+pub(in super::super) struct Policy {
     pub(super) low: bool,
-    pub(super) unanalyzable: Unanalyzable,
+    pub(in super::super) unanalyzable: Unanalyzable,
 }
 
 /// The rule checks each test once. Any application that is not low keeps that
 /// shared walk at max, so a max application cannot lose findings.
-pub(super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
+pub(in super::super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
     let mut saw = false;
     let mut low = true;
     let mut unanalyzable = Unanalyzable::Ignore;

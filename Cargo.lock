@@ -907,11 +907,10 @@ dependencies = [
 
 [[package]]
 name = "granit-parser"
-version = "3.1.0"
+version = "3.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bfca8de6ceb4723d6793dd7af8e5afbcff4232e619b4314bb060ed80e36e477c"
+checksum = "0c0c9c8d86604ffb2ea33fd74af1c56902afeabd6570996f27088cd56cbcdaec"
 dependencies = [
- "arraydeque",
  "smallvec",
 ]
 
@@ -1677,7 +1676,7 @@ dependencies = [
  "directories",
  "git2",
  "globset",
- "granit-parser 3.1.0",
+ "granit-parser 3.1.1",
  "hcl-rs",
  "ignore",
  "insta",
@@ -2036,7 +2035,7 @@ dependencies = [
  "anyhow",
  "csv",
  "globset",
- "granit-parser 3.1.0",
+ "granit-parser 3.1.1",
  "no-mistakes-invocation",
  "no-mistakes-rule-kernel",
  "no-mistakes-ts-facts",
@@ -2250,7 +2249,7 @@ dependencies = [
  "anyhow",
  "git2",
  "globset",
- "granit-parser 3.1.0",
+ "granit-parser 3.1.1",
  "ignore",
  "jsonc-parser",
  "no-mistakes-invocation",

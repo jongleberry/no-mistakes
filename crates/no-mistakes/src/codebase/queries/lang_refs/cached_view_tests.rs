@@ -2,6 +2,26 @@ use super::super::{load::prepare_file, tests::fixture_root};
 use std::path::Path;
 
 #[test]
+fn every_lookup_of_a_view_reuses_one_pass_for_undecided_names() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/rust-name-proof/fixture");
+    let view = prepare_file(Path::new("crates/tally/src/config.rs"), Some(&root), None)
+        .expect("prepare facts")
+        .expect("rust view");
+    assert!(view.undecided.get().is_none());
+
+    let live = view.reference_files("limit");
+    assert!(live.contains(&view.root.join("crates/kiosk/src/factory.rs")));
+    let first = view.undecided.get().expect("undecided names");
+
+    view.reference_files_from(&view.root.join("crates/tally/src/ledger.rs"), "make");
+    assert!(std::ptr::eq(
+        first,
+        view.undecided.get().expect("reused names")
+    ));
+}
+
+#[test]
 fn multiple_declarations_reuse_the_view_reference_sources() {
     let root = fixture_root();
     let view = prepare_file(Path::new("python/greeter.py"), Some(&root), None)

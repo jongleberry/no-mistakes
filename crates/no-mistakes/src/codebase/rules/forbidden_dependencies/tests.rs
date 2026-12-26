@@ -1,10 +1,28 @@
 use super::shared::application_scope;
 use super::*;
+use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 
 use std::path::{Path, PathBuf};
 
 mod directory_roots;
 mod shared_facts;
+
+/// The findings of one application, without what `unanalyzable` only advises.
+fn check_rule_application(
+    root: &Path,
+    config: &NoMistakesConfig,
+    rule: &crate::config::v2::schema::RuleDef,
+    opts: &Options,
+    graph: &DepGraph,
+    scope: shared::ApplicationScope<'_>,
+) -> Result<(
+    Vec<RuleFinding>,
+    Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
+)> {
+    let (diagnostics, dotnet) =
+        application::application_diagnostics(root, config, rule, opts, graph, scope)?;
+    Ok((diagnostics.findings, dotnet))
+}
 
 fn fixture(name: &str) -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(

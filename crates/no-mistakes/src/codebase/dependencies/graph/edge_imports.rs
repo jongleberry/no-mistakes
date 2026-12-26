@@ -20,6 +20,7 @@ fn collect_import_edges(
     graph_files: &GraphFiles,
     interner: &PathInterner,
 ) -> ImportPass {
+    let template_index = TemplatePathIndex::new(graph_files);
     let grouped = parsed_imports
         .par_iter()
         .map(|(path, facts, reachable)| {
@@ -29,13 +30,19 @@ fn collect_import_edges(
                 reachable,
                 resolver,
                 workspace,
-                graph_files,
+                &template_index,
                 interner,
             )
         })
         .collect::<Vec<_>>();
     let mut pass = ImportPass::default();
-    for (importer, edges, targets) in grouped {
+    for FileImportPass {
+        importer,
+        edges,
+        targets,
+        template_prefixes,
+    } in grouped
+    {
         pass.edges.extend(edges);
         for (specifier, kind, include_in_aggregate, target) in targets {
             merge_import_target_for_kind(
@@ -47,6 +54,7 @@ fn collect_import_edges(
                 include_in_aggregate,
             );
         }
+        record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }
     project_injected_paths(
         &mut pass,
@@ -58,6 +66,8 @@ fn collect_import_edges(
     );
     pass
 }
+
+include!("edge_import_template_prefix.rs");
 
 fn project_injected_paths(
     pass: &mut ImportPass,
@@ -94,7 +104,6 @@ fn project_injected_paths(
         pass.targets.entry(path).or_default().injected.push(target);
     }
 }
-
 include!("edge_import_pass.rs");
 include!("edge_injected_paths.rs");
 include!("edge_import_pass_helpers.rs");

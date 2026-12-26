@@ -25,7 +25,9 @@ project with several target frameworks gets its files from the project file.
 
 A test file that is not UTF-8 is still selected when its own compiler accepts
 it. When a source of the planned language cannot be read, the plan warns with
-its path, because a test connected through that file can be missing.
+its path, because a test connected through that file can be missing. Vitest,
+Playwright, Jest, Bun, Node, Swift, and .NET plans also warn when an unreadable
+backend or queue source could connect a changed file to an unselected test.
 
 Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned

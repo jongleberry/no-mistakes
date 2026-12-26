@@ -4,7 +4,14 @@ Find impacted tests from explicit changed files.
 
 ```sh
 no-mistakes tests impact src/api.mts --format json
+no-mistakes tests impact fern/data/growth.txt --root fixtures/test-plan/cargo-impact --format json
 ```
+
+With a root Cargo manifest or configured `tests.rust.packages`, file queries
+include Cargo test modules, literal fixture readers, and examples and benches
+that opt into testing. Inspect `fallback_triggered` and `fallback_reason`
+(`fallbackTriggered` and `fallbackReason` in Node) for wider Cargo selections.
+Impact has no environment or group limit. Use `tests plan cargo` for those.
 
 Use this when an agent already knows the changed files and wants a structured
 test set without parsing a git diff. Impact traversal is file-scoped by default.

@@ -36,6 +36,8 @@ fn nextjs_no_caching_json_matches_snapshot() {
                 "../../../rules/nextjs-no-caching/config/nextjs_no_caching_fails_for_cache_features.yml",
             ),
             c("report", effort, "report.yml"),
+            c("typed", "rules/nextjs-no-caching/cedar", ".no-mistakes.yml"),
+            c("typed_low", "rules/nextjs-no-caching/cedar", "low.yml"),
             c("advise", effort, "advise.yml"),
             c("ignore", effort, "ignore.yml"),
         ],

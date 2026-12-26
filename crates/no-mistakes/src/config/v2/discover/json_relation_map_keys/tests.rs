@@ -91,3 +91,23 @@ fn fragment_duplicate_json_keeps_raw_validation_and_location() {
     assert!(error.contains("duplicate key accountId"), "{error}");
     assert!(error.contains(&format!("{}:5:", path.display())), "{error}");
 }
+
+#[test]
+fn repository_shorthand_rejects_duplicate_columns_before_normalization() {
+    for name in ["repository.yml", "repository.json"] {
+        assert_eq!(
+            check(name).unwrap_err().to_string(),
+            "postgres-json-relation-ids option keyColumnMap: duplicate key accountId"
+        );
+    }
+    let path = fixture("repository-fragment.jsonc");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let error = super::validate_fragment(&source, &path, "rules").unwrap_err();
+    assert_eq!(
+        error.to_string(),
+        format!(
+            "{}:5: postgres-json-relation-ids option keyColumnMap: duplicate key accountId",
+            path.display()
+        )
+    );
+}

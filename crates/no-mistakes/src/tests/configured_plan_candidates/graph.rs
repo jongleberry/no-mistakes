@@ -18,14 +18,17 @@ fn graph_candidates(
     let barrels = graph.barrel_reexport_index();
     let mut selected: BTreeMap<String, SelectedTest> = BTreeMap::new();
     for changed in changed_files {
-        // Native discovery includes every member of the test target. A
-        // direct hit can still be a helper used by another test file.
+        // Native discovery includes every member of the test target, and the
+        // Python and PHP globs every file under `tests/`. A direct hit can
+        // still be a helper used by another test file.
         if all_test_set.contains(changed)
             && !matches!(
                 framework,
                 super::args::TestFramework::Dotnet
                     | super::args::TestFramework::Swift
                     | super::args::TestFramework::Cargo
+                    | super::args::TestFramework::Python
+                    | super::args::TestFramework::Php
             )
         {
             continue;

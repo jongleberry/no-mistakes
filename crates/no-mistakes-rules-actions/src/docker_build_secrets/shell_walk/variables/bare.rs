@@ -8,18 +8,25 @@ use crate::launchers::wrappers::EnvEffect;
 use std::collections::BTreeMap;
 use tree_sitter::Node;
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(in crate::docker_build_secrets) enum ForwardState {
+    No,
+    Yes,
+    Uncertain,
+}
+
 impl ShellVariables<'_, '_> {
     /// Whether that environment holds a secret under `name`: from a prefix
     /// assignment, from `env:`, from an exported assignment, or from a wrapper
     /// such as `env`/`sudo`/`exec`.
-    pub(in crate::docker_build_secrets) fn forwards(&self, name: &str) -> bool {
+    pub(in crate::docker_build_secrets) fn forwards(&self, name: &str) -> ForwardState {
         let assigned = self.assigned();
         let prefix = self
             .command
             .named_children(&mut self.command.walk())
             .filter(|child| child.kind() == "variable_assignment" && self.names(*child, name))
             .last();
-        let mut holds = if let Some(prefix) = prefix {
+        let holds = if let Some(prefix) = prefix {
             prefix
                 .child_by_field_name("value")
                 .is_some_and(|value| self.value_holds_secret(name, value, &assigned))
@@ -29,22 +36,37 @@ impl ShellVariables<'_, '_> {
                     || self.env.holds_secret(name, self.options)
                     || self.exported(name))
         };
+        let mut state = if holds {
+            ForwardState::Yes
+        } else {
+            ForwardState::No
+        };
         for effect in self.env_effects {
             match effect {
-                EnvEffect::Clear => holds = false,
-                EnvEffect::Unset(unset) if unset == name => holds = false,
+                EnvEffect::Clear => state = ForwardState::No,
+                EnvEffect::Unset(unset) if unset == name => state = ForwardState::No,
+                EnvEffect::Unknown => {
+                    if state == ForwardState::Yes {
+                        state = ForwardState::Uncertain;
+                    }
+                }
                 EnvEffect::Set {
                     name: set,
                     word_index,
                 } if set == name => {
-                    holds = word_index
+                    let sets_secret = word_index
                         .and_then(|i| self.command_nodes.get(i))
                         .is_some_and(|&node| self.wrapper_set_holds_secret(name, node, &assigned));
+                    state = if sets_secret {
+                        ForwardState::Yes
+                    } else {
+                        ForwardState::No
+                    };
                 }
                 _ => {}
             }
         }
-        holds
+        state
     }
 
     fn wrapper_set_holds_secret(

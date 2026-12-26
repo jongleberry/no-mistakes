@@ -341,6 +341,62 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "prefix-match": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Next.js: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "prefix-match-overlapping": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "web/pages/api/orders.ts",
+          "line": 1,
+          "message": "Next.js: Move to backend: Next.js API/server routes are disabled; move server endpoints out of the Next.js app",
+          "rule": "nextjs-no-api-routes",
+          "sourceLine": "export default function handler() {"
+        }
+      ],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "projects": {
     "exitCode": 1,
     "report": {
@@ -370,6 +426,44 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "name": "react-rules",
           "rules": [
             "nextjs-no-api-routes"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "self-prefixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "admin/pages/api/legacy.ts",
+          "line": 1,
+          "message": "directive names disabled or out-of-scope rule `nextjs-no-api-routes`; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "invalid-disable-directive",
+          "sourceLine": "// no-mistakes-disable-file nextjs-no-api-routes: replaced by the gateway next quarter",
+          "target": "nextjs-no-api-routes"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "package.json",
+          "line": 1,
+          "message": "package.json: package.json: must declare \"license\": \"MIT\".",
+          "rule": "package-json-required-fields",
+          "sourceLine": "{ \"name\": \"shop\", \"private\": true }",
+          "target": "license"
+        }
+      ],
+      "skills": [
+        {
+          "name": "dependency-rules",
+          "rules": [
+            "package-json-required-fields"
           ]
         }
       ],

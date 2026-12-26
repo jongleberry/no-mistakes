@@ -77,7 +77,10 @@ pub(super) fn inspect_gh_command(
     }
     if method != MethodState::Valid {
         if let Some((u_line, detail)) = uncertain {
-            diagnostics.unanalyzable(env.policy, unanalyzable_finding(env.rel, u_line, &detail));
+            diagnostics.unanalyzable(
+                env.policy,
+                unanalyzable_finding(env.rel, u_line, &detail, env.messages.rule_message),
+            );
         } else if has_field {
             check_field_method(env, script, endpoint, method, cmd_line, diagnostics);
         }
@@ -99,7 +102,10 @@ fn report_endpoint_risk(
             true
         }
         Risk::Unanalyzable(reason) => {
-            diagnostics.unanalyzable(env.policy, unanalyzable_finding(env.rel, line, reason));
+            diagnostics.unanalyzable(
+                env.policy,
+                unanalyzable_finding(env.rel, line, reason, env.messages.rule_message),
+            );
             true
         }
         Risk::Clean if !is_quoted_node(node) && has_adjacent_ampersand(node) => {

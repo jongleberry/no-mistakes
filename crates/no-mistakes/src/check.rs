@@ -11,7 +11,7 @@ pub(crate) use format::CheckFormat;
 use run::run_selected_checks;
 
 #[derive(Args, Debug)]
-pub(crate) struct CheckArgs {
+pub struct CheckArgs {
     /// Project root directory.
     #[arg(long, default_value = ".", global = true)]
     root: PathBuf,
@@ -23,13 +23,13 @@ pub(crate) struct CheckArgs {
     tsconfig: Option<PathBuf>,
     /// Override repository and per-rule analysis effort.
     #[arg(long, value_enum)]
-    pub(crate) effort: Option<no_mistakes::config::v2::Effort>,
+    pub effort: Option<no_mistakes::config::v2::Effort>,
     /// Run only configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable.
     #[arg(long = "only", value_name = "SELECTOR")]
-    pub(crate) only: Vec<String>,
+    pub only: Vec<String>,
     /// Skip configured rules matching a selector (rule ID, `group:<name>`, or `requires:schemaCatalogPath`). Repeatable; wins over `--only`.
     #[arg(long = "skip", value_name = "SELECTOR")]
-    pub(crate) skip: Vec<String>,
+    pub skip: Vec<String>,
     /// Output format: json, yml, md, paths, human, github.
     #[arg(
         long,
@@ -51,7 +51,7 @@ pub(crate) struct CheckArgs {
     include_runner_config_deadlines: bool,
     /// Include per-obligation proof and residual SQL coverage in structured output.
     #[arg(long, global = true)]
-    pub(crate) include_sql_verdicts: bool,
+    pub include_sql_verdicts: bool,
     /// Create the configured check baseline or prune stale entries.
     #[arg(long)]
     pub(crate) write_baseline: bool,
@@ -60,13 +60,13 @@ pub(crate) struct CheckArgs {
     pub(crate) allow_growth: bool,
     /// Read supplemental PostgreSQL schema from this environment variable.
     #[arg(long, global = true)]
-    pub(crate) connection_env: Option<String>,
+    pub connection_env: Option<String>,
     /// Severity for conflicting catalog definitions.
     #[arg(long, value_enum, global = true)]
-    pub(crate) catalog_conflicts: Option<check_runner::CatalogConflicts>,
+    pub catalog_conflicts: Option<check_runner::CatalogConflicts>,
     /// Which definitions to use when catalog facts conflict.
     #[arg(long, value_enum, global = true)]
-    pub(crate) catalog_conflict_treatment: Option<check_runner::CatalogConflictTreatment>,
+    pub catalog_conflict_treatment: Option<check_runner::CatalogConflictTreatment>,
     /// Merge-base ref for shrink-only allow lists.
     #[arg(long)]
     pub(crate) base: Option<String>,

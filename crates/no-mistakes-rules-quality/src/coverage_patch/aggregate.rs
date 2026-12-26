@@ -117,7 +117,10 @@ fn pool_findings(
             for &line in &file.excused {
                 findings.push(file.finding(
                     &[line],
-                    "uncovered line excused by a disable directive".to_owned(),
+                    with_message(
+                        message,
+                        "uncovered line excused by a disable directive".to_owned(),
+                    ),
                 ));
             }
         }
@@ -138,14 +141,17 @@ fn pool_findings(
     // Preserve file-local evidence for annotations and advisory baselines. Only
     // the first finding needs the full breakdown, which can be large.
     for file in failures {
-        let text = format!(
-            "{} entry {}: {summary}. {} {}/{} (test {})",
-            RULE_ID,
-            entry.unwrap_or("1"),
-            file.file,
-            file.covered,
-            file.covered + file.missed.len(),
-            describe_lines(&file.missed)
+        let text = with_message(
+            message,
+            format!(
+                "{} entry {}: {summary}. {} {}/{} (test {})",
+                RULE_ID,
+                entry.unwrap_or("1"),
+                file.file,
+                file.covered,
+                file.covered + file.missed.len(),
+                describe_lines(&file.missed)
+            ),
         );
         findings.push(file.finding(&file.missed, text));
     }

@@ -10,10 +10,14 @@ use std::path::{Path, PathBuf};
 mod patterns;
 mod project_arrays;
 mod projects;
+mod setup;
 #[cfg(test)]
 pub(in crate::integration_tests) mod tests;
 
+#[derive(Default)]
 pub(in crate::integration_tests) struct ParsedPlaywrightConfig {
+    pub(in crate::integration_tests) setups:
+        Vec<crate::integration_tests::types::VitestSetupDependency>,
     projects: Vec<PlaywrightProject>,
     names_complete: bool,
 }
@@ -60,10 +64,11 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 UnresolvedPlaywrightCause::Import,
             );
         }
-        return Ok(ParsedPlaywrightConfig {
-            projects: Vec::new(),
-            names_complete: false,
-        });
+        return Ok(ParsedPlaywrightConfig::default());
+    };
+    let mut parsed = ParsedPlaywrightConfig {
+        setups: setup::dependencies(root_object, &bindings, source, path),
+        ..Default::default()
     };
     let (root_options, unproved_binding, uncertain) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
@@ -85,13 +90,11 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         if any_unknown_dir && unresolved.is_none() {
             projects::record_unknown_directory(path, root_object, source);
         }
-        return Ok(ParsedPlaywrightConfig {
-            projects: vec![merge(None, known)],
-            names_complete: false,
-        });
+        parsed.projects.push(merge(None, known));
+        return Ok(parsed);
     }
-    let names_complete = !uncertain && unresolved.is_none() && patterns::literal_names(root_object);
-    let mut projects = Vec::new();
+    parsed.names_complete =
+        !uncertain && unresolved.is_none() && patterns::literal_names(root_object);
     for mut project_options in project_options {
         let known = projects::effective_directory_known(
             &project_options,
@@ -106,15 +109,12 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 root_object.span(),
             );
         }
-        projects.push(merge(Some(project_options), known));
+        parsed.projects.push(merge(Some(project_options), known));
     }
     if any_unknown_dir && unresolved.is_none() {
         projects::record_unknown_directory(path, root_object, source);
     }
-    Ok(ParsedPlaywrightConfig {
-        projects,
-        names_complete,
-    })
+    Ok(parsed)
 }
 
 fn merge_project(

@@ -59,7 +59,11 @@ impl DepGraph {
                     CanonicalEdge::new(
                         NodeId::file(test.clone()),
                         NodeId::file(setup.clone()),
-                        EdgeKind::VitestSetup(*field),
+                        if project.runner == crate::codebase::test_discovery::TestRunner::Playwright {
+                            EdgeKind::Resource
+                        } else {
+                            EdgeKind::VitestSetup(*field)
+                        },
                     )
                 }));
                 if !project.module_name_mapper.is_empty() {

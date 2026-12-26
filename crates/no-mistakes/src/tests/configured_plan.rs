@@ -81,7 +81,7 @@ use lockfile_seeds::{
 };
 use native_fallback::{
     native_dependency_candidates, native_fallback_selection, NativeFallbackScope,
-    NativeFallbackSelectionInputs,
+    NativeFallbackSelectionInputs, UnknownUsers,
 };
 use native_semantic_fallback::{native_semantic_fallback_plan, NativeSemanticFallbackInputs};
 use native_semantic_seeds::native_semantic_seed_candidates;
@@ -91,23 +91,3 @@ use vitest_setup_groups::{VitestSetupFallback, VitestSetupFallbackInputs, Vitest
 include!("configured_plan/generate.rs");
 include!("configured_plan/generate_tail.rs");
 include!("configured_plan/early_fallback.rs");
-
-fn python_fixture_warnings(
-    framework: TestFramework,
-    root: &Path,
-    sources: &no_mistakes::codebase::ts_source::SourceStore,
-) -> Vec<Warning> {
-    if framework != TestFramework::Python {
-        return Vec::new();
-    }
-    sources
-        .python_fixture_errors()
-        .into_iter()
-        .map(|(path, error)| Warning {
-            r#type: "python-fixture-unanalyzable".to_owned(),
-            file: relative_path(root, &path),
-            message: format!("Could not analyze pytest fixtures: {error}"),
-            line: None,
-        })
-        .collect()
-}

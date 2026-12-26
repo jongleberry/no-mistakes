@@ -7,6 +7,7 @@ use super::borrowed::TakenFiles;
 use super::ExternalPaths;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::fx::{fx_map, FxHashMap, PathSet};
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 mod declare;
@@ -42,7 +43,10 @@ pub(super) struct Target<'a> {
     pub(super) build: bool,
 }
 
+pub(super) type PathModules = BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>;
+
 pub(super) struct Names<'a> {
+    pub(super) path_modules: PathModules,
     pub(super) workspace: &'a OrdinaryWorkspace,
     pub(super) parsed: FxHashMap<&'a Path, &'a Parsed>,
     pub(super) nodes: Vec<Node<'a>>,
@@ -66,6 +70,7 @@ impl<'a> Names<'a> {
             .filter_map(|(path, links)| Some((path.as_path(), links.parsed()?)))
             .collect();
         let mut names = Self {
+            path_modules: BTreeMap::new(),
             workspace,
             parsed,
             nodes: Vec::new(),
@@ -141,6 +146,17 @@ impl<'a> Names<'a> {
         self.declare(file, parsed, &scopes);
         for module in &parsed.modules {
             for declared in declared_files(file, module, self.inventory, owned, true) {
+                // Only this mounting context knows which directory owns inline children.
+                if declared.by_path {
+                    let mut parts = module.scope.clone();
+                    parts.push(module.name.clone());
+                    self.path_modules
+                        .entry(file.to_owned())
+                        .or_default()
+                        .entry(parts.join("."))
+                        .or_default()
+                        .insert(declared.file.to_owned());
+                }
                 let child = self.child(declared.file, scopes[&module.scope], &module.name);
                 self.mount(declared.file, child, declared.by_path, above);
             }

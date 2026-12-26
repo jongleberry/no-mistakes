@@ -42,6 +42,10 @@ pub(super) fn legacy_call_matches_local_target(
     local_names: &BTreeSet<String>,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
 ) -> bool {
+    // Membership links an owner to a method, whose name can also be a module binding.
+    if call.invocation == crate::codebase::dependencies::extract::InvocationKind::Membership {
+        return false;
+    }
     if !matches_local_callee(&call.callee, local_names) {
         return false;
     }

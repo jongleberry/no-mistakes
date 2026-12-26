@@ -49,6 +49,7 @@ impl ParsedPlaywrightConfig {
                 };
                 ConfigProject {
                     config: Some(config.to_string()),
+                    vitest_setup: self.setups.clone(),
                     policy_name: project.policy_name,
                     runner_project_arg: project.runner_project_arg,
                     playwright_storage_state: project.storage_state,
@@ -156,12 +157,9 @@ impl super::Options {
 
 impl super::PlaywrightProject {
     pub(super) fn test_dir(&self, root: &Path) -> PathBuf {
-        let path = Path::new(&self.test_dir);
-        if path.is_absolute() {
-            path.to_path_buf()
-        } else {
-            crate::config::resolve(root, &self.config_dir).join(path)
-        }
+        // Scope and matcher strings must use the same spelling as the inventory.
+        let dir = crate::config::resolve(root, &self.config_dir);
+        crate::codebase::ts_resolver::normalize_path(&dir.join(Path::new(&self.test_dir)))
     }
 }
 

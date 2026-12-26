@@ -143,7 +143,7 @@ pub fn analyze_project_with_prepared_facts_indexed_and_catalog_and_session(
         session,
         build_prepared_report,
     )
-    .map(|(report, _)| report)
+    .map(|(report, _)| report.with_topic_clusters(config))
 }
 
 #[doc(hidden)]

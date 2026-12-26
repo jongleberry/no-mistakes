@@ -204,7 +204,10 @@ fn an_ordering_only_catalog_errors_and_missing_evidence_skips() {
     assert!(missing.status.success());
     let report: serde_json::Value = serde_json::from_slice(&missing.stdout).unwrap();
     assert_eq!(report["rules"], serde_json::json!([]));
-    assert!(report["warnings"][0].as_str().unwrap().starts_with("Skipped postgres-bounded-statements"));
+    assert!(report["warnings"][0]
+        .as_str()
+        .unwrap()
+        .starts_with("Skipped postgres-bounded-statements"));
 }
 
 #[test]

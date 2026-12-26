@@ -36,8 +36,10 @@ pub(super) fn collect(
             |p| p.extension().is_some_and(|e| e == "go"),
         )?;
         let policy = request.config.effective_rule_analysis(rule)?.unanalyzable;
+        let msg = rule.message.as_deref();
         for path in files {
-            let Some((source, tree)) = input(sources, request.root, &path, policy, output) else {
+            let Some((source, tree)) = input(sources, request.root, &path, policy, msg, output)
+            else {
                 continue;
             };
             let root = tree.root_node();
@@ -48,18 +50,14 @@ pub(super) fn collect(
             for function in functions(root) {
                 for (line, method, task) in violations(function, &source, sdk, &packages, &targets)
                 {
-                    let label = task.map_or_else(
-                        || "Asynq task".to_owned(),
-                        |name| format!("Asynq task `{name}`"),
-                    );
-                    let body = format!(
-                        "{label} may run before the transaction commits. Enqueue after commit or use a transactional outbox."
-                    );
+                    let label = task
+                        .map_or_else(|| "Asynq task".to_owned(), |n| format!("Asynq task `{n}`"));
+                    let body = format!("{label} may run before the transaction commits. Enqueue after commit or use a transactional outbox.");
                     output.findings.push(RuleFinding {
                         rule: RULE_ID.into(),
                         file: relative_slash_path(request.root, &path),
                         line,
-                        message: rule.with_message(body.clone()),
+                        message: rule.with_message(body),
                         import: Some(method.into()),
                         target: task.map(str::to_owned),
                         causes: Vec::new(),
@@ -162,6 +160,7 @@ fn input(
     root: &Path,
     path: &Path,
     policy: crate::config::v2::Unanalyzable,
+    rule_message: Option<&str>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<(Arc<str>, tree_sitter::Tree)> {
     let reason = match sources.read_source_path(path) {
@@ -176,8 +175,9 @@ fn input(
         }
         Err(error) => format!("failed to read Go source ({error})"),
     };
-    let message = format!(
-        "Cannot check Asynq enqueues because analysis {reason}. Fix the file and rerun the check."
+    let message = no_mistakes_rule_kernel::config::rules::entry_message::with_message(
+        rule_message,
+        format!("Cannot check Asynq enqueues because analysis {reason}. Fix the file and rerun the check."),
     );
     output.unanalyzable(
         policy,

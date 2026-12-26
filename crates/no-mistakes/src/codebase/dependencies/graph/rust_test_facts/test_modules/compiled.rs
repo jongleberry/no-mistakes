@@ -45,12 +45,13 @@ impl Compiled {
         meta: &RustPackageMeta,
         modules: &Modules<'_>,
     ) {
-        // Only an inferred script may be absent without leaving a gap.
-        let Some(script) = meta
-            .build_script
-            .as_ref()
-            .filter(|s| meta.explicit_build || modules.files.contains(*s))
-        else {
+        // An excluded script can mount visible modules. Check only its existence,
+        // leaving the tree incomplete unless the default script is known absent.
+        let Some(script) = meta.build_script.as_ref().filter(|s| {
+            meta.explicit_build
+                || modules.files.contains(*s)
+                || !matches!(s.try_exists(), Ok(false))
+        }) else {
             return;
         };
         let mut files = built(script, modules, Target::Build);

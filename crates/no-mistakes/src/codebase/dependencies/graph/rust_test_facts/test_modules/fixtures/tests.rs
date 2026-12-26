@@ -110,3 +110,20 @@ fn fixture_edges_deduplicate_per_reader_and_scope_exact_superseding() {
     assert!(computed.contains(&root.join("tests/computed_only.rs")));
     assert!(!computed.contains(&root.join("tests/both.rs")));
 }
+
+#[test]
+fn excluded_default_build_script_keeps_its_package_uncertain() {
+    let root = fixture_root("script-modules");
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let sources = snapshot.source_store_for(&root);
+    let mut files = snapshot.paths_for(&root);
+    let script = root.join("glint/build.rs");
+    assert!(files.contains(&script));
+    Arc::make_mut(&mut files).retain(|path| path != &script);
+    let (facts, _) = collect(&root, &files, &sources, &PathInterner::new(), true);
+
+    let glint = root.join("glint");
+    assert!(facts.build_input(&glint, &glint.join("src/build.rs"), false));
+    let kite = root.join("kite");
+    assert!(!facts.build_input(&kite, &kite.join("src/lib.rs"), false));
+}

@@ -23,7 +23,7 @@ fetched rows with a list the rule cannot see, so it is not judged. The rule is s
 and best effort: a list sliced directly
 at its declaration is not judged.
 
-A helper that receives a page from its caller cannot show how many records the caller requested. In files dedicated to those helpers, `checkUnverifiedLengths` can flag equality and inclusive comparisons against configured bounds without a visible fetch. It defaults to off because unrelated arrays can have the same length. One flag name can be a user-facing next page and another a batch job's "run again" flag, where an empty last read is intended, so the check can be limited to some of the names. A strict `>` comparison remains valid. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
+A helper that receives a page from its caller cannot show how many records the caller requested. In files dedicated to those helpers, `checkUnverifiedLengths` can flag equality and inclusive comparisons against configured bounds without a visible fetch. It defaults to off because unrelated arrays can have the same length. One flag name can be a user-facing next page and another a batch job's "run again" flag, where an empty last read is intended, so the check can be limited to some of the names. A strict `>` comparison remains valid. A separate check for local variables leaves batch result properties free to request a final empty read. With `checkUnverifiedLengths`, enable `literalFetchSizes` for positive integer comparisons such as `rows.length === 100`. Include `"getEffectiveLimit()"` in `bounds` to match direct calls such as `getEffectiveLimit(options) == rows.length` when the fetch is external. Arguments can vary. Keep batch readers that intentionally allow an empty read outside this override.
 
 ## Disallowed
 
@@ -46,7 +46,7 @@ async function page(limit) {
 With `rowProperties: ["rows"]`, `const { rows } = await findRows({ limit })` and
 `const { rows: users } = …` are the same fetched list as `result.rows`. A nested pattern, a
 default value, a computed key, and rows replaced on the result first are not judged. With
-`checkUnverifiedLengths`, such destructured rows are reported whatever size the fetch asks for,
+`checkUnverifiedLengths` or `checkUnverifiedBindings` for the corresponding flag, comparisons on these destructured rows are reported whatever size the fetch asks for,
 because the size can be inside the SQL text.
 
 ## Related rules

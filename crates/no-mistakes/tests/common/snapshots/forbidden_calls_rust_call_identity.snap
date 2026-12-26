@@ -24,6 +24,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: cannot resolve Rust function root `src/lib.rs#absent`; check its declaration and tests.rust.packages"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "mixed": {
     "exitCode": 1,
     "report": {
@@ -65,6 +83,24 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "outside": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-calls",
+          "message": "forbidden-calls: Rust root `src/lib.rs` is outside tests.rust.packages"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "same-name": {
     "exitCode": 0,
     "report": {
@@ -97,6 +133,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": "recovered.rs",
+          "line": 10,
+          "message": "unknown Rust syntax: syntax error recovery range (ledger)",
+          "rule": "forbidden-calls",
+          "sourceLine": "const BROKEN: usize = ;",
+          "target": "unknown Rust syntax: syntax error recovery range"
+        },
         {
           "file": "recovered.rs",
           "line": 2,

@@ -91,11 +91,14 @@ test(
     assert.deepEqual(syntax.rules, []);
     assert.match(syntax.advisories[0].target, /^unknown Rust syntax/);
     assert.deepEqual(
-      syntax.advisories.map(({ line }) => line),
+      syntax.advisories.map(({ line }) => line).sort((a, b) => a - b),
       [2, 10],
     );
-    await assert.rejects(check("missing"), /cannot resolve Rust function root/);
-    await assert.rejects(check("outside"), /outside tests.rust.packages/);
+    assert.match(
+      (await check("missing")).incomplete[0].message,
+      /cannot resolve Rust function root/,
+    );
+    assert.match((await check("outside")).incomplete[0].message, /outside tests.rust.packages/);
     await assert.rejects(check("spelling"), /Rust requires function targets/);
   },
 );

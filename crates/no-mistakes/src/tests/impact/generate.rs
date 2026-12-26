@@ -4,10 +4,10 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
+use crate::tests::configured_plan_candidates::traverse_playwright_spec;
 use crate::tests::{setup_candidates::Trace, storage_candidates, storage_dependents};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
-/// The caller owns the graph's discovery snapshot, facts, and canonical graph.
 pub(crate) fn generate_impact_plan_with_prepared(
     args: &ImpactArgs,
     root: &Path,
@@ -99,7 +99,7 @@ pub(crate) fn generate_impact_plan_with_prepared(
                 entry.reasons.push(reason);
             }
             if !test_filter.is_native_member(root, &normalized)
-                && !graph.is_playwright_prerequisite(&normalized)
+                && !traverse_playwright_spec(graph, test_filter, &normalized, &rel_changed)
             {
                 continue;
             }

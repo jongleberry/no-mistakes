@@ -4,6 +4,7 @@ use super::{
     DepGraph, HashMap, HashSet, ImpactReason, NodeId, Path, PathBuf, PlanArgs, SelectedTest,
     TestFileFilter, Warning, WarningKey,
 };
+use crate::tests::configured_plan_candidates::traverse_playwright_spec;
 
 pub(super) struct TraceChangedContext<'a> {
     pub args: &'a PlanArgs,
@@ -72,7 +73,7 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
             }
             // Native compile members can also supply helpers to other tests.
             if !test_filter.is_native_member(root, changed)
-                && !graph.is_playwright_prerequisite(changed)
+                && !traverse_playwright_spec(graph, test_filter, changed, &rel_changed)
             {
                 continue;
             }

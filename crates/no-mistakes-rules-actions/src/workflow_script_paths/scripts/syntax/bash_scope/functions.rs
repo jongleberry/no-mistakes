@@ -1,9 +1,13 @@
 //! Track commands run in a function's own shell, including calls through other functions.
+use super::super::super::cd::is_directory_command;
 use super::{words, Node};
 use std::collections::BTreeMap;
 
 #[derive(Default)]
-pub(super) struct Calls(BTreeMap<String, Vec<(String, usize)>>);
+pub(super) struct Calls {
+    callers: BTreeMap<String, Vec<(String, usize)>>,
+    direct: Vec<(String, usize)>,
+}
 
 impl Calls {
     pub(super) fn record(
@@ -30,11 +34,14 @@ impl Calls {
                     else {
                         continue;
                     };
-                    if let Some((callee, _)) = words::command_at(&command.words) {
-                        self.0
-                            .entry(callee)
-                            .or_default()
-                            .push((caller.to_owned(), offset(function.end_byte())));
+                    if let Some((callee, at)) = words::command_at(&command.words) {
+                        let definition = (caller.to_owned(), offset(function.end_byte()));
+                        if is_directory_command(&callee, &command.words[at + 1..], command.dynamic)
+                        {
+                            self.direct.push(definition);
+                        } else {
+                            self.callers.entry(callee).or_default().push(definition);
+                        }
                     }
                 }
                 _ => pending.extend(node.named_children(&mut node.walk())),
@@ -46,16 +53,16 @@ impl Calls {
         mut self,
         inherited: &BTreeMap<String, usize>,
     ) -> BTreeMap<String, usize> {
-        let mut effects = inherited.clone();
-        let mut pending = ["cd", "popd", "pushd"].map(String::from).to_vec();
-        pending.extend(inherited.keys().cloned());
-        while let Some(name) = pending.pop() {
-            // Removing a visited callee bounds recursive and mutually recursive calls.
-            for (caller, end) in self.0.remove(&name).unwrap_or_default() {
-                pending.push(caller.clone());
-                let first = effects.entry(caller).or_insert(end);
-                *first = (*first).min(end);
+        let mut effects = BTreeMap::new();
+        self.direct
+            .extend(inherited.iter().map(|(name, end)| (name.clone(), *end)));
+        while let Some((name, end)) = self.direct.pop() {
+            // Remove each callee once to bound propagation through recursive wrappers.
+            if let Some(callers) = self.callers.remove(&name) {
+                self.direct.extend(callers);
             }
+            let first = effects.entry(name).or_insert(end);
+            *first = (*first).min(end);
         }
         effects
     }

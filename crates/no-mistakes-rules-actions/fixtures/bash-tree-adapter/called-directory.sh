@@ -37,3 +37,12 @@ enter() { cd scripts; }
 echo "$(enter; ./check.sh)"
 ./scripts/before.sh
 cat >(enter; ./check.sh)
+# case
+show_stack() { dirs; }
+show_stack
+./scripts/before.sh
+pushd scripts
+clear_stack() { dirs -c; }
+clear_stack
+popd || true
+./scripts/check.sh

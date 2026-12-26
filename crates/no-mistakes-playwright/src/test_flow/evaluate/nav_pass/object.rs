@@ -47,6 +47,7 @@ impl<'a> NavPass<'a, '_, '_> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            NavValue::CallbackContainer => (NavValue::Callback(true), NavCount::Exact(0)),
             NavValue::Record(record) => (
                 record.get(name).unwrap_or(NavValue::Other),
                 NavCount::Exact(0),

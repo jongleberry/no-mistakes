@@ -44,6 +44,10 @@ impl<'a> Frame<'a> {
                     "could not resolve a member of a container holding a Playwright fixture",
                 );
             }
+            Runtime::Options {
+                awaited_callback: true,
+                ..
+            } => Runtime::Callback(true),
             Runtime::Record(record) => record.get(name).unwrap_or(Runtime::Other),
             Runtime::UnknownEvent => Runtime::UnknownEvent,
             Runtime::Page(id) if name == "keyboard" => Runtime::Keyboard(id),

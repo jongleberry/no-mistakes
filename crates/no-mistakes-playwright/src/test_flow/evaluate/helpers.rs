@@ -52,6 +52,8 @@ pub(super) trait HelperValue: Clone {
     fn is_unknown_event(&self) -> bool;
     fn opaque_fixture() -> Self;
     fn is_opaque_fixture(&self) -> bool;
+    fn is_awaited_callback(&self) -> bool;
+    fn awaited_callback() -> Self;
     fn literal(value: &Value) -> Self;
     fn record(record: Rc<Record<Self>>) -> Self;
     fn as_record(&self) -> Option<&Record<Self>>;
@@ -72,7 +74,7 @@ pub(super) struct ExpandedArgs<'v, T> {
 
 /// Both evaluators bind parameters the same way; only their booleans differ.
 macro_rules! impl_helper_value {
-    ($ty:ty, $carries:path $(, $boolean:ident)?) => {
+    ($ty:ty, $carries:path, $has_awaited_callback:path $(, $boolean:ident)?) => {
         impl $crate::test_flow::evaluate::helpers::HelperValue for $ty {
             fn unknown() -> Self {
                 Self::Other
@@ -91,6 +93,12 @@ macro_rules! impl_helper_value {
             }
             fn is_opaque_fixture(&self) -> bool {
                 matches!(self, Self::OpaqueFixture)
+            }
+            fn is_awaited_callback(&self) -> bool {
+                $has_awaited_callback(self)
+            }
+            fn awaited_callback() -> Self {
+                Self::Callback(true)
             }
             fn literal(value: &$crate::test_flow::Value) -> Self {
                 match value {

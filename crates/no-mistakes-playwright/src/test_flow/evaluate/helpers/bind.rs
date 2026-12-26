@@ -98,6 +98,16 @@ fn reject_opaque_destructure<T: HelperValue>(value: &T) -> Result<(), &'static s
     }
 }
 
+fn unknown_fill<T: HelperValue>(value: &T) -> fn() -> T {
+    if value.is_opaque_fixture() {
+        T::opaque_fixture
+    } else if value.is_awaited_callback() {
+        T::awaited_callback
+    } else {
+        T::unknown
+    }
+}
+
 pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
     bindings: &mut FxHashMap<SymbolId, T>,
     target: &BindingTarget,
@@ -117,11 +127,7 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                 }
             } else {
                 reject_opaque_destructure(&value)?;
-                let fill = if value.is_opaque_fixture() {
-                    T::opaque_fixture
-                } else {
-                    T::unknown
-                };
+                let fill = unknown_fill(&value);
                 for id in slots.iter().flatten() {
                     bindings.insert(*id, fill());
                 }
@@ -140,11 +146,7 @@ pub(in crate::test_flow::evaluate) fn bind_target<T: HelperValue>(
                 }
             } else {
                 reject_opaque_destructure(&value)?;
-                let fill = if value.is_opaque_fixture() {
-                    T::opaque_fixture
-                } else {
-                    T::unknown
-                };
+                let fill = unknown_fill(&value);
                 for (_, id) in fields {
                     bindings.insert(*id, fill());
                 }

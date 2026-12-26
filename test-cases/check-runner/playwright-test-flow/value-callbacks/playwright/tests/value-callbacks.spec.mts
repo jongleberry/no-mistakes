@@ -262,3 +262,33 @@ test('const-bound click callback awaited in branch condition stays incomplete', 
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound formatter extracted from object stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  const opts = { normalizeLabel };
+  const extracted = opts.normalizeLabel;
+  console.log(labels.map(extracted));
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback extracted from object awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const opts = { clickAction };
+  const extracted = opts.clickAction;
+  await extracted(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound click callback destructured from object awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const opts = { clickAction };
+  const { clickAction: extracted } = opts;
+  await extracted(sessionPage);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

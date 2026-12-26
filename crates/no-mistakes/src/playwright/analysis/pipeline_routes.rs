@@ -7,8 +7,11 @@ use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
+mod cache;
+pub(crate) use cache::mapped_index;
+
 /// Resolve browser paths without adding coverage requirements for aliases.
-pub(crate) fn mapped_index(
+fn prepare_index(
     root: &Path,
     settings: &Settings,
     facts: Option<&dyn TsFactLookup>,

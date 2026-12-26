@@ -186,6 +186,44 @@ fn get_or_compute_routes_and_app_text_targets_cache_across_calls() {
 }
 
 #[test]
+fn mapped_route_index_is_shared_only_within_one_playwright_app() {
+    use crate::playwright::analysis::pipeline_routes::{mapped_index, shared_playwright_routes};
+    use crate::playwright::fsutil::VisiblePathSnapshot;
+    use std::sync::Arc;
+
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../test-cases/playwright/larch-server"),
+    );
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let settings =
+        crate::playwright::config::test_support::load_settings(&root, None, &[], None).unwrap();
+    let plan = GraphBuildPlan {
+        playwright_routes: true,
+        ..Default::default()
+    };
+    let config = root.join("next.config.ts");
+    let facts = collect_ts_facts_with_context(
+        std::slice::from_ref(&config),
+        plan.ts_fact_plan(),
+        &ts_fact_context_for_plan(&root, plan),
+    );
+    let routes = shared_playwright_routes(&root, &settings, Some(&facts), &snapshot);
+    let index = |routes: &[crate::routes::Route]| {
+        mapped_index(&root, &settings, Some(&facts), routes, &snapshot)
+    };
+    assert!(!index(&[]).uses_config("/market"));
+    let first = index(&routes);
+    assert!(first.uses_config("/market"));
+    assert_eq!(first.next_config.as_deref(), Some(config.as_path()));
+    assert!(Arc::ptr_eq(&first, &index(&routes)));
+
+    let mut other = settings;
+    other.frontend_root = "other/app".into();
+    let sibling = mapped_index(&root, &other, Some(&facts), &routes, &snapshot);
+    assert!(!sibling.uses_config("/market"));
+}
+
+#[test]
 fn graph_build_plan_playwright_selectors_enabled_in_all() {
     let plan = GraphBuildPlan::all();
     assert!(plan.playwright_selectors);

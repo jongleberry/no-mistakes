@@ -1,8 +1,5 @@
 mod visible;
 
-#[cfg(test)]
-use crate::config::v2::NoMistakesConfig;
-
 pub(crate) use crate::codebase::testing_analysis::matcher_properties::{
     extract_property_strings, extract_test_regexes,
 };
@@ -44,12 +41,6 @@ impl ConfigFile {
             }
         }
     }
-}
-
-#[cfg(test)]
-pub(super) fn config_files(root: &std::path::Path, config: &NoMistakesConfig) -> Vec<ConfigFile> {
-    let visible_files = crate::codebase::ts_source::discover_files(root, &[]);
-    config_files_from_visible(root, config, &visible_files)
 }
 
 #[cfg(test)]

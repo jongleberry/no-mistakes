@@ -121,3 +121,33 @@ pub(super) fn from_facts(
         })
         .collect::<Result<Vec<_>>>()
 }
+
+/// Return whether a written include displaces the default names. Complete
+/// projects already carry their effective patterns and setup contexts.
+pub(super) fn fallback_patterns(
+    root: &Path,
+    configs: &[super::ConfigFile],
+    facts: &RunnerConfigFacts,
+    fallback: &mut crate::codebase::testing_analysis::integration::WrittenPatterns,
+) -> bool {
+    let mut names_tests = false;
+    for file in configs
+        .iter()
+        .filter(|file| file.runner == super::discovery::Runner::Vitest)
+    {
+        // from_facts validated each config before building the setup contexts.
+        let config = &facts[&file.path];
+        let patterns = &config.vitest_patterns;
+        let base = file.path.parent().unwrap_or(root);
+        let normalize =
+            |globs: &[String]| super::normalize_matcher_patterns(root, base, globs.to_vec());
+        names_tests |= !patterns.include.is_empty();
+        // Conditional exports may have no effective project. Keep their
+        // written test literals alongside the incomplete-project diagnostic.
+        if !config.unresolved_vitest.is_empty() {
+            fallback.include.extend(normalize(&patterns.include));
+        }
+        fallback.exclude.extend(normalize(&patterns.exclude));
+    }
+    names_tests
+}

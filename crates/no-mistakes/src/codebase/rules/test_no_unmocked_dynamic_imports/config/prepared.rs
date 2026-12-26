@@ -69,7 +69,7 @@ pub(super) fn prepare_inner(
         .filter_map(|file| facts?.get(&file.path))
         .flat_map(|facts| facts.unresolved_vitest.clone())
         .collect();
-    let targets =
+    let mut targets =
         super::rule_targets::prepare(root, config, facts.map(|facts| (visible_files, facts)))?;
     let visible_files = visible_files
         .iter()
@@ -90,13 +90,12 @@ pub(super) fn prepare_inner(
     setup_data.extend(targets.playwright_setup_data()?);
     // Prepared projects already supply Vitest matchers. The text reader
     // would flatten coverage.include into the set of test entrypoints.
-    let prepared_vitest = facts.is_some()
-        && config_files
-            .iter()
-            .any(|file| file.runner == super::discovery::Runner::Vitest);
+    let names_tests = facts.is_some_and(|facts| {
+        super::vitest_setups::fallback_patterns(root, &config_files, facts, &mut targets.written)
+    });
     let (jest, others): (Vec<_>, Vec<_>) = config_files
         .into_iter()
-        .filter(|file| !prepared_vitest || file.runner != super::discovery::Runner::Vitest)
+        .filter(|file| facts.is_none() || file.runner != super::discovery::Runner::Vitest)
         .partition(|file| file.runner == super::discovery::Runner::Jest && facts.is_some());
     let jest = jest
         .iter()
@@ -124,7 +123,7 @@ pub(super) fn prepare_inner(
         .filter(adds_candidates)
         .map(|data| data.filter.clone())
         .collect();
-    let default_names = !prepared_vitest
+    let default_names = !names_tests
         && !facts.is_some_and(|facts| super::jest_projects::name_their_tests(&jest, facts));
     let test_filter = super::filter::rule_filter(
         root,

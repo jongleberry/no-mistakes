@@ -10,6 +10,7 @@ use path_patterns::{append_project_globs, append_rule_globs};
 
 #[derive(Default)]
 pub(super) struct PreparedTargets {
+    pub(super) written: crate::codebase::testing_analysis::integration::WrittenPatterns,
     pub(super) includes: Vec<String>,
     /// Files of the `projects` of entries that name no files of their own. They
     /// narrow the test files and never make a file a test file.
@@ -151,6 +152,7 @@ pub(super) fn prepare(
     excludes.sort();
     excludes.dedup();
     Ok(PreparedTargets {
+        written: Default::default(),
         includes,
         project_scope,
         excludes,

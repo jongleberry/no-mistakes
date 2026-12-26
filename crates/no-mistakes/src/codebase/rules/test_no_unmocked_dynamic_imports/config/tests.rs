@@ -1,8 +1,13 @@
-use super::{discovery::config_files, Result};
+use super::{discovery, Result};
 use super::{NoMistakesConfig, Path, PathBuf, TestFilter};
 use crate::config::v2::schema::{Project, RuleDef};
 
 mod rule_targets;
+
+pub(super) fn config_files(root: &Path, config: &NoMistakesConfig) -> Vec<discovery::ConfigFile> {
+    let visible_files = crate::codebase::ts_source::discover_files(root, &[]);
+    discovery::config_files_from_visible(root, config, &visible_files)
+}
 
 /// The rule's own filter from raw configs, without prepared runner projects.
 pub(super) fn test_filter(root: &Path, config: &NoMistakesConfig) -> Result<TestFilter> {

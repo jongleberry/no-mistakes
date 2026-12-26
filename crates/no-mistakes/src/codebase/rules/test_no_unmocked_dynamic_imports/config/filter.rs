@@ -42,6 +42,7 @@ pub(super) fn rule_filter(
         return test_filter_with_targets(root, config_files, sources, targets, default_names);
     }
     let mut untargeted = PreparedTargets::default();
+    untargeted.written.clone_from(&targets.written);
     untargeted.excludes.clone_from(&targets.excludes);
     let runner = test_filter_with_targets(root, config_files, sources, &untargeted, default_names)?;
     let mut filters = candidates;
@@ -93,6 +94,10 @@ fn test_filter_with_targets(
         .collect::<Result<Vec<_>>>()?;
     let mut include_regex = Vec::new();
     let mut config_includes = Vec::new();
+    if alternatives.is_empty() {
+        config_includes.clone_from(&targets.written.include);
+        excludes.extend_from_slice(&targets.written.exclude);
+    }
     // Selected runner projects already carry their effective include/exclude
     // pairs. Re-reading raw config exclusions here would let one project veto
     // a test executed by another project in the same config file.

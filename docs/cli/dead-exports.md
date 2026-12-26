@@ -17,8 +17,8 @@ Node `deadExports()` rejects) instead of looking dead. In TypeScript and
 JavaScript, an explicit importer still identifies a removed export; wildcard
 importers alone do not establish that a removed name existed. When a wildcard
 re-export, incomplete CommonJS definition, partial language index, unread Rust
-include, or unindexed Rust syntax leaves a name unresolved, the result carries
-`uncertain: true`, does not count toward `anyDead`, and exits 0.
+include, or Rust syntax outside the export index leaves a name unresolved, the
+result carries `uncertain: true`, does not count toward `anyDead`, and exits 0.
 
 For Rust, the export index covers item-level declarations and `pub` inherent
 `impl` members — not enum variants or trait items (methods, associated types, or

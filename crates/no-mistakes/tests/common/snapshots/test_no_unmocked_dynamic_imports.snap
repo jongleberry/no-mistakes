@@ -301,6 +301,22 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "commonjs-local.test.ts",
+          "import": "other",
+          "line": 9,
+          "message": "dynamic import dependency `other` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import('other')"
+        },
+        {
+          "file": "commonjs-local.test.ts",
+          "import": "shadowed",
+          "line": 10,
+          "message": "dynamic import dependency `shadowed` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import('shadowed')"
+        },
+        {
           "file": "control.test.ts",
           "import": "two",
           "line": 3,

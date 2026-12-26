@@ -441,3 +441,6 @@ fn skipped_import_jest_impact_respects_mapper_and_exclusions() {
         assert_eq!(selected, expected, "{file}");
     }
 }
+
+#[path = "json_manual_mock_tests.rs"]
+mod json_manual_mock_tests;

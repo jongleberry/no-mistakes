@@ -29,8 +29,7 @@ pub(super) fn ts_extract_plan(
     playwright: Option<&PlaywrightFactPlan>,
 ) -> TsFactPlan {
     let mut ts_plan = plan.collected_ts_plan();
-    ts_plan.next_mount |=
-        playwright.is_some() && crate::playwright::analysis::mount::is_config(path);
+    ts_plan.next_mappings |= playwright.is_some();
     ts_plan.source = plan.graph.source || should_store_source(plan, path);
     let executor_warning = plan
         .postgres_executor_warning_scans

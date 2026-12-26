@@ -91,6 +91,7 @@ fn test_impact(
     let files = ordinary_reverse.graph_files.indexable();
     let mut diagnostics =
         super::diagnostics::QueryDiagnostics::from_prepared(files, &facts, &target.root);
+    diagnostics.record_versioned_readers(ordinary_reverse, target);
     diagnostics.record_computed_loads(
         &ordinary_reverse.glob_inputs(target),
         &facts,

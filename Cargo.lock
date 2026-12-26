@@ -2182,6 +2182,7 @@ dependencies = [
  "jsonc-parser",
  "no-mistakes-invocation",
  "no-mistakes-ts-facts",
+ "nodejs-semver",
  "oxc_allocator",
  "oxc_ast",
  "oxc_ast_visit",

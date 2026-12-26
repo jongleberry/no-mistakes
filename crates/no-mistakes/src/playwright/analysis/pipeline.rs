@@ -1,7 +1,6 @@
 use super::pipeline_occurrences::{prepare_test_files, PrepareTestFilesOptions};
 use crate::playwright::analysis::browser_setting_warnings::one_per_config_line;
 use crate::playwright::analysis::context::TestAnalysisContext;
-use crate::playwright::analysis::mount::route_index;
 pub use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_and_facts_from_snapshot;
 pub(crate) use crate::playwright::analysis::pipeline_entrypoints::analyze_with_policy_from_snapshot;
 pub use crate::playwright::analysis::pipeline_facts::standalone_fact_plan;
@@ -9,6 +8,7 @@ pub(crate) use crate::playwright::analysis::pipeline_facts::{
     extend_fact_plan_with_config, standalone_facts,
 };
 use crate::playwright::analysis::pipeline_options::AnalysisOptions;
+use crate::playwright::analysis::pipeline_routes::mapped_index;
 pub(crate) use crate::playwright::analysis::pipeline_selectors::{
     analyze_selectors_with_policy_and_facts_from_snapshot,
     analyze_selectors_with_policy_from_snapshot,
@@ -125,7 +125,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         app_selectors: app_selector_setup.app_selectors,
         app_selector_occurrences: app_selector_setup.app_selector_occurrences,
     };
-    let route_idx = route_index(root, settings, facts, snapshot, &setup.routes);
+    let route_idx = mapped_index(root, settings, facts, &setup.routes, snapshot);
     let app_selector_targets = app_selector_targets(root, &setup.app_selectors);
     let selector_idx = selector_index(&app_selector_targets);
     let direct_context = TestAnalysisContext {

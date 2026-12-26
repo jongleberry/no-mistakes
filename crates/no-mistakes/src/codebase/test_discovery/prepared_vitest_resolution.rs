@@ -8,19 +8,33 @@ impl PreparedTestProjects {
         catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
         visible_paths: &[std::path::PathBuf],
         workspace: &crate::codebase::workspaces::IndexedWorkspaceMap,
+        sources: std::sync::Arc<crate::codebase::ts_source::SourceStore>,
     ) {
-        let runners = [TestRunner::Vitest, TestRunner::Bun, TestRunner::Jest, TestRunner::Playwright];
+        let runners = [
+            TestRunner::Vitest,
+            TestRunner::Bun,
+            TestRunner::Jest,
+            TestRunner::Playwright,
+        ];
         if !runners.into_iter().any(|runner| {
             self.projects
                 .get(&runner)
                 .and_then(|projects| projects.as_ref().ok())
-                .is_some_and(|projects| projects.iter().any(|p| !p.vitest_setup.is_empty() || !p.module_name_mapper.is_empty()))
+                .is_some_and(|projects| {
+                    projects
+                        .iter()
+                        .any(|p| !p.vitest_setup.is_empty() || !p.module_name_mapper.is_empty())
+                })
         }) {
             return;
         }
         let visible: crate::fx::PathSet = visible_paths.iter().cloned().collect();
         let scoped =
-            crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, &visible);
+            crate::codebase::ts_resolver::ScopedImportResolver::from_visible(catalog, &visible)
+                .with_sources(
+                    sources
+                        as std::sync::Arc<dyn no_mistakes_ts_analysis::source_access::SourceAccess>,
+                );
         let resolver = crate::codebase::ts_resolver::WorkspaceFallbackResolver::new(
             &scoped, workspace, &visible,
         );
@@ -44,7 +58,10 @@ impl PreparedTestProjects {
                             continue;
                         }
                         if let Some(path) = resolver.resolve(target, &importer) {
-                            *target = crate::integration_tests::test_config::jest::mapper::slash_path(&path);
+                            *target =
+                                crate::integration_tests::test_config::jest::mapper::slash_path(
+                                    &path,
+                                );
                         }
                     }
                 }

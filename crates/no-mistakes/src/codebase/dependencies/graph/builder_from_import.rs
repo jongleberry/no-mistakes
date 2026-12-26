@@ -39,6 +39,7 @@ impl DepGraph {
             swift_warnings: Vec::new(),
             launch_gaps: Vec::new(),
             name_gaps: Vec::new(),
+            version_gaps: Vec::new(),
             native_unknowns: fx_map(),
             csharp_files: Default::default(),
             native_syntax_gaps: fx_map(),
@@ -53,6 +54,7 @@ impl DepGraph {
             browser_setting_warnings: Vec::new(),
             include_mapped_imports: true,
             import_targets: fx_map(),
+            visible_files: Default::default(),
             backend_route_files: crate::fx::fx_set(),
             root_mock_boundaries: fx_map(),
         }

@@ -6,7 +6,7 @@ use crate::playwright::{config::Settings, routes::Route};
 pub(super) use no_mistakes_playwright::analysis::mount_warnings::candidates;
 use no_mistakes_playwright::playwright_config::{ast_nav, writes::exclude_config_writes, Property};
 use oxc_ast::ast::{Expression, Program};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(crate) fn is_config(path: &Path) -> bool {
     path.file_name()
@@ -67,12 +67,11 @@ fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     }
 }
 
-fn app_mount(
+pub(super) fn app_config(
     root: &Path,
     settings: &Settings,
-    facts: &dyn TsFactLookup,
     snapshot: &VisiblePathSnapshot,
-) -> Option<AppMount> {
+) -> Option<(PathBuf, PathBuf)> {
     let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let parent = app.parent().filter(|_| app.ends_with("app"))?;
     let package = parent
@@ -89,8 +88,21 @@ fn app_mount(
                 .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
         });
     let config = configs.next()?;
+    configs
+        .next()
+        .is_none()
+        .then(|| (package.to_owned(), config))
+}
+
+fn app_mount(
+    root: &Path,
+    settings: &Settings,
+    facts: &dyn TsFactLookup,
+    snapshot: &VisiblePathSnapshot,
+) -> Option<AppMount> {
+    let (_, config) = app_config(root, settings, snapshot)?;
     let entry = facts.get_ts_facts(&config)?;
-    if configs.next().is_some() || entry.parse_error.is_some() {
+    if entry.parse_error.is_some() {
         return None;
     }
     let mut mount = entry.next_mount.clone();

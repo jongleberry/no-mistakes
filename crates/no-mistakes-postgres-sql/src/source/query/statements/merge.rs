@@ -34,6 +34,14 @@ impl Collector<'_, '_> {
                     self.nonpredicate(predicate, scope, PostgresSqlQueryClause::Other, env);
                 }
                 let action = match &clause.action {
+                    MergeAction::Insert(insert)
+                        if crate::parse::ddl_compat::is_default_values(insert) =>
+                    {
+                        PostgresSqlMergeAction::Insert {
+                            columns: Vec::new(),
+                            rows: Vec::new(),
+                        }
+                    }
                     MergeAction::Insert(insert) => match &insert.kind {
                         MergeInsertKind::Values(values) if insert.insert_predicate.is_none() => {
                             let rows = values

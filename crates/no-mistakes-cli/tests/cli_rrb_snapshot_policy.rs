@@ -272,6 +272,14 @@ fn unique_exports_import_barrels_json_matches_snapshot() {
 }
 
 #[test]
+fn unique_exports_nextjs_generators_json_matches_snapshot() {
+    assert_saved_fixture(
+        "unique_exports_nextjs_generators",
+        &[unique("clean", "nextjs-generators")],
+    );
+}
+
+#[test]
 fn unique_exports_nextjs_root_modules_json_matches_snapshot() {
     let scenario = "nextjs-root-modules";
     assert_saved_fixture(

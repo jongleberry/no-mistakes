@@ -80,6 +80,16 @@ fn intercepted_route_message_names_clearing_options_without_silencing_canonical(
             assert!(!msg.contains("Test a client-side link"), "{msg}");
         }
     }
+    let standalone = run(&["playwright", "check", "--root", root.to_str().unwrap(), "--json"]);
+    assert_eq!(standalone.status.code(), Some(1));
+    let report: Value = serde_json::from_str(&stdout(&standalone)).unwrap();
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 2, "{report:#?}");
+    for warning in warnings {
+        let warning = warning.as_str().unwrap();
+        assert!(warning.contains("no suppression flag"), "{warning}");
+        assert!(warning.contains("playwright-coverage"), "{warning}");
+    }
 }
 
 const LOST_BASE_URL: &str = "`baseURL` in `playwright.lost.config.ts` at line 6 cannot be read statically. Spec `e2e/lost/cart.spec.ts` uses `http://localhost:3000/cart?step=2` at line 4, whose path is a known route, but the URL matches nothing without `baseURL`. Also affected: `e2e/lost/help.spec.ts`. Coverage and test plans can miss these tests. Use a literal value, or open the path without the origin.";

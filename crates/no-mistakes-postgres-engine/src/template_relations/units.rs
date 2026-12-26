@@ -81,6 +81,7 @@ pub(super) fn collect<'a>(
         imports: OnceCell::new(),
     };
     let mut units = Units::default();
+    let mut memo = fragments::FragmentMemo::default();
     for node in built.semantic.nodes().iter() {
         match node.kind() {
             AstKind::TaggedTemplateExpression(tagged) => match bindings.tag(&tagged.tag) {
@@ -102,9 +103,16 @@ pub(super) fn collect<'a>(
                         no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers(expr),
                         ast::Expression::StringLiteral(lit) if lit.value.is_empty()
                     );
-                    if non_empty && bindings.is_contained_fragment(expr, executor_call_starts, 0) {
+                    if non_empty
+                        && bindings.is_contained_fragment(expr, executor_call_starts, 0, &mut memo)
+                    {
                         units.trusted_arg_calls.insert(call.span.start);
-                    } else if bindings.has_handed_interpolation(expr, executor_call_starts, 0) {
+                    } else if bindings.has_handed_interpolation(
+                        expr,
+                        executor_call_starts,
+                        0,
+                        &mut memo,
+                    ) {
                         let start = call.span.start as usize;
                         unresolved.insert((line(source, start), Unresolved::UnreadArgument));
                     }

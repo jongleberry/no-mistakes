@@ -11,6 +11,12 @@ pub fn interception_warning(route: &str) -> String {
     )
 }
 
+pub fn standalone_interception_warning(route: &str) -> String {
+    format!(
+        "Coverage of intercepted route `{route}` is unanalyzable from URLs alone. `no-mistakes playwright check` has no suppression flag for this warning; run the `playwright-coverage` rule instead to silence this file, exclude its path, or set `options.unanalyzable` to `advise` or `ignore`."
+    )
+}
+
 /// A hard load only renders the canonical page. An interceptor needs a
 /// client-side transition from a matching layout.
 pub fn intercepted(relative: &str) -> bool {

@@ -12,20 +12,29 @@ pub(super) fn collect(program: &Program<'_>) -> Vec<u32> {
     let scoping = semantic.scoping();
     let mut offsets = Vec::new();
     for node in semantic.nodes().iter() {
-        let AstKind::CallExpression(call) = node.kind() else {
-            continue;
-        };
-        match unwrap_ts_wrappers(&call.callee) {
-            Expression::Identifier(ident) if ident.name == "require" => {
-                if let Some(symbol) = scoping.get_reference(ident.reference_id()).symbol_id() {
-                    if is_known_non_loader_binding(semantic, symbol, &mut Vec::new()) {
-                        offsets.push(ident.span.start);
+        match node.kind() {
+            AstKind::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
+                Expression::Identifier(ident) if ident.name == "require" => {
+                    if let Some(symbol) = scoping.get_reference(ident.reference_id()).symbol_id() {
+                        if is_known_non_loader_binding(semantic, symbol, &mut Vec::new()) {
+                            offsets.push(ident.span.start);
+                        }
                     }
                 }
-            }
-            Expression::StaticMemberExpression(member) if member.property.name == "require" => {
-                if members::is_known_non_loader_member(semantic, &member.object) {
-                    offsets.push(member.property.span.start);
+                Expression::StaticMemberExpression(member) if member.property.name == "require" => {
+                    if members::is_known_non_loader_member(semantic, &member.object) {
+                        offsets.push(member.property.span.start);
+                    }
+                }
+                _ => {}
+            },
+            AstKind::JSXText(text) => {
+                let start = text.span.start as usize;
+                let end = text.span.end as usize;
+                if let Some(slice) = program.source_text.get(start..end) {
+                    for (rel, _) in slice.match_indices("require") {
+                        offsets.push((start + rel) as u32);
+                    }
                 }
             }
             _ => {}

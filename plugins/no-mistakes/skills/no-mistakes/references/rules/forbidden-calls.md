@@ -11,6 +11,7 @@ applicable, such as `ledger::Book::send`. Imported aliases use the original
 declaration. Keep JS and TS selectors in separate applications.
 
 ```yaml
+# .no-mistakes.yml
 tests:
   rust:
     packages: [crates/ledger, crates/preview]

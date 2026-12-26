@@ -155,16 +155,16 @@ impl<'a> Visit<'a> for Evidence<'_, 'a> {
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        if crate::property_writes::mutates(call, "basePath") {
+        crate::property_writes::written_keys(call, |key| {
             if let Some(target) = call
                 .arguments
                 .first()
                 .and_then(|arg| arg.as_expression())
                 .map(Expression::get_inner_expression)
             {
-                self.record_write(target, Some("basePath"), call.span.start);
+                self.record_write(target, key, call.span.start);
             }
-        }
+        });
         oxc_ast_visit::walk::walk_call_expression(self, call);
     }
 

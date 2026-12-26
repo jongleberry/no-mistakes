@@ -24,7 +24,7 @@ impl<'a> Reader<'a> {
                 }
             }
             self.scopes.push(Scope {
-                deferred_body: matches!(body, Deferred::Function(_)) && !self.writable.is_empty(),
+                deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
             let params = match body {

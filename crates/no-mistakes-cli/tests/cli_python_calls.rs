@@ -315,3 +315,55 @@ fn python_deferred_helpers_keep_global_writes_local_and_revisit_surviving_functi
         assert_eq!(sites, expected, "{target}: {report}");
     }
 }
+
+#[test]
+fn recursive_global_warnings_only_cover_reachable_writes() {
+    let plan = python_report(
+        "python-recursion",
+        &["tests", "plan", "python", "--changed-file", "pebble.py"],
+    );
+    let warnings = plan["warnings"].as_array().unwrap();
+    assert!(!warnings.is_empty(), "{plan}");
+    for warning in warnings {
+        assert_eq!(warning["file"], "writer.py", "{plan}");
+        assert!(
+            !warning["message"].as_str().unwrap().contains("other"),
+            "{plan}"
+        );
+    }
+    assert!(
+        warnings
+            .iter()
+            .any(|w| w["message"].as_str().unwrap().contains("deeply nested")),
+        "{plan}"
+    );
+}
+
+#[test]
+fn recursive_global_reader_preserves_dependents_output() {
+    let output = super::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .current_dir(super::rules_path(
+            "forbidden-dependencies",
+            "python-reader",
+            "",
+        ))
+        .args([
+            "dependents",
+            "pebble.py",
+            "--root",
+            ".",
+            "--format",
+            "json",
+            "--lock-timeout",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let stderr = String::from_utf8(output.stderr).unwrap();
+    assert!(!stderr.contains("python-import-unresolved"), "{stderr}");
+    assert_eq!(
+        String::from_utf8(output.stdout).unwrap().trim(),
+        r#"{"roots":["pebble.py"],"files":[],"diagnostics":[],"tsconfig_provenance":[{"importer":"pebble.py","config":null,"forced":false}]}"#
+    );
+}

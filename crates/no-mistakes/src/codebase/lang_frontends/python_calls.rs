@@ -34,7 +34,7 @@ impl<'a> Reader<'a> {
         let Some(position) = self.file.functions.get(name.id.as_str()) else {
             if self.possible.contains_key(name.id.as_str()) && self.in_deferred_body() {
                 self.visit_arguments(&call.arguments);
-                self.invalidate_globals();
+                self.invalidate_globals(self.possible[name.id.as_str()].iter().copied().collect());
                 return true;
             }
             return false;
@@ -71,8 +71,7 @@ impl<'a> Reader<'a> {
             || self.remaining_calls == 0
         {
             self.visit_arguments(&call.arguments);
-            self.file.incomplete_calls |= !self.writable.is_empty();
-            self.invalidate_globals();
+            self.file.incomplete_calls |= self.invalidate_globals(vec![position]);
             return true;
         }
         self.remaining_calls -= 1;
@@ -180,13 +179,4 @@ impl Reader<'_> {
     }
 }
 
-impl Reader<'_> {
-    fn invalidate_globals(&mut self) {
-        let scope = self.scopes.last_mut().expect("call scope");
-        for name in &self.writable {
-            scope.global_writes.insert(name.clone(), None);
-            scope.global_imports.remove(name);
-            scope.uncertain_globals.insert(name.clone());
-        }
-    }
-}
+include!("python_effects.rs");

@@ -180,3 +180,88 @@ fn conditional_step_removals_apply_inside_their_step_only() {
         .iter()
         .any(|finding| finding.target.as_deref() == Some("unanalyzable")));
 }
+
+#[test]
+fn unset_removes_inherited_values_before_later_expansion() {
+    let source = concat!(
+        "env:\n  PREFIX: ghcr.io/acme/\n  FUNCTION_PREFIX: ghcr.io/acme/\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          unset PREFIX\n",
+        "          docker run \"${PREFIX}redis:7\"\n",
+        "          unset -f FUNCTION_PREFIX\n",
+        "          docker run \"${FUNCTION_PREFIX}alpine:3\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn eval_unset_reaches_the_calling_shell() {
+    let source = concat!(
+        "env:\n  PREFIX: ghcr.io/acme/\n",
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          eval 'unset PREFIX'\n",
+        "          docker run \"${PREFIX}redis:7\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn trap_builds_do_not_exempt_uses_before_the_handler_runs() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          trap 'docker build -t redis:7 .' EXIT\n",
+        "          docker run redis:7\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}
+
+#[test]
+fn dynamic_and_unusual_unsets_invalidate_conservatively() {
+    for command in [
+        "unset \"$DYNAMIC\"",
+        "unset -Z PREFIX",
+        "unset -v -- PREFIX",
+        "unset bad-name",
+    ] {
+        let source = format!(
+            concat!(
+                "env:\n  PREFIX: ghcr.io/acme/\n",
+                "on: push\njobs:\n  test:\n    steps:\n",
+                "      - run: |\n",
+                "          {}\n",
+                "          docker run \"${{PREFIX}}redis:7\"\n",
+            ),
+            command
+        );
+        let diagnostics = scan(&source);
+        assert_eq!(
+            diagnostics.findings.len(),
+            1,
+            "{command}: {:?}",
+            diagnostics.findings
+        );
+        assert_eq!(
+            diagnostics.findings[0].target.as_deref(),
+            Some("unanalyzable"),
+            "{command}"
+        );
+    }
+}

@@ -4,6 +4,7 @@
 use super::consumer::consumer_key;
 use super::{read, word, Place, Script, Text, Unread, Word};
 use crate::gh_api_shell::redirect_words::command_words;
+use rustc_hash::FxHashMap;
 use tree_sitter::Node;
 
 pub(super) struct Input {
@@ -15,18 +16,15 @@ pub(super) struct Input {
 /// Read queued input after its consumer commands exist, so the input becomes
 /// a child of the shell that consumes it instead of text in the calling shell.
 pub(super) fn drain(script: &mut Script) {
+    let mut consumers = FxHashMap::default();
+    index_consumers(&mut consumers, script, 0);
     loop {
         let inputs = std::mem::take(&mut script.stdin_inputs);
         if inputs.is_empty() {
             return;
         }
         for input in inputs {
-            let parent = script.commands.iter().position(|command| {
-                command
-                    .words
-                    .first()
-                    .is_some_and(|word| word.offset == input.consumer)
-            });
+            let parent = consumers.get(&input.consumer).copied();
             let Some(parent) = parent else {
                 script.unread.push(Unread {
                     value: input.source,
@@ -38,7 +36,17 @@ pub(super) fn drain(script: &mut Script) {
                 parent: Some(parent),
                 ..input.place
             };
+            let before = script.commands.len();
             read(input.source, place, script);
+            index_consumers(&mut consumers, script, before);
+        }
+    }
+}
+
+fn index_consumers(consumers: &mut FxHashMap<usize, usize>, script: &Script, start: usize) {
+    for (index, command) in script.commands.iter().enumerate().skip(start) {
+        if let Some(word) = command.words.first() {
+            consumers.entry(word.offset).or_insert(index);
         }
     }
 }

@@ -33,6 +33,17 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                     .collect();
                 push(source, node, words, place, script);
             }
+            "unset_command" => {
+                let mut words = Vec::new();
+                if let Some(keyword) = node.child(0) {
+                    words.push(word::decode(source, keyword));
+                }
+                words.extend(
+                    node.named_children(&mut node.walk())
+                        .map(|child| word::decode(source, child)),
+                );
+                push(source, node, words, place, script);
+            }
             "heredoc_redirect" | "herestring_redirect" => {
                 stdin::read_redirect(source, node, place, script);
             }

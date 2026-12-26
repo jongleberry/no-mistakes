@@ -74,7 +74,8 @@ pub(super) fn scan_step(
     }
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {
         let command = &script.commands[command_index];
-        let certainty = if !command_definitely_runs(&script.commands, command) {
+        let deferred = execution_scope::nested_under_trap(&script.commands, command);
+        let certainty = if deferred || !command_definitely_runs(&script.commands, command) {
             BuildCertainty::Uncertain
         } else if step_certain {
             BuildCertainty::Certain

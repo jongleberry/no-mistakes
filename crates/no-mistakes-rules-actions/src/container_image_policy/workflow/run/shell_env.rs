@@ -115,6 +115,7 @@ impl<'a> Analyzer<'a> {
                     }
                 }
             }
+            super::unsets::apply(command, &mut shell, &mut child, &mut assigned);
         }
         while let Some(assignment) = assignments.get(assignment_index) {
             apply_assignment(&mut shell, assignment, self.original);
@@ -143,7 +144,7 @@ fn evaluates_as_first_word(command: &Command) -> bool {
         .is_some_and(|word| word.base_name() == "eval")
 }
 
-fn remember(names: &mut Vec<String>, name: &str) {
+pub(super) fn remember(names: &mut Vec<String>, name: &str) {
     if !names.iter().any(|existing| existing == name) {
         names.push(name.to_owned());
     }

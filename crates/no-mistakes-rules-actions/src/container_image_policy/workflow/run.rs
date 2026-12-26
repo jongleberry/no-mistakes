@@ -9,6 +9,7 @@ mod judge;
 mod parallel;
 mod shell_env;
 mod target_env;
+mod unsets;
 mod wrapper_env;
 
 use super::super::options::CompiledOptions;

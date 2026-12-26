@@ -1,22 +1,72 @@
 use super::super::shared;
-use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectPropertyKind, Program};
+use oxc_ast::ast::{
+    ArrayExpressionElement, Expression, ObjectExpression, ObjectPropertyKind, Program,
+};
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
 use std::collections::{BTreeMap, BTreeSet};
 
-pub(super) fn mutated_root_bindings(
-    program: &Program<'_>,
-    bindings: &BTreeMap<String, &Expression<'_>>,
+pub(super) struct MutatedBindings<'a> {
+    semantic: Option<Semantic<'a>>,
+    pub(super) mutated: BTreeSet<String>,
+    pub(super) conservative: BTreeMap<String, BTreeSet<String>>,
+}
+
+impl<'a> MutatedBindings<'a> {
+    pub(super) fn collect_object_field_specifiers(
+        &self,
+        object: &ObjectExpression<'a>,
+        field_name: &str,
+        bindings: &BTreeMap<String, &'a Expression<'a>>,
+        source: &str,
+    ) -> BTreeSet<String> {
+        let Some(semantic) = self.semantic.as_ref() else {
+            return BTreeSet::new();
+        };
+        let (mut seen, mut out) = (BTreeSet::new(), BTreeSet::new());
+        for prop in &object.properties {
+            match prop {
+                ObjectPropertyKind::ObjectProperty(p)
+                    if shared::property_key_name(&p.key).as_deref() == Some(field_name) =>
+                {
+                    collect_literal_specifiers(
+                        &p.value, bindings, semantic, source, &mut seen, &mut out,
+                    );
+                }
+                ObjectPropertyKind::SpreadProperty(sp) => {
+                    collect_literal_specifiers(
+                        &sp.argument,
+                        bindings,
+                        semantic,
+                        source,
+                        &mut seen,
+                        &mut out,
+                    );
+                }
+                _ => {}
+            }
+        }
+        out
+    }
+}
+
+pub(super) fn analyze<'a>(
+    program: &'a Program<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
     source: &str,
-) -> (BTreeSet<String>, BTreeMap<String, BTreeSet<String>>) {
+) -> MutatedBindings<'a> {
     if bindings.is_empty() {
-        return (BTreeSet::new(), BTreeMap::new());
+        return MutatedBindings {
+            semantic: None,
+            mutated: BTreeSet::new(),
+            conservative: BTreeMap::new(),
+        };
     }
     let built = oxc_semantic::SemanticBuilder::new()
         .with_build_nodes(true)
         .build(program);
     let scoping = built.semantic.scoping();
-    let (mut mutated, mut specs) = (BTreeSet::new(), BTreeMap::new());
+    let (mut mutated, mut conservative) = (BTreeSet::new(), BTreeMap::new());
     for (name, init) in bindings {
         let Some(symbol) = scoping.get_root_binding(name.as_str().into()) else {
             continue;
@@ -44,10 +94,14 @@ pub(super) fn mutated_root_bindings(
             &mut found,
         );
         if !found.is_empty() {
-            specs.insert(name.clone(), found);
+            conservative.insert(name.clone(), found);
         }
     }
-    (mutated, specs)
+    MutatedBindings {
+        semantic: Some(built.semantic),
+        mutated,
+        conservative,
+    }
 }
 
 fn collect_writes(
@@ -105,10 +159,15 @@ fn collect_literal_specifiers(
         collect_literal_specifiers(&logic.right, bindings, semantic, source, seen, out);
     } else if let Expression::ArrayExpression(arr) = expr {
         for item in &arr.elements {
-            if let ArrayExpressionElement::SpreadElement(sp) = item {
-                collect_literal_specifiers(&sp.argument, bindings, semantic, source, seen, out);
-            } else if let Some(e) = item.as_expression() {
-                collect_literal_specifiers(e, bindings, semantic, source, seen, out);
+            match item {
+                ArrayExpressionElement::SpreadElement(sp) => {
+                    collect_literal_specifiers(&sp.argument, bindings, semantic, source, seen, out);
+                }
+                other => {
+                    if let Some(e) = other.as_expression() {
+                        collect_literal_specifiers(e, bindings, semantic, source, seen, out);
+                    }
+                }
             }
         }
     } else if let Expression::ObjectExpression(obj) = expr {

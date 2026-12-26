@@ -62,6 +62,9 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
         "shared/ext-setup.ts",
         "shared/ext-setup-ci.ts",
         "shared/ext-alias.ts",
+        "shared/ext-helper.ts",
+        "shared/ext-spread-base.ts",
+        "shared/ext-spread-ci.ts",
     ] {
         let deps = parse_json(
             crate::codebase::dependents_json_impl(json!({ "root": root, "files": [stale] }))
@@ -71,7 +74,12 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
         let deps_batch =
             analyze_project_json_impl(crate::options::test_json_arg(deps_req)).unwrap();
         assert_eq!(report_results(&deps_batch), std::slice::from_ref(&deps));
-        assert_eq!(deps["files"], json!([]), "{stale}: {deps}");
+        let expected_deps = if stale == "shared/ext-helper.ts" {
+            json!([{ "path": "shared/ext-setup.ts", "depth": 1, "via": ["import"] }])
+        } else {
+            json!([])
+        };
+        assert_eq!(deps["files"], expected_deps, "{stale}: {deps}");
     }
     for (changed, expected, config_prefix, expect_warning) in [
         (json!(["harbor/stale-setup.ts"]), json!(["harbor/e2e/dock.spec.ts"]), "harbor/", true),
@@ -80,6 +88,19 @@ fn reassigned_playwright_setup_bindings_match_standalone_and_batch() {
         (json!(["shared/ext-setup.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
         (json!(["shared/ext-setup-ci.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
         (json!(["shared/ext-alias.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (json!(["shared/ext-helper.ts"]), json!(["nest/e2e/owl.spec.ts"]), "nest/", true),
+        (
+            json!(["shared/ext-spread-base.ts"]),
+            json!(["spread-nest/e2e/heron.spec.ts"]),
+            "spread-nest/",
+            true,
+        ),
+        (
+            json!(["shared/ext-spread-ci.ts"]),
+            json!(["spread-nest/e2e/heron.spec.ts"]),
+            "spread-nest/",
+            true,
+        ),
         (json!(["cove/active-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
         (json!(["cove/shadowed-setup.ts"]), json!(["cove/e2e/bay.spec.ts"]), "cove/", false),
     ] {

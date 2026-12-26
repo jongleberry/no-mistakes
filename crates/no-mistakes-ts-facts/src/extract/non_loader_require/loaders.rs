@@ -11,7 +11,7 @@ use oxc_span::GetSpan;
 mod flow;
 mod imports;
 use flow::straight_line_loader;
-use imports::is_create_require_call;
+use imports::{has_free_module_require_write, is_create_require_call};
 pub(super) use imports::ModuleImports;
 
 pub(super) fn is_proven_loader_binding(
@@ -64,11 +64,8 @@ pub(super) fn is_proven_loader_member(
         Expression::Identifier(ident) => {
             let scoping = semantic.scoping();
             let Some(symbol) = scoping.get_reference(ident.reference_id()).symbol_id() else {
-                return ident.name == "module";
+                return ident.name == "module" && !has_free_module_require_write(semantic);
             };
-            if imports.namespaces.contains(&symbol) {
-                return true;
-            }
             if scoping.symbol_is_mutated(symbol) {
                 return false;
             }

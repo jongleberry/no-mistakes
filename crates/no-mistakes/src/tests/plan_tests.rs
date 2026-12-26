@@ -103,6 +103,9 @@ fn reassigned_playwright_global_setup_and_teardown_preserve_recall_without_edges
         ("shared/ext-setup.ts", "nest/e2e/owl.spec.ts"),
         ("shared/ext-setup-ci.ts", "nest/e2e/owl.spec.ts"),
         ("shared/ext-alias.ts", "nest/e2e/owl.spec.ts"),
+        ("shared/ext-helper.ts", "nest/e2e/owl.spec.ts"),
+        ("shared/ext-spread-base.ts", "spread-nest/e2e/heron.spec.ts"),
+        ("shared/ext-spread-ci.ts", "spread-nest/e2e/heron.spec.ts"),
     ] {
         let mut args = vitest_setup_args(root.clone(), vec![changed.into()]);
         args.framework = Some(TestFramework::Playwright);

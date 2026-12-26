@@ -3,6 +3,7 @@ use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ImportDeclarationSpecifier};
 use oxc_ast::AstKind;
 use oxc_semantic::{Semantic, SymbolId};
+use oxc_span::GetSpan;
 
 #[derive(Default)]
 pub(in super::super) struct ModuleImports {
@@ -83,6 +84,35 @@ pub(super) fn is_create_require_call(
         }
         _ => false,
     }
+}
+
+pub(super) fn has_free_module_require_write(semantic: &Semantic<'_>) -> bool {
+    let (scoping, nodes) = (semantic.scoping(), semantic.nodes());
+    let Some(refs) = scoping
+        .root_unresolved_references()
+        .get(&oxc_str::Ident::from("module"))
+    else {
+        return false;
+    };
+    refs.iter().any(|&ref_id| {
+        let node_id = scoping.get_reference(ref_id).node_id();
+        let parent = nodes.parent_id(node_id);
+        let obj_span = nodes.kind(node_id).span();
+        let is_require_member = match nodes.kind(parent) {
+            AstKind::StaticMemberExpression(m) => m.property.name == "require",
+            AstKind::ComputedMemberExpression(m) => m.object.span() == obj_span,
+            _ => false,
+        };
+        if !is_require_member {
+            return false;
+        }
+        let parent_span = nodes.kind(parent).span();
+        let grand = nodes.parent_id(parent);
+        matches!(
+            nodes.kind(grand),
+            AstKind::AssignmentExpression(a) if a.left.span() == parent_span
+        ) || matches!(nodes.kind(grand), AstKind::UnaryExpression(_))
+    })
 }
 
 fn is_module_require(semantic: &Semantic<'_>, req: &oxc_ast::ast::CallExpression<'_>) -> bool {

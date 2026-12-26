@@ -1,7 +1,7 @@
 use super::shared;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use crate::playwright::playwright_config::ast_nav::{lookup_skipping, Property};
-use oxc_ast::ast::{Expression, ObjectExpression, Program};
+use oxc_ast::ast::{ArrayExpressionElement, Expression, ObjectExpression, Program};
 use oxc_span::{GetSpan, Span};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
@@ -16,10 +16,10 @@ pub(super) fn dependencies<'a>(
     source: &str,
     path: &Path,
 ) -> Vec<VitestSetupDependency> {
-    let (mutated, conservative) = mutated::mutated_root_bindings(program, bindings, source);
+    let analysis = mutated::analyze(program, bindings, source);
     let stable: BTreeMap<String, &'a Expression<'a>> = bindings
         .iter()
-        .filter(|(name, _)| !mutated.contains(*name))
+        .filter(|(name, _)| !analysis.mutated.contains(*name))
         .map(|(name, expr)| (name.clone(), *expr))
         .collect();
     let mut setups = Vec::new();
@@ -35,11 +35,13 @@ pub(super) fn dependencies<'a>(
             &Default::default(),
             &mut unresolved,
         ) {
-            Property::Unknown(span) if unresolved.is_some_and(|n| mutated.contains(n)) => {
-                let specs = unresolved
-                    .and_then(|n| conservative.get(n))
-                    .cloned()
-                    .unwrap_or_default();
+            Property::Unknown(span) if unresolved.is_some_and(|n| analysis.mutated.contains(n)) => {
+                let specs = analysis.collect_object_field_specifiers(
+                    object,
+                    field.as_str(),
+                    bindings,
+                    source,
+                );
                 setups.push(dynamic_setup(field, source, span, path, specs));
             }
             Property::Value(property, _) => {
@@ -50,8 +52,9 @@ pub(super) fn dependencies<'a>(
                     if let Some(specifier) = shared::optional_string(value, source) {
                         setups.push(literal_setup(field, specifier, property.span, source, path));
                     } else if let Expression::Identifier(id) = value {
-                        if mutated.contains(id.name.as_str()) {
-                            let specs = conservative
+                        if analysis.mutated.contains(id.name.as_str()) {
+                            let specs = analysis
+                                .conservative
                                 .get(id.name.as_str())
                                 .cloned()
                                 .unwrap_or_default();
@@ -61,7 +64,9 @@ pub(super) fn dependencies<'a>(
                 };
                 if let Expression::ArrayExpression(array) = value {
                     for item in &array.elements {
-                        if let Some(expression) = item.as_expression() {
+                        if let ArrayExpressionElement::SpreadElement(sp) = item {
+                            add(&sp.argument);
+                        } else if let Some(expression) = item.as_expression() {
                             add(expression);
                         }
                     }

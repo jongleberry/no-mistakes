@@ -132,3 +132,26 @@ fn ts_import_equals_records_exact_require_offset() {
     assert_eq!(targets.proven_loader, [helper_offset]);
     assert_eq!(targets.non_loader, [erased_offset]);
 }
+
+#[test]
+fn mutated_module_and_default_import_require_are_not_proven_loaders() {
+    for source in [
+        "import Module from 'node:module'; Module.require = (k) => k; Module.require('nock');",
+        "module.require = (k) => k; module.require('nock');",
+        "delete module.require; module.require('nock');",
+    ] {
+        let allocator = Allocator::default();
+        let parsed = Parser::new(&allocator, source, SourceType::mjs()).parse();
+        let targets = collect(&parsed.program);
+        assert!(
+            targets.proven_loader.is_empty(),
+            "{source}: {:?}",
+            targets.proven_loader
+        );
+        assert!(
+            targets.non_loader.is_empty(),
+            "{source}: {:?}",
+            targets.non_loader
+        );
+    }
+}

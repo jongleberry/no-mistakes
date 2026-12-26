@@ -6,3 +6,4 @@ tests:
       - harbor/playwright.config.ts
       - nest/playwright.config.ts
       - pier/playwright.config.ts
+      - spread-nest/playwright.config.ts

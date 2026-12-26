@@ -120,6 +120,7 @@ impl Evaluator<'_> {
     /// values on. Any other one can call whatever it is given.
     fn call_unknown(&mut self, site: Site, callee: Expr, arguments: &Arguments) -> Values {
         let file = site.0;
+        self.has_base_override |= self.opaque_test(file, callee, arguments);
         let facts = self.facts(file);
         match callee {
             Expr::Global(name) if matches!(facts.text(name), "require" | "import") => {

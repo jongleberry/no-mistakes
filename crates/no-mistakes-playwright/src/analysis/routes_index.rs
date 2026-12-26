@@ -57,20 +57,34 @@ pub fn route_specificity(segments: &[String]) -> Vec<u8> {
 impl RouteIndex {
     /// A Playwright base directory can be an app mount (Next basePath) or a
     /// real route. Prefer an existing full route. Only accept a stripped
-    /// absolute URL if its project base and a discovered page agree on it.
+    /// path if its project base and a discovered page agree on it.
     pub fn navigation_paths(&self, raw: &str, bases: &[String]) -> Vec<String> {
-        let full = crate::url::navigation_paths(raw, bases);
-        if crate::url::split_origin(raw).is_none()
-            || full.is_empty()
-            || full.iter().any(|path| self.can_open(path))
-        {
-            return full;
+        if raw.starts_with('/') {
+            return crate::url::navigation_paths(raw, bases);
         }
-        bases
-            .iter()
-            .filter_map(|base| crate::url::normalize_url(raw, std::slice::from_ref(base)))
-            .find(|path| self.can_open(path))
-            .map_or(full, |local| vec![local])
+        let mut paths = Vec::new();
+        for base in bases {
+            for path in crate::url::navigation_paths(raw, std::slice::from_ref(base)) {
+                paths.push(match self.mounted_path(&path, base) {
+                    Some(local) => local.to_owned(),
+                    None => path,
+                });
+            }
+        }
+        paths.sort();
+        paths.dedup();
+        paths
+    }
+
+    fn mounted_path<'a>(&self, path: &'a str, base: &str) -> Option<&'a str> {
+        let (_, base_path) = crate::url::split_origin(base)?;
+        let mount = base_path.split(['?', '#']).next()?.trim_end_matches('/');
+        if mount.is_empty() || self.can_open(path) {
+            return None;
+        }
+        let suffix = path.strip_prefix(mount)?;
+        let local = if suffix.is_empty() { "/" } else { suffix };
+        (local.starts_with('/') && self.can_open(local)).then_some(local)
     }
 
     pub fn candidates<'a>(&'a self, reference_segments: &[&str]) -> Vec<&'a RouteTarget> {

@@ -59,8 +59,8 @@ impl Evaluator<'_> {
         match self.resolve(file, specifier) {
             Some(module) => self.export(module, name),
             None => {
-                // An external test fixture can supply a different base through
-                // use, extend or a merge, even if the spec aliases its import.
+                // An opaque extension can be used before its registration
+                // callback is ever visited (for example through a merge).
                 self.has_base_override |= self.texts[name as usize] == "test";
                 Values::one(Value::Unknown)
             }
@@ -72,6 +72,41 @@ impl Evaluator<'_> {
             self.resolve(file, specifier)
                 .map_or(Value::Unknown, Value::Module),
         )
+    }
+
+    /// A package can export an extended test under any name. Check the
+    /// registration site instead of guessing from an import's exported name.
+    pub(super) fn opaque_test(
+        &self,
+        file: FileId,
+        callee: crate::navigation::ir::Expr,
+        arguments: &super::Arguments,
+    ) -> bool {
+        use crate::navigation::ir::{entries, Expr};
+        if arguments.given.len() < 2
+            || !arguments
+                .from(1)
+                .iter()
+                .any(|value| matches!(value, Value::Function(..)))
+        {
+            return false;
+        }
+        let binding = match callee {
+            Expr::Member(object, name) if self.facts(file).text(name) == "test" => {
+                self.expression(file, object)
+            }
+            other => other,
+        };
+        let Expr::Variable(variable) = binding else {
+            return false;
+        };
+        let origin = self.variable_file(file, variable);
+        entries(&self.facts(origin).definitions, variable).any(|id| {
+            matches!(
+                self.expression(origin, id),
+                Expr::Import(..) | Expr::Namespace(_)
+            )
+        })
     }
 
     /// What `require` or a dynamic `import` returns.

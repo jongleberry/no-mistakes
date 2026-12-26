@@ -249,6 +249,11 @@ invoke its `then` method even inside an unused object field.
 When `toJSON` replaces a value, JSON skips the original properties
 and still checks hooks on the replacement’s children. `Object.assign`
 reads source getters and writes the target, which can invoke setters.
+Only matching source keys trigger setters when the keys are known.
+Number conversion tries `valueOf` first, while string conversion tries
+`toString` first. A known primitive result skips the fallback hook.
+Generator parameter defaults run at creation, while the generator
+body waits for iteration.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

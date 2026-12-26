@@ -34,11 +34,11 @@ impl<'ast> References<'_, '_, 'ast> {
             }
             let raw = field.value.get_inner_expression();
             self.array_like(raw);
-            self.coerce(raw);
+            self.string_hint(raw);
             if let Expression::ObjectExpression(object) = raw {
                 for entry in &object.properties {
                     if let ObjectPropertyKind::ObjectProperty(segment) = entry {
-                        self.coerce(&segment.value);
+                        self.string_hint(&segment.value);
                     }
                 }
             }

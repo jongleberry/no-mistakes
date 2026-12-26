@@ -92,8 +92,8 @@ impl<'ast> References<'_, '_, 'ast> {
                             || (called && method.kind == ObjectMethodKind::Method)) =>
                 {
                     self.method_target(&method.value);
-                    if called && method.kind == ObjectMethodKind::Get {
-                        self.call_returns(&method.value, rest);
+                    if (called || !rest.is_empty()) && method.kind == ObjectMethodKind::Get {
+                        self.follow_returns(&method.value, rest, called);
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(field)
@@ -136,8 +136,8 @@ impl<'ast> References<'_, '_, 'ast> {
                             || (called && method.kind == MethodDefinitionKind::Method)) =>
                 {
                     self.method_target(&method.value);
-                    if called && method.kind == MethodDefinitionKind::Get {
-                        self.call_returns(&method.value, rest);
+                    if (called || !rest.is_empty()) && method.kind == MethodDefinitionKind::Get {
+                        self.follow_returns(&method.value, rest, called);
                     }
                 }
                 ClassElement::PropertyDefinition(field)
@@ -154,7 +154,12 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    fn descend(&mut self, value: &Expression<'ast>, rest: &[Option<&str>], called: bool) {
+    pub(super) fn descend(
+        &mut self,
+        value: &Expression<'ast>,
+        rest: &[Option<&str>],
+        called: bool,
+    ) {
         if called {
             self.selected_target(value, rest.to_vec());
         } else {

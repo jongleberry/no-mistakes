@@ -107,7 +107,7 @@ impl<'ast> References<'_, '_, 'ast> {
     pub(super) fn coerce_key(&mut self, key: &PropertyKey<'ast>) {
         if !self.execution.deferred() {
             if let Some(expr) = key.as_expression() {
-                self.coerce(expr);
+                self.string_hint(expr);
             }
         }
     }
@@ -127,7 +127,7 @@ impl<'ast> References<'_, '_, 'ast> {
                     Some("Symbol.hasInstance"),
                     true,
                 ),
-                BinaryOperator::In => self.coerce(&expr.left),
+                BinaryOperator::In => self.string_hint(&expr.left),
                 _ => {
                     self.coerce(&expr.left);
                     self.coerce(&expr.right);
@@ -142,7 +142,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.coerce(&expr.right);
             }
             AstKind::UpdateExpression(expr) => self.convert_target(&expr.argument),
-            AstKind::ComputedMemberExpression(member) => self.coerce(&member.expression),
+            AstKind::ComputedMemberExpression(member) => self.string_hint(&member.expression),
             AstKind::TemplateLiteral(template)
                 if !matches!(
                     self.syntax.semantic.nodes().parent_kind(template.node_id()),
@@ -150,7 +150,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 ) =>
             {
                 for part in &template.expressions {
-                    self.coerce(part);
+                    self.string_hint(part);
                 }
             }
             _ => {}

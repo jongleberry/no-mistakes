@@ -124,6 +124,14 @@ impl<'ast> super::References<'_, '_, 'ast> {
     // executes it. Only bind gives us a known target for a returned function.
     pub(super) fn invoke_target(&mut self, target: &super::Expression<'ast>) {
         use super::Expression;
+        // Creating a generator initializes the arguments but leaves its
+        // body suspended until an iterator consumer advances it.
+        if let Expression::FunctionExpression(func) = target.get_inner_expression() {
+            if func.generator {
+                oxc_ast_visit::Visit::visit_formal_parameters(self, &func.params);
+                return;
+            }
+        }
         // A member on the result of a factory is also a returned target.
         // Keep ordinary member selection intact for literal receivers.
         let mut receiver = target.get_inner_expression();

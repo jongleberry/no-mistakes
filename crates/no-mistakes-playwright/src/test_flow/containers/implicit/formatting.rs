@@ -67,7 +67,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 return false;
             };
             if label {
-                self.coerce(first);
+                self.converted(first, Conversion::StringHint);
                 if walk {
                     self.visit_expression(first);
                 }
@@ -91,7 +91,8 @@ impl<'ast> References<'_, '_, 'ast> {
         while chars.any(|c| c == '%') {
             let kind = match chars.next() {
                 Some('j') => Conversion::Json,
-                Some('s' | 'd' | 'i' | 'f') => Conversion::Primitive,
+                Some('s' | 'i' | 'f') => Conversion::StringHint,
+                Some('d') => Conversion::Primitive,
                 Some('o' | 'O' | 'c') => {
                     args.next();
                     continue;

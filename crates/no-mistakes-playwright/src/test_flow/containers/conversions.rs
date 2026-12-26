@@ -1,3 +1,4 @@
+mod primitive;
 use super::{stored, CallExpression, Expression, References};
 use oxc_ast::ast::{Argument, ArrayExpressionElement, ObjectPropertyKind};
 
@@ -9,6 +10,7 @@ pub(super) enum Conversion {
     Replacement,
     DeepRead,
     Primitive,
+    StringHint,
     Read,
 }
 
@@ -21,7 +23,7 @@ impl<'ast> References<'_, '_, 'ast> {
             || callee.is_specific_member_access("Object", "hasOwn")
         {
             if let Some(key) = call.arguments.get(1).and_then(Argument::as_expression) {
-                self.coerce(key);
+                self.converted(key, Conversion::StringHint);
             }
             return;
         }
@@ -42,11 +44,13 @@ impl<'ast> References<'_, '_, 'ast> {
             } else if callee.is_specific_member_access("Object", "assign")
                 && call.arguments.len() > 1
             {
-                self.setter(first, None);
+                self.assign_keys(first, &call.arguments[1..]);
             }
         }
         let kind = if callee.is_specific_member_access("JSON", "stringify") {
             Conversion::Json
+        } else if callee.is_specific_id("String") {
+            Conversion::StringHint
         } else if callee.is_specific_id("structuredClone") {
             Conversion::DeepRead
         } else if ["values", "entries", "assign", "fromEntries"]
@@ -105,6 +109,9 @@ impl<'ast> References<'_, '_, 'ast> {
                 self.iterate(&choice.left);
                 self.iterate(&choice.right);
             }
+            Expression::CallExpression(call) if matches!(call.callee.get_inner_expression(), Expression::FunctionExpression(func) if func.generator) => {
+                self.record_target(&call.callee)
+            }
             other => self.record_target(other),
         }
     }
@@ -129,12 +136,10 @@ impl<'ast> References<'_, '_, 'ast> {
                         return;
                     }
                 }
-                if kind != Conversion::Primitive {
-                    self.literal_member(value, None, false);
+                if matches!(kind, Conversion::Primitive | Conversion::StringHint) {
+                    self.primitive_hooks(value, &object.properties, kind == Conversion::StringHint);
                 } else {
-                    for hook in ["toString", "valueOf"] {
-                        self.literal_member(value, Some(hook), true);
-                    }
+                    self.literal_member(value, None, false);
                 }
                 for item in &object.properties {
                     match item {

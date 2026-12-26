@@ -19,6 +19,29 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
+    pub(in crate::test_flow::containers) fn assign_keys(
+        &mut self,
+        target: &Expression<'ast>,
+        sources: &[oxc_ast::ast::Argument<'ast>],
+    ) {
+        for source in sources {
+            let Some(Expression::ObjectExpression(object)) =
+                source.as_expression().map(Expression::get_inner_expression)
+            else {
+                self.setter(target, None);
+                continue;
+            };
+            for item in &object.properties {
+                let name = match item {
+                    ObjectPropertyKind::ObjectProperty(field) => field.key.static_name(),
+                    ObjectPropertyKind::MethodProperty(method) => method.key.static_name(),
+                    ObjectPropertyKind::SpreadProperty(_) => None,
+                };
+                self.setter(target, name.as_ref().and_then(|name| name.as_str()));
+            }
+        }
+    }
+
     pub(in crate::test_flow::containers) fn setter(
         &mut self,
         receiver: &Expression<'ast>,

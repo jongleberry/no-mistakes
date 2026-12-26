@@ -45,7 +45,7 @@ impl<'ast> References<'_, '_, 'ast> {
                         .first()
                         .and_then(ArrayExpressionElement::as_expression)
                     {
-                        self.coerce(key);
+                        self.string_hint(key);
                     }
                 }
                 Expression::ObjectExpression(pair) => {
@@ -55,7 +55,7 @@ impl<'ast> References<'_, '_, 'ast> {
                     for item in &pair.properties {
                         if let ObjectPropertyKind::ObjectProperty(field) = item {
                             if field.key.static_name().is_none_or(|key| key == "0") {
-                                self.coerce(&field.value);
+                                self.string_hint(&field.value);
                             }
                         }
                     }
@@ -128,13 +128,14 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    pub(in crate::test_flow::containers) fn call_returns(
+    pub(in crate::test_flow::containers) fn follow_returns(
         &mut self,
         getter: &Function<'ast>,
         path: &[Option<&str>],
+        called: bool,
     ) {
         if let Some(body) = &getter.body {
-            Returns(|value: &Expression<'ast>| self.selected_target(value, path.to_vec()))
+            Returns(|value: &Expression<'ast>| self.descend(value, path, called))
                 .visit_function_body(body);
         }
     }

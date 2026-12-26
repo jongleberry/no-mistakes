@@ -14,8 +14,21 @@ pub(crate) fn is_config(path: &Path) -> bool {
         .is_some_and(|name| NEXT_CONFIG_NAMES.contains(&name))
 }
 
+pub(crate) fn prepared(
+    path: &Path,
+    enabled: bool,
+    program: &Program<'_>,
+    source: &str,
+) -> AppMount {
+    if enabled && is_config(path) {
+        from_program(program, source)
+    } else {
+        AppMount::default()
+    }
+}
+
 /// Project the mount from the same parsed program as the other TS facts.
-pub(crate) fn from_program(program: &Program<'_>, source: &str) -> AppMount {
+fn from_program(program: &Program<'_>, source: &str) -> AppMount {
     let mut bindings = ast_nav::top_level_object_bindings(program);
     exclude_written(program, &mut bindings);
     let Some(config) = ast_nav::matcher_export(program, &bindings, |_| false) else {

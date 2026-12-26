@@ -2,6 +2,7 @@ use super::super::{domain, TsFactContext, TsFactPlan, TsFileFacts};
 use crate::codebase::dependencies::extract::extract_import_facts_with_forwarders;
 use crate::codebase::ts_source::builtin_receivers;
 use crate::codebase::ts_symbols::{extract_planned_symbols, is_pure_reexport_program};
+use crate::playwright::analysis::mount;
 use std::{path::Path, sync::Arc};
 mod ancestry;
 mod mapper;
@@ -17,11 +18,8 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
     semantic: Option<&oxc_semantic::SemanticBuilderReturn<'_>>,
 ) -> TsFileFacts {
     let (parse_error, stored_source) = source_state;
-    let next_mount = (plan.next_mount
-        && parse_error.is_none()
-        && crate::playwright::analysis::mount::is_config(path))
-    .then(|| crate::playwright::analysis::mount::from_program(program, source))
-    .unwrap_or_default();
+    let collect_mount = plan.next_mount && parse_error.is_none();
+    let next_mount = mount::prepared(path, collect_mount, program, source);
     let inert_module_body = plan.module_initialization
         && parse_error.is_none()
         && module_initialization::is_inert(program);

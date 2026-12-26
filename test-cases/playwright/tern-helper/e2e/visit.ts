@@ -10,6 +10,15 @@ export async function replaced(page: Page) {
 
 replaced = async () => {};
 
+export class ChangedAviary {
+  constructor(readonly page: Page) {}
+  async arrive() {
+    await this.page.goto("/roost");
+  }
+}
+
+ChangedAviary.prototype.arrive = async () => {};
+
 export class Aviary {
   constructor(readonly page: Page) {}
 

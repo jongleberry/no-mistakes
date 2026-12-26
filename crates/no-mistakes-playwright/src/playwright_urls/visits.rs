@@ -12,6 +12,20 @@ use std::collections::HashMap;
 mod exports;
 pub use exports::targets;
 
+/// A class binding can stay constant while its prototype is replaced.
+/// Only direct construction keeps the method proof local to the declaration.
+pub fn construction_only(semantic: &Semantic<'_>, id: SymbolId) -> bool {
+    let nodes = semantic.nodes();
+    semantic.scoping().get_resolved_references(id).all(|reference| {
+        let node = reference.node_id();
+        matches!(
+            (nodes.kind(node), nodes.parent_kind(node)),
+            (oxc_ast::AstKind::IdentifierReference(name), oxc_ast::AstKind::NewExpression(new))
+                if matches!(&new.callee, Expression::Identifier(callee) if callee.span == name.span)
+        )
+    })
+}
+
 #[derive(Debug, Eq, PartialEq)]
 pub struct Target {
     pub export: String,
@@ -148,6 +162,9 @@ pub fn calls(
             let Some((module, export)) = imports.get(&Some(id)) else {
                 continue;
             };
+            if method.is_some() && !construction_only(semantic, id) {
+                continue;
+            }
             visits.push(TestOccurrence {
                 value: Visit {
                     module: module.to_string(),

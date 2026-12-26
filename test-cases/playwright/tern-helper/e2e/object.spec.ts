@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { Aviary } from "./visit";
+import { Aviary, ChangedAviary } from "./visit";
 
 test("open aviary", async ({ page }) => {
   await new Aviary(page).arrive();
@@ -8,4 +8,8 @@ test("open aviary", async ({ page }) => {
 
 test.skip("inactive", async ({ page }) => {
   await new Aviary(page).arrive();
+});
+
+test("changed method", async ({ page }) => {
+  await new ChangedAviary(page).arrive();
 });

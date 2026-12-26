@@ -1,6 +1,6 @@
 use super::super::{CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::ts_source::FileIdMap;
-use no_mistakes_playwright::playwright_urls::visits::{calls, Target, Visit};
+use no_mistakes_playwright::playwright_urls::visits::{calls, construction_only, Target, Visit};
 use no_mistakes_playwright::test_calls::TestOccurrence;
 use std::path::Path;
 use std::sync::Arc;
@@ -24,12 +24,15 @@ impl Visits {
     ) -> Option<Box<Self>> {
         let plan = plan?;
         let (semantic, mut targets) = prepared;
-        let scope = semantic?.semantic.scoping();
+        let built = &semantic?.semantic;
+        let scope = built.scoping();
         targets.retain(|target| {
             scope
                 .get_root_binding(target.export.as_str().into())
                 .is_some_and(|id| {
-                    !scope.symbol_is_mutated(id) && scope.symbol_redeclarations(id).is_empty()
+                    !scope.symbol_is_mutated(id)
+                        && scope.symbol_redeclarations(id).is_empty()
+                        && (target.method.is_none() || construction_only(built, id))
                 })
         });
         let calls = semantic

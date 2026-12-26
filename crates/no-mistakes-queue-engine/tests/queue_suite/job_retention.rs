@@ -1,6 +1,6 @@
 use super::common::{analyze_project, fixture, suppress_queue_findings};
+use no_mistakes_queue_engine::extract_model::{RetentionEvidence, RetentionValue};
 use no_mistakes_rule_kernel::config::queues::JobRetentionKey;
-use no_mistakes_rules_queues::extract_model::{RetentionEvidence, RetentionValue};
 use std::path::Path;
 
 #[test]

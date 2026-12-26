@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/queue/tests/job_id.rs
+source: crates/no-mistakes-queue-engine/tests/queue_suite/job_id.rs
 expression: pretty
 ---
 [

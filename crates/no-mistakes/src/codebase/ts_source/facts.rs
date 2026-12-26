@@ -39,7 +39,7 @@ mod map;
 mod map_iter;
 mod node_require;
 pub use map_iter::{TsFactMapIntoIter, TsFactMapIter, TsFactMapIterMut};
-pub(crate) use no_mistakes_rules_queues::facts as queue_facts;
+pub(crate) use no_mistakes_queue_engine::facts as queue_facts;
 mod plan;
 pub use plan::TsFactPlan;
 pub(crate) mod react_analysis;

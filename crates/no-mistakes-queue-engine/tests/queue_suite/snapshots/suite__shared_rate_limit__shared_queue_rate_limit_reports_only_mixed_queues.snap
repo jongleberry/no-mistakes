@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/queue/tests/shared_rate_limit.rs
+source: crates/no-mistakes-queue-engine/tests/queue_suite/shared_rate_limit.rs
 expression: "serde_json::to_string_pretty(&json!({\n    \"check\": check, \"diagnostics\": diagnostics,\n})).unwrap()"
 ---
 {

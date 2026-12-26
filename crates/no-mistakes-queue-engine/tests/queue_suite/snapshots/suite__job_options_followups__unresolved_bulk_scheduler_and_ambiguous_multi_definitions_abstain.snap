@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/src/queue/tests/job_options_followups.rs
+source: crates/no-mistakes-queue-engine/tests/queue_suite/job_options_followups.rs
 expression: snapshot
 ---
 {

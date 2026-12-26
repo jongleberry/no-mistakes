@@ -2,8 +2,8 @@ use super::common::{
     discover_source_files, extract_file_with_factories, fixture, load_tsconfig,
     prepare_test_project,
 };
-use no_mistakes_rules_queues::graph_build::build_report;
-use no_mistakes_rules_queues::{
+use no_mistakes_queue_engine::graph_build::build_report;
+use no_mistakes_queue_engine::{
     resolve_queue_relationships_with_resolver, EmptyTestScope, PathRemapper,
 };
 use no_mistakes_ts_analysis::ts_resolver::{normalize_path, ImportResolver, TsConfig};

@@ -1,7 +1,7 @@
 use super::common::{analyze_project, extract_file_with_factories, fixture};
-use no_mistakes_rules_queues::extract_model::{FileFacts, ProducerBinding};
-use no_mistakes_rules_queues::graph_model::diagnostics;
-use no_mistakes_rules_queues::EmptyTestScope;
+use no_mistakes_queue_engine::extract_model::{FileFacts, ProducerBinding};
+use no_mistakes_queue_engine::graph_model::diagnostics;
+use no_mistakes_queue_engine::EmptyTestScope;
 use std::collections::HashMap;
 
 #[test]

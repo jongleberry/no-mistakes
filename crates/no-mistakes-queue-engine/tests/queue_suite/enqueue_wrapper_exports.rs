@@ -1,6 +1,6 @@
 use super::common::analyze_project;
+use no_mistakes_queue_engine::extract::extract_program_with_scoping;
 use no_mistakes_rule_kernel::config::queues::QueuesTopLevelConfig;
-use no_mistakes_rules_queues::extract::extract_program_with_scoping;
 use no_mistakes_ts_facts::ast::with_program;
 use serde::Deserialize;
 use std::path::PathBuf;

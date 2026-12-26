@@ -1,3 +1,4 @@
+// no-mistakes-disable-file test-correspondence: CLI subprocess test exercises the compiled no-mistakes binary
 use crate::common::{run, stdout};
 use no_mistakes_invocation::RepoPath;
 use std::path::Path;

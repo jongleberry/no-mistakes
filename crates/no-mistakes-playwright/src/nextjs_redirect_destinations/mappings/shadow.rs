@@ -1,5 +1,10 @@
 use super::{literal_path, Mappings, Phase, Rule};
 
+struct Step<'a> {
+    rule: &'a Rule,
+    terminal: bool,
+}
+
 impl Mappings {
     pub fn shadows_page(&self, page: &str) -> bool {
         self.shadows_page_with(page, |_, _| false)
@@ -19,7 +24,10 @@ impl Mappings {
         let mut reachable = Vec::new();
         for (index, rule) in self.rules.iter().enumerate() {
             if rule.phase == Phase::Redirect {
-                reachable.push(rule);
+                reachable.push(Step {
+                    rule,
+                    terminal: true,
+                });
                 continue;
             }
             if rule.source.as_deref().is_some_and(|source| {
@@ -37,7 +45,23 @@ impl Mappings {
             {
                 return false;
             }
-            reachable.push(rule);
+            // afterFiles and fallback check the filesystem after each
+            // rewrite. A hit ends routing, as does an external destination.
+            let terminal = rule.declared_destination.as_deref().is_some_and(|target| {
+                if target.starts_with("http://")
+                    || target.starts_with("https://")
+                    || target.starts_with("//")
+                {
+                    return true;
+                }
+                rule.phase != Phase::Before
+                    && target.starts_with('/')
+                    && intercepted(
+                        Phase::Fallback,
+                        &format!("{}{}", self.mount, crate::matcher::reference_path(target)),
+                    )
+            });
+            reachable.push(Step { rule, terminal });
         }
         true
     }
@@ -73,14 +97,15 @@ impl Mappings {
             })
     }
 
-    fn earlier_rule_intercepts(&self, reachable: &[&Rule], rewrite: &Rule) -> bool {
+    fn earlier_rule_intercepts(&self, reachable: &[Step<'_>], rewrite: &Rule) -> bool {
         let Some(source) = rewrite.source.as_deref() else {
             return false;
         };
         // Walk backwards: a rewrite can restore a path consumed by a
         // redirect or an earlier beforeFiles rule. The last change wins.
-        for rule in reachable.iter().rev() {
-            if rule.phase != Phase::Redirect
+        for step in reachable.iter().rev() {
+            let rule = step.rule;
+            if !step.terminal
                 && rule.declared_destination.as_deref().is_none_or(|target| {
                     self.local(source)
                         .is_none_or(|local| overlaps(target, local))
@@ -88,7 +113,7 @@ impl Mappings {
             {
                 return false;
             }
-            if matches!(rule.phase, Phase::Redirect | Phase::Before)
+            if (step.terminal || rule.phase == Phase::Before)
                 && !rule.conditional
                 && rule.source.as_deref().is_some_and(|pattern| {
                     pattern.eq_ignore_ascii_case(source)

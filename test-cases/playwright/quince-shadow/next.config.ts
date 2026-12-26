@@ -22,8 +22,17 @@ export default {
         { source: '/preview', destination: '/draft', has: [{ type: 'cookie', key: 'draft' }] },
         { source: '/remote', destination: 'https://example.org/remote', basePath: false },
       ],
-      afterFiles: [{ source: '/stall', destination: '/fruit/42' }],
+      afterFiles: [
+        { source: '/stall', destination: '/fruit/42' },
+        { source: '/stall', destination: '/old/45' },
+        { source: '/stand/:id', destination: '/fruit/:id' },
+        { source: '/stand/:id', destination: '/old/:id' },
+        { source: '/away', destination: 'https://example.org/away' },
+        { source: '/away', destination: '/old/46' },
+      ],
       fallback: [
+        { source: '/basket', destination: '/fruit/47' },
+        { source: '/basket', destination: '/old/47' },
         { source: '/lot/:number', destination: '/old/:number' },
         { source: '/bags/:path*', destination: '/old/bag' },
       ],

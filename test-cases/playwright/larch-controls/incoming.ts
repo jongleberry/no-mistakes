@@ -3,6 +3,7 @@ export default {
     return [
       { source: '/:locale(en|fr)/about', destination: '/help', permanent: false },
       { source: '/:lang/info', destination: '/guide/:lang', permanent: false },
+      { source: '/choice', destination: '/fruit/45', permanent: false },
       { source: '/restored', destination: '/fruit/43', permanent: false },
       { source: '/blocked', destination: '/fruit/44', permanent: false },
       { source: '/draft', destination: '/published', permanent: false },
@@ -27,7 +28,11 @@ export default {
         { source: '/entrance/:id', destination: '/bridge/:id' },
         { source: '/bridge/:id', destination: '/hidden/:id' },
       ],
-      afterFiles: [{ source: '/legacy/:id', destination: '/archive/:id' }],
+      afterFiles: [
+        { source: '/legacy/:id', destination: '/archive/:id' },
+        { source: '/offer', destination: '/fruit/45', has: [{ type: 'cookie', key: 'offer' }] },
+        { source: '/offer', destination: '/choice' },
+      ],
     }
   },
 }

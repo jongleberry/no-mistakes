@@ -172,6 +172,7 @@ fn incoming_rewrites_can_serve_a_redirected_page() {
         mappings.resolve("/open").unwrap().1.as_deref(),
         Some("/fruit/12")
     );
+    assert!(!mappings.shadows_page_with("/choice", |_, path| path == "/fruit/45"));
     assert!(mappings.shadows_page("/blocked"));
     assert!(!mappings.shadows_page("/restored"));
     assert!(!mappings.shadows_page("/draft"));

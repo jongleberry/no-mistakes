@@ -4,6 +4,10 @@ use crate::codebase::queries::render::render;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+fn compute(args: &ImportersArgs) -> Result<ImportersReport> {
+    compute_with_config(args, None)
+}
+
 fn fixture_root() -> PathBuf {
     crate::codebase::ts_resolver::normalize_path(
         &PathBuf::from(env!("CARGO_MANIFEST_DIR"))

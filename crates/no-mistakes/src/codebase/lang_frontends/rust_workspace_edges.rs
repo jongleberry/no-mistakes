@@ -174,6 +174,9 @@ pub(super) fn apply_workspace_facts(
     });
     for (file_path, mut targets) in named.links {
         if let Some(file) = facts.files.get_mut(&file_path) {
+            if let Some(paths) = named.path_modules.get(&file_path) {
+                super::super::declaration_lines::bind_path_modules(file, paths);
+            }
             targets.retain(|target| file.resolved_imports.binary_search(target).is_err());
             file.named_imports = targets;
         }

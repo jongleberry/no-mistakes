@@ -1,12 +1,16 @@
 use super::*;
 use crate::codebase::ts_source::facts::collect::test_support::collect_file_facts_with_sources;
 use crate::codebase::ts_source::{FileInventory, SourceStore};
+use no_mistakes_postgres_engine::{EmbeddedSqlOptions, TrustedSqlTag};
 
-fn tag(module: &str) -> Vec<TrustedSqlTag> {
-    vec![TrustedSqlTag {
-        module: module.to_string(),
-        name: "sql".to_string(),
-    }]
+fn target(module: &str, executors: Option<EmbeddedSqlOptions>) -> TemplateRelationOptions {
+    TemplateRelationOptions {
+        tags: vec![TrustedSqlTag {
+            module: module.to_string(),
+            name: "sql".to_string(),
+        }],
+        executors,
+    }
 }
 
 /// Only a plan that asks, for a file a request names, reads templates.
@@ -23,11 +27,21 @@ fn sql_relations_are_read_only_for_a_requested_file() {
     add_target(
         Arc::make_mut(&mut targets.sql_relation_targets),
         &path,
-        &tag("@example/db"),
+        &target("@example/db", None),
     );
-    // Merging keeps one entry for each tag list of a file.
+    let mut with_executors = TsFactContext::default();
+    add_target(
+        Arc::make_mut(&mut with_executors.sql_relation_targets),
+        &path,
+        &target(
+            "@example/db",
+            Some(EmbeddedSqlOptions::configured("@example/db", &[])),
+        ),
+    );
+    // Merging keeps one entry per distinct option set of a file.
     named.include(targets.clone());
     named.include(targets);
+    named.include(with_executors);
     let unnamed = TsFactContext::new(path.parent().unwrap());
 
     let files = FileInventory::from_paths(std::slice::from_ref(&path));
@@ -38,7 +52,7 @@ fn sql_relations_are_read_only_for_a_requested_file() {
             .sql_relations
     };
 
-    assert_eq!(read(asked, &named).unwrap().len(), 1);
+    assert_eq!(read(asked, &named).unwrap().len(), 2);
     assert!(read(asked, &unnamed).is_none());
     assert!(read(TsFactPlan::default(), &named).is_none());
     assert!(!TsFactPlan::default().covers(asked));

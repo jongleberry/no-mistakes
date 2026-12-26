@@ -63,6 +63,12 @@ export interface PostgresTransactionFactory {
   clientProperty?: string;
 }
 
+export interface PostgresTransactionEndHelper {
+  module: string;
+  export: string;
+  transactionArgument?: number;
+}
+
 export interface PostgresNoExternalCallWhileHoldingClientOptions {
   allowModules?: string[];
   allowReceivers?: string[];
@@ -70,6 +76,7 @@ export interface PostgresNoExternalCallWhileHoldingClientOptions {
   extraModules?: string[];
   externalModules?: string[];
   poolFactories?: string[];
+  transactionEndHelpers?: PostgresTransactionEndHelper[];
   transactionFactories?: PostgresTransactionFactory[];
   transactionHelpers?: string[];
 }

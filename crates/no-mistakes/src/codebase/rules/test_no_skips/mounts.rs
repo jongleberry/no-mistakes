@@ -76,6 +76,8 @@ fn mounting_packages<'a>(
     // mount is a directory root, so it can also contain implicit descendants.
     let mut incoming = BTreeMap::<PathBuf, Vec<&Path>>::new();
     for path in files.iter().filter(|path| is_rust(path)) {
+        // `rustc` cannot compile an unreadable file to mount a sibling crate; same-package targets report in `collect`.
+        // ast-grep-ignore: no-discarded-source-read
         if !sources
             .read_path(path)
             .is_ok_and(|s| s.contains("path") && s.contains("mod") && s.contains('#'))
@@ -101,4 +103,19 @@ fn mounting_packages<'a>(
         }
     }
     owners
+}
+
+pub(super) fn manifest_gap(
+    root: &Path,
+    targets: Option<&CargoTargetRoots>,
+    path: &Path,
+) -> Option<String> {
+    if !is_rust(path) {
+        return None;
+    }
+    let (manifest, err) = targets?.manifest_error(path)?;
+    Some(format!(
+        "failed to read Cargo manifest `{}`: {err}",
+        crate::codebase::ts_source::relative_slash_path(root, manifest)
+    ))
 }

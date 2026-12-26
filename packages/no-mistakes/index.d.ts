@@ -185,4 +185,6 @@ export function playwrightTests(
   options?: WithInvocationOptions<PlaywrightTestsOptions>,
 ): Promise<PlaywrightTestsReport>;
 
+export function runCli(args: string[]): Promise<number>;
+
 export { changesDiff } from "./changes-types";

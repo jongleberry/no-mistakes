@@ -28,7 +28,7 @@ pub fn extract_href_from_selector(selector: &str) -> Option<String> {
 
 pub(super) struct LiteralVisitor<'a> {
     pub source: &'a str,
-    pub static_templates: &'a FxHashMap<u32, String>,
+    pub static_templates: &'a FxHashMap<oxc_span::Span, String>,
     pub static_zero_arg_paths: &'a HashMap<String, Vec<String>>,
     pub literals: Vec<String>,
 }
@@ -78,7 +78,7 @@ pub fn candidate_literals(
     arguments: &[Argument<'_>],
     source: &str,
     static_zero_arg_paths: &HashMap<String, Vec<String>>,
-    static_templates: &FxHashMap<u32, String>,
+    static_templates: &FxHashMap<oxc_span::Span, String>,
 ) -> Vec<String> {
     let mut visitor = LiteralVisitor {
         source,
@@ -100,7 +100,7 @@ pub fn direct_url_pattern_literals(
     arguments: &[Argument<'_>],
     source: &str,
     static_zero_arg_paths: &HashMap<String, Vec<String>>,
-    static_templates: &FxHashMap<u32, String>,
+    static_templates: &FxHashMap<oxc_span::Span, String>,
 ) -> Vec<String> {
     let mut visitor = LiteralVisitor {
         source,
@@ -122,7 +122,7 @@ pub fn argument_literals(
     argument: &Argument<'_>,
     source: &str,
     static_zero_arg_paths: &HashMap<String, Vec<String>>,
-    static_templates: &FxHashMap<u32, String>,
+    static_templates: &FxHashMap<oxc_span::Span, String>,
 ) -> Vec<String> {
     match argument {
         Argument::StringLiteral(literal) => vec![crate::ast::js_literal(literal).into_owned()],
@@ -135,7 +135,10 @@ pub fn argument_literals(
                 .into_iter()
                 .collect()
         }
-        Argument::CallExpression(call) => static_zero_arg_path_call(call, static_zero_arg_paths),
+        Argument::CallExpression(call) => static_templates
+            .get(&call.span)
+            .map(|path| vec![path.clone()])
+            .unwrap_or_else(|| static_zero_arg_path_call(call, static_zero_arg_paths)),
         _ => Vec::new(),
     }
 }
@@ -144,7 +147,7 @@ pub fn argument_candidate_literals(
     argument: &Argument<'_>,
     source: &str,
     static_zero_arg_paths: &HashMap<String, Vec<String>>,
-    static_templates: &FxHashMap<u32, String>,
+    static_templates: &FxHashMap<oxc_span::Span, String>,
 ) -> Vec<String> {
     match argument {
         Argument::ObjectExpression(_) => Vec::new(),
@@ -163,10 +166,10 @@ mod tests;
 fn template_text(
     template: &oxc_ast::ast::TemplateLiteral<'_>,
     source: &str,
-    values: &FxHashMap<u32, String>,
+    values: &FxHashMap<oxc_span::Span, String>,
 ) -> String {
     values
-        .get(&template.span.start)
+        .get(&template.span)
         .cloned()
         .unwrap_or_else(|| ast::template_literal_text(template, source))
 }

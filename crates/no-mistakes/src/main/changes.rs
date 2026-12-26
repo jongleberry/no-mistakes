@@ -5,7 +5,7 @@ use std::path::PathBuf;
 use std::process::ExitCode;
 
 #[derive(Args)]
-pub(super) struct ChangesArgs {
+pub struct ChangesArgs {
     #[command(subcommand)]
     command: ChangesCommand,
 }

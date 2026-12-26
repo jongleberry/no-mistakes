@@ -46,6 +46,19 @@ fn describe_names_pid_cwd_command_and_age() {
 }
 
 #[test]
+fn holder_records_use_scoped_cli_args_basename() {
+    let args = vec![
+        "/opt/tools/custom-no-mistakes".to_string(),
+        "check".to_string(),
+        "--root".to_string(),
+        "demo".to_string(),
+    ];
+    crate::invocation::with_cli_args(&args, || {
+        assert_eq!(LockHolder::current().command, "custom-no-mistakes");
+    });
+}
+
+#[test]
 fn acquisition_records_this_process_as_the_holder() {
     let directory = tempfile::tempdir().unwrap();
     let path = directory.path().join("invocation.lock");

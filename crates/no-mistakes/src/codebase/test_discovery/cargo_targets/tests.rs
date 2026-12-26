@@ -350,3 +350,33 @@ fn cargo_inferred_target_names_keep_unix_backslashes() {
         );
     }
 }
+
+#[test]
+fn unreadable_cargo_manifest_records_unread_source() {
+    use crate::codebase::lang_frontends::source_text::SourceLanguage;
+    let base = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/unreadable-cargo-workspace")
+        .canonicalize()
+        .unwrap();
+    let root = base.join("fixture");
+    let broken = root.join("crates/broken/Cargo.toml");
+    let sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(std::slice::from_ref(&broken)),
+    ));
+    let mut manifests = manifests::Manifests::new(&sources);
+    assert!(manifests.read(&broken).is_none());
+    assert!(sources
+        .unread_sources(|p, lang| p == broken && lang == SourceLanguage::Rust)
+        .contains_key(&broken));
+    assert!(manifests.read(&root.join("missing/Cargo.toml")).is_none());
+
+    let clean_manifest = base.join("clean/crates/broken/Cargo.toml");
+    let clean_sources = crate::codebase::ts_source::SourceStore::new(std::sync::Arc::new(
+        crate::codebase::ts_source::FileInventory::from_paths(std::slice::from_ref(
+            &clean_manifest,
+        )),
+    ));
+    let mut clean_manifests = manifests::Manifests::new(&clean_sources);
+    assert!(clean_manifests.read(&clean_manifest).is_some());
+    assert!(clean_sources.unread_sources(|_, _| true).is_empty());
+}

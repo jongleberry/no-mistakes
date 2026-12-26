@@ -80,6 +80,8 @@ impl Selection {
         if path.extension().and_then(std::ffi::OsStr::to_str) != Some("rs") {
             return true;
         }
+        // Returning true keeps the diagnostic; `collect_inputs` already reports read errors.
+        // ast-grep-ignore: no-discarded-source-read
         let Ok(source) = sources.read_path(&path) else {
             return true;
         };

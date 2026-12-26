@@ -2,7 +2,7 @@ use super::{graph, Context, Result, SharedTraversalContext};
 
 impl SharedTraversalContext {
     pub fn facts(&mut self) -> &crate::codebase::ts_source::facts::TsFactMap {
-        self.ensure_facts();
+        self.ensure_facts().expect("facts within the deadline");
         self.facts.as_ref().expect("TS facts are initialized")
     }
 
@@ -19,7 +19,7 @@ impl SharedTraversalContext {
         &mut self,
         plan: graph::GraphBuildPlan,
     ) -> Result<std::sync::Arc<graph::DepGraph>> {
-        self.ensure_facts();
+        self.ensure_facts()?;
         let graph = self.request_graph_shared(plan)?;
         self.graph_builds = self.graph_cache.build_count();
         Ok(graph)

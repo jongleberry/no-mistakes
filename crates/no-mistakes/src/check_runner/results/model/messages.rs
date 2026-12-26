@@ -2,39 +2,106 @@ use super::CheckResults;
 use anyhow::Result;
 use no_mistakes::codebase::rules::entry_messages::EntryMessages;
 use no_mistakes::config::v2::NoMistakesConfig;
+use std::collections::BTreeSet;
 use std::path::Path;
 
+type UnprefixedAdvisories = BTreeSet<(String, String, usize, String)>;
+
+fn apply_advisory(
+    messages: &EntryMessages<'_>,
+    unprefixed: &UnprefixedAdvisories,
+    rule: &str,
+    file: &str,
+    line: Option<usize>,
+    text: &mut String,
+) {
+    let split = !unprefixed.is_empty()
+        && line.is_some_and(|line| {
+            unprefixed.contains(&(rule.to_owned(), file.to_owned(), line, text.clone()))
+        });
+    if split {
+        messages.apply_unprefixed(rule, file, text);
+    } else {
+        messages.apply(rule, file, text);
+    }
+}
+
+fn apply_suppressed(
+    messages: &EntryMessages<'_>,
+    unprefixed: &UnprefixedAdvisories,
+    suppressed: &mut [no_mistakes::codebase::rules::SuppressedFinding],
+) {
+    for finding in suppressed {
+        if finding.domain == "integration" {
+            messages.apply_unprefixed(&finding.rule, &finding.file, &mut finding.reason);
+        } else if finding.domain == "advisories" {
+            apply_advisory(
+                messages,
+                unprefixed,
+                &finding.rule,
+                &finding.file,
+                finding.line,
+                &mut finding.reason,
+            );
+        } else {
+            messages.apply(&finding.rule, &finding.file, &mut finding.reason);
+        }
+    }
+}
+
+fn apply_baseline_ratchet(
+    messages: &EntryMessages<'_>,
+    unprefixed: &UnprefixedAdvisories,
+    report: &mut no_mistakes::check_ratchet::BaselineReport,
+) {
+    let sites = report.new.iter_mut().chain(&mut report.baselined);
+    for site in sites.chain(&mut report.exempted) {
+        let file = site.diagnostic_file.as_ref().unwrap_or(&site.file);
+        if let (Some(rule), Some(text)) = (site.kind.strip_prefix("advisory:"), &mut site.message) {
+            apply_advisory(messages, unprefixed, rule, file, site.line, text);
+        }
+    }
+}
+
 impl CheckResults {
-    /// Runs last: suppression and the baseline compare the generated text.
+    /// Runs last, so suppression and the baseline do not see text added here.
+    /// Rules that call `with_message` themselves have already added it.
     pub fn apply_entry_messages(&mut self, root: &Path, config: &NoMistakesConfig) -> Result<()> {
         let messages = EntryMessages::new(root, config)?;
         if messages.is_empty() {
             return Ok(());
         }
-        for finding in self.rules.iter_mut().chain(&mut self.advisories) {
+        for finding in &mut self.rules {
             messages.apply(&finding.rule, &finding.file, &mut finding.message);
+        }
+        let unprefixed = &self.unprefixed_advisories;
+        for finding in &mut self.advisories {
+            apply_advisory(
+                &messages,
+                unprefixed,
+                &finding.rule,
+                &finding.file,
+                Some(finding.line),
+                &mut finding.message,
+            );
         }
         for finding in &mut self.codebase {
             messages.apply(&finding.rule, &finding.file, &mut finding.message);
         }
         for finding in &mut self.integration {
-            let rule = "integration-test-no-mocks";
-            messages.apply(rule, &finding.file, &mut finding.message);
+            messages.apply_unprefixed(
+                "integration-test-no-mocks",
+                &finding.file,
+                &mut finding.message,
+            );
         }
-        for finding in &mut self.suppressed {
-            messages.apply(&finding.rule, &finding.file, &mut finding.reason);
-        }
+        apply_suppressed(&messages, unprefixed, &mut self.suppressed);
         if let Some(report) = &mut self.baseline_ratchet {
-            let sites = report.new.iter_mut().chain(&mut report.baselined);
-            for site in sites.chain(&mut report.exempted) {
-                let file = site.diagnostic_file.as_ref().unwrap_or(&site.file);
-                if let (Some(rule), Some(text)) =
-                    (site.kind.strip_prefix("advisory:"), &mut site.message)
-                {
-                    messages.apply(rule, file, text);
-                }
-            }
+            apply_baseline_ratchet(&messages, unprefixed, report);
         }
         Ok(())
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

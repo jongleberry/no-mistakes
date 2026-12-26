@@ -4,6 +4,7 @@ use crate::test_support::allocations::observe;
 #[test]
 fn a_repeated_rust_name_is_copied_only_once() {
     let mut visitor = RefVisitor {
+        generated: false,
         capture_lines: &mut BTreeMap::new(),
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),

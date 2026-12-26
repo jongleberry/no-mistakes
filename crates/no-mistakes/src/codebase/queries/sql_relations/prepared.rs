@@ -1,7 +1,8 @@
 use super::SqlRelationsArgs;
 use crate::codebase::import_usages::paths::normalize_input_path;
 use anyhow::{anyhow, ensure, Result};
-use no_mistakes_postgres_engine::TrustedSqlTag;
+use no_mistakes_postgres_engine::template_relations::TemplateRelationOptions;
+use no_mistakes_postgres_engine::{EmbeddedSqlOptions, TrustedSqlTag};
 use no_mistakes_postgres_sql::sql_names::{decoded_parts, parts};
 use std::path::{Path, PathBuf};
 
@@ -9,7 +10,7 @@ use std::path::{Path, PathBuf};
 pub struct PreparedSqlRelations {
     pub(super) root: PathBuf,
     pub(super) files: Vec<PathBuf>,
-    pub(super) tags: Vec<TrustedSqlTag>,
+    pub(super) target: TemplateRelationOptions,
     /// Requested relations as an optional schema and a name.
     relations: Vec<(Option<String>, String)>,
 }
@@ -24,9 +25,10 @@ impl PreparedSqlRelations {
             args.files.iter().all(|file| !file.as_os_str().is_empty()),
             "files must not contain an empty path"
         );
+        let executors = build_executors(args)?;
         ensure!(
-            !args.sql_tags.is_empty(),
-            "sqlTags must contain at least one tag"
+            !args.sql_tags.is_empty() || executors.is_some(),
+            "at least one of sqlTags or importSpecifier is required"
         );
         let tags = args
             .sql_tags
@@ -51,7 +53,7 @@ impl PreparedSqlRelations {
         Ok(Self {
             root,
             files,
-            tags,
+            target: TemplateRelationOptions { tags, executors },
             relations,
         })
     }
@@ -67,6 +69,41 @@ impl PreparedSqlRelations {
                         .is_none_or(|(wanted, found)| wanted == found)
             })
     }
+}
+
+fn build_executors(args: &SqlRelationsArgs) -> Result<Option<EmbeddedSqlOptions>> {
+    let has_executor_options = args.executor_names.is_some()
+        || args.extra_executor_names.is_some()
+        || args.exclude_executor_names.is_some()
+        || args.executor_factory_names.is_some()
+        || args.executor_type_names.is_some();
+    let Some(specifier) = args.import_specifier.as_deref() else {
+        ensure!(
+            !has_executor_options,
+            "importSpecifier is required when executor options are set"
+        );
+        return Ok(None);
+    };
+    ensure!(
+        !specifier.trim().is_empty(),
+        "importSpecifier must not be empty"
+    );
+    ensure!(
+        !(args.executor_names.is_some() && args.extra_executor_names.is_some()),
+        "executorNames and extraExecutorNames cannot both be set; use extraExecutorNames to extend the defaults"
+    );
+    Ok(Some(
+        EmbeddedSqlOptions::configured(
+            specifier,
+            args.executor_names.as_deref().unwrap_or_default(),
+        )
+        .with_extra_executor_names(args.extra_executor_names.as_deref())
+        .with_exclude_executor_names(args.exclude_executor_names.as_deref().unwrap_or_default())
+        .with_scoped_executors(
+            args.executor_factory_names.as_deref().unwrap_or_default(),
+            args.executor_type_names.as_deref().unwrap_or_default(),
+        ),
+    ))
 }
 
 fn trusted(tag: &str) -> Result<TrustedSqlTag> {

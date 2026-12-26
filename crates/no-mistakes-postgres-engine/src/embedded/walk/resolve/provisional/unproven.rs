@@ -158,12 +158,18 @@ pub(super) fn record_choice(
             .choices
             .insert(visitor.next_seq, choice);
         super::push_pending(visitor, call, &name, owners, Some(&call.callee));
+        if visitor.executor_options.read_namespace_executors {
+            super::namespace::record_unread_call(visitor, call);
+        }
         return;
     }
     let Some(reason) = choice.gap else {
         super::push_confirmed(visitor, call, name);
         return;
     };
+    if visitor.executor_options.read_namespace_executors {
+        super::namespace::record_unread_call(visitor, call);
+    }
     let recovered = executor_call(visitor, call, name);
     if let Some(mut site) = unproven_site(visitor, call, &call.callee, &recovered) {
         site.reason = Some(reason.into());

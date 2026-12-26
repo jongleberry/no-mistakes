@@ -1,0 +1,11 @@
+version: 2
+tests:
+  dart:
+    packages: [orders, mailer, shared]
+testPlan:
+  dart:
+    environments:
+      pre-push:
+        groups:
+          - type: direct
+          - type: dependencies

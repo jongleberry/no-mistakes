@@ -17,7 +17,11 @@ pub(super) fn apply_union_fallback(
 ) -> Result<Option<String>> {
     let root = &prepared.root;
     let mut reasons = Vec::new();
-    for framework in [TestFramework::Vitest, TestFramework::Jest] {
+    for framework in [
+        TestFramework::Vitest,
+        TestFramework::Jest,
+        TestFramework::Playwright,
+    ] {
         let Some(projects) = prepared.setup_projects(framework) else {
             continue;
         };

@@ -78,7 +78,7 @@ pub(super) fn classify_cargo_trigger(
     {
         if owner.is_none() {
             let before = (full_suite_reasons.len(), pkg_triggers.len());
-            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, pkg_triggers));
+            full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, Some(pkg_triggers)));
             return (full_suite_reasons.len(), pkg_triggers.len()) != before;
         }
         let why = ctx.unjudgeable(path, &rel);
@@ -86,6 +86,10 @@ pub(super) fn classify_cargo_trigger(
     } else if ctx.untraced_fixture(&rel) {
         let msg = format!("fixture `{rel}` matched no static Cargo test reference");
         Some((msg.clone(), msg, true))
+    } else if !deleted && ctx.changed_unlisted_source(path, owner.as_deref()) {
+        let before = full_suite_reasons.len();
+        full_suite_reasons.extend(ctx.unlisted_trigger(path, &rel, None));
+        return full_suite_reasons.len() != before;
     } else if path.extension().is_some_and(|ext| ext == "rs")
         && (deleted || owner.is_some())
         && !traced.contains(&rel)

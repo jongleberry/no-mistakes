@@ -13,6 +13,10 @@ pub trait ResolverSession: Send + Sync {
     fn resolver_observer(&self) -> Option<Arc<dyn crate::hooks::MetricsObserver>>;
 
     fn path_interner_arc(&self) -> Arc<crate::path_interner::PathInterner>;
+
+    fn resolver_sources(&self) -> Option<Arc<dyn crate::source_access::SourceAccess>> {
+        None
+    }
 }
 
 impl<S: ResolverSession + ?Sized> ResolverSession for Arc<S> {
@@ -39,6 +43,10 @@ impl<S: ResolverSession + ?Sized> ResolverSession for Arc<S> {
     fn path_interner_arc(&self) -> Arc<crate::path_interner::PathInterner> {
         self.as_ref().path_interner_arc()
     }
+
+    fn resolver_sources(&self) -> Option<Arc<dyn crate::source_access::SourceAccess>> {
+        self.as_ref().resolver_sources()
+    }
 }
 
 impl<S: ResolverSession + ?Sized> ResolverSession for &S {
@@ -64,5 +72,9 @@ impl<S: ResolverSession + ?Sized> ResolverSession for &S {
 
     fn path_interner_arc(&self) -> Arc<crate::path_interner::PathInterner> {
         (*self).path_interner_arc()
+    }
+
+    fn resolver_sources(&self) -> Option<Arc<dyn crate::source_access::SourceAccess>> {
+        (*self).resolver_sources()
     }
 }

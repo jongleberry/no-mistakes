@@ -38,7 +38,13 @@ fn collect_symbol_edges_for_core(
     );
     let resolve = |specifier: &str, kind, path: &Path| {
         import_target_with_graph_files(
-            specifier, kind, path, resolver, workspace, graph_files, interner,
+            specifier,
+            kind,
+            path,
+            resolver,
+            workspace,
+            graph_files,
+            interner,
         )
     };
     let files = graph_files.indexable();
@@ -49,18 +55,32 @@ fn collect_symbol_edges_for_core(
     selectors
 }
 
-fn collect_test_edges_for_core(edge_inputs: &GraphEdgeBuildInputs<'_>) -> Vec<Edge> {
-    if !edge_inputs.plan.tests {
-        return Vec::new();
+#[derive(Default)]
+struct TestEdgePass {
+    edges: Vec<Edge>,
+    manual_mocks: Vec<(PathBuf, Vec<String>)>,
+}
+
+fn collect_test_edges_for_core(
+    edge_inputs: &GraphEdgeBuildInputs<'_>,
+    facts: Option<&dyn TsFactLookup>,
+    resolver: &dyn ImportResolution,
+) -> TestEdgePass {
+    let mut pass = TestEdgePass::default();
+    if edge_inputs.plan.tests {
+        pass.edges = collect_test_edges(
+            edge_inputs.root,
+            edge_inputs.graph_files.indexable(),
+            edge_inputs
+                .config_options
+                .and_then(|options| options.test_filter.as_ref()),
+            &edge_inputs.interner,
+        );
     }
-    collect_test_edges(
-        edge_inputs.root,
-        edge_inputs.graph_files.indexable(),
-        edge_inputs
-            .config_options
-            .and_then(|options| options.test_filter.as_ref()),
-        &edge_inputs.interner,
-    )
+    if let Some(facts) = facts.filter(|_| edge_inputs.plan.resources) {
+        collect_manual_mocks(edge_inputs, facts, resolver, &mut pass);
+    }
+    pass
 }
 
 fn collect_asset_edges_for_core(
@@ -71,5 +91,10 @@ fn collect_asset_edges_for_core(
     if !edge_inputs.plan.assets {
         return Vec::new();
     }
-    collect_asset_edges(parsed_imports, resolver, edge_inputs.graph_files, &edge_inputs.interner)
+    collect_asset_edges(
+        parsed_imports,
+        resolver,
+        edge_inputs.graph_files,
+        &edge_inputs.interner,
+    )
 }

@@ -131,7 +131,7 @@ fn add_deleted_transitive(
             targeted.extend(trace.candidates(root, graph, Some(discovered), None));
             // Keep possible prerequisites separate from proven discovery targets.
             for (owner, _) in graph.playwright_setup_projects() {
-                for test in &owner.any_folder_tests {
+                for test in &owner.tests {
                     if test == neighbor_path || parents.contains_key(&NodeId::file(test)) {
                         add_deleted_direct(test, rel_deleted, root, possible);
                     }

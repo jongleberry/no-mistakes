@@ -22,8 +22,11 @@ pub(super) fn candidates<'a>(
     }
     let mut fallback = BTreeMap::new();
     for (owner, setup) in graph.playwright_setup_projects() {
-        for test in &owner.any_folder_tests {
-            if discovered.allows_fallback(&super::relative_path(root, test)) {
+        // Scope limits emitted tests, not the prerequisites that lead to them.
+        for test in &owner.tests {
+            if owner.any_folder_tests.contains(test)
+                || !discovered.targets_by_path.contains_key(test)
+            {
                 fallback
                     .entry(test.as_path())
                     .or_insert_with(Vec::new)

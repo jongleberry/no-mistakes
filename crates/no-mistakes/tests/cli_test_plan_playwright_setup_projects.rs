@@ -3,6 +3,33 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_outside_output_scope_reaches_consumers() {
+    let root = fixture("tern-projects");
+    let consumer = "beach/e2e/ibis.spec.ts";
+    for changed in ["beach/e2e/nest.setup.ts", "beach/e2e/label.ts"] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            changed,
+            "--include-glob",
+            consumer,
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{plan}");
+        assert_eq!(selected[0]["test_file"], consumer);
+        assert_eq!(selected[0]["confidence"], "low");
+    }
+}
+
+#[test]
 fn changed_playwright_setup_live_directory_fallback_reaches_dependents() {
     let root = fixture("osprey-projects");
     for changed in ["start/seed.spec.ts", "title.ts"] {

@@ -241,6 +241,20 @@ fn check_json_snapshot_native_button_and_link_nesting() {
                 ),
             ),
             (
+                "issue_9267_unbuilt_rooted_exact_alias",
+                rules_path(RULE, "issue-9267/unbuilt-rooted-exact-alias", "."),
+                rules_path(RULE, "issue-9267/unbuilt-rooted-exact-alias", "check.yml"),
+            ),
+            (
+                "issue_9267_unbuilt_rooted_wildcard_alias",
+                rules_path(RULE, "issue-9267/unbuilt-rooted-wildcard-alias", "."),
+                rules_path(
+                    RULE,
+                    "issue-9267/unbuilt-rooted-wildcard-alias",
+                    "check.yml",
+                ),
+            ),
+            (
                 "default_off",
                 rules_path(RULE, "fixture", "."),
                 rules_path(RULE, "configs", "default-off.yml"),

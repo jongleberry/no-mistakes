@@ -48,8 +48,9 @@ fn classify_template_prefix(
     let importer_slash = normalized_slash_path(importer);
     let mut prefixes = Vec::new();
     let ts_prefix_entries = resolver.mapped_prefix_paths(prefix, importer);
+    let has_ts_prefix_entries = !ts_prefix_entries.is_empty();
     let matches_wildcard_paths = resolver.matches_paths_alias(&probe, importer);
-    let is_paths_alias = matches_wildcard_paths || !ts_prefix_entries.is_empty();
+    let is_paths_alias = matches_wildcard_paths || has_ts_prefix_entries;
     let ts_wildcard_paths: Vec<String> = resolver
         .mapped_paths(&probe, importer)
         .into_iter()
@@ -130,7 +131,9 @@ fn classify_template_prefix(
         let has_visible_match = prefixes
             .iter()
             .any(|mapped| template_index.has_visible_prefix(mapped, &importer_slash));
-        if prefix.starts_with('/') && !has_visible_match {
+        let only_catchall_paths = !has_ts_prefix_entries
+            && resolver.matches_only_catchall_paths_alias(&probe, importer);
+        if prefix.starts_with('/') && !has_visible_match && only_catchall_paths {
             return TemplatePrefixTarget::Undeclared;
         }
         let ts_wildcard_unmatched = matches_wildcard_paths

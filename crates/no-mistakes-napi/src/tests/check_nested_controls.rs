@@ -267,6 +267,14 @@ fn napi_matches_cli_for_issue_9237_cases() {
             "../issue-9267/unbuilt-narrower-wildcard-clean",
             vec!["src/gen/ok-button.tsx", "src/icons/icon-button.tsx"],
         ),
+        (
+            "../issue-9267/unbuilt-rooted-exact-alias",
+            vec!["src/components/action-button.tsx"],
+        ),
+        (
+            "../issue-9267/unbuilt-rooted-wildcard-alias",
+            vec!["src/components/action-button.tsx"],
+        ),
         ("quiet-loads", vec![]),
     ] {
         let mut options = json!({

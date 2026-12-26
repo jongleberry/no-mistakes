@@ -90,6 +90,11 @@ pub trait ImportResolverFacade: Sync {
     /// Each facade must answer explicitly to preserve paths-alias precedence.
     fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool;
 
+    /// True when `specifier` matches `paths` only through the catch-all `"*"` entry.
+    fn matches_only_catchall_paths_alias(&self, _specifier: &str, _importing_file: &Path) -> bool {
+        false
+    }
+
     /// The paths that `paths` and `baseUrl` of the importer's tsconfig give, best
     /// first, without the extensions and index files that an import may leave out.
     /// Empty by default: a facade used for module URL lookups or graph building has to answer.
@@ -146,6 +151,10 @@ impl ImportResolverFacade for ImportResolver<'_> {
 
     fn matches_paths_alias(&self, specifier: &str, _importing_file: &Path) -> bool {
         self.matches_alias(specifier)
+    }
+
+    fn matches_only_catchall_paths_alias(&self, specifier: &str, _importing_file: &Path) -> bool {
+        self.matches_only_catchall_alias(specifier)
     }
 
     fn mapped_paths(&self, specifier: &str, _importing_file: &Path) -> Vec<PathBuf> {

@@ -1658,6 +1658,64 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "issue_9267_unbuilt_rooted_exact_alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/components/action-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "issue_9267_unbuilt_rooted_wildcard_alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/components/action-button.tsx",
+          "line": 4,
+          "message": "JSX child expression inside a button or link cannot be proven free of nested controls because a dynamic load at app/registry.ts:1 cannot be followed. Use static imports or literal specifiers, or suppress here with a reason.",
+          "rule": "react-no-nested-buttons-and-links",
+          "sourceLine": "return <button type=\"button\">{children}</button>;",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "react-rules",
+          "rules": [
+            "react-no-nested-buttons-and-links"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "other_renders": {
     "exitCode": 1,
     "report": {

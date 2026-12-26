@@ -123,6 +123,23 @@ impl<'a> ImportResolver<'a> {
             .any(|(pattern, _)| match_alias(pattern, specifier).is_some())
     }
 
+    /// Returns `true` if `specifier` matches tsconfig `paths` only via the
+    /// catch-all `"*"` entry (no exact or narrower wildcard alias matches it).
+    pub fn matches_only_catchall_alias(&self, specifier: &str) -> bool {
+        let specifier = strip_specifier_query_fragment(specifier);
+        let mut matched_catchall = false;
+        for (pattern, _) in &self.tsconfig().paths {
+            if match_alias(pattern, specifier).is_some() {
+                if pattern == "*" {
+                    matched_catchall = true;
+                } else {
+                    return false;
+                }
+            }
+        }
+        matched_catchall
+    }
+
     fn tsconfig(&self) -> &TsConfig {
         self.tsconfig.get()
     }

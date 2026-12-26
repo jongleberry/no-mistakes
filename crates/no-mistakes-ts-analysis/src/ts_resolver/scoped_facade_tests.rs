@@ -126,3 +126,106 @@ fn facade_mapped_prefix_paths_delegates_grouped_entries_and_clean_twin_is_empty(
             .is_empty()
     );
 }
+
+#[test]
+fn facade_matches_only_catchall_paths_alias_across_implementations() {
+    let fixture = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/tsconfig/catchall-paths-facade");
+    let workspace = IndexedWorkspaceMap::from_packages(vec![]);
+    let load = |name: &str| {
+        let root = fixture.join(name);
+        let cfg_path = root.join("tsconfig.json");
+        let cfg = crate::ts_resolver::load_tsconfig(&cfg_path).unwrap();
+        let catalog =
+            crate::ts_resolver::TsConfigCatalog::forced(&root, cfg.clone(), Some(cfg_path));
+        let entry = root.join("src/entry.ts");
+        (cfg, catalog, entry)
+    };
+    let (catchall_cfg, catchall_cat, catchall_entry) = load("catchall");
+    let (mixed_cfg, mixed_cat, mixed_entry) = load("explicit-and-catchall");
+    let (clean_cfg, clean_cat, clean_entry) = load("clean");
+    let visible: crate::fx::PathSet = [
+        catchall_entry.clone(),
+        mixed_entry.clone(),
+        clean_entry.clone(),
+    ]
+    .into_iter()
+    .collect();
+
+    let check_all = |cfg: &crate::ts_resolver::TsConfig,
+                     catalog: &crate::ts_resolver::TsConfigCatalog,
+                     entry: &Path,
+                     specifier: &str,
+                     expected: bool| {
+        let legacy = ImportResolver::new(cfg).with_visible(&visible);
+        let scoped = ScopedImportResolver::unbounded(catalog);
+        let fallback = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible);
+        let proj_scoped = crate::ts_resolver::ProjectImportResolver::Scoped(Box::new(
+            ScopedImportResolver::unbounded(catalog),
+        ));
+        let proj_legacy = crate::ts_resolver::ProjectImportResolver::Legacy(
+            ImportResolver::new(cfg).with_visible(&visible),
+        );
+        for facade in [
+            &legacy as &dyn ImportResolverFacade,
+            &scoped as &dyn ImportResolverFacade,
+            &fallback as &dyn ImportResolverFacade,
+            &proj_scoped as &dyn ImportResolverFacade,
+            &proj_legacy as &dyn ImportResolverFacade,
+        ] {
+            assert_eq!(
+                facade.matches_only_catchall_paths_alias(specifier, entry),
+                expected,
+                "specifier={specifier} entry={}",
+                entry.display()
+            );
+        }
+    };
+
+    check_all(
+        &catchall_cfg,
+        &catchall_cat,
+        &catchall_entry,
+        "/plugins/x",
+        true,
+    );
+    check_all(&mixed_cfg, &mixed_cat, &mixed_entry, "/plugins/x", true);
+    check_all(&mixed_cfg, &mixed_cat, &mixed_entry, "/@/x", false);
+    check_all(&clean_cfg, &clean_cat, &clean_entry, "/plugins/x", false);
+
+    struct DefaultFacade<'a>(&'a ImportResolver<'a>);
+    impl ImportResolverFacade for DefaultFacade<'_> {
+        fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
+            self.0.resolve(specifier, importing_file)
+        }
+        fn resolution_candidates(
+            &self,
+            specifier: &str,
+            importing_file: &Path,
+        ) -> BTreeSet<PathBuf> {
+            self.0.resolution_candidates(specifier, importing_file)
+        }
+        fn visible_files(&self) -> Option<&dyn VisiblePathLookup> {
+            self.0.visible_files()
+        }
+        fn classify_import(
+            &self,
+            specifier: &str,
+            importing_file: &Path,
+            workspace: &IndexedWorkspaceMap,
+            visible_files: &dyn VisiblePathLookup,
+            kind: ImportKind,
+        ) -> ImportClassification {
+            self.0
+                .classify_import(specifier, importing_file, workspace, visible_files, kind)
+        }
+        fn matches_paths_alias(&self, specifier: &str, importing_file: &Path) -> bool {
+            self.0.matches_paths_alias(specifier, importing_file)
+        }
+    }
+    let catchall_legacy = ImportResolver::new(&catchall_cfg).with_visible(&visible);
+    let default_inner = DefaultFacade(&catchall_legacy);
+    let default_wrapped = WorkspaceFallbackResolver::new(&default_inner, &workspace, &visible);
+    assert!(!default_inner.matches_only_catchall_paths_alias("/plugins/x", &catchall_entry));
+    assert!(!default_wrapped.matches_only_catchall_paths_alias("/plugins/x", &catchall_entry));
+}

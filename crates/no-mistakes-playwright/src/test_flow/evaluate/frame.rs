@@ -135,12 +135,15 @@ impl<'a> Frame<'a> {
             .iter()
             .map(|element| self.value(element, line, modules, effects))
             .collect::<Result<Vec<_>, _>>()?;
-        if awaited
-            && values
-                .iter()
-                .any(super::calls::is_pending_or_awaited_callback)
+        if values
+            .iter()
+            .any(super::calls::is_pending_or_awaited_callback)
         {
-            return Err(super::handles::INLINE_CALLBACK);
+            return if awaited {
+                Err(super::handles::INLINE_CALLBACK)
+            } else {
+                Ok(Runtime::PendingCallback)
+            };
         }
         if effects.navigations > navs_before && effects.confirmations > confirmations_before {
             effects.unchecked.truncate(unchecked_before);

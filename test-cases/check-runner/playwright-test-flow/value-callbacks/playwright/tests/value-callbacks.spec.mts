@@ -326,3 +326,21 @@ test('const-bound click callback call then awaited stays incomplete', async ({ p
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();
 });
+
+test('const-bound click callback in unawaited Promise.all awaited later stays incomplete', async ({ page }) => {
+  const clickAction = (p: Page) => p.getByRole('button').click();
+  const batch = Promise.all([clickAction(sessionPage)]);
+  await batch;
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('const-bound formatter in unawaited Promise.all stays clean', async ({ page }) => {
+  const normalizeLabel = (label: string) => label.trim();
+  const batch = Promise.all([labels.map(normalizeLabel)]);
+  console.log(batch);
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});

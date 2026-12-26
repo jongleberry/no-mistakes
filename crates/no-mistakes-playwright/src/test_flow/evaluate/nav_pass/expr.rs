@@ -67,8 +67,12 @@ impl<'a> NavPass<'a, '_, '_> {
             Value::OpaqueFixture => Ok((NavValue::OpaqueFixture, NavCount::Exact(0))),
             Value::PromiseAll(elements, awaited) => {
                 let (values, nav) = self.eval_args(frame, elements, line)?;
-                if *awaited && values.iter().any(is_pending_or_awaited_callback) {
-                    return Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK);
+                if values.iter().any(is_pending_or_awaited_callback) {
+                    return if *awaited {
+                        Err(crate::test_flow::evaluate::handles::INLINE_CALLBACK)
+                    } else {
+                        Ok((NavValue::PendingCallback, nav))
+                    };
                 }
                 let value = if *awaited {
                     NavValue::Sequence(values.into())

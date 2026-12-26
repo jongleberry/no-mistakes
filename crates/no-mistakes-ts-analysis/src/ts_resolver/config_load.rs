@@ -56,7 +56,7 @@ fn load_tsconfig_inner(
     // rightmost definition wins for any given property. `paths` and `baseUrl`
     // inherit independently, so a later config that only defines `baseUrl` must
     // not discard earlier `paths`.
-    let mut verbatim = None;
+    let mut emit = EmitOptions::default();
     let mut inherited_paths: Option<TsConfigFound> = None;
     let mut inherited_base_url: Option<PathBuf> = None;
     let mut unloaded = Vec::new();
@@ -73,7 +73,7 @@ fn load_tsconfig_inner(
         else {
             continue;
         };
-        verbatim = base.verbatim.or(verbatim);
+        emit.overlay(base.emit.clone());
         unloaded.append(&mut base.unloaded);
         if let Some(base_url) = &base.inner.base_url {
             inherited_base_url = Some(base_url.clone());
@@ -83,9 +83,7 @@ fn load_tsconfig_inner(
         }
     }
 
-    let verbatim = v.pointer("/compilerOptions/verbatimModuleSyntax")
-        .and_then(serde_json::Value::as_bool)
-        .or(verbatim);
+    emit.read(&v);
     let base_url = own_base_url.or(inherited_base_url);
 
     // Child defines its own paths (even if empty). An explicit `paths: {}`
@@ -100,7 +98,7 @@ fn load_tsconfig_inner(
                 paths_dir,
                 base_url,
             },
-            verbatim,
+            emit,
             paths_found: true,
             locations,
             unloaded,
@@ -116,7 +114,7 @@ fn load_tsconfig_inner(
                 paths_dir: base.inner.paths_dir,
                 base_url,
             },
-            verbatim,
+            emit,
             paths_found: true,
             locations: base.locations,
             unloaded,
@@ -131,7 +129,7 @@ fn load_tsconfig_inner(
             paths_dir: dir,
             base_url,
         },
-        verbatim,
+        emit,
         paths_found: false,
         locations: None,
         unloaded,

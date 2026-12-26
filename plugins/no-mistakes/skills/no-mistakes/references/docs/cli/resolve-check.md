@@ -83,7 +83,9 @@ also checked when recognized.
 A declaration file (`.d.ts`) resolves an import that needs no runtime module: an
 `import type`, any import in a file that is a declaration file itself, and an
 ordinary import used only in type positions when `verbatimModuleSyntax` is off.
-With that option on, use explicit `import type` to avoid loading the module. It does not resolve an import whose name is
+With that option on, use explicit `import type` to avoid loading the module.
+Classic JSX factories and class names in emitted decorator metadata can also
+require a runtime file, even without an explicit value read. It does not resolve an import whose name is
 used as a value, an import for its effects (`import "./shapes"`), or a re-export
 without `type`: write `export type { Shape } from "./shapes"`. The same holds for an
 imported type that a separate `export { Shape }` passes on: write

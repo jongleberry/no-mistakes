@@ -4,7 +4,7 @@ use anyhow::Context;
 use std::path::Path;
 use std::sync::Arc;
 
-pub(super) type ConfigWithEmit = (Arc<TsConfig>, bool);
+pub(super) type ConfigWithEmit = (Arc<TsConfig>, crate::codebase::ts_resolver::EmitOptions);
 
 impl AnalysisDataset {
     pub(crate) fn tsconfig(
@@ -35,11 +35,11 @@ impl AnalysisDataset {
                         paths_dir: self.root.clone(),
                         ..Default::default()
                     },
-                    false,
+                    Default::default(),
                 )),
             };
             selected
-                .map(|(config, verbatim)| Arc::new((Arc::new(config), verbatim)))
+                .map(|(config, emit)| Arc::new((Arc::new(config), emit)))
                 .map_err(|error| Arc::<str>::from(format!("{error:#}")))
         });
         if loaded.loaded {

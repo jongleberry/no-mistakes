@@ -36,12 +36,14 @@ fn load_tsconfig_with_sources(
     load_tsconfig_with_emit(path, sources).map(|(config, _)| config)
 }
 
-/// Return the effective verbatimModuleSyntax setting from the same extends walk.
+pub use no_mistakes_ts_facts::erased_imports::EmitOptions;
+
+/// Return the effective emit settings from the same extends walk.
 #[doc(hidden)]
 pub fn load_tsconfig_with_emit(
     path: &Path,
     sources: Option<&dyn crate::source_access::SourceAccess>,
-) -> Result<(TsConfig, bool)> {
+) -> Result<(TsConfig, EmitOptions)> {
     let found = load_tsconfig_inner(path, &mut HashSet::new(), sources, false, None)?;
     let mut config = found.inner;
     // Resolvers read `paths` targets as paths. `load_tsconfig_with_path_locations`
@@ -51,7 +53,7 @@ pub fn load_tsconfig_with_emit(
             *target = expand_config_dir(target, &config.dir);
         }
     }
-    Ok((config, found.verbatim.unwrap_or(false)))
+    Ok((config, found.emit))
 }
 
 /// Internal result that carries whether `paths` was *explicitly defined* (even if empty)
@@ -59,7 +61,7 @@ pub fn load_tsconfig_with_emit(
 /// TS override semantics: a later entry that defines `paths: {}` must win over an
 /// earlier entry that defines `paths: { ... }`, even though the resolved vec is empty.
 struct TsConfigFound {
-    verbatim: Option<bool>,
+    emit: EmitOptions,
     inner: TsConfig,
     /// `true` when `compilerOptions.paths` was present in the JSON of this config
     /// or of some config it inherited from. `false` means "not defined anywhere".

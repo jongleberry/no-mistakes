@@ -26,7 +26,7 @@ pub struct BatchResolveCheckReport {
 fn compute_target(
     target: &super::super::shared::Target,
     facts: &crate::codebase::ts_source::facts::TsFileFacts,
-    verbatim: bool,
+    emit: &crate::codebase::ts_resolver::EmitOptions,
     resolver: &ImportResolver<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
 ) -> Result<(String, Vec<ImportRow>)> {
@@ -34,7 +34,7 @@ fn compute_target(
         file: &target.abs_file,
         root: &target.root,
         facts,
-        verbatim,
+        emit,
         sources: &target.sources,
     };
     let mut rows = Vec::new();
@@ -121,7 +121,7 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
     let mut policies = crate::fx::fx_map();
     let mut resolvers = Vec::new();
     let mut assignments = Vec::new();
-    for (config, verbatim) in &configs {
+    for (config, emit) in &configs {
         let index = *policies.entry(config).or_insert_with(|| {
             resolvers.push(ImportResolver::new_in_session(
                 config,
@@ -130,16 +130,16 @@ pub(super) fn compute_many(args: &ResolveCheckArgs) -> Result<Vec<ResolveCheckRe
             ));
             resolvers.len() - 1
         });
-        assignments.push((index, *verbatim));
+        assignments.push((index, emit));
     }
     let rows = targets
         .par_iter()
         .zip(assignments)
-        .map(|(target, (index, verbatim))| {
+        .map(|(target, (index, emit))| {
             compute_target(
                 target,
                 target_imports(target, &facts)?,
-                verbatim,
+                emit,
                 &resolvers[index],
                 &workspace,
             )

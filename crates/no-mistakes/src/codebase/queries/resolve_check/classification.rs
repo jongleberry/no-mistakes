@@ -29,7 +29,7 @@ fn is_declaration_file(path: &Path) -> bool {
 pub(super) struct Importer<'a> {
     pub(super) file: &'a Path,
     pub(super) root: &'a Path,
-    pub(super) verbatim: bool,
+    pub(super) emit: &'a crate::codebase::ts_resolver::EmitOptions,
     pub(super) facts: &'a TsFileFacts,
     pub(super) sources: &'a SourceStore,
 }
@@ -41,8 +41,7 @@ impl Importer<'_> {
         imp.kind == ImportKind::Type
             || is_declaration_file(self.file)
             || (imp.kind == ImportKind::Static
-                && !self.verbatim
-                && self.facts.erased_imports.contains(&imp.specifier))
+                && self.facts.erased_imports.erased(&imp.specifier, self.emit))
     }
 }
 

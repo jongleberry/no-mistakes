@@ -78,7 +78,7 @@ pub struct TsFileFacts {
     pub fatal_parse_error: bool,
     pub source: Option<std::sync::Arc<str>>,
     pub string_literals: Option<Arc<Vec<StringLiteralFact>>>,
-    pub erased_imports: std::collections::BTreeSet<String>,
+    pub erased_imports: no_mistakes_ts_facts::erased_imports::Candidates,
     pub static_calls: Option<Arc<Vec<static_calls::StaticCallFact>>>,
     pub(crate) sql_relations: Option<Arc<Vec<sql_relations::SqlRelationFact>>>,
     pub imports: Vec<ExtractedImport>,

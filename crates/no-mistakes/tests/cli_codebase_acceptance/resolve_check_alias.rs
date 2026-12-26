@@ -166,3 +166,18 @@ fn verbatim_emit_preserves_ordinary_imports_and_respects_overrides() {
         assert_eq!(rows[0].1, "resolved", "{file}");
     }
 }
+
+#[test]
+fn implicit_emit_uses_require_runtime_modules() {
+    for (file, count) in [("emit/classic.tsx", 2), ("emit/decorated.ts", 1)] {
+        let (code, rows) = check(file);
+        assert_eq!(code, Some(1), "{file}");
+        assert_eq!(rows.len(), count);
+        assert!(rows.iter().all(|row| row.1 == "unresolved"), "{rows:?}");
+    }
+    for file in ["emit/ordinary.ts", "emit/automatic/view.tsx"] {
+        let (code, rows) = check(file);
+        assert_eq!(code, Some(0), "{file}");
+        assert_eq!(rows[0].1, "resolved");
+    }
+}

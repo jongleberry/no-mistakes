@@ -4,6 +4,10 @@
 //! runtime file. The walk compares names and not bindings: a name that is read as
 //! a value anywhere, even as a shadowing local, keeps its import.
 
+mod emit;
+mod metadata;
+pub use emit::EmitOptions;
+
 use crate::fx::FxHashSet;
 use oxc_ast::ast::{
     ExportNamedDeclaration, ExportSpecifier, IdentifierReference, ImportDeclaration,
@@ -13,21 +17,48 @@ use oxc_ast::ast::{
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
+#[derive(Debug, Clone, Default)]
+pub struct Candidates {
+    modules: BTreeMap<String, Vec<String>>,
+    implicit: Implicit,
+}
+
+#[derive(Debug, Clone, Default)]
+struct Implicit {
+    jsx: bool,
+    fragment: bool,
+    metadata: BTreeSet<String>,
+}
+
+impl Candidates {
+    pub fn erased(&self, specifier: &str, emit: &EmitOptions) -> bool {
+        if emit.verbatim == Some(true) {
+            return false;
+        }
+        self.modules.get(specifier).is_some_and(|names| {
+            names.iter().all(|name| {
+                !(self.implicit.jsx && emit.factory_uses(name, self.implicit.fragment)
+                    || emit.metadata() && self.implicit.metadata.contains(name))
+            })
+        })
+    }
+}
+
 /// Collect only when a resolve check requested this projection.
-pub fn for_plan(program: &Program<'_>, requested: bool) -> BTreeSet<String> {
+pub fn for_plan(program: &Program<'_>, requested: bool) -> Candidates {
     if requested {
         collect(program)
     } else {
-        BTreeSet::new()
+        Candidates::default()
     }
 }
 
 /// Specifiers whose imported names, over all their declarations, are never used
 /// as a value.
-pub fn collect(program: &Program<'_>) -> BTreeSet<String> {
+pub fn collect(program: &Program<'_>) -> Candidates {
     // JavaScript output keeps an import that nothing uses.
     if !program.source_type.is_typescript() {
-        return BTreeSet::new();
+        return Candidates::default();
     }
     let mut imported: BTreeMap<String, Vec<&str>> = BTreeMap::new();
     // Loaded at runtime, whatever another import of the same module does.
@@ -54,14 +85,23 @@ pub fn collect(program: &Program<'_>) -> BTreeSet<String> {
             _ => {}
         }
     }
-    let mut unused = Unused(imported.values().flatten().copied().collect());
+    let mut unused = Unused(
+        imported.values().flatten().copied().collect(),
+        Implicit::default(),
+    );
     unused.visit_program(program);
     imported.retain(|specifier, names| {
         !names.is_empty()
             && !loaded.contains(specifier)
             && names.iter().all(|name| unused.0.contains(name))
     });
-    imported.into_keys().collect()
+    Candidates {
+        modules: imported
+            .into_iter()
+            .map(|(key, names)| (key, names.into_iter().map(str::to_owned).collect()))
+            .collect(),
+        implicit: unused.1,
+    }
 }
 
 /// Local names of an import declaration, without those marked `type`.
@@ -75,9 +115,25 @@ fn value_names<'a>(import: &'a ImportDeclaration<'_>) -> impl Iterator<Item = &'
 }
 
 /// Imported names that no value position has read so far.
-struct Unused<'n>(FxHashSet<&'n str>);
+struct Unused<'n>(FxHashSet<&'n str>, Implicit);
 
 impl<'a> Visit<'a> for Unused<'_> {
+    fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
+        metadata::collect(class, &mut self.1.metadata);
+        walk::walk_class(self, class);
+    }
+
+    fn visit_jsx_element(&mut self, element: &oxc_ast::ast::JSXElement<'a>) {
+        self.1.jsx = true;
+        walk::walk_jsx_element(self, element);
+    }
+
+    fn visit_jsx_fragment(&mut self, fragment: &oxc_ast::ast::JSXFragment<'a>) {
+        self.1.jsx = true;
+        self.1.fragment = true;
+        walk::walk_jsx_fragment(self, fragment);
+    }
+
     fn visit_statement(&mut self, statement: &Statement<'a>) {
         if !self.0.is_empty() {
             walk::walk_statement(self, statement);

@@ -54,7 +54,7 @@ pub fn batch_report_from_prepared_facts(
     let rows = files
         .par_iter()
         .zip(configs)
-        .map(|(file, (tsconfig, verbatim))| {
+        .map(|(file, (tsconfig, emit))| {
             let file_facts = facts
                 .get(file)
                 .ok_or_else(|| anyhow::anyhow!("missing prepared facts for {}", file.display()))?;
@@ -82,7 +82,7 @@ pub fn batch_report_from_prepared_facts(
             let importer = Importer {
                 file,
                 root,
-                verbatim,
+                emit: &emit,
                 facts: file_facts,
                 sources: source_store,
             };

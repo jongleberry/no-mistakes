@@ -7,7 +7,13 @@ fn erased(source: &str, source_type: SourceType) -> Vec<String> {
     let allocator = Allocator::default();
     let parsed = Parser::new(&allocator, source, source_type).parse();
     assert!(parsed.diagnostics.is_empty(), "{:?}", parsed.diagnostics);
-    collect(&parsed.program).into_iter().collect()
+    let candidates = collect(&parsed.program);
+    candidates
+        .modules
+        .keys()
+        .filter(|name| candidates.erased(name, &Default::default()))
+        .cloned()
+        .collect()
 }
 
 #[test]
@@ -64,4 +70,10 @@ fn a_jsx_element_reads_its_component_as_a_value() {
 #[test]
 fn javascript_keeps_an_unused_import() {
     assert!(erased("import { Shape } from './shapes';", SourceType::mjs()).is_empty());
+}
+
+#[test]
+fn classic_jsx_needs_the_default_factory() {
+    let source = "import React from './react'; export const view = <div />;";
+    assert!(erased(source, SourceType::tsx()).is_empty());
 }

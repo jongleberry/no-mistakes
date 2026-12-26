@@ -2,7 +2,7 @@ use super::model::ImportUsageWarning;
 use super::ImportUsagesArgs;
 use crate::codebase::missing_paths;
 use crate::codebase::ts_source::relative_slash_path;
-use anyhow::Result;
+use anyhow::{Context, Result};
 use globset::{Glob, GlobSet, GlobSetBuilder};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -15,7 +15,7 @@ pub(crate) fn resolve_files_with_session(
 ) -> Result<(Vec<PathBuf>, Vec<ImportUsageWarning>)> {
     let (mut files, warnings) = if args.files.is_empty() {
         (
-            scan_files_with_session(session, root, &args.scan_roots),
+            scan_files_with_session(session, root, &args.scan_roots)?,
             Vec::new(),
         )
     } else {
@@ -94,27 +94,35 @@ fn scan_files_with_session(
     session: &crate::codebase::analysis_session::AnalysisSession,
     root: &Path,
     scan_roots: &[PathBuf],
-) -> Vec<PathBuf> {
+) -> Result<Vec<PathBuf>> {
     let snapshot = session.visible_paths(root);
     if scan_roots.is_empty() {
         let visible = snapshot.paths_for(root);
-        return crate::codebase::ts_source::discover_files_from_visible(root, &[], &visible);
+        return Ok(crate::codebase::ts_source::discover_files_from_visible(
+            root,
+            &[],
+            &visible,
+        ));
     }
-    scan_roots
-        .iter()
-        .flat_map(|scan_root| {
-            let abs = crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(
-                root, scan_root,
-            ));
-            let scan_snapshot = if abs.starts_with(root) {
-                std::sync::Arc::clone(&snapshot)
-            } else {
-                session.visible_paths(&abs)
-            };
-            let visible = scan_snapshot.paths_for(&abs);
-            crate::codebase::ts_source::discover_files_from_visible(&abs, &[], &visible)
-        })
-        .collect()
+    let mut files = Vec::new();
+    for scan_root in scan_roots {
+        let abs =
+            crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, scan_root));
+        crate::cli::ensure_root_directory(&abs)
+            .with_context(|| format!("invalid --scan-root {}", scan_root.display()))?;
+        let scan_snapshot = if abs.starts_with(root) {
+            std::sync::Arc::clone(&snapshot)
+        } else {
+            session.visible_paths(&abs)
+        };
+        let visible = scan_snapshot.paths_for(&abs);
+        files.extend(crate::codebase::ts_source::discover_files_from_visible(
+            &abs,
+            &[],
+            &visible,
+        ));
+    }
+    Ok(files)
 }
 
 fn file_filter(patterns: &[String]) -> Result<Option<GlobSet>> {

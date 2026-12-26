@@ -1,8 +1,3 @@
-//! The reverse queries follow an analyzed file's imports into built-in skipped
-//! folders, like `dependents` does. Imports into build-output folders are
-//! followed only when `filesystem.followBuildOutput` is `true`, and otherwise
-//! counted once for the query diagnostic.
-
 use super::{ReversePrepared, Target};
 use crate::codebase::dependencies::graph::{
     GraphFiles, OmittedBuildOutputProbe, SkippedImportProbe,
@@ -34,9 +29,10 @@ impl Target {
         if files.is_skipped_tiered_or_probed() || !files.has_any_skipped_or_withheld_candidates() {
             return Ok(SkippedAdmission::default());
         }
-        let has_candidate = files.has_any_skipped_import_candidate(
+        let tsconfig = catalog.config_for(&self.abs_file);
+        let candidates = files.collect_skipped_import_candidate_files(
             &SkippedImportProbe {
-                tsconfig: catalog.config_for(&self.abs_file),
+                tsconfig,
                 tsconfig_catalog: Some(catalog),
                 workspace,
                 import_resolution_cache: None,
@@ -44,7 +40,7 @@ impl Target {
             },
             facts,
         );
-        if !has_candidate {
+        if candidates.is_empty() {
             files.mark_skipped_probed();
             return Ok(SkippedAdmission::default());
         }
@@ -57,9 +53,9 @@ impl Target {
         );
         // Discovery stops early once time is up.
         crate::invocation::check_timeout()?;
-        let tsconfig = catalog.config_for(&self.abs_file);
         let admitted = if files.has_skipped_candidates() {
-            files.admit_skipped_imports(
+            files.admit_skipped_imports_from_candidates(
+                candidates.clone(),
                 SkippedImportProbe {
                     tsconfig,
                     tsconfig_catalog: Some(catalog),
@@ -93,11 +89,13 @@ impl Target {
                     visit(file);
                 }
             };
-            files.count_omitted_build_output_imports(
-                files.indexable().iter().map(PathBuf::as_path),
-                &probe,
-                with_facts,
-            )
+            let importers = candidates.iter().map(PathBuf::as_path).chain(
+                admitted
+                    .as_ref()
+                    .into_iter()
+                    .flat_map(|map| map.keys().map(PathBuf::as_path)),
+            );
+            files.count_omitted_build_output_imports(importers, &probe, with_facts)
         } else {
             0
         };

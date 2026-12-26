@@ -118,8 +118,14 @@ impl IndexedWorkspaceMap {
         name: &str,
         importing_file: Option<&Path>,
     ) -> Option<&WorkspacePackage> {
-        let package = self.nearest_package(importing_file?)?;
-        (!package.name.is_empty() && package.name == name && package.exports.is_some())
-            .then_some(package)
+        // All callers already missed by_name, which indexes every non-root
+        // package. Only a root self-reference can still resolve.
+        let root = self.root_package.as_ref()?;
+        if name.is_empty() || root.name != name || root.exports.is_none() {
+            return None;
+        }
+        // A nested package or manifest can still shadow the root.
+        self.nearest_package(importing_file?)
+            .filter(|package| std::ptr::eq(*package, root))
     }
 }

@@ -11,17 +11,14 @@ pub(super) fn extract_flag_pair<'a>(
     base_flag: &str,
     head_flag: &str,
 ) -> Option<(Option<&'a str>, Option<&'a str>)> {
-    let words: Vec<&str> = command
-        .iter()
-        .flat_map(|word| word.text.split_whitespace())
-        .collect();
+    let words: Vec<&str> = command.iter().map(|word| word.text.as_str()).collect();
     let mut base_seen = false;
     let mut head_seen = false;
     let mut base_val: Option<&str> = None;
     let mut head_val: Option<&str> = None;
     let mut index = 0;
     while index < words.len() {
-        let word = words[index].trim_end_matches([')', '`']);
+        let word = words[index];
         if word == "--" {
             break;
         }
@@ -51,9 +48,9 @@ pub(super) fn extract_flag_pair<'a>(
 }
 
 fn match_flag<'a>(words: &[&'a str], index: usize, flag: &str) -> Option<(Option<&'a str>, usize)> {
-    let word = words[index].trim_end_matches([')', '`']);
+    let word = words[index];
     if word == flag {
-        let next = words.get(index + 1).map(|w| w.trim_end_matches([')', '`']));
+        let next = words.get(index + 1).copied();
         return Some((next, if next.is_some() { 2 } else { 1 }));
     }
     word.strip_prefix(flag)

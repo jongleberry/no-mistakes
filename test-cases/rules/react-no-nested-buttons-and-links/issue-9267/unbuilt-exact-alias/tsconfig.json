@@ -1,0 +1,8 @@
+{
+  "compilerOptions": {
+    "paths": {
+      "@acme/ui-button": ["./packages/button/dist"],
+      "@acme/ui-link": ["./packages/link/src"]
+    }
+  }
+}

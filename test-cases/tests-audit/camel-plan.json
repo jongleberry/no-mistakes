@@ -1,0 +1,60 @@
+{
+  "schemaVersion": 1,
+  "provenance": {
+    "checkoutRevision": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "sourceDigest": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+    "scopeDigest": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+  },
+  "plan": {
+    "changedFiles": [
+      "src/a.mts",
+      "src/b.mts"
+    ],
+    "selectedTests": [
+      {
+        "testFile": "tests/selected.test.mts",
+        "confidence": "high",
+        "reasons": []
+      },
+      {
+        "testFile": "tests/unrelated.test.mts",
+        "confidence": "high",
+        "reasons": [
+          {
+            "changedFile": "src/a.mts",
+            "path": [
+              "src/a.mts",
+              "tests/unrelated.test.mts"
+            ],
+            "via": [
+              "dependency"
+            ]
+          }
+        ]
+      },
+      {
+        "testFile": "tests/absent.test.mts",
+        "confidence": "high",
+        "reasons": []
+      },
+      {
+        "testFile": "tests/incomplete.test.mts",
+        "confidence": "high",
+        "reasons": []
+      }
+    ],
+    "warnings": [],
+    "fallbackTriggered": false,
+    "fallbackReason": null
+  },
+  "changedFiles": [
+    "src/a.mts",
+    "src/b.mts"
+  ],
+  "changedSymbols": [
+    {
+      "file": "src/b.mts",
+      "symbol": "changed"
+    }
+  ]
+}

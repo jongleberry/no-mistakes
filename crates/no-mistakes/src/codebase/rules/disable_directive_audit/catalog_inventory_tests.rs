@@ -108,8 +108,8 @@ fn known_catalog_covers_every_declared_rule_and_registered_executor_rule() {
         crate::codebase::rules::RUST_MAX_LINES_PER_FILE,
         crate::codebase::rules::RUST_NO_INLINE_ALLOWS,
         crate::codebase::rules::RUST_NO_INLINE_TESTS,
-        no_mistakes_rules_actions::shell_compatibility::BASH_EMPTY_ARRAY_NOUNSET,
-        no_mistakes_rules_actions::shell_compatibility::ZSH_READONLY_PARAMETER,
+        crate::codebase::rules::BASH_EMPTY_ARRAY_NOUNSET,
+        crate::codebase::rules::ZSH_READONLY_PARAMETER,
     ] {
         assert!(
             declared.contains(rule),
@@ -162,9 +162,9 @@ fn moved_actions_rules_stay_in_declaration_inventory() {
         crate::codebase::rules::github_actions_pinned_hash::RULE_ID,
         crate::codebase::rules::github_actions_checkout_credentials::RULE_ID,
         crate::codebase::rules::github_actions_step_timeouts::RULE_ID,
-        no_mistakes_rules_actions::action_timeout_pair::RULE_ID,
-        no_mistakes_rules_actions::shell_compatibility::BASH_EMPTY_ARRAY_NOUNSET,
-        no_mistakes_rules_actions::shell_compatibility::ZSH_READONLY_PARAMETER,
+        crate::codebase::rules::github_actions_action_timeout_pair::RULE_ID,
+        crate::codebase::rules::BASH_EMPTY_ARRAY_NOUNSET,
+        crate::codebase::rules::ZSH_READONLY_PARAMETER,
     ] {
         assert!(
             declared.contains(rule),

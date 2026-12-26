@@ -107,7 +107,11 @@ test("library tests do not activate a second dependency configuration", () => {
     );
   const core = manifest("no-mistakes");
   const cli = manifest("no-mistakes-cli");
-  const registeredRules = ["no-mistakes-rules-queues", "no-mistakes-rules-tsconfig-gate"];
+  const registeredRules = [
+    "no-mistakes-rules-actions",
+    "no-mistakes-rules-queues",
+    "no-mistakes-rules-tsconfig-gate",
+  ];
   // Core tests install the same rules that only the facade links in production.
   for (const name of registeredRules) {
     assert.equal(core.dependencies[name], undefined);

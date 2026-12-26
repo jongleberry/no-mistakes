@@ -10,6 +10,7 @@ pub(crate) use no_mistakes_rule_kernel::validate_options::{finish, format_invali
 use no_mistakes_rule_kernel::validate_options::{semantic_option_path, NoOptions};
 
 mod allow_shrink;
+pub use allow_shrink::validate as validate_allow_shrink;
 mod applications;
 pub(super) use applications::{
     collect_config_errors, indexed_rule_applications, push_application_errors,
@@ -35,7 +36,7 @@ pub use session::validate_rule_options_for_session;
 pub use targets::rule_target_errors;
 pub(super) use targets::ASSERT_NO_FETCH;
 
-pub(super) type ValidationContext<'a> =
+pub type ValidationContext<'a> =
     no_mistakes_rule_kernel::validate_options::ValidationContext<'a, NoMistakesConfig>;
 type RuleValidator =
     no_mistakes_rule_kernel::validate_options::RuleValidator<RuleDef, NoMistakesConfig>;

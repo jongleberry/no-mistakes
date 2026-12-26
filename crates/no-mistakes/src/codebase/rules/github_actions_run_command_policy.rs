@@ -2,11 +2,9 @@ use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_RUN_COMMAND_POLICY as RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_actions::rules::run_command_policy as moved;
-pub(in crate::codebase::rules) use no_mistakes_rules_actions::run_command_policy::options;
-pub use no_mistakes_rules_actions::run_command_policy::RULE_ID;
 use std::path::{Path, PathBuf};
 
 pub fn check(root: &Path, config: &NoMistakesConfig) -> Result<Vec<RuleFinding>> {
@@ -34,5 +32,5 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().run_command_policy.diagnostics)(&host, files, defer_suppression)
 }

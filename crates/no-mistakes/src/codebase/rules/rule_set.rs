@@ -8,6 +8,8 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
+mod actions;
+pub use actions::*;
 
 /// A rule that reads the prepared dependency graph.
 pub struct GraphRule {
@@ -16,6 +18,7 @@ pub struct GraphRule {
 }
 
 pub struct RuleSet {
+    pub actions: &'static ActionsRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
     pub queue_no_enqueue_in_transaction: GraphRule,
     pub queue_rate_limit_error_delay: GraphRule,
@@ -31,6 +34,10 @@ pub(crate) fn installed() -> &'static RuleSet {
     RULES
         .get()
         .expect("no rule set is installed: depend on no-mistakes instead of no-mistakes-core")
+}
+
+pub(crate) fn actions() -> &'static ActionsRules {
+    installed().actions
 }
 
 // Unit tests link the core directly. Compile the production adapter against

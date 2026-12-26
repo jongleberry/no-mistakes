@@ -1,5 +1,4 @@
 use super::{resolve, ScopeVisitor};
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast;
 use oxc_ast_visit::walk;
 
@@ -43,59 +42,6 @@ impl<'a> ScopeVisitor<'a> {
     fn walk_builder_write_member(&mut self, member: &ast::MemberExpression<'a>) {
         let path = self.walk_write_reference(member);
         self.apply_member_write(member, path);
-    }
-
-    pub(super) fn apply_member_write(
-        &mut self,
-        member: &ast::MemberExpression<'a>,
-        path: Option<(u32, Vec<String>)>,
-    ) {
-        self.poison_stable_member_write(member);
-        super::closed_values::imported_record::poison_member_write(self, member);
-        let object = match member {
-            ast::MemberExpression::StaticMemberExpression(value) => Some(&value.object),
-            ast::MemberExpression::ComputedMemberExpression(value) => Some(&value.object),
-            ast::MemberExpression::PrivateFieldExpression(_) => None,
-        };
-        if let Some(ast::Expression::Identifier(id)) = object.map(unwrap_ts_wrappers) {
-            self.invalidate_record_object(id.name.as_str());
-            self.invalidate_inventory_object(id.name.as_str());
-            // A member write replaces part of the object, so what a holder
-            // recorded for it no longer describes the value at any use.
-            self.literal_objects
-                .poison_holder(&self.scopes, id.name.as_str());
-        }
-        if let Some(path) = path {
-            self.revoke_parameter_property(path, member);
-        }
-        match member {
-            ast::MemberExpression::StaticMemberExpression(value)
-                if value.property.name == "query" =>
-            {
-                self.revoke_mutated_query_member(&value.object);
-            }
-            ast::MemberExpression::ComputedMemberExpression(value)
-                if query_key::may_write_query(
-                    &value.expression,
-                    &self.executor_options.executor_names,
-                ) =>
-            {
-                self.revoke_mutated_query_member(&value.object);
-            }
-            ast::MemberExpression::StaticMemberExpression(value)
-                if self.executor_options.track_transaction_helpers
-                    && matches!(value.property.name.as_str(), "commit" | "rollback") =>
-            {
-                self.mutate_transaction_receiver(&value.object);
-            }
-            ast::MemberExpression::ComputedMemberExpression(value)
-                if self.executor_options.track_transaction_helpers
-                    && query_key::may_write_boundary(&value.expression) =>
-            {
-                self.mutate_transaction_receiver(&value.object);
-            }
-            _ => {}
-        }
     }
 
     pub(super) fn walk_write_reference(
@@ -189,8 +135,21 @@ impl<'a> ScopeVisitor<'a> {
         }
         self.leave_iife(&declaration.id, outer);
     }
+    pub(super) fn walk_update_binding(&mut self, expression: &oxc_ast::ast::UpdateExpression<'a>) {
+        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) =
+            &expression.argument
+        {
+            self.mark_dynamic(id.name.as_str());
+            // ++/-- replaces what the binding held with a number, so the
+            // value any holder recorded is unproven after it.
+            self.literal_objects
+                .invalidate_holder(&self.scopes, id.name.as_str());
+        }
+        walk::walk_update_expression(self, expression);
+    }
 }
 
 mod assignment_walk;
 mod benign_reassignment;
+mod member_write;
 mod query_key;

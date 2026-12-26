@@ -100,7 +100,9 @@ pub(in crate::embedded::walk) fn destructured_holder(
         SiteArg::Object(props) | SiteArg::OpenObject(props) => props,
         _ => return None,
     };
-    let at = props.iter().position(|(name, _)| name == key)?;
+    // A repeated property reads its last definition at runtime, exactly as
+    // the member read the helper evaluator settles does.
+    let at = props.iter().rposition(|(name, _)| name == key)?;
     let mut value = props[at].1.clone();
     // A spread after the property may overwrite it: the read is what the two
     // agree on, and anything they disagree on is hidden.

@@ -163,14 +163,6 @@ impl<'a> ScopeVisitor<'a> {
         self.literal_objects.read_spans.truncate(reads);
         self.literal_objects.member_uses.truncate(members);
     }
-    pub(super) fn walk_update_binding(&mut self, expression: &oxc_ast::ast::UpdateExpression<'a>) {
-        if let oxc_ast::ast::SimpleAssignmentTarget::AssignmentTargetIdentifier(id) =
-            &expression.argument
-        {
-            self.mark_dynamic(id.name.as_str());
-        }
-        walk::walk_update_expression(self, expression);
-    }
     pub(super) fn walk_for_of_scope(&mut self, statement: &oxc_ast::ast::ForOfStatement<'a>) {
         let right = unwrap_ts_wrappers(&statement.right);
         let runtime_length = self.executor_options.track_runtime_loop_appends

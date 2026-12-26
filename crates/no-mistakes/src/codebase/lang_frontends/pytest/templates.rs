@@ -73,15 +73,20 @@ impl<'a> Visitor<'a> for Loader {
                 }
             }
             Stmt::Assign(assign) => {
+                // The loader in the initializer still sees the previous binding.
+                walk_stmt(self, stmt);
                 let paths = self.paths_for(&assign.value);
                 for target in &assign.targets {
                     self.bind(target, paths.clone());
                 }
+                return;
             }
             Stmt::AnnAssign(assign) => {
+                walk_stmt(self, stmt);
                 if let Some(value) = &assign.value {
                     self.bind(&assign.target, self.paths_for(value));
                 }
+                return;
             }
             Stmt::If(branch) => {
                 self.visit_expr(&branch.test);

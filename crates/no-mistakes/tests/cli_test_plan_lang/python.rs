@@ -487,3 +487,11 @@ fn jinja_loaders_are_scoped_to_assigned_instance_attributes() {
     let root = fixture("python-template-loader");
     assert_traced(&root, DEFAULT, "tests/instance/card.html", &["tests/test_instance.py"]);
 }
+
+#[test]
+fn jinja_loaders_are_scoped_before_reassigning_the_directory() {
+    let root = fixture("python-template-loader");
+    for file in ["tests/reassigned/card.html", "tests/annotated/card.html"] {
+        assert_traced(&root, DEFAULT, file, &["tests/test_reassigned.py"]);
+    }
+}

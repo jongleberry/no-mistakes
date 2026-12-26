@@ -45,7 +45,7 @@ impl GraphFiles {
 
     /// Admit the files in built-in skipped folders that analyzed files import,
     /// and then the ones those import, until nothing is added. `facts` must
-    /// cover this universe; `collect` parses each admitted file once.
+    /// cover this universe; `collect` parses each admitted indexable file once.
     pub(crate) fn admit_skipped_imports(
         &mut self,
         probe: SkippedImportProbe<'_>,

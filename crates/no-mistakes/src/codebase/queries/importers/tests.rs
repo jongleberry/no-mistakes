@@ -44,15 +44,42 @@ fn args(file: &str, tests: bool) -> ImportersArgs {
 
 #[test]
 fn covering_imports_honor_paths_before_the_nested_base_url() {
-    for tests in [false, true] {
-        let mut query = args("reef/src/other/citrine.ts", tests);
-        query.root = Some(importers_fixture_root("citrine-shadow"));
-        assert_eq!(
-            compute(&query).unwrap().direct_importers,
-            ["reef/src/reader.ts"]
-        );
-        query.file = "reef/src/citrine.ts".into();
-        assert!(compute(&query).unwrap().direct_importers.is_empty());
+    for (target, reader, shadowed) in [
+        (
+            "reef/src/other/citrine.ts",
+            "reef/src/reader.ts",
+            &["reef/src/citrine.ts"][..],
+        ),
+        (
+            "shoal/src/other/beryl.ts",
+            "shoal/src/reader.ts",
+            &["shoal/src/beryl.ts"][..],
+        ),
+        (
+            "shoal/src/rare/jasper.ts",
+            "shoal/src/jeweler.ts",
+            &[
+                "shoal/src/stones/jasper.ts",
+                "shoal/src/other/stones/jasper.ts",
+            ][..],
+        ),
+    ] {
+        for tests in [false, true] {
+            let mut query = args(target, tests);
+            query.root = Some(importers_fixture_root("citrine-shadow"));
+            assert_eq!(
+                compute(&query).unwrap().direct_importers,
+                [reader],
+                "{target}"
+            );
+            for path in shadowed {
+                query.file = path.into();
+                assert!(
+                    compute(&query).unwrap().direct_importers.is_empty(),
+                    "{path}"
+                );
+            }
+        }
     }
 }
 

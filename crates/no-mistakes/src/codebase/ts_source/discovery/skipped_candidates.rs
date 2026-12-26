@@ -111,7 +111,7 @@ pub(crate) fn skipped_import_candidate_dir_masks(
     masks
 }
 
-/// The visible TS/JS files withheld by `mask` (build-output folders while
+/// The visible TS/JS and JSON files withheld by `mask` (build-output folders while
 /// `filesystem.followBuildOutput` is `false`), excluding `NEVER_ADMITTED_DIRS`
 /// and `skip_directories`, with no file reads.
 pub(crate) fn discover_withheld_build_output_files(

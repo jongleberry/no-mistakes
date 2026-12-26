@@ -66,7 +66,7 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     pub(super) fn playwright_project_list(&mut self, projects: Vec<Configs<'ast>>) {
-        for (name, project) in projects::merge_projects_by_name(projects) {
+        for (name, project) in self.merge_projects_by_name(projects) {
             for project in project.0 {
                 self.playwright_retry_options(&project, name.as_deref());
             }
@@ -80,7 +80,7 @@ impl<'ast> Collector<'_, 'ast> {
     }
 
     fn vitest_retry(&mut self, test: &Config<'ast>) {
-        let project = test.project_name();
+        let project = test.project_name(self);
         for retry in self.config_settings(test, "retry") {
             self.setting_retry(Runner::Vitest, retry, project.as_deref());
         }
@@ -122,11 +122,10 @@ impl<'ast> Collector<'_, 'ast> {
         choices: &Choices<'ast>,
     ) {
         let configs = match argument.as_expression() {
-            Some(expression) => self.configs(expression, Runner::Playwright),
+            Some(e) => self.configs(e, Runner::Playwright),
             None => Configs::unread_part(unread::Unread::at(argument.span())),
-        }
-        .standing(Position::Configure)
-        .within_choices(choices);
+        };
+        let configs = self.within_choices(configs.standing(Position::Configure), choices);
         for config in &configs.0 {
             self.playwright_retry_options(config, None);
             self.serial_setting(

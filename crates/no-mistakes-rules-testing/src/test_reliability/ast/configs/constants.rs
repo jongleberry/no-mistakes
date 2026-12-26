@@ -35,8 +35,10 @@ pub(in super::super) struct ReadConstants<'ast> {
     immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
     pub(super) top_level_returns: std::cell::OnceCell<Vec<u32>>,
+    pub(super) non_direct_cjs_exports: std::cell::OnceCell<bool>,
     pub(in super::super) write_scans: std::cell::Cell<usize>,
     pub(in super::super) return_scans: std::cell::Cell<usize>,
+    pub(in super::super) export_ref_scans: std::cell::Cell<usize>,
 }
 
 impl<'ast> ReadConstants<'ast> {
@@ -67,6 +69,10 @@ impl<'ast> ReadConstants<'ast> {
 
     pub(super) fn record_return_scan(&self) {
         self.return_scans.set(self.return_scans.get() + 1);
+    }
+
+    pub(super) fn record_export_ref_scan(&self) {
+        self.export_ref_scans.set(self.export_ref_scans.get() + 1);
     }
 }
 

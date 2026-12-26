@@ -1,4 +1,6 @@
+use super::super::Collector;
 use super::choices::{Choice, Choices};
+use super::condition::ChoicesFeasibility;
 use super::layers::{Config, Layer};
 use oxc_ast::ast::Expression;
 
@@ -34,46 +36,6 @@ impl<'ast> Configs<'ast> {
         Self(configs)
     }
 
-    /// These configurations as the branch of `test` that is `taken`.
-    pub(super) fn when(mut self, test: &'ast Expression<'ast>, taken: bool) -> Self {
-        let choice = Choice::new(test, taken);
-        self.0.retain(|config| !config.choices.contradict(choice));
-        for config in &mut self.0 {
-            config.choices.push(choice);
-        }
-        self
-    }
-
-    /// Every combination of the parts, where a later part goes over an earlier
-    /// one. Past the bound, the layers of all parts are joined into one.
-    pub(super) fn merged(parts: Vec<Self>) -> Self {
-        let mut combined = Self::empty();
-        for part in &parts {
-            let pairs = combined.0.len() * part.0.len();
-            if pairs > MAX_CONFIGURATIONS && combined.0.len() > 1 && part.0.len() > 1 {
-                return Self::joined_parts(parts);
-            }
-            combined = Self::either(combined.0.iter().map(|earlier| {
-                Self(
-                    part.0
-                        .iter()
-                        .filter_map(|later| earlier.under(later))
-                        .collect(),
-                )
-            }));
-        }
-        combined
-    }
-
-    /// These configurations as part of `parent`: the ones it leaves possible.
-    pub(super) fn within_choices(mut self, parent: &Choices<'ast>) -> Self {
-        self.0.retain(|config| parent.allow(&config.choices));
-        for config in &mut self.0 {
-            config.choices = parent.and(&config.choices);
-        }
-        self
-    }
-
     /// One configuration with the layers of all parts.
     fn joined_parts(parts: Vec<Self>) -> Self {
         Self(vec![Config {
@@ -102,6 +64,68 @@ impl<'ast> Configs<'ast> {
             layer.certain = false;
         }
         self
+    }
+}
+
+impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn choices_feasible(&self, choices: &Choices<'ast>) -> bool {
+        !matches!(
+            self.choices_feasibility(choices),
+            ChoicesFeasibility::Impossible
+        )
+    }
+
+    pub(super) fn choices_compatible(&self, a: &Choices<'ast>, b: &Choices<'ast>) -> bool {
+        self.choices_feasible(&a.and(b))
+    }
+
+    /// These configurations as the branch of `test` that is `taken`.
+    pub(super) fn when_choice(
+        &self,
+        mut configs: Configs<'ast>,
+        test: &'ast Expression<'ast>,
+        taken: bool,
+    ) -> Configs<'ast> {
+        let choice = Choice::new(test, taken);
+        for config in &mut configs.0 {
+            config.choices.push(choice);
+        }
+        configs.0.retain(|c| self.choices_feasible(&c.choices));
+        configs
+    }
+
+    /// These configurations as part of `parent`: the ones it leaves possible.
+    pub(super) fn within_choices(
+        &self,
+        mut configs: Configs<'ast>,
+        parent: &Choices<'ast>,
+    ) -> Configs<'ast> {
+        for config in &mut configs.0 {
+            config.choices = parent.and(&config.choices);
+        }
+        configs.0.retain(|c| self.choices_feasible(&c.choices));
+        configs
+    }
+
+    /// Every combination of the parts, where a later part goes over an earlier
+    /// one. Past the bound, the layers of all parts are joined into one.
+    pub(super) fn merged_configs(&self, parts: Vec<Configs<'ast>>) -> Configs<'ast> {
+        let mut combined = Configs::empty();
+        for part in &parts {
+            let pairs = combined.0.len() * part.0.len();
+            if pairs > MAX_CONFIGURATIONS && combined.0.len() > 1 && part.0.len() > 1 {
+                return Configs::joined_parts(parts);
+            }
+            combined = Configs::either(combined.0.iter().map(|earlier| {
+                Configs(
+                    part.0
+                        .iter()
+                        .filter_map(|later| earlier.under(later, self))
+                        .collect(),
+                )
+            }));
+        }
+        combined
     }
 }
 

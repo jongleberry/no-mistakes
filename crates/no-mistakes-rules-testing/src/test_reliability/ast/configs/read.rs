@@ -21,10 +21,8 @@ impl<'ast> Collector<'_, 'ast> {
                 Some(true) => self.configs(&choice.consequent, runner),
                 Some(false) => self.configs(&choice.alternate, runner),
                 None => Configs::either([
-                    self.configs(&choice.consequent, runner)
-                        .when(&choice.test, true),
-                    self.configs(&choice.alternate, runner)
-                        .when(&choice.test, false),
+                    self.when_choice(self.configs(&choice.consequent, runner), &choice.test, true),
+                    self.when_choice(self.configs(&choice.alternate, runner), &choice.test, false),
                 ]),
             },
             // `...(ci && { retry: 2 })` sets nothing when the condition is false.
@@ -33,8 +31,8 @@ impl<'ast> Collector<'_, 'ast> {
                     Some(true) => self.configs(&choice.right, runner),
                     Some(false) => Configs::empty(),
                     None => Configs::either([
-                        self.configs(&choice.right, runner).when(&choice.left, true),
-                        Configs::empty().when(&choice.left, false),
+                        self.when_choice(self.configs(&choice.right, runner), &choice.left, true),
+                        self.when_choice(Configs::empty(), &choice.left, false),
                     ]),
                 }
             }
@@ -46,7 +44,7 @@ impl<'ast> Collector<'_, 'ast> {
                             Some(value) => self.configs(value, runner),
                             None => Configs::unread_part(Unread::at(argument.span())),
                         });
-                    return Configs::merged(read.collect());
+                    return self.merged_configs(read.collect());
                 }
                 match self.called_value(call) {
                     Some(value) => self.once(value, runner, Configs::unread(expression), || {
@@ -110,7 +108,7 @@ impl<'ast> Collector<'_, 'ast> {
                 certain: true,
             }));
         }
-        Configs::merged(parts)
+        self.merged_configs(parts)
     }
 
     /// The configurations of `argument` as entries of the object `id`. A merge
@@ -154,18 +152,17 @@ impl<'ast> Collector<'_, 'ast> {
             } else {
                 read.uncertain()
             };
-            let kept = read.within_choices(&part.survival);
+            let kept = self.within_choices(read, &part.survival);
             if part.guards.is_empty() {
                 return kept;
             }
             let skipped = part.guards.into_iter().map(|guard| {
-                Configs::empty()
-                    .within_choices(&config.choices)
-                    .when(guard.test, guard.taken)
+                let empty = self.within_choices(Configs::empty(), &config.choices);
+                self.when_choice(empty, guard.test, guard.taken)
             });
             Configs::either(std::iter::once(kept).chain(skipped))
         });
-        Configs::merged(parts.collect())
+        self.merged_configs(parts.collect())
     }
 }
 

@@ -33,84 +33,19 @@ fn commonjs_export_alias_mutations_do_not_report_stale_retries() {
         )
     };
     let cases = [
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; module.exports.retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; exports = opts; exports.retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; exports.opts = opts; exports.opts.retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; const a = module.exports; a.retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; Object.assign(module.exports, { retries: 0 }); test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = { opts }; module.exports.opts.retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; (module.exports = opts).retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; let alias: any; (alias = opts).retries = 0; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (false, true),
-        ),
-        (
-            "const cfg = { test: { retry: 2 } }; module.exports = () => cfg; module.exports().test.retry = 0;",
-            "vitest.config.cjs",
-            vt_cfg,
-            (false, true),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (true, false),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module[\"exports\"] = opts; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (true, false),
-        ),
-        (
-            "import { test } from \"@playwright/test\"; const opts = { retries: 2 }; exports = opts; test.describe.configure(opts);",
-            "spec.ts",
-            pw,
-            (true, false),
-        ),
-        (
-            "const cfg = { test: { retry: 2 } }; module.exports = () => cfg;",
-            "vitest.config.cjs",
-            vt_cfg,
-            (true, false),
-        ),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; module.exports.retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; exports = opts; exports.retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; exports.opts = opts; exports.opts.retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; const a = module.exports; a.retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; Object.assign(module.exports, { retries: 0 }); test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = { opts }; module.exports.opts.retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; (module.exports = opts).retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; let alias: any; (alias = opts).retries = 0; test.describe.configure(opts);", "spec.ts", pw, (false, true)),
+        ("const cfg = { test: { retry: 2 } }; module.exports = () => cfg; module.exports().test.retry = 0;", "vitest.config.cjs", vt_cfg, (false, true)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module.exports = opts; test.describe.configure(opts);", "spec.ts", pw, (true, false)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; module[\"exports\"] = opts; test.describe.configure(opts);", "spec.ts", pw, (true, false)),
+        ("import { test } from \"@playwright/test\"; const opts = { retries: 2 }; exports = opts; test.describe.configure(opts);", "spec.ts", pw, (true, false)),
+        ("const cfg = { test: { retry: 2 } }; module.exports = () => cfg;", "vitest.config.cjs", vt_cfg, (true, false)),
     ];
     for (src, path, demand, want) in cases {
         assert_eq!(flags(src, path, demand), want, "{src}");
@@ -156,4 +91,85 @@ fn unproven_member_calls_and_commonjs_escapes_do_not_report_stale_retries() {
     for (src, path, demand, want) in cases {
         assert_eq!(flags(src, path, demand), want, "{src}");
     }
+}
+
+#[test]
+fn serialization_shadowed_guards_and_uninitialized_locals() {
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let retry_flags = |body: &str| {
+        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        let locs = collect_demand(&src, "spec.ts", pw);
+        (
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
+        )
+    };
+    let serial_flags = |body: &str| {
+        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        let locs = collect_demand(&src, "spec.ts", pw);
+        (
+            locs.iter().any(|l| matches!(l.shape, Shape::Serial(_))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::UnreadSerial(_))),
+        )
+    };
+    for (body, want) in [
+        ("const opts = { retries: 2, toJSON() { this.retries = 0; return {}; } }; JSON.stringify(opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, toString() { this.retries = 0; return \"\"; } }; String(opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2, valueOf() { this.retries = 0; return 0; } }; Number(opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; Boolean(opts); test.describe.configure(opts);", (true, false)),
+        ("const ci = Boolean(process.env.CI); if (ci) { const ci = !Boolean(process.env.CI); test.describe.configure(ci ? { retries: 0 } : { retries: 2 }); }", (true, false)),
+        ("const ci = Boolean(process.env.CI); if (ci) { const ci = !Boolean(process.env.CI); test.describe.configure(ci ? { retries: 2 } : { retries: 0 }); }", (false, false)),
+    ] {
+        assert_eq!(retry_flags(body), want, "{body}");
+    }
+    for (body, want) in [
+        ("const ci = Boolean(process.env.CI); if (ci) { const ci = Boolean(process.env.OTHER); test.describe.configure({ mode: ci ? (ci ? \"parallel\" : \"serial\") : \"parallel\" }); }", (false, false)),
+        ("let ci; const mode = ci ? \"serial\" : \"parallel\"; test.describe.configure({ mode });", (false, false)),
+        ("var ci; const mode = ci ? \"serial\" : \"parallel\"; test.describe.configure({ mode });", (false, false)),
+        ("let ci; const mode = ci === undefined ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (false, false)),
+        ("let ci; const mode = ci ? \"parallel\" : \"serial\"; test.describe.configure({ mode });", (true, false)),
+        ("declare const ci: boolean; const mode = ci ? \"serial\" : \"parallel\"; test.describe.configure({ mode });", (true, false)),
+    ] {
+        assert_eq!(serial_flags(body), want, "{body}");
+    }
+}
+
+#[test]
+fn commonjs_export_escape_classification_is_cached_once_per_file() {
+    let mut source = String::from("const opts = { retries: 0 };\n");
+    for _ in 0..100 {
+        source.push_str("module.exports = opts;\n");
+    }
+    let path = Path::new("playwright.config.cjs");
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, &source, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    let demand = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    let mut collector = super::Collector {
+        bindings: super::bindings::Bindings::new(&parsed.program, &built.semantic, false, true),
+        demand,
+        line_starts: std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(offset, _)| offset + 1))
+            .collect(),
+        locations: Vec::new(),
+        read_constants: super::configs::ReadConstants::default(),
+    };
+    collector.collect_config(&parsed.program, demand);
+    assert_eq!(collector.read_constants.export_ref_scans.get(), 100);
+    assert!(collector
+        .locations
+        .iter()
+        .all(|loc| matches!(loc.shape, Shape::Retry("Playwright retries", Some(0)))));
 }

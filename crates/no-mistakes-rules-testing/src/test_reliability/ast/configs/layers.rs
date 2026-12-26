@@ -1,9 +1,10 @@
-use super::super::ConfigProperty;
+use super::super::{Collector, ConfigProperty};
 use super::choices::{Choice, Choices};
 use super::combinations::stacked;
+use super::condition::BranchOutcome;
 use super::unread::Unread;
-use oxc_ast::ast::ObjectPropertyKind;
-use oxc_span::ContentEq;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{Expression, ObjectPropertyKind};
 
 mod resolve;
 
@@ -29,7 +30,7 @@ impl Source<'_> {
             }
             (Self::Invalidates(prop), Self::Invalidates(known)) => prop == known,
             (Self::GuardedInvalidates(prop, a), Self::GuardedInvalidates(known, b)) => {
-                prop == known && a.taken == b.taken && a.test.content_eq(b.test)
+                prop == known && a.taken == b.taken && std::ptr::eq(a.test, b.test)
             }
             _ => false,
         }
@@ -114,10 +115,10 @@ impl<'ast> Config<'ast> {
 
     /// None also when joined layers give more than one name: an exception for
     /// one of them must not cover the settings of another.
-    pub(super) fn project_name(&self) -> Option<String> {
+    pub(super) fn project_name(&self, collector: &Collector<'_, 'ast>) -> Option<String> {
         let settings = self.settings("name").into_iter();
         let mut names = settings.map(|name| {
-            let value = self.choices.branch(name.property.value?);
+            let value = collector.branch_under(name.property.value?, &self.choices);
             super::literal_name(value)
         });
         let first = names.next()??;
@@ -128,10 +129,28 @@ impl<'ast> Config<'ast> {
 
     /// This configuration with `later` on top, unless they belong to opposite
     /// branches of the same condition.
-    pub(super) fn under(&self, later: &Self) -> Option<Self> {
-        self.choices.allow(&later.choices).then(|| Self {
+    pub(super) fn under(&self, later: &Self, collector: &Collector<'_, 'ast>) -> Option<Self> {
+        let choices = self.choices.and(&later.choices);
+        collector.choices_feasible(&choices).then(|| Self {
             layers: stacked([self.layers.as_slice(), &later.layers].concat()),
-            choices: self.choices.and(&later.choices),
+            choices,
         })
+    }
+}
+
+impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn branch_under(
+        &self,
+        mut value: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
+    ) -> &'ast Expression<'ast> {
+        while let Expression::ConditionalExpression(choice) = unwrap_ts_wrappers(value) {
+            value = match self.compare_condition(&choice.test, choices) {
+                BranchOutcome::Forced(true) => &choice.consequent,
+                BranchOutcome::Forced(false) => &choice.alternate,
+                _ => break,
+            };
+        }
+        value
     }
 }

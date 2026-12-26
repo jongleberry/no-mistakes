@@ -133,6 +133,7 @@ impl<'ast> Collector<'_, 'ast> {
                         .is_some_and(|key| is_independent_root(&key));
                 }
                 self.bindings.any_var_initializer(symbol).is_none()
+                    && !self.is_uninitialized_local_var(symbol)
                     && !self
                         .bindings
                         .semantic

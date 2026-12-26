@@ -80,7 +80,6 @@ fn is_readonly_global_method(object: &str, name: &str) -> bool {
         "Object" => READONLY_OBJECT_METHODS.contains(&name),
         "Reflect" => READONLY_REFLECT_METHODS.contains(&name),
         "Array" => name == "isArray",
-        "JSON" => name == "stringify",
         "console" => true,
         _ => false,
     }
@@ -122,8 +121,7 @@ impl<'ast> Collector<'_, 'ast> {
     fn is_global_readonly_callee(&self, callee: &Expression<'_>) -> bool {
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(id) = callee {
-            return self.bindings.symbol(id).is_none()
-                && READONLY_GLOBAL_FNS.contains(&id.name.as_str());
+            return self.bindings.symbol(id).is_none() && id.name == "Boolean";
         }
         self.unbound_object_method(callee)
             .is_some_and(|(object, name)| is_readonly_global_method(object, name))

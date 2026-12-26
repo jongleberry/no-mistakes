@@ -64,17 +64,20 @@ impl Collector<'_, '_> {
     }
 
     fn has_non_direct_exports_use(&self) -> bool {
-        let scope = self.bindings.semantic.scoping();
-        let unresolved = scope.root_unresolved_references();
-        let bad = |name, is_module| {
-            unresolved.get(name).is_some_and(|refs| {
-                refs.iter().any(|&ref_id| {
-                    let node_id = scope.get_reference(ref_id).node_id();
-                    !self.is_direct_exports_assign(node_id, is_module)
+        *self.read_constants.non_direct_cjs_exports.get_or_init(|| {
+            let scope = self.bindings.semantic.scoping();
+            let unresolved = scope.root_unresolved_references();
+            let bad = |name, is_module| {
+                unresolved.get(name).is_some_and(|refs| {
+                    refs.iter().any(|&ref_id| {
+                        self.read_constants.record_export_ref_scan();
+                        let node_id = scope.get_reference(ref_id).node_id();
+                        !self.is_direct_exports_assign(node_id, is_module)
+                    })
                 })
-            })
-        };
-        bad("module", true) || bad("exports", false)
+            };
+            bad("module", true) || bad("exports", false)
+        })
     }
 
     fn is_direct_exports_assign(&self, reference: NodeId, is_module: bool) -> bool {

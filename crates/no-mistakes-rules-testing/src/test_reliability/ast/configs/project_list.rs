@@ -89,8 +89,8 @@ impl<'reader, 'scope, 'ast> ProjectList<'reader, 'scope, 'ast> {
         let before = self.found.len();
         self.value(value);
         for project in &mut self.found[before..] {
-            let listed = project.clone().when(test, taken);
-            let absent = Configs::empty().when(test, !taken);
+            let listed = self.reader.when_choice(project.clone(), test, taken);
+            let absent = self.reader.when_choice(Configs::empty(), test, !taken);
             *project = Configs::either([listed, absent]);
         }
     }

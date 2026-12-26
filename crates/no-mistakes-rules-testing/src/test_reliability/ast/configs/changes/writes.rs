@@ -5,7 +5,6 @@ use super::WriteEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 use oxc_semantic::SymbolId;
-use oxc_span::ContentEq;
 use rustc_hash::FxHashMap;
 
 const MAX_GUARDED_PER_PROP: usize = 16;
@@ -81,7 +80,7 @@ impl<'ast> Collector<'_, 'ast> {
                         }
                         let list = guarded_map.entry(prop).or_default();
                         if let Some((prev, _)) = list.iter_mut().find(|(_, c)| {
-                            c.taken == choice.taken && c.test.content_eq(choice.test)
+                            c.taken == choice.taken && std::ptr::eq(c.test, choice.test)
                         }) {
                             *prev = (*prev).min(write_end);
                         } else if list.len() >= MAX_GUARDED_PER_PROP {

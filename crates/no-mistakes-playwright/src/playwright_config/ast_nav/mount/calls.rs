@@ -10,11 +10,11 @@ pub(super) fn parameters<'a>(
     program: &'a Program<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     call: &'a CallExpression<'a>,
+    arguments: &[Option<&'a Expression<'a>>],
 ) -> Option<&'a FormalParameters<'a>> {
-    let arguments = super::arguments::values(call, bindings);
     let use_defaults = |params: &FormalParameters<'_>| {
         params.items.iter().enumerate().any(|(index, param)| {
-            param.initializer.is_some() && supplied(&arguments, index, bindings).is_none()
+            param.initializer.is_some() && supplied(arguments, index, bindings).is_none()
         })
     };
     let mut callee = call.callee.get_inner_expression();
@@ -102,13 +102,12 @@ fn supplied<'a>(
 pub(super) fn bind_arguments<'a>(
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     params: &'a FormalParameters<'a>,
-    call: &'a CallExpression<'a>,
+    arguments: &[Option<&'a Expression<'a>>],
 ) {
     let caller = bindings.clone();
-    let arguments = super::arguments::values(call, &caller);
     for (index, param) in params.items.iter().enumerate() {
         // Arguments use caller scope. Defaults can refer to earlier parameters.
-        let value = supplied(&arguments, index, &caller).or_else(|| {
+        let value = supplied(arguments, index, &caller).or_else(|| {
             param
                 .initializer
                 .as_deref()

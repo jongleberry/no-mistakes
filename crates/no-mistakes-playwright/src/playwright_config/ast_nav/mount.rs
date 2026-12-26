@@ -117,14 +117,17 @@ pub fn mount_object<'a>(
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => {
-                if let Some(params) = calls::parameters(program, bindings, call) {
-                    calls::bind_arguments(&mut scope, params, call);
+                let args = arguments::values(call, bindings);
+                let factory = calls::parameters(program, bindings, call, &args.values);
+                if args.uncertain(factory) {
+                    *evidence = Some(call.span.start);
+                    return None;
+                }
+                if let Some(params) = factory {
+                    calls::bind_arguments(&mut scope, params, &args.values);
                     &call.callee
                 } else if !call.arguments.is_empty() {
-                    arguments::values(call, bindings)
-                        .first()
-                        .copied()
-                        .flatten()?
+                    args.values.first().copied().flatten()?
                 } else {
                     &call.callee
                 }

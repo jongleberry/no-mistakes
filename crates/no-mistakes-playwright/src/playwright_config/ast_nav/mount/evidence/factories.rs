@@ -32,13 +32,18 @@ impl<'a> Evidence<'_, 'a> {
         keys: &[Option<String>],
     ) -> Option<u32> {
         if let Expression::CallExpression(call) = expr {
-            if let Some(params) = super::super::calls::parameters(self.program, self.bindings, call)
-            {
+            let args = super::super::arguments::values(call, self.bindings);
+            let factory =
+                super::super::calls::parameters(self.program, self.bindings, call, &args.values);
+            if args.uncertain(factory) {
+                return Some(call.span.start);
+            }
+            if let Some(params) = factory {
                 if self.active.contains(&call.span.end) || self.active.len() >= 32 {
                     return None;
                 }
                 let mut bindings = self.bindings.clone();
-                super::super::calls::bind_arguments(&mut bindings, params, call);
+                super::super::calls::bind_arguments(&mut bindings, params, &args.values);
                 let mut child = Evidence::new(self.program, &bindings, self.written);
                 child.active.clone_from(&self.active);
                 child.active.insert(call.span.end);

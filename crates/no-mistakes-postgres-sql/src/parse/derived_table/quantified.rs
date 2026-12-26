@@ -69,8 +69,9 @@ fn wrap_query(output: &mut Vec<TokenWithSpan>, open: usize) {
         return;
     }
     let span = output[open].span;
+    let insert_at = open + 1;
     output.splice(
-        open + 1..open + 1,
+        insert_at..insert_at,
         [
             Token::make_keyword("SELECT"),
             Token::Mul,

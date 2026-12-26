@@ -20,20 +20,29 @@ fn commonjs_setup_dynamic_import_and_package_entry_follow_import_conditions() {
     let scoped = ScopedImportResolver::from_visible(&catalog, &visible);
     let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible);
     let setup = root.join("setup.cts");
-    let import = root.join("esm.mjs");
     let require = root.join("common.cjs");
     assert_eq!(resolver.resolve("reef", &setup).as_ref(), Some(&require));
 
     let mut candidates = BTreeSet::new();
     runtime_setup_candidates(&setup, &root, &resolver, &mut candidates);
-    assert!(candidates.contains(&import), "{candidates:?}");
-    assert!(!candidates.contains(&require), "{candidates:?}");
-
     let source = root.join(".no-mistakes-vitest-setup.ts");
-    let (target, candidates) = resolve_setup_specifier("reef", &source, &resolver);
-    assert_eq!(target.as_ref(), Some(&import));
-    assert!(candidates.contains(&import), "{candidates:?}");
-    assert!(!candidates.contains(&require), "{candidates:?}");
+    let (target, entries) = resolve_setup_specifier("reef", &source, &resolver);
+    let branches = |paths: &BTreeSet<PathBuf>| {
+        ["esm.mjs", "common.cjs"]
+            .into_iter()
+            .filter(|file| paths.contains(&root.join(file)))
+            .collect::<Vec<_>>()
+    };
+    let entry = target.as_deref().and_then(Path::file_name).unwrap();
+    assert_eq!(
+        (branches(&candidates), entry, branches(&entries)),
+        (
+            vec!["esm.mjs"],
+            std::ffi::OsStr::new("esm.mjs"),
+            vec!["esm.mjs"]
+        ),
+        "dynamic setup candidates, package setup target, package setup candidates"
+    );
 }
 
 impl ImportResolution for MissingSourceResolver {

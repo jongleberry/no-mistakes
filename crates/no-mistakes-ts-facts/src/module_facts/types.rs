@@ -118,6 +118,7 @@ pub struct ModuleDiagnostic {
 pub struct ModuleMockCall {
     pub automock: bool,
     pub hoisted: bool,
+    pub import_kind: crate::extract::ImportKind,
     pub specifier: Option<String>,
     pub factory_span: Option<ModuleSpan>,
     pub full: bool,

@@ -34,6 +34,17 @@ impl PreparedTestProjects {
                     .as_deref()
                     .map(|scope| crate::config::resolve(root, std::path::Path::new(scope)))
                     .unwrap_or_else(|| root.to_path_buf());
+                // Keep package names for setup resolution. A dynamic import can
+                // select a different entry than the static mapping below.
+                let mapper_resolver = (!project.module_name_mapper.is_empty())
+                    .then(|| {
+                        crate::integration_tests::test_config::jest::mapper::ModuleNameMapperResolver::new(
+                            &resolver,
+                            &project.module_name_mapper,
+                        )
+                        .ok()
+                    })
+                    .flatten();
                 // Bind package targets while the project catalog and workspace are available.
                 // Capture templates still need the actual import before expansion.
                 use crate::codebase::ts_resolver::ImportResolution;
@@ -48,15 +59,6 @@ impl PreparedTestProjects {
                         }
                     }
                 }
-                let mapper_resolver = (!project.module_name_mapper.is_empty())
-                    .then(|| {
-                        crate::integration_tests::test_config::jest::mapper::ModuleNameMapperResolver::new(
-                            &resolver,
-                            &project.module_name_mapper,
-                        )
-                        .ok()
-                    })
-                    .flatten();
                 let active_resolver: &dyn crate::codebase::ts_resolver::ImportResolution =
                     match mapper_resolver.as_ref() {
                         Some(mapped) => mapped,

@@ -160,6 +160,42 @@ fn mock_factory_rejects_non_file_sources_and_missing_facts() {
 }
 
 #[test]
+fn root_mocks_keep_dynamic_import_syntax_for_conditional_exports() {
+    use crate::codebase::ts_resolver::{
+        normalize_path, ScopedImportResolver, TsConfigCatalog, WorkspaceFallbackResolver,
+    };
+    let root = normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/codebase-analysis/workspace-node-module-mode/fixture"),
+    );
+    let files = crate::codebase::ts_source::discover_visible_paths(&root);
+    let workspace = crate::codebase::workspaces::load_indexed_from_files(&root, &files).unwrap();
+    let catalog = TsConfigCatalog::from_visible(&root, std::slice::from_ref(&root), &files);
+    let visible = files.into_iter().collect::<crate::fx::PathSet>();
+    let scoped = ScopedImportResolver::from_visible(&catalog, &visible);
+    let resolver = WorkspaceFallbackResolver::new(&scoped, &workspace, &visible);
+    let path = root.join("module/mocks.cjs");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+        no_mistakes_ts_facts::module_facts::extract_with_arguments(program, false)
+    })
+    .unwrap();
+    let targets: Vec<_> = facts
+        .module_mock_calls
+        .iter()
+        .map(|call| {
+            resolver
+                .resolve_for_load(call.specifier.as_deref().unwrap(), &path, call.import_kind)
+                .unwrap()
+        })
+        .collect();
+    assert_eq!(
+        targets,
+        [root.join("module/esm.mjs"), root.join("module/common.cjs")]
+    );
+}
+
+#[test]
 fn root_mock_bypasses_include_actual_loaders_eval_and_function() {
     let site = |source_callee: &str| ResolvedCallSite {
         file: PathBuf::from("/repo/test.ts"),
@@ -176,17 +212,26 @@ fn root_mock_bypasses_include_actual_loaders_eval_and_function() {
         returned_member_from: Vec::new(),
         target_node: None,
     };
-    for name in ["vi.importActual", "jest.requireActual", "vi.importOriginal"] {
-        assert!(root_mock_actual_bypass(&site(name)));
+    for (name, kind) in [
+        ("vi.importActual", ImportKind::Dynamic),
+        ("jest.requireActual", ImportKind::Require),
+        ("vi.importOriginal", ImportKind::Dynamic),
+    ] {
+        assert_eq!(root_mock_bypass(&site(name)), Some(MockBypass::Load(kind)));
     }
     for name in ["eval", "Function"] {
-        assert!(root_mock_dynamic_bypass(&site(name)));
+        assert_eq!(root_mock_bypass(&site(name)), Some(MockBypass::Unknown));
     }
     let mut global = site("invoke");
     global.target = ResolvedCallTarget::Global {
         name: "eval".into(),
     };
-    assert!(root_mock_dynamic_bypass(&global));
+    assert_eq!(root_mock_bypass(&global), Some(MockBypass::Unknown));
+    global.source_callee = "vi.importActual".into();
+    global.target = ResolvedCallTarget::Global {
+        name: "jest.requireActual".into(),
+    };
+    assert_eq!(root_mock_bypass(&global), Some(MockBypass::Unknown));
 }
 
 #[test]

@@ -3,7 +3,7 @@ use super::{
     NoMistakesConfig, Path, PathBuf, TestFramework,
 };
 
-pub(super) fn native_fallback_tests(
+pub(super) fn scoped_tests(
     scope: NativeFallbackScope<'_>,
     trigger_file: &Path,
     owners: &mut super::super::dotnet_owners::Owners,
@@ -14,11 +14,10 @@ pub(super) fn native_fallback_tests(
         config,
         all_tests,
         discovered,
-        visible_paths,
-        allow_full_suite_fallback,
+        dotnet_facts,
         ..
     } = scope;
-    let scoped = match framework {
+    match framework {
         TestFramework::Swift => {
             swift_manifest_fallback_tests(root, trigger_file, all_tests, discovered)
         }
@@ -29,7 +28,7 @@ pub(super) fn native_fallback_tests(
                 trigger_file,
                 all_tests,
                 discovered,
-                visible_paths,
+                dotnet_facts,
             );
             if !fallback.files.is_empty() {
                 owners.projects.extend(fallback.projects);
@@ -57,12 +56,6 @@ pub(super) fn native_fallback_tests(
         | TestFramework::Jest
         | TestFramework::Bun
         | TestFramework::Node => Vec::new(),
-    };
-    if scoped.is_empty() && allow_full_suite_fallback {
-        owners.full_suite = true;
-        all_tests.to_vec()
-    } else {
-        scoped
     }
 }
 

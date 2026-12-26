@@ -1,4 +1,0 @@
----
-source: crates/no-mistakes/tests/cli_readable_output.rs
----
-benchmarks/orders.sql:2

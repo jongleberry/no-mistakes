@@ -241,3 +241,36 @@ pub fn macro_nested_let_init() {
         true
     });
 }
+
+trait Run {
+    fn run(&self);
+    fn create() -> Self;
+}
+
+trait Forward {
+    fn relay(&self);
+}
+
+impl<Service: Run> Forward for Service {
+    fn relay(&self) {
+        self.run();
+        Self::create();
+    }
+}
+
+trait BorrowForward {
+    fn relay_ref(&self);
+}
+
+impl<Service: Run> BorrowForward for &Service {
+    fn relay_ref(&self) {
+        self.run();
+    }
+}
+
+impl Service {
+    fn relay_concrete(&self) {
+        self.run();
+        Self::create();
+    }
+}

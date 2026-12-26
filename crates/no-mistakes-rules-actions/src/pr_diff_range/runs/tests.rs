@@ -449,3 +449,16 @@ fn shell_guard_skips_quoted_heredocs_and_scans_unquoted_heredocs() {
         assert_eq!(count(&with_env(&format!("{mutating}{guard}"))), 1, "{mutating}");
     }
 }
+
+#[test]
+fn judges_process_substitutions_and_ignores_literal_text() {
+    let script = include_str!("../../../fixtures/bash-tree-adapter/diff-range.sh");
+    let body = script
+        .lines()
+        .map(|line| format!("          {line}"))
+        .collect::<Vec<_>>()
+        .join("\n");
+    let hits = check_source(WF, &workflow("pull_request", &format!("|\n{body}")));
+    assert_eq!(hits.len(), 1, "{hits:?}");
+    assert_eq!(hits[0].line, 7);
+}

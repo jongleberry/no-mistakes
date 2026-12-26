@@ -1,0 +1,27 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "stores": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "orders/lib/send.dart",
+          "import": "dart-import,dart-ref",
+          "line": 1,
+          "message": "orders/lib/**/*.dart reaches forbidden file 'mailer/lib/store.dart' via dart-import,dart-ref. Reproduce: no-mistakes dependencies 'orders/lib/send.dart' --filter 'mailer/lib/store.dart' --relationship all --format json",
+          "rule": "forbidden-dependencies",
+          "sourceLine": "import 'package:mailer/store.dart' as mail;",
+          "target": "mailer/lib/store.dart"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

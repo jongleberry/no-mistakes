@@ -1,0 +1,329 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "absent_project": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "commonjs_type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "disable_lines": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "integration-tests/web-api/mocks.test.mts",
+          "import": "msw",
+          "line": 4,
+          "message": "integration-tests/web-api/mocks.test.mts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "const control = await import(\"msw/node\");"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dynamic_match": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/a].spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/a].spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty_class": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/a].spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/a].spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing_project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/a].spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/a].spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        },
+        {
+          "file": "tests/e2e/users.spec.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mocked": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "integration-tests/web-api/mocked.test.mts",
+          "import": "msw",
+          "line": 1,
+          "message": "integration-tests/web-api/mocked.test.mts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "const server = await import('msw/node')"
+        },
+        {
+          "file": "integration-tests/web-api/mocked.test.mts",
+          "import": "nock",
+          "line": 3,
+          "message": "integration-tests/web-api/mocked.test.mts: cannot statically determine whether `require` loads mocking library `nock`; use a proven local helper, import a real dependency, or configure `options.unanalyzable`",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "return require('nock')",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "integration-tests/web-api/mocked.test.mts",
+          "import": "nock",
+          "line": 8,
+          "message": "integration-tests/web-api/mocked.test.mts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "const mock = require('nock')"
+        },
+        {
+          "file": "integration-tests/web-api/mocked.test.mts",
+          "import": "nock",
+          "line": 9,
+          "message": "integration-tests/web-api/mocked.test.mts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock = require('nock')"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undefined_ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "undefined_match": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "undefined_spread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unreadable_dir": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tests/e2e/users.spec.e2e.ts",
+          "import": "msw",
+          "line": 1,
+          "message": "tests/e2e/users.spec.e2e.ts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import { http } from 'msw';"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

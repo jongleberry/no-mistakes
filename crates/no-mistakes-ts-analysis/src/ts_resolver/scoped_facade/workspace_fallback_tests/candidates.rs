@@ -67,3 +67,46 @@ fn workspace_fallback_resolution_candidates_include_deleted_conditional_exports(
         "{bun_candidates:?}"
     );
 }
+
+#[test]
+fn local_target_resolves_module_declarations_and_disk_fallback() {
+    let importer = PathBuf::from("/repo/apps/web/src/entry.ts");
+    let esm_impl = PathBuf::from("/repo/apps/web/src/mod.mjs");
+    let esm_decl = PathBuf::from("/repo/apps/web/src/mod.d.mts");
+    let cjs_impl = PathBuf::from("/repo/apps/web/src/mod.cjs");
+    let cjs_decl = PathBuf::from("/repo/apps/web/src/mod.d.cts");
+    let visible = visible(&[
+        importer.clone(),
+        esm_impl.clone(),
+        esm_decl.clone(),
+        cjs_impl.clone(),
+        cjs_decl.clone(),
+    ]);
+    let resolver_config = config();
+    let resolver = ImportResolver::new(&resolver_config).with_visible(&visible);
+    assert_eq!(
+        resolver.resolve_for_load("./mod.mjs", &importer, ImportKind::Type),
+        Some(esm_decl)
+    );
+    assert_eq!(
+        resolver.resolve_for_load("./mod.cjs", &importer, ImportKind::Type),
+        Some(cjs_decl)
+    );
+
+    let root =
+        crate::ts_resolver::normalize_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+            Path::new(env!("CARGO_MANIFEST_DIR")),
+            "../../test-cases/codebase-analysis/birch-ink/fixture",
+        ));
+    let disk_config = TsConfig {
+        dir: root.clone(),
+        paths: Vec::new(),
+        paths_dir: root.clone(),
+        base_url: None,
+    };
+    let disk_resolver = ImportResolver::new(&disk_config);
+    assert_eq!(
+        disk_resolver.resolve_for_load("./ink.js", &root.join("ink.test.ts"), ImportKind::Type),
+        Some(root.join("ink.d.ts"))
+    );
+}

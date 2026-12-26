@@ -1,5 +1,5 @@
 //! The Node API answers a missing path like the CLI does. The CLI side is in
-//! `crates/no-mistakes/tests/cli_missing_paths.rs`.
+//! `crates/no-mistakes-cli/tests/cli_missing_paths.rs`.
 
 use super::execute_json;
 use napi::bindgen_prelude::Buffer;

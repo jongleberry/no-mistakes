@@ -138,6 +138,7 @@ fn literal(p: &mut Parser<'_>) -> Result<Expr, ParserError> {
         Value::DollarQuotedString(_)
             | Value::SingleQuotedString(_)
             | Value::EscapedStringLiteral(_)
+            | Value::UnicodeStringLiteral(_)
     ) {
         return Err(ParserError::ParserError(
             "expected a quoted function body".into(),

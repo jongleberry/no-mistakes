@@ -3,6 +3,7 @@ impl DepGraph {
     /// canonical graph. Expansion is deferred until adjacency is requested.
     pub(crate) fn with_vitest_setup_projects(mut self, projects: Vec<VitestSetupProject>) -> Self {
         self.vitest_setup_projects = projects;
+        self.playwright_owners = OnceLock::new();
         self.effective_edges = OnceLock::new();
         self
     }
@@ -39,9 +40,7 @@ impl DepGraph {
                 .vitest_setup_projects
                 .iter()
                 .enumerate()
-                .filter(|(_, project)| {
-                    project.filter.is_match(&relative) || project.any_folder_tests.contains(&test)
-                })
+                .filter(|(_, project)| project.owns_setup(&relative, &test))
                 .collect::<Vec<_>>();
             let matched_refs = matched.iter().map(|(_, p)| *p).collect::<Vec<_>>();
             for (project_idx, project) in matched
@@ -52,6 +51,9 @@ impl DepGraph {
                         || !vitest_project_is_dominated(project, &matched_refs)
                 })
             {
+                for state in project.storage_state.iter().flatten().filter(|s| s.certain && !s.projected_by_target) {
+                    edges.push(CanonicalEdge::new(NodeId::file(&test), NodeId::file(&state.file), EdgeKind::Resource));
+                }
                 edges.extend(project.setups.iter().map(|(setup, field)| {
                     CanonicalEdge::new(
                         NodeId::file(test.clone()),

@@ -1,0 +1,11 @@
+tests:
+  dotnet:
+    projects:
+      greet:
+        project: src/Greet/Greet.csproj
+      unit:
+        project: tests/Greet.Tests/Greet.Tests.csproj
+        test: true
+      e2e:
+        project: tests/Greet.E2E/Greet.E2E.csproj
+        test: true

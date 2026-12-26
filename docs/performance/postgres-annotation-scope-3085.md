@@ -63,7 +63,8 @@ consumer's size, memory pressure, JSX density or callback distribution.
 
 ## Native macOS comparison
 
-The [workflow](../../.github/workflows/annotation-scope-performance.yml) builds
+This section describes how #3088 was measured. The workflow that ran the
+comparison has been removed and no longer runs on pull requests. It built
 the merge base and exact PR head independently on `macos-15`. Both use stable
 Rust, default features, release mode, thin LTO, 16 code generation units and
 `CARGO_BUILD_JOBS=6`. Heavy Cargo commands use `flock /tmp/nm-heavy.lock`.

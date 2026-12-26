@@ -1,0 +1,1131 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "altered_types": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/30_type_changes.sql",
+          "line": 5,
+          "message": "migrations/30_type_changes.sql: constraint:public.members.members_pkey: primary key uses text column origin; use one of uuid, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE members (id uuid, origin text, PRIMARY KEY (id, origin));",
+          "target": "constraint:public.members.members_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/30_type_changes.sql:6); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "ambiguous_trigger_body_exclusions": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-catalog-counts skipped trigger-body counts because a function declaration is unresolved. Include its SQL declaration in postgresCatalog.sqlInclude and omit postgresCatalog.schema if the function is in another schema"
+      ]
+    }
+  },
+  "array_allowances": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "array_allowances.yml",
+          "line": 8,
+          "message": "stale postgres-array-columns allow entry: column:public.accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: Former array}",
+          "target": "column:public.accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "array_element_allow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "array_element_allow.yml",
+          "line": 10,
+          "message": "stale postgres-array-columns allow entry: column:audit.accounts.states; nothing needs it, so remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:audit.accounts.states', reason: Imported array}",
+          "target": "column:audit.accounts.states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array_enum_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/98_bare_catalog.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "array_explicit_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "array_generated_allow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/60_generated_array_name.sql:4); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "array_spellings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "array_spellings.yml",
+          "line": 11,
+          "message": "stale postgres-array-columns allow entry: column:audit.events.history; nothing needs it, so remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:audit.events.history', reason: Former array exemption}",
+          "target": "column:audit.events.history"
+        },
+        {
+          "file": "array_spellings.yml",
+          "line": 13,
+          "message": "stale postgres-array-columns allow entry: column:audit.events.id; nothing needs it, so remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:audit.events.id', reason: Former array key}",
+          "target": "column:audit.events.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/100_array_spellings.sql:3); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "array_unrelated": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "array_unrelated.yml",
+          "line": 8,
+          "message": "stale postgres-array-columns allow entry: column:public.accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-array-columns",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: Imported array}",
+          "target": "column:public.accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bare_catalog_type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/98_bare_catalog.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "builtin_type_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:public.accounts.account_ids (dataType), migrations/110_builtin_type_drift.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.accounts.id (dataType), migrations/110_builtin_type_drift.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.accounts.rank (dataType), migrations/110_builtin_type_drift.sql:4: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:public.accounts.account_ids (dataType), migrations/110_builtin_type_drift.sql:3: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.accounts.id (dataType), migrations/110_builtin_type_drift.sql:2: migration value [redacted], catalog value [redacted]\nError: PostgreSQL catalog conflict column:public.accounts.rank (dataType), migrations/110_builtin_type_drift.sql:4: migration value [redacted], catalog value [redacted]",
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/110_builtin_type_drift.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "cascaded_domain_shadow": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "column_naming_evidence": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/90_unresolved_non_key.sql",
+          "line": 1,
+          "message": "migrations/90_unresolved_non_key.sql: column:public.accounts.note: column name matches forbidden pattern ^note$; Use a more specific name",
+          "rule": "postgres-column-naming",
+          "sourceLine": "CREATE TABLE accounts (id uuid PRIMARY KEY, note external_note);",
+          "target": "column:public.accounts.note"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-column-naming"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-column-naming skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "declared_types": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "do_block_trigger_function": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/20_trigger.sql",
+          "line": 6,
+          "message": "crossWrites: count increased from 0 to 1; added objects: public.audit_account()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE FUNCTION audit_account() RETURNS trigger LANGUAGE plpgsql AS $body$",
+          "target": "crossWrites"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "excluded_out_of_scope_trigger_body": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/120_trigger_exclusion.sql",
+          "line": 11,
+          "message": "crossWrites: count increased from 0 to 1; added objects: new_writer()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE FUNCTION public.new_writer() RETURNS trigger LANGUAGE plpgsql AS $$",
+          "target": "crossWrites"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "explicit_comments_and_patterned_properties": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/10_tables.sql",
+          "line": 1,
+          "message": "migrations/10_tables.sql: table:public.accounts: (shape accounts) no column matches ^active$ with type boolean, NOT NULL",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE accounts (",
+          "target": "table:public.accounts"
+        },
+        {
+          "file": "migrations/10_tables.sql",
+          "line": 1,
+          "message": "migrations/10_tables.sql: table:public.accounts: (shape accounts) no column matches ^states$ with type account_state[], a foreign key",
+          "rule": "postgres-table-shape",
+          "sourceLine": "CREATE TABLE accounts (",
+          "target": "table:public.accounts"
+        },
+        {
+          "file": "migrations/10_tables.sql",
+          "line": 2,
+          "message": "migrations/10_tables.sql: column:public.accounts.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 5 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "id account_id PRIMARY KEY,",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "migrations/10_tables.sql",
+          "line": 3,
+          "message": "migrations/10_tables.sql: column:public.accounts.active: column comment is shorter than 5 characters. Add COMMENT ON COLUMN with at least 5 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "active account_flag,",
+          "target": "column:public.accounts.active"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments",
+            "postgres-table-shape"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-required-comments skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:4); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-table-shape skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "explicit_unresolved_array": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/98_bare_catalog.sql",
+          "line": 2,
+          "message": "migrations/98_bare_catalog.sql: column:audit.accounts.states: column is an array (account_state[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE audit.accounts (states account_state[]);",
+          "target": "column:audit.accounts.states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "generated_array_name": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/60_generated_array_name.sql:4); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "mixed_trigger_body_exclusions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/120_trigger_exclusion.sql",
+          "line": 11,
+          "message": "crossWrites: count increased from 0 to 1; added objects: new_writer()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE FUNCTION public.new_writer() RETURNS trigger LANGUAGE plpgsql AS $$",
+          "target": "crossWrites"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-catalog-counts skipped trigger-body counts because a function declaration is unresolved. Include its SQL declaration in postgresCatalog.sqlInclude and omit postgresCatalog.schema if the function is in another schema"
+      ]
+    }
+  },
+  "observed_comments_after_removal": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/10_tables.sql",
+          "line": 2,
+          "message": "migrations/10_tables.sql: column:public.accounts.id: column has no COMMENT ON COLUMN. Add COMMENT ON COLUMN with at least 5 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "id account_id PRIMARY KEY,",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "migrations/10_tables.sql",
+          "line": 3,
+          "message": "migrations/10_tables.sql: column:public.accounts.active: column comment is shorter than 5 characters. Add COMMENT ON COLUMN with at least 5 characters so agents know what the object is for.",
+          "rule": "postgres-required-comments",
+          "sourceLine": "active account_flag,",
+          "target": "column:public.accounts.active"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-required-comments"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.accounts.active (comment), migrations/40_comment_evidence.sql:2: migration value [redacted], catalog value [redacted]",
+        "PostgreSQL catalog conflict column:public.accounts.id (comment), migrations/40_comment_evidence.sql:1: migration value null, catalog value [redacted]"
+      ]
+    }
+  },
+  "observed_enum_naming": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/190_observed_enum.sql",
+          "line": 1,
+          "message": "migrations/190_observed_enum.sql: enum:account_state: enum name does not match pattern ^enum_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE TABLE accounts (states account_state[]);",
+          "target": "enum:account_state"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "observed_types_and_comments": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "out_of_scope_trigger_body": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-catalog-counts skipped trigger-body counts because a function declaration is unresolved. Include its SQL declaration in postgresCatalog.sqlInclude and omit postgresCatalog.schema if the function is in another schema"
+      ]
+    }
+  },
+  "plural_audit_with_uncertain_enum": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "plural_audit_with_unresolved_type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "plural_unresolved_column.yml",
+          "import": "postgres-object-naming",
+          "line": 9,
+          "message": "stale postgres-object-naming plural.ignorePatterns entry `^retired_` matched no finding in this invocation; remove the entry so exceptions cannot hide stale rule intent",
+          "rule": "unused-allow-entry",
+          "sourceLine": "ignorePatterns: ['^retired_']",
+          "target": "^retired_"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "qualified_catalog_type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "qualified_type_drift": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "rules",
+          "message": "Error: PostgreSQL catalog conflict column:public.accounts.id (dataType), migrations/50_qualified_type.sql:2: migration value [redacted], catalog value [redacted]"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Error: PostgreSQL catalog conflict column:public.accounts.id (dataType), migrations/50_qualified_type.sql:2: migration value [redacted], catalog value [redacted]",
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/50_qualified_type.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "recovered_function_name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/20_trigger.sql",
+          "line": 6,
+          "message": "migrations/20_trigger.sql: function:public.audit_account(): function name does not match pattern ^fn_",
+          "rule": "postgres-object-naming",
+          "sourceLine": "CREATE FUNCTION audit_account() RETURNS trigger LANGUAGE plpgsql AS $body$",
+          "target": "function:public.audit_account()"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-object-naming"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "relational_storage_declared_enum": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "relational_storage_unresolved_enum": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/95_relational_states.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "required_comments_selection": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "schema_independent_exclusion": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/130_trigger_exclusion_schemaless.sql",
+          "line": 1,
+          "message": "bare: count decreased from 1 to 0; lower the baseline; removed objects: public.audit_write()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE SCHEMA audit;",
+          "target": "bare"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schema_independent_with_writer": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/150_writer.sql",
+          "line": 1,
+          "message": "crossWrites: count increased from 0 to 1; added objects: public.new_writer()",
+          "rule": "postgres-catalog-counts",
+          "sourceLine": "CREATE FUNCTION public.new_writer() RETURNS trigger LANGUAGE plpgsql AS $$",
+          "target": "crossWrites"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-catalog-counts"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "schemaless_qualified_enum_allowance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "observed-schemaless-enum.json",
+          "line": 1,
+          "message": "observed-schemaless-enum.json: constraint:public.accounts.accounts_pkey: primary key uses account_id column id; use one of audit.account_id, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "{",
+          "target": "constraint:public.accounts.accounts_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scoped_domain_shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/96_scoped_domain_shadow.sql",
+          "line": 5,
+          "message": "migrations/96_scoped_domain_shadow.sql: column:orders.states: column is an array (state_code[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
+          "target": "column:orders.states"
+        },
+        {
+          "file": "migrations/96_scoped_domain_shadow.sql",
+          "line": 5,
+          "message": "migrations/96_scoped_domain_shadow.sql: constraint:orders.orders_pkey: primary key uses state_code column id; use one of uuid or an enum, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
+          "target": "constraint:orders.orders_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-key-column-types"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scoped_enum_identity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/80_enum_identity.sql",
+          "line": 5,
+          "message": "migrations/80_enum_identity.sql: column:orders.domain_states: column is an array (public.\"ORDERSTATUS\"[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "domain_states public.\"ORDERSTATUS\"[]",
+          "target": "column:orders.domain_states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scoped_exact_enum_allowance": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scoped_observed_enum": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "undeclared_types": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-array-columns skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:4); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-column-check-constraints skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-required-comments skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath",
+        "postgres-table-shape skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "unknown_primary_storage": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "storage_pk.yml",
+          "line": 8,
+          "message": "stale postgres-relational-storage aliases entry: column:accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "aliases: [{object: 'column:accounts.id', reason: 'Imported alias'}]",
+          "target": "column:accounts.id"
+        },
+        {
+          "file": "storage_pk.yml",
+          "line": 9,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "opaqueIds: [{object: 'column:accounts.id', reason: 'External identifier'}]",
+          "target": "column:accounts.id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/140_unknown_pk.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "unrelated_type_allowances": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "unrelated_type_allowances.yml",
+          "line": 13,
+          "message": "stale postgres-relational-storage opaqueIds entry: column:public.accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: 'Former opaque identifier'}",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "unrelated_type_allowances.yml",
+          "line": 16,
+          "message": "stale postgres-relational-storage opaqueJson entry: column:public.accounts.id; nothing needs it, so remove the entry",
+          "rule": "postgres-relational-storage",
+          "sourceLine": "- {object: 'column:public.accounts.id', reason: 'Former payload'}",
+          "target": "column:public.accounts.id"
+        },
+        {
+          "file": "unrelated_type_allowances.yml",
+          "line": 8,
+          "message": "stale postgres-key-column-types allow entry: constraint:public.accounts.accounts_pkey; nothing needs it, so remove the entry",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "allow: [{object: 'constraint:public.accounts.accounts_pkey', reason: 'Former external key'}]",
+          "target": "constraint:public.accounts.accounts_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types",
+            "postgres-relational-storage"
+          ]
+        }
+      ],
+      "warnings": [
+        "postgres-relational-storage skipped checks with unresolved PostgreSQL column types (first at migrations/90_unresolved_non_key.sql:1); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "unresolved_key_allowance": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-key-column-types skipped checks with unresolved PostgreSQL column types (first at migrations/10_tables.sql:2); include their declarations in sqlInclude or supply --connection-env or schemaCatalogPath"
+      ]
+    }
+  },
+  "unresolved_non_key_column": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unscoped_domain_shadow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/96_scoped_domain_shadow.sql",
+          "line": 5,
+          "message": "migrations/96_scoped_domain_shadow.sql: column:audit.orders.states: column is an array (state_code[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
+          "target": "column:audit.orders.states"
+        },
+        {
+          "file": "migrations/96_scoped_domain_shadow.sql",
+          "line": 5,
+          "message": "migrations/96_scoped_domain_shadow.sql: constraint:audit.orders.orders_pkey: primary key uses state_code column id; use one of uuid or an enum, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
+          "target": "constraint:audit.orders.orders_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns",
+            "postgres-key-column-types"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unscoped_domain_shadow_enum_allowance": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/96_scoped_domain_shadow.sql",
+          "line": 5,
+          "message": "migrations/96_scoped_domain_shadow.sql: constraint:audit.orders.orders_pkey: primary key uses state_code column id; use one of public.state_code, and keep any natural key as a separate unique constraint",
+          "rule": "postgres-key-column-types",
+          "sourceLine": "CREATE TABLE audit.orders (id state_code PRIMARY KEY, states state_code[]);",
+          "target": "constraint:audit.orders.orders_pkey"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-key-column-types"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unscoped_enum_identity": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/80_enum_identity.sql",
+          "line": 5,
+          "message": "migrations/80_enum_identity.sql: column:public.orders.domain_states: column is an array (public.\"ORDERSTATUS\"[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "domain_states public.\"ORDERSTATUS\"[]",
+          "target": "column:public.orders.domain_states"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -42,7 +42,13 @@ pub(super) fn disambiguate_overloads(out: &mut CSharpFileInvocations) {
             String::new()
         };
         let candidate = if arity_count > 1 {
-            format!("{}{}({})", decl.base_scope, type_suffix, decl.param_sig)
+            let signature = decl
+                .parameters
+                .iter()
+                .map(|param| param.ty.as_str())
+                .collect::<Vec<_>>()
+                .join(",");
+            format!("{}{}({signature})", decl.base_scope, type_suffix)
         } else {
             format!("{}{}", decl.base_scope, type_suffix)
         };

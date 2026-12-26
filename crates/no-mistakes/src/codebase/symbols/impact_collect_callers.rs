@@ -15,15 +15,9 @@ fn local_caller_entries(
         let Some(symbols) = facts.symbols.as_ref() else {
             continue;
         };
-        let local_names = target_local_names(
-            symbols,
-            &file,
-            target_symbols,
-            resolver,
-            context.workspace,
-            context.remapper,
-        );
-        if local_names.is_empty() {
+        let (local_names, type_names) =
+            caller_names(context, symbols, &file, target_symbols, resolver);
+        if local_names.is_empty() && type_names.is_empty() {
             continue;
         }
         let target_calls = facts
@@ -46,10 +40,9 @@ fn local_caller_entries(
                 || target_function_call_callers.contains(caller)
                 || !caller_is_target_export(symbols, &file, target_symbols, caller)
         });
-        for call in target_calls.chain(references) {
-            if !matches_local_callee(&call.callee, &local_names) {
-                continue;
-            }
+        let references = references.filter(|call| matches_local_callee(&call.callee, &local_names));
+        let types = imported_type_references(facts, &type_names);
+        for call in target_calls.chain(references).chain(types) {
             let symbol = call
                 .caller
                 .as_deref()

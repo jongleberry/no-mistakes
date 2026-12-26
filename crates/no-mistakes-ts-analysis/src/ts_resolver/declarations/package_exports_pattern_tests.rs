@@ -18,7 +18,7 @@ impl crate::source_access::SourceAccess for EmptySources {
 }
 
 use super::super::mode::ConditionMode;
-use super::{source_targets, targets};
+use super::{source_targets, subpath_files, targets};
 use serde_json::json;
 use std::path::Path;
 
@@ -148,4 +148,48 @@ fn declaration_targets_substitute_a_star_pattern() {
     .unwrap();
     assert!(!typed);
     assert_eq!(found[0].path, "./list-files.d.ts");
+}
+
+#[test]
+fn exports_name_the_files_of_a_subpath_by_key_star_or_folder() {
+    let exports = json!({
+        ".": "./index.js",
+        "./brushes": { "types": "./brushes.d.ts", "node": { "import": "./brushes.mjs" } },
+        "./tools/*": "./tools.js",
+        "./tools/*.css": "./css/*/*.css",
+        "./tools/private/*": null,
+        "./tools/private/open": "./open.js",
+        "./colors/": "./src/colors/",
+        "./closed": null
+    });
+    for (subpath, files) in [
+        ("brushes", vec!["./brushes.d.ts", "./brushes.mjs"]),
+        ("tools/roller", vec!["./tools.js"]),
+        // Both keys match up to the `*`, and the longer one wins.
+        ("tools/flat.css", vec!["./css/flat/flat.css"]),
+        ("tools/private/key", vec![]),
+        ("tools/private/open", vec!["./open.js"]),
+        ("colors/warm/red.js", vec!["./src/colors/warm/red.js"]),
+        ("closed", vec![]),
+        ("brushes/flat", vec![]),
+        ("colors", vec![]),
+    ] {
+        let mut found = subpath_files(&exports, subpath).unwrap();
+        found.sort();
+        assert_eq!(found, files, "{subpath}");
+    }
+}
+
+#[test]
+fn exports_with_a_target_that_is_no_text_or_condition_cannot_be_read() {
+    let exports = json!({ "./*": ["./lib/*.js"], "./brushes": { "import": true } });
+    assert_eq!(subpath_files(&exports, "roller"), Err(()));
+    assert_eq!(subpath_files(&exports, "brushes"), Err(()));
+}
+
+#[test]
+fn exports_without_subpath_keys_name_no_file() {
+    for exports in [json!("./index.js"), json!({ "import": "./index.js" })] {
+        assert_eq!(subpath_files(&exports, "brushes"), Ok(vec![]));
+    }
 }

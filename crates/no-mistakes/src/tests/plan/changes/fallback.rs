@@ -73,7 +73,8 @@ pub(super) fn unplanned_changed_file_reason(
         return crate::perf_trace::trace("tests_plan.fallback", || {
             crate::tests::configured_plan::lockfile_seeds::first_untraceable_lockfile_dependency(
                 prepared,
-                &discovered.tests,
+                discovered,
+                framework.is_none_or(|f| f == TestFramework::Playwright),
             )
         });
     }

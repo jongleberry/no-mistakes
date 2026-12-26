@@ -6,8 +6,7 @@ use crate::tests::configured_plan_candidates::{
 use crate::tests::{SelectedTest, TestFramework, Warning};
 use no_mistakes::codebase::dependencies::graph::DepGraph;
 use no_mistakes::codebase::test_discovery::DiscoveredTests;
-use no_mistakes::config::v2::schema::NoMistakesConfig;
-use no_mistakes::config::v2::schema::TestPlanGroupType;
+use no_mistakes::config::v2::schema::{NoMistakesConfig, TestPlanGroupType};
 use std::collections::{BTreeMap, BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -27,7 +26,7 @@ pub(super) struct NativeFallbackScope<'a> {
     pub(super) config: &'a NoMistakesConfig,
     pub(super) all_tests: &'a [PathBuf],
     pub(super) discovered: &'a DiscoveredTests,
-    pub(super) visible_paths: &'a [PathBuf],
+    pub(super) dotnet_facts: Option<&'a no_mistakes::codebase::dotnet::DotnetFactMap>,
     pub(super) allow_full_suite_fallback: bool,
     pub(super) unknown_users: Option<UnknownUsers<'a>>,
     pub(super) graph: Option<&'a DepGraph>,
@@ -104,6 +103,7 @@ pub(super) fn native_fallback_selection(
             warnings,
         };
     }
+    let scoped_deletion = dotnet::add_deleted_owners(scope, deleted_files, &mut triggers);
     let mut native_candidates: BTreeMap<String, SelectedTest> = BTreeMap::new();
     let mut module_tests = ModuleTests::new(scope, |file| scoped_tests(scope, file, owners));
     for (trigger_file, extra) in &triggers {
@@ -136,7 +136,9 @@ pub(super) fn native_fallback_selection(
         .map(|trigger| format!("`{}`", relative_path(root, trigger)))
         .collect::<Vec<_>>()
         .join(", ");
-    let cause = if framework == TestFramework::Go {
+    let cause = if scoped_deletion {
+        " because deleted Compile items have uncertain ownership, using containing projects and their dependents".to_owned()
+    } else if framework == TestFramework::Go {
         go_programs::cause(root, &triggers)
     } else {
         unknown_users::cause(root, &triggers)

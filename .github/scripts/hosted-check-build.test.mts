@@ -258,10 +258,35 @@ test("keeps identical official release flags, default Mermaid, and an external n
   assert.throws(() => externalTarget("/tmp/source", "/tmp/source/target"), /outside/);
   assert.throws(() => externalTarget("/tmp/source", "/tmp/source/..generated"), /outside/);
   assert.equal(externalTarget("/tmp/source", "/tmp/separate-target"), "/tmp/separate-target");
-  for (const name of ["no-mistakes", "libno_mistakes-stub.rlib", "no_mistakes-old.d"])
+  for (const name of [
+    "no-mistakes",
+    "libno_mistakes-stub.rlib",
+    "libno_mistakes_core-stub.rlib",
+    "no_mistakes-old.d",
+  ])
     assert.ok(ownedArtifact("deps", name));
   assert.ok(!ownedArtifact("deps", "libnum_cpus-saved.rlib"));
 });
+
+test("split dependency builds stub both libraries and the CLI", () =>
+  materialize((directory) => {
+    const source = join(directory, "source");
+    const core = join(source, "crates/no-mistakes/src");
+    const cli = join(source, "crates/no-mistakes-cli/src");
+    cpSync(core, cli, { recursive: true });
+    rmSync(join(core, "main.rs"));
+    build(
+      "dependencies",
+      source,
+      join(directory, "output"),
+      refs,
+      "candidate",
+      runner(directory, "dependencies"),
+      environment(directory),
+    );
+    for (const file of [join(core, "lib.rs"), join(cli, "lib.rs"), join(cli, "main.rs")])
+      assert.ok(readFileSync(file, "utf8").includes(STUB));
+  }));
 
 test("restored dependencies cannot ship a stub: remove only owned outputs, rebuild and attest real sources", () =>
   materialize((directory) => {

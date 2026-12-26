@@ -14,6 +14,23 @@ use no_mistakes::config::v2::schema::NoMistakesConfig;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
+pub(crate) struct ConfiguredPlanInputs<'a> {
+    pub(crate) args: &'a PlanArgs,
+    pub(crate) framework: TestFramework,
+    pub(crate) root: &'a Path,
+    pub(crate) config: &'a NoMistakesConfig,
+    pub(crate) changed_files: &'a [PathBuf],
+    pub(crate) deleted_files: &'a [PathBuf],
+    pub(crate) diff_files: &'a [DiffFile],
+    pub(crate) lockfile_changed_packages:
+        &'a [crate::tests::prepared_plan::LockfileChangedPackage],
+    pub(crate) workspace_map: &'a WorkspaceMap,
+    pub(crate) forced_fallback: Option<(String, PathBuf)>,
+    pub(crate) discovered_tests: &'a DiscoveredTests,
+    pub(crate) prepared: &'a super::prepared_plan::PreparedTestPlanRequest,
+    pub(crate) timing: Option<&'a mut crate::impacted_checks::timing::TimingTracker>,
+}
+
 mod cargo_plan;
 mod cargo_plan_classify;
 mod cargo_plan_entries;
@@ -36,6 +53,7 @@ mod native_fallback;
 mod native_fallback_lang;
 mod native_semantic_fallback;
 pub(crate) mod native_semantic_seeds;
+mod storage_state;
 mod targeted_triggers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;

@@ -1,0 +1,75 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/reusable.yml",
+          "line": 2,
+          "message": "directive for `workflow-topology-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file workflow-topology-policy",
+          "target": "workflow-topology-policy"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/reusable.yml",
+          "line": 2,
+          "message": "directive for `workflow-topology-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file workflow-topology-policy",
+          "target": "workflow-topology-policy"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "report": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "workflow-topology-policy",
+          "file": ".github/workflows/broken.yml",
+          "message": "Cannot verify reusable workflow concurrency: did not find expected node content at line 4 column 1, while parsing a flow node. Repair the workflow YAML and run the check again."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/reusable.yml",
+          "line": 2,
+          "message": "directive for `workflow-topology-policy` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "# no-mistakes-disable-file workflow-topology-policy",
+          "target": "workflow-topology-policy"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

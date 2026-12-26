@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "nested": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 11,
+          "message": ".github/workflows/nested.yml: job \"check\" step 2 env `ACME_BG_READ` may be read by opaque or unanalyzable code in scope (runs `acme-reader`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ACME_BG_READ: val",
+          "target": "ACME_BG_READ"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 21,
+          "message": ".github/workflows/nested.yml: job \"check\" step 4 sets env `ACME_UNUSED`, but no step, action input, or tracked script in its scope reads it. Remove `ACME_UNUSED` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ACME_UNUSED: unused",
+          "target": "ACME_UNUSED"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 35,
+          "message": ".github/workflows/nested.yml: job \"check\" step 7 sets env `ACME_UNUSED_ARG`, but no step, action input, or tracked script in its scope reads it. Remove `ACME_UNUSED_ARG` or read it explicitly; add it to `unused.allow` only when a configured tool reads it outside visible code.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ACME_UNUSED_ARG: unused",
+          "target": "ACME_UNUSED_ARG"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 53,
+          "message": ".github/workflows/nested.yml: job \"check\" step 11 env `ACME_MIXED_LIT` has no recognized reader, but its name appears at `run`, so it cannot be proven unused. Remove `ACME_MIXED_LIT` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ACME_MIXED_LIT: unused",
+          "target": "ACME_MIXED_LIT"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 58,
+          "message": ".github/workflows/nested.yml: job \"check\" step 12 env `ACME_REGEX_QUOTED` has no recognized reader, but its name appears at `run`, so it cannot be proven unused. Remove `ACME_REGEX_QUOTED` if that text does not read it, or add it to `unused.allow` if it does.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ACME_REGEX_QUOTED: unused",
+          "target": "ACME_REGEX_QUOTED"
+        },
+        {
+          "file": ".github/workflows/nested.yml",
+          "line": 8,
+          "message": ".github/workflows/nested.yml: job \"check\" step 1 env `ACME_PROC_READ` may be read by opaque or unanalyzable code in scope (runs `acme-reader`, which may read environment variables outside visible code), so it cannot be proven unused. A variable that any step, action input, or tracked script in scope reads is already counted, so `unused.allow` is not needed for it.",
+          "rule": "github-actions-env-policy",
+          "sourceLine": "ACME_PROC_READ: val",
+          "target": "ACME_PROC_READ"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-env-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

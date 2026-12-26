@@ -42,6 +42,7 @@ mod scope_playwright;
 mod scope_projects;
 mod scope_server_routes;
 mod scope_test_inventory;
+mod skipped;
 mod swift_graph_scope;
 mod swift_graph_scope_dotnet;
 mod tsconfig_warnings;

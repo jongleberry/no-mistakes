@@ -14,7 +14,7 @@ pub(super) fn scoped_tests(
         config,
         all_tests,
         discovered,
-        visible_paths,
+        dotnet_facts,
         ..
     } = scope;
     match framework {
@@ -28,7 +28,7 @@ pub(super) fn scoped_tests(
                 trigger_file,
                 all_tests,
                 discovered,
-                visible_paths,
+                dotnet_facts,
             );
             if !fallback.files.is_empty() {
                 owners.projects.extend(fallback.projects);
@@ -133,9 +133,14 @@ pub(super) fn untraced_native_changes(
     traced.extend(extra_traced_changed_files.iter().cloned());
     let supplemental_only = super::unknown_users::supplemental_only(scope);
     let mut triggers = std::collections::BTreeMap::new();
-    for changed in changed_and_deleted.into_iter().flatten() {
+    let [modified, deleted] = changed_and_deleted;
+    let modified = modified.iter().map(|p| (p, false));
+    for (changed, removed) in modified.chain(deleted.iter().map(|p| (p, true))) {
         let rel = slash_path(&super::relative_path(root, changed));
-        if !discovered.support.contains(changed)
+        // A deleted test helper is no longer present in discovery's support set.
+        let removed_cs = removed && framework == TestFramework::Dotnet && rel.ends_with(".cs");
+        if !removed_cs
+            && !discovered.support.contains(changed)
             && !is_native_source_or_project_change(framework, root, config, &rel)
         {
             continue;

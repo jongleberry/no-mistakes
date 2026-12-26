@@ -317,3 +317,17 @@ fn time_parallel_vs_serial_classification() {
     );
     assert_same_inventory(&serial, &parallel);
 }
+
+#[test]
+fn inventory_slots_verify_bytes_and_fall_back_on_collisions() {
+    let paths = [fixture("alpha.ts"), fixture("beta.ts")];
+    let mut inventory = FileInventory::from_lookup_paths(paths.clone());
+    let slot = FileInventory::slot(&paths[1], inventory.path_slots.len());
+    assert_eq!(inventory.path_slots[slot], FileId(1));
+    assert_eq!(inventory.id_for_normalized_path(&paths[1]), Some(FileId(1)));
+
+    // Force both real paths and a miss into one bucket, independent of hasher.
+    inventory.path_slots = Box::new([FileId(1)]);
+    assert_eq!(inventory.id_for_normalized_path(&paths[0]), Some(FileId(0)));
+    assert_eq!(inventory.id_for_normalized_path(&fixture("absent.ts")), None);
+}

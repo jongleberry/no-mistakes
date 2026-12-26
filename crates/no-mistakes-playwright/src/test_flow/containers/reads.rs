@@ -89,3 +89,12 @@ pub(super) fn is_function(kind: AstKind<'_>) -> bool {
         AstKind::Function(_) | AstKind::ArrowFunctionExpression(_)
     )
 }
+
+// Await resolves the container itself. Stored fields and elements do not
+// become active, while nested calls and thenable hooks have their own checks.
+pub(super) fn awaits_value(kind: AstKind<'_>) -> bool {
+    matches!(kind, AstKind::AwaitExpression(expr) if !matches!(
+        expr.argument.get_inner_expression(),
+        Expression::ArrayExpression(_) | Expression::ObjectExpression(_)
+    ))
+}

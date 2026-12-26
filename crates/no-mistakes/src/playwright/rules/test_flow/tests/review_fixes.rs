@@ -233,6 +233,7 @@ fn logged_values_and_collections() {
             "effects",
             "hooks",
             "selection",
+            "results",
         ]
         .map(|file| parse_incomplete_lines(&incomplete, &format!("{file}.spec.mts")));
         (lines, incomplete)
@@ -291,10 +292,11 @@ fn logged_values_and_collections() {
                 vec![
                     7, 15, 23, 31, 111, 126, 140, 154, 168, 182, 196, 211, 219, 227, 275, 291, 315,
                     323, 330, 344, 352, 360, 376, 384, 392, 408, 416, 424
-                ]
+                ],
+                vec![7, 15, 31, 39, 47, 55, 103, 111, 119, 127, 135]
             ],
             "{results:#?}"
         );
-        assert_eq!(incomplete.len(), 364);
+        assert_eq!(incomplete.len(), 375);
     }
 }

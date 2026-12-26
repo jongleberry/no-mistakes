@@ -161,7 +161,7 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if reads::is_operation(kind) {
             self.operation_depth += 1;
         }
-        if matches!(kind, AstKind::AwaitExpression(_)) {
+        if reads::awaits_value(kind) {
             self.await_depth += 1;
         }
         self.enter_execution(kind);
@@ -192,7 +192,7 @@ impl<'ast> Visit<'ast> for References<'_, '_, 'ast> {
         if reads::is_operation(kind) {
             self.operation_depth -= 1;
         }
-        if matches!(kind, AstKind::AwaitExpression(_)) {
+        if reads::awaits_value(kind) {
             self.await_depth -= 1;
         }
         self.execution.leave(kind);

@@ -242,6 +242,10 @@ passes the key as its second argument.
 A `for…of` loop starts iteration even when its body is empty.
 `Object.fromEntries` reads both positions of each pair, and JSON
 serialization can run getters on the object returned by `toJSON`.
+Recursive reads also follow the results of getters. Saving a callback
+returned by a getter leaves it deferred until invocation. Primitive
+conversions ignore unrelated getters, and awaiting a thenable can
+invoke its `then` method even inside an unused object field.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

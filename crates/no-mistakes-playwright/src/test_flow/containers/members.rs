@@ -84,6 +84,9 @@ impl<'ast> References<'_, '_, 'ast> {
                             || (called && method.kind == ObjectMethodKind::Method)) =>
                 {
                     self.method_target(&method.value);
+                    if called && method.kind == ObjectMethodKind::Get {
+                        self.call_returns(&method.value, rest);
+                    }
                 }
                 ObjectPropertyKind::ObjectProperty(field)
                     if !field.key.is_computed()
@@ -125,6 +128,9 @@ impl<'ast> References<'_, '_, 'ast> {
                             || (called && method.kind == MethodDefinitionKind::Method)) =>
                 {
                     self.method_target(&method.value);
+                    if called && method.kind == MethodDefinitionKind::Get {
+                        self.call_returns(&method.value, rest);
+                    }
                 }
                 ClassElement::PropertyDefinition(field)
                     if called && field.r#static && matches_key(&field.key, key) =>

@@ -50,7 +50,15 @@ pub(in crate::test_flow) fn has_thenable<'ast>(
     let Some(input) = promise_input(syntax, call) else {
         return false;
     };
-    let mut pending = vec![(input, true)];
+    resolves_thenable(syntax, input, true)
+}
+
+pub(super) fn resolves_thenable<'ast>(
+    syntax: &Syntax<'_, 'ast>,
+    input: &Expression<'ast>,
+    batch: bool,
+) -> bool {
+    let mut pending = vec![(input, batch)];
     let mut seen = FxHashSet::default();
     while let Some((value, batch)) = pending.pop() {
         let value = resolve(syntax, value);

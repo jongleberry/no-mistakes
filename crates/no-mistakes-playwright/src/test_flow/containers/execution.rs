@@ -40,6 +40,12 @@ impl<'ast> References<'_, '_, 'ast> {
         if self.execution.deferred() {
             return;
         }
+        if let AstKind::AwaitExpression(awaited) = kind {
+            if super::implicit::resolves_thenable(self.syntax, &awaited.argument, false) {
+                self.facts.references.invokes_inline = true;
+                self.facts.operations.invokes_inline = true;
+            }
+        }
         self.operator_effects(kind);
         match kind {
             AstKind::StaticMemberExpression(member) => self.literal_member(

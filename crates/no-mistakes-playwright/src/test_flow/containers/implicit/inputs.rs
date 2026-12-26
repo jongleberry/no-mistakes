@@ -3,7 +3,9 @@ use super::{
     resolve, ArrayExpressionElement, ContainerFacts, Expression, ObjectPropertyKind, References,
     Syntax,
 };
-use oxc_ast::ast::{ArrowFunctionBody, FunctionBody, Statement};
+use oxc_ast::ast::{
+    ArrowFunctionBody, ArrowFunctionExpression, Function, FunctionBody, ReturnStatement,
+};
 use oxc_ast_visit::Visit;
 
 pub(in crate::test_flow) fn loop_source<'ast>(
@@ -103,13 +105,44 @@ impl<'ast> References<'_, '_, 'ast> {
     }
 
     fn returned_fields(&mut self, body: Option<&FunctionBody<'ast>>) {
-        let Some(body) = body else { return };
-        for statement in &body.statements {
-            if let Statement::ReturnStatement(stmt) = statement {
-                if let Some(value) = &stmt.argument {
-                    self.converted(value, Conversion::DeepRead);
-                }
-            }
+        self.convert_returns(body, Conversion::DeepRead);
+    }
+
+    pub(in crate::test_flow::containers) fn convert_returns(
+        &mut self,
+        body: Option<&FunctionBody<'ast>>,
+        kind: Conversion,
+    ) {
+        if let Some(body) = body {
+            Returns(|value: &Expression<'ast>| self.converted(value, kind))
+                .visit_function_body(body);
         }
     }
+
+    pub(in crate::test_flow::containers) fn call_returns(
+        &mut self,
+        getter: &Function<'ast>,
+        path: &[Option<&str>],
+    ) {
+        if let Some(body) = &getter.body {
+            Returns(|value: &Expression<'ast>| self.selected_target(value, path.to_vec()))
+                .visit_function_body(body);
+        }
+    }
+}
+
+// Follow every return in the current body, including branches and try blocks.
+// A nested function owns its own returns.
+struct Returns<F>(F);
+
+impl<'ast, F: FnMut(&Expression<'ast>)> Visit<'ast> for Returns<F> {
+    fn visit_return_statement(&mut self, stmt: &ReturnStatement<'ast>) {
+        if let Some(value) = &stmt.argument {
+            (self.0)(value);
+        }
+    }
+
+    fn visit_function(&mut self, _: &Function<'ast>, _: oxc_semantic::ScopeFlags) {}
+
+    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'ast>) {}
 }

@@ -115,7 +115,9 @@ impl<'ast> References<'_, '_, 'ast> {
         let value = value.get_inner_expression();
         match value {
             Expression::ObjectExpression(object) => {
-                self.literal_member(value, None, false);
+                if kind != Conversion::Primitive {
+                    self.literal_member(value, None, false);
+                }
                 if kind == Conversion::Json {
                     self.literal_member(value, Some("toJSON"), true);
                     self.serialized_returns(&object.properties);
@@ -126,6 +128,12 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
                 for item in &object.properties {
                     match item {
+                        ObjectPropertyKind::MethodProperty(method)
+                            if method.kind == oxc_ast::ast::ObjectMethodKind::Get
+                                && matches!(kind, Conversion::Json | Conversion::DeepRead) =>
+                        {
+                            self.convert_returns(method.value.body.as_deref(), kind);
+                        }
                         ObjectPropertyKind::ObjectProperty(field)
                             if matches!(kind, Conversion::Json | Conversion::DeepRead) =>
                         {

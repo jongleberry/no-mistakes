@@ -1,5 +1,28 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::AstKind;
+use oxc_semantic::{Semantic, SymbolId};
+
+/// A private, unreferenced function declaration cannot receive the runner.
+pub(super) fn unused_helper(semantic: &Semantic<'_>, id: SymbolId) -> bool {
+    let scopes = semantic.scoping();
+    let nodes = semantic.nodes();
+    for node in nodes.ancestors(scopes.symbol_declaration(id)) {
+        match node.kind() {
+            AstKind::ArrowFunctionExpression(_) => return false,
+            AstKind::Function(function) => {
+                return matches!(nodes.parent_kind(node.id()), AstKind::Program(_))
+                    && function
+                        .id
+                        .as_ref()
+                        .and_then(|name| name.symbol_id.get())
+                        .is_some_and(|id| scopes.get_resolved_reference_ids(id).is_empty());
+            }
+            _ => {}
+        }
+    }
+    false
+}
 
 /// Only reject simple, self-contained stubs. Spreads, references and
 /// executable bodies can forward a registration to the real runner.

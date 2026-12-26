@@ -55,6 +55,9 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
     let mut key = None;
     while visited.insert(id) {
         let node = scopes.symbol_declaration(id);
+        if stand_in::unused_helper(semantic, id) {
+            return Origin::Local;
+        }
         match semantic.nodes().kind(node) {
             AstKind::ImportSpecifier(_)
             | AstKind::ImportDefaultSpecifier(_)
@@ -116,9 +119,6 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                 let Expression::Identifier(alias) = value else {
                     if matches!(value, Expression::ObjectExpression(object)
                         if key.is_none() && stand_in::is_stub(object))
-                        || matches!(value, Expression::CallExpression(call)
-                            if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(loader)
-                                if loader.name == "require" && !semantic.is_reference_to_global_variable(loader)))
                     {
                         break;
                     }
@@ -133,7 +133,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                 };
                 id = target;
             }
-            _ => break,
+            _ => return uncertain(receiver),
         }
     }
     Origin::Local

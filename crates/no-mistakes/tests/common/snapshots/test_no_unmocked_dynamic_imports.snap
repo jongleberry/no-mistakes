@@ -330,6 +330,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "parameter.test.ts",
+          "line": 3,
+          "message": "parameter.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
+          "target": "unanalyzable"
+        },
+        {
           "file": "spread.test.ts",
           "line": 3,
           "message": "spread.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",

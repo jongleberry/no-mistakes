@@ -2,10 +2,12 @@ use super::declaration_lines::unzip_declaration_records;
 use super::facts::{
     configured_roots, files_under, rust_module_from_path, LangFactMap, LangFileFacts, RustMembers,
 };
-use super::source_text::{read_frontend_source, SourceLanguage};
+use super::source_text::SourceLanguage;
 use super::strip::strip_comments_keep_strings_rust;
 #[path = "rust_http.rs"]
 mod http;
+#[path = "rust_includes.rs"]
+mod includes;
 #[path = "rust_fallback.rs"]
 mod rust_fallback;
 #[path = "rust_path.rs"]
@@ -35,7 +37,6 @@ mod read_paths;
 #[path = "rust_workspace_edges.rs"]
 mod workspace_edges;
 use fallback_links::{rust_imports, rust_mod_names};
-use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use workspace_edges::{apply_workspace_facts, resolve_file_location, unread_paths};
@@ -58,20 +59,19 @@ pub(crate) fn collect_rust_facts(
         .into_iter()
         .filter(|path| !workspace.is_excluded_file(path))
         .collect();
-    let parsed: Vec<_> = files
-        .par_iter()
-        .map(|path| {
-            (
-                path.clone(),
-                parse_rust_file(root, path, &roots, packages, &workspace, sources),
-            )
-        })
-        .collect();
+    let (parsed, include_gaps) =
+        includes::parse_files(files, sources.inventory(), &roots, &workspace, |path| {
+            parse_rust_file(root, path, &roots, packages, &workspace, sources)
+        });
+    let scanned_files = parsed.len();
     let mut unread_files = Vec::new();
     let mut file_facts = Vec::new();
     let mut external_by_file = Vec::new();
     let mut rust_members = std::collections::BTreeMap::new();
     for (path, item) in parsed {
+        if include_gaps.contains_key(&path) {
+            continue;
+        }
         match item {
             Ok((file, external, members)) => {
                 external_by_file.push((file.path.clone(), external));
@@ -82,7 +82,8 @@ pub(crate) fn collect_rust_facts(
         }
     }
     let mut facts = super::facts::index_parsed_files(file_facts);
-    facts.scanned_files = files.len();
+    facts.scanned_files = scanned_files;
+    facts.include_gaps = include_gaps;
     facts.rust_members = rust_members;
     facts.unread_files = unread_paths(&workspace, &unread_files, sources);
     let (borrowed, unlisted) = find_borrowed(&workspace, all_files, &external_by_file, sources);
@@ -104,7 +105,8 @@ fn parse_rust_file(
     workspace: &OrdinaryWorkspace,
     sources: &SourceStore,
 ) -> Result<(LangFileFacts, ExternalPaths, RustMembers), Arc<std::io::Error>> {
-    let source = read_frontend_source(path, sources).inspect_err(|error| {
+    // Rust requires UTF-8 even when the included file has a different extension.
+    let source = sources.read_path(path).inspect_err(|error| {
         sources.record_unread_source(path, SourceLanguage::Rust, error);
     })?;
     let loc = resolve_file_location(root, path, roots, packages, workspace);

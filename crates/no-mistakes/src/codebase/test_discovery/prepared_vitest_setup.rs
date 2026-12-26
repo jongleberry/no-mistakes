@@ -4,8 +4,6 @@ impl PreparedTestProjects {
     pub(crate) fn vitest_setup_projects(
         &self,
     ) -> Vec<crate::codebase::dependencies::graph::VitestSetupProject> {
-        let has_storage = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
-            .iter().any(|p| p.playwright_storage_state.is_some());
         let dependency_configs = self.prepared_projects(TestRunner::Playwright).unwrap_or_default()
             .iter().filter(|p| !p.playwright_dependencies.is_empty())
             .map(|p| &p.config).collect::<BTreeSet<_>>();
@@ -28,10 +26,6 @@ impl PreparedTestProjects {
                         patterns: project.playwright_patterns.as_ref().or(project.directory_fallback.as_ref()).map(|p| p.patterns.clone()),
                         certain: project.matcher_warnings.is_empty() && project.directory_fallback.is_none(),
                     });
-                // A nested config without storage can still own a broad config's matches.
-                if runner == TestRunner::Playwright && !has_storage && dependency_configs.is_empty() {
-                    return None;
-                }
                 let storage_state = project.playwright_storage_state.as_ref().map(|(paths, certain)| paths.iter().map(|path| {
                     let absolute = no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, path);
                     crate::codebase::dependencies::graph::StorageState {
@@ -64,9 +58,7 @@ impl PreparedTestProjects {
                             .resolved_path
                             .iter()
                             .chain(
-                                setup
-                                    .resolved_path
-                                    .is_none()
+                                (runner != TestRunner::Playwright && setup.resolved_path.is_none())
                                     .then_some(&setup.resolver_candidate_paths)
                                     .into_iter()
                                     .flatten(),
@@ -75,9 +67,9 @@ impl PreparedTestProjects {
                             .map(move |path| (path, field))
                     })
                     .collect::<Vec<_>>();
-                if runner == TestRunner::Bun {
+                if matches!(runner, TestRunner::Bun | TestRunner::Playwright) {
                     if let Some(config) = &project.config {
-                        setups.push((self.root.join(config), crate::codebase::dependencies::graph::VitestSetupField::SetupFiles));
+                        setups.push((no_mistakes_invocation::RepoPath::resolve_os_path(&self.root, config), crate::codebase::dependencies::graph::VitestSetupField::SetupFiles));
                     }
                 }
                 setups.sort();

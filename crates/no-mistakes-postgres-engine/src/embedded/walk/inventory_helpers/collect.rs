@@ -26,8 +26,9 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let scan = super::body_scan::scan(program);
     let module_objects = super::body_copy::module_objects(program);
     let object_changes = super::object_changes::object_changes(program);
-    out.value_uses = super::value_uses::value_uses(program);
-    let value_uses = out.value_uses.clone();
+    let (value_uses, collections) = super::value_uses::value_uses(program);
+    out.value_uses = value_uses.clone();
+    out.collections = collections;
     out.library_statements = super::library_statements::library_statements(program, options);
     let statements = out.library_statements.clone();
     let openers = super::library_statements::openers(program, options);

@@ -9,6 +9,18 @@ test("SQL relation declarations cover the call and the analyzeProject report", (
     readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8"),
     /options: WithInvocationOptions<SqlRelationsOptions>,\n\): Promise<WithInvocationResult<SqlRelationsResult>>;/,
   );
+  const sqlRelationsTypes = readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8");
+  for (const field of [
+    "sqlTags\\?:",
+    "importSpecifier\\?:",
+    "executorNames\\?:",
+    "extraExecutorNames\\?:",
+    "excludeExecutorNames\\?:",
+    "executorFactoryNames\\?:",
+    "executorTypeNames\\?:",
+  ]) {
+    assert.match(sqlRelationsTypes, new RegExp(`^  ${field}`, "m"));
+  }
 });
 
 test("the reason union holds exactly the reasons the query emits", () => {

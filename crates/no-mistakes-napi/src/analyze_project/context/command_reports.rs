@@ -135,10 +135,11 @@ fn run_command_report(
     options: &AnalyzeProjectOptions,
 ) -> Result<Box<RawValue>> {
     let json = super::options::command_options(request, options)?;
+    let config = options.config.as_deref().map(Path::new);
     match request.report_type.as_str() {
-        "importers" => napi_raw(crate::queries::importers_json_impl(json)),
-        "exportsOf" => napi_raw(crate::queries::exports_of_json_impl(json)),
-        "deadExports" => napi_raw(crate::queries::dead_exports_json_impl(json)),
+        "importers" => napi_raw(crate::queries::importers_json_impl_with_config(json, config)),
+        "exportsOf" => napi_raw(crate::queries::exports_of_json_impl_with_config(json, config)),
+        "deadExports" => napi_raw(crate::queries::dead_exports_json_impl_with_config(json, config)),
         "callSites" => napi_raw(crate::queries::call_sites_json_impl(json)),
         "resolveCheck" => napi_raw(crate::queries::resolve_check_json_impl(json)),
         "fetches" => napi_raw(crate::fetches_json_impl(json)),

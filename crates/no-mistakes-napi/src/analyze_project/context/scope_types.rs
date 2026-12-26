@@ -35,7 +35,7 @@ struct PreparedScope {
 fn uses_covering_ownership(request: &AnalyzeReportRequest) -> bool {
     matches!(
         request.report_type.as_str(),
-        "dependencies" | "dependents" | "related" | "resolveCheckDependencies"
+        "dependencies" | "dependents" | "related" | "flow" | "resolveCheckDependencies"
     )
 }
 

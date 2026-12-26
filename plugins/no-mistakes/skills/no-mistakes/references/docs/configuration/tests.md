@@ -7,9 +7,10 @@ selector extraction.
 
 Test and runner mappings reject unknown keys when any command loads the
 configuration. The loader also validates fixture registry and always-include
-globs, and the `include` and `exclude` globs of runner projects. Playwright
-route coverage sources require nonempty `include`, `routes`, and `helpers` lists
-and valid include globs, including sources declared per app.
+globs, `tests.playwright.testInclude` and `tests.playwright.testExclude`, and
+the `include` and `exclude` globs of runner projects. Playwright route coverage
+sources require nonempty `include`, `routes`, and `helpers` lists and valid
+include globs, including sources declared per app.
 
 A leading `./` is ignored, so `./tests/**` matches the same files as `tests/**`,
 in the globs of runner projects and `configs`, `testPlan` environments,
@@ -138,6 +139,8 @@ Language test plans follow the same native shape. Configure
 `phpunit` / `php artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
 `gradle [-p <package>] test --tests`, `mix test <path>`, or `dart test` / `dart pub --directory <package> run test` targets. Untraceable source under those
 roots falls back to discovered tests in the owning package, module, or app.
+Each `tests.python.packages` entry also sets where absolute imports resolve; see
+[Python import roots](../../tests.md#python-import-roots).
 
 ## Unsupported Vitest keys
 

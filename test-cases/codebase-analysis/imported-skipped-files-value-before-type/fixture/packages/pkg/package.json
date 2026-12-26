@@ -1,0 +1,1 @@
+{"name": "@fixture/pkg", "exports": {"./api": {"types": "./dist/api.d.ts", "default": "./src/api.ts"}}}

@@ -1,0 +1,4 @@
+version: 2
+tests:
+  dart:
+    packages: [fern, moss, grove]

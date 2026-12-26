@@ -149,12 +149,10 @@ max because this rule has no low implementation" and runs at `max`.
 ```yaml
 effort: max # repo default
 rules:
-  - rule: postgres-require-query-annotation
-    scope: repository
+  - repository: postgres-require-query-annotation
     options:
       effort: low # fast literal-only proof for this rule
-  - rule: playwright-unique-test-ids # stays at max
-    scope: repository
+  - repository: playwright-unique-test-ids # stays at max
 ```
 
 **`unanalyzable`** accepts `report` (the default), `advise`, `ignore`, and

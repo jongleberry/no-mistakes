@@ -57,7 +57,10 @@ pub(crate) struct MemberQueryProof {
     pub(super) escapes: HashMap<Origin, Vec<Escape>>,
     pub(super) exempt_object_spans: crate::fx::FxHashSet<u32>,
     pub(super) call_object_spans: FxHashMap<u32, ((u32, u32), crate::fx::FxHashSet<String>)>,
+    pub(in crate::embedded::walk) opened_forwarded:
+        FxHashMap<(u32, u32), Vec<crate::embedded::walk::inventory_helpers::ExecutorSlot>>,
     pub(in crate::embedded::walk) fresh_parameters: crate::fx::FxHashSet<u32>,
+    pub(in crate::embedded::walk) in_thrown_new: bool,
     pub(in crate::embedded::walk) immediate: Option<u32>,
     pub(in crate::embedded::walk) immediate_owners: FxHashMap<u32, (Option<u32>, Option<u32>)>,
     pub(in crate::embedded::walk) loop_inputs: FxHashMap<u32, oxc_span::Span>,
@@ -69,6 +72,7 @@ pub(crate) struct MemberQueryProof {
     capture_indices: FxHashMap<u32, FxHashMap<String, Vec<usize>>>,
     captured_calls: Vec<captures::CapturedCall>,
     pub(in crate::embedded::walk) calls: Vec<MemberCall>,
+    pub(in crate::embedded::walk) unread_executor_lines: Vec<u32>,
 }
 
 impl ScopeVisitor<'_> {

@@ -7,7 +7,6 @@ mod config_locations;
 mod disable_comments;
 pub(crate) use disable_comments::SourceDisableComments;
 mod dockerfile;
-mod duplication;
 mod file_reads;
 mod json;
 pub use json::{JsonLoadError, JsonParseOutcome};
@@ -19,6 +18,7 @@ mod playwright_navigation;
 mod ports;
 mod positional_yaml;
 mod python;
+pub(crate) use python::parse_python;
 mod read;
 mod regular_paths;
 mod roots;
@@ -37,7 +37,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 /// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
-    pub(crate) python_errors: OnceLock<DashMap<PathBuf, String>>,
+    python_diagnostics: python::Diagnostics,
     pub(crate) unread_sources: OnceLock<DashMap<(PathBuf, SourceLanguage), String>>,
     inventory: Arc<FileInventory>,
     complete_inventory: bool,
@@ -55,7 +55,6 @@ pub struct SourceStore {
     queue: OnceLock<go::Slots>,
     native_dynamo: OnceLock<go::DynamoSlots>,
     rust_complexity: OnceLock<rust_complexity::Slots>,
-    duplication_tokens: OnceLock<duplication::Slots>,
     task_configs: OnceLock<json::TaskConfigSlots>,
     json_parses: JsonParseSlots,
     yaml_documents: OnceLock<YamlDocumentSlots>,
@@ -88,7 +87,7 @@ impl SourceStore {
         Self {
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),
             inventory,
-            python_errors: OnceLock::new(),
+            python_diagnostics: Default::default(),
             unread_sources: OnceLock::new(),
             complete_inventory: false,
             inferred_roots: OnceLock::new(),
@@ -103,7 +102,6 @@ impl SourceStore {
             queue: OnceLock::new(),
             native_dynamo: OnceLock::new(),
             rust_complexity: OnceLock::new(),
-            duplication_tokens: OnceLock::new(),
             task_configs: OnceLock::new(),
             json_parses: DashMap::new(),
             yaml_documents: OnceLock::new(),

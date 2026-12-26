@@ -1,0 +1,30 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "jobs": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "uuid",
+          "nullable": false,
+          "ordinalPosition": 1,
+          "defaultExpression": null,
+          "generated": null,
+          "generatedExpression": null
+        }
+      },
+      "primaryKey": null,
+      "foreignKeys": {},
+      "checkConstraints": {},
+      "uniqueConstraints": {},
+      "indexes": {},
+      "triggers": {}
+    }
+  },
+  "functions": {},
+  "enums": {},
+  "views": {},
+  "extensions": {}
+}

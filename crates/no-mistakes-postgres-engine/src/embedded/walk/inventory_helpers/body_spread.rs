@@ -1,6 +1,6 @@
 //! Options objects whose properties are all known, and spreads of them.
 
-use super::body::BodyWalker;
+use super::body::{BodyWalker, TrackedBinding};
 use super::body_alias::resolve_tracked_expr;
 use super::body_proof::Held;
 use super::library_built::built;
@@ -13,6 +13,8 @@ use oxc_span::GetSpan;
 
 /// Each property of an options object, with what it holds.
 pub(super) type Fields = Vec<(String, Held)>;
+/// Tracked spreads with the keys overwritten after each spread.
+pub(super) type Spreads = Vec<(TrackedBinding, Vec<String>)>;
 
 /// What the rest of an object literal does to a property set before it. The
 /// strongest effect wins: a replaced property is gone, whatever else follows.
@@ -50,7 +52,7 @@ impl<'a> BodyWalker<'a, '_> {
     }
 
     /// Whether the object that `value` names may have changed before this use.
-    fn changed(&self, value: &Expression<'a>) -> bool {
+    pub(super) fn changed(&self, value: &Expression<'a>) -> bool {
         let at = unwrap_ts_wrappers(value).span().start;
         built(self, value)
             .is_some_and(|built| !self.ctx.object_changes.settled_at(built.declared, at))
@@ -71,34 +73,29 @@ impl<'a> BodyWalker<'a, '_> {
     }
 
     /// The properties of an object literal, `None` when one cannot be read or when
-    /// an unread value takes the place of an executor. So does any other value in an
-    /// object that is not `settled`, as it may hold the executor again later.
+    /// an unread value takes the place of an executor.
     pub(super) fn object_fields(
         &self,
         object: &ObjectExpression<'a>,
         settled: bool,
-    ) -> Option<Fields> {
+    ) -> Option<(Fields, Spreads, bool)> {
         let mut fields = Fields::new();
-        // An object with a spread is a copy, also when it writes the executor itself.
-        let copy = object
-            .properties
-            .iter()
-            .any(|property| matches!(property, ObjectPropertyKind::SpreadProperty(_)));
+        let mut spreads = Spreads::new();
+        let copy = super::body_options_build::has_known_spread(self, object);
+        let mut unknown_spread = false;
         for property in &object.properties {
             let added = match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    if let Some(known) = self.spread_fields(&spread.argument) {
-                        known
-                    } else {
-                        let names = self.module_object(&spread.argument)?;
-                        names
-                            .iter()
-                            .map(|name| (name.clone(), Held::Unread))
-                            .collect()
-                    }
+                    super::body_options_build::spread_object_entry(
+                        self,
+                        spread,
+                        &mut fields,
+                        &mut spreads,
+                        &mut unknown_spread,
+                    )?
                 }
                 ObjectPropertyKind::ObjectProperty(p) => {
-                    let held = match self.field_value(&p.value)? {
+                    let held = match super::body_options_spread::field_value(self, &p.value)? {
                         Held::Executor(own) if copy => Held::Executor(own.passed_by(&p.value)),
                         held => held,
                     };
@@ -107,41 +104,30 @@ impl<'a> BodyWalker<'a, '_> {
                 ObjectPropertyKind::MethodProperty(_) => return None,
             };
             for (key, held) in &added {
-                let executor =
+                let is_exec =
                     |(name, old): &(String, Held)| name == key && old.any_executor().is_some();
                 let unread = match (held, property) {
                     (Held::Holder(_) | Held::Unread, _) => true,
                     (Held::Another, _) => !settled,
-                    // Another transaction, in an object that may hold this one by now.
                     (Held::Executor(_), ObjectPropertyKind::SpreadProperty(spread)) => {
                         self.changed(&spread.argument)
                     }
                     (Held::Executor(_), _) => false,
                 };
-                if unread && fields.iter().any(executor) {
+                if unread && fields.iter().any(is_exec) {
                     return None;
+                }
+                if !matches!(held, Held::Unread) {
+                    super::body_options_build::exclude_key(&mut spreads, key);
                 }
             }
             fields.retain(|(key, _)| added.iter().all(|(new, _)| new != key));
             fields.extend(added);
         }
-        Some(fields)
-    }
-
-    fn field_value(&self, value: &Expression<'a>) -> Option<Held> {
-        let held = self.held(value);
-        if !matches!(held, Held::Unread) {
-            return Some(held);
-        }
-        if !matches!(unwrap_ts_wrappers(value), Expression::Identifier(_)) {
+        if !spreads.is_empty() && fields.iter().all(|(_, h)| h.any_executor().is_none()) {
             return None;
         }
-        let nested = built(self, value).is_some_and(|built| built.executors().next().is_some());
-        if nested {
-            // Only `{ query: tx }` is followed as an object inside this one.
-            return self.query_holder(value).map(Held::Holder);
-        }
-        Some(held)
+        Some((fields, spreads, unknown_spread))
     }
 
     /// What `properties` do to a `key` that was set before them.
@@ -164,7 +150,6 @@ impl<'a> BodyWalker<'a, '_> {
     }
 
     fn spread_sets(&self, value: &Expression<'a>, key: &str) -> Later {
-        // `const { query, ...rest } = options` leaves no `query` in `rest`.
         let rest = resolve_tracked_expr(self, value).map(|rest| rest.origin);
         if matches!(&rest, Some(ExecutorOrigin::Rest(_, keys)) if keys.iter().any(|k| k == key)) {
             return Later::Keeps;

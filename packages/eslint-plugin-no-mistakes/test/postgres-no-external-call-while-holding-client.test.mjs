@@ -1,7 +1,12 @@
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join, resolve } from "node:path";
 import tsParser from "@typescript-eslint/parser";
 import { expect, it } from "vitest";
 import { snapshotDocument, snapshotSuite } from "./diagnostic-snapshot.mjs";
-import { fixture, messages, plugin } from "./helpers.mjs";
+import { __dirname, fixture, messages, plugin } from "./helpers.mjs";
 
 const rule = "postgres-no-external-call-while-holding-client";
 const languageOptions = { ecmaVersion: 2024, sourceType: "module" };
@@ -22,6 +27,38 @@ const factoryOptions = [
     transactionFactories: [
       { module: "./db", export: "beginTransaction" },
       { module: "./db", export: "openCustomTransaction", endMethods: ["finish", "abort"] },
+    ],
+  },
+];
+const endHelperBaseOptions = [
+  {
+    externalModules: ["vendor-sdk"],
+    transactionFactories: [{ module: "./db", export: "beginTransaction" }],
+  },
+];
+const endHelperOptions = [
+  {
+    ...endHelperBaseOptions[0],
+    transactionEndHelpers: [
+      { module: "./postgres-no-external-call-while-holding-client/finalize", export: "finalize" },
+    ],
+  },
+];
+const endHelperWithCallbackOptions = [
+  {
+    ...endHelperOptions[0],
+    transactionHelpers: ["runWithTransaction"],
+  },
+];
+const endHelperIndexOptions = [
+  {
+    ...endHelperBaseOptions[0],
+    transactionEndHelpers: [
+      {
+        module: "./postgres-no-external-call-while-holding-client/finalize",
+        export: "finalize",
+        transactionArgument: 1,
+      },
     ],
   },
 ];
@@ -111,6 +148,14 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("after-exit-declarations-clean.ts"),
       externalCase("after-exit-declarations-clean.ts", factoryOptions),
       externalCase("factory-issue-8472.ts"),
+      externalCase("factory-imported-end-helper.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-index.ts", endHelperIndexOptions),
+      externalCase(
+        "factory-imported-end-helper-partial-path-clean.ts",
+        endHelperWithCallbackOptions,
+      ),
+      externalCase("factory-imported-end-helper-other-tx-clean.ts", endHelperOptions),
+      externalCase("nested/factory-imported-end-helper-nested-clean.ts", endHelperOptions),
     ],
     invalid: [
       externalCase("straight-fetch.js"),
@@ -131,6 +176,14 @@ it("snapshots awaited calls outside Postgres while a client is held", async () =
       externalCase("factory-loop-switch-label.ts", factoryOptions),
       externalCase("factory-edge-coverage.ts", factoryOptions),
       externalCase("checkout-helper-imported-pool.ts", factoryOptions),
+      externalCase("factory-imported-end-helper.ts", endHelperBaseOptions),
+      externalCase("factory-imported-end-helper-unawaited.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-unawaited-forms.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-partial-path.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-other-tx.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-module-mismatch.ts", endHelperOptions),
+      externalCase("nested/factory-imported-end-helper-nested-mismatch.ts", endHelperOptions),
+      externalCase("factory-imported-end-helper-index-mismatch.ts", endHelperIndexOptions),
     ],
   };
   await expect(snapshotDocument(snapshotSuite(rule, languageOptions, suite))).toMatchFileSnapshot(
@@ -157,6 +210,31 @@ it("validates external-call options", () => {
   expect(() => messages(code, rule, { transactionFactories: "beginTransaction" })).toThrow(
     /should be array/,
   );
+  expect(() => messages(code, rule, { transactionEndHelpers: "finalize" })).toThrow(
+    /should be array/,
+  );
+  expect(() => messages(code, rule, { transactionEndHelpers: [{ module: "./finalize" }] })).toThrow(
+    /required property 'export'/,
+  );
+  expect(() =>
+    messages(code, rule, {
+      transactionEndHelpers: [
+        { module: "./finalize", export: "finalize", transactionArgument: -1 },
+      ],
+    }),
+  ).toThrow(/must be >= 0|should be >= 0/);
+  expect(() =>
+    messages(code, rule, {
+      transactionEndHelpers: [
+        { module: "./finalize", export: "finalize", transactionArgument: 1.5 },
+      ],
+    }),
+  ).toThrow(/integer/i);
+  expect(() =>
+    messages(code, rule, {
+      transactionEndHelpers: [{ module: "./finalize", export: "finalize", transactionArgument: 1 }],
+    }),
+  ).not.toThrow();
   expect(() => messages(code, rule, { transactionFactories: [{ module: "./db" }] })).toThrow(
     /required property 'export'/,
   );
@@ -179,4 +257,70 @@ it("validates external-call options", () => {
   ).not.toThrow();
   expect(() => messages(code, rule, { transactionHelpers: [1] })).toThrow(/should be string/);
   expect(() => messages(code, rule, { modules: ["pg"] })).toThrow(/unexpected property/i);
+});
+
+it("keeps partial paths, unawaited forms, other transactions, and shadowed bindings held in oxlint", () => {
+  const root = mkdtempSync(join(tmpdir(), "pac-oxlint-end-helpers-"));
+  try {
+    const fixtureDir = resolve(
+      __dirname,
+      "../../../test-cases/eslint-snippets/fixture/postgres-no-external-call-while-holding-client",
+    );
+    const expected = {
+      "factory-imported-end-helper-partial-path.ts": 17,
+      "factory-imported-end-helper-unawaited-forms.ts": 5,
+      "factory-imported-end-helper-other-tx.ts": 10,
+      "factory-imported-end-helper-module-mismatch.ts": 1,
+      "nested/factory-imported-end-helper-nested-mismatch.ts": 1,
+      "factory-imported-end-helper-partial-path-clean.ts": 0,
+      "factory-imported-end-helper-other-tx-clean.ts": 0,
+      "nested/factory-imported-end-helper-nested-clean.ts": 0,
+    };
+    const files = Object.keys(expected);
+    mkdirSync(join(root, "nested"), { recursive: true });
+    for (const file of files) {
+      copyFileSync(join(fixtureDir, file), join(root, file));
+    }
+    writeFileSync(
+      join(root, ".oxlintrc.json"),
+      JSON.stringify({
+        jsPlugins: [{ name: "no-mistakes", specifier: resolve(__dirname, "../src/index.js") }],
+        rules: {
+          "no-mistakes/postgres-no-external-call-while-holding-client": [
+            "error",
+            {
+              externalModules: ["vendor-sdk"],
+              transactionEndHelpers: [{ module: "./finalize", export: "finalize" }],
+              transactionHelpers: ["runWithTransaction"],
+              transactionFactories: [{ module: "./db", export: "beginTransaction" }],
+            },
+          ],
+        },
+      }),
+    );
+    const result = spawnSync(
+      process.execPath,
+      [
+        resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
+        "--config",
+        ".oxlintrc.json",
+        "--format",
+        "json",
+        ...files,
+      ],
+      { cwd: root, encoding: "utf8" },
+    );
+    assert.notEqual(result.status, 0);
+    const code = `no-mistakes(${rule})`;
+    const diags = JSON.parse(result.stdout).diagnostics.filter((d) => d.code === code);
+    for (const [file, count] of Object.entries(expected)) {
+      assert.equal(
+        diags.filter((d) => d.filename === file).length,
+        count,
+        `expected ${count} oxlint findings in ${file}`,
+      );
+    }
+  } finally {
+    rmSync(root, { recursive: true, force: true });
+  }
 });

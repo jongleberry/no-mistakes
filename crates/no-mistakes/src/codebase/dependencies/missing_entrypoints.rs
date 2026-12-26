@@ -14,7 +14,8 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 mod classify;
-use classify::{looks_like_path, may_export};
+use classify::looks_like_path;
+pub(crate) use classify::may_export;
 
 /// A path argument that is not on disk.
 struct MissingArgument {

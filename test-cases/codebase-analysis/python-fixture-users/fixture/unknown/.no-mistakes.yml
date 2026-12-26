@@ -1,0 +1,32 @@
+tests:
+  python:
+    packages:
+      - alias
+      - base
+      - branched
+      - broken
+      - calls
+      - chain
+      - clean
+      - conditional
+      - decorated
+      - django
+      - effects
+      - factory
+      - hookplugin
+      - hooks
+      - imported
+      - importedauto
+      - importedhook
+      - importedname
+      - lookup
+      - marker
+      - maybe
+      - namesake
+      - naming
+      - params
+      - plugins
+      - reexported
+      - reexportedplugin
+      - renamedimport
+      - star

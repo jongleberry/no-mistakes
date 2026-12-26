@@ -103,8 +103,10 @@ pub(super) fn report_unparsed_shell(
         let detail = format!(
             "runs `gh api` under shell `{shell}`, which this rule cannot parse for unquoted path characters"
         );
-        scan.diagnostics
-            .unanalyzable(scan.policy, unanalyzable_finding(scan.rel, line, &detail));
+        scan.diagnostics.unanalyzable(
+            scan.policy,
+            unanalyzable_finding(scan.rel, line, &detail, scan.messages.rule_message),
+        );
     }
 }
 
@@ -116,8 +118,10 @@ pub(super) fn report_unrecognized_runner(
     if let Some(rel_line) = find_gh_api_line(script) {
         let line = base_line + rel_line.saturating_sub(1);
         let detail = "cannot tell the default shell from `runs-on`; set `shell:` on the step or in `defaults.run`";
-        scan.diagnostics
-            .unanalyzable(scan.policy, unanalyzable_finding(scan.rel, line, detail));
+        scan.diagnostics.unanalyzable(
+            scan.policy,
+            unanalyzable_finding(scan.rel, line, detail, scan.messages.rule_message),
+        );
     }
 }
 

@@ -1,0 +1,12 @@
+rules:
+  - rule: agents-md-max-size
+    scope: repository
+    name: docs
+    include: ["docs/**"]
+    severity: advisory
+    options:
+      maxLines: 150
+  - rule: agents-md-max-size
+    scope: repository
+    name: source
+    exclude: ["docs/**"]

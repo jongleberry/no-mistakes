@@ -61,5 +61,6 @@ pub(super) fn finish(mut visitor: ScopeVisitor<'_>) -> CollectedCalls {
         confirmed_order: visitor.confirmed_order,
         forwarded_sql_slots: visitor.forwarded.sql_index_slots(),
         unproven_member_queries: visitor.unproven_member_queries,
+        unread_executor_lines: visitor.member_query_proof.unread_executor_lines,
     }
 }

@@ -109,6 +109,9 @@ pub(super) fn generate_framework_plan(
             args, framework, prepared,
         )
     })?;
+    let packages = prepared
+        .package_manifest_analysis
+        .with_resolution_seeds(&prepared.lockfile_changed_packages);
     let mut plan = crate::tests::configured_plan::generate_configured_plan_with_prepared(
         crate::tests::configured_plan::ConfiguredPlanInputs {
             args,
@@ -119,7 +122,7 @@ pub(super) fn generate_framework_plan(
             deleted_files,
             diff_files: &collected.diff_files,
             lockfile_changed_packages: if javascript_dependencies {
-                &prepared.lockfile_changed_packages
+                &packages
             } else {
                 &[]
             },

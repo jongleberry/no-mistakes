@@ -1,0 +1,12 @@
+version: 2
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    message: Declare DB executors.
+    options:
+      schemaCatalogPath: schema.json
+      importSpecifier: '@example/db'
+      executorNames: [query]
+      executorTypeNames: [Executor]
+      unanalyzableSql: fail
+      include: ['*.mts']

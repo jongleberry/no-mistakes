@@ -1,9 +1,13 @@
 use super::declaration_lines::named_declarations;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
-use super::source_text::{collect_files_parallel, read_manifest, SourceLanguage};
+use super::source_text::{collect_with_details, read_manifest, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
+#[path = "dart_directives.rs"]
+mod directives;
 #[path = "dart_http.rs"]
 mod http;
+#[path = "dart_visibility.rs"]
+mod visibility;
 use crate::codebase::ts_source::SourceStore;
 pub(crate) use http::extract_http_call_facts;
 use regex::Regex;
@@ -32,9 +36,11 @@ pub(crate) fn collect_dart_facts(
         }
     }
     let files = files_under(all_files, &roots, "dart");
-    let mut facts = collect_files_parallel(files, SourceLanguage::Dart, sources, |path, source| {
-        parse_dart_file(path, &roots, packages, &names, source)
-    });
+    let (mut facts, libraries) =
+        collect_with_details(files, SourceLanguage::Dart, sources, |path, source| {
+            parse_dart_file(path, &roots, packages, &names, source)
+        });
+    visibility::resolve(&mut facts, libraries);
     facts.unread_files.extend(unread_manifests);
     facts
 }
@@ -45,7 +51,7 @@ fn parse_dart_file(
     packages: &[String],
     names: &HashMap<PathBuf, String>,
     source: &str,
-) -> LangFileFacts {
+) -> (LangFileFacts, visibility::Library) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
     let package = owning_package(path, roots, packages);
@@ -64,21 +70,24 @@ fn parse_dart_file(
         .and_then(|root| dart_module(path, root, package_name.as_deref()));
     let declaration_lines = named_declarations(&symbols, dart_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    let http_call_facts = http::extract_http_call_facts(source);
+    let (tree, http_call_facts) = http::parse(source);
+    let mut directives = directives::extract(tree.as_ref(), source);
+    let imports = extract_dart_imports(
+        &mut directives,
+        path,
+        package_root.as_deref(),
+        package_name.as_deref(),
+    );
+    let library = visibility::Library::new(path, directives, tree.as_ref(), source);
     let http_calls = super::http_evidence::call_paths_from_facts(&http_call_facts);
-    LangFileFacts {
+    let file = LangFileFacts {
         path: path.to_path_buf(),
         package,
         module,
-        imports: extract_dart_imports(
-            &text,
-            path,
-            package_root.as_deref(),
-            package_name.as_deref(),
-        ),
+        imports,
         declarations,
         declaration_lines,
-        references: extract_named(&symbols, dart_ref_re()),
+        references: library.uses.keys().cloned().collect(),
         route_handlers: Vec::new(),
         routes: Vec::new(),
         http_calls,
@@ -87,7 +96,8 @@ fn parse_dart_file(
         queue_workers: Vec::new(),
         mods: Vec::new(),
         ..Default::default()
-    }
+    };
+    (file, library)
 }
 
 fn dart_module(path: &Path, package_root: &Path, package_name: Option<&str>) -> Option<String> {
@@ -101,39 +111,29 @@ fn dart_module(path: &Path, package_root: &Path, package_name: Option<&str>) -> 
     Some(rel)
 }
 
-pub(super) fn extract_dart_imports(
-    source: &str,
+fn extract_dart_imports(
+    directives: &mut [directives::Directive],
     path: &Path,
     package_root: Option<&Path>,
     package_name: Option<&str>,
 ) -> Vec<String> {
-    let mut values: Vec<String> = dart_import_re()
-        .captures_iter(source)
-        .filter_map(|cap| {
-            let uri = cap.get(1)?.as_str();
-            resolve_dart_uri(uri, path, package_root, package_name)
+    let mut values: Vec<String> = directives
+        .iter_mut()
+        .filter_map(|directive| {
+            if directive.uri.starts_with("package:") {
+                return Some(directive.uri.clone());
+            }
+            // Resolve once. Symbol reports still display the library-relative URI.
+            let relative = path.parent()?.join(&directive.uri);
+            let resolved = crate::codebase::ts_resolver::normalize_path(&relative);
+            let module = package_root.and_then(|root| dart_module(&resolved, root, package_name));
+            directive.target = Some(resolved);
+            module
         })
         .collect();
     values.sort();
     values.dedup();
     values
-}
-
-fn resolve_dart_uri(
-    uri: &str,
-    path: &Path,
-    package_root: Option<&Path>,
-    package_name: Option<&str>,
-) -> Option<String> {
-    if uri.starts_with("dart:") || uri.contains('*') {
-        return None;
-    }
-    if uri.starts_with("package:") {
-        return Some(uri.to_string());
-    }
-    let dir = path.parent()?;
-    let resolved = crate::codebase::ts_resolver::normalize_path(&dir.join(uri));
-    package_root.and_then(|root| dart_module(&resolved, root, package_name))
 }
 
 fn pubspec_name(source: &str) -> Option<String> {
@@ -142,35 +142,12 @@ fn pubspec_name(source: &str) -> Option<String> {
         .and_then(|cap| cap.get(1).map(|m| m.as_str().to_string()))
 }
 
-fn extract_named(source: &str, re: &Regex) -> Vec<String> {
-    let mut values: Vec<String> = re
-        .captures_iter(source)
-        .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string()))
-        .collect();
-    values.sort();
-    values.dedup();
-    values
-}
-
-fn dart_import_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"(?m)^\s*(?:import|export|part(?:\s+of)?)\s+r?['"]([^'"]+)['"]"#)
-            .expect("import")
-    })
-}
-
 fn dart_decl_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
         Regex::new(r"\b(?:class|mixin|enum|extension(?:\s+type)?|typedef)\s+([A-Z][A-Za-z0-9_]*)")
             .expect("decl")
     })
-}
-
-fn dart_ref_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]*)\b").expect("ref"))
 }
 
 fn pubspec_name_re() -> &'static Regex {

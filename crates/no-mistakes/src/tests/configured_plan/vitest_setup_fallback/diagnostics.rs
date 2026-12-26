@@ -38,10 +38,21 @@ pub(in crate::tests::configured_plan) fn framework_warnings(
     root: &Path,
     projects: Option<&[ConfigProject]>,
 ) -> Vec<Warning> {
-    if matches!(framework, TestFramework::Vitest | TestFramework::Jest) {
+    if matches!(
+        framework,
+        TestFramework::Vitest | TestFramework::Jest | TestFramework::Playwright
+    ) {
         warnings_for_framework(framework, root, projects)
     } else {
         Vec::new()
+    }
+}
+
+pub(super) fn runner(framework: TestFramework) -> (&'static str, &'static str) {
+    match framework {
+        TestFramework::Playwright => ("Playwright", "playwright"),
+        TestFramework::Jest => ("Jest", "jest"),
+        _ => ("Vitest", "vitest"),
     }
 }
 
@@ -54,11 +65,7 @@ fn warning(
     let config = config_path(root, project, setup);
     let declaration = relative_path(root, &setup.declaration_path);
     let project = project_name(project);
-    let (prefix, label) = if framework == TestFramework::Jest {
-        ("jest", "Jest")
-    } else {
-        ("vitest", "Vitest")
-    };
+    let (label, prefix) = runner(framework);
     let (r#type, message) = if let Some(specifier) = &setup.unresolved_config_extends {
         (
             format!("{prefix}-config-extends-unresolved"),
@@ -99,11 +106,7 @@ pub(super) fn fallback_warning(
     root: &Path,
     setup: &VitestSetupDependency,
 ) -> Warning {
-    let label = if framework == TestFramework::Jest {
-        "Jest"
-    } else {
-        "Vitest"
-    };
+    let (label, _) = runner(framework);
     let (field, expression, rewrite) = if let Some(extends) = &setup.unresolved_config_extends {
         (
             "extends",

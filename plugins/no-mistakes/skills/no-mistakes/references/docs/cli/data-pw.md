@@ -47,4 +47,8 @@ Output shape:
 }
 ```
 
+When a scanned file cannot be read, it is omitted from `source`/`test`, listed
+in `incompleteFiles` (`{ file, reason, message }`), and warned on stderr.
+`incompleteFiles` is left out when every scanned file was read.
+
 Node API: `dataPw(options)`.

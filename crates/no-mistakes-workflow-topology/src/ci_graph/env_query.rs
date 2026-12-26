@@ -13,8 +13,10 @@ use crate::ci_workflows::{ParsedWorkflowSet, WorkflowDocumentErrorKind};
 use serde::Serialize;
 
 mod collect;
+mod references;
 
-use collect::{collect_locations, reference_regex};
+use collect::collect_locations;
+use references::references;
 
 /// Result of an `env` query across the workflow set.
 #[derive(Debug, Clone, Serialize, PartialEq, Eq)]
@@ -70,14 +72,13 @@ pub enum EnvScope {
 
 /// Analyze environment usage from the shared parsed workflow documents.
 pub fn analyze_env_from_parsed(parsed: &ParsedWorkflowSet, var: &str) -> CiEnvReport {
-    let reference_re = reference_regex(var);
     let mut files = Vec::new();
     let mut warnings = Vec::new();
 
     for document in &parsed.documents {
         match &document.value {
             Ok(value) => {
-                let locations = collect_locations(value, var, &reference_re);
+                let locations = collect_locations(value, var);
                 if !locations.is_empty() {
                     files.push(CiEnvFile {
                         path: document.path.clone(),

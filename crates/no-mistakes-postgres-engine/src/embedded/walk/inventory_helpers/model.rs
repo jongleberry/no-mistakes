@@ -56,7 +56,7 @@ impl ExecutorOrigin {
             Self::Param(idx) | Self::Rest(idx, _) if !callable_only => {
                 Some((Self::ParamProp(*idx, prop.to_owned()), prop == "query"))
             }
-            Self::ParamProp(_, _) if prop == "query" && !callable_only => {
+            Self::ParamProp(_, p) if prop == "query" && (!callable_only || p == "query") => {
                 Some((self.clone(), true))
             }
             Self::ParamUnmodeled(..) => Some((self.clone(), false)),
@@ -71,6 +71,7 @@ pub enum HelperCallee {
     Imported(String, String),
     Name(String),
     Member(String, String),
+    CollectionMethod(String, String),
     /// No helper: SQL at this place of the calling file itself.
     Statement((u32, u32)),
 }

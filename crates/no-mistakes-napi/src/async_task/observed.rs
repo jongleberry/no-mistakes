@@ -109,6 +109,8 @@ fn finish(
 #[cfg(test)]
 mod missing_paths_deleted_tests;
 #[cfg(test)]
+mod missing_paths_queues_server_tests;
+#[cfg(test)]
 mod missing_paths_tests;
 #[cfg(test)]
 mod tests;

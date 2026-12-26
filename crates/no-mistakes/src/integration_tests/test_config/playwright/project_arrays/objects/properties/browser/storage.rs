@@ -1,4 +1,5 @@
 use super::{shared, Ctx, ExprMap, Options};
+use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
 /// An opaque spread may leave the last written storageState intact.
@@ -18,9 +19,8 @@ pub(super) fn retain_written<'a>(
         for property in object.properties.iter().rev() {
             match property {
                 ObjectPropertyKind::SpreadProperty(spread) => {
-                    if let Expression::ObjectExpression(inner) =
-                        shared::expression_value(&spread.argument, bindings)
-                    {
+                    let argument = shared::expression_value(&spread.argument, bindings);
+                    if let Expression::ObjectExpression(inner) = unwrap_ts_wrappers(argument) {
                         pending.push(inner);
                     }
                 }
@@ -28,7 +28,9 @@ pub(super) fn retain_written<'a>(
                     if crate::ast::property_key_name(&p.key).as_deref() == Some("storageState") =>
                 {
                     let value = shared::expression_value(&p.value, bindings);
-                    if let Some(path) = shared::optional_string(value, ctx.source) {
+                    if let Some(path) =
+                        shared::optional_string(unwrap_ts_wrappers(value), ctx.source)
+                    {
                         options.storage_state.paths.insert(path);
                     }
                     break;

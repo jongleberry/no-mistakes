@@ -8,6 +8,7 @@ pub(crate) fn trace_deleted_files(
     warnings_seen: &mut HashSet<WarningKey>,
 ) {
     for deleted in deleted_files {
+        crate::tests::storage_candidates::select(root, graph, test_filter, deleted, selected_map);
         let start_node = NodeId::file(deleted.clone());
         let rel_deleted = relative_path(root, deleted);
         if let Some(neighbors) = graph.dependents_of_node(&start_node) {

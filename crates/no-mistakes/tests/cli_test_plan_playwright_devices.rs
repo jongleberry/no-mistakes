@@ -137,6 +137,32 @@ fn changed_playwright_storage_state_retains_directory_fallback() {
 }
 
 #[test]
+fn changed_playwright_storage_state_deleted_after_an_opaque_spread() {
+    let root = fixture("kestrel-storage");
+    let diff = root.join("removed.diff");
+    let output = run(&[
+        "tests",
+        "plan",
+        "--root",
+        root.to_str().unwrap(),
+        "--diff",
+        diff.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "e2e/lost.spec.ts",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][0]["reasons"][0]["via"],
+        json!(["playwright-storage-state"])
+    );
+}
+
+#[test]
 fn changed_playwright_storage_state_keeps_uncertain_reads_out_of_the_graph() {
     for (fixture_name, file, spec) in [
         (
@@ -145,6 +171,11 @@ fn changed_playwright_storage_state_keeps_uncertain_reads_out_of_the_graph() {
             "feather/e2e/wren.spec.ts",
         ),
         ("kestrel-storage", "inner.json", "e2e/inner.spec.ts"),
+        (
+            "mallard-storage",
+            "reef.json",
+            "e2e/reef/specs/fallback.spec.ts",
+        ),
         ("kestrel-storage", "outer.json", "e2e/outer.spec.ts"),
         ("kestrel-storage", "merged.json", "e2e/merged.spec.ts"),
         ("kestrel-storage", "common.json", "e2e/inherit.spec.ts"),

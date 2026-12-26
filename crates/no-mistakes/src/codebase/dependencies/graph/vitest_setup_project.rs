@@ -49,9 +49,12 @@ impl DepGraph {
     /// canonical adjacency and apply the same nested project ownership rule.
     pub(crate) fn possible_storage_tests<'a>(&'a self, file: &'a Path) -> impl Iterator<Item = (&'a PathBuf, bool)> {
         self.vitest_setup_projects.iter().filter(move |project| {
-            project.storage_state.iter().flatten().any(|s| !s.certain && s.file == file)
+            project.storage_state.iter().flatten().any(|s| s.file == file && (!s.certain || project.needs_confirmation))
         }).flat_map(move |project| project.tests.iter().filter_map(move |test| {
             let relative = crate::codebase::ts_source::relative_slash_path(&self.root, test);
+            if project.matches_setup(&relative) && project.storage_state.iter().flatten().any(|s| s.certain && s.file == file) {
+                return None;
+            }
             let owners = self.vitest_setup_projects.iter()
                 .filter(|other| other.matches_setup(&relative)).collect::<Vec<_>>();
             (!vitest_project_is_dominated(project, &owners)).then(|| (test, project.any_folder_tests.contains(test)))

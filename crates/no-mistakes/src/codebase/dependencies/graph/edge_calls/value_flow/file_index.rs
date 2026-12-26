@@ -10,7 +10,7 @@ impl FlowFileIndex {
         for (owner, value) in &flow.returns {
             returns.entry(*owner).or_default().push(value.clone());
         }
-        let mut sites: FxHashMap<_, FxHashMap<_, _>> = fx_map();
+        let mut sites: FxHashMap<_, SitesAtOffset> = fx_map();
         for call in &flow.calls {
             sites
                 .entry(call.offset)
@@ -72,3 +72,45 @@ impl FlowFileIndex {
         }
     }
 }
+
+type SpanKey = (u32, u32);
+
+/// Most offsets have one spelling. A different spelling at the same offset
+/// (including a synthetic callback) still needs independent last-write wins.
+#[derive(Clone, Default)]
+pub(super) enum SitesAtOffset {
+    #[default]
+    Empty,
+    One(String, SpanKey),
+    Many(FxHashMap<String, SpanKey>),
+}
+
+impl SitesAtOffset {
+    pub(super) fn insert(&mut self, name: String, span: SpanKey) {
+        match self {
+            Self::Empty => *self = Self::One(name, span),
+            Self::One(previous, key) if *previous == name => *key = span,
+            Self::One(previous, key) => {
+                let mut entries = fx_map();
+                entries.insert(std::mem::take(previous), *key);
+                entries.insert(name, span);
+                *self = Self::Many(entries);
+            }
+            Self::Many(entries) => {
+                entries.insert(name, span);
+            }
+        }
+    }
+
+    pub(super) fn get(&self, name: &str) -> Option<&SpanKey> {
+        match self {
+            Self::Empty => None,
+            Self::One(previous, key) => (previous == name).then_some(key),
+            Self::Many(entries) => entries.get(name),
+        }
+    }
+}
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+#[path = "file_index_tests.rs"]
+mod tests;

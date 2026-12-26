@@ -18,7 +18,7 @@ pub(in super::super) struct FlowFileIndex {
     pub(in super::super) parameters: ScopedNameMap<ValueParameter>,
     pub(in super::super) returns: FxHashMap<CallableId, Vec<ValueExpression>>,
     pub(in super::super) calls: FxHashMap<(u32, u32), std::sync::Arc<ValueCall>>,
-    pub(super) sites: FxHashMap<u32, FxHashMap<String, (u32, u32)>>,
+    pub(super) sites: FxHashMap<u32, super::file_index::SitesAtOffset>,
     pub(super) scopes: FxHashMap<CallableId, String>,
     pub(super) async_callables: FxHashSet<CallableId>,
     pub(super) generator_callables: FxHashSet<CallableId>,

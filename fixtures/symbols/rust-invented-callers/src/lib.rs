@@ -3,6 +3,7 @@ pub mod codec;
 pub mod consumer;
 pub mod faults;
 pub mod joiner;
+pub mod nested_macro_caller;
 pub mod std_fmt_caller;
 
 pub use crate::badge::Badge;

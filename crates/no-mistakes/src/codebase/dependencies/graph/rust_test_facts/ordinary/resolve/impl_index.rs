@@ -1,69 +1,84 @@
-use super::super::super::syntax::ScopedPath;
 use super::super::names::Names;
 use super::{Found, Kind, Trace};
-use crate::codebase::lang_frontends::RustMembers;
 use crate::fx::{fx_map, FxHashMap};
-use std::collections::{BTreeMap, BTreeSet};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 /// Maps `owner_decl_file -> type_name -> member_name -> impl_files`.
-pub(super) type ImplIndex<'a, 'm> =
-    FxHashMap<&'a Path, FxHashMap<&'m str, FxHashMap<&'m str, Vec<&'a Path>>>>;
+pub(super) type ImplIndex<'a> =
+    FxHashMap<&'a Path, FxHashMap<&'a str, FxHashMap<&'a str, Vec<&'a Path>>>>;
 
-pub(super) fn build_impl_index<'a, 'm>(
-    names: &Names<'a>,
-    rust_members: &'m BTreeMap<PathBuf, RustMembers>,
-) -> ImplIndex<'a, 'm> {
-    let mut index: ImplIndex<'a, 'm> = fx_map();
-    for (file, members) in rust_members {
-        if members.impl_members.is_empty() {
-            continue;
-        }
-        let Some((&impl_file, parsed)) = names.parsed.get_key_value(file.as_path()) else {
+pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
+    let mut index: ImplIndex<'a> = fx_map();
+    let mut trace = Trace::new(names);
+    for (&impl_file, &parsed) in &names.parsed {
+        let Some(mounts) = names.mounts.get(impl_file) else {
             continue;
         };
-        let mut resolved: FxHashMap<&'m str, BTreeSet<&'a Path>> = fx_map();
-        let root_nodes = names.mounts.get(impl_file).and_then(|m| m.get(&Vec::new()));
-        let mut trace = Trace::new(names);
-        for (member, owner) in &members.impl_members {
-            let owners = resolved.entry(owner.as_str()).or_insert_with(|| {
-                let mut found_files = BTreeSet::new();
-                let path = ScopedPath {
-                    block: None,
-                    scope: Vec::new(),
-                    segments: vec![owner.clone()],
-                    absolute: false,
-                    import: Some(false),
-                    use_line: None,
-                    macro_call: false,
-                };
-                for &node in root_nodes.into_iter().flatten() {
-                    if let Some(hits) = trace.resolve(node, impl_file, &path, Kind::Other) {
-                        for hit in hits {
-                            if let Found::Item(decl_file, _) = hit {
-                                found_files.insert(decl_file);
+        for (owner_path, members) in &parsed.inherent_impls {
+            let Some(nodes) = mounts.get(&owner_path.scope) else {
+                continue;
+            };
+            for &node in nodes {
+                if let Some(hits) = trace.resolve(node, impl_file, owner_path, Kind::Other) {
+                    for hit in hits {
+                        if let Found::Item(decl_file, type_name) = hit {
+                            let by_member = index.entry(decl_file).or_default().entry(type_name);
+                            let by_member = by_member.or_default();
+                            for member in members {
+                                let files = by_member.entry(member.as_str()).or_default();
+                                if !files.contains(&impl_file) {
+                                    files.push(impl_file);
+                                }
                             }
                         }
                     }
-                    trace.files.clear();
-                    trace.hops.clear();
                 }
-                if found_files.is_empty() && parsed.decls.iter().any(|d| d.name == *owner) {
-                    found_files.insert(impl_file);
-                }
-                found_files
-            });
-            for &decl_file in owners.iter() {
-                index
-                    .entry(decl_file)
-                    .or_default()
-                    .entry(owner.as_str())
-                    .or_default()
-                    .entry(member.as_str())
-                    .or_default()
-                    .push(impl_file);
+                trace.files.clear();
+                trace.hops.clear();
             }
         }
     }
     index
+}
+
+pub(super) fn filter_pure_reexports(
+    links: &[(std::path::PathBuf, super::Targets)],
+    facts: &mut crate::codebase::lang_frontends::LangFactMap,
+) {
+    let trait_targets: crate::fx::FxHashSet<(&Path, &str)> = facts
+        .files
+        .iter()
+        .flat_map(|(path, file)| {
+            file.declarations
+                .iter()
+                .zip(&file.declaration_kinds)
+                .filter(|(_, kind)| matches!(**kind, "interface" | "re-export"))
+                .map(move |(name, _)| (path.as_path(), name.as_str()))
+        })
+        .collect();
+    let kept: Vec<_> = links
+        .iter()
+        .map(|(file_path, targets)| {
+            let has_method = facts
+                .rust_members
+                .get(file_path)
+                .is_some_and(|m| !m.method_calls.is_empty());
+            let captures = facts.files.get(file_path).map(|f| &f.capture_lines);
+            let pure = targets
+                .pure_reexports
+                .iter()
+                .filter(|(src, orig, alias)| {
+                    !captures.is_some_and(|c| c.contains_key(alias))
+                        && (!has_method || !trait_targets.contains(&(src.as_path(), orig.as_str())))
+                })
+                .cloned()
+                .collect::<Vec<_>>();
+            (file_path.clone(), pure)
+        })
+        .collect();
+    for (file_path, pure) in kept {
+        if let Some(members) = facts.rust_members.get_mut(&file_path) {
+            members.pure_reexports = pure;
+        }
+    }
 }

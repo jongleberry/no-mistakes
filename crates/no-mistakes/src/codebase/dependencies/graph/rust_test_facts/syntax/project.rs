@@ -26,8 +26,52 @@ impl Parsed {
                 trait_: Some((path, _)),
                 ..
             }) => self.record_path(path, None),
+            syn::Item::Impl(block) if block.trait_.is_none() => {
+                self.record_inherent_impl(block);
+            }
             syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
             _ => {}
         }
+    }
+
+    fn record_inherent_impl(&mut self, block: &syn::ItemImpl) {
+        use syn::ext::IdentExt;
+        let syn::Type::Path(owner) = block.self_ty.as_ref() else {
+            return;
+        };
+        if owner.qself.is_some() || owner.path.segments.is_empty() {
+            return;
+        }
+        let members: Vec<String> = block
+            .items
+            .iter()
+            .filter_map(|item| {
+                let (vis, ident) = match item {
+                    syn::ImplItem::Fn(i) => (&i.vis, &i.sig.ident),
+                    syn::ImplItem::Const(i) => (&i.vis, &i.ident),
+                    syn::ImplItem::Type(i) => (&i.vis, &i.ident),
+                    _ => return None,
+                };
+                matches!(vis, syn::Visibility::Public(_)).then(|| ident.unraw().to_string())
+            })
+            .collect();
+        if members.is_empty() {
+            return;
+        }
+        let path = super::ScopedPath {
+            block: self.block,
+            scope: self.scope.clone(),
+            absolute: owner.path.leading_colon.is_some(),
+            import: Some(false),
+            use_line: None,
+            macro_call: false,
+            segments: owner
+                .path
+                .segments
+                .iter()
+                .map(|s| s.ident.unraw().to_string())
+                .collect(),
+        };
+        self.inherent_impls.push((path, members));
     }
 }

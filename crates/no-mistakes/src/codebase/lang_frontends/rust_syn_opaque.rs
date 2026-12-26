@@ -20,8 +20,22 @@ pub(super) fn is_parsed_std_macro(path: &Path) -> bool {
         }
         _ => return false,
     };
+    is_parsed_std_macro_name(&name)
+}
+
+pub(super) fn is_parsed_std_macro_dotted(dotted: &str) -> bool {
+    if let Some((prefix, last)) = dotted.split_once('.') {
+        if (prefix != "std" && prefix != "core") || last.contains('.') || last == "format" {
+            return false;
+        }
+        return is_parsed_std_macro_name(last);
+    }
+    is_parsed_std_macro_name(dotted)
+}
+
+fn is_parsed_std_macro_name(name: &str) -> bool {
     matches!(
-        name.as_str(),
+        name,
         "assert"
             | "assert_eq"
             | "assert_ne"

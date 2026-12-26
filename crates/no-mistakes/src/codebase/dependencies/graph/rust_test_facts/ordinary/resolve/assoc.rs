@@ -7,17 +7,17 @@ use crate::fx::FxHashMap;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) fn truncate_trace(trace: &mut Trace<'_, '_, '_>, files_len: usize, hops_len: usize) {
+pub(super) fn truncate_trace(trace: &mut Trace<'_, '_>, files_len: usize, hops_len: usize) {
     trace.files.truncate(files_len);
     trace.hops.truncate(hops_len);
 }
 
-pub(super) fn is_open_path(trace: &Trace<'_, '_, '_>, path: &ScopedPath) -> bool {
+pub(super) fn is_open_path(trace: &Trace<'_, '_>, path: &ScopedPath) -> bool {
     trace.open.iter().any(|open| std::ptr::eq(*open, path))
 }
 
 pub(super) fn follow_path<'a>(
-    trace: &mut Trace<'_, '_, 'a>,
+    trace: &mut Trace<'_, 'a>,
     node: usize,
     file: &'a Path,
     path: &'a ScopedPath,
@@ -30,7 +30,7 @@ pub(super) fn follow_path<'a>(
 }
 
 pub(super) fn import_path<'a>(
-    trace: &mut Trace<'_, '_, 'a>,
+    trace: &mut Trace<'_, 'a>,
     node: usize,
     file: &'a Path,
     path: &'a ScopedPath,
@@ -53,7 +53,7 @@ pub(super) fn import_path<'a>(
 }
 
 pub(super) fn collect_assoc_member<'a>(
-    trace: &mut Trace<'_, '_, 'a>,
+    trace: &mut Trace<'_, 'a>,
     type_file: &'a Path,
     type_name: &'a str,
     member_name: &str,
@@ -72,7 +72,7 @@ pub(super) fn collect_assoc_member<'a>(
 
 pub(super) fn file_targets<'a>(
     names: &Names<'a>,
-    impl_index: &ImplIndex<'a, '_>,
+    impl_index: &ImplIndex<'a>,
     rust_members: &BTreeMap<PathBuf, RustMembers>,
     file: &'a Path,
     parsed: &'a Parsed,
@@ -129,7 +129,7 @@ pub(super) fn file_targets<'a>(
 
 fn pure_reexports<'a>(
     names: &Names<'a>,
-    impl_index: &ImplIndex<'a, '_>,
+    impl_index: &ImplIndex<'a>,
     file: &'a Path,
     parsed: &'a Parsed,
     mounts: &FxHashMap<Vec<String>, Vec<usize>>,

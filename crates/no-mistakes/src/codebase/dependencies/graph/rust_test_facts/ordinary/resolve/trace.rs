@@ -2,7 +2,7 @@ use super::{modules, Found, Kind, Trace};
 use crate::codebase::dependencies::graph::rust_test_facts::syntax::{Decl, ScopedPath};
 use std::path::Path;
 
-impl<'a> Trace<'_, '_, 'a> {
+impl<'a> Trace<'_, 'a> {
     /// `None` when no module, import or crate explains the first name.
     pub(super) fn resolve(
         &mut self,

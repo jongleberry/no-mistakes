@@ -35,7 +35,11 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
     let quote_impact = impact_val(&root, "src/codec.rs", "quote");
     assert_eq!(
         caller_files(&quote_impact["productionCallers"]),
-        vec!["src/consumer.rs", "src/std_fmt_caller.rs"]
+        vec![
+            "src/consumer.rs",
+            "src/nested_macro_caller.rs",
+            "src/std_fmt_caller.rs",
+        ]
     );
 
     let new_impact = impact_val(&root, "src/badge.rs", "new");

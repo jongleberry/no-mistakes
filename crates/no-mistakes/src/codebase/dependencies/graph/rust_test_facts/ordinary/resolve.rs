@@ -35,9 +35,9 @@ enum Kind {
     Other,
 }
 
-struct Trace<'n, 'm, 'a> {
+struct Trace<'n, 'a> {
     names: &'n Names<'a>,
-    impl_index: Option<&'n impl_index::ImplIndex<'a, 'm>>,
+    impl_index: Option<&'n impl_index::ImplIndex<'a>>,
     /// Every file on the way, in order, so that a dead end can be taken back.
     files: Vec<&'a Path>,
     /// Intermediate `(file, name)` hops (re-exports, modules, globs, inherent impls).
@@ -60,18 +60,13 @@ impl Resolved {
         self,
         facts: &mut crate::codebase::lang_frontends::LangFactMap,
     ) -> Vec<LostNames> {
+        impl_index::filter_pure_reexports(&self.links, facts);
         for (file_path, targets) in self.links {
             if let Some(members) = facts.rust_members.get_mut(&file_path) {
                 members.mounted = targets.mounted;
                 members.named_items = targets.items;
-                members.pure_reexports = targets.pure_reexports;
             }
             if let Some(file) = facts.files.get_mut(&file_path) {
-                if let Some(members) = facts.rust_members.get_mut(&file_path) {
-                    members
-                        .pure_reexports
-                        .retain(|(_, _, alias)| !file.capture_lines.contains_key(alias));
-                }
                 let mut files = targets.files;
                 files.retain(|target| file.resolved_imports.binary_search(target).is_err());
                 file.named_imports = files;
@@ -95,7 +90,7 @@ pub(crate) fn resolve_names(
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let mut names = Names::new(workspace, files, &inventory, &borrowed.taken);
     link_globs(&mut names);
-    let impl_index = impl_index::build_impl_index(&names, rust_members);
+    let impl_index = impl_index::build_impl_index(&names);
     let mut parsed: Vec<_> = names.parsed.iter().map(|(f, p)| (*f, *p)).collect();
     parsed.sort_by_key(|(file, _)| *file);
     let links = parsed
@@ -165,7 +160,7 @@ fn modules<'f>(found: &'f [Found<'_>]) -> impl Iterator<Item = usize> + 'f {
     })
 }
 
-impl<'n, 'm, 'a> Trace<'n, 'm, 'a> {
+impl<'n, 'a> Trace<'n, 'a> {
     fn new(names: &'n Names<'a>) -> Self {
         Self {
             names,
@@ -177,7 +172,7 @@ impl<'n, 'm, 'a> Trace<'n, 'm, 'a> {
         }
     }
 
-    fn with_impls(names: &'n Names<'a>, impl_index: &'n impl_index::ImplIndex<'a, 'm>) -> Self {
+    fn with_impls(names: &'n Names<'a>, impl_index: &'n impl_index::ImplIndex<'a>) -> Self {
         Self {
             names,
             impl_index: Some(impl_index),

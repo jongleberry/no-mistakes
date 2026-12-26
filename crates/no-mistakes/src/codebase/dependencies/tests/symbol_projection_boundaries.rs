@@ -194,4 +194,14 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
         run_query("src/other_record.rs#open"),
         vec!["src/use_other_record.rs"]
     );
+    let desc = run_query("src/traits.rs#Describe");
+    assert!(
+        desc.contains(&"src/trait_reexport.rs".to_string()),
+        "{desc:?}"
+    );
+    assert!(desc.contains(&"src/calls_trait.rs".to_string()), "{desc:?}");
+    assert!(
+        run_query("src/qualified_impl.rs#open_both").is_empty(),
+        "qualified impl of crate::record::Record must not link callers of other_record::Record"
+    );
 }

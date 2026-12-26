@@ -4,7 +4,7 @@ use super::{
     symbol_aware_start_nodes, Confidence, HashMap, HashSet, ImpactArgs, ImpactReason,
     NoMistakesConfig, NodeId, Path, PathBuf, Result, SelectedTest, TestPlan, WarningKey,
 };
-use crate::tests::{setup_candidates::Trace, storage_candidates};
+use crate::tests::{setup_candidates::Trace, storage_candidates, storage_dependents};
 
 /// Project an impact plan from a request-scoped graph prepared by the caller.
 /// The caller owns the graph's discovery snapshot, facts, and canonical graph.
@@ -19,7 +19,6 @@ pub(crate) fn generate_impact_plan_with_prepared(
     let graph = &impact_graph.graph;
     let test_filter = &impact_graph.test_filter;
     let registry_set = compile_registry_globset(&config.tests.impact.registries);
-
     let mut selected_map: HashMap<PathBuf, SelectedTest> = HashMap::new();
     let mut warnings = std::mem::take(&mut impact_graph.config_warnings);
     let inputs = crate::tests::entrypoint_diagnostics::warnings(
@@ -62,9 +61,8 @@ pub(crate) fn generate_impact_plan_with_prepared(
         // A dynamic resource call has no edge but its consumer is still relevant.
         push_resource_diagnostics(graph, root, &normalized, &mut warnings, &mut warnings_seen);
 
-        // Registry hints are file-level ("this file is registered in X"); a
-        // symbol-scoped entrypoint asks about one export, so a file-level hint
-        // could be unrelated. Only emit for whole-file entrypoints.
+        // A registry hint names a file and can be unrelated to an individual
+        // export. Only emit it for whole-file entrypoints.
         if symbol.is_none() {
             storage_candidates::select(root, graph, test_filter, &normalized, &mut selected_map);
             if let Some(registry_set) = registry_set.as_ref() {
@@ -101,11 +99,12 @@ pub(crate) fn generate_impact_plan_with_prepared(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            if !test_filter.trace_test_consumers(root, &normalized) {
+            if !test_filter.trace_test_consumers(root, &normalized)
+                && !graph.is_playwright_prerequisite(&normalized)
+            {
                 continue;
             }
         }
-
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
@@ -188,7 +187,8 @@ pub(crate) fn generate_impact_plan_with_prepared(
             }
         }
     }
-
+    let files = storage_dependents::entry_files(root, &args.entrypoints, &args.entrypoint_symbols);
+    storage_dependents::extend(root, graph, test_filter, &mut selected_map, files);
     Ok(finish::finish(
         (root, config),
         &impact_graph,

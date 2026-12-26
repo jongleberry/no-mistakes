@@ -4,12 +4,19 @@ use crate::integration_tests::test_config::shared_project_arrays::static_initial
 };
 use oxc_ast::ast::ObjectMethodKind;
 
+pub(in crate::integration_tests::test_config::playwright::project_arrays) enum Effect {
+    Unchanged,
+    Dependencies,
+    Opaque,
+}
+
 // Only prove absence. An opaque branch, local getter, coercion side effect, or
 // computed key can still override inherited selection options.
-pub(in crate::integration_tests::test_config::playwright::project_arrays) fn preserves_selection(
+pub(in crate::integration_tests::test_config::playwright::project_arrays) fn effect(
     expression: &Expression<'_>,
     ctx: &Ctx<'_, '_>,
-) -> bool {
+) -> Effect {
+    let mut effect = Effect::Unchanged;
     let scope = Scope::from_context(
         &ctx.bindings,
         &ctx.bindings,
@@ -22,7 +29,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
         match unwrap_ts_wrappers(value) {
             Expression::ConditionalExpression(choice) => {
                 if !static_initializer::is_static_initializer(&choice.test, scope) {
-                    return false;
+                    return Effect::Opaque;
                 }
                 pending.extend([&choice.consequent, &choice.alternate]);
             }
@@ -31,7 +38,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
             {
                 // A falsy left operand cannot contribute selection properties.
                 if !static_initializer::is_static_initializer(&logical.left, scope) {
-                    return false;
+                    return Effect::Opaque;
                 }
                 pending.push(&logical.right);
             }
@@ -44,7 +51,7 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
                     let key = match property {
                         ObjectPropertyKind::ObjectProperty(p) => {
                             if !static_initializer::is_static_initializer(&p.value, scope) {
-                                return false;
+                                return Effect::Opaque;
                             }
                             &p.key
                         }
@@ -53,31 +60,25 @@ pub(in crate::integration_tests::test_config::playwright::project_arrays) fn pre
                         {
                             &p.key
                         }
-                        ObjectPropertyKind::MethodProperty(_) => return false,
+                        ObjectPropertyKind::MethodProperty(_) => return Effect::Opaque,
                         ObjectPropertyKind::SpreadProperty(p) => {
                             pending.push(&p.argument);
                             continue;
                         }
                     };
-                    if matches!(
-                        shared::property_key_name(key).as_deref(),
-                        None | Some(
-                            "projects"
-                                | "testDir"
-                                | "testMatch"
-                                | "testIgnore"
-                                | "name"
-                                | "use"
-                                | "baseURL"
-                                | "testIdAttribute"
-                        )
-                    ) {
-                        return false;
+                    match shared::property_key_name(key).as_deref() {
+                        Some("dependencies") => effect = Effect::Dependencies,
+                        None
+                        | Some(
+                            "projects" | "testDir" | "testMatch" | "testIgnore" | "name" | "use"
+                            | "baseURL" | "testIdAttribute",
+                        ) => return Effect::Opaque,
+                        _ => {}
                     }
                 }
             }
-            _ => return false,
+            _ => return Effect::Opaque,
         }
     }
-    true
+    effect
 }

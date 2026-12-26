@@ -85,6 +85,12 @@ pub struct ConfigProject<W, S, D, P> {
     /// not fully read. One that is also in `include` is a guess that rules accept:
     /// the folder of a plain config whose `root` was not read.
     pub unproven_include: Vec<String>,
+    /// Retain Playwright regular expressions for deleted test paths absent from discovery.
+    pub playwright_patterns: Option<Box<P>>,
+    /// Opaque entries can refer to any project name in this configuration.
+    pub playwright_dependencies: Vec<Option<String>>,
+    /// A runner label is still usable when a later property could rename the project.
+    pub playwright_name_unresolved: bool,
     pub any_folder: AnyFolder,
     pub exclude: Vec<String>,
     /// True when the project is kept only for config/policy identity because its
@@ -123,6 +129,9 @@ impl<W, S, D: Default, P> Default for ConfigProject<W, S, D, P> {
             matcher_warnings: Vec::new(),
             vitest_setup: Vec::new(),
             playwright_storage_state: None,
+            playwright_patterns: None,
+            playwright_dependencies: Vec::new(),
+            playwright_name_unresolved: false,
             additional_suites: Vec::new(),
             vitest_concurrent: false,
             declared_deadlines: D::default(),

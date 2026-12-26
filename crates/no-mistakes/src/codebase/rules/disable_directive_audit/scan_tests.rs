@@ -122,3 +122,50 @@ fn duplicate_body_audit_stops_before_parsing_files_after_timeout() {
     assert!(error.to_string().contains("timed out"), "{error:#}");
     assert!(session.work_snapshot().parse_attempts.is_empty());
 }
+
+#[test]
+fn repository_applications_merge_with_narrow_and_skipped_directive_scopes() {
+    use crate::config::v2::schema::{NoMistakesConfig, RuleDef, RuleScope};
+
+    let root = super::tests::root();
+    let paths = [root.join("a.ts"), root.join("b.ts")];
+    let repository = RuleDef {
+        rule: "postgres-no-offset".into(),
+        scope: Some(RuleScope::Repository),
+        ..RuleDef::default()
+    };
+    let config = NoMistakesConfig {
+        rules: vec![
+            RuleDef {
+                rule: "rust-max-lines-per-file".into(),
+                include: vec!["a.ts".into()],
+                ..repository.clone()
+            },
+            repository.clone(),
+            RuleDef {
+                enabled: false,
+                selector_skipped: true,
+                ..repository
+            },
+        ],
+        ..NoMistakesConfig::default()
+    };
+    let mut exclusions = SelectorExclusions::default();
+    exclusions
+        .applications
+        .insert("postgres-no-offset", BTreeSet::from([2]));
+    let scopes =
+        super::scopes::comment_scopes(&root, &config, &paths, &[], true, None, &exclusions)
+            .unwrap();
+
+    for path in &paths {
+        assert!(scopes[path].enabled.contains("postgres-no-offset"));
+        assert!(scopes[path].selector_skipped.contains("postgres-no-offset"));
+    }
+    assert!(scopes[&paths[0]]
+        .enabled
+        .contains("rust-max-lines-per-file"));
+    assert!(!scopes[&paths[1]]
+        .enabled
+        .contains("rust-max-lines-per-file"));
+}

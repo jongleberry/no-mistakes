@@ -1,3 +1,4 @@
+mod repository;
 use super::known_rules::known_rule;
 use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::analysis_session::AnalysisSession;
@@ -43,14 +44,16 @@ pub(super) fn comment_scopes<'a>(
     let mut audit_only_files = BTreeSet::new();
     let mut patch_scope = super::super::coverage_patch::PatchScope::new(files);
     let mut skipped_coverage_patch = Vec::new();
+    let mut repository = repository::Repository::default();
     let mut application_indices = BTreeMap::new();
     for rule in &config.rules {
-        let index = application_indices.entry(rule.rule.as_str()).or_insert(0);
+        let id = rule.rule.as_str();
+        let index = application_indices.entry(id).or_insert(0);
         *index += 1;
-        let selector_skipped = exclusions.rules.contains(rule.rule.as_str())
+        let selector_skipped = exclusions.rules.contains(id)
             || exclusions
                 .applications
-                .get(rule.rule.as_str())
+                .get(id)
                 .is_some_and(|indices| indices.contains(index));
         let mut selected_rule = rule.clone();
         selected_rule.enabled = true;
@@ -62,15 +65,18 @@ pub(super) fn comment_scopes<'a>(
                 audit_candidates,
             )?);
         }
-        let enabled = audit_hygiene
-            && rule.enabled
-            && known_rule(&rule.rule)
-            && config.rule_configured(&rule.rule);
-        let selected = if rule.rule == super::super::COVERAGE_PATCH && !selector_skipped {
+        let enabled = audit_hygiene && rule.enabled && known_rule(id) && config.rule_configured(id);
+        let select = || super::super::selected_rule_files(root, config, &selected_rule, files);
+        if repository::unrestricted(&selected_rule) {
+            let scope = repository.select(select)?;
+            scope.record(id, enabled, selector_skipped);
+            continue;
+        }
+        let selected = if id == super::super::COVERAGE_PATCH && !selector_skipped {
             let paths = if rule.enabled && config.rule_has_effective_target(rule) {
                 patch_scope.take(root, config, rule)?
             } else {
-                super::super::selected_rule_files(root, config, &selected_rule, files)?
+                select()?
             };
             let (changed, glob_selected) =
                 coverage_patch_comment_files(root, rule, paths, session)?;
@@ -79,17 +85,16 @@ pub(super) fn comment_scopes<'a>(
             }
             changed
         } else {
-            super::super::selected_rule_files(root, config, &selected_rule, files)?
+            select()?
         };
         for file in selected {
-            let scope = scopes.entry(file).or_default();
-            if enabled {
-                scope.enabled.insert(rule.rule.as_str());
-            } else if selector_skipped {
-                scope.selector_skipped.insert(rule.rule.as_str());
-            }
+            scopes
+                .entry(file)
+                .or_default()
+                .record(id, enabled, selector_skipped);
         }
     }
+    repository.merge(&mut scopes);
     for file in skipped_coverage_patch {
         if let Some(scope) = scopes.get_mut(&file) {
             scope.skipped.insert(super::super::COVERAGE_PATCH);

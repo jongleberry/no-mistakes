@@ -1,7 +1,6 @@
 use crate::check_parallel::DomainResults;
 use anyhow::Result;
-use no_mistakes::codebase::rules::allow_audit::unused_exclusions;
-use no_mistakes::codebase::rules::{RuleFinding, SuppressedFinding};
+use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
 mod partial;
@@ -44,6 +43,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut warnings,
         analysis_warning_count,
     } = warnings::collect(root, facts, config, react_warning, &mut completed);
+    let task_advisories = advisories::take_from(&mut completed);
     let CompletedDomainChecks {
         mut react,
         mut queues,
@@ -52,10 +52,11 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut codebase,
         mut filesystem_rules,
     } = completed;
+    warnings::record_inferred_root_failures(root, sources, session);
     if session.check_failures().is_empty() {
-        rules
-            .findings
-            .extend(unused_exclusions(root, config, sources, session)?);
+        rules.findings.extend(allow_audit::unused_exclusions(
+            root, config, sources, session,
+        )?);
     }
     let retain_suppression = include_suppressed
         || config.audits_disable_directives()
@@ -75,7 +76,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
             config,
             rules.findings.iter().chain(&filesystem_rules.findings),
         );
-    advisories::merge_sql(
+    let unprefixed_advisories = advisories::merge_sql_unprefixed(
         &mut advisories,
         root,
         sources,
@@ -84,8 +85,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         &sql_verdicts,
         config.baseline_ratchet.as_ref().map(|_| &mut advisory_sql),
     );
-    advisories.extend(std::mem::take(&mut rules.advisories));
-    advisories.extend(std::mem::take(&mut filesystem_rules.advisories));
+    advisories.extend(task_advisories);
     if config.baseline_ratchet.is_some() {
         advisory_sql.remember_metadata(
             advisories
@@ -125,9 +125,8 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     } else {
         advisories.extend(directive_audit.findings);
     }
-    // The public `rules` list has historically contained both codebase and
-    // filesystem findings in that domain order. Preserve it while retaining
-    // the distinct adapter identity in optional suppression accounting.
+    // Keep codebase then filesystem order in public `rules` while retaining
+    // distinct adapter identities in suppression accounting.
     rules.findings.extend(filesystem_rules.findings);
     advisories::demote(
         config,
@@ -186,6 +185,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         analysis_warning_count,
         analysis_fallbacks: config.analysis_fallbacks.clone(),
         advisories,
+        unprefixed_advisories,
         postgres_lock_inventory_configured_once: config.postgres_lock_inventory_configured_once,
         sql_verdicts,
         sql_skipped_statements: facts.sql_skipped_statements(),

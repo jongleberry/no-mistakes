@@ -1,7 +1,8 @@
 use super::{
     cached_analysis, canonical_filter_key, json_raw, CachedAnalysis, PreparedScope, ReportCache,
 };
-use crate::{options::ProjectOptions, queue::parse_queue_direction};
+use crate::options::{project_roots, ProjectOptions};
+use crate::queue::parse_queue_direction;
 use anyhow::{bail, Result};
 use no_mistakes::queue::{
     analyze_project_with_prepared_facts_and_catalog_and_session,
@@ -86,25 +87,21 @@ fn render_queue_report(
     match report_type {
         "queues" => Ok(json_raw(report)),
         "queueEdges" => {
-            let depth = no_mistakes::cli::root_scoped_edge_depth(&options.files, options.depth);
-            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
-            Ok(json_raw(
-                &indexed
-                    .expect("typed queue traversal is prepared")
-                    .edge_view(&files, depth),
-            ))
+            let files = project_roots(options);
+            let indexed = indexed.expect("typed queue traversal is prepared");
+            let depth = no_mistakes::cli::root_scoped_edge_depth(&files, options.depth);
+            let files = indexed.resolve_roots(root, &files)?;
+            Ok(json_raw(&indexed.edge_view(&files, depth)))
         }
         "queueRelated" => {
-            if options.files.is_empty() {
+            let files = project_roots(options);
+            if files.is_empty() {
                 bail!("files must contain at least one file");
             }
             let direction = parse_queue_direction(options.direction.as_deref())?;
-            let files = no_mistakes::cli::with_root_relative_spellings(root, &options.files);
-            Ok(json_raw(
-                &indexed
-                    .expect("typed queue traversal is prepared")
-                    .related(&files, direction),
-            ))
+            let indexed = indexed.expect("typed queue traversal is prepared");
+            let files = indexed.resolve_roots(root, &files)?;
+            Ok(json_raw(&indexed.related(&files, direction)))
         }
         "queueCheck" if options.include_diagnostics => Ok(json_raw(&CheckReport {
             findings: &report.check,

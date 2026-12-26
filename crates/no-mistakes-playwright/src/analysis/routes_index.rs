@@ -8,8 +8,14 @@ use std::path::Path;
 pub fn route_index(root: &Path, routes: &[Route]) -> RouteIndex {
     let mut index = RouteIndex::default();
     for route in routes {
+        // URL occurrences alone cannot establish a client transition from the
+        // intercepting layout. Keep the slot in the coverage inventory.
+        let file = relative_string(root, &route.file);
+        if crate::routes::intercepted(&file) {
+            continue;
+        }
         let target = RouteTarget {
-            route_file: std::sync::Arc::new(relative_string(root, &route.file)),
+            route_file: std::sync::Arc::new(file),
             pattern: std::sync::Arc::new(route.pattern.clone()),
             segments: matcher::pattern_segments(&route.pattern)
                 .into_iter()

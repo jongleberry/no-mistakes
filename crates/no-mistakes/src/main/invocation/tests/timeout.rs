@@ -101,7 +101,7 @@ fn verbose_timeout_without_progress_preserves_partial_counters_and_stays_bounded
         command
             .args([
                 "--exact",
-                "invocation::tests::timeout::partial_timeout_subprocess_helper",
+                &super::helper_filter(module_path!(), "partial_timeout_subprocess_helper"),
                 "--nocapture",
             ])
             .env("NO_MISTAKES_PARTIAL_TIMEOUT_MODE", mode)

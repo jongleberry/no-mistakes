@@ -68,7 +68,15 @@ pub fn evaluate_with_deferred(
     let allow = compiled.allow.clone().bind_catalog_columns(catalog);
     let unseen = scan.allowances(&allow);
     *warning = scan.warning;
-    let mut findings = scan.findings;
+    let findings = scan.findings;
+    let audit_unused = catalog.can_audit_shape_inventory_allowances()
+        || (!compiled.allow_enum_types && catalog.can_audit_relation_allowances());
+    let mut findings = allow.with_unused_audit(audit_unused).apply_with(
+        findings,
+        |finding| finding,
+        |finding| finding,
+        &unseen,
+    );
     if let Some(message) = compiled
         .message
         .as_deref()
@@ -78,15 +86,6 @@ pub fn evaluate_with_deferred(
             finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
         }
     }
-    sort_findings(&mut findings);
-    let audit_unused = catalog.can_audit_shape_inventory_allowances()
-        || (!compiled.allow_enum_types && catalog.can_audit_relation_allowances());
-    let mut findings = allow.with_unused_audit(audit_unused).apply_with(
-        findings,
-        |finding| finding,
-        |finding| finding,
-        &unseen,
-    );
     sort_findings(&mut findings);
     Ok(findings)
 }

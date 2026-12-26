@@ -1,13 +1,8 @@
 import type { QueryIncompleteFile } from "./query-types";
-import type { ProjectOptions } from "./traversal-types";
+import type { ReactAnalyzeOptions, ReactCheckOptions } from "./project-option-types";
 
-export interface ReactReportOptions extends ProjectOptions {
-  /**
-   * Return an object with `incompleteFiles` instead of a bare array:
-   * `{ components }` from `reactAnalyze`, `{ findings }` from `reactCheck`.
-   */
-  includeDiagnostics?: boolean;
-}
+/** Options accepted by `reactAnalyze()` or `reactCheck()`. */
+export type ReactReportOptions = ReactAnalyzeOptions | ReactCheckOptions;
 
 export interface ReactAnalyzeReport {
   components: ReactComponentFacts[];

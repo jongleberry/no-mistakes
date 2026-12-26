@@ -14,13 +14,14 @@ pub(super) fn seed_coverage_from_edges<'a>(
                 test_file,
                 test_name,
                 describe_path,
+                route_file,
                 route,
                 url,
                 attribution,
                 ..
             } => seed_route(
                 by_route,
-                route,
+                (route_file, route),
                 url,
                 test_file,
                 test_name,
@@ -97,7 +98,7 @@ pub(super) fn seed_coverage_from_edges<'a>(
 
 fn seed_route<'a>(
     by_route: &mut RouteCoverageEntry<'a>,
-    route: &'a str,
+    route: (&'a str, &'a str),
     url: &std::sync::Arc<String>,
     test_file: &std::sync::Arc<String>,
     test_name: &Option<std::sync::Arc<String>>,

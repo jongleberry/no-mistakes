@@ -4,7 +4,7 @@ type Run = (id: string) => Promise<unknown>;
 type Table = Record<string, Run>;
 type Store = { load: Run };
 
-/** No line of this file is reported: the tables are parameters. */
+/** Passed-table cases: unmutated parameter tables stay quiet; local non-data writes and unread forms are marked `// unanalyzable`. */
 export async function byKey(ids: string[], table: Table, kind: string) {
   for (const id of ids) await table[kind](id);
 }
@@ -369,5 +369,28 @@ export async function storeEntryPlainWrite(ids: string[], stores: Record<string,
   Object.assign(stores.admin, { status: "running" });
   for (const id of ids) {
     await stores[kind].load(id);
+  }
+}
+
+export async function jobStepsResetPush(job: { steps: Run[]; status: string }) {
+  job.steps = [];
+  job.steps.push(load);
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function jobStepsPush(job: { steps: Run[]; status: string }) {
+  job.steps.push(load);
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a"); // unanalyzable
+  }
+}
+
+export async function jobLogsResetPushPlain(job: { steps: Run[]; logs: string[] }) {
+  job.logs = [];
+  job.logs.push("ok");
+  for (let at = 0; at < job.steps.length; at += 1) {
+    await job.steps[at]("a");
   }
 }

@@ -80,10 +80,11 @@ impl SymbolIndex {
         import_resolution_cache: Option<&crate::codebase::ts_resolver::ImportResolutionCache>,
         session: &crate::codebase::analysis_session::AnalysisSession,
     ) -> Self {
-        let resolver = crate::codebase::ts_resolver::ProjectImportResolver::new(
+        let resolver = GraphImportResolver::new(
             glob_inputs.tsconfig,
             glob_inputs.tsconfig_catalog,
             glob_inputs.graph_files,
+            None,
             import_resolution_cache,
             session,
         );
@@ -183,3 +184,5 @@ impl SymbolIndex {
             .map(|(path, _, _)| path.as_ref())
     }
 }
+
+include!("symbol_index_explicit.rs");

@@ -142,6 +142,9 @@ fn run_application(
         sources,
         &mut output,
     );
+    for finding in output.findings.iter_mut().chain(&mut output.advisories) {
+        finding.message = rule.with_message(std::mem::take(&mut finding.message));
+    }
     let unproven_files = &measured.unproven_files;
     let measured = measured.counts;
     let (evaluated, allowance_used) =

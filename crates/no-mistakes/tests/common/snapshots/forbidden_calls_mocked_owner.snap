@@ -15,7 +15,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/avoid-through.mts",
           "import": "analyzeProject",
           "line": 3,
-          "message": "forbidden call (application #1): repository function `packages/no-mistakes/src/analyze.mts#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: repository function `packages/no-mistakes/src/analyze.mts#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "repository function `packages/no-mistakes/src/analyze.mts#analyzeProject`"
@@ -24,7 +24,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/direct-mock.test.mts",
           "import": "analyzeProject",
           "line": 4,
-          "message": "forbidden call (application #1): module export `no-mistakes#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `no-mistakes#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `no-mistakes#analyzeProject`"
@@ -33,7 +33,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/direct-mock.test.mts",
           "import": "analyzeProject",
           "line": 6,
-          "message": "forbidden call (application #1): module export `no-mistakes#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `no-mistakes#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `no-mistakes#analyzeProject`"
@@ -42,7 +42,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "file": "src/other-through.mts",
           "import": "analyzeProject",
           "line": 3,
-          "message": "forbidden call (application #1): module export `no-mistakes#analyzeProject`; use its replacement, or exclude this file in the rule",
+          "message": "forbidden call: module export `no-mistakes#analyzeProject`; use its replacement, or exclude this file in the rule",
           "rule": "forbidden-calls",
           "sourceLine": "analyzeProject()",
           "target": "module export `no-mistakes#analyzeProject`"

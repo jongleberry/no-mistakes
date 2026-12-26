@@ -85,7 +85,8 @@ fn documented_option_mappings_reject_unknown_keys() {
         for example in yaml_examples(&std::fs::read_to_string(page).unwrap()) {
             let rules = example.get("rules").and_then(Value::as_sequence);
             for entry in rules.into_iter().flatten() {
-                let Some(rule) = entry.get("rule").and_then(Value::as_str) else {
+                let Some(rule) = no_mistakes_rule_kernel::config::rules::RuleDef::raw_id(entry)
+                else {
                     continue;
                 };
                 let Some(options) = entry.get("options") else {

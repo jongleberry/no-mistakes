@@ -17,7 +17,6 @@ impl ImportCollector {
         } else {
             name
         };
-        let callee_binding_scope = self.callee_binding_scope(&name);
         self.erased_references.push(self.symbol_references.len());
         self.symbol_references.push(FunctionCall {
             caller: self.current_function(),
@@ -29,7 +28,9 @@ impl ImportCollector {
             is_callback: false,
             invocation: InvocationKind::Call,
             target_identity: CallTargetIdentity::Unknown,
-            callee_binding_scope,
+            // Type bindings were resolved above. Only value uses such as
+            // `typeof Item` take their scope from the value binding stack.
+            callee_binding_scope: None,
             static_arg: None,
         });
     }

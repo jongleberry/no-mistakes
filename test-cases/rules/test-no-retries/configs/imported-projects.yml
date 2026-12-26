@@ -1,0 +1,37 @@
+tests:
+  vitest:
+    configs:
+      - vitest/named.config.ts
+      - vitest/named-clean.config.ts
+      - vitest/default.config.ts
+      - vitest/default-clean.config.ts
+      - vitest/reexport-chain.config.ts
+      - vitest/reexport-chain-clean.config.ts
+      - vitest/default-reexport-clean.config.ts
+      - vitest/nested-spread.config.ts
+      - vitest/nested-spread-clean.config.ts
+      - vitest/unread-entry.config.ts
+      - vitest/unread-entry-clean.config.ts
+      - vitest/pushed.config.ts
+      - vitest/pushed-clean.config.ts
+      - vitest/reexport-pushed.config.ts
+      - vitest/barrel-pushed-from.config.ts
+      - vitest/barrel-star-pushed.config.ts
+      - vitest/barrel-pushed-from-clean.config.ts
+      - vitest/assigned.config.ts
+      - vitest/assigned-clean.config.ts
+      - vitest/mutable-let.config.ts
+      - vitest/package.config.ts
+      - vitest/package-clean.config.ts
+      - vitest/call.config.ts
+      - vitest/module-call.config.ts
+      - vitest/call-clean.config.ts
+  playwright:
+    configs:
+      - playwright/named.config.ts
+      - playwright/named-clean.config.ts
+      - playwright/unread-entry.config.ts
+      - playwright/unread-entry-clean.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository

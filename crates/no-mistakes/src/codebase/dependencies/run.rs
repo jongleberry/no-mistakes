@@ -11,7 +11,11 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
     std::mem::forget(shared);
     for diagnostic in &result.diagnostics {
         let kind = diagnostic.kind;
-        if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback {
+        if matches!(
+            kind,
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::DotnetMsbuildFallback
+                | crate::codebase::ts_resolver::TsConfigDiagnosticKind::BuildOutputImportsSkipped
+        ) {
             crate::diagnostics::print_stderr(format_args!("warning: {}", diagnostic.detail));
         }
         if let (crate::codebase::ts_resolver::TsConfigDiagnosticKind::EmptyQueueGlob, Some(config)) =
@@ -24,6 +28,17 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             ));
         }
         if kind == crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableMarkdown {
+            if let Some(file) = &diagnostic.file {
+                crate::diagnostics::print_stderr(format_args!(
+                    "warning: {}: {}",
+                    file.display(),
+                    diagnostic.detail
+                ));
+            }
+        }
+        if diagnostic.kind
+            == crate::codebase::ts_resolver::TsConfigDiagnosticKind::DeletedEntrypoint
+        {
             if let Some(file) = &diagnostic.file {
                 crate::diagnostics::print_stderr(format_args!(
                     "warning: {}: {}",
@@ -52,7 +67,8 @@ pub fn run(args: TraverseArgs, direction: Direction) -> Result<()> {
             continue;
         }
         let suffix = match kind {
-            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder => "",
+            crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnreadableLaunchFolder
+            | crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnplacedRustName => "",
             crate::codebase::ts_resolver::TsConfigDiagnosticKind::UnanalyzableGoSource => {
                 " Go interface dependencies may be incomplete."
             }

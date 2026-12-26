@@ -271,6 +271,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "scripts/env-split-comment",
+          "line": 1,
+          "message": "scripts/env-split-comment: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",
+          "rule": "shellcheck-runner",
+          "sourceLine": "#!/usr/bin/env -S bash # don't edit",
+          "target": "unanalyzable"
+        },
+        {
           "file": "scripts/env-split-options",
           "line": 1,
           "message": "scripts/env-split-options: shellcheck analysis is incomplete: ShellCheck executable was not found; install shellcheck and make it available on PATH. This check requires ShellCheck to validate selected shell scripts.",

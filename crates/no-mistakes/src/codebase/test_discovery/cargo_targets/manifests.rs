@@ -18,11 +18,18 @@ impl<'a> Manifests<'a> {
     pub(super) fn read(&mut self, path: &Path) -> Option<&toml::Value> {
         self.values
             .entry(path.to_path_buf())
-            .or_insert_with(|| {
-                self.sources
-                    .read_path(path)
-                    .ok()
-                    .and_then(|source| toml::from_str(&source).ok())
+            .or_insert_with(|| match self.sources.read_path(path) {
+                Ok(source) => toml::from_str(&source).ok(),
+                Err(error) => {
+                    if error.kind() != std::io::ErrorKind::NotFound {
+                        self.sources.record_unread_source(
+                            path,
+                            crate::codebase::lang_frontends::source_text::SourceLanguage::Rust,
+                            &error,
+                        );
+                    }
+                    None
+                }
             })
             .as_ref()
     }

@@ -3,12 +3,12 @@
 use crate::ast::js_literal;
 use oxc_ast::ast::Expression;
 
-/// Extensions that cannot load a React component when a template ends with them.
+/// Asset and content extensions (MDX included) whose template loads are not reported.
 const NON_COMPONENT_EXTENSIONS: &[&str] = &[
     "json", "json5", "jsonc", "css", "scss", "sass", "less", "styl", "svg", "png", "jpg", "jpeg",
-    "gif", "webp", "avif", "ico", "bmp", "txt", "md", "wasm", "woff", "woff2", "ttf", "otf", "eot",
-    "mp3", "wav", "ogg", "mp4", "webm", "pdf", "yaml", "yml", "toml", "xml", "csv", "graphql",
-    "gql", "sql",
+    "gif", "webp", "avif", "ico", "bmp", "txt", "md", "mdx", "po", "wasm", "woff", "woff2", "ttf",
+    "otf", "eot", "mp3", "wav", "ogg", "mp4", "webm", "pdf", "yaml", "yml", "toml", "xml", "csv",
+    "graphql", "gql", "sql",
 ];
 
 pub(super) fn import_specifier(source: &Expression<'_>) -> Option<String> {

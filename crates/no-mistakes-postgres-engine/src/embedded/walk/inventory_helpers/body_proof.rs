@@ -111,7 +111,7 @@ impl<'a> BodyWalker<'a, '_> {
     pub(super) fn mark_parameters(&mut self) {
         let followed = |binding: &ScopeBinding| match binding {
             ScopeBinding::Tracked(_) => true,
-            ScopeBinding::Options(built) => built.executors().next().is_some(),
+            ScopeBinding::Options(built) => built.all_executors().next().is_some(),
             _ => false,
         };
         if self.ctx.opened.is_empty() || self.scopes.iter().flat_map(|s| s.values()).any(followed) {
@@ -127,8 +127,8 @@ impl<'a> BodyWalker<'a, '_> {
         }
     }
 
-    pub(super) fn is_arguments_read(&self, expr: &Expression<'_>) -> bool {
-        matches!(unwrap_ts_wrappers(expr), Expression::Identifier(id) if id.name == "arguments")
+    fn is_own_arguments(&self, name: &str) -> bool {
+        name == "arguments"
             && self.nested_fn_depth == 0
             && !self
                 .scopes
@@ -137,15 +137,12 @@ impl<'a> BodyWalker<'a, '_> {
                 .any(|scope| scope.contains_key("arguments"))
     }
 
+    pub(super) fn is_arguments_read(&self, expr: &Expression<'_>) -> bool {
+        matches!(unwrap_ts_wrappers(expr), Expression::Identifier(id) if self.is_own_arguments(id.name.as_str()))
+    }
+
     pub(super) fn note_arguments_read(&mut self, name: &str) {
-        if name == "arguments"
-            && self.nested_fn_depth == 0
-            && !self
-                .scopes
-                .iter()
-                .skip(self.own_scope_index)
-                .any(|scope| scope.contains_key("arguments"))
-        {
+        if self.is_own_arguments(name) {
             self.helper.reads_arguments = true;
         }
     }

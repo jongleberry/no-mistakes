@@ -19,15 +19,19 @@ fn visit_variable_declarator_with_scope(
             let source_name = name.clone().or_else(|| function_name(function));
             let pushed_syntactic_caller = collector.push_syntactic_caller(source_name);
             let scope_name = name.or_else(|| function_name(function));
-            push_variable_function_scope(
-                collector,
-                declarator,
-                scope_name,
-                CallableId(function.span.start),
-            );
-            if let Some(self_name) = function_name(function) {
+            let callable_id = CallableId(function.span.start);
+            push_variable_function_scope(collector, declarator, scope_name, callable_id);
+            collector.add_type_parameter_names(function.type_parameters.as_deref());
+            collector.add_formal_parameters(&function.params);
+            // A parameter can shadow the expression's self-name inside its body.
+            if let Some(self_name) = function_name(function).filter(|name| {
+                !collector
+                    .local_stack
+                    .last()
+                    .is_some_and(|scope| scope.contains(name))
+            }) {
                 collector.add_binding_name(&self_name);
-                collector.record_callable_binding(&self_name);
+                collector.record_callable_binding_id(&self_name, callable_id);
                 collector.insert_callable_alias(CallableAliasBinding {
                     alias: CallableAlias {
                         scope: collector.current_function(),
@@ -41,8 +45,6 @@ fn visit_variable_declarator_with_scope(
                     lexical_scope_depth: collector.local_stack.len() - 1,
                 });
             }
-            collector.add_type_parameter_names(function.type_parameters.as_deref());
-            collector.add_formal_parameters(&function.params);
             walk_function_with_body_bindings(collector, function, true);
             collector.pop_function_scope(true);
             collector.pop_syntactic_caller(pushed_syntactic_caller);

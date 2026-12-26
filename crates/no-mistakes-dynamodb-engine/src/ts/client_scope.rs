@@ -1,4 +1,5 @@
 use super::command_join::join_command_scopes;
+use super::const_join::join_consts;
 use super::literals::StaticExpr;
 use super::local_clients::ClientSlot;
 use super::scope::CommandVarEntry;
@@ -28,7 +29,7 @@ pub(super) struct BranchSnapshot {
 
 impl BranchSnapshot {
     pub(super) fn join_with(&mut self, other: BranchSnapshot) {
-        self.consts.retain(|k, v| other.consts.get(k) == Some(v));
+        join_consts(&mut self.consts, &other.consts);
         join_command_scopes(&mut self.cmds, &other.cmds);
         join_client_scopes(&mut self.clients, &other.clients);
     }
@@ -73,7 +74,7 @@ impl TsCollector<'_> {
     }
 
     pub(super) fn join_snapshot(&mut self, snap: BranchSnapshot) {
-        self.consts.retain(|k, v| snap.consts.get(k) == Some(v));
+        join_consts(&mut self.consts, &snap.consts);
         join_command_scopes(&mut self.command_var_scopes, &snap.cmds);
         join_client_scopes(&mut self.client_var_scopes, &snap.clients);
     }

@@ -14,7 +14,11 @@ impl<'a> Collector<'a> {
             };
             match (context, name.as_str()) {
                 (Context::Fetch, "next") | (Context::Config, "experimental") => {
-                    if let Expression::ObjectExpression(nested) = &property.value {
+                    let value = match context {
+                        Context::Fetch => property.value.get_inner_expression(),
+                        _ => &property.value,
+                    };
+                    if let Expression::ObjectExpression(nested) = value {
                         self.object(
                             nested,
                             if matches!(context, Context::Fetch) {
@@ -35,7 +39,10 @@ impl<'a> Collector<'a> {
                     }
                 }
                 (Context::Next, "tags")
-                    if !matches!(property.value, Expression::ArrayExpression(_)) =>
+                    if !matches!(
+                        property.value.get_inner_expression(),
+                        Expression::ArrayExpression(_)
+                    ) =>
                 {
                     self.unknown(property.span.start);
                 }

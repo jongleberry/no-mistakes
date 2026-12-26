@@ -1,0 +1,10 @@
+generated.mts
+fresh.mts
+shadow.ts
+tracked.ts
+negated.mts
+!negated.mts
+built/
+gen/
+*.js
+!kept.js

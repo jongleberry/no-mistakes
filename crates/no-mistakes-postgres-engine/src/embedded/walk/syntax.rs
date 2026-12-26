@@ -41,11 +41,11 @@ impl ScopeVisitor<'_> {
             })
     }
 
-    pub(super) fn record_configured_call(&mut self, call: &CallExpression<'_>) {
+    pub(super) fn record_configured_call(&mut self, call: &CallExpression<'_>) -> bool {
         let syntax = &self.executor_options.executor_syntax;
         let callee = unwrap_ts_wrappers(&call.callee);
         if syntax.tagged_templates && self.configured_receiver(callee) {
-            return;
+            return false;
         }
         if let Expression::StaticMemberExpression(member) = callee {
             let method = member.property.name.as_str();
@@ -53,7 +53,7 @@ impl ScopeVisitor<'_> {
                 && self.configured_receiver(&member.object)
             {
                 resolve::push_confirmed(self, call, method.to_owned());
-                return;
+                return false;
             }
             if syntax.transaction_methods.iter().any(|m| m == method)
                 && self.configured_receiver(&member.object)
@@ -61,18 +61,23 @@ impl ScopeVisitor<'_> {
                 if let Some(param) = callback_parameter(call) {
                     self.method_parameters.insert(param);
                 }
-                return;
+                return false;
             }
         }
         resolve::record_executor_call(self, call);
-        self.record_library_sql(call);
+        self.record_library_sql(call)
     }
 
     pub(super) fn record_tag(&mut self, tag: &TaggedTemplateExpression<'_>) {
         let direct = self.executor_options.executor_syntax.tagged_templates
             && self.configured_receiver(&tag.tag);
         let range = (tag.span.start, tag.span.end);
-        if !direct && !self.inventory_helpers.queries.contains_key(&range) {
+        let opened = !direct
+            && self
+                .inventory_helpers
+                .opened_destructured_sql
+                .contains(&range);
+        if !direct && !opened && !self.inventory_helpers.queries.contains_key(&range) {
             return;
         }
         let mut sql = String::new();
@@ -82,11 +87,17 @@ impl ScopeVisitor<'_> {
             }
             sql.push_str(&tags::quasi_text(quasi, false));
         }
+        if opened {
+            self.record_opened_destructured_tag(tag, sql);
+            return;
+        }
         let span = tag.tag.span();
         if !direct {
             self.inventory_helpers.queries.insert(
                 range,
                 EmbeddedSqlCall {
+                    line: byte_offset_to_line(self.source, tag.span.start as usize),
+                    execution_range: range,
                     sql_text: Some(sql),
                     ..Default::default()
                 },

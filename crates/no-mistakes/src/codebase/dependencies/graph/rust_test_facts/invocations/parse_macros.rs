@@ -73,6 +73,7 @@ impl WalkCtx<'_> {
             source: &wrapped,
             mod_path: self.mod_path.clone(),
             impl_type: self.impl_type.clone(),
+            impl_block: self.impl_block,
             impl_type_is_concrete: self.impl_type_is_concrete,
             impl_is_trait: self.impl_is_trait,
             caller_scope: self.caller_scope.clone(),

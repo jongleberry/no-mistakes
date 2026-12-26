@@ -4,13 +4,14 @@ impl GraphFiles {
         probe: &SkippedImportProbe<'_>,
         facts: &dyn TsFactLookup,
         jest: &[BoundMapper],
+        withheld_mask: u8,
     ) -> Vec<PathBuf> {
         if self.is_skipped_tiered_or_probed() || !self.has_skipped_candidates() {
             return Vec::new();
         }
         let prefilter = SkippedPreFilter::new(
             self.skipped_root(),
-            self.candidate_dir_mask(),
+            self.candidate_dir_mask() | withheld_mask,
             probe.tsconfig,
             probe.tsconfig_catalog,
             probe.session,
@@ -20,7 +21,8 @@ impl GraphFiles {
             .record_work("graph.skipped_import_probes", self.indexable.len() as u64);
         let matches = |path: &PathBuf| {
             let Some(file) = facts.get_ts_facts(path) else {
-                return false;
+                // A lazy importer may acquire facts before diagnostics run.
+                return withheld_mask != 0;
             };
             let in_skipped_dir = path_has_admittable_dir(prefilter.root, path, prefilter.dir_mask);
             file_has_candidate_specifier(

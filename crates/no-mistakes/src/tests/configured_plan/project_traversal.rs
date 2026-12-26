@@ -6,12 +6,15 @@ use crate::codebase::dependencies::graph::{DepGraph, NodeId};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+pub(in crate::tests) type Continuations<'a> = Vec<(&'a Path, Option<&'a str>, Option<&'a str>)>;
+
 /// A graph hit normally defers target selection to discovery. Discovery can
 /// hide a parent target behind a nested config, so keep explicit owners too.
 pub(super) fn restore_targets(
     root: &Path,
     discovered: &DiscoveredTests,
     candidates: &[SelectedTest],
+    continuations: Continuations<'_>,
     selected: &mut BTreeMap<PathBuf, SelectedTest>,
 ) {
     for candidate in candidates {
@@ -33,6 +36,27 @@ pub(super) fn restore_targets(
             test.targets.clone_from(known);
         }
         super::super::configured_plan_candidates::merge_selected(test, candidate);
+    }
+    // Keep the graph's reason and confidence. Discovery may only know the
+    // nested config, even though the actual consumer is a parent project.
+    for (path, config, name) in continuations {
+        let Some(test) = selected.get_mut(path) else {
+            continue;
+        };
+        let Some(known) = discovered.targets_by_path.get(path) else {
+            continue;
+        };
+        let target = crate::codebase::test_discovery::playwright_fallback_target(
+            config,
+            name,
+            &test.test_file,
+        );
+        if test.targets.is_empty() {
+            test.targets.clone_from(known);
+        }
+        if !test.targets.contains(&target) {
+            test.targets.push(target);
+        }
     }
 }
 

@@ -6,6 +6,7 @@ use crate::tests::{prepared_plan::PreparedTestPlanRequest, TestFramework};
 
 pub(in crate::tests) enum HookScope<'a> {
     Generic,
+    Recover(&'a mut HashMap<PathBuf, SelectedTest>, HashSet<PathBuf>),
     Playwright(
         &'a DiscoveredTests,
         &'a mut Vec<SelectedTest>,
@@ -28,7 +29,9 @@ pub(in crate::tests) fn deleted_import_tests(
     }
     let mut selected = HashMap::new();
     let graph = prepared.graph()?;
-    if let HookScope::Playwright(_, _, _, prerequisites) = &mut hooks {
+    if let HookScope::Playwright(_, _, _, prerequisites) | HookScope::Recover(_, prerequisites) =
+        &mut hooks
+    {
         prerequisites.extend(
             graph
                 .playwright_setup_projects()
@@ -115,7 +118,9 @@ pub(super) fn generic(
     prepared: &PreparedTestPlanRequest,
     live: &[PathBuf],
 ) -> Result<Vec<SelectedTest>> {
-    let mut selected = deleted_import_tests(prepared, None, HookScope::Generic)?;
+    let mut possible = HashMap::new();
+    let hooks = HookScope::Recover(&mut possible, HashSet::new());
+    let mut selected = deleted_import_tests(prepared, None, hooks)?;
     let deleted = import_deletions(prepared);
     if deleted.is_empty() {
         return Ok(selected);
@@ -127,13 +132,13 @@ pub(super) fn generic(
     let files = live.iter().cloned().collect::<HashSet<_>>();
     let mut discovered = DiscoveredTests::default();
     discovered.tests.extend_from_slice(live);
-    let candidates = crate::tests::configured_plan::project_dependents(
+    let (candidates, _) = crate::tests::configured_plan::project_dependents(
         &prepared.root,
         graph,
         &discovered,
         deleted.iter().map(|path| (path, true)),
         &files,
-        selected.iter(),
+        selected.iter().chain(possible.values()),
     );
     for mut test in candidates {
         let path =

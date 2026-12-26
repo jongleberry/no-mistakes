@@ -9,16 +9,19 @@ use std::path::{Path, PathBuf};
 
 // A setup project can have downstream projects of its own. Follow only
 // dependency names from the same config, even when package names repeat.
-pub(in crate::tests) fn candidates<'a>(
+pub(in crate::tests) fn candidates<'a, 'g>(
     root: &Path,
-    graph: &DepGraph,
+    graph: &'g DepGraph,
     discovered: &DiscoveredTests,
     changed: impl Iterator<Item = (&'a PathBuf, bool)>,
     tests: &HashSet<PathBuf>,
     deleted: impl Iterator<Item = &'a SelectedTest>,
-) -> Vec<SelectedTest> {
+) -> (
+    Vec<SelectedTest>,
+    super::project_traversal::Continuations<'g>,
+) {
     if graph.playwright_setup_projects().next().is_none() {
-        return Vec::new();
+        return Default::default();
     }
     let (direct, fallback) = super::project_candidates::project_owners(root, graph, discovered);
     let mut tests = std::borrow::Cow::Borrowed(tests);
@@ -112,7 +115,7 @@ pub(in crate::tests) fn candidates<'a>(
             &mut possible,
         );
     }
-    super::possible_consumers::expand_shared(
+    let confirmed = super::possible_consumers::expand_shared(
         graph,
         &index,
         std::iter::empty(),
@@ -134,7 +137,15 @@ pub(in crate::tests) fn candidates<'a>(
         "possible-playwright-project-dependency",
         Confidence::Low,
     ));
-    candidates
+    let mut continuations = Vec::new();
+    for (path, owners) in fallback {
+        for (config, name, uncertain) in owners {
+            if !uncertain && confirmed.files.contains_key(&(config, name)) {
+                continuations.push((path, config, name));
+            }
+        }
+    }
+    (candidates, continuations)
 }
 
 type Key<'a> = (Option<&'a str>, Option<&'a str>);

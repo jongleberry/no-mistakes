@@ -48,6 +48,33 @@ fn changed_playwright_setup_direct_seed_reaches_an_importer_in_another_config() 
 }
 
 #[test]
+fn changed_playwright_setup_generic_deletion_keeps_fallback_importer_as_seed() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("removed.ts")).unwrap();
+    let output = run(&[
+        "tests",
+        "plan",
+        "--diff",
+        root.join("removed.diff").to_str().unwrap(),
+        "--config",
+        "recover.yml",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    let selected = plan["selected_tests"].as_array().unwrap();
+    assert_eq!(selected.len(), 1, "{plan}");
+    assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+    assert_eq!(selected[0]["confidence"], "low");
+    assert_eq!(selected[0]["reasons"][0]["changed_file"], "removed.ts");
+    assert!(selected[0].get("targets").is_none());
+}
+
+#[test]
 fn changed_playwright_setup_generic_deletion_follows_the_former_project() {
     let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
     let root = copy.path();
@@ -270,6 +297,13 @@ fn changed_playwright_setup_configured_consumers_keep_their_owner_and_scope() {
             "bay",
         ),
         ("consumer.yml", "start/seed.spec.ts", "shore/**", ""),
+        (
+            "nested-reader.yml",
+            "state.json",
+            "coast/bay.spec.ts",
+            "bay",
+        ),
+        ("nested-reader.yml", "state.json", "shore/**", ""),
         ("bridge.yml", "state.json", "delta/leaf.spec.ts", "leaf"),
     ] {
         let output = run(&[

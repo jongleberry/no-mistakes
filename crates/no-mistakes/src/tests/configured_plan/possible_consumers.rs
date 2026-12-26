@@ -64,7 +64,8 @@ pub(super) fn expand_shared<'a>(
     readers: &AffectedProjects<'a>,
     affected: &AffectedProjects<'a>,
     possible: &mut AffectedProjects<'a>,
-) {
+) -> AffectedProjects<'a> {
+    let mut confirmed = AffectedProjects::default();
     let mut queue = direct
         .map(|path| (NodeId::file(path), path))
         .collect::<Vec<_>>();
@@ -105,7 +106,7 @@ pub(super) fn expand_shared<'a>(
             &BTreeSet::new(),
             expanded.entry(file).or_default(),
             pending,
-            &mut AffectedProjects::default(),
+            &mut confirmed,
             &mut inferred,
         );
         for next in inferred.files.into_keys() {
@@ -125,4 +126,5 @@ pub(super) fn expand_shared<'a>(
             }
         }
     }
+    confirmed
 }

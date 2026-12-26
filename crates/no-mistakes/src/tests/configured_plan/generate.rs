@@ -124,17 +124,19 @@ pub(super) fn generate_configured_plan_with_prepared(
         let (deleted, possible) = super::plan::configured_deleted_imports(
             prepared, framework, &all_test_set, discovered_tests, &mut targeted_candidates,
         )?;
+        let mut continuations = Default::default();
         if framework == TestFramework::Playwright {
             let removed = super::plan::import_deletions(prepared);
-            targeted_candidates.extend(setup_projects::candidates(
+            let (projects, confirmed) = setup_projects::candidates(
                 root, graph, discovered_tests,
                 changed_files.iter().map(|file| (file, false)).chain(removed.iter().map(|file| (file, true))),
                 &all_test_set, deleted.iter().chain(&possible),
-            ));
+            );
+            continuations = confirmed;
+            targeted_candidates.extend(projects);
             let files = changed_files.iter().chain(&removed);
-            targeted_candidates.extend(files.clone().flat_map(
-                |file| super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None),
-            ));
+            targeted_candidates.extend(files.clone().flat_map(|file|
+                super::setup_candidates::candidates(root, graph, file, Some(discovered_tests), None)));
             targeted_candidates.extend(storage_state::candidates(root, graph, discovered_tests, files));
         }
         let mut groups = configured_groups(&env, framework);
@@ -162,7 +164,7 @@ pub(super) fn generate_configured_plan_with_prepared(
             vitest_setup_fallback: &mut vitest_setup_fallback,
         })?;
         if framework == TestFramework::Playwright {
-            project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, &mut selection.selected_map);
+            project_traversal::restore_targets(root, discovered_tests, &targeted_candidates, continuations, &mut selection.selected_map);
         }
         Ok((
             native_dependency_candidates, native_semantic_seeds, lockfile_seed_result,
@@ -186,9 +188,7 @@ pub(super) fn generate_configured_plan_with_prepared(
         lockfile_seed_result, vitest_setup_fallback, selection,
     })?;
     if framework == TestFramework::Playwright {
-        plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(
-            root, graph, changed_files, discovered_tests, &plan.selected_tests,
-        ));
+        plan.warnings.extend(crate::playwright::navigation_warnings::for_selection(root, graph, changed_files, discovered_tests, &plan.selected_tests));
         plan.warnings = sorted_warnings(plan.warnings);
     }
     if framework == TestFramework::Dotnet {

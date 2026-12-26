@@ -142,7 +142,19 @@ impl<'a> Loader<'a> {
         item: Body<'a>,
     ) -> std::collections::BTreeSet<std::path::PathBuf> {
         match item {
-            Body::Function(function, defaults) => {
+            Body::Function(function, mut defaults) => {
+                if let Some(name) = self
+                    .names
+                    .declared(function)
+                    .and_then(|fixture| fixture.name)
+                {
+                    if let Some(values) = self.indirect.get(&name) {
+                        defaults
+                            .entry("request.param".into())
+                            .or_default()
+                            .extend(values.iter().cloned());
+                    }
+                }
                 let outer = std::mem::take(&mut self.returns);
                 let results = std::mem::take(&mut self.results);
                 for param in function.parameters.iter_non_variadic_params() {

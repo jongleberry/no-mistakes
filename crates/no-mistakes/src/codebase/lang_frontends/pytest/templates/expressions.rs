@@ -36,6 +36,9 @@ impl<'a> Loader<'a> {
                 self.results.extend(self.paths_for(value));
             }
         }
+        if let Expr::YieldFrom(item) = expr {
+            self.results.extend(self.paths_for(&item.value));
+        }
         if matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_)) {
             self.returns.merge(self.scope.clone());
         }

@@ -10,6 +10,7 @@ mod deferred;
 mod expressions;
 mod fixtures;
 mod inheritance;
+mod parameters;
 mod paths;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
@@ -34,6 +35,7 @@ struct Loader<'a> {
     call_paths: BTreeMap<ruff_text_size::TextSize, BTreeSet<PathBuf>>,
     generators: Vec<(&'a ruff_python_ast::ExprGenerator, Bindings)>,
     providers: Paths,
+    indirect: Paths,
     classes: BTreeMap<String, Vec<usize>>,
     module_fixtures: Vec<deferred::Body<'a>>,
     definitions: Vec<inheritance::Class<'a>>,

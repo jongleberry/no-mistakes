@@ -330,7 +330,14 @@ fn jinja_loaders_are_scoped_to_fixture_dependencies_and_local_alternatives() {
 #[test]
 fn jinja_loaders_are_scoped_to_import_alternatives_and_fixture_results() {
     let root = fixture("python-template-loader");
-    for dir in ["imports", "returned", "yielded"] {
+    for dir in [
+        "imports",
+        "returned",
+        "yielded",
+        "delegated",
+        "indirect",
+        "subset",
+    ] {
         let file = format!("tests/{dir}/card.html");
         assert_traced(&root, DEFAULT, &file, &["tests/test_provider.py"]);
     }

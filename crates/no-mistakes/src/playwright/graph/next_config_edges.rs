@@ -17,6 +17,24 @@ pub(super) fn dependencies(
             .config_warnings
             .insert(path.clone(), message.clone());
     }
+    let uncertain: std::collections::BTreeSet<_> = navigations
+        .opened
+        .iter()
+        .filter(|(_, url)| index.uncertain_alias(url))
+        .map(|(spec, _)| {
+            spec.strip_prefix(root)
+                .unwrap_or(spec)
+                .display()
+                .to_string()
+        })
+        .collect();
+    if !uncertain.is_empty() {
+        let file = path.strip_prefix(root).unwrap_or(path).display();
+        let specs = uncertain.into_iter().collect::<Vec<_>>().join(", ");
+        navigations.config_warnings.insert(path.clone(), format!(
+            "{file}: cannot resolve every Next.js destination for {specs}. The plan includes possible config dependencies."
+        ));
+    }
     if !files.contains(path) {
         return Vec::new();
     }
@@ -49,17 +67,6 @@ pub(super) fn dependencies(
 
 // Config candidates explain omissions without creating a proven route edge.
 pub(super) fn possible(index: &RouteIndex, url: Option<&str>) -> Option<std::path::PathBuf> {
-    use no_mistakes_playwright::matcher;
     let config = index.next_config.as_ref()?;
-    let folded = url.map(str::to_ascii_lowercase);
-    let reference = folded.as_deref().map(matcher::reference_segments);
-    index
-        .proven_aliases
-        .iter()
-        .any(|source| {
-            reference.as_ref().is_none_or(|parts| {
-                matcher::can_match_segments(parts, &matcher::pattern_segments(source))
-            })
-        })
-        .then(|| config.clone())
+    (index.possible_mount(url) || index.aliases.possible_source(url)).then(|| config.clone())
 }

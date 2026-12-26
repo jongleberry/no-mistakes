@@ -50,7 +50,7 @@ fn exported<'a>(program: &'a Program<'a>) -> Option<&'a ObjectExpression<'a>> {
     }
 }
 
-pub(super) fn rules(program: &Program<'_>) -> Option<Vec<Rule>> {
+pub(super) fn rules(program: &Program<'_>) -> Option<(String, Vec<Rule>)> {
     let object = exported(program)?;
     // A static config without routing keys has nothing to diagnose.
     if object.properties.iter().all(|item| {
@@ -60,11 +60,16 @@ pub(super) fn rules(program: &Program<'_>) -> Option<Vec<Rule>> {
             _ => return false,
         };
         !key.is_computed()
-            && static_property_key_name(key)
-                .is_some_and(|key| !matches!(key.as_ref(), "redirects" | "rewrites" | "__proto__"))
+            && static_property_key_name(key).is_some_and(|key| {
+                !matches!(
+                    key.as_ref(),
+                    "redirects" | "rewrites" | "basePath" | "__proto__"
+                )
+            })
     }) {
-        return Some(Vec::new());
+        return Some(Default::default());
     }
+    let mut mount = String::new();
     let mut ordered = Vec::new();
     let mut visited = std::collections::BTreeSet::new();
     for item in &object.properties {
@@ -84,6 +89,16 @@ pub(super) fn rules(program: &Program<'_>) -> Option<Vec<Rule>> {
             return None;
         }
         match name.as_ref() {
+            "basePath" => {
+                let Expression::StringLiteral(path) = value? else {
+                    return None;
+                };
+                mount = no_mistakes_ts_facts::ast::js_literal(path).into_owned();
+                if !mount.is_empty() && (!super::literal_path(&mount) || mount.ends_with('/')) {
+                    return None;
+                }
+                continue;
+            }
             "output" if matches!(value,Some(Expression::StringLiteral(s)) if s.value == "standalone") => {
                 continue
             }
@@ -142,7 +157,10 @@ pub(super) fn rules(program: &Program<'_>) -> Option<Vec<Rule>> {
         }
     }
     ordered.sort_by_key(|rule| rule.phase);
-    Some(ordered)
+    for rule in &mut ordered {
+        rule.prepare(&mount);
+    }
+    Some((mount, ordered))
 }
 
 fn append(ordered: &mut Vec<Rule>, values: &[Value], phase: Phase) {

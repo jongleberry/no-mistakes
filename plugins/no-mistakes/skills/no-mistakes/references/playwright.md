@@ -8,9 +8,15 @@ before relying on missing edges. Use a direct default or CommonJS object
 export, optionally through a const declared immediately before the export.
 Return literal local paths from methods or arrows. Rewrites accept an array
 or groups named `beforeFiles`, `afterFiles` and `fallback`. Explicit project
-rewrites take precedence. Static export, plugin wrappers, `basePath` prefixes,
-request conditions (`has` or `missing`), chained mappings and patterns cannot
-establish an unconditional local destination.
+rewrites take precedence. Use the configured `basePath` on browser visits.
+With `basePath: false`, a redirect must name the mount in its destination to
+reach a local page. Next requires an external destination for such rewrites.
+
+Use whole-segment captures such as `/old/:id` to `/fruit/:id`. A final `:slug*`
+accepts zero or more segments, `:id+` requires at least one, and `:id?` accepts
+zero or one. Numeric constraints `(\d+)` and `([0-9]+)` accept ASCII digits.
+Other constraints, request conditions and chains can leave a visit uncertain.
+Check the plan warning before assuming the spec exercises a particular page.
 
 For explicitly scoped route tests in Vitest, configure
 [`tests.playwright.routeCoverageSources`](docs/configuration/integration-route-coverage.md).

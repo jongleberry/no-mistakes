@@ -75,10 +75,6 @@ fn next_config_unproven_destinations_do_not_supply_edges() {
             "spread",
             include_str!("../../../../test-cases/playwright/larch-controls/spread.ts"),
         ),
-        (
-            "base-path",
-            include_str!("../../../../test-cases/playwright/larch-controls/base-path.ts"),
-        ),
     ] {
         let mappings = no_mistakes_ts_facts::ast::with_program(
             std::path::Path::new("next.config.ts"),

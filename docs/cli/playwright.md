@@ -3,19 +3,26 @@
 Browser coverage depends on the relationship between application behavior and
 assertions. The reports connect tests to routes, selectors and network calls.
 
-For a literal local redirect or rewrite in a Next.js configuration, a visit
-to the source URL can exercise the destination page. The edge keeps the URL
-the test opened. The alias itself adds no new coverage requirement.
+A literal browser visit can reach a page through a Next.js redirect or rewrite.
+For example, with an app mounted at `/market`, a rewrite from `/old/:id` to
+`/fruit/:id` sends `/market/old/42` to the app page for `/fruit/42`.
+A direct visit to `/market/fruit/42` reaches the same page. A visit to
+`/fruit/42` falls outside this mount. The edge keeps the URL the test opened. The
+alias itself adds no new coverage requirement. A redirect that takes every
+URL for a page removes that page from browser coverage. A redirect limited
+to numeric IDs leaves a page that also accepts names reachable.
 An earlier pattern can take precedence over a literal URL. Unrelated patterns
 and options such as `output: "standalone"` and `headers()` preserve the other
 mappings. Static export excludes server routing.
 
-A change to the Next.js config selects specs that follow its aliases. Direct
-visits to the destination alone do not create that dependency. Redirects run
+A change to the Next.js config selects specs that follow its aliases. A direct
+visit also depends on the config when the page needs its mount prefix. Redirects run
 first. A `beforeFiles` rewrite can override a page, an array or `afterFiles`
 rewrite yields to static files, and a `fallback` rewrite also yields to dynamic
 routes. When routing depends on request conditions or cannot be read, the
-report names the config so a missing match is visible.
+report names the config. When a literal visit matches an uncertain rule, the
+config change plan keeps the spec without crediting a page. For a partially
+known visit, the plan warns about possible omissions.
 
 A direct, awaited call to an imported helper can cover the route it opens.
 The reports preserve the calling test and its describe path through named

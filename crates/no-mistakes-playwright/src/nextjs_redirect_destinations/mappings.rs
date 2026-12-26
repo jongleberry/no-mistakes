@@ -2,7 +2,13 @@
 use super::static_values::{Environment, Evaluator, Value};
 use oxc_ast::ast::Program;
 use std::collections::BTreeMap;
+mod candidates;
+mod capture;
 mod config;
+mod resolve;
+mod shadow;
+#[cfg(test)]
+mod tests;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Phase {
@@ -14,34 +20,22 @@ pub enum Phase {
 
 #[derive(Default, Debug, Clone)]
 pub struct Mappings {
+    pub mount: String,
+    rules: std::sync::Arc<[Rule]>,
     pub path: std::path::PathBuf,
     pub entries: BTreeMap<String, (String, Phase)>,
     pub incomplete: bool,
-    pub unresolved: BTreeMap<String, Phase>,
 }
 
 impl Mappings {
-    /// A single literal cannot hide a whole dynamic route. Only an exact page
-    /// shadowed before filesystem routing loses its coverage obligation.
-    pub fn shadows_page(&self, pattern: &str) -> bool {
-        let key = pattern.to_ascii_lowercase();
-        matches!(
-            self.entries
-                .get(&key)
-                .map(|(_, phase)| phase)
-                .or_else(|| self.unresolved.get(&key)),
-            Some(Phase::Redirect | Phase::Before)
-        )
-    }
-
     pub fn is_empty(&self) -> bool {
-        self.entries.is_empty() && !self.incomplete
+        self.mount.is_empty() && !self.has_rules() && !self.incomplete
     }
 }
 
 pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mappings {
     let path = path.to_owned();
-    let Some(ordered) = program.and_then(config::rules) else {
+    let Some((mount, ordered)) = program.and_then(config::rules) else {
         return Mappings {
             path,
             incomplete: true,
@@ -58,12 +52,15 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
         }
         let source = crate::matcher::reference_path(source);
         let destination = crate::matcher::reference_path(destination);
+        let browser_target = format!("{mount}{destination}");
         // An earlier rule can shadow the source. A second hop can change
         // the destination, so exclude only the aliases involved in a chain.
         if ordered[..index]
             .iter()
             .any(|prior| prior.could_match(source))
-            || ordered.iter().any(|next| next.could_match(destination))
+            || ordered
+                .iter()
+                .any(|next| next.follows(rule.phase, &browser_target))
         {
             continue;
         }
@@ -72,32 +69,24 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
             (destination.to_owned(), rule.phase),
         );
     }
-    // Do not credit a filesystem page for a known alias with an unknown target.
-    let mut unresolved = BTreeMap::new();
-    for rule in &ordered {
-        // If a request condition fails, routing continues at the source URL.
-        // Keep the rule in ordered for shadowing and the incomplete warning.
-        if rule.conditional {
-            continue;
-        }
-        if let Some(source) = rule.source.as_deref().filter(|s| literal_path(s)) {
-            let key = crate::matcher::reference_path(source).to_ascii_lowercase();
-            if !mappings.contains_key(&key) {
-                unresolved.entry(key).or_insert(rule.phase);
-            }
-        }
-    }
     Mappings {
         path,
-        incomplete: mappings.len() != ordered.len(),
+        incomplete: mappings.len() + ordered.iter().filter(|r| r.capture.is_some()).count()
+            != ordered.len(),
+        rules: ordered.into(),
+        mount,
         entries: mappings,
-        unresolved,
     }
 }
 
+#[derive(Debug)]
 struct Rule {
+    opt_out: bool,
+    capture: Option<capture::Capture>,
     conditional: bool,
     source: Option<String>,
+    // A conditional destination can keep a page reachable without proving a visit.
+    declared_destination: Option<String>,
     destination: Option<String>,
     phase: Phase,
 }
@@ -107,6 +96,9 @@ impl Rule {
         let mut result = Self {
             conditional: false,
             source: None,
+            opt_out: false,
+            capture: None,
+            declared_destination: None,
             destination: None,
             phase,
         };
@@ -115,40 +107,29 @@ impl Rule {
             if let Some((Value::String(source), _)) = fields.get("source") {
                 result.source = Some(source.clone());
             }
-            if fields
-                .keys()
-                .all(|key| matches!(key.as_str(), "source" | "destination" | "permanent"))
-            {
-                if let Some((Value::String(destination), _)) = fields.get("destination") {
-                    result.destination = Some(destination.clone());
-                }
+            result.opt_out = matches!(fields.get("basePath"), Some((Value::False, _)));
+            if let Some((Value::String(destination), _)) = fields.get("destination") {
+                result.declared_destination = Some(destination.clone());
+            }
+            if fields.keys().all(|key| {
+                matches!(key.as_str(), "source" | "destination" | "permanent")
+                    || (key == "basePath" && result.opt_out)
+            }) {
+                result.destination.clone_from(&result.declared_destination);
             }
         }
         result
     }
 
     fn could_match(&self, path: &str) -> bool {
+        let path = crate::matcher::reference_path(path);
         let Some(pattern) = &self.source else {
             return true;
         };
         if literal_path(pattern) {
             return crate::matcher::reference_path(pattern).eq_ignore_ascii_case(path);
         }
-        // Only complete literal segments before the pattern can prove
-        // disjointness. An optional capture can consume zero segments.
-        let mut segments = path.split('/');
-        for part in pattern.split('/') {
-            if !part.bytes().all(literal_byte) {
-                return true;
-            }
-            if !segments
-                .next()
-                .is_some_and(|segment| part.eq_ignore_ascii_case(segment))
-            {
-                return false;
-            }
-        }
-        true
+        candidates::compatible(pattern, path)
     }
 }
 

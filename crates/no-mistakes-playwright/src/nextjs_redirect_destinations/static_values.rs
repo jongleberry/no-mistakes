@@ -23,6 +23,7 @@ impl GetterState {
 
 #[derive(Clone, Debug)]
 pub(super) enum Value {
+    False,
     String(String),
     Array(Arc<Vec<Value>>),
     Object(Arc<BTreeMap<String, (Value, u32)>>, bool, Arc<GetterState>),
@@ -58,6 +59,9 @@ impl Evaluator {
         self.remaining -= 1;
         let depth = depth + 1;
         match unwrap_ts_wrappers(expr) {
+            Expression::BooleanLiteral(literal) if self.literals_only && !literal.value => {
+                Value::False
+            }
             Expression::StringLiteral(literal) => {
                 Value::String(no_mistakes_ts_facts::ast::js_literal(literal).into_owned())
             }

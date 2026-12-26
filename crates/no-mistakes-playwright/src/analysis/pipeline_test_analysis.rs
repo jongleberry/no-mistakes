@@ -118,6 +118,7 @@ pub fn finish_test_file_analysis(
             pending.analysis
         })
         .reduce(TestFileAnalysis::default, |mut left, mut right| {
+            left.uncertain_next_visit |= right.uncertain_next_visit;
             left.possible_edges.append(&mut right.possible_edges);
             left.edges.append(&mut right.edges);
             left.helper_references.append(&mut right.helper_references);

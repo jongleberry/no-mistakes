@@ -89,9 +89,7 @@ fn collect_playwright_route_edges_for_settings(
     let mut config_edges = Vec::new();
     if !scope.integration_routes_only {
         let route_idx = pipeline_routes::mapped_index(root, settings, facts, &routes, snapshot);
-        if routes.is_empty()
-            && route_idx.proven_aliases.is_empty()
-            && route_idx.config_warning.is_none()
+        if routes.is_empty() && !route_idx.aliases.has_rules() && route_idx.config_warning.is_none()
         {
             return PlaywrightRouteEdges::default();
         }

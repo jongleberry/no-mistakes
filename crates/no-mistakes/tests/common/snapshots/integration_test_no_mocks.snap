@@ -206,6 +206,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "integration-tests/web-api/mocked.test.mts: integration tests must not use mocking libraries (`msw`); use real dependencies and test helpers instead",
           "rule": "integration-test-no-mocks",
           "sourceLine": "const server = await import('msw/node')"
+        },
+        {
+          "file": "integration-tests/web-api/mocked.test.mts",
+          "import": "nock",
+          "line": 8,
+          "message": "integration-tests/web-api/mocked.test.mts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "const mock = require('nock')"
         }
       ],
       "skills": [

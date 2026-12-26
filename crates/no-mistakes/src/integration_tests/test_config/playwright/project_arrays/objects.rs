@@ -1,3 +1,4 @@
+use super::root_spreads::conditional::{effect, Effect};
 use super::{shared, Ctx, ExprMap, Options};
 use crate::codebase::ts_source::unwrap_ts_wrappers;
 use crate::integration_tests::test_config::deadlines;
@@ -67,9 +68,10 @@ pub(super) fn project_object_options(
                 if let Some(imported) = spread_options(&spread.argument, ctx)? {
                     merge_options(&mut options, imported);
                 } else {
-                    if !super::root_spreads::conditional::preserves_selection(&spread.argument, ctx)
-                    {
-                        obscure_by_spread(&mut options, ctx, spread);
+                    match effect(&spread.argument, ctx) {
+                        Effect::Unchanged => {}
+                        Effect::Dependencies => options.dependencies = Some(vec![None]),
+                        Effect::Opaque => obscure_by_spread(&mut options, ctx, spread),
                     }
                     deadlines::obscure(
                         &mut options.deadlines,

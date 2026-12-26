@@ -1,5 +1,5 @@
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::ts_resolver::{find_tsconfig_from_normalized_visible, TsConfig};
+use crate::codebase::ts_resolver::TsConfig;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -18,20 +18,6 @@ pub(super) fn import_configs<'a>(
         return Ok(files.map(|_| (*selected).clone()).collect());
     }
     Ok(files
-        .map(|file| {
-            let nearest = find_tsconfig_from_normalized_visible(file, visible);
-            if let Some(ref path) = nearest {
-                if let Ok(selected) = dataset.tsconfig_with_emit(Some(path)) {
-                    return (*selected).clone();
-                }
-            }
-            let dir = if nearest.is_some() { root } else { file };
-            let config = TsConfig {
-                dir: dir.to_owned(),
-                paths_dir: dir.to_owned(),
-                ..Default::default()
-            };
-            (Arc::new(config), Default::default())
-        })
+        .map(|file| dataset.nearest_tsconfig_with_emit(file, visible))
         .collect())
 }

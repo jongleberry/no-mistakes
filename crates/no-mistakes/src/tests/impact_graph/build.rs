@@ -3,7 +3,6 @@ use super::{
     prepare, Arc, DepGraph, HashSet, ImpactGraph, PreparedGraphBuild, PreparedImpactGraph,
     PreparedImpactGraphRequest, Result, TestFileFilter, TestRunner,
 };
-use crate::integration_tests::test_config::jest::mapper::compile_mapper;
 use crate::tests::{plan, queue_globs, unread_markdown};
 
 include!("missing_facts.rs");
@@ -127,11 +126,6 @@ pub(super) fn finish(
         ),
       );
     }
-    let mappers: Vec<_> = jest_projects
-        .iter()
-        .filter(|project| !project.module_name_mapper.is_empty())
-        .filter_map(|project| compile_mapper(&project.module_name_mapper).ok())
-        .collect();
     if let Some(admitted) = graph_files.admit_skipped_imports_with_jest(
         crate::codebase::dependencies::graph::SkippedImportProbe {
             tsconfig: &tsconfig,
@@ -141,7 +135,7 @@ pub(super) fn finish(
             session,
         },
         &facts,
-        &mappers,
+        &projects.jest_mappers(),
         |paths| {
             use crate::codebase::ts_source::facts::collect_ts_facts_with_context_sources_and_session as collect;
             collect(session, paths, fact_plan, &fact_context, sources)

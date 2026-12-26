@@ -25,9 +25,7 @@ fn collect_import_edges(
         .par_iter()
         .map(|(path, facts, reachable)| {
             import_file_pass(
-                path,
-                facts,
-                reachable,
+                path, facts, reachable,
                 resolver,
                 workspace,
                 &template_index,
@@ -53,6 +51,9 @@ fn collect_import_edges(
                 target,
                 include_in_aggregate,
             );
+        }
+        if let Some(file) = pass.targets.get_mut(&importer) {
+            file.record_static_load(resolver, workspace, &importer);
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
     }

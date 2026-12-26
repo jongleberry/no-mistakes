@@ -95,19 +95,9 @@ fn build_scoped_graph(
     let explicit_set = PathSet::from_iter(request.seed_inventory.explicit_inputs.iter().cloned());
     let scope = ClosureScope {
         session: &session,
-        // Only the owning project emits mapped edges in setup traversal.
-        jest: request
-            .setup_projects(crate::tests::TestFramework::Jest)
-            .unwrap_or_default()
-            .iter()
-            .filter(|project| !project.module_name_mapper.is_empty())
-            .map(|project| {
-                crate::integration_tests::test_config::jest::mapper::compile_mapper(
-                    &project.module_name_mapper,
-                )
-            })
-            .collect::<Result<Vec<_>, _>>()
-            .map_err(|error| error.to_string())?,
+        // Admit mapped candidates to the shared fact pass. Only the owning
+        // project emits edges in the lazy setup traversal.
+        jest: request.prepared_test_projects.jest_mappers(),
         resolver: &resolver,
         workspace: request.prepared_graph_config.workspace(),
         lookup: &discovery_lookup,

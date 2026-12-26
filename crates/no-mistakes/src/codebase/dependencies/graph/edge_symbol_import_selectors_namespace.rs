@@ -1,10 +1,11 @@
-fn runtime_namespace_members<'a>(
+fn namespace_selector_members<'a>(
     inputs: &ExportEdgeInputs<'_>,
     file_facts: &'a crate::codebase::ts_source::facts::TsFileFacts,
     source: &str,
     local: &str,
     target: &Path,
-) -> Option<&'a [String]> {
+    type_only: bool,
+) -> Option<(&'a [String], &'a [String])> {
     let binding = file_facts
         .module_bindings
         .as_ref()?
@@ -14,7 +15,18 @@ fn runtime_namespace_members<'a>(
         .flat_map(|import| &import.bindings)
         .find(|binding| binding.local == local && binding.kind == "namespace")?;
     let members = binding.namespace_members.as_deref()?;
-    receiver_safe(inputs, target, &binding.namespace_calls).then_some(members)
+    if type_only {
+        return Some((
+            &[],
+            if binding.type_only {
+                members
+            } else {
+                &binding.namespace_type_members
+            },
+        ));
+    }
+    receiver_safe(inputs, target, &binding.namespace_calls)
+        .then_some((members, &binding.namespace_type_members))
 }
 
 fn receiver_safe(inputs: &ExportEdgeInputs<'_>, target: &Path, calls: &[String]) -> bool {

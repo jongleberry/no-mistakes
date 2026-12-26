@@ -11,6 +11,7 @@ struct Branch {
     exports: super::exports::Exports,
     bindings: BTreeMap<String, (String, String)>,
     functions: BTreeMap<String, usize>,
+    possible: BTreeMap<String, BTreeSet<usize>>,
     declared: std::collections::BTreeSet<String>,
     bound: BTreeMap<String, usize>,
     stars: Vec<String>,
@@ -28,6 +29,7 @@ impl Branch {
             exports: file.exports.clone(),
             bindings: file.bindings.clone(),
             functions: file.functions.clone(),
+            possible: reader.possible.clone(),
             declared: file.declared.clone(),
             bound: file.bound.clone(),
             stars: file.stars.clone(),
@@ -44,6 +46,7 @@ impl Branch {
         file.exports = self.exports;
         file.bindings = self.bindings;
         file.functions = self.functions;
+        reader.possible = self.possible;
         file.declared = self.declared;
         file.bound = self.bound;
         file.stars = self.stars;
@@ -82,6 +85,10 @@ impl Branch {
             }
         }
         self.uncertain_globals.extend(other.uncertain_globals);
+        // Direct calls need agreement. A deferred revisit needs just one surviving path.
+        for (name, positions) in other.possible {
+            self.possible.entry(name).or_default().extend(positions);
+        }
         let keys: std::collections::BTreeSet<_> = self
             .modules
             .keys()
@@ -109,7 +116,17 @@ impl Branch {
             self.modules.insert(key.clone(), None);
             if reader.scopes.len() == 1 {
                 self.bindings.remove(&key);
-                self.functions.remove(&key);
+                for position in self
+                    .functions
+                    .remove(&key)
+                    .into_iter()
+                    .chain(other.functions.get(&key).copied())
+                {
+                    self.possible
+                        .entry(key.clone())
+                        .or_default()
+                        .insert(position);
+                }
                 self.declared.remove(&key);
                 self.bound.insert(key, self.stars.len());
             }

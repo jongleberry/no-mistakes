@@ -3,6 +3,11 @@
 A changed file can require several kinds of validation. The report collects
 applicable checks and explains when a broader fallback was necessary.
 
+Generic checks with `entrypoints` follow code and resource dependencies.
+They skip `vitest-setup`, `playwright-project-dependency`, and workflow edges.
+Editing a Playwright prerequisite can therefore select a dependent test
+without triggering a generic check for that test’s entrypoint.
+
 When MSBuild cannot evaluate a .NET project, or when a configured .NET project
 or imported MSBuild file fails to load, the report records the failure in
 `warnings` while keeping checks from readable projects.

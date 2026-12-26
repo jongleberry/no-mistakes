@@ -60,7 +60,7 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
-    fn literal_element(&self, element: &ArrayExpressionElement<'_>) -> Option<String> {
+    pub(super) fn literal_element(&self, element: &ArrayExpressionElement<'_>) -> Option<String> {
         match element {
             ArrayExpressionElement::StringLiteral(value) => {
                 Some(no_mistakes_ts_facts::ast::js_literal(value).into_owned())

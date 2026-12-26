@@ -15,6 +15,15 @@ For a changed config, `globalSetup`, `globalTeardown` or hook dependency,
 look for a low-confidence `playwright-setup` step in plan and impact reasons.
 It identifies a possible consumer when the matcher or directory is uncertain.
 
+Run `tests plan playwright --changed-file e2e/login.setup.ts` to include
+projects that depend on the changed setup project in the same config.
+In plan or impact reasons, `playwright-project-dependency` marks a confirmed
+dependency. A low-confidence `possible-playwright-project-dependency`
+marks a candidate without a proven graph edge. A project with
+`{ name: "seed", ...shared(), testDir: "e2e" }` keeps `seed` for targeted
+triggers and `--project seed`. Put the literal name after the spread to
+make the dependency name unambiguous.
+
 ```sh
 no-mistakes tests plan vitest --base origin/main --format json
 no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
@@ -991,6 +1000,12 @@ a method on the same imported value keeps the edit narrow. JavaScript
 imports remain present regardless of how the function uses them.
 A removed initializer, changed load order, or incomplete patch keeps
 tests that load the barrel.
+
+### Next.js routing changes in Playwright plans
+
+For a config-only change, run `no-mistakes tests plan playwright --root . --changed-file next.config.ts`.
+Specs that use a literal redirect or rewrite appear in coverage with
+`via: ["route"]`. A visit to a destination page alone has no dependency on the config.
 
 ### Backend changes in Playwright plans
 

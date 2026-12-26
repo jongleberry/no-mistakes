@@ -84,7 +84,10 @@ fn spread_project_options_inner(
     match unwrap_ts_wrappers(expression) {
         Expression::ObjectExpression(object) => project_options(object, ctx).map(Some),
         Expression::ConditionalExpression(_) | Expression::LogicalExpression(_)
-            if conditional::preserves_selection(expression, ctx) =>
+            if !matches!(
+                conditional::effect(expression, ctx),
+                conditional::Effect::Opaque
+            ) =>
         {
             Ok(Some(super::entries::absent()))
         }
@@ -173,7 +176,7 @@ fn exported_project_options(
     };
     let (mut local_seen, mut object_seen) = Default::default();
     let mut ctx = Ctx {
-        is_test_object: false,
+        test_scope: Default::default(),
         source,
         bindings,
         module: None,

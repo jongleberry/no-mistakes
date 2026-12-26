@@ -274,3 +274,44 @@ fn python_join_uses_the_visible_provider_on_each_path() {
         .unwrap()
         .contains("single binding for `api`"));
 }
+
+#[test]
+fn python_deferred_helpers_keep_global_writes_local_and_revisit_surviving_functions() {
+    for (target, expected) in [
+        (
+            "lumora.py",
+            vec![
+                ("both.py", 4),
+                ("control.py", 8),
+                ("isolated.py", 12),
+                ("maybe.py", 4),
+                ("retired.py", 4),
+            ],
+        ),
+        (
+            "velnix.py",
+            vec![
+                ("called.py", 9),
+                ("chain.py", 12),
+                ("idle.py", 9),
+                ("isolated.py", 9),
+                ("maybe.py", 4),
+                ("recursive.py", 11),
+            ],
+        ),
+    ] {
+        let report = python_report("python-deferred", &["call-sites", target, "Glint"]);
+        let sites: Vec<_> = report["callSites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| {
+                (
+                    site["file"].as_str().unwrap(),
+                    site["line"].as_u64().unwrap(),
+                )
+            })
+            .collect();
+        assert_eq!(sites, expected, "{target}: {report}");
+    }
+}

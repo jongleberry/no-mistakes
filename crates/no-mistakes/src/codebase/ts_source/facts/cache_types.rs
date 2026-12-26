@@ -8,7 +8,7 @@ pub(super) type PlaywrightScanKey = (u64, PlaywrightSettingsKey);
 pub(super) type AppSelectorOccurrencesCache =
     Arc<DashMap<(PlaywrightScanKey, bool), Result<Arc<Vec<AppSelector>>, String>>>;
 pub(super) type PlaywrightRoutesCache =
-    Arc<DashMap<PlaywrightScanKey, Arc<Vec<crate::routes::Route>>>>;
+    Arc<DashMap<PlaywrightScanKey, Arc<crate::codebase::playwright_facts::PlaywrightRouteScan>>>;
 pub(super) type AppTextTargetsCache =
     Arc<DashMap<PlaywrightScanKey, Result<Arc<Vec<AppTextTarget>>, String>>>;
 pub(super) type RouteReachableFilesCache = Arc<

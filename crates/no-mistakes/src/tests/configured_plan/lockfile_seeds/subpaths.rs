@@ -19,7 +19,7 @@ pub(in crate::tests) struct PackageSubpaths {
 impl PackageSubpaths {
     pub(in crate::tests) fn of(
         graph: &DepGraph,
-        sources: &crate::codebase::ts_source::SourceStore,
+        prepared: &crate::tests::prepared_plan::PreparedTestPlanRequest,
         changes: &[LockfileChangedPackage],
     ) -> Self {
         let mut modules = Targets::new();
@@ -45,18 +45,34 @@ impl PackageSubpaths {
         }
         // A resolved subpath has a file edge and may never touch the root entry.
         if !files.is_empty() || !directories.is_empty() {
-            for (importer, imports) in graph.local_import_resolutions() {
+            let mapping = prepared
+                .package_manifest_analysis
+                .directory_resolver(&prepared.tsconfig_catalog);
+            for (importer, imports) in graph.import_resolutions(mapping.is_some()) {
                 for (specifier, target, kind) in imports {
-                    if !directories.is_empty() {
-                        if let Some(dir) =
-                            relative_import_directory(importer, specifier, target, sources, |dir| {
-                                directories.contains_key(dir)
-                            })
-                        {
-                            directories.entry(dir).or_default().insert((
-                                NodeId::file(importer),
-                                crate::codebase::dependencies::graph::import_kind_edge(kind),
-                            ));
+                    if let Some(resolver) = &mapping {
+                        let sources = prepared.source_store();
+                        let relative = relative_import_directory(
+                            importer,
+                            specifier,
+                            target,
+                            sources,
+                            |dir| directories.contains_key(dir),
+                        );
+                        let mut record_dir = |dir: &std::path::Path| {
+                            if let Some(consumers) = directories.get_mut(dir) {
+                                consumers.insert((
+                                    NodeId::file(importer),
+                                    crate::codebase::dependencies::graph::import_kind_edge(kind),
+                                ));
+                            }
+                        };
+                        if let Some(dir) = relative {
+                            record_dir(&dir);
+                        } else {
+                            resolver.visit_mapped_directories(
+                                importer, specifier, target, sources, record_dir,
+                            );
                         }
                     }
                     if let Some(path) = target {

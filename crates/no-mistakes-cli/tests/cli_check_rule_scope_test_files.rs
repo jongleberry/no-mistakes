@@ -268,3 +268,11 @@ fn check_json_snapshot_jest_config_without_matcher_keeps_the_default_names() {
         ],
     );
 }
+
+#[test]
+fn asserted_vitest_include_keeps_default_names_out_of_the_rule() {
+    assert_configs(
+        "asserted_vitest_include",
+        &[("asserted", "project-scope", "asserted.yml")],
+    );
+}

@@ -75,7 +75,7 @@ mod identifier_provenance_demand_tests;
 // never fall through to the importing file's directory.
 fn json_specifier(base: &RequireBase, path: &Path, specifier: &str) -> Option<String> {
     let loader = loader_path(base, path)?;
-    let directory = if loader.to_str()?.ends_with('/') {
+    let directory = if loader.to_str()?.ends_with(std::path::is_separator) {
         &loader
     } else {
         loader.parent()?

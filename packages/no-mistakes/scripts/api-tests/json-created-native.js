@@ -18,6 +18,7 @@ test(
     assert.deepEqual(await dependencies("field.js"), [["data.json", ["asset"]]]);
     assert.deepEqual(await dependencies("deferred.js"), [["data.json", ["conditional-require"]]]);
     assert.deepEqual(await dependencies("url.js"), [["other/package.json", ["asset"]]]);
+    assert.deepEqual(await dependencies("directory.js"), [["other/package.json", ["asset"]]]);
     assert.deepEqual(await dependencies("resolve.js"), [["package.json", ["require-resolve"]]]);
     for (const file of ["unknown.js", "dynamic.js", "missing.js", "shadow.js", "reassigned.js"]) {
       assert.deepEqual(await dependencies(file), [], file);

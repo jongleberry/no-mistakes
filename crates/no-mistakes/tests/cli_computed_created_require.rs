@@ -85,6 +85,10 @@ fn created_loader_resolves_json_from_its_base_and_keeps_manifest_readers() {
     assert_eq!(deferred["files"][0]["via"], json!(["conditional-require"]));
     let other = query(&["dependencies", "url.js"]);
     assert_eq!(
+        query(&["dependencies", "directory.js"])["files"],
+        other["files"]
+    );
+    assert_eq!(
         other["files"],
         json!([{"path":"other/package.json","depth":1,"via":["asset"]}])
     );

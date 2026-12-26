@@ -1,7 +1,6 @@
 use crate::check_parallel::DomainResults;
 use anyhow::Result;
-use no_mistakes::codebase::rules::allow_audit::unused_exclusions;
-use no_mistakes::codebase::rules::{RuleFinding, SuppressedFinding};
+use no_mistakes::codebase::rules::{allow_audit, RuleFinding, SuppressedFinding};
 use no_mistakes::config::v2::DisableDirectivePolicy;
 pub(crate) mod advisories;
 mod partial;
@@ -52,10 +51,11 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
         mut codebase,
         mut filesystem_rules,
     } = completed;
+    warnings::record_inferred_root_failures(root, sources, session);
     if session.check_failures().is_empty() {
-        rules
-            .findings
-            .extend(unused_exclusions(root, config, sources, session)?);
+        rules.findings.extend(allow_audit::unused_exclusions(
+            root, config, sources, session,
+        )?);
     }
     let retain_suppression = include_suppressed
         || config.audits_disable_directives()

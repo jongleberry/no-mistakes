@@ -71,4 +71,58 @@ mod unix {
         let json = serde_json::to_value(&clean).unwrap();
         assert!(json.get("incompleteFiles").is_none());
     }
+
+    #[test]
+    fn visible_file_under_unsearchable_directory_is_listed_in_incomplete_files() {
+        let source = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/data-pw/unreadable-source/fixture");
+        let copy = crate::test_support::materialize_saved_fixture(&source);
+        let root = copy.path().canonicalize().unwrap();
+        let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+        let _ = session.visible_paths(&root);
+        let app_dir = root.join("app");
+        let ok_file = app_dir.join("ok.tsx");
+        std::fs::set_permissions(&app_dir, std::fs::Permissions::from_mode(0o000)).unwrap();
+        if std::fs::symlink_metadata(&ok_file).is_ok() {
+            std::fs::set_permissions(&app_dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+            return;
+        }
+
+        let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
+            let kept =
+                discover_files_from_visible_paths(&root, std::slice::from_ref(&ok_file), &[]);
+            assert_eq!(kept, vec![ok_file.clone()]);
+
+            let report = run_with_session(
+                &session,
+                &root,
+                None,
+                "checkout",
+                &[],
+                &[],
+                &DataPwInclude::default(),
+            )
+            .unwrap();
+            assert_eq!(report.test.as_ref().unwrap().len(), 1);
+            let files: Vec<(&str, &str)> = report
+                .incomplete_files
+                .iter()
+                .map(|entry| (entry.file.as_str(), entry.reason.as_str()))
+                .collect();
+            assert_eq!(
+                files,
+                vec![
+                    ("app/locked.tsx", "operational-error"),
+                    ("app/ok.tsx", "operational-error"),
+                ],
+                "{:?}",
+                report.incomplete_files
+            );
+        }));
+
+        std::fs::set_permissions(&app_dir, std::fs::Permissions::from_mode(0o755)).unwrap();
+        if let Err(payload) = result {
+            std::panic::resume_unwind(payload);
+        }
+    }
 }

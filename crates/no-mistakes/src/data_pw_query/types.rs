@@ -104,9 +104,14 @@ fn discover_files_from_visible_paths(
                 .is_ok_and(|rel| !rel_path_under_skip_dir(rel, extra_skip))
         })
         .filter(|path| has_source_extension(path))
-        // Keep the scanner's non-link-following discovery semantics. Source
-        // text itself is still read only through the request SourceStore.
-        .filter(|path| std::fs::symlink_metadata(path).is_ok_and(|metadata| metadata.is_file()))
+        // Keep the scanner's non-link-following discovery semantics, while
+        // retaining paths whose metadata fails with anything other than
+        // NotFound (e.g. PermissionDenied on an unsearchable directory) so the
+        // read step records them in incompleteFiles and warns on stderr.
+        .filter(|path| match std::fs::symlink_metadata(path) {
+            Ok(metadata) => metadata.is_file(),
+            Err(error) => error.kind() != std::io::ErrorKind::NotFound,
+        })
         .cloned()
         .collect()
 }

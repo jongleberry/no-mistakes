@@ -69,8 +69,8 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                         binding.imported.name().to_string()
                     }
                     (AstKind::ImportNamespaceSpecifier(_), Some(name)) => name,
-                    (AstKind::ImportDefaultSpecifier(_), _) => "default".to_owned(),
-                    _ => break,
+                    (AstKind::ImportDefaultSpecifier(_), None) => "default".to_owned(),
+                    _ => return uncertain(receiver),
                 };
                 if framework_export(&module, &imported, receiver) {
                     return Origin::Framework;
@@ -86,11 +86,7 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
             }
             AstKind::VariableDeclarator(decl) => {
                 if scopes.symbol_is_mutated(id) {
-                    return Origin::Imported(ReceiverImport {
-                        module: None,
-                        imported: String::new(),
-                        receiver: receiver.to_owned(),
-                    });
+                    return uncertain(receiver);
                 }
                 let Some(mut value) = decl.init.as_ref().map(unwrap_ts_wrappers) else {
                     break;
@@ -105,20 +101,20 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                         }
                         property.key.static_name()?.as_str().map(str::to_owned)
                     }) else {
-                        break;
+                        return uncertain(receiver);
                     };
                     if key.replace(name).is_some() {
-                        break;
+                        return uncertain(receiver);
                     }
                 } else if !matches!(decl.id, BindingPattern::BindingIdentifier(_)) {
-                    break;
+                    return uncertain(receiver);
                 }
                 if let Some(member) = value.as_member_expression() {
                     let Some(name) = member.static_property_name().and_then(|k| k.as_str()) else {
-                        break;
+                        return uncertain(receiver);
                     };
                     if key.replace(name.to_owned()).is_some() {
-                        break;
+                        return uncertain(receiver);
                     }
                     value = unwrap_ts_wrappers(member.object());
                 }
@@ -129,14 +125,22 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
                     break;
                 }
                 let Expression::Identifier(alias) = value else {
-                    break;
+                    // A literal object or a shadowed require is a local stand-in.
+                    if matches!(value, Expression::ObjectExpression(_) if key.is_none())
+                        || matches!(value, Expression::CallExpression(call)
+                            if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(loader)
+                                if loader.name == "require" && !semantic.is_reference_to_global_variable(loader)))
+                    {
+                        break;
+                    }
+                    return uncertain(receiver);
                 };
                 let Some(target) = alias
                     .reference_id
                     .get()
                     .and_then(|r| scopes.get_reference(r).symbol_id())
                 else {
-                    break;
+                    return uncertain(receiver);
                 };
                 id = target;
             }
@@ -144,6 +148,14 @@ fn origin(semantic: &Semantic<'_>, mut id: SymbolId, receiver: &str) -> Origin {
         }
     }
     Origin::Local
+}
+
+fn uncertain(receiver: &str) -> Origin {
+    Origin::Imported(ReceiverImport {
+        module: None,
+        imported: String::new(),
+        receiver: receiver.to_owned(),
+    })
 }
 
 pub fn framework_export(source: &str, imported: &str, local: &str) -> bool {
@@ -154,6 +166,12 @@ pub fn framework_export(source: &str, imported: &str, local: &str) -> bool {
 }
 
 fn required_module(semantic: &Semantic<'_>, value: &Expression<'_>) -> Option<String> {
+    if let Expression::AwaitExpression(awaited) = value {
+        let Expression::ImportExpression(import) = unwrap_ts_wrappers(&awaited.argument) else {
+            return None;
+        };
+        return syntax::literal_expr(unwrap_ts_wrappers(&import.source));
+    }
     let Expression::CallExpression(call) = value else {
         return None;
     };

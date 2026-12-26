@@ -46,7 +46,7 @@ impl ReceiverAudit {
                     let receiver = &origin.receiver;
                     let message = match &origin.module {
                         Some(module) => format!("{file}:{line}: cannot verify the imported `{receiver}` mock receiver from `{module}`; import it directly from the test framework"),
-                        None => format!("{file}:{line}: cannot verify the reassigned `{receiver}` mock receiver; use an immutable binding from the test framework"),
+                        None => format!("{file}:{line}: cannot verify the `{receiver}` mock receiver; use an immutable binding from the test framework"),
                     };
                     findings.push(RuleFinding {
                         causes: Vec::new(),

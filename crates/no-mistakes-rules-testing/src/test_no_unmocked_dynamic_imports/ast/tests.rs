@@ -122,6 +122,8 @@ fn commonjs_mock_bindings_distinguish_the_runner_from_other_receivers() {
         .join("../../test-cases/rules/test-no-unmocked-dynamic-imports/fixture/mock-bindings");
     for (file, expected) in [
         ("commonjs.test.ts", &["one", "two"][..]),
+        ("awaited.ts", &["two"][..]),
+        ("awaited-local.ts", &[][..]),
         ("namespace.test.ts", &["two"][..]),
         ("destructure.test.ts", &["two"][..]),
         ("namespace-local.ts", &[][..]),
@@ -136,7 +138,7 @@ fn commonjs_mock_bindings_distinguish_the_runner_from_other_receivers() {
         assert_eq!(facts.mock_specifiers, expected, "{file}");
         // doMock registers in tests, but is not hoisted as a setup mock.
         let setup = match file {
-            "namespace.test.ts" | "destructure.test.ts" => &[][..],
+            "namespace.test.ts" | "destructure.test.ts" | "awaited.ts" => &[][..],
             _ => expected,
         };
         assert_eq!(facts.setup_reachability.accepted_mocks, setup, "{file}");

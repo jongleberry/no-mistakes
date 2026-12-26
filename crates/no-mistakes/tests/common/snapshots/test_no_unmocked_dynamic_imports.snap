@@ -307,7 +307,7 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
         {
           "file": "mutable.test.ts",
           "line": 3,
-          "message": "mutable.test.ts:3: cannot verify the reassigned `jest` mock receiver; use an immutable binding from the test framework",
+          "message": "mutable.test.ts:3: cannot verify the `jest` mock receiver; use an immutable binding from the test framework",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "jest.unstable_mockModule('two', () => ({}))",
           "target": "unanalyzable"

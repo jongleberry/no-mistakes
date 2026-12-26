@@ -62,11 +62,7 @@ impl Branch {
             {
                 continue;
             }
-            if reader.scopes.len() == 1
-                && left.is_some()
-                && right.is_some()
-                && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
-            {
+            if reader.scopes.len() == 1 && left.is_some() && right.is_some_and(Option::is_some) {
                 reader.file.uncertain.insert(key.clone());
             }
             self.modules.insert(key.clone(), None);
@@ -162,8 +158,19 @@ impl Names {
 
 impl<'a> Reader<'a> {
     fn try_block(&mut self, block: &'a ruff_python_ast::StmtTry) {
-        let initial = Branch::save(self);
-        self.visit_body(&block.body);
+        // A handler may start after any completed statement, before a
+        // subsequent assignment restores the original binding.
+        let mut initial = Branch::save(self);
+        for stmt in &block.body {
+            self.visit_stmt(stmt);
+            initial.merge(Branch::save(self), self);
+            if matches!(
+                stmt,
+                Stmt::Raise(_) | Stmt::Return(_) | Stmt::Break(_) | Stmt::Continue(_)
+            ) {
+                break;
+            }
+        }
         self.visit_body(&block.orelse);
         let mut joined = Branch::save(self);
         for handler in &block.handlers {

@@ -15,6 +15,7 @@ struct Scope {
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
     class: bool,
+    comprehension: bool,
 }
 
 struct Reader<'a> {

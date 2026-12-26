@@ -97,3 +97,26 @@ struct Exits {
     breaks: Vec<Branch>,
     continues: Vec<Branch>,
 }
+
+impl Reader<'_> {
+    // PEP 572 binds the target outside every containing comprehension.
+    // A filter or lazy iterator can skip the assignment, so retain neither
+    // provider as proof of a subsequent access.
+    fn walrus(&mut self, name: &str) {
+        let Some(index) = self.scopes.iter().rposition(|s| !s.comprehension) else {
+            return;
+        };
+        let imported = matches!(self.lookup(name), Some(Some(_)));
+        self.scopes[index].modules.insert(name.to_owned(), None);
+        if index == 0 {
+            self.file.declared.remove(name);
+            self.file.bindings.remove(name);
+            self.file
+                .bound
+                .insert(name.to_owned(), self.file.stars.len());
+        }
+        if imported {
+            self.file.uncertain.insert(name.to_owned());
+        }
+    }
+}

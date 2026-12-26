@@ -46,6 +46,13 @@ impl<'a> Reader<'a> {
             self.file.exports.mutation(expr);
         }
         match expr {
+            Expr::Named(named) if self.scopes.last().is_some_and(|s| s.comprehension) => {
+                self.visit_expr(&named.value);
+                if let Expr::Name(target) = &*named.target {
+                    self.walrus(target.id.as_str());
+                }
+                return;
+            }
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
@@ -91,7 +98,10 @@ impl<'a> Reader<'a> {
         for (i, generator) in generators.iter().enumerate() {
             self.visit_expr(&generator.iter);
             if i == 0 {
-                self.scopes.push(Scope::default());
+                self.scopes.push(Scope {
+                    comprehension: true,
+                    ..Scope::default()
+                });
             }
             self.visit_expr(&generator.target);
             for condition in &generator.ifs {

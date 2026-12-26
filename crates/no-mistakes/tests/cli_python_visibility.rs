@@ -92,7 +92,14 @@ fn python_visibility_warns_about_unparsed_production_bindings() {
         .unwrap();
     assert!(output.status.success(), "{output:?}");
     let plan: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
-    for file in ["choice.py", "retry.py", "modes.py", "loop.py"] {
+    for file in [
+        "choice.py",
+        "retry.py",
+        "modes.py",
+        "loop.py",
+        "partial.py",
+        "walrus.py",
+    ] {
         assert!(
             plan["warnings"]
                 .as_array()
@@ -149,4 +156,30 @@ fn python_visibility_call_sites_follow_reexported_aliases() {
         "{report}"
     );
     assert!(!sites.iter().any(|site| site["file"] == "shop/send.py"));
+}
+
+#[test]
+fn python_visibility_conditional_writes_do_not_prove_a_provider() {
+    let root = rules_path("forbidden-dependencies", "python-unparsed", "");
+    for (file, expected) in [("partial_user.py", "partial.py"), ("walrus.py", "coins.py")] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args([
+                "dependencies",
+                file,
+                "--depth",
+                "1",
+                "--format",
+                "json",
+                "--root",
+            ])
+            .arg(&root)
+            .output()
+            .unwrap();
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        assert_eq!(
+            report["files"],
+            serde_json::json!([{"path": expected, "depth": 1, "via": ["python-import"]}])
+        );
+    }
 }

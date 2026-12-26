@@ -38,12 +38,13 @@ impl Mappings {
 
     pub fn shadows_page(&self, page: &str) -> bool {
         // A rewrite after the redirect phase can still serve the page.
-        if self.rules.iter().any(|rule| {
+        if self.rules.iter().enumerate().any(|(index, rule)| {
             rule.phase != Phase::Redirect
                 && rule
                     .destination
                     .as_deref()
                     .is_none_or(|target| overlaps(target, page))
+                && !self.redirect_intercepts(index, rule)
         }) {
             return false;
         }
@@ -59,6 +60,33 @@ impl Mappings {
                     } else {
                         rule.capture.is_some() && covers(source, browser)
                     }
+                })
+        })
+    }
+
+    fn redirect_intercepts(&self, index: usize, rewrite: &Rule) -> bool {
+        let Some(source) = rewrite.source.as_deref() else {
+            return false;
+        };
+        let earlier = &self.rules[..index];
+        // A prior rewrite can enter this source after the redirect phase.
+        if earlier.iter().any(|rule| {
+            rule.phase != Phase::Redirect
+                && rule.destination.as_deref().is_none_or(|target| {
+                    self.local(source)
+                        .is_none_or(|local| overlaps(target, local))
+                })
+        }) {
+            return false;
+        }
+        earlier.iter().any(|rule| {
+            rule.phase == Phase::Redirect
+                && !rule.conditional
+                && rule.source.as_deref().is_some_and(|pattern| {
+                    pattern.eq_ignore_ascii_case(source)
+                        || (rule.capture.is_some()
+                            && !source.contains(['*', '+', '?'])
+                            && covers(pattern, source))
                 })
         })
     }

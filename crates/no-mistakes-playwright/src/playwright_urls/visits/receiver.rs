@@ -1,6 +1,42 @@
 use super::{symbol, HashMap, Semantic, SymbolId};
 use oxc_ast::ast::{CallExpression, Expression, NewExpression};
+use oxc_ast::ast::{ImportDeclarationSpecifier, Program, Statement};
 use oxc_ast::AstKind;
+use std::borrow::Cow;
+
+pub(super) fn imports<'a>(
+    program: &'a Program<'a>,
+) -> HashMap<SymbolId, (Cow<'a, str>, Cow<'a, str>)> {
+    let mut imports = HashMap::new();
+    for statement in &program.body {
+        let Statement::ImportDeclaration(import) = statement else {
+            continue;
+        };
+        if import.import_kind.is_type() {
+            continue;
+        }
+        for specifier in import.specifiers.iter().flatten() {
+            let ImportDeclarationSpecifier::ImportSpecifier(spec) = specifier else {
+                continue;
+            };
+            if let Some(id) = spec
+                .local
+                .symbol_id
+                .get()
+                .filter(|_| !spec.import_kind.is_type())
+            {
+                imports.insert(
+                    id,
+                    (
+                        crate::ast::js_literal(&import.source),
+                        crate::ast::module_export_name(&spec.imported),
+                    ),
+                );
+            }
+        }
+    }
+    imports
+}
 
 // An escaped instance can have its method or page replaced even when the
 // binding is const. Only accept the one use as this call's receiver.
@@ -72,10 +108,7 @@ pub(super) fn module_test(semantic: &Semantic<'_>, mut callee: &Expression<'_>) 
 
 // Keep possible calls under an if for diagnostics. After a branch we can
 // no longer prove the callback reached a later statement with the same page.
-pub(super) fn statements<'a>(
-    body: &'a [oxc_ast::ast::Statement<'a>],
-) -> Vec<(&'a oxc_ast::ast::Statement<'a>, bool)> {
-    use oxc_ast::ast::Statement;
+pub(super) fn statements<'a>(body: &'a [Statement<'a>]) -> Vec<(&'a Statement<'a>, bool)> {
     let mut result = Vec::new();
     let mut stack: Vec<_> = body.iter().rev().collect();
     let mut certain = true;

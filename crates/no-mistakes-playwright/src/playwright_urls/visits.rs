@@ -2,10 +2,7 @@
 //! branches too, but a coverage edge requires the call to run the navigation.
 use crate::test_calls::{TestOccurrence, TestOccurrenceScope, TestStatus};
 use no_mistakes_ts_analysis::text::byte_offset_to_line;
-use oxc_ast::ast::{
-    Argument, ArrowFunctionBody, CallExpression, Expression, ImportDeclarationSpecifier, Program,
-    Statement,
-};
+use oxc_ast::ast::{Argument, ArrowFunctionBody, CallExpression, Expression, Program, Statement};
 use oxc_semantic::{Semantic, SymbolId};
 use std::collections::HashMap;
 
@@ -69,29 +66,7 @@ pub fn calls(
     source: &str,
     semantic: &Semantic<'_>,
 ) -> Vec<TestOccurrence<Visit>> {
-    let mut imports = HashMap::new();
-    for statement in &program.body {
-        let Statement::ImportDeclaration(import) = statement else {
-            continue;
-        };
-        if import.import_kind.is_type() {
-            continue;
-        }
-        for specifier in import.specifiers.iter().flatten() {
-            let ImportDeclarationSpecifier::ImportSpecifier(spec) = specifier else {
-                continue;
-            };
-            if !spec.import_kind.is_type() {
-                imports.insert(
-                    spec.local.symbol_id.get(),
-                    (
-                        crate::ast::js_literal(&import.source),
-                        crate::ast::module_export_name(&spec.imported),
-                    ),
-                );
-            }
-        }
-    }
+    let imports = receiver::imports(program);
     let mut visits = Vec::new();
     let mut suites = vec![(program.body.as_slice(), TestStatus::Active, Vec::new())];
     while let Some((statements, mut annotation, path)) = suites.pop() {
@@ -165,7 +140,7 @@ pub fn calls(
                 else {
                     continue;
                 };
-                let Some((module, export)) = imports.get(&Some(id)) else {
+                let Some((module, export)) = imports.get(&id) else {
                     continue;
                 };
 

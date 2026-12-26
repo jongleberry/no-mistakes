@@ -2,7 +2,7 @@
 use crate::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ImportDeclarationSpecifier};
 use oxc_ast::AstKind;
-use oxc_semantic::{Semantic, SymbolId};
+use oxc_semantic::{NodeId, Semantic, SymbolId};
 use oxc_span::GetSpan;
 
 #[derive(Default)]
@@ -78,7 +78,6 @@ pub(super) fn is_create_require_call(
                     .get_reference(id.reference_id())
                     .symbol_id()
                     .is_some_and(|sym| imports.namespaces.contains(&sym)),
-                Expression::CallExpression(req) => is_module_require(semantic, req),
                 _ => false,
             }
         }
@@ -86,74 +85,37 @@ pub(super) fn is_create_require_call(
     }
 }
 
-fn is_non_escaping_create_require_namespace(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
+fn is_direct_method_call(semantic: &Semantic<'_>, node_id: NodeId, method_name: &str) -> bool {
     let nodes = semantic.nodes();
+    let parent = nodes.parent_id(node_id);
+    let AstKind::StaticMemberExpression(m) = nodes.kind(parent) else {
+        return false;
+    };
+    if m.optional || m.property.name != method_name {
+        return false;
+    }
+    let grand = nodes.parent_id(parent);
+    matches!(
+        nodes.kind(grand),
+        AstKind::CallExpression(call) if !call.optional && call.callee.span() == m.span
+    )
+}
+
+fn is_non_escaping_create_require_namespace(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
     semantic
         .scoping()
         .get_resolved_references(symbol)
-        .all(|r| {
-            let parent = nodes.parent_id(r.node_id());
-            let AstKind::StaticMemberExpression(m) = nodes.kind(parent) else {
-                return false;
-            };
-            if m.optional || m.property.name != "createRequire" {
-                return false;
-            }
-            let grand = nodes.parent_id(parent);
-            matches!(
-                nodes.kind(grand),
-                AstKind::CallExpression(call) if !call.optional && call.callee.span() == m.span
-            )
-        })
+        .all(|r| is_direct_method_call(semantic, r.node_id(), "createRequire"))
 }
 
 pub(super) fn has_free_module_require_write(semantic: &Semantic<'_>) -> bool {
-    let (scoping, nodes) = (semantic.scoping(), semantic.nodes());
+    let scoping = semantic.scoping();
     let Some(refs) = scoping
         .root_unresolved_references()
         .get(&oxc_str::Ident::from("module"))
     else {
         return false;
     };
-    refs.iter().any(|&ref_id| {
-        let node_id = scoping.get_reference(ref_id).node_id();
-        let parent = nodes.parent_id(node_id);
-        let obj_span = nodes.kind(node_id).span();
-        let is_require_member = match nodes.kind(parent) {
-            AstKind::StaticMemberExpression(m) => m.property.name == "require",
-            AstKind::ComputedMemberExpression(m) => m.object.span() == obj_span,
-            _ => false,
-        };
-        if !is_require_member {
-            return false;
-        }
-        let parent_span = nodes.kind(parent).span();
-        let grand = nodes.parent_id(parent);
-        matches!(
-            nodes.kind(grand),
-            AstKind::AssignmentExpression(a) if a.left.span() == parent_span
-        ) || matches!(nodes.kind(grand), AstKind::UnaryExpression(_))
-    })
-}
-
-fn is_module_require(semantic: &Semantic<'_>, req: &oxc_ast::ast::CallExpression<'_>) -> bool {
-    let scoping = semantic.scoping();
-    !req.optional
-        && matches!(
-            unwrap_ts_wrappers(&req.callee),
-            Expression::Identifier(id)
-                if id.name == "require"
-                    && scoping.get_reference(id.reference_id()).symbol_id().is_none()
-        )
-        && req
-            .arguments
-            .first()
-            .and_then(|a| a.as_expression())
-            .is_some_and(|arg| {
-                matches!(
-                    unwrap_ts_wrappers(arg),
-                    Expression::StringLiteral(lit)
-                        if matches!(lit.value.as_str(), Some("node:module" | "module"))
-                )
-            })
+    refs.iter()
+        .any(|&ref_id| !is_direct_method_call(semantic, scoping.get_reference(ref_id).node_id(), "require"))
 }

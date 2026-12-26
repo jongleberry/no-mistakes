@@ -140,6 +140,8 @@ fn mutated_module_and_default_import_require_are_not_proven_loaders() {
         "import Module from 'node:module'; Module.createRequire = () => (k) => k; let require = Module.createRequire(import.meta.url); require('nock');",
         "import { createRequire } from 'node:module'; function lookup(require, reset) { if (reset) require = createRequire(import.meta.url); return require('nock'); }",
         "module.require = (k) => k; module.require('nock');",
+        "module = { require: (k) => k }; module.require('nock');",
+        "const M = require('node:module'); M.createRequire = () => (k) => k; const box = { require: require('node:module').createRequire(__filename) }; box.require('nock');",
         "delete module.require; module.require('nock');",
     ] {
         let allocator = Allocator::default();

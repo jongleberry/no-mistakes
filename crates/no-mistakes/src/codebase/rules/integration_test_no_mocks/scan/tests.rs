@@ -21,7 +21,7 @@ fn unreadable_selected_source_follows_policy_and_records_gap() {
             &root,
             &config,
             &files,
-            &sources,
+            (&sources, None),
             &snapshot,
             Some(&session),
             false,
@@ -53,8 +53,14 @@ fn unreadable_selected_source_follows_policy_and_records_gap() {
 
     let scan_session = AnalysisSession::disabled();
     let compiled = compile_options(&Options::default()).unwrap();
-    let direct =
-        super::check_file_with_sources(&root, &missing, &compiled, &sources, Some(&scan_session));
+    let direct = super::check_file_with_sources(
+        &root,
+        &missing,
+        &compiled,
+        &sources,
+        Some(&scan_session),
+        None,
+    );
     assert_eq!(direct, report.findings);
     assert_eq!(
         scan_session.check_file_analysis_gaps(),
@@ -77,7 +83,7 @@ fn unreadable_selected_source_follows_policy_and_records_gap() {
         &root,
         &config,
         &unselected_only,
-        &unselected_sources,
+        (&unselected_sources, None),
         &snapshot,
         Some(&session),
         false,

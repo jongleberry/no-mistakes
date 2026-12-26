@@ -11,3 +11,5 @@ lookup(key => key)
 load()
 const factory = { require(key: string) { return key } }
 factory.require('nock')
+import nock = require('nock')
+import util = require('node:util')

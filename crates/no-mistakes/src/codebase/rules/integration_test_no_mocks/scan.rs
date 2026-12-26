@@ -1,12 +1,39 @@
-use super::{strings, strip, CompiledOptions, RULE_ID};
+use super::{compile_options, strings, strip, CompiledOptions, Options, RULE_ID};
 use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::dependencies::extract::{
-    extract_import_facts_from_program_with_source, ImportKind,
-};
+use crate::codebase::dependencies::extract::ImportKind;
+use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::{byte_offset_to_line, relative_slash_path, SourceStore};
+use anyhow::Result;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use rayon::prelude::*;
 use regex::Regex;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+pub(super) fn scan_with_sources(
+    root: &Path,
+    opts: &Options,
+    files: &[PathBuf],
+    sources: &SourceStore,
+    session: Option<&AnalysisSession>,
+    facts: &dyn crate::codebase::dependencies::graph::TsFactLookup,
+) -> Result<Vec<RuleFinding>> {
+    let compiled = compile_options(opts)?;
+    let mut findings: Vec<RuleFinding> = files
+        .par_iter()
+        .flat_map(|path| {
+            check_file_with_sources(
+                root,
+                path,
+                &compiled,
+                sources,
+                session,
+                facts.get_ts_facts(path),
+            )
+        })
+        .collect();
+    super::super::sort_findings(&mut findings);
+    Ok(findings)
+}
 
 pub(super) fn check_file_with_sources(
     root: &Path,
@@ -14,6 +41,7 @@ pub(super) fn check_file_with_sources(
     compiled: &CompiledOptions,
     sources: &SourceStore,
     session: Option<&AnalysisSession>,
+    facts: Option<&TsFileFacts>,
 ) -> Vec<RuleFinding> {
     let content = match super::super::source_access::read_selected_source(
         root, path, RULE_ID, sources, session,
@@ -23,36 +51,36 @@ pub(super) fn check_file_with_sources(
     };
     let rel = relative_slash_path(root, path);
     let mut findings = Vec::new();
-    let mut parsed_requires = false;
-    if content.contains("require") {
-        let analyze = |program: &oxc_ast::ast::Program<'_>, source: &str| {
-            extract_import_facts_from_program_with_source(program, source)
-                .namespaces
-                .literal_import_spans
-        };
-        let loads = match session {
-            Some(session) => session.with_program(path, &content, analyze),
-            None => crate::ast::with_program(path, &content, analyze),
-        };
-        // Retain the textual fallback for unsupported files and parse failures.
-        if let Ok(loads) = loads {
-            parsed_requires = true;
-            for (offset, specifier, kind) in loads {
-                if kind != ImportKind::Require {
-                    continue;
-                }
-                for (label, _) in &compiled.modules {
-                    if specifier == *label
-                        || specifier
-                            .strip_prefix(label.as_str())
-                            .is_some_and(|suffix| suffix.starts_with('/'))
-                    {
-                        findings.push(finding(
-                            &rel,
-                            label,
-                            byte_offset_to_line(&content, offset as usize) as usize,
-                        ));
-                    }
+    // Unsupported files and failed parses retain the textual fallback.
+    let parsed = facts.filter(|ts| {
+        crate::codebase::dependencies::extract::is_indexable(path) && ts.parse_error.is_none()
+    });
+    if let Some(ts) = parsed {
+        let calls = ts
+            .namespaces
+            .literal_import_spans
+            .iter()
+            .filter(|(_, _, kind)| *kind == ImportKind::Require)
+            .map(|(offset, specifier, _)| {
+                (
+                    specifier.as_str(),
+                    byte_offset_to_line(&content, *offset as usize) as usize,
+                )
+            });
+        let assignments = ts
+            .namespaces
+            .import_equals
+            .iter()
+            .filter(|import| import.kind == ImportKind::Require)
+            .map(|import| (import.specifier.as_str(), import.line as usize));
+        for (specifier, line) in calls.chain(assignments) {
+            for (label, _) in &compiled.modules {
+                if specifier == label
+                    || specifier
+                        .strip_prefix(label.as_str())
+                        .is_some_and(|suffix| suffix.starts_with('/'))
+                {
+                    findings.push(finding(&rel, label, line));
                 }
             }
         }
@@ -62,7 +90,7 @@ pub(super) fn check_file_with_sources(
         &rel,
         &comments_removed,
         &compiled.modules,
-        parsed_requires,
+        parsed.is_some(),
     ));
     findings.sort_by_key(|finding| finding.line);
     findings

@@ -19,7 +19,7 @@ mod type_versions {
     use std::path::{Path, PathBuf};
     use std::sync::Arc;
 
-    struct InstalledCompiler(PathBuf);
+    struct InstalledCompiler(PathBuf, std::sync::Mutex<HashSet<PathBuf>>);
 
     impl SourceAccess for InstalledCompiler {
         fn read_path(&self, path: &Path) -> SourceReadOutcome {
@@ -33,6 +33,10 @@ mod type_versions {
         }
 
         fn parse_json_path(&self, path: &Path) -> JsonParseOutcome {
+            assert!(
+                self.1.lock().unwrap().insert(path.to_owned()),
+                "repeated probe: {path:?}"
+            );
             let file = if path == self.0.join("node_modules/typescript/package.json") {
                 "legacy-compiler.json"
             } else if path == self.0.join("modules/node_modules/typescript/package.json") {
@@ -55,13 +59,17 @@ mod type_versions {
         let files = discover_visible_paths(&root);
         let map = load_indexed_from_files(&root, &files).unwrap();
         let visible: HashSet<_> = files.into_iter().collect();
-        let sources = InstalledCompiler(root.clone());
+        let sources = InstalledCompiler(root.clone(), Default::default());
         let dir = root.join("modules/reef");
         let manifest = sources.read_path(&dir.join("package.json")).unwrap();
         let mut versions = TypeVersions::default();
         versions.add_package(&dir, &serde_json::from_str(&manifest).unwrap());
         let consumer = root.join("modules/tide");
-        versions.add_consumer_chain(&root, &consumer, &sources, &mut HashSet::new());
+        let sibling = consumer.join("src");
+        let outside = root.parent().unwrap();
+        let directories = [sibling.as_path(), &consumer, &sibling, outside];
+        versions.add_consumer_chains(&root, directories.into_iter(), &sources);
+        assert_eq!(sources.1.lock().unwrap().len(), 4);
         let map = map.with_type_versions(versions);
         let reader = consumer.join("reader.ts");
         assert_eq!(

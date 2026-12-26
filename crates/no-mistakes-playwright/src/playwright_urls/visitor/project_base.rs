@@ -35,7 +35,18 @@ pub(super) fn bound_page(
 ) -> Option<ProjectPage> {
     use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
     use oxc_ast::ast::{Argument, BindingPattern};
-    if !project_test(call, bindings, scope) {
+    // Only registrations and hooks receive fixture arguments. A nested
+    // step receives TestStepInfo and can still capture an outer page.
+    let test = match call.callee.get_inner_expression() {
+        Expression::StaticMemberExpression(member)
+            if crate::test_calls::is_fixture_modifier(member.property.name.as_str()) =>
+        {
+            &member.object
+        }
+        callee => callee,
+    };
+    let receiver = stable_symbol(test, scope)?;
+    if !bindings.contains(&receiver) {
         return None;
     }
     let params = match call.arguments.get(index)? {

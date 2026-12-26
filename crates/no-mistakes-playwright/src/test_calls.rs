@@ -106,6 +106,10 @@ fn non_runnable_annotation_status(
     }
 }
 
+pub(crate) fn is_fixture_modifier(member: &str) -> bool {
+    is_test_modifier(member) && !matches!(member, "describe" | "serial" | "parallel" | "step")
+}
+
 pub(crate) fn is_test_modifier(member: &str) -> bool {
     is_registration_modifier(member)
         || matches!(

@@ -124,6 +124,7 @@ impl<'a> ScopedImportResolver<'a> {
             None => crate::hooks::current_observer(),
         };
         let mut resolver = ImportResolver::new_observed(config, observer);
+        resolver.bundler = module_resolution.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         if let Some(visible) = self.visible.as_ref() {
             resolver.visible = Some(visible.clone());
         }

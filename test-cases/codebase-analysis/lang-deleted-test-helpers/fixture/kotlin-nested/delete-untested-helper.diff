@@ -1,0 +1,11 @@
+diff --git a/empty/src/test/kotlin/com/empty/support/EmptyFactory.kt b/empty/src/test/kotlin/com/empty/support/EmptyFactory.kt
+deleted file mode 100644
+index 1111111..0000000
+--- a/empty/src/test/kotlin/com/empty/support/EmptyFactory.kt
++++ /dev/null
+@@ -1,5 +0,0 @@
+-package com.empty.support
+-
+-object EmptyFactory {
+-    fun make() {}
+-}

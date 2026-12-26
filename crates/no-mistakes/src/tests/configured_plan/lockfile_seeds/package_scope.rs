@@ -17,6 +17,19 @@ impl PackageSubpaths {
         workspace_map: &WorkspaceMap,
         one_search: bool,
     ) -> Vec<ScopedImporterStart> {
+        if let crate::tests::prepared_plan::ResolutionChange::Directory(dir) =
+            &change.resolution_change
+        {
+            // Starting at the entry file would also select unrelated imports of that file.
+            let manifest = NodeId::file(dir.join("package.json"));
+            let starts = self
+                .directory_importers(dir)
+                .map(|(node, kind)| StartEntry {
+                    node: node.clone(),
+                    prefix: Some((manifest.clone(), *kind)),
+                });
+            return importer_starts(starts, one_search);
+        }
         let package_name = &change.package_name;
         let manifest_scopes = &change.manifest_scope;
         let exact = NodeId::module(package_name.to_string());
@@ -31,12 +44,19 @@ impl PackageSubpaths {
             .iter()
             .chain(subpaths)
             .flat_map(|node| scoped_importer_entries(graph, node, manifest_scopes, workspace_map));
-        let starts = strongest_per_node(starts);
-        if one_search {
-            as_one_search(starts)
-        } else {
-            starts.into_iter().map(StartEntry::into_start).collect()
-        }
+        importer_starts(starts, one_search)
+    }
+}
+
+fn importer_starts(
+    starts: impl Iterator<Item = StartEntry>,
+    one_search: bool,
+) -> Vec<ScopedImporterStart> {
+    let starts = strongest_per_node(starts);
+    if one_search {
+        as_one_search(starts)
+    } else {
+        starts.into_iter().map(StartEntry::into_start).collect()
     }
 }
 

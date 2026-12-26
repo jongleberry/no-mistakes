@@ -1,3 +1,5 @@
+mod unread;
+
 use super::checkout::CheckoutState;
 use super::diff::Script;
 use super::options::CompiledRevisionPair;
@@ -185,6 +187,7 @@ pub(super) fn check_flag_pairs(
             );
         }
     }
+    unread::check_unread_flag_pairs(ctx, script, pairs, out);
 }
 
 #[cfg(test)]

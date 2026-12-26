@@ -46,6 +46,7 @@ impl ScopeVisitor<'_> {
             openers: &openers,
             library_statements: &self.inventory_helpers.library_statements,
             value_uses: &self.inventory_helpers.value_uses,
+            identity_stores: &self.inventory_helpers.identity_stores,
             executor_bindings: self.bindings,
             imported_namespaces: &self.constant_namespaces,
             library: &self.inventory_helpers.library,

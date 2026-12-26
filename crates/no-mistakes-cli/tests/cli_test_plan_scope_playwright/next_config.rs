@@ -404,3 +404,75 @@ fn integration_visits_do_not_depend_on_browser_redirects() {
 
 #[path = "mounted_visits.rs"]
 mod mounted_visits;
+
+#[test]
+fn next_config_conditional_sources_keep_page_coverage_and_plans() {
+    let case = "conditional-sources";
+    let fixture = materialize("../test-cases/playwright", case);
+    let root = fixture.path().to_str().unwrap();
+    let coverage = run_plan(&["playwright", "check", "--root", root, "--json"]);
+    assert_eq!(coverage["summary"]["coveredRoutes"], 5, "{coverage}");
+    assert!(coverage["nextConfigWarnings"][0]
+        .as_str()
+        .unwrap()
+        .contains("next.config.ts"));
+    for (page, spec) in [
+        ("redirect-has", "redirect-has"),
+        ("redirect-missing", "redirect-missing"),
+        ("rewrite-has", "rewrite-has"),
+        ("rewrite-missing", "rewrite-missing"),
+        ("posts/[id]", "posts-7"),
+    ] {
+        let changed = format!("app/{page}/page.tsx");
+        let expected = format!("specs/{spec}.spec.ts");
+        let route = coverage["routes"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .find(|route| route["file"] == changed)
+            .unwrap();
+        assert_eq!(route["tests"], serde_json::json!([expected]), "{route}");
+        let plan = change_plan(case, &changed);
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap().len(),
+            1,
+            "{plan}"
+        );
+        assert_eq!(plan["selected_tests"][0]["test_file"], expected, "{plan}");
+        assert_eq!(
+            plan["selected_tests"][0]["reasons"][0]["via"],
+            serde_json::json!(["route"]),
+            "{plan}"
+        );
+        assert!(
+            plan["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|w| w["type"] == "playwright-next-config-unreadable"
+                    && w["file"] == "next.config.ts"),
+            "{plan}"
+        );
+    }
+}
+
+#[test]
+fn next_config_unresolved_static_sources_obey_routing_order() {
+    let fixture = materialize("../test-cases/playwright", "unresolved-static-sources");
+    let root = fixture.path().to_str().unwrap();
+    let report = run_plan(&["playwright", "check", "--root", root, "--json"]);
+    assert_eq!(report["summary"]["totalRoutes"], 1, "{report}");
+    assert_eq!(report["routes"][0]["route"], "/local");
+    assert_eq!(report["routes"][0]["covered"], true);
+}
+
+#[test]
+fn next_config_one_redirect_does_not_hide_an_entire_dynamic_route() {
+    let fixture = materialize("../test-cases/playwright", "unresolved-dynamic-source");
+    let root = fixture.path().to_str().unwrap();
+    let output = super::run(&["playwright", "check", "--root", root, "--json"]);
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(report["summary"]["uncoveredRoutes"], 1, "{report}");
+    assert_eq!(report["routes"][0]["route"], "/posts/:id");
+}

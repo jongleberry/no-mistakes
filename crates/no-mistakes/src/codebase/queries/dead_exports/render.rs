@@ -25,6 +25,7 @@ impl Report for DeadExportsReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        self.diagnostics.warn_versioned_readers();
         for result in &self.results {
             if result.dead() {
                 writeln!(w, "{}", result.name)?;

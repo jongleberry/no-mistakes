@@ -150,13 +150,11 @@ pub fn collect_and_filter_entries_prepared(
     );
     crate::invocation::check_timeout()?;
     let before = reached_before_filters(&entries);
+    runtime_diagnostics.extend(computed_import_diagnostics(
+        args, shared, allowed.as_ref(), direction, &roots, &entries,
+    ));
     runtime_diagnostics.extend(build_output_skip_diagnostics(
-        args,
-        shared,
-        allowed.as_ref(),
-        direction,
-        &roots,
-        &entries,
+        args, shared, allowed.as_ref(), direction, &roots, &entries,
     ));
     let entries = apply_filters(
         entries,

@@ -21,11 +21,11 @@ pub use graph::{
     RelatedDirection,
 };
 pub use graph_related::{related, PreparedProjectReport};
-pub use no_mistakes_rules_queues::{
+pub use no_mistakes_queue_engine::{
     boundary, extract, extract_model, extract_prefilter, graph_build, graph_model, job_options,
     source, types, worker_rate_limit, EmptyTestScope, PathRemapper, TestScopeMatcher,
 };
-pub use no_mistakes_rules_queues::{
+pub use no_mistakes_queue_engine::{
     format_aggregate_warning, format_diagnostic, is_check_warning,
     is_worker_rate_limit_unresolved_diagnostic, relative_string, CheckFinding, CheckReport,
     CheckSeverity, Diagnostic, DiagnosticKind, Edge, EdgeKind, ProjectReport, QueueJobNode,

@@ -82,6 +82,8 @@ pub(crate) struct LangFactMap {
     pub scanned_files: usize,
     /// Configured files the extractor skipped because the source could not be read.
     pub unread_files: BTreeSet<PathBuf>,
+    /// Literal includes outside the .rs inventory that could not supply Rust facts.
+    pub include_gaps: BTreeMap<PathBuf, &'static str>,
     /// Rust build-script files or includes that could not be parsed or located.
     pub build_target_gaps: BTreeMap<PathBuf, BuildTargetGap>,
     /// Rust files without a loaded package manifest or a parsed syntax tree, and

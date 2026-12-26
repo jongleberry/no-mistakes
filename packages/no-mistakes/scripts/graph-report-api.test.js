@@ -607,3 +607,96 @@ test("compiled Playwright reports agree on imported visits", { skip: !compiled }
   );
   assert.ok(check.rules.some((r) => r.message.includes("unanalyzable")));
 });
+
+test(
+  "bundler imports append an omitted source extension only after literal resolution misses",
+  { skip: !compiled },
+  async () => {
+    const { dependencies } = require("../index.js");
+    const root = join(__dirname, "../../../fixtures/codebase-analysis/bundler-suffix");
+    for (const [file, expected] of [
+      ["main.ts", ["dew.css.js", "flow.scss.js", "twig.tsx.js"]],
+      ["literal.ts", ["real.tsx"]],
+      ["types.ts", ["rain.css.d.ts"]],
+      ["value.ts", ["rain.css.js"]],
+      ["implicit/entry.ts", ["dew.css.js"]],
+      ["birch/barrel.mts", ["dew.css.js"]],
+      ["elm/barrel.mts", ["dew.css.js"]],
+      ["willow/barrel.mts", ["dew.css.js"]],
+      ["oak/barrel.mts", []],
+      ["esm/entry.mts", []],
+    ]) {
+      const result = await dependencies({ root, files: [file], depth: 1 });
+      assert.deepEqual(result.files.map(({ path }) => path).sort(), expected);
+    }
+  },
+);
+
+test("bundler queries use the nearest or forced resolution mode", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const root = join(repository, "fixtures/codebase-analysis/bundler-suffix");
+  const cli =
+    process.env.NO_MISTAKES_TEST_CLI_PATH ||
+    join(dirname(addon), process.platform === "win32" ? "no-mistakes.exe" : "no-mistakes");
+  const files = [
+    "barrel.ts",
+    "birch/barrel.mts",
+    "elm/barrel.mts",
+    "willow/barrel.mts",
+    "fern/barrel.mts",
+    "implicit/entry.ts",
+    "oak/barrel.mts",
+    "reed/barrel.mts",
+  ];
+  const batch = await api.resolveCheck({ root, files });
+  assert.deepEqual(batch.unresolvedFiles, ["oak/barrel.mts", "reed/barrel.mts"]);
+  const aggregate = await api.analyzeProject({
+    root,
+    reports: [
+      {
+        type: "dependencies",
+        id: "closure",
+        files,
+        relationships: ["import-static", "import-dynamic", "import-type", "workspace"],
+        depth: 1,
+        projection: "paths",
+      },
+      { type: "resolveCheckDependencies", dependencyReportIds: ["closure"] },
+    ],
+  });
+  const prepared = aggregate.reports[1].result;
+  for (const row of batch.results) {
+    assert.deepEqual(
+      prepared.results.find((entry) => entry.file === row.file),
+      row,
+    );
+  }
+  for (const [file, tsconfig, expected] of [
+    ["barrel.ts", undefined, "dew.css.js"],
+    ["birch/barrel.mts", undefined, "dew.css.js"],
+    ["elm/barrel.mts", undefined, "dew.css.js"],
+    ["willow/barrel.mts", undefined, "dew.css.js"],
+    ["fern/barrel.mts", undefined, "dew.css.js"],
+    ["oak/barrel.mts", undefined, undefined],
+    ["reed/barrel.mts", undefined, undefined],
+    ["fern/barrel.mts", "reed/tsconfig.json", undefined],
+    ["reed/barrel.mts", "tsconfig.json", "dew.css.js"],
+  ]) {
+    const options = { root, file, tsconfig };
+    const exports = await api.exportsOf(options);
+    const report = await api.resolveCheck(options);
+    assert.equal(exports.exports[0].resolved, expected);
+    assert.equal(report.allResolve, Boolean(expected));
+    assert.equal(report.imports[0].resolved, expected);
+    for (const [command, result] of [
+      ["exports-of", exports],
+      ["resolve-check", report],
+    ]) {
+      const args = [command, "--root", root, "--json", file];
+      if (tsconfig) args.push("--tsconfig", tsconfig);
+      const run = spawnSync(cli, args, { encoding: "utf8" });
+      assert.equal(run.status, command === "resolve-check" && !expected ? 1 : 0, run.stderr);
+      assert.deepEqual(JSON.parse(run.stdout), result);
+    }
+  }
+});

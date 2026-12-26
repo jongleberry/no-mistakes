@@ -1,0 +1,6 @@
+tests:
+  rust:
+    packages:
+      - bakery
+      - pantry
+      - empty

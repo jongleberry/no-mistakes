@@ -150,3 +150,45 @@ test(
     }
   },
 );
+
+test(
+  "a resolved paths alias shadows a workspace entry and a missing mapping falls back",
+  { skip: !compiled },
+  async () => {
+    const { dependencies, dependents } = require("../index.js");
+    const root = resolve(__dirname, "../../../fixtures/codebase-analysis/paths-workspace-shadow");
+    for (const [file, expected] of [
+      ["main.ts", "packages/leaf/src/index.ts"],
+      ["fallback.ts", "packages/bud/index.js"],
+    ]) {
+      const result = await dependencies({ root, files: [file], depth: 1 });
+      assert.deepEqual(
+        result.files.map(({ path }) => normalize(path)),
+        [expected],
+      );
+    }
+    const reverse = await dependents({ root, files: ["packages/leaf/index.js"], depth: 1 });
+    assert.deepEqual(reverse.files, []);
+  },
+);
+
+for (const [framework, expected] of [
+  ["jest", ["jest.test.ts"]],
+  ["vitest", ["vitest.test.ts"]],
+  [undefined, ["jest.test.ts", "vitest.test.ts"]],
+]) {
+  test(
+    `tests plan ${framework ?? "without a framework"} retains the shadowed workspace entry`,
+    { skip: !compiled },
+    async () => {
+      const { testsPlan } = require("../index.js");
+      const root = resolve(__dirname, "../../../fixtures/codebase-analysis/paths-workspace-shadow");
+      const plan = await testsPlan({ root, framework, changedFiles: ["packages/leaf/index.js"] });
+      assert.equal(plan.fallbackTriggered, false);
+      assert.deepEqual(
+        plan.selectedTests.map(({ testFile }) => normalize(testFile)).sort(),
+        expected,
+      );
+    },
+  );
+}

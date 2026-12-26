@@ -419,6 +419,9 @@ fn namespace_choices_scoped_members_and_handed_builders_cli() {
             "18 unread-argument",
             "19 unread-argument",
             "21 unread-argument",
+            "30 unread-argument",
+            "31 unread-argument",
+            "33 unread-argument",
         ],
         "{choices:#?}"
     );
@@ -463,11 +466,23 @@ fn namespace_choices_scoped_members_and_handed_builders_cli() {
             "18 reused_events read",
             "22 after_shipments read",
             "23 after_shipments read",
+            "30 handed_interpolated_orders read",
+            "34 handed_where_invoices read",
+            "38 handed_wrapped_tickets read",
+            "39 handed_wrapped_tickets read",
+            "42 plain_bind_customers read",
+            "46 local_interpolated_projects read",
         ]
     );
     assert_eq!(
         rows(&handed, "unresolved", &["line", "reason"]),
-        ["7 unread-argument", "12 unread-argument"],
+        [
+            "7 unread-argument",
+            "12 unread-argument",
+            "30 unread-argument",
+            "34 unread-argument",
+            "39 unread-argument",
+        ],
         "{handed:#?}"
     );
 }

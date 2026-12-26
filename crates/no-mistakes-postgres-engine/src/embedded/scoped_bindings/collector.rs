@@ -20,6 +20,7 @@ use std::collections::{HashMap, HashSet};
 #[derive(Default)]
 pub(super) struct ScopeCollector {
     pub(super) typed: bool,
+    pub(super) executor_names: Vec<String>,
     delayed: delayed::Bindings,
     pub(super) track_resource_transactions: bool,
     pub(super) factories: HashSet<String>,

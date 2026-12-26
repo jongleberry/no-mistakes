@@ -104,7 +104,7 @@ fn collect_pure_barrel_consumer(
         let Some(target) = selector_target(
             &inputs,
             &import.source,
-            WorkspaceLoadKind::from(import.import_kind()),
+            import.import_kind(),
         ) else {
             continue;
         };
@@ -117,7 +117,7 @@ fn collect_pure_barrel_consumer(
             let Some(target) = selector_target(
                 &inputs,
                 source,
-                WorkspaceLoadKind::from(export.import_kind()),
+                export.import_kind(),
             ) else {
                 continue;
             };
@@ -144,7 +144,7 @@ fn collect_pure_barrel_consumer(
             continue;
         }
         let Some(target) =
-            selector_target(&inputs, &imp.specifier, WorkspaceLoadKind::from(imp.kind))
+            selector_target(&inputs, &imp.specifier, imp.kind)
         else {
             continue;
         };
@@ -156,7 +156,7 @@ fn collect_pure_barrel_consumer(
         }
     }
     for (_, specifier, kind) in &file_facts.namespaces.literal_import_spans {
-        let Some(target) = selector_target(&inputs, specifier, WorkspaceLoadKind::from(*kind))
+        let Some(target) = selector_target(&inputs, specifier, *kind)
         else {
             continue;
         };

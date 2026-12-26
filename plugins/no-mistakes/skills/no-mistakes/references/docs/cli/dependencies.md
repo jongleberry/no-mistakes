@@ -1,5 +1,9 @@
 # `no-mistakes dependencies`
 
+When a computed module path could change the answer, the traversal is partial.
+The `computed-import` diagnostic names the caller. The file list includes only
+known edges, so an empty list with this warning cannot rule out a dependency.
+
 Find files and module nodes that the input files depend on.
 
 When a requested relationship uses .NET projects and MSBuild fails, the CLI

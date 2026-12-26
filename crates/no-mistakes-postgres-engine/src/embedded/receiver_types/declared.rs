@@ -130,6 +130,11 @@ pub(super) fn opaque(env: &Env<'_>, ty: &Type, file: &Path, module: &Module) -> 
     }
     match ty {
         Type::Gap(reason) | Type::Generic(reason) => Some(reason.to_string()),
+        Type::Readonly(inner) if !module.names.contains_key("Readonly") => {
+            opaque(env, inner, file, module)
+        }
+        Type::Applied(name) if matches!(module.names.get(name), Some(Type::Executor(..))) => None,
+        Type::Readonly(_) | Type::Applied(_) => Some("generic or qualified type".into()),
         Type::Intersection(parts) => parts
             .iter()
             .find_map(|part| opaque(env, part, file, module)),

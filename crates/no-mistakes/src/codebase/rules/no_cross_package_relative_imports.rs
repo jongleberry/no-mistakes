@@ -132,23 +132,22 @@ impl Inputs<'_> {
             policy,
         };
         let mut diagnostics = AnalysisDiagnostics::default();
-        for import in facts
-            .imports
-            .iter()
-            .filter(|import| import.kind != ImportKind::RequireResolve)
-            .filter(|import| import.computed || is_relative(&import.specifier))
+        for (import, source) in facts
+            .imports_with_source()
+            .filter(|(import, _)| import.kind != ImportKind::RequireResolve)
+            .filter(|(import, _)| import.computed || is_relative(&import.specifier))
         {
             self.check_specifier(
                 &ctx,
                 import.line,
-                &import.specifier,
+                (source, &import.specifier),
                 import.computed,
                 &mut diagnostics,
             );
         }
         // An `import.meta.glob` alias no tsconfig path names cannot be placed in a package.
         for (alias, line) in self.graph.unresolved_glob_aliases(file) {
-            self.check_specifier(&ctx, *line, alias, true, &mut diagnostics);
+            self.check_specifier(&ctx, *line, (alias, alias), true, &mut diagnostics);
         }
         self.record_vitest_calls(&ctx, facts, &mut diagnostics);
         Ok(diagnostics)
@@ -158,7 +157,7 @@ impl Inputs<'_> {
         &self,
         ctx: &SpecifierCheck<'_>,
         line: u32,
-        specifier: &str,
+        (source, resolution): (&str, &str),
         computed: bool,
         diagnostics: &mut AnalysisDiagnostics,
     ) {
@@ -169,7 +168,7 @@ impl Inputs<'_> {
                 unanalyzable(
                     ctx.relative_file,
                     line,
-                    specifier,
+                    source,
                     "the specifier is computed. Use a literal import specifier.",
                 ),
             );
@@ -180,8 +179,8 @@ impl Inputs<'_> {
             self.workspace,
             ctx,
             line,
-            specifier,
-            self.graph.import_target(ctx.file, specifier),
+            (source, resolution),
+            self.graph.import_target(ctx.file, resolution),
             diagnostics,
         );
     }

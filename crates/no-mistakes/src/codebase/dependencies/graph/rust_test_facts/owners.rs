@@ -8,32 +8,11 @@ use crate::fx::{FxHashMap, FxHashSet, PathSet};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+pub(super) mod build;
 mod dispatch;
 mod records;
 mod shadows;
-pub(super) use records::TargetOwners;
-
-pub(super) fn find_owner<'a>(
-    path: &'a Path,
-    target_owners: &'a TargetOwners,
-    crates: &FxHashMap<PathBuf, Package>,
-) -> Option<&'a Path> {
-    if let Some(owners) = target_owners.files.get(path) {
-        return match owners.as_slice() {
-            [owner] => Some(owner),
-            _ => None,
-        };
-    }
-    path.ancestors()
-        .find(|ancestor| crates.contains_key(*ancestor))
-}
-
-pub(super) fn record_owner(owners: &mut TargetOwners, file: PathBuf, owner: &Path) {
-    let recorded = owners.files.entry(file).or_default();
-    if !recorded.iter().any(|existing| existing == owner) {
-        recorded.push(owner.to_path_buf());
-    }
-}
+pub(super) use records::{find_owner, record_owner, TargetOwners};
 
 pub(super) struct OwnershipInput<'a, 'b> {
     pub(super) files: &'a [PathBuf],
@@ -132,6 +111,13 @@ pub(super) fn owned_files<'a>(
         macros.finish(target, packages.get(owner), raw.get(owner), &mut shadowed);
     }
     if plan_mode {
+        for (dir, meta) in &graph.packages {
+            if let Some(script) = meta.build_script.as_ref().and_then(|s| inventory.get(s)) {
+                let build =
+                    build::BuildFiles::collect(dir, script, inventory, &mut parsed, sources);
+                owners.builds.insert(dir.clone(), build);
+            }
+        }
         dispatch::check(&parsed, owners, packages, graph, &mut shadowed);
     }
     for (file, line) in shadowed {

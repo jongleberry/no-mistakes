@@ -93,7 +93,7 @@ jobs:
         run: cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules
       - name: Test the queue rules crate
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-queues
+        run: cargo test --locked -p no-mistakes-queue-engine -p no-mistakes-rules-queues
       - name: Test the Playwright and Next.js rules crate
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-playwright
@@ -108,7 +108,7 @@ jobs:
         run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
       - name: Test the testing rules crate
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-testing
+        run: cargo test --locked -p no-mistakes-testing-engine -p no-mistakes-rules-testing
       - name: Test the DynamoDB engine crate
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-dynamodb-engine

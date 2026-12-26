@@ -1,5 +1,10 @@
 # Node/N-API Guide
 
+The async `importers()` result counts literal loads and TypeScript import type
+expressions in `directImporters`. Computed paths can leave `partial` true.
+The corresponding `dependencies()` and `dependents()` traversals identify
+uncertain callers with a `computed-import` diagnostic.
+
 Async `check()` and the `check` report in `analyzeProject()` use the CLI's
 Rust and C# call graphs for opt-in [`forbidden-calls`](rules/forbidden-calls.md)
 applications. `RuleFinding.target` identifies the repository declaration or

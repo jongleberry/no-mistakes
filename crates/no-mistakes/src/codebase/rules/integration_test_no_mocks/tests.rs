@@ -297,9 +297,16 @@ fn detects_modules_after_comment_markers_inside_strings() {
 
 #[test]
 fn distinguishes_local_require_from_global_and_created_loaders() {
-    let findings = findings("shadowed-require");
-    let lines: Vec<_> = findings.iter().map(|finding| finding.line).collect();
-    assert_eq!(lines, [5, 8, 14], "{findings:#?}");
+    let shadowed = findings("shadowed-require");
+    let lines: Vec<_> = shadowed.iter().map(|finding| finding.line).collect();
+    assert_eq!(lines, [3, 5, 8, 14, 16, 19, 23, 28, 31, 33, 48], "{shadowed:#?}");
+    assert_eq!(shadowed[0].target.as_deref(), Some("unanalyzable"));
+    assert_eq!(shadowed[10].target.as_deref(), Some("unanalyzable"));
+    assert!(shadowed[1..10].iter().all(|f| f.target.is_none()), "{shadowed:#?}");
+    let imported = findings("imported-require");
+    assert_eq!(imported.len(), 1, "{imported:#?}");
+    assert_eq!(imported[0].line, 2);
+    assert_eq!(imported[0].target.as_deref(), Some("unanalyzable"));
 }
 
 #[test]

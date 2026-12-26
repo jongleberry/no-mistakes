@@ -4,7 +4,8 @@ use crate::navigation::ir::{entries, Expr, ExprId, List};
 
 impl Evaluator<'_> {
     pub(super) fn arguments(&mut self, file: FileId, arguments: List) -> Arguments {
-        let arguments = self.list(file, arguments);
+        let facts = self.facts_arc(file);
+        let arguments = facts.list(arguments);
         let mut given = Vec::with_capacity(arguments.len());
         let mut missing = Values::one(Value::Undefined);
         for argument in arguments {
@@ -32,7 +33,6 @@ impl Evaluator<'_> {
     ) -> Values {
         let (file, id) = function;
         self.reach(file, id);
-        let facts = self.facts(file);
         let this = match receiver {
             Receiver::None => None,
             Receiver::Class(class) => Some(Value::Class(class)),
@@ -41,6 +41,7 @@ impl Evaluator<'_> {
         };
         // A module variable that this function writes reads the original file.
         let origin = self.files[file as usize].origin;
+        let facts = self.facts_arc(file);
         for file in std::iter::once(file).chain((origin != file).then_some(origin)) {
             if let Some(this) = this {
                 self.add(Cell::This((file, id)), &Values::one(this));
@@ -69,7 +70,7 @@ impl Evaluator<'_> {
     pub(super) fn call(&mut self, site: Site, callee: ExprId, arguments: List) -> Values {
         let file = site.0;
         let callee_expression = self.expression(file, callee);
-        let url = self.list(file, arguments).first();
+        let url = self.list(file, arguments).first().copied();
         let arguments = self.arguments(file, arguments);
         if let Expr::Super(class, this) = callee_expression {
             self.call_super((file, class), (file, this), &arguments);
@@ -103,7 +104,7 @@ impl Evaluator<'_> {
             // `goto()` and `goto(undefined)` are not navigations. A URL that only
             // turns out to be `undefined` can be one that other code sets.
             let given =
-                url.is_some_and(|url| !matches!(self.expression(file, *url), Expr::Undefined));
+                url.is_some_and(|url| !matches!(self.expression(file, url), Expr::Undefined));
             self.record_navigation(site, open && given, &arguments);
         }
         if open {
@@ -116,7 +117,7 @@ impl Evaluator<'_> {
     /// values on. Any other one can call whatever it is given.
     fn call_unknown(&mut self, site: Site, callee: Expr, arguments: &Arguments) -> Values {
         let file = site.0;
-        let facts = self.facts(file);
+        let facts = self.facts_arc(file);
         match callee {
             Expr::Global(name) if matches!(facts.text(name), "require" | "import") => {
                 return self.require(file, &arguments.get(0));

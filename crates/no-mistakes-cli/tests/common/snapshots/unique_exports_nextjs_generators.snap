@@ -13,5 +13,61 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "private": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [
+        {
+          "exportKind": "value",
+          "exportName": "GET",
+          "file": "app/grove/_tools/fern/route.ts",
+          "line": 1,
+          "message": "value export `GET` is already exported from app/_cedar/route.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function GET() { return \"pear\"; }"
+        },
+        {
+          "exportKind": "value",
+          "exportName": "generateSitemaps",
+          "file": "app/grove/_tools/fern/sitemap.ts",
+          "line": 1,
+          "message": "value export `generateSitemaps` is already exported from app/_cedar/sitemap.ts:1; rename or consolidate this exported API",
+          "rule": "unique-exports",
+          "sourceLine": "export function generateSitemaps() { return []; }"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/_cedar/route.ts",
+          "line": 1,
+          "message": "production export `GET` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function GET() { return \"pear\"; }",
+          "target": "GET"
+        },
+        {
+          "file": "app/grove/_tools/fern/sitemap.ts",
+          "line": 1,
+          "message": "production export `generateSitemaps` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function generateSitemaps() { return []; }",
+          "target": "generateSitemaps"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

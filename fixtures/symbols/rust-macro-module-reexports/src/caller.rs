@@ -6,5 +6,4 @@ pub fn run() {
     crate::ping_handle();
     crate::probe_handle();
     crate::mac_probe_handle();
-    crate::extra_handle();
 }

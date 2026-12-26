@@ -1,6 +1,7 @@
 //! Owned receiver annotations survive the AST pass. Only named imports need
 //! the request's resolver, and every union branch must prove the same path.
 use super::EmbeddedSqlOptions;
+use oxc_ast::ast::TSType;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 mod callable;
@@ -18,6 +19,8 @@ enum Type {
     /// A configured executor type, with the module and name it was imported by.
     Executor(String, String),
     Name(String),
+    Applied(String),
+    Readonly(Box<Type>),
     Import(String, String),
     Object(BTreeMap<String, Type>, bool, Vec<Type>, bool),
     Union(Vec<Type>),
@@ -96,11 +99,44 @@ pub struct Pending {
     pub proven: std::collections::BTreeSet<u32>,
 }
 
+fn is_nullish(ty: &TSType<'_>) -> bool {
+    match ty {
+        TSType::TSNullKeyword(_) | TSType::TSUndefinedKeyword(_) | TSType::TSVoidKeyword(_) => true,
+        TSType::TSParenthesizedType(inner) => is_nullish(&inner.type_annotation),
+        TSType::TSUnionType(union) => union.types.iter().all(is_nullish),
+        _ => false,
+    }
+}
+
 impl Request {
+    /// An imported intersection member may resolve to an opaque type.
+    /// Only finish a proof here if it never needed the project resolver.
+    pub(crate) fn proven_locally(&self, module: &Module) -> bool {
+        let external = std::cell::Cell::new(false);
+        self.prove(
+            Path::new(""),
+            module,
+            &|_, _, _| {
+                external.set(true);
+                None
+            },
+            &|_| None,
+        )
+        .is_ok()
+            && !external.get()
+    }
+
     pub(crate) fn requires_strict_proof(&self) -> bool {
-        self.0
-            .iter()
-            .any(|item| matches!(item.ty, Type::Union(_) | Type::Generic(_)))
+        self.0.iter().any(|item| {
+            matches!(
+                item.ty,
+                Type::Union(_)
+                    | Type::Intersection(_)
+                    | Type::Readonly(_)
+                    | Type::Applied(_)
+                    | Type::Generic(_)
+            )
+        })
     }
 
     pub fn prove(

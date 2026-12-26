@@ -37,13 +37,9 @@ impl Machine<'_> {
                 None => holds(value),
             },
             Val::Arr(_) | Val::Hidden(_) => holds(value),
-            Val::Bool(_)
-            | Val::Num(_)
-            | Val::Null
-            | Val::Undef
-            | Val::Unknown
-            | Val::Plain
-            | Val::Free => Ret::Void,
+            Val::Bool(_) | Val::Num(_) | Val::Null | Val::Undef => Ret::Void,
+            Val::ScalarArray => Ret::Void,
+            Val::Unknown | Val::Scalar | Val::Plain | Val::Free => Ret::Void,
         }
     }
 

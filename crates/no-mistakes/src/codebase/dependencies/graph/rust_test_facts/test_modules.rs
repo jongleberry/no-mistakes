@@ -9,10 +9,10 @@ pub(super) mod compiled;
 mod fixtures;
 pub(super) use super::literal_includes::FixtureInventory;
 mod libtest;
+mod missing_includes;
 mod targets;
-use targets::{inferred_target_name, target_for_node};
-
 pub use targets::RustTestModuleTarget;
+use targets::{inferred_target_name, target_for_node};
 
 struct TargetWalkOut<'a> {
     harness_containers: &'a mut PathSet,
@@ -70,6 +70,7 @@ pub(super) fn populate(
             facts.test_only_files.insert(file.clone());
         }
     }
+    missing_includes::emit(facts, modules, inventory.files, edges, interner);
     facts.computed_fixture_readers =
         fixtures::emit_special_rust_edges(facts, modules, inventory, edges, interner);
 }
@@ -80,6 +81,8 @@ fn collect_test_module_targets(
     modules: &Modules<'_>,
 ) {
     for (dir, meta) in &facts.workspace_deps.packages {
+        let b = facts.target_owners.builds.remove(dir);
+        facts.compiled.record_build(dir, meta, b);
         let mut seeds: Vec<(&Path, &'static str, String)> = Vec::new();
         let mut declared_tests = fx_set();
         for target in &meta.targets {
@@ -109,17 +112,14 @@ fn collect_test_module_targets(
             test_module_targets: &mut facts.test_module_targets,
         };
         for (entry, flag, name) in &seeds {
-            walk_target(
-                &mut out,
-                TargetWalkSeed {
-                    pkg_dir: dir,
-                    meta,
-                    entry,
-                    flag,
-                    name,
-                },
-                modules,
-            );
+            let seed = TargetWalkSeed {
+                pkg_dir: dir,
+                meta,
+                entry,
+                flag,
+                name,
+            };
+            walk_target(&mut out, seed, modules);
         }
     }
 }

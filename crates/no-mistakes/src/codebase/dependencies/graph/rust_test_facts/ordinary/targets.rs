@@ -107,6 +107,8 @@ pub(crate) fn target_files(
                             .or_insert(BuildTargetGap::ParseError);
                     }
                 }
+                // Supplemental include failures have their own read, scope or parse diagnostic.
+                None if !target.extension().is_some_and(|ext| ext == "rs") => {}
                 None if build && !unread_files.contains(target) => {
                     gaps.entry(target.clone())
                         .or_insert(BuildTargetGap::MissingInclude);

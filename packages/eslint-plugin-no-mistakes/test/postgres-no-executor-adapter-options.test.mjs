@@ -39,6 +39,11 @@ const suite = {
     optionsCase(true),
     // requires typed services for named object declarations.
     optionsCase(false),
+    {
+      ...optionsCase(true),
+      filename: resolve(dirname(filename), "options-intersections.ts"),
+      code: fixture("executor-target/options-intersections.ts"),
+    },
   ],
 };
 

@@ -13,8 +13,10 @@ include!("import_targets_dynamic.rs");
 
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
+    // Lazy runner mappings need the emitted load after the resolver is gone.
+    static_require: bool,
     /// Factory-free runner calls awaiting project-specific Jest resolution.
-    manual_mocks: Vec<String>,
+    manual_mocks: ManualMockLoads,
     injected: Vec<PathBuf>,
     /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
     pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,
@@ -67,6 +69,25 @@ pub(crate) const fn import_edge_bit(kind: EdgeKind) -> u8 {
 }
 
 impl FileImportTargets {
+    fn record_static_load(
+        &mut self,
+        resolver: &dyn ImportResolution,
+        workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,
+        importer: &Path,
+    ) {
+        self.static_require = crate::codebase::ts_resolver::workspace_import_kind(
+            resolver, workspace, importer, ImportKind::Static,
+        ) == ImportKind::Require;
+    }
+
+    fn emitted_load(&self, kind: &ImportKind) -> ImportKind {
+        if self.static_require && *kind == ImportKind::Static {
+            ImportKind::Require
+        } else {
+            *kind
+        }
+    }
+
     pub(crate) fn get(&self, specifier: &str) -> Option<&ImportTarget> {
         self.records
             .get(specifier)

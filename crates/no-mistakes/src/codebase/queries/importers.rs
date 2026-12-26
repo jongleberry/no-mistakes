@@ -167,6 +167,7 @@ impl Report for ImportersReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        self.diagnostics.warn_versioned_readers();
         for importer in &self.direct_importers {
             writeln!(w, "{importer}")?;
         }

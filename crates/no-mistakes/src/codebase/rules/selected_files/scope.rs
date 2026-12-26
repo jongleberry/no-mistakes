@@ -2,7 +2,7 @@ use super::{NoMistakesConfig, Path, PathBuf, Result, RuleDef};
 use crate::codebase::rules;
 
 /// Select an application's files from the request-owned visible-file inventory.
-pub(crate) fn selected_rule_files(
+pub fn selected_rule_files(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,
@@ -59,7 +59,7 @@ pub(crate) fn selected_rule_files_with_roots_and_sources(
     source_selection(root, config, rule, all_files, sources, |_| true)
 }
 
-pub(crate) fn selected_rule_files_matching_with_sources(
+pub fn selected_rule_files_matching_with_sources(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &RuleDef,

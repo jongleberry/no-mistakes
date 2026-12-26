@@ -235,13 +235,19 @@ them.
 
 A workspace can list only some of its packages in `tests.rust.packages`. A file
 that Cargo cannot judge in an unlisted package, changed or not, counts for the
-listed packages that depend on it, since only those can use its library. With no
-listed dependent it adds nothing, as an ordinary file there does. The configured
-suite is still selected when the dependents do not bound the file: a dependency
-override can hide some of them, a test of any package can read a fixture, and a
-test of any package can start the binary of the package, or of a package that
-depends on it, when either has a binary. That last case needs the file itself to
-be changed.
+listed packages that depend on it. With no listed dependent it adds nothing
+unless the planner selects the whole configured suite.
+
+In an unlisted package, a changed file under `test-cases/` or `fixtures/` selects
+the whole configured suite if no test traces it, regardless of its extension.
+A deleted `.rs` file that no test traces also selects the whole suite.
+
+Even when Cargo can judge a changed `.rs` file in an unlisted package, the
+planner selects the whole suite if a dependency override can hide dependents
+or if the package or any of its dependents has a binary. A test can start
+that binary without declaring a dependency. For files Cargo cannot judge, a
+dependency override or an untraced fixture selects the suite even if the file
+did not change.
 
 Cargo’s default test harness matches substrings. A filter for `first::`
 can also run `other::the_first::case`. When module names overlap in one
@@ -292,6 +298,26 @@ consumers in scope when a build script or exported macro changes. It also
 includes examples and benchmarks that opt into testing. An opaque source
 include can hide a test, so an exact reference from another test does not
 rule out running the including target.
+
+A deleted Cargo file tracked in Git selects its fallback scope whether reported
+by a diff or passed with `--changed-file` (or Node `changedFiles`). Deleting a
+library source file (including under `fixtures/` or `test-cases/`) includes
+downstream workspace crates, while deleting a file under a package's `tests/`
+directory stays scoped to that package. Deleting a file still referenced by
+`include_str!`, `include_bytes!`, `include!`, or manifest-relative fixture
+paths selects every package that compiles a referencing source (and its
+dependents when read outside `tests/`, bounded for unlisted crates by configured
+dependents, dependency overrides, and workspace binaries) alongside any fixture
+or rebuild fallback.
+
+A package's real build script (`build.rs` or `package.build`) also selects that
+package and its dependents when any statically resolved module, `include!`
+fragment, or resource it reads changes, including inputs owned by another
+package. When another package's library file is also mounted by a build script,
+the ordinary graph keeps that file's library owner and module tracing intact
+and adds the reading package and its dependents on top. Nested `build.rs` files
+used only by ordinary targets trace normally. Incomplete or unreadable build
+script trees retain dependents for changes in that package.
 
 When a Vitest or Bun plan leaves a root `.env`, `.env.local`, `.env.test`, or
 `.env.test.local` file in `unaccounted_changed_files`, it emits a

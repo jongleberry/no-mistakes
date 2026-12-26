@@ -33,6 +33,9 @@ impl Report for ExportsOfReport {
     }
 
     fn write_paths(&self, w: &mut dyn Write) -> io::Result<()> {
+        if let Some(diagnostics) = &self.diagnostics {
+            diagnostics.warn_versioned_readers();
+        }
         let unique: BTreeSet<&String> = self
             .exports
             .iter()

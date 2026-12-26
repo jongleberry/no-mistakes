@@ -11,6 +11,9 @@ declare module "../src/index.js" {
   }
 }
 
+export const pageFixture: pluginRequire.PlaywrightNoMetaChordOptions = {
+  pageCallbackFixtures: ["withPage"],
+};
 export const errorAssignmentOptions: NoObjectAssignErrorOptions = {
   constructors: ["ServiceFailure"],
 };
@@ -37,6 +40,7 @@ export const exactLimitPaginationOptions: PaginationNoExactLimitHasNextOptions =
 };
 export const perNamePagination: PaginationNoExactLimitHasNextOptions = {
   checkUnverifiedLengths: ["hasNext"],
+  checkUnverifiedBindings: ["hasMore"],
 };
 export const commonJsPaginationOptions: pluginRequire.PaginationNoExactLimitHasNextOptions = {};
 
@@ -96,6 +100,7 @@ export const invalidJsxBothSources: pluginRequire.RestrictedJsxOptions = {
 };
 export const serialPolicy: pluginRequire.NoEagerPromiseFanoutOptions = { functions: ["glaze"] };
 export const asyncPatterns: pluginRequire.TestNoAsyncToThrowOptions = {
+  asyncCallNamePatterns: ["send*"],
   asyncImportPatterns: [
     { sourceSpecifierPatterns: ["**/jobs"], calleeNamePatterns: ["enqueue*"] },
   ] satisfies pluginRequire.AsyncOperationImportPattern[],

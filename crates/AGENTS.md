@@ -10,7 +10,7 @@
 - `no-mistakes-rule-kernel` — rule findings, context, suppression, paths.
 - `no-mistakes-ts-facts` — OXC TS AST & value-flow (standalone; `hooks`).
 - `no-mistakes-ts-analysis` — TS/JS graph & facts (`SourceAccess`, `hooks`).
-- `no-mistakes-postgres-rules` — SQL. `no-mistakes-rules-queues` — queues. `no-mistakes-rules-tsconfig-gate` — TS gate. `no-mistakes-rules-testing` — testing.
+- `no-mistakes-postgres-rules` — SQL. `no-mistakes-queue-engine` — queue facts and graph. `no-mistakes-rules-queues` — queue rules. `no-mistakes-rules-tsconfig-gate` — TS gate. `no-mistakes-testing-engine` — shared test facts, filters and projects. `no-mistakes-rules-testing` — testing rules.
 - `no-mistakes-playwright` — Playwright/Next.js. `no-mistakes-workflow-topology` — CI (`workflow_topology`). `no-mistakes-dynamodb-engine` — DynamoDB.
 - `no-mistakes-coverage` — LCOV. `no-mistakes-rules-actions` — Actions. `no-mistakes-metrics` — metrics. `no-mistakes-rules-quality` — rules.
 ## Performance Guidelines

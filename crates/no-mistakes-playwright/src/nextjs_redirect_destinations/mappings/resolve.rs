@@ -49,10 +49,16 @@ impl Mappings {
         }
         let browser = format!("{}{}", self.mount, page);
         let browser = crate::matcher::reference_path(&browser);
-        if matches!(
-            self.entries.get(&browser.to_ascii_lowercase()),
-            Some((_, Phase::Redirect))
-        ) {
+        // Literal redirects and beforeFiles rewrites can also leave the app.
+        // A conditional rule still permits the source page to be served.
+        if self.rules.iter().any(|rule| {
+            !rule.conditional
+                && matches!(rule.phase, Phase::Redirect | Phase::Before)
+                && rule.source.as_deref().is_some_and(|source| {
+                    super::literal_path(source)
+                        && crate::matcher::reference_path(source).eq_ignore_ascii_case(browser)
+                })
+        }) {
             return true;
         }
         self.rules.iter().any(|rule| {
@@ -75,7 +81,7 @@ impl Mappings {
             return Some((*phase, Some(destination.clone())));
         }
         for rule in self.rules.iter() {
-            if !rule.could_match(path) {
+            if rule.conditional || !rule.could_match(path) {
                 continue;
             }
             let Some(capture) = &rule.capture else {

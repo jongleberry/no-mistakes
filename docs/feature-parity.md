@@ -652,7 +652,11 @@ source facts used by the CLI and async Node checks. Supported target and table
 clauses retain typed facts; complete syntax the AST cannot represent produces
 the configured unanalyzable advisory. The PostgreSQL 17 regression suite's
 combined column `STORAGE` and table `USING` clauses retain typed table facts.
-The suite's index opclass options, quantified `VALUES`, XML table expressions,
+In views, quantified `VALUES` comparisons with `=`, `<>`, `<`, `<=`, `>` or `>=`
+are parsed and analyzed, including comparisons nested in a row. Both APIs
+retain the view write. Joined `MERGE` sources retain their reads after a CTE
+list, in a CTE body and after `EXPLAIN`.
+The suite's index opclass options, XML table expressions,
 `TABLESAMPLE`, CTE
 `SEARCH`, and CTE-backed `MERGE` whole-row casts use that same path. See the
 [schema diagnostic migration](migrations/postgres-schema-unanalyzable.md).
@@ -1338,15 +1342,17 @@ Kotlin support is a language frontend for configured `tests.kotlin.packages`.
 Empty lists disable the extractor; Gradle does not determine package ownership and the list
 is not folded into `tests.java`. Exact `import com.example.User` statements
 emit `kotlin-import`. Star imports are non-edges. Optional `as` aliases still
-record the original fully-qualified class name. Class/interface/object names plus capitalized
-identifiers emit `kotlin-ref`.
+record the original fully-qualified class name. Without an import, `tests plan kotlin` follows
+parsed references to types and calls to top-level functions in the same
+package through `kotlin-ref` edges. Those edges alone do not cancel the
+scoped fallback.
 
 Spring HTTP v1 reuses the Java mapping literals on `.kt` files, matching
 `fun listUsers()` handlers after `@GetMapping("/users")`.
 
 | Feature          | TS/JS reference     | Kotlin equivalent                                                                                  |
 | ---------------- | ------------------- | -------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact `import com.example.User`                                                                    |
+| Module graph     | `import`            | exact imports, same-package type references and top-level function calls                           |
 | Package identity | workspace packages  | configured `tests.kotlin.packages`                                                                 |
 | Tests            | `tests plan vitest` | `tests plan kotlin` over `*Test.kt` / `*Tests.kt` / `*IT.kt`; `gradle [-p <package>] TASK --tests` |
 | HTTP routes      | `server routes`     | Spring `@RequestMapping` + `@GetMapping` literals on `.kt`                                         |
@@ -1366,8 +1372,7 @@ class Users {
 ```
 
 `@GetMapping(PREFIX)`, `@GetMapping`, extra mapping attributes after the path,
-same-package type refs without an explicit `import`, `import com.example.*`,
-top-level functions/properties, extra types in the same file, multi-class
+`import com.example.*`, top-level properties, multi-class
 `@RequestMapping` prefixes, and annotation examples inside raw strings are
 non-edges. The Kotlin queue cell is declined because no language-specific producer or
 worker is documented. Native fallback is `build.gradle` / `build.gradle.kts` plus

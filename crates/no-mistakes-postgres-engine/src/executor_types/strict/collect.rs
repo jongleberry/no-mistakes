@@ -1,5 +1,5 @@
 use super::{
-    span, walk, BindingPattern, FxHashMap, FxHashSet, GetSpan, Lower, Shape, Span, TSType,
+    span, walk, BindingPattern, FxHashSet, GetSpan, Lower, Shape, Span, TSType,
     VariableDeclaration, Visit,
 };
 use oxc_ast::ast::{
@@ -7,7 +7,7 @@ use oxc_ast::ast::{
 };
 
 pub(super) struct Facts<'b> {
-    bindings: &'b FxHashMap<Span, usize>,
+    lower: Lower<'b>,
     pub aliases: Vec<(usize, Shape)>,
     pub parameters: Vec<(usize, Shape)>,
     pub initializers: Vec<(usize, usize)>,
@@ -17,9 +17,9 @@ pub(super) struct Facts<'b> {
     immutable: bool,
 }
 impl<'b> Facts<'b> {
-    pub fn new(bindings: &'b FxHashMap<Span, usize>) -> Self {
+    pub fn new(lower: Lower<'b>) -> Self {
         Self {
-            bindings,
+            lower,
             aliases: Vec::new(),
             parameters: Vec::new(),
             constants: Vec::new(),
@@ -32,25 +32,15 @@ impl<'b> Facts<'b> {
 }
 impl<'a> Visit<'a> for Facts<'_> {
     fn visit_ts_type(&mut self, ty: &TSType<'a>) {
-        self.annotations.push((
-            span(ty.span()),
-            Lower {
-                bindings: self.bindings,
-            }
-            .shape(ty),
-        ));
+        self.annotations
+            .push((span(ty.span()), self.lower.shape(ty)));
         walk::walk_ts_type(self, ty);
     }
     fn visit_ts_type_alias_declaration(&mut self, alias: &TSTypeAliasDeclaration<'a>) {
         if alias.type_parameters.is_none() {
-            if let Some(id) = self.bindings.get(&span(alias.id.span)) {
-                self.aliases.push((
-                    *id,
-                    Lower {
-                        bindings: self.bindings,
-                    }
-                    .shape(&alias.type_annotation),
-                ));
+            if let Some(id) = self.lower.bindings.get(&span(alias.id.span)) {
+                self.aliases
+                    .push((*id, self.lower.shape(&alias.type_annotation)));
             }
         }
         walk::walk_ts_type_alias_declaration(self, alias);
@@ -61,14 +51,9 @@ impl<'a> Visit<'a> for Facts<'_> {
                 if let (BindingPattern::BindingIdentifier(binding), Some(ty)) =
                     (&parameter.pattern, &parameter.type_annotation)
                 {
-                    if let Some(id) = self.bindings.get(&span(binding.span)) {
-                        self.parameters.push((
-                            *id,
-                            Lower {
-                                bindings: self.bindings,
-                            }
-                            .shape(&ty.type_annotation),
-                        ));
+                    if let Some(id) = self.lower.bindings.get(&span(binding.span)) {
+                        self.parameters
+                            .push((*id, self.lower.shape(&ty.type_annotation)));
                     }
                 }
             }
@@ -90,12 +75,8 @@ impl<'a> Visit<'a> for Facts<'_> {
         if let (BindingPattern::BindingIdentifier(binding), Some(init)) =
             (&declaration.id, &declaration.init)
         {
-            if let Some(id) = self.bindings.get(&span(binding.span)) {
-                if let Some(factory) = (Lower {
-                    bindings: self.bindings,
-                })
-                .factory_call(init)
-                {
+            if let Some(id) = self.lower.bindings.get(&span(binding.span)) {
+                if let Some(factory) = self.lower.factory_call(init) {
                     self.initializers.push((*id, factory));
                     if self.immutable {
                         self.constants.push((*id, factory));
@@ -107,7 +88,7 @@ impl<'a> Visit<'a> for Facts<'_> {
     }
     fn visit_simple_assignment_target(&mut self, target: &SimpleAssignmentTarget<'a>) {
         if let SimpleAssignmentTarget::AssignmentTargetIdentifier(name) = target {
-            if let Some(id) = self.bindings.get(&span(name.span)) {
+            if let Some(id) = self.lower.bindings.get(&span(name.span)) {
                 self.writes.insert(*id);
             }
         }
@@ -117,9 +98,26 @@ impl<'a> Visit<'a> for Facts<'_> {
         &mut self,
         target: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
     ) {
-        if let Some(id) = self.bindings.get(&span(target.binding.span)) {
+        if let Some(id) = self.lower.bindings.get(&span(target.binding.span)) {
             self.writes.insert(*id);
         }
         walk::walk_assignment_target_property_identifier(self, target);
+    }
+}
+
+impl Lower<'_> {
+    fn factory_call(&self, expression: &oxc_ast::ast::Expression<'_>) -> Option<usize> {
+        use super::super::{unwrap_ts_wrappers, Expression};
+        let expression = unwrap_ts_wrappers(expression);
+        let expression = match expression {
+            Expression::AwaitExpression(value) => unwrap_ts_wrappers(&value.argument),
+            _ => expression,
+        };
+        if let Expression::CallExpression(call) = expression {
+            if let Expression::Identifier(name) = unwrap_ts_wrappers(&call.callee) {
+                return self.bindings.get(&span(name.span)).copied();
+            }
+        }
+        None
     }
 }

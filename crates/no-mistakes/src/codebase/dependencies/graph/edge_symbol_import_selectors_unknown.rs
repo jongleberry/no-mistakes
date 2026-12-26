@@ -3,7 +3,7 @@ fn selector_unknown(
     source: &str,
     line: usize,
     reason: &'static str,
-    load: WorkspaceLoadKind,
+    load: ImportKind,
     edges: &mut Vec<Edge>,
     sites: &mut SelectorImportSites,
 ) {
@@ -75,7 +75,7 @@ fn collect_reexport_selector_sites(
 ) {
     for export in &inputs.symbols.exports {
         if let ExportKind::ReExport { source, .. } = &export.kind {
-            let load = WorkspaceLoadKind::from(export.import_kind());
+            let load = export.import_kind();
             if selector_target(inputs, source, load).is_none() {
                 selector_unknown(
                     inputs, source, export.line as usize, "unresolved re-export selector", load,

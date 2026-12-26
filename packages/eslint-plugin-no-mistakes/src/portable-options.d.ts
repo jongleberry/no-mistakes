@@ -13,6 +13,7 @@ export interface AsyncOperationImportPattern {
   calleeNamePatterns: string[];
 }
 export interface TestNoAsyncToThrowOptions {
+  asyncCallNamePatterns?: string[];
   asyncImports?: AsyncOperationImport[];
   asyncImportPatterns?: AsyncOperationImportPattern[];
 }

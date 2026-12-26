@@ -76,14 +76,12 @@ impl DepGraph {
         let bypasses: Vec<_> = self
             .call_sites_in_file(path)
             .iter()
-            .filter(|site| root_mock_actual_bypass(site))
-            .map(|site| {
-                if root_mock_dynamic_bypass(site) {
-                    return None;
-                }
+            .filter_map(|site| root_mock_bypass(site).map(|load| (site, load)))
+            .map(|(site, load)| {
+                let MockBypass::Load(kind) = load else { return None };
                 arguments
                     .get(&site.offset)
-                    .and_then(|specifier| resolver.resolve(specifier, path))
+                    .and_then(|specifier| resolver.resolve_for_load(specifier, path, kind))
                     .and_then(|target| {
                         inputs
                             .graph_files
@@ -118,11 +116,12 @@ impl DepGraph {
             let Some(target) = call
                 .specifier
                 .as_deref()
-                .and_then(|specifier| resolver.resolve(specifier, path))
+                .and_then(|specifier| resolver.resolve_for_load(specifier, path, call.import_kind))
                 .and_then(|target| inputs.graph_files.visible_path(&target))
             else {
                 if let Some((module_id, full)) = self.external_replaced_module(ExternalMock {
                     specifier: call.specifier.as_deref(),
+                    import_kind: call.import_kind,
                     factory_span: call.factory_span.as_ref(),
                     factories: &factories,
                     root: path,

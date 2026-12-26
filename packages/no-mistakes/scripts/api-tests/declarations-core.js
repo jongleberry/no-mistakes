@@ -1,4 +1,5 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
+const { repositoryRoot, assertFixturesCompile } = require("./context");
 
 test("related remains declared as a deprecated alias for dependents", () => {
   const declarations = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
@@ -163,20 +164,18 @@ test("analyzeProject declarations mirror report-specific runtime requirements", 
     readFileSync(join(packageRoot, "index.d.ts"), "utf8"),
     /export \* from "\.\/types";/,
   );
-  assert.match(
-    analyzeProjectDeclarations,
-    /export type AnalyzeProjectReportType = AnalyzeProjectReportRequest\["type"\];/,
-  );
-  assert.match(
-    analyzeProjectDeclarations,
-    /export type AnalyzeProjectReportResult = unknown \| EffectsReport \| RscCallersReport;/,
-  );
-  assert.match(
-    analyzeProjectDeclarations,
-    /export interface AnalyzeProjectReport \{\n  id\?: string;\n  type: AnalyzeProjectReportType;\n  result: AnalyzeProjectReportResult;\n\}/,
-  );
-  assert.match(analyzeProjectDeclarations, /reports: AnalyzeProjectReport\[\];/);
-  assert.doesNotMatch(analyzeProjectDeclarations, /type: AnalyzeProjectReportRequest\[/);
+});
+
+test("analyzeProject narrows effects and RSC callers to their standalone report types", () => {
+  const fixtures = join(repositoryRoot, "fixtures/node-api/batched-reports");
+  assertFixturesCompile([join(fixtures, "clean.mts"), join(fixtures, "narrow.mts")], (ts) => ({
+    noEmit: true,
+    strict: true,
+    skipLibCheck: true,
+    types: [],
+    target: ts.ScriptTarget.ESNext,
+    module: ts.ModuleKind.NodeNext,
+  }));
 });
 
 test("query annotation configuration exposes the unknown SQL policy", () => {

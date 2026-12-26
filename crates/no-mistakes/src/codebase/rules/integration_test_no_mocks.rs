@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 
 pub const RULE_ID: &str = "integration-test-no-mocks";
 
+mod dynamic_require;
 mod imports;
 pub use imports::required_files;
 mod patterns;
@@ -111,7 +112,7 @@ pub fn diagnostics_prepared(
                 rule,
                 findings,
                 defer_suppression,
-                super::file_diagnostics::InputUncertainty::Read,
+                super::file_diagnostics::InputUncertainty::ReadOrParse,
             )
         })
         .collect();

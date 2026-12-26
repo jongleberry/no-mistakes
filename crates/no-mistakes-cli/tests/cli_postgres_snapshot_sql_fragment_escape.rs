@@ -196,9 +196,16 @@ fn postgres_sql_fragment_escape_literal_positions_snapshot() {
         .as_array()
         .map(Vec::as_slice)
         .unwrap_or(&[]);
-    assert!(incomplete
-        .iter()
-        .all(|gap| gap["file"] != "lexical-no-load.ts"));
+    for file in [
+        "lexical-no-load.ts",
+        "computed-lookup.mts",
+        "unknown-json-base.mts",
+    ] {
+        assert!(
+            incomplete.iter().all(|gap| gap["file"] != file),
+            "{incomplete:?}"
+        );
+    }
     assert!(
         incomplete.iter().all(|row| {
             let message = row["message"].as_str().unwrap_or("");

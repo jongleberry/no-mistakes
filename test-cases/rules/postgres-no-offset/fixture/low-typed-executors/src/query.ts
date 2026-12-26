@@ -46,7 +46,7 @@ export function qualified(executor: QueryExecutor.Nested) {
   executor("/* qualified */ SELECT 1"); // UNSUPPORTED_TYPE
 }
 export function intersection(executor: QueryExecutor & { extra: string }) {
-  executor.query("/* intersection */ SELECT 1"); // UNSUPPORTED_TYPE
+  executor.query("/* intersection */ SELECT 1 OFFSET 1"); // OFFSET
 }
 export function named(sql: string) {
   query(sql); // UNKNOWN
@@ -242,3 +242,20 @@ function assertedReturn(): QueryExecutor { // CLEAR
   return (unconfiguredAny() as QueryExecutor); // NON_SQL
 }
 const objectProducer = { query: unconfiguredAny() } satisfies { query: QueryExecutor }; // NON_SQL
+
+export function erased(run: QueryExecutor & any) {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}
+export function uncertain(run: unknown & QueryExecutor) {
+  run.query("SELECT 1 OFFSET 1"); // UNKNOWN
+}
+export function impossible(run: Readonly<QueryExecutor & never>) {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}
+type OpaqueSibling = any;
+export function opaqueAlias(run: QueryExecutor & OpaqueSibling) {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}
+export const opaqueArrow = <T,>(run: QueryExecutor & T) => {
+  run("SELECT 1 OFFSET 1"); // UNKNOWN
+}

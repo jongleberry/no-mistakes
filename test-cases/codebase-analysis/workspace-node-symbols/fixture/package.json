@@ -1,0 +1,5 @@
+{
+  "name": "reef",
+  "exports": { "import": "./esm.mts", "require": "./common.cts" },
+  "imports": { "#connect": { "import": "./esm.mts", "require": "reef" } }
+}

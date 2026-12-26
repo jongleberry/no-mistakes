@@ -55,7 +55,9 @@ pub(super) fn classify_failed(
                 .ancestors()
                 .find(|dir| packages.contains_key(*dir))
                 .is_none_or(|dir| dir == *owner)
-            && modules.only_expr_included_by(file.as_path(), owner)
+            && (modules.only_expr_included_by(file.as_path(), owner)
+                || (!modules.has_parents(file.as_path())
+                    && facts.target_owners.is_build_fragment(file.as_path(), owner)))
         {
             if let Some(source) = read_or_record(file.as_path(), SourceLanguage::Rust, sources) {
                 if let Some(refs) = syntax::literal_fragment::collect_literal_fragment_refs(&source)

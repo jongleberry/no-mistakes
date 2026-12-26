@@ -130,7 +130,9 @@ clauses, static references, and PHPUnit mock and stub targets (literal class
 names passed positionally or by parameter name to `$this->createMock`,
 `$this->createStub`, `$this->createPartialMock`, and `$this->getMockBuilder` in
 `PHPUnit\Framework\TestCase` subclasses), and prefers the test's own
-application when two applications declare one class. Go resolves unexported names within their
+application when two applications declare one class. Double-quoted mock
+targets may contain literal namespace separators and escaped backslashes
+(`\\`). Interpolation and other escapes are skipped. Go resolves unexported names within their
 declared package, observes nested module boundaries, and requires the
 expected source to share the test's package directory. A Go local binding
 hides a name only after its declaration, including when the name is exported.

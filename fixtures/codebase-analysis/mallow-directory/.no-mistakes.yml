@@ -1,0 +1,21 @@
+tests:
+  vitest:
+    projects:
+      garden:
+        include: ["**/*.test.ts"]
+  jest:
+    projects:
+      garden:
+        include: ["**/*.test.ts"]
+  bun:
+    projects:
+      garden:
+        include: ["**/*.test.ts"]
+  node:
+    projects:
+      garden:
+        include: ["**/*.test.ts"]
+  playwright:
+    projects:
+      garden:
+        include: ["**/*.test.ts"]

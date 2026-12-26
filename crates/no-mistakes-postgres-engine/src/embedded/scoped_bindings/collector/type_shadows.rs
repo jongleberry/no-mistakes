@@ -81,3 +81,44 @@ impl ScopeCollector {
         }
     }
 }
+
+impl ScopeCollector {
+    // Type declarations apply throughout their statement list, including
+    // parameters preceding the declaration in source order.
+    pub(super) fn record_readonly_shadow(&mut self, statements: &[oxc_ast::ast::Statement<'_>]) {
+        use oxc_ast::ast::{Declaration, Statement};
+        if statements.iter().any(|statement| {
+            let declaration = match statement {
+                Statement::ImportDeclaration(import) => {
+                    return import.specifiers.as_ref().is_some_and(|items| {
+                        items.iter().any(|item| item.local().name == "Readonly")
+                    })
+                }
+                Statement::ExportDeclaration(export) => Some(&export.declaration),
+                _ => statement.as_declaration(),
+            };
+            declaration.is_some_and(|decl| {
+                !matches!(decl, Declaration::FunctionDeclaration(_))
+                    && decl.id().is_some_and(|id| id.name == "Readonly")
+            })
+        }) {
+            self.record_type_shadow("Readonly");
+        }
+    }
+
+    pub(super) fn shadowed_readonly(&self, ty: &oxc_ast::ast::TSType<'_>) -> bool {
+        use oxc_ast::ast::TSType;
+        use oxc_span::GetSpan;
+        if let TSType::TSUnionType(union) = ty {
+            return union.types.iter().any(|part| self.shadowed_readonly(part));
+        }
+        let Some(parts) = crate::executor_types::parts(ty) else {
+            return false;
+        };
+        (matches!(ty, TSType::TSTypeReference(_))
+            && self.type_shadows.iter().any(|(name, scope)| {
+                name == "Readonly" && scope.start <= ty.span().start && ty.span().start < scope.end
+            }))
+            || parts.iter().any(|part| self.shadowed_readonly(part))
+    }
+}

@@ -7,6 +7,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
+          "file": "src/forwarded.mts",
+          "line": 11,
+          "message": "src/forwarded.mts:11: key \"user_id\" written into events.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "text: \"INSERT INTO events (id, payload) VALUES ($1, jsonb_build_object('user_id', $2))\",",
+          "target": "column:events.payload"
+        },
+        {
           "file": "src/known-starts.mts",
           "line": 62,
           "message": "src/known-starts.mts:62: key \"owner_id\" written into jobs.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
@@ -91,6 +99,70 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "exitCode": 0,
     "report": {
       "advisories": [
+        {
+          "file": "src/choices.mts",
+          "line": 22,
+          "message": "src/choices.mts:22: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(`SET LOCAL statement_timeout = 0; ${statement(id)}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 27,
+          "message": "src/choices.mts:27: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(\"EXPLAIN ANALYSE \" + statement(id));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 50,
+          "message": "src/choices.mts:50: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(text);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 7,
+          "message": "src/choices.mts:7: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(flag ? \"SELECT 1\" : addEvent(id, userId));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 8,
+          "message": "src/choices.mts:8: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(input ?? \"SELECT 1\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/choices.mts",
+          "line": 9,
+          "message": "src/choices.mts:9: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(input || \"SELECT 1\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/forwarded.mts",
+          "line": 11,
+          "message": "src/forwarded.mts:11: key \"user_id\" written into events.payload has no same-row foreign key column; write a mapped column with a foreign key, or allow the column with a reason",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "text: \"INSERT INTO events (id, payload) VALUES ($1, jsonb_build_object('user_id', $2))\",",
+          "target": "column:events.payload"
+        },
+        {
+          "file": "src/forwarded.mts",
+          "line": 34,
+          "message": "src/forwarded.mts:34: cannot verify postgres-json-relation-ids (executor SQL could not be resolved). Rewrite the query so its SQL can be statically analyzed, suppress with `// no-mistakes-disable-next-line postgres-json-relation-ids: reason`, or set options.unanalyzable to ignore.",
+          "rule": "postgres-json-relation-ids",
+          "sourceLine": "await query(request);",
+          "target": "unanalyzable"
+        },
         {
           "file": "src/known-starts.mts",
           "line": 44,

@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/meadow", "crates/bakery", "crates/notes", "crates/breeze"]
+resolver = "2"

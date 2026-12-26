@@ -419,6 +419,7 @@ mod namespace_locals;
 #[cfg(test)]
 #[path = "tests/namespace_uses.rs"]
 mod namespace_uses;
+#[cfg(test)]
 #[path = "tests/object_spread_regressions.rs"]
 mod object_spread_regressions;
 #[path = "tests/static_block_regressions.rs"]

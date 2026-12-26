@@ -1,5 +1,5 @@
 use super::PackageManifestAnalysis;
-use crate::tests::prepared_plan::LockfileChangedPackage;
+use crate::tests::prepared_plan::{LockfileChangedPackage, ResolutionChange};
 use std::borrow::Cow;
 
 impl PackageManifestAnalysis {
@@ -10,7 +10,18 @@ impl PackageManifestAnalysis {
             // Unlike a dependency bump, an entry change affects importers outside its owner.
             manifest_scope: Vec::new(),
             // The manifest warning already covers imports lost during resolution.
-            resolution_change: true,
+            resolution_change: ResolutionChange::Named,
+            warn_if_untraceable: false,
+        });
+    }
+
+    pub(super) fn seed_directory(&mut self, manifest: &std::path::Path, file: &str) {
+        let dir = manifest.parent().expect("manifest has a parent");
+        self.resolution_seeds.push(LockfileChangedPackage {
+            package_name: file.to_owned(),
+            lockfile_rel: file.to_owned(),
+            manifest_scope: Vec::new(),
+            resolution_change: ResolutionChange::Directory(dir.to_owned()),
             warn_if_untraceable: false,
         });
     }

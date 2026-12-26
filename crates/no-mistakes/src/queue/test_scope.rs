@@ -19,7 +19,7 @@ pub(in crate::queue) struct ConfiguredTestScope {
     files: QueueFileScope,
 }
 
-impl no_mistakes_rules_queues::TestScopeMatcher for ConfiguredTestScope {
+impl no_mistakes_queue_engine::TestScopeMatcher for ConfiguredTestScope {
     fn allow_audit(&self) -> Option<&super::boundary::QueueAudit> {
         self.audit.as_ref()
     }

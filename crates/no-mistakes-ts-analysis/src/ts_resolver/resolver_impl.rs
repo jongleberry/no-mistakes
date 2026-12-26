@@ -64,6 +64,7 @@ impl<'a> ImportResolver<'a> {
             tsconfig,
             visible: None,
             alias_order,
+            bundler: false,
             policy: ImportResolutionPolicy::Standard,
             cache_enabled: true,
             cache: std::sync::Arc::new(DashMap::with_hasher(rustc_hash::FxBuildHasher)),
@@ -84,13 +85,19 @@ impl<'a> ImportResolver<'a> {
         self
     }
 
+    pub fn new_with_mode(tsconfig: &'a TsConfig, mode: Option<&str>) -> Self {
+        let mut resolver = Self::new(tsconfig);
+        resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
+        resolver
+    }
+
     pub fn new_in_session(
         tsconfig: &'a TsConfig,
         visible: Option<&'a dyn VisiblePathLookup>,
         session: &dyn crate::ts_resolver::ResolverSession,
     ) -> Self {
         let cache = session.resolver_cache_for_visible(tsconfig, visible);
-        Self::new_in_session_with_cache(tsconfig, visible, cache, session)
+        Self::new_in_session_with_cache(tsconfig, visible, cache, session, None)
     }
 
     /// Build a session resolver over an already-normalized owned visible view.
@@ -119,8 +126,10 @@ impl<'a> ImportResolver<'a> {
         visible: Option<&'a dyn VisiblePathLookup>,
         cache: std::sync::Arc<ResolverResultCache>,
         session: &dyn crate::ts_resolver::ResolverSession,
+        mode: Option<&str>,
     ) -> Self {
         let mut resolver = Self::new_observed(tsconfig, session.resolver_observer());
+        resolver.bundler = mode.is_some_and(|m| m.eq_ignore_ascii_case("bundler"));
         resolver.cache = cache;
         resolver.session_exact_visibility =
             visible.is_some_and(|paths| paths.scope_identity().is_some());

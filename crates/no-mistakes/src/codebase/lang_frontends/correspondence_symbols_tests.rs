@@ -139,12 +139,15 @@ class MockTest extends \PHPUnit\Framework\TestCase {
         $this->createMock(className: 'Orchard\WrongMockParam');
         $this->getMockBuilder(originalClassName: 'Orchard\WrongBuilderParam');
         $this->createStub(other: 'Orchard\WrongOtherParam');
+        $this->createMock("Orchard\nectar");
+        $this->createMock(type: "Orchard\x41pple");
+        $this->createStub("Orchard\\$fruit");
     }
 }
 "#;
     let symbols = php(source).expect("symbols");
     let mocks = &symbols.php_classes[0].mocks;
-    for expected in [
+    let targets = [
         "orchard.positionalmock",
         "orchard.positionalbuilder",
         "orchard.positionalstub",
@@ -156,7 +159,9 @@ class MockTest extends \PHPUnit\Framework\TestCase {
         "orchard.namedbuilder",
         "orchard.namedpartial",
         "orchard.namedpartialtype",
-    ] {
+    ];
+    assert_eq!(mocks.len(), targets.len(), "{mocks:?}");
+    for expected in targets {
         assert!(mocks.contains(expected), "{expected}: {mocks:?}");
     }
     for rejected in [
@@ -164,6 +169,8 @@ class MockTest extends \PHPUnit\Framework\TestCase {
         "orchard.wrongmockparam",
         "orchard.wrongbuilderparam",
         "orchard.wrongotherparam",
+        "orchard.nectar",
+        "orchard.x41pple",
     ] {
         assert!(!mocks.contains(rejected), "{rejected}: {mocks:?}");
     }

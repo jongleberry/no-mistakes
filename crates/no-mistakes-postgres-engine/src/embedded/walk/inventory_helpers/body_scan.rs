@@ -15,6 +15,7 @@ use oxc_syntax::scope::ScopeFlags;
 
 #[derive(Default)]
 pub(super) struct ModuleScan {
+    pub(super) stores: super::identity::Stores,
     /// Spans of the calls whose result is dropped or only tested.
     pub(super) unused_results: FxHashSet<(u32, u32)>,
     /// What each name of the file can hold.
@@ -28,6 +29,18 @@ pub(super) fn scan(program: &Program<'_>) -> ModuleScan {
 }
 
 impl<'a> Visit<'a> for ModuleScan {
+    fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
+        self.stores.body(body);
+        walk::walk_function_body(self, body);
+    }
+    fn visit_binary_expression(&mut self, expr: &oxc_ast::ast::BinaryExpression<'a>) {
+        self.stores.comparison(expr);
+        walk::walk_binary_expression(self, expr);
+    }
+    fn visit_identifier_reference(&mut self, id: &oxc_ast::ast::IdentifierReference<'a>) {
+        self.stores.reference(id);
+    }
+
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         self.sql.declaration(decl);
         walk::walk_variable_declaration(self, decl);

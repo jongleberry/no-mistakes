@@ -1,5 +1,14 @@
 macro_rules! scope_visits {
     () => {
+        fn visit_statements(
+            &mut self,
+            statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+        ) {
+            self.record_delayed_statements(statements);
+            self.record_readonly_shadow(statements);
+            walk::walk_statements(self, statements);
+        }
+
         fn visit_program(&mut self, program: &Program<'a>) {
             self.with_scope(program.span, |this| walk::walk_program(this, program));
         }

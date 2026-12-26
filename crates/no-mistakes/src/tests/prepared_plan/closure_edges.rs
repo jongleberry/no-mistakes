@@ -1,4 +1,4 @@
-use crate::codebase::dependencies::extract::is_indexable;
+use crate::codebase::dependencies::extract::{is_indexable, ImportKind};
 use crate::codebase::dependencies::graph::{
     module_references, vitest_import_calls, GraphFiles, TsFactLookup, VitestReceiver,
 };
@@ -23,11 +23,11 @@ pub(super) fn frontier_facts_complete(frontier: &[PathBuf], facts: &dyn TsFactLo
     })
 }
 
-use crate::integration_tests::test_config::jest::mapper::CompiledModuleNameMapping;
+use crate::integration_tests::test_config::jest::mapper::BoundMapper;
 
 pub(super) struct ClosureScope<'a> {
     pub(super) session: &'a crate::codebase::analysis_session::AnalysisSession,
-    pub(super) jest: Vec<Vec<CompiledModuleNameMapping>>,
+    pub(super) jest: Vec<BoundMapper>,
     pub(super) resolver: &'a dyn ImportResolution,
     pub(super) workspace: &'a IndexedWorkspaceMap,
     pub(super) lookup: &'a GraphFiles,
@@ -111,35 +111,37 @@ pub(super) fn extract_resolved_targets(
 ) -> Vec<PathBuf> {
     let (resolver, workspace, lookup) = (scope.resolver, scope.workspace, scope.lookup);
     let mut targets = Vec::new();
-    let mut resolve_import =
-        |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
-            if imp.computed {
-                return;
-            }
+    let mut resolve_import = |imp: &crate::codebase::dependencies::extract::ExtractedImport| {
+        if imp.computed {
+            return;
+        }
+        if !scope.jest.is_empty() {
+            let load = crate::codebase::ts_resolver::workspace_import_kind(
+                resolver, workspace, path, imp.kind,
+            );
             targets.extend(scope.jest.iter().filter_map(|mapper| {
-                lookup.jest_mapped_target(mapper, &imp.specifier, scope.session)
+                lookup.jest_mapped_target(mapper, &imp.specifier, load, scope.session)
             }));
-            let classification =
-                resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
-            push_classification_targets(&classification, lookup, &mut targets);
-            if imp.kind == crate::codebase::dependencies::extract::ImportKind::Type
-                && classification.preferred_path().is_none()
+        }
+        let classification =
+            resolver.classify_import(&imp.specifier, path, workspace, lookup, imp.kind);
+        push_classification_targets(&classification, lookup, &mut targets);
+        if imp.kind == ImportKind::Type && classification.preferred_path().is_none() {
+            targets.extend(workspace.version_candidates(path, &imp.specifier));
+        }
+        if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
+            if let Some(resolved) = resolver
+                .resolve_for_load(&imp.specifier, path, imp.kind)
+                .and_then(|target| lookup.visible_path(&target))
             {
-                targets.extend(workspace.version_candidates(path, &imp.specifier));
+                targets.push(resolved.to_path_buf());
+            } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
+                .and_then(|target| lookup.visible_path(&target))
+            {
+                targets.push(asset.to_path_buf());
             }
-            if imp.specifier.starts_with('.') || imp.specifier.starts_with('/') {
-                if let Some(resolved) = resolver
-                    .resolve(&imp.specifier, path)
-                    .and_then(|target| lookup.visible_path(&target))
-                {
-                    targets.push(resolved.to_path_buf());
-                } else if let Some(asset) = paths::existing_relative_asset(path, &imp.specifier)
-                    .and_then(|target| lookup.visible_path(&target))
-                {
-                    targets.push(asset.to_path_buf());
-                }
-            }
-        };
+        }
+    };
     for extracted in module_references(facts) {
         resolve_import(extracted);
         if let Some(type_import) = extracted.mixed_type_operation() {
@@ -150,23 +152,19 @@ pub(super) fn extract_resolved_targets(
         if call.computed || call.receiver != VitestReceiver::Direct {
             continue;
         }
-        let classification = resolver.classify_import(
-            call.specifier,
-            path,
-            workspace,
-            lookup,
-            crate::codebase::dependencies::extract::ImportKind::Dynamic,
-        );
+        let classification =
+            resolver.classify_import(call.specifier, path, workspace, lookup, ImportKind::Dynamic);
         push_classification_targets(&classification, lookup, &mut targets);
     }
     use crate::codebase::ts_resolver::WorkspaceFallbackResolver;
     let mock_resolver = WorkspaceFallbackResolver::new(resolver, workspace, lookup);
-    targets.extend(lookup.manual_mock_targets(facts, |specifier| {
+    targets.extend(lookup.manual_mock_targets(facts, |specifier, kind| {
+        let load = mock_resolver.emitted_load(path, kind);
         scope
             .jest
             .iter()
-            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, scope.session))
-            .chain(mock_resolver.resolve(specifier, path))
+            .filter_map(|mapper| lookup.jest_mapped_target(mapper, specifier, load, scope.session))
+            .chain(mock_resolver.resolve_for_load(specifier, path, kind))
             .collect::<Vec<_>>()
     }));
     targets.extend(paths::module_url_scripts(

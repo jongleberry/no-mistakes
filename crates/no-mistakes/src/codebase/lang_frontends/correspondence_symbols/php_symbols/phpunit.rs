@@ -92,9 +92,21 @@ fn mock_target(call: Node<'_>, source: &str) -> Option<String> {
     }
     let arg = class_argument(call.child_by_field_name("arguments")?, param_names, source)?;
     let value = text(arg, source);
+    let quote = match arg.kind() {
+        "string" => '\'',
+        "encapsed_string"
+            if children(arg).all(|part| {
+                part.kind() == "string_content"
+                    || (part.kind() == "escape_sequence" && text(part, source) == r"\\")
+            }) =>
+        {
+            '"'
+        }
+        _ => return None,
+    };
     let raw = value
-        .strip_prefix('\'')?
-        .strip_suffix('\'')?
+        .strip_prefix(quote)?
+        .strip_suffix(quote)?
         .replace("\\\\", "\\");
     let class = raw.strip_prefix('\\').unwrap_or(&raw);
     class

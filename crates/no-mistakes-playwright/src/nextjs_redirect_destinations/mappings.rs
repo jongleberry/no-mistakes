@@ -82,6 +82,7 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
 struct Rule {
     opt_out: bool,
     capture: Option<capture::Capture>,
+    conditional: bool,
     source: Option<String>,
     destination: Option<String>,
     phase: Phase,
@@ -90,6 +91,7 @@ struct Rule {
 impl Rule {
     fn read(rule: &Value, phase: Phase) -> Self {
         let mut result = Self {
+            conditional: false,
             source: None,
             opt_out: false,
             capture: None,
@@ -97,6 +99,7 @@ impl Rule {
             phase,
         };
         if let Value::Object(fields, true, _) = rule {
+            result.conditional = fields.contains_key("has") || fields.contains_key("missing");
             if let Some((Value::String(source), _)) = fields.get("source") {
                 result.source = Some(source.clone());
             }

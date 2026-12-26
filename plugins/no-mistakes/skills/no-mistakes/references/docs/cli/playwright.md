@@ -12,9 +12,14 @@ modules that only forward bindings. Keep page lifecycle calls such as
 
 Analyze Playwright route, selector, fetch, and assertion coverage.
 
-For exact local mappings, use a default object export with `async redirects()`
-or `async rewrites()` returning a literal array in the app's `next.config.ts`.
-An existing static page wins over an array rewrite. Redirects win over pages.
+In the app's Next.js config, export an object with `export default` or
+`module.exports`, directly or through a `const` declared immediately before
+the export. Use methods, function expressions or arrows for `redirects` and
+`rewrites`. Return a literal array or group rewrites under `beforeFiles`,
+`afterFiles` and `fallback`. Redirects and `beforeFiles` run before static
+pages. An existing static page wins over an array or `afterFiles` rewrite.
+A rule with `has` or `missing` can leave the source page reachable. Look for
+warning messages in `nextConfigWarnings` before relying on a missing edge.
 The automatic path accepts only unconditional, unchained paths made of
 letters, digits, slashes, underscores and hyphens. Options such as `compress`
 and `images` can coexist with these rules. An earlier pattern that could match

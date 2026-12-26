@@ -52,3 +52,7 @@ a Playwright fixture, such a page or an explicitly typed Locator parameter. Plat
 Listed modules can supply both `test` and `expect` through renamed imports,
 namespace members or static `require` bindings. Direct named assertions from
 `@playwright/test` remain available. Fixture assertions do not affect which calls this lint checks.
+
+## Page callbacks and locator helpers
+
+A fixture can open a second page for another user. A shortcut on that page needs the same portability check as one on the main page. The rule also follows typed locator variables and simple local helpers that return locators.

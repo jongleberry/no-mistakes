@@ -111,6 +111,11 @@ impl ScopeVisitor<'_> {
                 self.namespace_expression(&value.consequent)
                     || self.namespace_expression(&value.alternate)
             }
+            Expression::LogicalExpression(branch) => {
+                self.namespace_expression(&branch.right)
+                    || (branch.operator != oxc_ast::ast::LogicalOperator::And
+                        && self.namespace_expression(&branch.left))
+            }
             _ => false,
         }
     }

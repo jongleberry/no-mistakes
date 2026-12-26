@@ -39,7 +39,11 @@ it.each(["all", "forwarding-only"])(
       ["namespace-union-local.ts", false, [20, 27, 28, 29, 30, 32, 33, 34, 40]],
       ["namespace-union-local.ts", true, [20, 27, 28, 29, 30, 32, 33, 34, 40]],
       ["namespace-union-imported.ts", true, [8, 9, 10, 11, 13, 14, 15, 16, 19]],
-      ["namespace-union-imported.ts", false, Array.from({ length: 16 }, (_, i) => i + 4)],
+      [
+        "namespace-union-imported.ts",
+        false,
+        Array.from({ length: 16 }, (_, i) => i + 4).concat(21, 22),
+      ],
     ].map(([name, typed, expected]) => {
       const item = sample(name, typed, mode);
       expect(languageOptionsFindings({ ...item, rule }).map(({ line }) => line)).toEqual(expected);
@@ -48,5 +52,26 @@ it.each(["all", "forwarding-only"])(
     await expect(
       snapshotDocument(snapshotSuite(rule, languageOptions, { invalid })),
     ).toMatchFileSnapshot(`snapshots/postgres-no-executor-adapter-namespace-union-${mode}.snap`);
+  },
+);
+
+it.each(["all", "forwarding-only"])("skips opaque local and imported contracts (%s)", (mode) => {
+  const item = sample("opaque.ts", true, mode);
+  expect(languageOptionsFindings({ ...item, rule })).toEqual([]);
+});
+
+it.each([true, false])(
+  "checks named options intersections with type services (%s)",
+  async (typed) => {
+    const item = { ...sample("named-intersection.ts", typed), options: [config] };
+    const manual = "postgres-no-manual-transaction";
+    expect(languageOptionsFindings({ ...item, rule: manual }).map(({ line }) => line)).toEqual(
+      typed ? [3, 4] : [],
+    );
+    if (typed) {
+      await expect(
+        snapshotDocument(snapshotSuite(manual, languageOptions, { invalid: [item] })),
+      ).toMatchFileSnapshot("snapshots/postgres-named-intersection.snap");
+    }
   },
 );

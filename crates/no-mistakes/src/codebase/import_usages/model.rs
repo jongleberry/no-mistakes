@@ -32,10 +32,10 @@ pub struct ImportUsagesReport {
     pub warnings: Vec<ImportUsageWarning>,
 }
 
-pub fn import_usage(import: &ExtractedImport) -> ImportUsage {
+pub fn import_usage(import: &ExtractedImport, source: &str) -> ImportUsage {
     ImportUsage {
-        specifier: import.specifier.clone(),
-        package_name: package_name_from_specifier(&import.specifier),
+        specifier: source.to_owned(),
+        package_name: package_name_from_specifier(source),
         kind: kind_str(import.kind),
         line: import.line,
         side_effect_only: import.side_effect_only,

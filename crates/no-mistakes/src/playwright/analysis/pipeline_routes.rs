@@ -117,8 +117,7 @@ pub(crate) fn retain_browser_routes(
     routes: &mut Arc<Vec<routes::Route>>,
 ) {
     if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
-        // Integration sources use the unfiltered page catalog. Only browser
-        // coverage obligations exclude pages owned by literal redirects.
+        // Integration sources still use the unfiltered filesystem catalog.
         Arc::make_mut(routes).retain(|route| !entries.shadows_page(&route.pattern));
     }
 }

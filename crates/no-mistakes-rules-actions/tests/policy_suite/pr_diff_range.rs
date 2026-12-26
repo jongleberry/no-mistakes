@@ -73,3 +73,23 @@ fn consistent_revision_pairs_unanalyzable_and_option_validation() {
         serde_yaml::from_str("revisionPairs:\n  - baseEnv: BASE\n    headEnv: BASE\n").unwrap();
     assert!(options::compile(&bad).is_err());
 }
+
+#[test]
+fn printed_flags_fixture_reports_no_findings_or_advisories() {
+    let opts = options::compile(
+        &serde_yaml::from_str::<options::Options>(
+            "requireConsistentRevisionPairs: true\nrevisionPairs:\n  - baseEnv: DIFF_BASE\n    headEnv: DIFF_HEAD\n  - baseInput: base-rev\n    headInput: head-rev\n  - baseFlag: --base\n    headFlag: --head\n",
+        )
+        .unwrap(),
+    )
+    .unwrap();
+    let out = run_files(
+        "printed-flags",
+        &["demo.yml"],
+        &opts,
+        Unanalyzable::Report,
+        false,
+    );
+    assert!(out.findings.is_empty(), "{:#?}", out.findings);
+    assert!(out.advisories.is_empty(), "{:#?}", out.advisories);
+}

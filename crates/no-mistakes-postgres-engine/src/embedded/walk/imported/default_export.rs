@@ -9,6 +9,7 @@ use super::{Initializers, ScopeVisitor};
 use crate::embedded::helpers::{sentinel, ExportedConstant};
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 use oxc_ast::ast::{ExportDefaultDeclaration, ExportDefaultDeclarationKind, Expression};
+use oxc_span::GetSpan;
 
 /// Local name `record_local_export_binding` uses for an expression default.
 const DEFAULT_LOCAL: &str = "default";
@@ -41,12 +42,34 @@ pub(super) fn record<'p, 'a: 'p>(
     } else {
         literal_constant(visitor, expression)
     };
-    let Some(constant) = constant else {
+    let Some(constant) = constant.or_else(|| fragment_default(visitor, expression)) else {
         return;
     };
     visitor
         .exported_constants
         .insert(DEFAULT_LOCAL.to_string(), constant);
+}
+
+/// An expression default that is, holds or may be a fragment: the importer
+/// must not bind it. A call or alias of an imported name cannot be followed
+/// here, so it may be one.
+fn fragment_default(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+) -> Option<ExportedConstant> {
+    super::fragment_scan::may_be_fragment(visitor, expression).then(|| ExportedConstant {
+        fragment: true,
+        sql: RecoveredSql {
+            invocations: Default::default(),
+            origins: Vec::new(),
+            sql: String::new(),
+            line: no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(
+                visitor.source,
+                expression.span().start as usize,
+            ),
+            positions: Vec::new(),
+        },
+    })
 }
 
 fn literal_constant(

@@ -14,14 +14,7 @@ fn populated(items: &[Expr]) -> Option<bool> {
 impl<'a> Reader<'a> {
     fn for_loop(&mut self, block: &'a ruff_python_ast::StmtFor) {
         self.visit_expr(&block.iter);
-        let runs = match &*block.iter {
-            Expr::Tuple(tuple) => populated(&tuple.elts),
-            Expr::List(list) => populated(&list.elts),
-            Expr::Set(set) => populated(&set.elts),
-            Expr::Dict(dict) if dict.items.is_empty() => Some(false),
-            Expr::StringLiteral(text) => Some(!text.value.to_str().is_empty()),
-            _ => None,
-        };
+        let runs = populated_iterable(&block.iter);
         let repeats = match &*block.iter {
             Expr::List(list) => list.elts.len() > 1,
             Expr::Tuple(tuple) => tuple.elts.len() > 1,
@@ -183,5 +176,16 @@ fn terminates(stmt: &Stmt) -> bool {
                 || (block.handlers.is_empty() && block.body.iter().any(terminates))
         }
         _ => false,
+    }
+}
+
+fn populated_iterable(iter: &Expr) -> Option<bool> {
+    match iter {
+        Expr::Tuple(tuple) => populated(&tuple.elts),
+        Expr::List(list) => populated(&list.elts),
+        Expr::Set(set) => populated(&set.elts),
+        Expr::Dict(dict) if dict.items.is_empty() => Some(false),
+        Expr::StringLiteral(text) => Some(!text.value.to_str().is_empty()),
+        _ => None,
     }
 }

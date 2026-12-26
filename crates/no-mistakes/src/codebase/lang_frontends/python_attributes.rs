@@ -42,70 +42,7 @@ impl Reader<'_> {
     }
 }
 
-impl<'a> Reader<'a> {
-    fn direct_call(&mut self, call: &'a ruff_python_ast::ExprCall) -> bool {
-        let Expr::Name(name) = &*call.func else {
-            return false;
-        };
-        if self.scopes.len() != 1 {
-            return false;
-        }
-        let Some(position) = self.file.functions.get(name.id.as_str()) else {
-            return false;
-        };
-        let Some((function, called)) = self.deferred.iter_mut().rev().find_map(|body| match body {
-            Deferred::Function { definition, called }
-                if definition.start().to_usize() == *position =>
-            {
-                Some((*definition, called))
-            }
-            _ => None,
-        }) else {
-            return false;
-        };
-        // Creating a coroutine or generator does not execute its body.
-        if function.is_async
-            || ruff_python_ast::helpers::any_over_body(&function.body, |expr| {
-                matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
-            })
-        {
-            return false;
-        }
-        *called = true;
-        self.visit_arguments(&call.arguments);
-        let outer = std::mem::take(&mut self.deferred);
-        self.scopes.push(Scope::default());
-        for param in &*function.parameters {
-            self.bind(param.name().as_str(), None);
-        }
-        self.visit_body(&function.body);
-        self.finish_scope();
-        self.deferred = outer;
-        self.finish_executed_scope(!function.decorator_list.is_empty());
-        true
-    }
-
-    fn finish_executed_scope(&mut self, decorated: bool) {
-        let mut scope = self.scopes.pop().expect("executed scope");
-        if self.scopes.len() != 1 {
-            return;
-        }
-        for name in scope.globals {
-            let binding = scope.modules.remove(&name).flatten();
-            if scope.uncertain_globals.contains(&name)
-                || (decorated && self.scopes[0].modules.get(&name) != Some(&binding))
-            {
-                self.bind(&name, None);
-                self.file.uncertain.insert(name);
-            } else if self.scopes[0].modules.get(&name) != Some(&binding) {
-                self.bind(&name, binding);
-                if let Some(import) = scope.global_imports.remove(&name) {
-                    self.file.bindings.insert(name, import);
-                }
-            }
-        }
-    }
-}
+include!("python_calls.rs");
 
 impl Reader<'_> {
     fn bind(&mut self, name: &str, module: Option<String>) {
@@ -131,12 +68,18 @@ impl Reader<'_> {
     }
 
     fn lookup(&self, name: &str) -> Option<&Option<String>> {
-        self.scopes
-            .iter()
-            .rev()
-            .enumerate()
-            .filter(|(index, scope)| *index == 0 || !scope.class)
-            .find_map(|(_, scope)| scope.modules.get(name))
+        for (depth, scope) in self.scopes.iter().rev().enumerate() {
+            if depth == 0 || !scope.class {
+                if let Some(binding) = scope.modules.get(name) {
+                    return Some(binding);
+                }
+            }
+            // A called module function cannot close over its caller's locals.
+            if scope.executing && !scope.class {
+                return self.global_binding(name);
+            }
+        }
+        None
     }
 }
 
@@ -144,7 +87,7 @@ impl Reader<'_> {
     fn global(&mut self, stmt: &ruff_python_ast::StmtGlobal) {
         if self.scopes.len() > 1 {
             for name in &stmt.names {
-                let module = self.scopes[0].modules.get(name.as_str()).cloned().flatten();
+                let module = self.global_binding(name.as_str()).cloned().flatten();
                 self.bind(name.as_str(), module);
                 self.scopes
                     .last_mut()

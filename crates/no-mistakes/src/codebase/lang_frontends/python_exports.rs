@@ -80,6 +80,13 @@ pub(super) fn gaps(
 ) {
     let mut reported = BTreeSet::new();
     for (path, scope) in names {
+        if scope.incomplete_calls {
+            gaps.push((
+                path.clone(),
+                "Cannot establish global bindings after deeply nested or repeated Python calls."
+                    .into(),
+            ));
+        }
         for name in &scope.uncertain {
             gaps.push((path.clone(), format!("Conditional imports do not establish a single binding for `{name}`. No reference was inferred from that binding.")));
         }

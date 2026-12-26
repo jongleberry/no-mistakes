@@ -52,7 +52,7 @@ impl<'a> Reader<'a> {
     }
 
     fn expression(&mut self, expr: &'a Expr) {
-        if self.scopes.len() == 1 {
+        if self.writes_exports() {
             self.file.exports.mutation(expr);
         }
         match expr {
@@ -156,6 +156,7 @@ impl<'a> Reader<'a> {
             self.visit_arguments(args);
         }
         self.scopes.push(Scope {
+            executing: self.executing(),
             class: true,
             ..Scope::default()
         });

@@ -17,12 +17,17 @@ struct Scope {
     uncertain_globals: std::collections::BTreeSet<String>,
     global_imports: BTreeMap<String, (String, String)>,
     globals: std::collections::BTreeSet<String>,
+    executing: bool,
     class: bool,
     comprehension: bool,
 }
 
 struct Reader<'a> {
     file: Names,
+    postponed: bool,
+    annotation: bool,
+    remaining_calls: usize,
+    active_calls: std::collections::BTreeSet<usize>,
     deferred: Vec<Deferred<'a>>,
     exits: Vec<Exits>,
     scopes: Vec<Scope>,
@@ -44,6 +49,10 @@ impl Names {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
                 ..Self::default()
             },
+            postponed: false,
+            annotation: false,
+            remaining_calls: source.len(),
+            active_calls: Default::default(),
             deferred: Vec::new(),
             exits: Vec::new(),
             scopes: vec![Scope::default()],
@@ -88,6 +97,7 @@ impl Reader<'_> {
         }
         for alias in &import.names {
             let name = alias.name.as_str();
+            self.postponed |= module == "__future__" && name == "annotations";
             if name == "*" {
                 self.file.stars.push(module.clone());
                 continue;
@@ -126,7 +136,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
     }
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
-        if self.scopes.len() == 1 {
+        if self.writes_exports() {
             self.file.exports.statement(stmt);
         }
         match stmt {
@@ -174,6 +184,13 @@ impl<'a> Visitor<'a> for Reader<'a> {
 
     fn visit_pattern(&mut self, pattern: &'a ruff_python_ast::Pattern) {
         self.pattern(pattern);
+    }
+
+    fn visit_annotation(&mut self, expr: &'a Expr) {
+        let previous = self.annotation;
+        self.annotation = self.postponed;
+        self.visit_expr(expr);
+        self.annotation = previous;
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {

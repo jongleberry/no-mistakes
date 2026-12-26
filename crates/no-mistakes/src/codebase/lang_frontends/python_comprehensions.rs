@@ -27,9 +27,15 @@ impl<'a> Reader<'a> {
             if i != 0 {
                 self.visit_expr(&generator.iter);
             }
+            if populated_iterable(&generator.iter) == Some(false) {
+                return;
+            }
             self.visit_expr(&generator.target);
             for condition in &generator.ifs {
                 self.visit_expr(condition);
+                if matches!(condition, Expr::BooleanLiteral(flag) if !flag.value) {
+                    return;
+                }
             }
         }
         for value in values {

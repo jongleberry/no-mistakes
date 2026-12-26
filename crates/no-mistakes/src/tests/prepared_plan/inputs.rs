@@ -117,6 +117,7 @@ impl PreparedTestPlanInputs {
                         package_name: package.clone(),
                         lockfile_rel: changed_file.clone(),
                         manifest_scope: vec![manifest.clone()],
+                        resolution_change: false,
                         warn_if_untraceable: true,
                     },
                 ),

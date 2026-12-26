@@ -3,7 +3,7 @@
 # Feature Parity
 
 [`forbidden-calls`](rules/forbidden-calls.md) supports direct and transitive
-Rust function targets in the CLI and async Node checks. JavaScript and
+Rust and C# function targets in the CLI and async Node checks. JavaScript and
 TypeScript retain their spelling, argument and runner selectors.
 
 Rust supports live Cargo selection in `tests why` and `testsWhy()`, including Cargo fallback paths.
@@ -830,7 +830,7 @@ Follow the Swift and .NET adapter shape, not a second analysis session.
 4. Relationship analyzers emit typed edges into `DepGraph`. Commands and
    reports project those edges; they do not rebuild a private index.
 5. Test discovery reads the language's explicit package/project config and
-   emits `TestExecutionTarget` rows (`pytest`, `go test`, `cargo test`,
+   emits `TestExecutionTarget` rows (`pytest`, `go [-C <module>] test`, `cargo test`,
    `bin/rails test` / `rspec`, `phpunit` / `artisan test`, `mvn test [-f <package>/pom.xml] -Dtest=`,
    `gradle [-p <package>] TASK --tests`).
 6. Ship CLI, N-API, `docs/cli/*`, `docs/graph-edges.md`,
@@ -925,6 +925,14 @@ are configured domain extractors on top of it.
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+
+Python test plans follow Jinja `FileSystemLoader` dependencies through
+`python-ref` edges. A file-relative search directory such as
+`Path(__file__).parent / "pages"` can match resources anywhere under that
+directory, including a template removed by a diff. The directory must lie
+within a configured Python package or equal its root. A change may select
+several consumers because the template name can be computed at runtime.
+A directory read from the environment can leave the plan incomplete.
 
 Configure package roots the way Swift configures `tests.swift.packages`. Route
 and queue paths stay under `projects.*.routes` and `projects.*.queues`. Do not

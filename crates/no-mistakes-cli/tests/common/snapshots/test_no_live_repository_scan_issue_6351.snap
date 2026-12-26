@@ -1,0 +1,98 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "scan": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 12,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:38 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, process.argv[2]) });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 15,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:39 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, \"..\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 25,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:40 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(base, \"nested\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 29,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:41 passes `\"**/*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(base) });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 32,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:42 passes `\"/src/**\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, \"nested\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 50,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:58 passes `\"*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(root, process.argv[2], \"data\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 53,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:59 passes `\"*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: path[\"join\"](root, \"nested\") });",
+          "target": "unresolved root"
+        },
+        {
+          "file": "tests/scan.test.ts",
+          "import": "glob",
+          "line": 63,
+          "message": "unresolved root: `glob` enumerates a directory whose root is a parameter, but tests/scan.test.ts:66 passes `\"*.txt\"`, a live path. Fix: pass a const fixture path or an owned mkdtemp root from that caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "return glob(pattern, { cwd: join(base, \"nested\") });",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

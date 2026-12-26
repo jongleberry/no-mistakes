@@ -43,7 +43,7 @@ Changes to the corresponding tool configuration, root package manifest, or
 lockfile also select those checks. Commands use the same whole-project scripts
 as CI, without appending changed paths; deleted files still select validation.
 Rust source changes under `crates/no-mistakes/src/` select the focused
-`cargo test --locked -p no-mistakes --lib architecture` command, including
+`cargo test --locked -p no-mistakes-core --lib architecture` command, including
 source deletions and nested architecture tests. Root and crate Cargo manifests,
 `Cargo.lock`, `rust-toolchain.toml`, and `.no-mistakes.yml` also select this
 command. It runs once without appending changed paths and protects prepared

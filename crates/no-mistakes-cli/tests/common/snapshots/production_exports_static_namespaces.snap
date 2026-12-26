@@ -1,0 +1,1965 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-spread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "array-target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "barrel": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./barrel.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./barrel.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bracket": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bracket-read-this": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-arrow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-arrow-alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 3,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-bracket-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-cast-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-class": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-class-method-this": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-class-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-default-arrow": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 3,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-default-class": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 3,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-default-function": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 3,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-destructured-binding": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-expression": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-imported": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-missing": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-nested-arrow-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-nested-function-this": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-parameter-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-parenthesized-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-reassigned": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-tag-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "call-this": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "computed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default-export": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector, namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default-read": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "default-target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "destructured": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "dot": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "for-in-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "for-in-target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "for-of-source": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "for-of-target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "jsx": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "key-reference": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "local-type": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-delete": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-rhs": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-update": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "member-write": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "missing": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: unresolved symbol `missing` from `./worker.mjs` prevents complete per-symbol analysis; use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 1,
+          "message": "production export `work` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function work() {}",
+          "target": "work"
+        },
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "named-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "namespace-reexport": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "numeric": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "optional": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "passed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "property-key": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "property-target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "read-barrel-this": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "read-this": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reads": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reassigned": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reexport": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace re-export selector, namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rest": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rest-target": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "returned": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shadowed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "spread": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "static-shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 2,
+          "message": "production export `testOnly` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function testOnly() {}",
+          "target": "testOnly"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "template": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unused-control": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/worker.mts",
+          "line": 1,
+          "message": "production export `work` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "export function work() {}",
+          "target": "work"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unused-namespace": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/consumer.mts",
+          "line": 1,
+          "message": "cannot analyze production export importers: production export consumers for `testOnly`, `work` include unknown import selectors: src/consumer.mts:1 `./worker.mjs` (namespace selector); use explicit named imports and statically analyzable exports",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "import * as ns from \"./worker.mjs\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

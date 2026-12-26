@@ -17,8 +17,11 @@ pub fn extract(path: &Path, source: &str) -> Result<TestFacts> {
     Ok(extract_program(source, &parsed.program))
 }
 
-fn extract_program(source: &str, program: &Program<'_>) -> TestFacts {
-    let mut visitor = Collector::new(source, program);
+fn extract_program<'a>(source: &str, program: &'a Program<'a>) -> TestFacts {
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(program);
+    let mut visitor = Collector::new(source, program, Some(&built.semantic));
     visitor.visit_program(program);
     visitor.into_facts()
 }

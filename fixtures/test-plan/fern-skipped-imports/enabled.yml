@@ -1,0 +1,5 @@
+projects:
+  grove:
+    root: app
+filesystem:
+  followBuildOutput: true

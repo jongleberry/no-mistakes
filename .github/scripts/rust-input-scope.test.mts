@@ -478,7 +478,7 @@ test("isNativeInput selects platform, N-API, packaging, and native CI inputs onl
     "fixtures/invocation/deadline-json/unicode.json",
     "fixtures/napi/real-addon-dependencies/entry.ts",
     "fixtures/napi/derived-resolve-fact-parity/README.md",
-    "crates/no-mistakes/tests/common/saved_fixture.rs",
+    "crates/no-mistakes-cli/tests/common/saved_fixture.rs",
     "fixtures/check/aggregate-agents-md-max-size/AGENTS.md",
     "fixtures/check-runner/empty/.no-mistakes.yml",
     "fixtures/parser-count/signature-impact/utils.mts",

@@ -115,6 +115,7 @@
         let parsed_imports = parsed_imports_for_plan(plan, files, facts)?;
         crate::invocation::check_timeout()?;
         let needs_workspace = plan.imports
+            || plan.resources
             || plan.workspace
             || plan.package
             || plan.symbols

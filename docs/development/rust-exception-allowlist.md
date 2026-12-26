@@ -21,7 +21,7 @@ unfulfilled. Remove the row when the exception disappears. This list may only sh
 - `no-mistakes-rule-kernel/src/diagnostics/progress/output/tests.rs` — Check that a blocked writer cannot stall emission or cleanup.
 - `no-mistakes-rule-kernel/src/diagnostics/progress/tests.rs` — Verify progress timing against monotonic elapsed time.
 - `no-mistakes-rule-kernel/src/diagnostics/timeout/tests.rs` — Check timeout reporting against the real execution interval.
-- `no-mistakes/benches/check_timeout.rs` — Benchmark timeout enforcement independently of the measured invocation.
+- `no-mistakes-cli/benches/check_timeout.rs` — Benchmark timeout enforcement independently of the measured invocation.
 - `no-mistakes/src/codebase/postgres/query_annotation/evaluate/run/reachability/tests.rs` — Measure export reachability runs outside the analysis observer.
 - `no-mistakes/src/codebase/postgres/query_annotation/progress.rs` — Pass a lazy start clock gated by detailed annotation diagnostics.
 - `no-mistakes/src/codebase/postgres/query_annotation/project/profile_lifetimes_tests.rs` — Bound the wait for a completed profile to release its module.

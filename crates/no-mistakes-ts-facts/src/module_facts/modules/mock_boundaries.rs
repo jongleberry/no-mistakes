@@ -66,7 +66,9 @@ pub(super) fn collect(
             _ => false,
         };
     facts.module_mock_calls.push(ModuleMockCall {
-        automock: call.arguments.len() == 1,
+        // An optional call may use a manual implementation even when it
+        // cannot establish the full replacement boundary above.
+        automock: matches!(method, "mock" | "doMock") && call.arguments.len() == 1,
         hoisted,
         specifier,
         factory_span,

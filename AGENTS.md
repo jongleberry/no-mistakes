@@ -137,9 +137,9 @@ in that PR.
   `references/` for agent-facing commands.
 - **Tests** — fixture-backed behavior, plus declaration locks in
   `packages/no-mistakes/scripts/api.test.js` when `.d.ts` contracts change,
-  plus `crates/no-mistakes/tests/docs_coverage.rs` when adding a CLI command
+  plus `crates/no-mistakes-cli/tests/docs_coverage.rs` when adding a CLI command
   or rule page. Update and run
-  `crates/no-mistakes/src/main/diagnostics_args_tests.rs` for new CLI leaves.
+  `crates/no-mistakes-cli/src/main/diagnostics_args_tests.rs` for new CLI leaves.
 - **Rule snapshots** — new or changed rule output commits a reviewed `.snap`
   (see Development).
 - Classify each PR per [change classes](docs/development/change-classes.md).

@@ -1,7 +1,5 @@
-use super::resolve_helpers::{
-    repo_target, visible_swift_targets, SwiftDeclIndex, SwiftLookup, SwiftTypeIndex,
-};
-use super::types::{SwiftLocalBinding, SwiftTypeAlias};
+use super::index::Index;
+use super::types::{SwiftInvocation, SwiftLocalBinding, SwiftLookup, SwiftTypeAlias};
 use crate::codebase::analysis_session::PathInterner;
 use crate::codebase::dependencies::extract::InvocationKind;
 use crate::codebase::dependencies::graph::{
@@ -11,7 +9,6 @@ use crate::codebase::lang_frontends::native_syntax_gaps::{
     push_native_call_site, NativeCallSiteInput, ScopedBindingIndex,
 };
 use crate::codebase::swift::{SwiftFactMap, SwiftFileFacts};
-use crate::fx::fx_map;
 
 pub(crate) struct SwiftInvocationOutput {
     pub edges: Vec<Edge>,
@@ -24,22 +21,7 @@ pub(crate) fn resolve_swift_invocations(
     traversal: CallTraversal,
     interner: &PathInterner,
 ) -> SwiftInvocationOutput {
-    let (mut decls_by_target, mut types_by_target): (SwiftDeclIndex, SwiftTypeIndex) =
-        (fx_map(), fx_map());
-    for (path, file) in &facts.files {
-        for decl in &file.invocations.decls {
-            decls_by_target
-                .entry((file.target.clone(), decl.canonical_scope.clone()))
-                .or_default()
-                .push((path.clone(), decl.canonical_scope.clone()));
-        }
-        for ty in &file.invocations.type_decls {
-            types_by_target
-                .entry((file.target.clone(), ty.clone()))
-                .or_default()
-                .push(path.clone());
-        }
-    }
+    let index = Index::new(facts);
     let (mut edges, mut callable_nodes, mut call_sites) = (Vec::new(), Vec::new(), Vec::new());
     for (file_path, file) in &facts.files {
         for decl in &file.invocations.decls {
@@ -49,26 +31,39 @@ pub(crate) fn resolve_swift_invocations(
                 &decl.canonical_scope,
             ));
         }
-        let visible_targets = visible_swift_targets(facts, file);
+        let contexts: Vec<_> = index
+            .modules
+            .owners(file)
+            .iter()
+            .map(|&id| index.modules.visible(file, id))
+            .collect();
+        let Some((first, rest)) = contexts.split_first() else {
+            continue;
+        };
         let locals_index = ScopedBindingIndex::build(&file.invocations.locals, |b| {
             Some((b.block_id, b.name.as_str()))
         });
         let typealiases_index = ScopedBindingIndex::build(&file.invocations.typealiases, |t| {
             Some((t.block_id, t.alias.as_str()))
         });
-        let ctx = FileResolveCtx {
-            file,
-            visible_targets: &visible_targets,
-            decls_by_target: &decls_by_target,
-            types_by_target: &types_by_target,
-            locals_index: &locals_index,
-            typealiases_index: &typealiases_index,
-        };
         for inv in &file.invocations.invocations {
+            let resolve = |visible_targets: &[usize]| {
+                FileResolveCtx {
+                    file,
+                    visible_targets,
+                    index: &index,
+                    locals_index: &locals_index,
+                    typealiases_index: &typealiases_index,
+                    inv,
+                }
+                .resolve(inv)
+            };
             let (target, repo_target, kind) = if inv.in_error_node {
                 (ResolvedCallTarget::Unknown, None, InvocationKind::Call)
             } else {
-                ctx.resolve(inv)
+                rest.iter()
+                    .map(|ids| resolve(ids))
+                    .fold(resolve(first), consensus)
             };
             push_native_call_site(
                 NativeCallSiteInput {
@@ -97,75 +92,55 @@ pub(crate) fn resolve_swift_invocations(
 
 pub(super) struct FileResolveCtx<'a> {
     pub(super) file: &'a SwiftFileFacts,
-    pub(super) visible_targets: &'a [String],
-    pub(super) decls_by_target: &'a SwiftDeclIndex,
-    pub(super) types_by_target: &'a SwiftTypeIndex,
+    pub(super) visible_targets: &'a [usize],
+    pub(super) index: &'a Index<'a>,
+    pub(super) inv: &'a SwiftInvocation,
     pub(super) locals_index: &'a ScopedBindingIndex<'a, SwiftLocalBinding>,
     pub(super) typealiases_index: &'a ScopedBindingIndex<'a, SwiftTypeAlias>,
 }
 
 impl FileResolveCtx<'_> {
-    fn target_keys(&self) -> Vec<Option<String>> {
-        let mut keys: Vec<Option<String>> =
-            self.visible_targets.iter().cloned().map(Some).collect();
-        if self.file.target.is_none() {
-            keys.push(None);
-        }
-        keys
-    }
-
     pub(super) fn lookup_visible_decl(&self, scope: &str, kind: InvocationKind) -> SwiftLookup {
-        let matches: Vec<_> = self
-            .target_keys()
-            .into_iter()
-            .flat_map(|key| {
-                self.decls_by_target
-                    .get(&(key.clone(), scope.to_string()))
-                    .into_iter()
-                    .flatten()
-                    .map(move |(f, s)| (f, key.clone(), s))
-            })
-            .collect();
-        match matches.as_slice() {
-            [] => SwiftLookup::NotFound,
-            [(target_file, target_name, s)] => SwiftLookup::Found(repo_target(
-                &self.file.path,
-                target_file,
-                target_name.as_deref(),
-                s,
-                kind,
-            )),
-            _ => SwiftLookup::Ambiguous,
-        }
+        self.lookup(&self.for_symbol(scope), scope, kind)
     }
 
-    pub(super) fn lookup_visible_type(&self, ty: &str) -> SwiftLookup {
-        match self.lookup_visible_decl(&format!("{ty}.init"), InvocationKind::Construct) {
-            SwiftLookup::NotFound => {}
-            other => return other,
-        }
-        let matches: Vec<_> = self
-            .target_keys()
-            .into_iter()
-            .flat_map(|key| {
-                self.types_by_target
-                    .get(&(key.clone(), ty.to_string()))
-                    .into_iter()
-                    .flatten()
-                    .map(move |f| (f, key.clone()))
-            })
-            .collect();
-        match matches.as_slice() {
-            [] => SwiftLookup::NotFound,
-            [(target_file, target_name)] => SwiftLookup::Found(repo_target(
-                &self.file.path,
-                target_file,
-                target_name.as_deref(),
-                ty,
-                InvocationKind::Construct,
-            )),
-            _ => SwiftLookup::Ambiguous,
-        }
+    pub(super) fn for_symbol(&self, scope: &str) -> std::borrow::Cow<'_, [usize]> {
+        self.index
+            .modules
+            .for_symbol(self.file, self.visible_targets, scope)
+    }
+
+    pub(super) fn property(&self, name: &str) -> Option<Option<&(usize, String)>> {
+        let owner = self.inv.owner_type.as_deref()?;
+        let id = self
+            .index
+            .file_type_owner(self.file, self.visible_targets, owner)?;
+        let values = self.index.properties.get(&id)?.get(owner)?.get(name)?;
+        let mut visible = values
+            .iter()
+            .filter(|(id, _)| self.visible_targets.contains(id));
+        let (_, binding) = visible.next()?;
+        Some(if visible.next().is_none() {
+            binding.as_ref()
+        } else {
+            None
+        })
+    }
+
+    pub(super) fn property_target(
+        &self,
+        name: &str,
+        member: &str,
+        kind: InvocationKind,
+    ) -> Option<super::types::TargetPair> {
+        let binding = self.property(name)?;
+        let target = binding.and_then(|(id, ty)| {
+            match self.lookup(&[*id], &format!("{ty}.{member}"), kind) {
+                super::types::SwiftLookup::Found(pair) => Some(pair),
+                _ => None,
+            }
+        });
+        Some(target.unwrap_or((ResolvedCallTarget::Unknown, None, kind)))
     }
 
     pub(super) fn is_ambiguous_local_fn(&self, block_id: usize, name: &str) -> bool {
@@ -175,7 +150,9 @@ impl FileResolveCtx<'_> {
     }
 
     pub(super) fn is_module_name(&self, name: &str) -> bool {
-        self.visible_targets.iter().any(|t| t == name)
+        self.visible_targets
+            .iter()
+            .any(|&t| self.index.modules.name(t) == name)
             || self
                 .file
                 .invocations
@@ -189,4 +166,25 @@ impl FileResolveCtx<'_> {
                 .iter()
                 .any(|si| si.module == name)
     }
+}
+
+// Shared sources have one graph site. When the target label varies but the
+// repository destination agrees, retain the edge without choosing a label.
+fn consensus(
+    mut first: super::types::TargetPair,
+    other: super::types::TargetPair,
+) -> super::types::TargetPair {
+    if first == other {
+        return first;
+    }
+    if first.2 == other.2 && first.1 == other.1 {
+        if let Some((file, scope)) = &first.1 {
+            first.0 = ResolvedCallTarget::RepositoryFunction {
+                file: file.clone(),
+                scope: scope.clone(),
+            };
+            return first;
+        }
+    }
+    (ResolvedCallTarget::Unknown, None, first.2)
 }

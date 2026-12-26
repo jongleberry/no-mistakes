@@ -92,8 +92,15 @@ pub(super) fn record_typealias(
     let alias = clean_ident(&source[name_node.byte_range()]);
     if let Some(target) = extract_type_name(value_node, source) {
         if !alias.is_empty() {
+            let modifiers = node
+                .named_child(0)
+                .filter(|n| n.kind() == "modifiers")
+                .map_or("", |n| &source[n.byte_range()]);
             out.push(SwiftTypeAlias {
+                file_only: file_only(node, source),
+                exported: modifiers.split_whitespace().any(|m| m == "public"),
                 block_id,
+                closure: super::signature::accepts_closure(value_node),
                 alias,
                 target,
             });
@@ -121,6 +128,7 @@ pub(super) fn record_parameters(
         if child.kind() == "parameter" {
             let ty = child
                 .child_by_field_name("type")
+                .filter(|n| matches!(n.kind(), "user_type" | "optional_type"))
                 .and_then(|t| extract_type_name(t, source));
             let name_node = child
                 .child_by_field_name("name")
@@ -161,7 +169,7 @@ pub(super) fn record_parameters(
     }
 }
 
-pub(super) fn unique_local_scope(
+pub(super) fn unique_scope(
     base: String,
     counts: &mut crate::fx::FxHashMap<String, usize>,
 ) -> String {
@@ -172,4 +180,20 @@ pub(super) fn unique_local_scope(
     } else {
         format!("{base}#{}", *count)
     }
+}
+
+pub(super) fn file_only(node: Node<'_>, source: &str) -> bool {
+    let restricted = |n: Node<'_>| {
+        n.named_child(0).is_some_and(|m| {
+            m.kind() == "modifiers"
+                && source[m.byte_range()]
+                    .split_whitespace()
+                    .any(|s| matches!(s, "private" | "fileprivate"))
+        })
+    };
+    restricted(node)
+        || node
+            .parent()
+            .and_then(|n| n.parent())
+            .is_some_and(|n| n.kind() == "class_declaration" && restricted(n))
 }

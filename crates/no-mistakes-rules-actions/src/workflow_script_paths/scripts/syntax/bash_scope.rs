@@ -4,19 +4,27 @@ use crate::docker_build_secrets::secret_expr::mask_github_expressions;
 use std::collections::VecDeque;
 use tree_sitter::{Node, Parser};
 
+mod functions;
 mod locations;
 use locations::{guarded_directory, is_option_builtin, wrapper_prefix};
 
 #[derive(Default)]
 pub(in super::super) struct BashScope {
     pub(in super::super) subshells: Vec<(usize, usize)>,
+    pub(in super::super) parsed: Option<words::Parse>,
+    pub(in super::super) directory_functions: std::collections::BTreeMap<String, usize>,
     plain_offsets: Vec<usize>,
     guarded_directories: Vec<usize>,
     uncertain: VecDeque<(usize, PipelineUncertainty, bool)>,
 }
 
 impl BashScope {
-    pub(in super::super) fn inspect(script: &str, line_offset: usize, bash: bool) -> Self {
+    pub(in super::super) fn inspect(
+        script: &str,
+        line_offset: usize,
+        bash: bool,
+        inherited: &super::super::DirectoryFunctions,
+    ) -> Self {
         let mut scope = Self::default();
         let mut parser = Parser::new();
         if parser
@@ -30,6 +38,9 @@ impl BashScope {
         let Some(tree) = parser.parse(parse_input, None) else {
             return scope;
         };
+        if masked.is_some() {
+            scope.parsed = words::scoped_commands(script, tree.root_node());
+        }
         let offsets = (!script.is_ascii()).then(|| {
             script
                 .char_indices()
@@ -41,15 +52,26 @@ impl BashScope {
                 offsets.partition_point(|offset| *offset < byte)
             })
         };
+        let mut functions = functions::Calls::default();
         let mut pending = vec![tree.root_node()];
         while let Some(node) = pending.pop() {
-            if node.kind() == "command_substitution" {
+            if matches!(node.kind(), "command_substitution" | "process_substitution") {
                 continue;
             }
-            if bash && node.kind() == "subshell" && !node.has_error() {
+            let isolated = match node.kind() {
+                "subshell" => bash || scope.parsed.is_some(),
+                "function_definition" => scope.parsed.is_some(),
+                _ => false,
+            };
+            if isolated && !node.has_error() {
                 scope
                     .subshells
                     .push((char_offset(node.start_byte()), char_offset(node.end_byte())));
+            }
+            if let Some(parsed) = &scope.parsed {
+                if node.kind() == "function_definition" {
+                    functions.record(script, node, parsed, char_offset);
+                }
             }
             if bash && node.kind() == "command" {
                 if let Some(byte) = guarded_directory(script, node) {
@@ -70,6 +92,7 @@ impl BashScope {
             pending.extend(node.named_children(&mut cursor));
             pending[start..].reverse();
         }
+        scope.directory_functions = functions.effects(inherited);
         scope
     }
 

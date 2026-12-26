@@ -1,0 +1,6 @@
+tests:
+  node:
+    projects:
+      unit:
+        include: ["test/**"]
+        exclude: ["test/skipped.test.mjs"]

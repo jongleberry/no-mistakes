@@ -31,6 +31,9 @@ pub(super) fn apply_method_property(
         }
         Some("use") => {
             let offset = span.start as usize;
+            options
+                .storage_state
+                .set(unreadable("storageState", ctx, offset));
             options.browser_use = Some((
                 unreadable("baseURL", ctx, offset),
                 unreadable("testIdAttribute", ctx, offset),

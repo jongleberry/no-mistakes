@@ -1,0 +1,601 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline_exact": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "baseline_excluded_target": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for deep.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "{\"deep.md\":{\"state\":\"depth\",\"depth\":2}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "baseline_mismatched": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for deep.md: the entry does not match the current state, depth 2; link the file from an index and remove the entry, or correct it",
+          "rule": "markdown-reachability",
+          "sourceLine": "{\"deep.md\":{\"state\":\"unreachable\"}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "baseline_root_stale": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for CLAUDE.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "{\"CLAUDE.md\":{\"state\":\"unreachable\"}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "direct_and_readme_paths": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "arbitrary.md",
+          "line": 1,
+          "message": "reachable at depth 2, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "ok"
+        },
+        {
+          "file": "lost.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "ok"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "excess_depth": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "indexed.md",
+          "line": 1,
+          "message": "reachable only at depth 2; maximum is 1",
+          "rule": "markdown-reachability",
+          "sourceLine": "ok"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude_roots_absent": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exclude_roots_all": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "markdown-reachability",
+          "message": "markdown-reachability: excludeRoots excluded all configured roots"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exclude_roots_drop_docs_root": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/AGENTS.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "[items](items.md)"
+        },
+        {
+          "file": "docs/items.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude_roots_package_docs_glob": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "exclude_roots_package_repo_glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/widgets/docs/AGENTS.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "[items](items.md)"
+        },
+        {
+          "file": "packages/widgets/docs/items.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "exclude_roots_reachable": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/items.md",
+          "line": 1,
+          "message": "reachable at depth 2, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Items"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "excluded_root_still_links": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "external_stale_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for ../external-project/stale.md: the file is deleted or excluded; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "{\"stale.md\":{\"state\":\"unreachable\"}}",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "file_suppression": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid_intermediary": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "detail.md",
+          "line": 1,
+          "message": "reachable at depth 2, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Detail"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "invalid_intermediary_baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "invalid_intermediary_index": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "line_suppression": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "next-line.md",
+          "line": 1,
+          "message": "directive for `markdown-reachability` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "<!-- no-mistakes-disable-next-line markdown-reachability -->",
+          "target": "markdown-reachability"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "next-line.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "<!-- no-mistakes-disable-next-line markdown-reachability -->"
+        },
+        {
+          "file": "unsuppressed.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "orphan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "nested_project_scope": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/lost.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Nested document"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "reference_and_escaping_links": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/blocked.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "ok"
+        },
+        {
+          "file": "docs/unlinked.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "ok"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_alias": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "outer.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Outer document"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scope_application_remapper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "scope_partition": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "docs/nested.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Nested unlinked"
+        },
+        {
+          "file": "outer.md",
+          "line": 1,
+          "message": "not reachable from a configured root Markdown file within 2 hops",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Outer unlinked"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scoped_external_baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "shortcut_index_names": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "second.md",
+          "line": 1,
+          "message": "reachable at depth 3, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Invalid second intermediary"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "third_hop_baseline": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "baseline.json",
+          "line": 1,
+          "message": "stale baseline entry for domain/guide.md: the file is reachable; remove the entry",
+          "rule": "markdown-reachability",
+          "sourceLine": "{ \"domain/guide.md\": { \"state\": \"depth\", \"depth\": 2 }, \"domain/deeper/deep.md\": { \"state\": \"depth\", \"depth\": 4 } }",
+          "target": "stale-baseline"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "three_hop_index_routes": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "domain/deeper/deep.md",
+          "line": 1,
+          "message": "reachable only at depth 4; maximum is 3",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Too deep"
+        },
+        {
+          "file": "first.md",
+          "line": 1,
+          "message": "reachable at depth 2, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Invalid first intermediary"
+        },
+        {
+          "file": "second.md",
+          "line": 1,
+          "message": "reachable at depth 3, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Invalid second intermediary"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "two_hop_default_depth": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "domain/guide.md",
+          "line": 1,
+          "message": "reachable at depth 2, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Guide"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "two_hop_explicit_depth": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "domain/guide.md",
+          "line": 1,
+          "message": "reachable at depth 2, but an intermediary must be a configured index Markdown file",
+          "rule": "markdown-reachability",
+          "sourceLine": "# Guide"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

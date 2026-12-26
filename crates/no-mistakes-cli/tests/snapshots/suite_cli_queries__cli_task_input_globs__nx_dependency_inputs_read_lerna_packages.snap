@@ -1,0 +1,17 @@
+---
+source: crates/no-mistakes-cli/tests/cli_task_input_globs.rs
+expression: "selections(\"nx-dependency-inputs-lerna\", LERNA_FILES)"
+---
+modules/ui/src/a.ts
+  consumer-build
+  web-build
+modules/web/src/a.ts
+  consumer-build
+  web-build
+modules/unrelated/src/a.ts
+  consumer-build
+modules/broken/src/a.ts
+  consumer-build
+warnings
+  Nx also infers project dependencies from source imports, which task inputs never follow, so this selection can be incomplete; add the project's source files to the check's `entrypoints`, which follows imports, or declare the dependencies in `implicitDependencies` or `package.json`
+  dependency `broken` of `modules/consumer/package.json` cannot be matched to a project; selecting every file

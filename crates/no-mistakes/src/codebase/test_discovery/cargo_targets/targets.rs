@@ -46,10 +46,11 @@ impl Package {
             .get(file)
             .is_some_and(|ids| ids.iter().any(|id| self.targets[*id].flag == "--test"))
     }
-    pub(super) fn has_library_entry(&self, file: &Path) -> bool {
-        self.entries
-            .get(file)
-            .is_some_and(|ids| ids.iter().any(|id| self.targets[*id].flag == "--lib"))
+    pub(super) fn has_crate_entry(&self, file: &Path) -> bool {
+        self.entries.get(file).is_some_and(|ids| {
+            ids.iter()
+                .any(|id| matches!(self.targets[*id].flag, "--lib" | "--bin"))
+        })
     }
     pub(super) fn target_ids(&self, file: &Path) -> &[usize] {
         if let Some(ids) = self.entries.get(file) {

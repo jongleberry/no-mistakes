@@ -17,7 +17,7 @@ checks:
         - "fixtures/test-plan/swift-resolved/**"
         - "test-cases/keyed-diff/**"
         - "test-cases/lockfile/**"
-        - crates/no-mistakes/tests/lockfile-contract.cjs
+        - crates/no-mistakes-cli/tests/lockfile-contract.cjs
       command: [cargo, test, --locked, -p, no-mistakes-lockfile]
       fileArgs: none
     - name: rust-lockfile-contract
@@ -29,9 +29,9 @@ checks:
         - "fixtures/test-plan/swift-resolved/**"
         - "test-cases/keyed-diff/**"
         - "test-cases/lockfile/**"
-        - crates/no-mistakes/tests/lockfile-contract.cjs
-        - crates/no-mistakes/tests/common/native-artifacts.cjs
-      command: [node, --test, crates/no-mistakes/tests/lockfile-contract.cjs]
+        - crates/no-mistakes-cli/tests/lockfile-contract.cjs
+        - crates/no-mistakes-cli/tests/common/native-artifacts.cjs
+      command: [node, --test, crates/no-mistakes-cli/tests/lockfile-contract.cjs]
       fileArgs: none
     - name: rust-actions-rules-validation
       include:
@@ -74,7 +74,7 @@ checks:
     - name: rust-actions-rules-contract
       include:
         - "crates/no-mistakes-rules-actions/**"
-        - crates/no-mistakes/tests/actions_rules_contract.rs
+        - crates/no-mistakes-cli/tests/actions_rules_contract.rs
         - "test-cases/rules/github-actions-consistent-action-pins/fixture/fail/**"
         - "test-cases/rules/github-actions-job-permissions/fixture/fail/**"
         - test-cases/rules/github-actions-job-permissions/configs/default.yml
@@ -118,8 +118,8 @@ checks:
       fileArgs: none
     - name: rust-actions-rules-native-contract
       include:
-        - crates/no-mistakes/tests/actions-rules-contract.cjs
-        - crates/no-mistakes/tests/common/native-artifacts.cjs
+        - crates/no-mistakes-cli/tests/actions-rules-contract.cjs
+        - crates/no-mistakes-cli/tests/common/native-artifacts.cjs
         - "test-cases/rules/github-actions-*/contract-output.snap"
         - test-cases/rules/shell-compatibility/contract-output.snap
         - "test-cases/rules/github-actions-action-input-policy/fixture/violations/**"
@@ -164,13 +164,13 @@ checks:
         - "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/**"
         - test-cases/rules/github-actions-workflow-script-paths/configs/policy.yml
         - "test-cases/rules/shell-compatibility/fixture/**"
-      command: [node, --test, crates/no-mistakes/tests/actions-rules-contract.cjs]
+      command: [node, --test, crates/no-mistakes-cli/tests/actions-rules-contract.cjs]
       fileArgs: none
     - name: rust-invocation-validation
       include:
         - "crates/no-mistakes-invocation/**"
         - "fixtures/invocation/**"
-        - crates/no-mistakes/tests/common/saved_fixture.rs
+        - crates/no-mistakes-cli/tests/common/saved_fixture.rs
       command: [cargo, test, --locked, -p, no-mistakes-invocation, --lib, --test, windows_job_object]
       fileArgs: none
     - name: rust-invocation-cli-validation
@@ -183,14 +183,14 @@ checks:
       fileArgs: none
     - name: rust-invocation-macos-smoke
       include:
-        - crates/no-mistakes/tests/common/saved_fixture.rs
+        - crates/no-mistakes-cli/tests/common/saved_fixture.rs
       command: [node, .github/scripts/smoke.mts, macos, local-cli-rust]
       fileArgs: none
     - name: rust-invocation-contract
       include:
         - "crates/no-mistakes-invocation/**"
         - "fixtures/invocation/**"
-        - crates/no-mistakes/tests/invocation_contract.rs
+        - crates/no-mistakes-cli/tests/invocation_contract.rs
         - crates/no-mistakes/src/main/invocation.rs
         - crates/no-mistakes/src/main/lock_cmd.rs
         - crates/no-mistakes/src/diagnostics/hooks.rs
@@ -240,7 +240,7 @@ checks:
     - name: rust-postgres-engine-contract
       include:
         - "crates/no-mistakes-postgres-engine/**"
-        - crates/no-mistakes/tests/postgres_engine_contract.rs
+        - crates/no-mistakes-cli/tests/postgres_engine_contract.rs
         - fixtures/postgres-facts/embedded/closed-identifiers-exported-flat.ts
         - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/01_accounts.sql
         - test-cases/codebase-analysis/postgres-catalog-supplement/fixture/ordering-with-migrations.json
@@ -373,8 +373,8 @@ checks:
         - "crates/no-mistakes/src/codebase/rules/postgres_idempotent_insert{.rs,/**}"
         - "crates/no-mistakes/src/codebase/rules/postgres_no_generated_column_writes{.rs,/**}"
         - "crates/no-mistakes-postgres-rules/**"
-        - crates/no-mistakes/tests/postgres_rules_contract.rs
-        - "crates/no-mistakes/tests/postgres_rules_contract/**"
+        - crates/no-mistakes-cli/tests/postgres_rules_contract.rs
+        - "crates/no-mistakes-cli/tests/postgres_rules_contract/**"
         - crates/no-mistakes/src/codebase/rules/postgres_array_columns.rs
         - "crates/no-mistakes/src/codebase/rules/postgres_array_columns/**"
         - crates/no-mistakes/src/codebase/rules/postgres_bounded_statements.rs
@@ -491,7 +491,7 @@ checks:
     - name: rust-postgres-sql-contract
       include:
         - "crates/no-mistakes-postgres-sql/**"
-        - crates/no-mistakes/tests/postgres_sql_contract.rs
+        - crates/no-mistakes-cli/tests/postgres_sql_contract.rs
         - "fixtures/postgres/**"
         - "fixtures/postgres-facts/**"
         - "fixtures/performance/postgres-scopes/**"
@@ -534,7 +534,7 @@ checks:
     - name: rust-coverage-invalid-utf8-crap
       include:
         - fixtures/coverage/invalid_utf8.lcov
-      command: [cargo, test, --locked, -p, no-mistakes, --lib, "codebase::rules::crap"]
+      command: [cargo, test, --locked, -p, no-mistakes-core, --lib, "codebase::rules::crap"]
       fileArgs: none
     - name: rust-complexity-validation
       include:
@@ -565,7 +565,7 @@ checks:
       include:
         - "crates/no-mistakes-metrics/**"
         - "crates/no-mistakes-rules-quality/**"
-        - crates/no-mistakes/tests/quality_rules_contract.rs
+        - crates/no-mistakes-cli/tests/quality_rules_contract.rs
         - crates/no-mistakes/src/codebase/rules/complexity.rs
         - "crates/no-mistakes/src/codebase/rules/complexity/**"
         - crates/no-mistakes/src/codebase/rules/coverage_patch.rs
@@ -596,8 +596,8 @@ checks:
         - "test-cases/rules/rust-max-lines-per-file/**"
         - "test-cases/rules/rust-no-inline-allows/**"
         - "test-cases/rules/rust-no-inline-tests/**"
-        - "crates/no-mistakes/tests/cli_mrf_snapshot_rust_*.rs"
-        - "crates/no-mistakes/tests/common/snapshots/rust_*.snap"
+        - "crates/no-mistakes-cli/tests/cli_mrf_snapshot_rust_*.rs"
+        - "crates/no-mistakes-cli/tests/common/snapshots/rust_*.snap"
         - "test-cases/rules/filesystem-dispatch/rust-combined/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_cli_postgres, cli_mrf_snapshot_rust_]
       fileArgs: none
@@ -622,7 +622,7 @@ checks:
     - name: rust-workflow-topology-contract
       include:
         - "crates/no-mistakes-workflow-topology/**"
-        - crates/no-mistakes/tests/workflow_topology_contract.rs
+        - crates/no-mistakes-cli/tests/workflow_topology_contract.rs
         - crates/no-mistakes/src/codebase/posix_path.rs
         - crates/no-mistakes/src/codebase/structured_value.rs
         - crates/no-mistakes/src/codebase/ci_workflows.rs
@@ -645,7 +645,7 @@ checks:
     - name: rust-tsconfig-gate-contract
       include:
         - "crates/no-mistakes-rules-tsconfig-gate/**"
-        - crates/no-mistakes/tests/tsconfig_gate_contract.rs
+        - crates/no-mistakes-cli/tests/tsconfig_gate_contract.rs
         - crates/no-mistakes/src/codebase/rules/tsconfig_gate_coverage.rs
         - "crates/no-mistakes/src/codebase/rules/tsconfig_gate_coverage/**"
         - "fixtures/rules/tsconfig-gate-coverage/missing-ci/**"
@@ -659,7 +659,7 @@ checks:
     - name: rust-testing-rules-contract
       include:
         - "crates/no-mistakes-rules-testing/**"
-        - crates/no-mistakes/tests/testing_rules_contract.rs
+        - crates/no-mistakes-cli/tests/testing_rules_contract.rs
         - "test-cases/rules/vitest-test-correspondence/fixture/fail/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "testing_rules_contract::"]
       fileArgs: none
@@ -678,7 +678,7 @@ checks:
     - name: rust-queues-rules-contract
       include:
         - "crates/no-mistakes-rules-queues/**"
-        - crates/no-mistakes/tests/queue_rules_contract.rs
+        - crates/no-mistakes-cli/tests/queue_rules_contract.rs
         - crates/no-mistakes/src/queue/mod.rs
         - crates/no-mistakes/src/queue/graph.rs
         - "crates/no-mistakes/src/queue/graph/**"
@@ -703,7 +703,7 @@ checks:
     - name: rust-playwright-contract
       include:
         - "crates/no-mistakes-playwright/**"
-        - crates/no-mistakes/tests/playwright_rules_contract.rs
+        - crates/no-mistakes-cli/tests/playwright_rules_contract.rs
         - "test-cases/rules/nextjs-redirect-destinations/fixture/fail-default-import/**"
         - "test-cases/check-runner/playwright-prefer-test-id-locators/fixture/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "playwright_rules_contract::"]
@@ -711,7 +711,7 @@ checks:
     - name: rust-rule-kernel-contract
       include:
         - "crates/no-mistakes-rule-kernel/**"
-        - crates/no-mistakes/tests/rule_kernel_contract.rs
+        - crates/no-mistakes-cli/tests/rule_kernel_contract.rs
         - fixtures/metrics/complexity/baseline-valid.json
         - fixtures/rules/suppression/repo-relative/safe.ts
         - crates/no-mistakes/src/codebase/rules/suppression.rs
@@ -726,6 +726,8 @@ checks:
     - name: rust-napi-validation
       include:
         - crates/no-mistakes/Cargo.toml
+        - crates/no-mistakes-cli/Cargo.toml
+        - "crates/no-mistakes-cli/src/registration/**"
         - "crates/no-mistakes-napi/**"
         - "fixtures/napi/**"
         - "fixtures/napi-api/**"
@@ -760,7 +762,7 @@ checks:
     - name: rust-napi-contract
       include:
         - "crates/no-mistakes-napi/**"
-        - crates/no-mistakes/tests/napi-contract.cjs
+        - crates/no-mistakes-cli/tests/napi-contract.cjs
         - "fixtures/napi/real-addon-dependencies/**"
         - packages/no-mistakes/index.js
         - packages/no-mistakes/index.mjs
@@ -768,7 +770,7 @@ checks:
         - packages/no-mistakes/planning.js
         - packages/no-mistakes/package.json
         - packages/no-mistakes/scripts/api-tests/context.js
-      command: [node, --test, crates/no-mistakes/tests/napi-contract.cjs]
+      command: [node, --test, crates/no-mistakes-cli/tests/napi-contract.cjs]
       fileArgs: none
     - name: rust-ts-analysis-validation
       include:
@@ -790,7 +792,7 @@ checks:
     - name: rust-ts-analysis-contract
       include:
         - "crates/no-mistakes-ts-analysis/**"
-        - crates/no-mistakes/tests/ts_analysis_contract.rs
+        - crates/no-mistakes-cli/tests/ts_analysis_contract.rs
         - "test-cases/queue-ast-hop/debounce-ttl-dynamic/fixture/**"
         - crates/no-mistakes/src/ts_analysis_hooks.rs
         - crates/no-mistakes/src/codebase/analysis_session/resolver.rs
@@ -863,7 +865,7 @@ checks:
     - name: rust-ts-facts-contract
       include:
         - "crates/no-mistakes-ts-facts/**"
-        - crates/no-mistakes/tests/ts_facts_contract.rs
+        - crates/no-mistakes-cli/tests/ts_facts_contract.rs
         - crates/no-mistakes/src/diagnostics/ts_facts_hooks.rs
         - crates/no-mistakes/src/ast.rs
         - crates/no-mistakes/src/codebase/analysis_session/parsing.rs
@@ -882,7 +884,7 @@ checks:
       include:
         - "crates/no-mistakes-impacted-checks/**"
         - "crates/no-mistakes/src/impacted_checks/**"
-        - crates/no-mistakes/tests/impacted_checks_contract.rs
+        - crates/no-mistakes-cli/tests/impacted_checks_contract.rs
         - "test-cases/impacted-checks/basic/**"
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "impacted_checks_contract::"]
       fileArgs: none
@@ -895,7 +897,7 @@ checks:
     - name: rust-dynamodb-engine-contract
       include:
         - "crates/no-mistakes-dynamodb-engine/**"
-        - crates/no-mistakes/tests/dynamodb_engine_contract.rs
+        - crates/no-mistakes-cli/tests/dynamodb_engine_contract.rs
         - crates/no-mistakes/src/codebase/rules/dynamodb_access_safety.rs
         - crates/no-mistakes/src/dynamodb_api.rs
       command: [cargo, test, --locked, -p, no-mistakes, --test, suite_contracts, "dynamodb_engine_contract::"]
@@ -903,27 +905,29 @@ checks:
     # Explicit opt-in: integration sources are modules of shared Cargo suites.
     - name: rust-integration-validation
       include:
-        - "crates/no-mistakes/tests/**/*.rs"
+        - "crates/no-mistakes-cli/tests/**/*.rs"
+        - "crates/no-mistakes-cli/src/**/*.rs"
+        - crates/no-mistakes-cli/Cargo.toml
         - crates/no-mistakes/Cargo.toml
       exclude:
-        - crates/no-mistakes/tests/actions_rules_contract.rs
-        - crates/no-mistakes/tests/dynamodb_engine_contract.rs
-        - crates/no-mistakes/tests/impacted_checks_contract.rs
-        - crates/no-mistakes/tests/invocation_contract.rs
-        - crates/no-mistakes/tests/playwright_rules_contract.rs
-        - crates/no-mistakes/tests/postgres_engine_contract.rs
-        - crates/no-mistakes/tests/postgres_rules_contract.rs
-        - "crates/no-mistakes/tests/postgres_rules_contract/**"
-        - crates/no-mistakes/tests/postgres_sql_contract.rs
-        - crates/no-mistakes/tests/quality_rules_contract.rs
-        - crates/no-mistakes/tests/queue_rules_contract.rs
-        - crates/no-mistakes/tests/rule_kernel_contract.rs
-        - crates/no-mistakes/tests/testing_rules_contract.rs
-        - crates/no-mistakes/tests/ts_analysis_contract.rs
-        - crates/no-mistakes/tests/ts_facts_contract.rs
-        - crates/no-mistakes/tests/tsconfig_gate_contract.rs
-        - crates/no-mistakes/tests/workflow_topology_contract.rs
-      command: [cargo, test, --locked, -p, no-mistakes, --all-features, --lib, --bins, --tests]
+        - crates/no-mistakes-cli/tests/actions_rules_contract.rs
+        - crates/no-mistakes-cli/tests/dynamodb_engine_contract.rs
+        - crates/no-mistakes-cli/tests/impacted_checks_contract.rs
+        - crates/no-mistakes-cli/tests/invocation_contract.rs
+        - crates/no-mistakes-cli/tests/playwright_rules_contract.rs
+        - crates/no-mistakes-cli/tests/postgres_engine_contract.rs
+        - crates/no-mistakes-cli/tests/postgres_rules_contract.rs
+        - "crates/no-mistakes-cli/tests/postgres_rules_contract/**"
+        - crates/no-mistakes-cli/tests/postgres_sql_contract.rs
+        - crates/no-mistakes-cli/tests/quality_rules_contract.rs
+        - crates/no-mistakes-cli/tests/queue_rules_contract.rs
+        - crates/no-mistakes-cli/tests/rule_kernel_contract.rs
+        - crates/no-mistakes-cli/tests/testing_rules_contract.rs
+        - crates/no-mistakes-cli/tests/ts_analysis_contract.rs
+        - crates/no-mistakes-cli/tests/ts_facts_contract.rs
+        - crates/no-mistakes-cli/tests/tsconfig_gate_contract.rs
+        - crates/no-mistakes-cli/tests/workflow_topology_contract.rs
+      command: [cargo, test, --locked, -p, no-mistakes-core, -p, no-mistakes, --all-features, --lib, --bins, --tests]
       fileArgs: none
     - name: rust-workspace-validation
       supersedes: [rust-integration-validation, rust-invocation-cli-validation, rust-invocation-macos-smoke]
@@ -945,7 +949,7 @@ checks:
         - Cargo.lock
         - rust-toolchain.toml
         - .no-mistakes.yml
-      command: [cargo, test, --locked, -p, no-mistakes, --lib, architecture]
+      command: [cargo, test, --locked, -p, no-mistakes-core, --lib, architecture]
       fileArgs: none
     - name: rule-doc-snippets
       include:
@@ -961,7 +965,7 @@ checks:
         - package.json
         - pnpm-lock.yaml
       exclude:
-        - "**/crates/no-mistakes/tests/**"
+        - "**/crates/no-mistakes-cli/tests/**"
         - "**/src/?*/tests/**"
         - "**/test/**"
         - "**/tests.rs"
@@ -1218,10 +1222,10 @@ rules:
             - rust-postgres-rules-validation
         - files:
             - test-cases/rules/postgres-duplicate-function-body/fixture/fail-stale-allow/schema.json
-            - crates/no-mistakes/tests/postgres_rules_contract.rs
-            - crates/no-mistakes/tests/postgres_rules_contract/routing.rs
+            - crates/no-mistakes-cli/tests/postgres_rules_contract.rs
+            - crates/no-mistakes-cli/tests/postgres_rules_contract/routing.rs
             - test-cases/impacted-checks/crate-contract-routing/.no-mistakes.yml
-            - crates/no-mistakes/tests/postgres_rules_contract/json_relation_ids.rs
+            - crates/no-mistakes-cli/tests/postgres_rules_contract/json_relation_ids.rs
           programs: [cargo]
           expect:
             - rust-postgres-rules-contract
@@ -1339,12 +1343,12 @@ rules:
             - rust-actions-rules-contract
             - rust-architecture-validation
         - files:
-            - crates/no-mistakes/tests/actions_rules_contract.rs
+            - crates/no-mistakes-cli/tests/actions_rules_contract.rs
           programs: [cargo, node]
           expect:
             - rust-actions-rules-contract
         - files:
-            - crates/no-mistakes/tests/actions-rules-contract.cjs
+            - crates/no-mistakes-cli/tests/actions-rules-contract.cjs
           programs: [cargo, node]
           expect:
             - rust-actions-rules-native-contract
@@ -1384,7 +1388,7 @@ rules:
             - rust-architecture-validation
             - rust-impacted-checks-contract
         - files:
-            - crates/no-mistakes/tests/impacted_checks_contract.rs
+            - crates/no-mistakes-cli/tests/impacted_checks_contract.rs
           programs: [cargo]
           expect:
             - rust-impacted-checks-contract
@@ -1429,7 +1433,7 @@ rules:
             - rust-workspace-validation
             - rust-integration-validation
         - files:
-            - crates/no-mistakes/tests/postgres_engine_contract.rs
+            - crates/no-mistakes-cli/tests/postgres_engine_contract.rs
           programs: [cargo]
           expect:
             - rust-postgres-engine-contract
@@ -1467,7 +1471,7 @@ rules:
             - rust-architecture-validation
             - rust-complexity-contract
         - files:
-            - crates/no-mistakes/tests/quality_rules_contract.rs
+            - crates/no-mistakes-cli/tests/quality_rules_contract.rs
           programs: [cargo]
           expect:
             - rust-complexity-contract
@@ -1487,7 +1491,7 @@ rules:
           expect:
             - rust-queues-rules-validation
         - files:
-            - crates/no-mistakes/tests/queue_rules_contract.rs
+            - crates/no-mistakes-cli/tests/queue_rules_contract.rs
           programs: [cargo]
           expect:
             - rust-queues-rules-contract
@@ -1499,7 +1503,7 @@ rules:
             - rust-tsconfig-gate-contract
             - rust-tsconfig-gate-validation
         - files:
-            - crates/no-mistakes/tests/tsconfig_gate_contract.rs
+            - crates/no-mistakes-cli/tests/tsconfig_gate_contract.rs
           programs: [cargo]
           expect:
             - rust-tsconfig-gate-contract
@@ -1511,7 +1515,7 @@ rules:
             - rust-workflow-topology-contract
             - rust-workflow-topology-validation
         - files:
-            - crates/no-mistakes/tests/workflow_topology_contract.rs
+            - crates/no-mistakes-cli/tests/workflow_topology_contract.rs
           programs: [cargo]
           expect:
             - rust-workflow-topology-contract
@@ -1526,7 +1530,7 @@ rules:
             - rust-rule-kernel-contract
             - rust-rule-kernel-validation
         - files:
-            - crates/no-mistakes/tests/rule_kernel_contract.rs
+            - crates/no-mistakes-cli/tests/rule_kernel_contract.rs
           programs: [cargo]
           expect:
             - rust-rule-kernel-contract
@@ -1547,7 +1551,7 @@ rules:
             - rust-napi-contract
             - rust-napi-validation
         - files:
-            - crates/no-mistakes/tests/napi-contract.cjs
+            - crates/no-mistakes-cli/tests/napi-contract.cjs
             - packages/no-mistakes/index.js
             - fixtures/napi/real-addon-dependencies/entry.ts
           programs: [cargo, node]
@@ -1575,7 +1579,7 @@ rules:
             - rust-ts-analysis-contract
             - rust-ts-analysis-validation
         - files:
-            - crates/no-mistakes/tests/ts_analysis_contract.rs
+            - crates/no-mistakes-cli/tests/ts_analysis_contract.rs
             - fixtures/gitignore/non-git-discovery/src/visible.mts
           programs: [cargo]
           allowMissing: true
@@ -1605,7 +1609,7 @@ rules:
             - rust-ts-facts-contract
             - rust-ts-facts-validation
         - files:
-            - crates/no-mistakes/tests/ts_facts_contract.rs
+            - crates/no-mistakes-cli/tests/ts_facts_contract.rs
           programs: [cargo]
           expect:
             - rust-ts-facts-contract
@@ -1628,7 +1632,7 @@ rules:
             - rust-workspace-validation
             - rust-integration-validation
         - files:
-            - crates/no-mistakes/tests/common/saved_fixture.rs
+            - crates/no-mistakes-cli/tests/common/saved_fixture.rs
           expect:
             - rust-integration-validation
             - rust-invocation-macos-smoke
@@ -1650,8 +1654,8 @@ rules:
       - "test-cases/**"
       - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/body.rs
       - crates/no-mistakes/src/codebase/dependencies/graph/builder_core/finish.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
-      - crates/no-mistakes/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
+      - crates/no-mistakes-cli/tests/cli_postgres_snapshot_transformed_uuid_predicates/predicate_cases.rs
+      - crates/no-mistakes-cli/tests/cli_postgres_snapshot_transformed_uuid_predicates/view_and_argument_cases.rs
     options:
       language: rust
       fixtureDirs:

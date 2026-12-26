@@ -1,0 +1,46 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "shadowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shadowed.ts",
+          "line": 2,
+          "message": "`Palette` is unanalyzable: unsupported computed or non-literal member. Provide a top-level string literal type alias.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Palette<Hue> = Hue | \"blue\";",
+          "target": "Palette"
+        },
+        {
+          "file": "src/shadowed.ts",
+          "line": 2,
+          "message": "`Palette` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Palette<Hue> = Hue | \"blue\";",
+          "target": "Palette"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "shared": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  }
+}

@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "@thistle/mocks": "workspace:*",
+    "@thistle/sprig": "workspace:*"
+  }
+}

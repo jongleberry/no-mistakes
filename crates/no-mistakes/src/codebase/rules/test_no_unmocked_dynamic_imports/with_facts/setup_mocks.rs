@@ -8,6 +8,7 @@ use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct Request<'a> {
+    pub(super) runtime: &'a crate::codebase::dependencies::graph::TestRuntimeEdges,
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) setup_files: &'a [PathBuf],
@@ -23,6 +24,7 @@ pub(super) struct Request<'a> {
 pub(super) fn with_facts(request: Request<'_>) -> Result<setup_low::Outcome> {
     if request.low {
         return setup_low::from_group(setup_low::Group {
+            runtime: request.runtime,
             audit: request.audit,
             files: request.setup_files,
             root: request.root,
@@ -73,6 +75,7 @@ fn from_group(files: &[PathBuf], request: &Request<'_>) -> Result<HashSet<PathBu
                 shared: request.shared,
                 excluded: &mocks,
             },
+            request.runtime,
         )?);
     }
     Ok(mocks)

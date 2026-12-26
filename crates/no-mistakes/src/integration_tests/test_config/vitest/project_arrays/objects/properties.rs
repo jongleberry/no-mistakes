@@ -25,6 +25,10 @@ pub(super) fn merge_property(
     }
     let resolved = shared::expression_value(value, &ctx.bindings);
     match name.as_deref() {
+        Some("alias") if ctx.is_test_object => {
+            options.test_aliases = aliases::read_map(resolved, ctx)
+                .map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);
+        }
         Some("resolve") if !ctx.is_test_object => {
             options.aliases =
                 aliases::read(resolved, ctx).map_or(RuntimeAliases::Unknown, RuntimeAliases::Vite);

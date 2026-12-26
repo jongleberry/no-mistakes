@@ -73,6 +73,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "overlap": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/sprig/index.js",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export const leaves = readdirSync(process.cwd());",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "setup": {
     "exitCode": 1,
     "report": {
@@ -99,6 +136,61 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "test-alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test-unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "meadow.test.ts",
+          "line": 1,
+          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import { expect, test } from \"vitest\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unknown": {
     "exitCode": 1,
     "report": {
@@ -111,7 +203,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "meadow.test.ts",
           "line": 1,
-          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias or moduleNameMapper.",
+          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
           "rule": "test-no-live-repository-scan",
           "sourceLine": "import { expect, test } from \"vitest\";",
           "target": "unanalyzable"

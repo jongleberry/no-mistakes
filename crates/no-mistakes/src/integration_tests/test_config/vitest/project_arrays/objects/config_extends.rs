@@ -80,6 +80,9 @@ fn merge_inherited_options(options: &mut Options, mut inherited: Options, path: 
     options.concurrent = options.concurrent.or(inherited.concurrent);
     normalize_inherited_root(&mut inherited, path);
     options.name = options.name.take().or(inherited.name);
+    if matches!(options.test_aliases, RuntimeAliases::Absent) {
+        options.test_aliases = inherited.test_aliases;
+    }
     if matches!(options.aliases, RuntimeAliases::Absent) {
         options.aliases = inherited.aliases;
     }

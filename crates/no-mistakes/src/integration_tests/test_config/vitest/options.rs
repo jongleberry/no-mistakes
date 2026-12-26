@@ -7,6 +7,8 @@ mod any_folder;
 
 #[derive(Default, Clone)]
 pub(in crate::integration_tests::test_config) struct Options {
+    pub(in crate::integration_tests::test_config) test_aliases:
+        no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases,
     pub(in crate::integration_tests::test_config) aliases:
         no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases,
     pub(in crate::integration_tests::test_config) concurrent: Option<bool>,
@@ -166,3 +168,18 @@ pub(in crate::integration_tests::test_config) enum Extends {
         span: Option<(u32, u32)>,
     },
 }
+
+// Test-specific mappings take precedence regardless of property order.
+pub(super) fn combined_aliases(test: RuntimeAliases, outer: RuntimeAliases) -> RuntimeAliases {
+    use RuntimeAliases::{Absent, Unknown, Vite};
+    match (test, outer) {
+        (Unknown, _) | (_, Unknown) => Unknown,
+        (Absent, aliases) | (aliases, Absent) => aliases,
+        (Vite(mut aliases), Vite(other)) => {
+            aliases.extend(other);
+            Vite(aliases)
+        }
+    }
+}
+
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases;

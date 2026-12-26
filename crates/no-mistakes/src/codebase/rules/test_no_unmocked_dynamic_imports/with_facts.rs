@@ -97,7 +97,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     let mut test_files = matching_test_files_with_filter(root, &files, prepared.test_filter());
     test_files.retain(|file| !prepared.setups_unknown(root, file));
     let audit = receivers::ReceiverAudit::default();
+    let projections = projections::Projections::default();
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
+        projections: &projections,
         audit: &audit,
         root,
         test_files,
@@ -114,7 +116,6 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     })?;
     let empty_mocks = HashSet::new();
 
-    let projections = projections::Projections::new(root, shared)?;
     let named_roots = reachable::named_roots(root, config, &files);
 
     let per_test =
@@ -123,14 +124,14 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .tests
                 .into_par_iter()
                 .map(|test| {
-                    let projection = projections.select(graph, root, &test.file, &resolver);
                     test.contexts
                         .into_iter()
-                        .map(|setup_files| {
+                        .map(|execution| {
+                            let projection = projections.select(graph, prepared.setup_data(), execution.project, &resolver);
                             let setup_mocks = if test.setup_needed {
                                 prepared_contexts
                                     .mocks
-                                    .get(&setup_files)
+                                    .get(&execution)
                                     .expect("setup mocks were precomputed")
                             } else {
                                 &empty_mocks

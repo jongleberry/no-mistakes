@@ -32,6 +32,10 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             _ => root.concurrent,
         });
     Options {
+        test_aliases: match &project.test_aliases {
+            RuntimeAliases::Absent => root.test_aliases.clone(),
+            other => other.clone(),
+        },
         aliases: match &project.aliases {
             RuntimeAliases::Absent => root.aliases.clone(),
             other => other.clone(),

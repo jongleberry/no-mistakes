@@ -47,6 +47,7 @@ pub(in super::super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
 }
 
 pub(super) struct Group<'a> {
+    pub(super) runtime: &'a crate::codebase::dependencies::graph::TestRuntimeEdges,
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) files: &'a [PathBuf],
     pub(super) root: &'a Path,
@@ -68,7 +69,7 @@ pub(super) fn from_group(group: Group<'_>) -> Result<Outcome> {
         reached.push(setup.clone());
         let mut active = Vec::new();
         mocks.extend(setup_helper_graph::collect(
-            (group.graph, None),
+            (group.graph, Some(group.runtime)),
             setup,
             group.visible_files,
             &mocks,

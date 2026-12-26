@@ -16,9 +16,15 @@ pub(in super::super) struct Request<'a> {
     pub(in super::super) excluded: &'a HashSet<PathBuf>,
 }
 
-pub(in super::super) fn collect(request: Request<'_>, runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>) -> anyhow::Result<HashSet<PathBuf>> {
+pub(in super::super) fn collect(
+    request: Request<'_>,
+    runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>,
+) -> anyhow::Result<HashSet<PathBuf>> {
     super::super::super::setup_helper_graph::collect(
-        (request.graph, Some(runtime.unwrap_or_else(|| request.graph.test_runtime_overlay()))),
+        (
+            request.graph,
+            Some(runtime.unwrap_or_else(|| request.graph.test_runtime_overlay())),
+        ),
         request.test_file,
         request.visible_files,
         request.excluded,
@@ -43,9 +49,12 @@ pub(in super::super) fn collect(request: Request<'_>, runtime: Option<&crate::co
     )
 }
 
-pub(in super::super) fn collect_strict(request: Request<'_>) -> anyhow::Result<HashSet<PathBuf>> {
+pub(in super::super) fn collect_strict(
+    request: Request<'_>,
+    runtime: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+) -> anyhow::Result<HashSet<PathBuf>> {
     super::super::super::setup_helper_graph::collect(
-        (request.graph, None),
+        (request.graph, Some(runtime)),
         request.test_file,
         request.visible_files,
         request.excluded,

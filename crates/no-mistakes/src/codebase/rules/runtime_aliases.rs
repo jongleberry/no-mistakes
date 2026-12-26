@@ -97,7 +97,7 @@ pub(super) fn project(
 pub(super) fn finding(root: &Path, rule: &str, path: &Path) -> RuleFinding {
     let file = crate::codebase::ts_source::relative_slash_path(root, path);
     RuleFinding {
-        message: format!("Cannot determine whether the runner loads a workspace entry from {file}. Use a static resolve.alias or moduleNameMapper."),
+        message: format!("Cannot determine whether the runner loads a workspace entry from {file}. Use a static resolve.alias, test.alias or moduleNameMapper."),
         file,
         rule: rule.to_owned(),
         target: Some("unanalyzable".to_owned()),

@@ -332,12 +332,31 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         (
             "thistle_runner_dynamic",
             "test-no-unmocked-dynamic-imports",
-            &["jest", "vitest", "unknown", "jest-unknown"][..],
+            &[
+                "jest",
+                "vitest",
+                "unknown",
+                "jest-unknown",
+                "overlap",
+                "registration",
+                "test-alias",
+                "test-unknown",
+            ][..],
         ),
         (
             "thistle_runner_scan",
             RULE,
-            &["broken", "vitest", "unknown", "mocked", "setup", "config"][..],
+            &[
+                "broken",
+                "vitest",
+                "unknown",
+                "mocked",
+                "setup",
+                "config",
+                "overlap",
+                "test-alias",
+                "test-unknown",
+            ][..],
         ),
     ] {
         let cases = projects
@@ -354,7 +373,16 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
             &["--only", rule],
         );
         assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
+        assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
+        assert_eq!(
+            result["test-unknown"]["report"]["rules"][0]["target"], "unanalyzable",
+            "{result}"
+        );
         if rule == RULE {
+            assert_eq!(
+                result["overlap"]["report"]["rules"][0]["file"],
+                "packages/sprig/index.js"
+            );
             assert_eq!(result["mocked"]["exitCode"], 0, "{result}");
             for root in ["setup", "config"] {
                 assert!(
@@ -376,6 +404,9 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "unanalyzable"
             );
             assert_eq!(result["jest"]["exitCode"], 0, "{result}");
+            for case in ["overlap", "registration"] {
+                assert_eq!(result[case]["exitCode"], 0, "{result}");
+            }
         }
         let report = &result["unknown"]["report"];
         let rows = report["advisories"]

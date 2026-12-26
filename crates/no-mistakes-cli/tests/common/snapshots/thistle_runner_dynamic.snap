@@ -26,7 +26,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "garden.test.js",
           "line": 1,
-          "message": "Cannot determine whether the runner loads a workspace entry from garden.test.js. Use a static resolve.alias or moduleNameMapper.",
+          "message": "Cannot determine whether the runner loads a workspace entry from garden.test.js. Use a static resolve.alias, test.alias or moduleNameMapper.",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "const { leaves } = require(\"@thistle/sprig\");",
           "target": "unanalyzable"
@@ -38,6 +38,99 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rules": [
             "test-no-unmocked-dynamic-imports"
           ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overlap": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "registration": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test-alias": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "test-unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "meadow.test.ts",
+          "line": 1,
+          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "import { expect, test } from \"vitest\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
         }
       ],
       "warnings": []
@@ -55,7 +148,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "meadow.test.ts",
           "line": 1,
-          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias or moduleNameMapper.",
+          "message": "Cannot determine whether the runner loads a workspace entry from meadow.test.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "import { expect, test } from \"vitest\";",
           "target": "unanalyzable"

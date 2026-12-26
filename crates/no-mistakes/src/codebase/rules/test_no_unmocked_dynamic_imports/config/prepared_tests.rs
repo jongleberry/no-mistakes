@@ -213,3 +213,14 @@ fn playwright_targets_reuse_prepared_runner_facts_and_ignore_unselected_vitest()
         .expect("prepared errors must be authoritative over the valid disk config");
     assert_eq!(error.to_string(), "prepared fixture failure");
 }
+
+fn setup_contexts_for_test_precomputed(
+    rel_path: &str,
+    config_data: &[ConfigSetupData],
+    selected: SelectedRunners,
+) -> Vec<Vec<PathBuf>> {
+    executions(rel_path, config_data, selected)
+        .into_iter()
+        .map(|execution| execution.files)
+        .collect()
+}

@@ -1,4 +1,5 @@
 use super::Config;
+use crate::integration_tests::test_config::vitest::options::combined_aliases;
 
 impl Config {
     /// Vite merges nested objects, joins arrays, and lets the later scalar win.
@@ -11,6 +12,9 @@ impl Config {
         self.projects.options.extend(next.projects.options);
         let base = &mut self.options;
         let next = next.options;
+        base.aliases = combined_aliases(next.aliases, std::mem::take(&mut base.aliases));
+        base.test_aliases =
+            combined_aliases(next.test_aliases, std::mem::take(&mut base.test_aliases));
         base.deadlines.overlay(next.deadlines);
         base.concurrent = next.concurrent.or(base.concurrent);
         base.name = next.name.or(base.name.take());

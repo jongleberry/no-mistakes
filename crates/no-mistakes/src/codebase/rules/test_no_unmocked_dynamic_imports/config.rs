@@ -23,8 +23,6 @@ pub(crate) use filter::{runner_test_filter, runner_test_filter_from_visible};
 pub(super) use prepared::prepare_with_runner_facts;
 pub(super) use project_setups::{executions, explicit_project_setup_data, SelectedRunners};
 
-#[cfg(test)]
-pub(super) use project_setups::setup_contexts_for_test_precomputed;
 pub(crate) use runner_catalog::jest_config_paths;
 pub(crate) use runner_demand::{needs_playwright_configs, needs_vitest_configs};
 

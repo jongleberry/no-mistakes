@@ -3,8 +3,6 @@ use crate::config::v2::schema::RuleDef;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 use std::path::Path;
-#[cfg(test)]
-use std::path::PathBuf;
 
 pub(in super::super) fn explicit_project_setup_data(
     root: &Path,
@@ -121,16 +119,4 @@ pub(in super::super) fn executions(
     selected: SelectedRunners,
 ) -> Vec<no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::Execution> {
     no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::setup_contexts_for_test_precomputed(rel_path,config_data,selected.vitest,selected.jest)
-}
-
-#[cfg(test)]
-pub(in super::super) fn setup_contexts_for_test_precomputed(
-    rel_path: &str,
-    config_data: &[ConfigSetupData],
-    selected: SelectedRunners,
-) -> Vec<Vec<PathBuf>> {
-    executions(rel_path, config_data, selected)
-        .into_iter()
-        .map(|execution| execution.files)
-        .collect()
 }

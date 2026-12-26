@@ -54,6 +54,25 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "merge": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "mocked": {
     "exitCode": 0,
     "report": {

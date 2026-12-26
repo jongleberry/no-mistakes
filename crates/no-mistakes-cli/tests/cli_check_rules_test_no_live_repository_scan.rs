@@ -340,6 +340,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "overlap",
                 "registration",
                 "test-alias",
+                "merge",
                 "test-unknown",
             ][..],
         ),
@@ -355,6 +356,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
                 "config",
                 "overlap",
                 "test-alias",
+                "merge",
                 "test-unknown",
             ][..],
         ),
@@ -374,6 +376,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         );
         assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
         assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
+        assert_eq!(result["merge"]["exitCode"], 0, "{result}");
         assert_eq!(
             result["test-unknown"]["report"]["rules"][0]["target"], "unanalyzable",
             "{result}"

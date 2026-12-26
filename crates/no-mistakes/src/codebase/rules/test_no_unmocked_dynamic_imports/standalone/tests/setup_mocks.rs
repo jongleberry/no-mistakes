@@ -38,9 +38,9 @@ pub(super) fn precompute_setup_mock_map(
         .iter()
         .flat_map(|file| {
             let rel = crate::codebase::ts_source::relative_slash_path(root, file);
-            config::setup_contexts_for_test_precomputed(&rel, setup_data, selected_runners)
+            config::executions(&rel, setup_data, selected_runners)
                 .into_iter()
-                .flatten()
+                .flat_map(|execution| execution.files)
         })
         .collect();
     unique_setups

@@ -10,6 +10,7 @@ export default {
       { source: '/list', destination: '/trees/42' },
       { source: '/help', destination: '/trees/42' },
       { source: '/archive', destination: '/notes/help' },
+      { source: '/manual', destination: '/notes/manual' },
     ];
   },
 };

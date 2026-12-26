@@ -1,3 +1,4 @@
+use super::routes_index::{route_index, route_specificity};
 use crate::codebase::dependencies::graph::TsFactLookup;
 use crate::playwright::config::Settings;
 use crate::playwright::fsutil::VisiblePathSnapshot;
@@ -14,22 +15,23 @@ pub(crate) fn mapped_index(
     routes: &[routes::Route],
     snapshot: &VisiblePathSnapshot,
 ) -> super::context::RouteIndex {
-    let mut index = super::routes_index::route_index(root, routes);
+    let mut index = route_index(root, routes);
     if let Some((package, entries)) = app_mappings(root, settings, facts, snapshot) {
         let classifier = snapshot.classifier_for(root);
         let app = no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
-        let non_page = |url: &str| {
-            let path = url.trim_start_matches('/');
-            let exists = |file: PathBuf| {
-                classifier
-                    .classification_for(&file)
-                    .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
-            };
-            exists(package.join("public").join(path))
-                || ["ts", "js", "tsx", "jsx"]
-                    .iter()
-                    .any(|ext| exists(app.join(path).join(format!("route.{ext}"))))
+        let exists = |file: &Path| {
+            classifier
+                .classification_for(file)
+                .is_some_and(crate::codebase::ts_source::FileClassification::target_is_file)
         };
+        let handlers = no_mistakes_playwright::routes::collect_by_stem(
+            &app,
+            &snapshot.paths_for(&app),
+            "route",
+            exists,
+        );
+        let handlers = route_index(root, &handlers);
+        let public = |url: &str| exists(&package.join("public").join(url.trim_start_matches('/')));
         for (source, (destination, redirect)) in entries {
             // Array rewrites run after static pages but before dynamic
             // routes. Redirects run before either.
@@ -37,13 +39,24 @@ pub(crate) fn mapped_index(
                 .matching(source)
                 .iter()
                 .any(|target| target.pattern.as_str() == source);
-            if !redirect && non_page(source) {
+            let handler = handlers
+                .matching(source)
+                .iter()
+                .any(|r| r.pattern.as_str() == source);
+            if !redirect && (public(source) || handler) {
                 index.mappings.insert(source.clone(), None);
             } else if *redirect || !exact_page {
-                index.mappings.insert(
-                    source.clone(),
-                    (!non_page(destination)).then(|| destination.clone()),
-                );
+                let best = |index: &super::context::RouteIndex| {
+                    index
+                        .matching(destination)
+                        .iter()
+                        .map(|r| route_specificity(&r.segments))
+                        .max()
+                };
+                let non_page = public(destination) || best(&handlers) > best(&index);
+                index
+                    .mappings
+                    .insert(source.clone(), (!non_page).then(|| destination.clone()));
             }
         }
     }
@@ -80,7 +93,22 @@ fn app_mappings<'a>(
         return None;
     }
     let entries = facts.get_ts_facts(&path)?.next_mappings.as_deref()?;
-    Some((package.to_owned(), entries))
+    (!entries.is_empty()).then(|| (package.to_owned(), entries))
+}
+
+pub(crate) fn retain_browser_routes(
+    root: &Path,
+    settings: &Settings,
+    facts: Option<&dyn TsFactLookup>,
+    snapshot: &VisiblePathSnapshot,
+    routes: &mut Arc<Vec<routes::Route>>,
+) {
+    if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
+        // Integration sources use the unfiltered page catalog. Only browser
+        // coverage obligations exclude pages owned by literal redirects.
+        Arc::make_mut(routes)
+            .retain(|route| !matches!(entries.get(&route.pattern), Some((_, true))));
+    }
 }
 
 pub(crate) fn shared_playwright_routes(
@@ -93,11 +121,6 @@ pub(crate) fn shared_playwright_routes(
         no_mistakes_invocation::RepoPath::resolve_os_path(root, &settings.frontend_root);
     let compute_routes = || {
         let mut routes = routes::collect_routes_from_snapshot(&route_root, snapshot);
-        if let Some((_, entries)) = app_mappings(root, settings, facts, snapshot) {
-            // A redirect that owns an entire literal page leaves no URL
-            // through which a browser could exercise that page.
-            routes.retain(|route| !matches!(entries.get(&route.pattern), Some((_, true))));
-        }
         let virtual_routes = crate::routes::rewrites::expand_rewrites(&settings.rewrites, &routes);
         routes.extend(virtual_routes);
         routes

@@ -12,4 +12,5 @@ test('rewrite', async ({ page }) => {
 test('public asset', async ({ page }) => {
   await page.goto('/help');
   await page.goto('/archive');
+  await page.goto('/manual');
 });

@@ -3,5 +3,16 @@ projects:
     type: nextjs
     root: .
 tests:
+  vitest:
+    configs: vitest.config.ts
   playwright:
     configs: playwright.config.ts
+    routeCoverageSources:
+      - framework: vitest
+        project: integration
+        include: [integration/**/*.ts]
+        routes: [/past, /list]
+        helpers:
+          - module: integration/client.ts
+            export: loadList
+            urlArgument: 0

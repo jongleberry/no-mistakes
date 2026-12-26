@@ -47,7 +47,10 @@ fn next_config_local_paths_reach_the_destination_page() {
         .iter()
         .filter(|edge| edge["kind"] == "route")
         .collect();
-    assert_eq!(routes.len(), 6);
+    assert_eq!(routes.len(), 7);
+    assert!(routes
+        .iter()
+        .any(|edge| edge["testFile"] == "integration/list.test.ts"));
     for edge in routes {
         if edge["url"] == "/notes/6" {
             assert_eq!(edge["route"], "/notes/:id");

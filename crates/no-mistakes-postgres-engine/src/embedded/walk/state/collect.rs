@@ -155,8 +155,9 @@ pub(crate) fn collect_calls<'a>(
         arrays: super::super::local_arrays::LocalArrays::collect(program, source, head_calls_only),
         site_groups: Default::default(),
     };
+    let opened_walk = visitor.prepare_opened_walk(program);
     visitor.visit_program(program);
-    visitor.record_opened_transaction_gaps(program);
+    visitor.finish_opened_transaction_gaps(opened_walk);
     finish::finish(visitor)
 }
 #[cfg(all(test, feature = "test-instrumentation"))]

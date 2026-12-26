@@ -1,4 +1,6 @@
+include!("python_comprehensions.rs");
 enum Deferred<'a> {
+    Generator(&'a ruff_python_ast::ExprGenerator),
     Function(&'a ruff_python_ast::StmtFunctionDef),
     Lambda(&'a ruff_python_ast::ExprLambda),
 }
@@ -9,6 +11,7 @@ impl<'a> Reader<'a> {
         for body in std::mem::take(&mut self.deferred) {
             self.scopes.push(Scope::default());
             let params = match body {
+                Deferred::Generator(_) => None,
                 Deferred::Function(f) => Some(&*f.parameters),
                 Deferred::Lambda(f) => f.parameters.as_deref(),
             };
@@ -18,6 +21,7 @@ impl<'a> Reader<'a> {
                 }
             }
             match body {
+                Deferred::Generator(gen) => self.comprehension_body(&gen.generators, [&*gen.elt]),
                 Deferred::Function(f) => self.visit_body(&f.body),
                 Deferred::Lambda(f) => self.visit_expr(&f.body),
             }
@@ -72,7 +76,11 @@ impl<'a> Reader<'a> {
             }
             Expr::ListComp(list) => return self.comprehension(&list.generators, [&*list.elt]),
             Expr::SetComp(set) => return self.comprehension(&set.generators, [&*set.elt]),
-            Expr::Generator(gen) => return self.comprehension(&gen.generators, [&*gen.elt]),
+            Expr::Generator(gen) => {
+                self.visit_expr(&gen.generators[0].iter);
+                self.deferred.push(Deferred::Generator(gen));
+                return;
+            }
             Expr::DictComp(dict) => {
                 let values = dict.key.as_deref().into_iter().chain([&*dict.value]);
                 return self.comprehension(&dict.generators, values);
@@ -96,34 +104,6 @@ impl<'a> Reader<'a> {
             _ => {}
         }
         ruff_python_ast::visitor::walk_expr(self, expr);
-    }
-
-    fn comprehension(
-        &mut self,
-        generators: &'a [ruff_python_ast::Comprehension],
-        values: impl IntoIterator<Item = &'a Expr>,
-    ) {
-        let outer = std::mem::take(&mut self.deferred);
-        // Python evaluates only the outer iterable in the enclosing scope.
-        for (i, generator) in generators.iter().enumerate() {
-            self.visit_expr(&generator.iter);
-            if i == 0 {
-                self.scopes.push(Scope {
-                    comprehension: true,
-                    ..Scope::default()
-                });
-            }
-            self.visit_expr(&generator.target);
-            for condition in &generator.ifs {
-                self.visit_expr(condition);
-            }
-        }
-        for value in values {
-            self.visit_expr(value);
-        }
-        self.finish_scope();
-        self.deferred = outer;
-        self.scopes.pop();
     }
 
     fn attribute(&mut self, attr: &ruff_python_ast::ExprAttribute) {

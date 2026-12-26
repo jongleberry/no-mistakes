@@ -68,7 +68,8 @@ fn python_visibility_warns_only_for_unproven_providers() {
             "maybe.py",
             "optional.py",
             "reverse.py",
-            "stars.py"
+            "stars.py",
+            "unknown.py"
         ],
         "{plan}"
     );
@@ -129,6 +130,9 @@ fn python_visibility_drops_overwritten_or_unknown_providers() {
 #[test]
 fn python_visibility_resolves_ordered_and_qualified_uses() {
     for (target, name, consumer, expected) in [
+        ("shop/orders.py", "Status", "unknown.py", false),
+        ("shop/orders.py", "Status", "generator.py", false),
+        ("shop/users.py", "Status", "generator.py", true),
         ("shop/orders.py", "Status", "immediate.py", true),
         ("shop/users.py", "Status", "immediate.py", false),
         ("shop/users.py", "Status", "relayed.py", true),

@@ -89,11 +89,10 @@ impl Attribute {
                     return Some((path, &self.name, alias.clone() + &self.suffix, self.line));
                 }
             };
-            let Some((path, scope)) = imported_file(facts, modules, names, from, star)
-                .and_then(|path| names.get_key_value(path))
-            else {
-                continue;
-            };
+            // The gap is reported by exports::gaps. A lexical alias alone
+            // cannot prove the identity of a potentially overwritten module.
+            let (path, scope) = imported_file(facts, modules, names, from, star)
+                .and_then(|path| names.get_key_value(path))?;
             if !seen.insert(path) || !scope.exports.includes(&self.local)? {
                 continue;
             }

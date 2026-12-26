@@ -6,6 +6,7 @@ pub struct DepGraph {
     dotnet_project_diagnostics: Vec<crate::codebase::dotnet::DotnetSolutionDiagnostic>,
     /// Base canonical graph built from source facts. Vitest setup edges stay
     /// compact until a graph traversal requests adjacency.
+    supplemental_references: FxHashSet<Edge>,
     edges: EdgeIndex<NodeId, EdgeKind>,
     /// Per-file callable roots avoid rescanning the whole callable catalog for
     /// every selected file/Vitest root.

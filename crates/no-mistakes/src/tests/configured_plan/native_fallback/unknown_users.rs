@@ -53,3 +53,45 @@ pub(super) fn cause(root: &Path, triggers: &BTreeMap<PathBuf, BTreeSet<PathBuf>>
         .join(", ");
     format!(" because not every test that uses {names} is known")
 }
+
+/// Parsed references add candidates, but cannot rule out dynamic users.
+/// Keep the module fallback unless an ordinary path also reaches a test.
+pub(super) fn relies_on_parsed_references(
+    scope: super::NativeFallbackScope<'_>,
+    changed: &Path,
+) -> bool {
+    use crate::tests::TestFramework;
+
+    if !matches!(
+        scope.framework,
+        TestFramework::Java | TestFramework::Kotlin | TestFramework::Php
+    ) {
+        return false;
+    }
+    let Some(graph) = scope.graph else {
+        return false;
+    };
+    let start = NodeId::file(changed);
+    let mut seen = HashSet::from([start.clone()]);
+    let mut pending = vec![start.clone()];
+    let mut supplemental = false;
+    while let Some(node) = pending.pop() {
+        if node
+            .as_file()
+            .is_some_and(|file| scope.all_tests.iter().any(|test| test == file))
+        {
+            return false;
+        }
+        for (dependent, kind) in graph.dependents_of_node(&node).into_iter().flatten() {
+            if !dependency_selection_edge_admissible(*kind, node == start) {
+                continue;
+            }
+            if graph.is_supplemental_reference(dependent, &node, *kind) {
+                supplemental = true;
+            } else if seen.insert(dependent.clone()) {
+                pending.push(dependent.clone());
+            }
+        }
+    }
+    supplemental
+}

@@ -168,7 +168,10 @@ pub(super) fn untraced_native_changes(
             continue;
         }
         let unknown = unknown_users.map_or_else(BTreeSet::new, |users| users.reached_by(changed));
-        if !unknown.is_empty() || !traced_changed_files.contains(&rel) {
+        if !unknown.is_empty()
+            || !traced_changed_files.contains(&rel)
+            || unknown_users::relies_on_parsed_references(scope, changed)
+        {
             triggers.insert(changed.clone(), unknown);
         }
     }

@@ -143,6 +143,7 @@
             launch_gaps: fact_diagnostics.launch_gaps,
             name_gaps: fact_diagnostics.name_gaps,
             native_syntax_gaps,
+            supplemental_references,
             parse_errors: fact_diagnostics.parse_errors,
             skipped_http_helpers: fact_diagnostics.skipped_http_helpers,
             resource_edge_details,

@@ -16,12 +16,15 @@ fn java_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
     walk(root, |node| {
         let Some(parent) = node.parent() else { return };
-        if node.kind() == "import_declaration" {
-            if let Some(owner) = static_import_owner(node) {
-                symbols
-                    .references
-                    .insert(text(owner, source).split_whitespace().collect());
-            }
+        let named = match node.kind() {
+            "import_declaration" => static_import_owner(node),
+            "annotation" | "marker_annotation" => node.child_by_field_name("name"),
+            _ => None,
+        };
+        if let Some(name) = named {
+            symbols
+                .references
+                .insert(text(name, source).split_whitespace().collect());
             return;
         }
         // Outer.Inner depends on the file that declares Outer.

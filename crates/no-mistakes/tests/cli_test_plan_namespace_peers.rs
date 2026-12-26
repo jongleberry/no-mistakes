@@ -67,3 +67,42 @@ fn php_namespace_peer_needs_no_import() {
         ["tests/ImportedTest.php", "tests/LocalTest.php"],
     );
 }
+
+#[test]
+fn java_annotation_users_are_kept_alongside_class_literals() {
+    assert_peers(
+        "jvm-package-peers",
+        "java",
+        "src/main/java/orchard/Ripe.java",
+        [
+            "src/test/java/market/RipeImportTest.java",
+            "src/test/java/orchard/LiteralTest.java",
+            "src/test/java/orchard/MarkedTest.java",
+            "src/test/java/orchard/RatedTest.java",
+        ],
+    );
+}
+
+#[test]
+fn parsed_reference_alone_keeps_fallback_for_dynamic_users() {
+    let root = fixture("php-namespace-peers");
+    let output = run(&[
+        "tests",
+        "plan",
+        "php",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "src/Seed.php",
+        "--format",
+        "json",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+    assert_eq!(plan["fallback_triggered"], true, "{plan}");
+    assert!(plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|test| test["test_file"] == "tests/MockTest.php"));
+}

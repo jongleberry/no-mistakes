@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 // A setup project can have downstream projects of its own. Follow only
 // dependency names from the same config, even when package names repeat.
-pub(super) fn candidates<'a>(
+pub(in crate::tests) fn candidates<'a>(
     root: &Path,
     graph: &DepGraph,
     discovered: &DiscoveredTests,

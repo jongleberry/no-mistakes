@@ -3,6 +3,36 @@ use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
 #[test]
+fn changed_playwright_setup_generic_deletion_follows_the_former_project() {
+    let copy = crate::saved_fixture::materialize_path(&fixture("osprey-projects"));
+    let root = copy.path();
+    std::fs::remove_file(root.join("start/seed.spec.ts")).unwrap();
+    for config in ["empty.yml", "fallback.yml"] {
+        let output = run(&[
+            "tests",
+            "plan",
+            "--diff",
+            root.join("delete-seed.diff").to_str().unwrap(),
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            config,
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let selected = plan["selected_tests"].as_array().unwrap();
+        assert_eq!(selected.len(), 1, "{config} {plan}");
+        assert_eq!(selected[0]["test_file"], "coast/bay.spec.ts");
+        assert_eq!(
+            selected[0]["reasons"][0]["changed_file"],
+            "start/seed.spec.ts"
+        );
+    }
+}
+
+#[test]
 fn changed_playwright_setup_wrapped_arrays_preserve_proven_edges() {
     let root = fixture("grebe-projects");
     for changed in ["start/seed.spec.ts", "title.ts"] {

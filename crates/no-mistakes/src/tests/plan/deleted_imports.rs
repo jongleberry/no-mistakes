@@ -108,6 +108,44 @@ pub(in crate::tests) fn import_deletions(prepared: &PreparedTestPlanRequest) -> 
     deleted
 }
 
+/// Generic plans have a file catalog but no runner targets. Recover deleted
+/// prerequisites against retained project matchers, then apply the same live
+/// file scope as the rest of the generic plan.
+pub(super) fn generic(
+    prepared: &PreparedTestPlanRequest,
+    live: &[PathBuf],
+) -> Result<Vec<SelectedTest>> {
+    let mut selected = deleted_import_tests(prepared, None, HookScope::Generic)?;
+    let deleted = import_deletions(prepared);
+    if deleted.is_empty() {
+        return Ok(selected);
+    }
+    let graph = prepared.graph()?;
+    if graph.playwright_setup_projects().next().is_none() {
+        return Ok(selected);
+    }
+    let files = live.iter().cloned().collect::<HashSet<_>>();
+    let mut discovered = DiscoveredTests::default();
+    discovered.tests.extend_from_slice(live);
+    let candidates = crate::tests::configured_plan::project_dependents(
+        &prepared.root,
+        graph,
+        &discovered,
+        deleted.iter().map(|path| (path, true)),
+        &files,
+        selected.iter(),
+    );
+    for mut test in candidates {
+        let path =
+            no_mistakes_invocation::RepoPath::resolve_os_path(&prepared.root, &test.test_file);
+        if files.contains(&path) {
+            test.targets.clear();
+            selected.push(test);
+        }
+    }
+    Ok(selected)
+}
+
 pub(in crate::tests) fn configured_deleted_imports(
     prepared: &PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,

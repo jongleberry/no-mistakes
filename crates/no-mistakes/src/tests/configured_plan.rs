@@ -60,6 +60,7 @@ mod project_candidates;
 mod project_traversal;
 pub(super) use possible_consumers::storage_consumers;
 mod setup_projects;
+pub(super) use setup_projects::candidates as project_dependents;
 mod storage_state;
 mod targeted_triggers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]

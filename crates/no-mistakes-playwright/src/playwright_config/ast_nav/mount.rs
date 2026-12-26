@@ -118,7 +118,13 @@ pub fn mount_object<'a>(
                 if !selections.insert(inner.span().end) {
                     return None;
                 }
-                members::selected(program, inner, bindings, written, evidence)?
+                members::selected(
+                    &Evidence::new(program, bindings, written),
+                    inner,
+                    bindings,
+                    written,
+                    evidence,
+                )?
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => match call.arguments.first() {

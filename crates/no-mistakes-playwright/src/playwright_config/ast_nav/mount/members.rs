@@ -4,7 +4,7 @@ use oxc_span::GetSpan;
 
 /// Resolve only the selected branch. A sibling may belong to a different deployment.
 pub(super) fn selected<'a>(
-    program: &'a super::Program<'a>,
+    visitor: &super::Evidence<'_, 'a>,
     mut value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     written: &BTreeSet<String>,
@@ -32,7 +32,7 @@ pub(super) fn selected<'a>(
             }
             Expression::ObjectExpression(object) => {
                 let Some(key) = keys.pop()? else {
-                    *evidence = possible(object, super::Evidence::new(program, bindings, written));
+                    *evidence = visitor.possible(object);
                     return None;
                 };
                 value = match lookup(object, bindings, key) {
@@ -50,22 +50,4 @@ pub(super) fn selected<'a>(
             _ => return None,
         }
     }
-}
-
-fn possible<'a>(
-    object: &'a super::ObjectExpression<'a>,
-    visitor: super::Evidence<'_, 'a>,
-) -> Option<u32> {
-    object
-        .properties
-        .iter()
-        .find_map(|property| match property {
-            oxc_ast::ast::ObjectPropertyKind::ObjectProperty(entry) => visitor.result(&entry.value),
-            oxc_ast::ast::ObjectPropertyKind::MethodProperty(method) => method
-                .value
-                .body
-                .as_deref()
-                .and_then(|body| visitor.block(body)),
-            oxc_ast::ast::ObjectPropertyKind::SpreadProperty(spread) => Some(spread.span.start),
-        })
 }

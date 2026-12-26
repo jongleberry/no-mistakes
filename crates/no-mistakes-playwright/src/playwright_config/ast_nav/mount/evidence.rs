@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod factories;
 mod results;
+mod selections;
 pub(super) struct Evidence<'b, 'a> {
     program: &'a oxc_ast::ast::Program<'a>,
     active: BTreeSet<u32>,
@@ -67,6 +68,7 @@ impl<'b, 'a> Evidence<'b, 'a> {
     pub(super) fn result(&self, value: &Expression<'a>) -> Option<u32> {
         let mut seen = BTreeSet::new();
         let mut pending = vec![value];
+        let mut selections = BTreeSet::new();
         while let Some(value) = pending.pop() {
             match value.get_inner_expression() {
                 Expression::ObjectExpression(object) => {
@@ -92,6 +94,22 @@ impl<'b, 'a> Evidence<'b, 'a> {
                     if let Some(start) = function.body.as_deref().and_then(|body| self.block(body))
                     {
                         return Some(start);
+                    }
+                }
+                member @ (Expression::StaticMemberExpression(_)
+                | Expression::ComputedMemberExpression(_)) => {
+                    if selections.insert(member.span().end) {
+                        let mut evidence = None;
+                        pending.extend(super::members::selected(
+                            self,
+                            member,
+                            self.bindings,
+                            self.written,
+                            &mut evidence,
+                        ));
+                        if evidence.is_some() {
+                            return evidence;
+                        }
                     }
                 }
                 expression => results::expand(expression, &mut pending),

@@ -431,6 +431,42 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "test-helper": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "helper.ts",
+          "line": 1,
+          "message": "Cannot determine whether the runner loads a workspace entry from helper.ts. Use a static resolve.alias, test.alias or moduleNameMapper.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "import \"@thistle/mocks\";",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "test-unknown": {
     "exitCode": 1,
     "report": {

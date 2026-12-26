@@ -18,10 +18,11 @@ pub(in super::super) struct Request<'a> {
 
 pub(in super::super) fn collect(
     request: Request<'_>,
-    runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>,
-) -> anyhow::Result<HashSet<PathBuf>> {
-    let runtime = runtime.unwrap_or_else(|| request.graph.test_runtime_overlay());
-    super::super::super::setup_helper_graph::collect(
+    projection: super::super::super::runtime::Runtime<'_>,
+) -> anyhow::Result<Option<HashSet<PathBuf>>> {
+    let runtime = projection.map_or_else(|| request.graph.test_runtime_overlay(), |r| r.0);
+    let mut reached = vec![request.test_file.to_path_buf()];
+    let mocks = super::super::super::setup_helper_graph::collect(
         (request.graph, Some(runtime)),
         request.test_file,
         request.visible_files,
@@ -44,8 +45,30 @@ pub(in super::super) fn collect(
                 .unwrap_or_default())
         },
         |file| eager_requires(&request, file, runtime),
-        |file| request.audit.record(request.shared, file),
-    )
+        |file| {
+            request.audit.record(request.shared, file);
+            reached.push(file.to_path_buf());
+        },
+    )?;
+    let known = projection.is_none_or(|(edges, gaps)| registrations_known(edges, gaps, &reached));
+    Ok(known.then_some(mocks))
+}
+
+// Only active static loads can register mocks before the test runs. An uncertain
+// dynamic import has its own diagnostic and cannot invalidate unrelated checks.
+pub(in super::super) fn registrations_known(
+    edges: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+    gaps: &dashmap::DashSet<PathBuf>,
+    reached: &[PathBuf],
+) -> bool {
+    let mut known = true;
+    for path in reached {
+        if edges.uncertain_helpers.contains(path) {
+            gaps.insert(path.clone());
+            known = false;
+        }
+    }
+    known
 }
 
 pub(in super::super) fn collect_strict(

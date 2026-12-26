@@ -343,6 +343,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         "source-mock",
         "mutated",
         "uncertain",
+        "test-helper",
         "test-unknown",
     ];
     for (name, rule, extra) in [
@@ -372,7 +373,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         );
         assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
         assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
-        for case in ["mutated", "uncertain", "spread"] {
+        for case in ["mutated", "uncertain", "test-helper", "spread"] {
             let rows = result[case]["report"]["rules"].as_array().unwrap();
             assert_eq!(rows.len(), 1, "{result}");
             assert_eq!(rows[0]["target"], "unanalyzable", "{result}");

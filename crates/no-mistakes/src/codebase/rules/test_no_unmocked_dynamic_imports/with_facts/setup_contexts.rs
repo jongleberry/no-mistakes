@@ -90,13 +90,11 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
                 low: request.low,
                 unanalyzable: request.unanalyzable,
             })?;
-            let mut known = true;
-            for path in &outcome.reached {
-                if runtime.uncertain.contains(path) {
-                    request.projections.gaps.insert(path.clone());
-                    known = false;
-                }
-            }
+            let known = super::per_test::helper_mocks::registrations_known(
+                runtime,
+                &request.projections.gaps,
+                &outcome.reached,
+            );
             Ok((execution, outcome, known))
         })
         .collect::<Result<Vec<_>>>()?;

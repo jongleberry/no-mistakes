@@ -2,6 +2,7 @@
 /// Vitest setup overlay it indexes both directions and borrows untouched rows.
 pub(crate) struct TestRuntimeEdges {
     pub(crate) uncertain: FxHashSet<PathBuf>,
+    pub(crate) uncertain_helpers: FxHashSet<PathBuf>,
     // Direct import() checks start at the loaded entry. A missing value records
     // a shadowed load whose alias policy could not be determined.
     dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>>,
@@ -20,6 +21,7 @@ impl DepGraph {
         load: impl Fn(&str, &Path, EdgeKind) -> Option<bool>,
     ) -> TestRuntimeEdges {
         let mut uncertain = fx_set();
+        let mut uncertain_helpers = fx_set();
         let mut dynamic: FxHashMap<PathBuf, FxHashMap<String, Option<FileNode>>> = fx_map();
         // The rules supply their setup roots and follow only load edges.
         let mut edges = Vec::new();
@@ -58,6 +60,9 @@ impl DepGraph {
                             Some(false) => continue,
                             None => {
                                 uncertain.insert(path.clone());
+                                if matches!(kind, EdgeKind::Import | EdgeKind::Require) {
+                                    uncertain_helpers.insert(path.clone());
+                                }
                                 continue;
                             }
                         }
@@ -76,6 +81,7 @@ impl DepGraph {
         }
         TestRuntimeEdges {
             uncertain,
+            uncertain_helpers,
             dynamic,
             overlay: crate::edge_index::SetupEdgeOverlay::from_setup_edges(
                 &self.edges,

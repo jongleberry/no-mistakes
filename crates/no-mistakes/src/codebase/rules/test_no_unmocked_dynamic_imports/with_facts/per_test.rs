@@ -80,7 +80,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         graph_files,
         runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
     ));
-    mocks.extend(helper_mocks::collect(
+    let Some(registrations) = helper_mocks::collect(
         helper_mocks::Request {
             audit,
             test_file: &file,
@@ -91,8 +91,12 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
             shared,
             excluded: &mocks,
         },
-        runtime.map(|r| r.0),
-    )?);
+        runtime,
+    )?
+    else {
+        return Ok(PerTestResult::default());
+    };
+    mocks.extend(registrations);
     let mut direct_findings = Vec::new();
     {
         let mut check_context = DynamicCheckContext {

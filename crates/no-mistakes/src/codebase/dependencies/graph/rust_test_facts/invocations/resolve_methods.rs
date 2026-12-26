@@ -10,17 +10,19 @@ impl RustCallIndex<'_> {
         &self,
         file: &Path,
         mod_path: &[String],
-        block_id: usize,
+        mut block_id: usize,
         type_ref: &RustTypeRef,
         method: &str,
-        impl_type: Option<&str>,
+        impl_type: Option<(&str, usize)>,
     ) -> TargetPair {
         match type_ref {
-            RustTypeRef::Path(segs) => {
+            RustTypeRef::Path(path) => {
+                let segs = &path.segments;
                 let mut full = if segs.first().map(String::as_str) == Some("Self") {
-                    let Some(ty) = impl_type else {
+                    let Some((ty, owner_block)) = impl_type else {
                         return (ResolvedCallTarget::Unknown, None);
                     };
+                    block_id = owner_block;
                     let mut substituted: Vec<String> = ty.split("::").map(str::to_string).collect();
                     substituted.extend_from_slice(&segs[1..]);
                     substituted
@@ -28,7 +30,7 @@ impl RustCallIndex<'_> {
                     segs.clone()
                 };
                 full.push(method.to_string());
-                self.resolve_path(file, mod_path, block_id, &full, false, 16)
+                self.resolve_path(file, mod_path, block_id, &full, path.absolute, 16)
             }
             RustTypeRef::CallReturn {
                 segments,
@@ -38,9 +40,10 @@ impl RustCallIndex<'_> {
                 let substituted;
                 let mut callee_segments = segments.clone();
                 if !*absolute && callee_segments.first().map(String::as_str) == Some("Self") {
-                    let Some(ty) = impl_type else {
+                    let Some((ty, owner_block)) = impl_type else {
                         return (ResolvedCallTarget::Unknown, None);
                     };
+                    block_id = owner_block;
                     substituted = ty
                         .split("::")
                         .map(str::to_string)
@@ -71,9 +74,10 @@ impl RustCallIndex<'_> {
                 let [decl] = matching.as_slice() else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
-                let Some(ret_segs) = decl.return_type.as_deref() else {
+                let Some(ret) = decl.return_type.as_ref() else {
                     return (ResolvedCallTarget::Unknown, None);
                 };
+                let ret_segs = ret.segments.as_slice();
                 let mut type_segs = if ret_segs == ["Self"] {
                     let Some(owner) = decl.owner_type.as_deref() else {
                         return (ResolvedCallTarget::Unknown, None);
@@ -88,7 +92,7 @@ impl RustCallIndex<'_> {
                     &decl.mod_path,
                     decl.block_id,
                     &type_segs,
-                    false,
+                    ret.absolute,
                     16,
                 );
                 match repo_target {

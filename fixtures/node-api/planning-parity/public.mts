@@ -12,6 +12,9 @@ const revisions: GitDiffRevisions = { base: "HEAD~1", head: "HEAD" };
 void impactedChecks({ ...revisions, diffFile: "change.patch" });
 void impactedChecks({ diff: "diff --git a/example.ts b/example.ts" });
 void testsPlan({ ...revisions, framework: "vitest" });
+void testsPlan({ framework: "vitest", diffFile: "change.patch" });
+void testsPlan({ diffStdin: true });
+void analyzeProject({ reports: [{ type: "testsPlan", diffCommand: "git diff" }] });
 void testsPlan({ framework: "vitest", fromGitDiff: "HEAD~1...HEAD" });
 void analyzeProject({ reports: [{ type: "impactedChecks", ...revisions }] });
 // @ts-expect-error A head revision needs a base.

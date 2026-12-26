@@ -19,6 +19,8 @@ pub fn inherited(
     if stack.iter().any(|seen| seen == &path) {
         return None;
     }
+    // `TsConfigCatalog` reports unreadable tsconfigs; returning None skips ambient lookup.
+    // ast-grep-ignore: no-discarded-source-read
     let content = sources.read_path(&path).ok()?;
     let value =
         jsonc_parser::parse_to_serde_value(&content, &jsonc_parser::ParseOptions::default())

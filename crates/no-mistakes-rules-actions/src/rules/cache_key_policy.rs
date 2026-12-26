@@ -166,6 +166,8 @@ fn read_local_action(host: &impl ActionsRuleHost, root: &Path, uses: &str) -> Op
     let action_dir = RepoPath::resolve_native_path(root, Path::new(rel));
     for name in ["action.yml", "action.yaml"] {
         let path = action_dir.join(name);
+        // Returning None leaves the local action unproven so the cache step fails closed.
+        // ast-grep-ignore: no-discarded-source-read
         if let Ok(text) = host.read_path(&path) {
             return Some(text.to_string());
         }

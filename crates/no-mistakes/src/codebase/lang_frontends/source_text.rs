@@ -160,7 +160,7 @@ pub(super) fn collect_with_details<T: Send>(
 }
 
 impl SourceStore {
-    pub(super) fn record_unread_source(
+    pub(crate) fn record_unread_source(
         &self,
         path: &Path,
         language: SourceLanguage,

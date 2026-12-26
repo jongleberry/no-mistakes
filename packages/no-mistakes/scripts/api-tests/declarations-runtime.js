@@ -59,7 +59,7 @@ test("active progress exposes named public snapshot contracts and a live-only po
 });
 
 test("Cargo warning declarations retain exported structured warning contracts", () => {
-  const declarations = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
+  const declarations = readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8");
   assert.match(declarations, /export interface TestPlanWarning \{[^}]*dotnet-msbuild-fallback/);
   assert.match(declarations, /export interface TestPlanWarning \{[^}]*unreadable-markdown/);
   assert.match(declarations, /export interface TestTargetWarning \{/);
@@ -153,6 +153,9 @@ test("JSON asset key reasons expose a named impact detail", () => {
   );
   assert.match(declarations, /\| JsonAssetKeyImpactEdgeDetail;/);
   const plan = readFileSync(join(packageRoot, "test-types.d.ts"), "utf8");
-  assert.match(plan, /export \* from "\.\/test-impact-types"/);
-  assert.match(plan, /json-asset-key-fallback/);
+  assert.match(plan, /export type \* from "\.\/test-impact-types"/);
+  assert.match(
+    readFileSync(join(packageRoot, "test-plan-result-types.d.ts"), "utf8"),
+    /json-asset-key-fallback/,
+  );
 });

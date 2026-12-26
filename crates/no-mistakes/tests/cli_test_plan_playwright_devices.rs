@@ -2,6 +2,76 @@
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[test]
+fn changed_playwright_setup_keeps_possible_consumers_out_of_the_graph() {
+    let root = fixture("pipit-setup");
+    for (file, expected, via) in [
+        (
+            "reed/playwright.config.ts",
+            "reed/e2e/reed.spec.ts",
+            json!(["playwright-setup"]),
+        ),
+        (
+            "birch/start.ts",
+            "birch/e2e/wing.spec.ts",
+            json!(["playwright-setup"]),
+        ),
+        (
+            "birch/finish.ts",
+            "birch/e2e/wing.spec.ts",
+            json!(["playwright-setup"]),
+        ),
+        (
+            "birch/label.ts",
+            "birch/e2e/wing.spec.ts",
+            json!(["dependency", "playwright-setup"]),
+        ),
+        (
+            "birch/playwright.config.ts",
+            "birch/e2e/wing.spec.ts",
+            json!(["playwright-setup"]),
+        ),
+        ("elm/start.ts", "elm/e2e/wing.spec.ts", json!(["resource"])),
+    ] {
+        for mut args in [
+            vec!["tests", "plan", "--changed-file", file],
+            vec!["tests", "plan", "playwright", "--changed-file", file],
+            vec!["tests", "impact", file],
+            vec!["dependents", file],
+        ] {
+            if file.starts_with("reed/") && args[0] == "tests" {
+                args.extend(["--config", "reed.yml"]);
+            }
+            args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+            let output = run(&args);
+            assert!(output.status.success(), "{args:?} {output:?}");
+            let plan: Value = serde_json::from_str(&stdout(&output)).unwrap();
+            let proven = file.starts_with("elm/");
+            if args[0] == "dependents" {
+                assert_eq!(
+                    plan["files"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|row| row["path"] == expected),
+                    proven,
+                    "{args:?} {plan}"
+                );
+                continue;
+            }
+            let selected = plan["selected_tests"].as_array().unwrap();
+            assert_eq!(selected.len(), 1, "{args:?} {plan}");
+            assert_eq!(selected[0]["test_file"], expected, "{args:?} {plan}");
+            assert_eq!(selected[0]["reasons"][0]["via"], via, "{args:?} {plan}");
+            assert_eq!(
+                selected[0]["confidence"],
+                if proven { "high" } else { "low" },
+                "{args:?} {plan}"
+            );
+        }
+    }
+}
+
 // This spec opens an absolute URL, so it reaches the page only through the root `baseURL`.
 const SPEC: &str = "e2e/cart.spec.ts";
 

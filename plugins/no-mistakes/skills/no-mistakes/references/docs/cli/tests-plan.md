@@ -11,6 +11,10 @@ edges. They retain possible readers with `playwright-storage-state` when a
 spread could hide a written path or the test directory is uncertain. Graph
 queries only expose proven reads.
 
+For a changed config, `globalSetup`, `globalTeardown` or hook dependency,
+look for a low-confidence `playwright-setup` step in plan and impact reasons.
+It identifies a possible consumer when the matcher or directory is uncertain.
+
 ```sh
 no-mistakes tests plan vitest --base origin/main --format json
 no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json

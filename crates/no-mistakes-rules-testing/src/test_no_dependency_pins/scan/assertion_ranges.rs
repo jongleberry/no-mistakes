@@ -119,7 +119,7 @@ fn source_ranges_with_type_arguments(content: &str, allow_type_arguments: bool) 
     lex.finish_non_code(bytes.len(), &mut non_code_ranges);
     ranges.sort_unstable_by_key(|(start, _)| *start);
     SourceRanges {
-        comments: lex.comments,
+        comments: Vec::new(),
         regexes: lex.regexes,
         assertions: ranges,
         non_code: non_code_ranges,

@@ -2,7 +2,6 @@ pub(super) struct LexState {
     pub(super) quote: Option<u8>,
     escaped: bool,
     pub(super) regex: bool,
-    pub(super) comments: Vec<(usize, usize)>,
     pub(super) regexes: Vec<(usize, usize)>,
     regex_class: bool,
     pub(super) regex_allowed: bool,
@@ -19,7 +18,6 @@ impl LexState {
             quote: None,
             escaped: false,
             regex: false,
-            comments: Vec::new(),
             regexes: Vec::new(),
             regex_class: false,
             regex_allowed: true,
@@ -55,9 +53,6 @@ impl LexState {
 
     pub(super) fn finish_non_code(&mut self, end: usize, ranges: &mut Vec<(usize, usize)>) {
         if let Some(start) = self.non_code_start.take() {
-            if self.line_comment || self.block_comment {
-                self.comments.push((start, end));
-            }
             ranges.push((start, end));
         }
     }
@@ -99,19 +94,16 @@ impl LexState {
     ) -> Option<usize> {
         let byte = bytes[index];
         if self.line_comment {
-            if matches!(byte, b'\n' | b'\r')
-                || bytes[index..].starts_with("\u{2028}".as_bytes())
-                || bytes[index..].starts_with("\u{2029}".as_bytes())
-            {
+            self.line_comment = byte != b'\n';
+            if !self.line_comment {
                 self.finish_non_code(index, ranges);
-                self.line_comment = false;
             }
             return Some(index + 1);
         }
         if self.block_comment {
             if byte == b'*' && bytes.get(index + 1) == Some(&b'/') {
-                self.finish_non_code(index + 2, ranges);
                 self.block_comment = false;
+                self.finish_non_code(index + 2, ranges);
                 return Some(index + 2);
             }
             return Some(index + 1);

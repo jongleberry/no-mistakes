@@ -1,4 +1,4 @@
-//! Project mounts after applying the request's route and test filters.
+//! Project mounts, skipping parents excluded by the request's test filter.
 use super::LangFileFacts;
 use crate::codebase::lang_frontends::NativeRouteFact;
 use std::collections::{BTreeMap, BTreeSet};
@@ -15,22 +15,29 @@ pub(crate) fn project(
     let mut projected = LangFileFacts {
         path: file.path.clone(),
         route_diagnostics: file.route_diagnostics.clone(),
+        route_handlers: if file.routes.is_empty() {
+            file.route_handlers.clone()
+        } else {
+            Vec::new()
+        },
         ..Default::default()
     };
     let mut prefixes = BTreeSet::new();
     let mut pending = vec![(file, String::new(), BTreeSet::new())];
     while let Some((node, suffix, mut seen)) = pending.pop() {
         if !seen.insert(&node.path) {
-            let line = file.route_parents[0].2;
-            projected
-                .route_diagnostics
-                .push((line, "Unresolved cyclic Django include".into()));
             continue;
         }
         let mut mounted = false;
-        for (parent, prefix, _) in &node.route_parents {
+        for (parent, prefix, line) in &node.route_parents {
             if included(parent) {
                 mounted = true;
+                if parent == &file.path {
+                    projected
+                        .route_diagnostics
+                        .push((*line, "Unresolved cyclic Django include".into()));
+                    continue;
+                }
                 pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
             }
         }
@@ -50,5 +57,7 @@ pub(crate) fn project(
             });
         }
     }
+    projected.route_diagnostics.sort();
+    projected.route_diagnostics.dedup();
     Some(projected)
 }

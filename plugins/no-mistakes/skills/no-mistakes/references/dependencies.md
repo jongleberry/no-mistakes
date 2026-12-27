@@ -164,3 +164,7 @@ Check the last assignment to `urlpatterns` and any local lists it references.
 For a REST framework router, publish `router.urls` through `urlpatterns`
 or `include(router.urls)`. Check the view set for supported methods.
 Use `server edges --format json` to verify a client call against the detail pattern.
+For a string include, follow the route edge from the parent URL module to
+the included file. Check stderr and test plan warnings for
+`django-route-unresolved`. Verify conditional registrations, format suffixes,
+language prefixes and imported pattern lists before relying on an empty result.

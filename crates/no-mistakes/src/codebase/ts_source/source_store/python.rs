@@ -14,6 +14,7 @@ pub(super) struct Diagnostics {
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
+    route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
 
 impl SourceStore {
@@ -48,6 +49,38 @@ impl SourceStore {
         self.python_diagnostics.in_report.get_or_init(|| ());
     }
 
+    pub(crate) fn record_django_route_gaps(
+        &self,
+        root: &Path,
+        gaps: Vec<(PathBuf, usize, String)>,
+    ) {
+        if self.python_diagnostics.route_gaps.set(gaps).is_ok()
+            && self.python_diagnostics.in_report.get().is_none()
+        {
+            self.print_django_gaps(root);
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn django_route_gaps(&self) -> &[(PathBuf, usize, String)] {
+        self.python_diagnostics
+            .route_gaps
+            .get()
+            .map_or(&[], Vec::as_slice)
+    }
+
+    fn print_django_gaps(&self, root: &Path) {
+        for (file, line, message) in self.django_route_gaps() {
+            let file = super::super::relative_slash_path(root, file);
+            eprintln!(
+                "{}",
+                serde_json::json!({
+                    "level": "warning", "kind": "django-route-unresolved", "file": file, "line": line, "message": message
+                })
+            );
+        }
+    }
+
     /// Imports of first-party modules that no edge represents, with the first
     /// importer of each. Queries without a warnings field get them on stderr.
     pub(crate) fn record_python_import_gaps(&self, root: &Path, gaps: Vec<(PathBuf, String)>) {
@@ -60,6 +93,9 @@ impl SourceStore {
     /// For a caller that turned stderr off and has no field to return them in.
     #[doc(hidden)]
     pub fn print_python_import_gaps(&self, root: &Path) {
+        if self.python_diagnostics.in_report.get().is_some() {
+            self.print_django_gaps(root);
+        }
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps
             .map(|(file, message)| {

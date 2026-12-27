@@ -17,10 +17,18 @@ fn collect_lang_http_client_edges(
     let mut mounted = std::collections::BTreeMap::new();
     let mut files = Vec::new();
     if let Some(facts) = &facts {
+        let mut gaps = Vec::new();
         for file in facts.python.files.values() {
             if let Some(routes) = mounted_routes(inputs.root, file, &facts.python, options) {
                 mounted.insert(&file.path, routes);
             }
+            let projected = mounted.get(&file.path).unwrap_or(file);
+            if !projected.route_diagnostics.is_empty() && route_file_allowed(inputs.root, &file.path, options) {
+                gaps.extend(projected.route_diagnostics.iter().map(|(line, message)| (file.path.clone(), *line, message.clone())));
+            }
+        }
+        if !gaps.is_empty() {
+            graph_edge_sources(session, inputs).record_django_route_gaps(inputs.root, gaps);
         }
         files.extend(
             crate::codebase::lang_frontends::each_lang_map(facts)

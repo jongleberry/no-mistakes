@@ -8,6 +8,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
         lists: BTreeMap::new(),
         identities: BTreeMap::new(),
         routers: BTreeMap::new(),
+        conditional: Vec::new(),
         result: Urls::default(),
     };
     for stmt in &tree.body {
@@ -30,12 +31,23 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                     reader.mutate(target.id.as_str(), value, a);
                 }
             }
+            Stmt::ImportFrom(import) => {
+                if import.names.iter().any(|alias| {
+                    alias.asname.as_ref().unwrap_or(&alias.name).as_str() == "urlpatterns"
+                }) {
+                    reader.result = Urls::default();
+                    reader.gap(import);
+                }
+            }
             Stmt::Expr(e) => {
                 reader.call(&e.value);
             }
             _ => conditional::check(stmt, &mut reader),
         }
     }
+    reader.result.gaps.extend(reader.conditional);
+    reader.result.gaps.sort();
+    reader.result.gaps.dedup();
     reader.result
 }
 

@@ -87,3 +87,10 @@ For example, a registration under `orders` produces `/orders` and
 Mounts in excluded test files do not change the production paths. The
 collector follows literal `append` and `extend` calls on `urlpatterns`
 and warns when a conditional registration depends on runtime settings.
+
+A resolved include also creates a route dependency from the parent URL
+module to the included file. Changes to the child can therefore affect
+tests of its parent. Format suffixes and language prefixes can add more
+URLs than the literal paths show. The report flags those variants and
+unanchored regular expressions as unresolved. HTTP dependency queries
+and test plans warn when route coverage is incomplete.

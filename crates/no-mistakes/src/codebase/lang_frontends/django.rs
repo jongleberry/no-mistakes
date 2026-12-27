@@ -23,6 +23,7 @@ struct Reader<'a> {
     routers: BTreeMap<&'a str, Vec<&'a ExprCall>>,
     lists: BTreeMap<&'a str, Urls>,
     identities: BTreeMap<&'a str, usize>,
+    conditional: Vec<(usize, String)>,
     result: Urls,
 }
 
@@ -80,7 +81,27 @@ impl Reader<'_> {
                     }
                 }
             }
-            Expr::Call(call) if self.path(call, prefix).is_some() => {}
+            Expr::Starred(item) => self.patterns(&item.value, prefix),
+            Expr::Call(call) => match name(&call.func) {
+                Some("format_suffix_patterns") => {
+                    if let Some(value) = call.arguments.args.first() {
+                        self.patterns(value, prefix);
+                    }
+                    self.result.gaps.push((
+                        self.line(call),
+                        "Unresolved Django format suffix variants".into(),
+                    ));
+                }
+                Some("i18n_patterns") => {
+                    self.items(&call.arguments.args, prefix);
+                    self.result.gaps.push((
+                        self.line(call),
+                        "Unresolved Django language prefixes".into(),
+                    ));
+                }
+                _ if self.path(call, prefix).is_some() => {}
+                _ => self.gap(expr),
+            },
             _ => self.gap(expr),
         }
     }
@@ -96,17 +117,21 @@ impl Reader<'_> {
         let raw = literal(args.first()?)?;
         let segment = match name(&call.func)? {
             "path" => raw,
-            "re_path" => {
-                let raw = raw.strip_prefix('^').unwrap_or(raw);
-                simple(raw.strip_suffix('$').unwrap_or(raw))?
-            }
+            "re_path" => simple(raw.strip_prefix('^')?.strip_suffix('$')?)?,
             _ => return None,
         };
         let path = format!("{prefix}{segment}");
         let handler = args.get(1)?;
         if let Expr::Call(include) = handler {
             if name(&include.func) == Some("include") {
-                let target = include.arguments.args.first()?;
+                let target = match include.arguments.args.first()? {
+                    Expr::Tuple(tuple)
+                        if tuple.elts.len() == 2 && literal(&tuple.elts[1]).is_some() =>
+                    {
+                        &tuple.elts[0]
+                    }
+                    other => other,
+                };
                 if let Some(module) = literal(target) {
                     self.result
                         .includes

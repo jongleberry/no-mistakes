@@ -71,7 +71,7 @@ impl<'a> Columns<'a> {
         }
         let owner =
             self.resolve_owner(&use_.table, &use_.column, use_.candidate_tables.as_deref())?;
-        if !owner.column.uuid {
+        if use_.transformation == "outer-bound" || !owner.column.uuid {
             return Ok((owner.table, false));
         }
         let probe = self.probe_index(use_);

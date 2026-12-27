@@ -1,62 +1,92 @@
-use super::{PlaceholderPositions, SqlTransformedColumnUseFact};
+use super::super::scope::outer_column;
+use super::{BaseRel, Clause, PlaceholderPositions};
+use crate::fx::FxHashSet;
 use crate::statements::value::is_placeholder_ident_at;
 use sqlparser::ast::{BinaryOperator, Expr, Spanned};
-use std::collections::BTreeMap;
 
-pub(super) fn mark(
-    expression: &Expr,
-    positions: PlaceholderPositions<'_>,
-    uses: &mut [SqlTransformedColumnUseFact],
-) {
-    let mut by_span = BTreeMap::<_, BTreeMap<usize, Vec<usize>>>::new();
-    for (index, use_) in uses.iter().enumerate() {
-        if use_.clause == super::super::Clause::Having {
-            continue;
+// Both passes borrow the same predicate. Record exact AST nodes before the
+// column walk clones each transformation for the request's shared facts.
+#[derive(Default)]
+pub(super) struct Bounds {
+    operands: FxHashSet<usize>,
+    outer: FxHashSet<usize>,
+}
+
+fn identity(expr: &Expr) -> usize {
+    std::ptr::from_ref(expr) as usize
+}
+
+impl Bounds {
+    pub(super) fn collect(
+        expression: &Expr,
+        clause: Clause,
+        local: &[BaseRel],
+        outer: &[BaseRel],
+        positions: PlaceholderPositions<'_>,
+    ) -> Self {
+        let mut bounds = Self::default();
+        if clause == Clause::Having {
+            return bounds;
         }
-        by_span
-            .entry(span_key(&use_.expression))
-            .or_default()
-            .entry(std::sync::Arc::as_ptr(&use_.expression) as usize)
-            .or_default()
-            .push(index);
-    }
-    positive_predicates(expression, &mut |expression| {
-        if let Expr::BinaryOp {
-            left,
-            op:
+        positive_predicates(expression, &mut |expression| {
+            let Expr::BinaryOp { left, op, right } = expression else {
+                return;
+            };
+            if !matches!(
+                op,
                 BinaryOperator::Eq
-                | BinaryOperator::Lt
-                | BinaryOperator::LtEq
-                | BinaryOperator::Gt
-                | BinaryOperator::GtEq,
-            right,
-        } = expression
-        {
+                    | BinaryOperator::Lt
+                    | BinaryOperator::LtEq
+                    | BinaryOperator::Gt
+                    | BinaryOperator::GtEq
+            ) {
+                return;
+            }
+            // Bare comparisons need neither index evidence nor catalog validation here.
+            if ![left, right]
+                .iter()
+                .any(|side| matches!(unnest(side), Expr::Cast { .. } | Expr::Function(_)))
+            {
+                return;
+            }
+            let correlated = clause == Clause::Where && *op == BinaryOperator::Eq;
             for (operand, value) in [(left, right), (right, left)] {
-                if !constant(value, positions) {
-                    continue;
-                }
-                let Some(roots) = by_span.get(&span_key(operand)) else {
-                    continue;
-                };
-                for indexes in roots.values() {
-                    if same_operand(operand, &uses[indexes[0]].expression) {
-                        for &index in indexes {
-                            uses[index].index_operand = true;
-                        }
+                if bound(value, positions, &mut |expr| {
+                    if correlated && outer_column(expr, local, outer, positions) {
+                        bounds.outer.insert(identity(expr));
+                        true
+                    } else {
+                        false
                     }
+                }) {
+                    bounds.operands.insert(identity(unnest(operand)));
                 }
             }
-        }
-    });
+        });
+        bounds
+    }
+
+    pub(super) fn is_outer(&self, expr: &Expr) -> bool {
+        self.outer.contains(&identity(expr))
+    }
+
+    pub(super) fn is_operand(&self, expr: &Expr) -> bool {
+        self.operands.contains(&identity(expr)) && expr.span().start.line > 0
+    }
 }
-fn constant(expression: &Expr, positions: PlaceholderPositions<'_>) -> bool {
+
+fn bound(
+    expression: &Expr,
+    positions: PlaceholderPositions<'_>,
+    outer: &mut impl FnMut(&Expr) -> bool,
+) -> bool {
     match unnest(expression) {
         Expr::Value(value) => !matches!(value.value, sqlparser::ast::Value::Null),
         Expr::Identifier(ident) => positions.is_some() && is_placeholder_ident_at(ident, positions),
-        Expr::Tuple(values) => values.iter().all(|value| constant(value, positions)),
-        Expr::Cast { expr, .. } => constant(expr, positions),
-        Expr::Function(function) => constant_row(function, positions),
+        column @ Expr::CompoundIdentifier(_) => outer(column),
+        Expr::Tuple(values) => all_fields(values, |value| bound(value, positions, outer)),
+        Expr::Cast { expr, .. } => bound(expr, positions, outer),
+        Expr::Function(function) => row_bound(function, positions, outer),
         _ => false,
     }
 }
@@ -67,22 +97,20 @@ fn unnest(mut expression: &Expr) -> &Expr {
     expression
 }
 
-fn same_operand(left: &Expr, right: &Expr) -> bool {
-    let (left, right) = (unnest(left), unnest(right));
-    left.span().start.line > 0 && left.span() == right.span() && left == right
+// Visit every field for ownership, even after a local field defeats the index proof.
+fn all_fields<T>(fields: &[T], mut fixed: impl FnMut(&T) -> bool) -> bool {
+    let mut independent = true;
+    for field in fields {
+        independent &= fixed(field);
+    }
+    independent
 }
 
-fn span_key(expression: &Expr) -> (u64, u64, u64, u64) {
-    let span = unnest(expression).span();
-    (
-        span.start.line,
-        span.start.column,
-        span.end.line,
-        span.end.column,
-    )
-}
-
-fn constant_row(function: &sqlparser::ast::Function, positions: PlaceholderPositions<'_>) -> bool {
+fn row_bound(
+    function: &sqlparser::ast::Function,
+    positions: PlaceholderPositions<'_>,
+    outer: &mut impl FnMut(&Expr) -> bool,
+) -> bool {
     use sqlparser::ast::{FunctionArg, FunctionArgExpr, FunctionArguments, ObjectNamePart};
     matches!(function.name.0.as_slice(), [ObjectNamePart::Identifier(name)] if name.quote_style.is_none() && name.value.eq_ignore_ascii_case("row"))
         && matches!(function.parameters, FunctionArguments::None)
@@ -92,7 +120,7 @@ fn constant_row(function: &sqlparser::ast::Function, positions: PlaceholderPosit
         && matches!(&function.args, FunctionArguments::List(list) if !list.args.is_empty()
             && list.clauses.is_empty()
             && list.duplicate_treatment.is_none()
-            && list.args.iter().all(|arg| matches!(arg, FunctionArg::Unnamed(FunctionArgExpr::Expr(value)) if constant(value, positions))))
+            && all_fields(&list.args, |arg| matches!(arg, FunctionArg::Unnamed(FunctionArgExpr::Expr(value)) if bound(value, positions, outer))))
 }
 
 fn positive_predicates(expression: &Expr, visit: &mut impl FnMut(&Expr)) {

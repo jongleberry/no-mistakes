@@ -110,6 +110,15 @@ impl Visitor for DirectQueries {
 }
 
 impl super::Collector<'_, '_> {
+    pub(super) fn nested_joins(&mut self, factor: &TableFactor, ctes: &[String]) {
+        if let TableFactor::NestedJoin {
+            table_with_joins, ..
+        } = factor
+        {
+            self.predicates(&[table_with_joins], None, ctes);
+        }
+    }
+
     pub(super) fn dml(&mut self, statement: &sqlparser::ast::Statement) {
         let ctes = self.ctes.visible().to_vec();
         match statement {

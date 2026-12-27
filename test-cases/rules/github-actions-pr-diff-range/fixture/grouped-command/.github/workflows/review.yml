@@ -48,3 +48,6 @@ jobs:
       - run: |
           echo 'affected --base A --head B' > run.sh
           cat run.sh | bash < /dev/null
+          cat run.sh
+          cat run.sh | bash -c true > out.txt 2> err.txt
+          wc -c < run.sh | cat

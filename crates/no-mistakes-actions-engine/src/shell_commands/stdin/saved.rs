@@ -55,7 +55,7 @@ impl Reads {
             };
             match parent.kind() {
                 "redirected_statement" | "compound_statement" | "subshell" | "list" => {
-                    current = parent
+                    current = parent;
                 }
                 "pipeline" => {
                     for stage in parent.named_children(&mut parent.walk()) {

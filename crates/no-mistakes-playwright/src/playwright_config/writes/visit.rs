@@ -61,11 +61,20 @@ impl<'a> Visit<'a> for Writes<'_, '_> {
     // marks shorthand destructuring and loop binding writes on the reference.
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
         if let Some(reference) = id.reference_id.get() {
-            let reference = self.semantic.scoping().get_reference(reference);
-            if reference.is_write() {
-                if let Some(symbol) = reference.symbol_id() {
-                    self.invalid.insert(symbol, Mutation::Write);
+            let scope = self.semantic.scoping();
+            let reference = scope.get_reference(reference);
+            let Some(symbol) = reference.symbol_id() else {
+                return;
+            };
+            if let Some(mount) = self.next_mount.as_deref_mut() {
+                if scope.symbol_scope_id(symbol) != scope.root_scope_id() {
+                    mount
+                        .local_declarations
+                        .insert(id.span.start, scope.symbol_span(symbol).start);
                 }
+            }
+            if reference.is_write() {
+                self.invalid.insert(symbol, Mutation::Write);
             }
         }
     }

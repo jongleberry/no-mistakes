@@ -59,6 +59,8 @@ pub struct MountWrites {
     initializers: initializers::Index,
     opaque: std::collections::BTreeSet<String>,
     symbols: BTreeMap<String, super::SymbolId>,
+    // Reference offset to declaration offset for names bound below module scope.
+    pub(crate) local_declarations: BTreeMap<u32, u32>,
 }
 
 impl MountWrites {

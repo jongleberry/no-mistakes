@@ -142,7 +142,7 @@ pub(super) fn bind_arguments<'a>(
         // Arguments use caller scope. Defaults can refer to earlier parameters.
         let argument = supplied(arguments, index, &caller, written);
         if let Some(value) = argument {
-            super::arguments::capture(value, params, &caller, bindings);
+            super::arguments::capture(value, params, &caller, bindings, written);
         }
         if let Some(default) = param.initializer.as_deref().filter(|_| {
             argument.is_some_and(|value| {

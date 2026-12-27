@@ -1,6 +1,13 @@
 use super::{patterns, BTreeMap, Expression};
 use crate::playwright_config::writes::MountWrites;
-use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, ObjectPropertyKind};
+use oxc_ast::ast::{
+    Argument, ArrayExpressionElement, CallExpression, IdentifierReference, ObjectPropertyKind,
+};
+use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
+
+#[cfg(test)]
+mod tests;
 
 pub(super) struct Arguments<'a> {
     pub values: Vec<Option<&'a Expression<'a>>>,
@@ -112,56 +119,53 @@ pub(super) fn capture<'a>(
     params: &oxc_ast::ast::FormalParameters<'_>,
     caller: &BTreeMap<String, &'a Expression<'a>>,
     bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
 ) {
-    let names: std::collections::BTreeSet<_> = params
+    let sources: BTreeMap<_, _> = params
         .items
         .iter()
         .flat_map(|param| param.pattern.get_binding_identifiers())
-        .map(|id| id.name.as_str())
-        .filter(|name| caller.contains_key(*name))
+        .filter_map(|id| {
+            let name = id.name.as_str();
+            Some((name, *caller.get(name)?))
+        })
         .collect();
-    if names.is_empty() {
-        return;
+    if !sources.is_empty() {
+        Captures {
+            sources,
+            bindings,
+            written,
+            argument: value.span(),
+        }
+        .visit_expression(value);
     }
-    let mut pending = vec![value];
-    while let Some(value) = pending.pop() {
-        let inner = value.get_inner_expression();
-        if let Some(member) = inner.as_member_expression() {
-            pending.push(member.object());
-            continue;
+}
+
+struct Captures<'s, 'a> {
+    sources: BTreeMap<&'s str, &'a Expression<'a>>,
+    bindings: &'s mut BTreeMap<String, &'a Expression<'a>>,
+    written: &'s MountWrites,
+    argument: oxc_span::Span,
+}
+
+impl<'a> Visit<'a> for Captures<'_, 'a> {
+    fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        let Some(source) = self.sources.get(id.name.as_str()) else {
+            return;
+        };
+        // Closures still see the caller unless the reference resolves to a
+        // declaration inside the argument itself.
+        if self
+            .written
+            .local_declarations
+            .get(&id.span.start)
+            .is_some_and(|start| (self.argument.start..self.argument.end).contains(start))
+        {
+            return;
         }
-        match inner {
-            Expression::Identifier(id) if names.contains(id.name.as_str()) => {
-                if let Some(source) = caller.get(id.name.as_str()) {
-                    bindings
-                        .entry(format!(":{}", id.span.start))
-                        .or_insert(*source);
-                }
-            }
-            Expression::ConditionalExpression(choice) => {
-                pending.extend([&choice.consequent, &choice.alternate]);
-            }
-            Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    match property {
-                        ObjectPropertyKind::ObjectProperty(field) => pending.push(&field.value),
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            pending.push(&spread.argument);
-                        }
-                        ObjectPropertyKind::MethodProperty(_) => {}
-                    }
-                }
-            }
-            Expression::ArrayExpression(array) => {
-                pending.extend(
-                    array
-                        .elements
-                        .iter()
-                        .filter_map(|item| item.as_expression()),
-                );
-            }
-            _ => {}
-        }
+        self.bindings
+            .entry(format!(":{}", id.span.start))
+            .or_insert(*source);
     }
 }
 

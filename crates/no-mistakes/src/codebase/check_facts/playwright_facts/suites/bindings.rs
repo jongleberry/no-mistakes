@@ -98,7 +98,7 @@ fn binding(expr: &Expression<'_>, keys: &KeyStatus<'_>) -> Option<Binding> {
                         }
                         continue;
                     }
-                    if prop.key.as_expression().and_then(|key| keys(key)) == Some(true) {
+                    if prop.key.as_expression().and_then(keys) == Some(true) {
                         continue;
                     }
                 }
@@ -144,7 +144,7 @@ fn key_values(program: &Program<'_>) -> FxHashMap<String, bool> {
                     }
                 }
                 Expression::Identifier(source) => {
-                    aliases.push((binding.name.to_string(), source.name.to_string()))
+                    aliases.push((binding.name.to_string(), source.name.to_string()));
                 }
                 _ => {}
             }

@@ -12,18 +12,19 @@ use no_mistakes_postgres_sql::{
     migration_order::sort_sql_files, types::SqlMigrationDefinition, SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
-use std::{collections::BTreeSet, path::Path};
+use std::{collections::BTreeMap, path::Path};
 
 #[derive(Default)]
 pub(super) struct Analysis {
     pub findings: Vec<RuleFinding>,
-    indexes: BTreeSet<(String, usize)>,
+    indexes: BTreeMap<(String, usize), bool>,
 }
 
 impl Analysis {
-    pub(super) fn is_live(&self, candidate: &LiveIndex<'_>) -> bool {
+    pub(super) fn creation_proven(&self, candidate: &LiveIndex<'_>) -> Option<bool> {
         self.indexes
-            .contains(&(candidate.rel.clone(), candidate.index.source_order))
+            .get(&(candidate.rel.clone(), candidate.index.source_order))
+            .copied()
     }
 }
 
@@ -55,7 +56,7 @@ pub(super) fn scan(
     let indexes = session
         .origins
         .iter()
-        .map(|(file, order)| ((*file).to_owned(), *order))
+        .map(|((file, order), proven)| (((*file).to_owned(), *order), *proven))
         .collect();
     Analysis { findings, indexes }
 }

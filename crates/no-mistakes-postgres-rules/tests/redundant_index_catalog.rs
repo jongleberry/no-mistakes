@@ -84,7 +84,16 @@ fn identical_catalog_single_key_can_scan_unique_index_backwards() {
     ));
     let diagnostics = catalog::scan(&schema, false).expect("scan the complete catalog");
     let findings = catalog::findings("schema.json", &diagnostics, &Options::default());
-    assert_eq!(findings.len(), 1, "{findings:#?}");
-    assert_eq!(findings[0].target.as_deref(), Some("orders.orders_plain"));
-    assert!(findings[0].message.contains("orders_unique"));
+    assert_eq!(findings.len(), 2, "{findings:#?}");
+    for (target, cover) in [
+        ("orders.orders_plain", "orders_unique"),
+        ("quoted.userId_idx", "a_idx"),
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.target.as_deref() == Some(target) && f.message.contains(cover)),
+            "{findings:#?}"
+        );
+    }
 }

@@ -144,8 +144,11 @@ a backward scan can reverse the direction and NULL placement together.
 Two unique indexes are both retained because either may enforce a constraint
 or support a foreign key.
 
-In SQL-file mode the equal-key check tracks each creation statement through
-transactions and savepoints, including implicit indexes created by constraints.
+In SQL-file mode the equal-key check tracks each creation statement, including
+implicit indexes created by constraints. A full rollback restores the schema.
+Rolling back to a savepoint removes later creation records, but schema replay
+does not restore indexes dropped since that savepoint. Check the resulting
+catalog for migrations that roll back a drop to a savepoint.
 Schema replay resolves the table after a search path change, including
 qualified tables in a `pg_dump` file. The equal-key check uses the schema
 where each creation ran, even when `postgresCatalog.schema` differs.
@@ -161,9 +164,11 @@ It checks for name collisions and automatic partition attachments and only
 suggests a drop when replay confirms the table, the surviving indexes and
 whether the proposed drop is independent of its parent.
 A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
-on the same line. The check skips uncertain definitions after opaque SQL,
-renames affecting the original keys, and constraint drops that could have
-removed an unnamed index.
+on the same line. Dropping an unrelated view or type leaves earlier indexes
+available for comparison. If an opaque operation leaves a possible match
+unverified or the search path prevents replay from placing an index, the
+check reports the comparison as `unanalyzable`. Renamed columns and dropped
+constraints can prevent replay from matching an original key.
 
 ## Options and defaults
 

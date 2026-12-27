@@ -45,6 +45,49 @@
           "definition": "CREATE INDEX orders_plain ON public.orders USING btree (id)"
         }
       }
+    },
+    "quoted": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "userId_idx": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ],
+          "definition": "CREATE INDEX \"userId_idx\" ON public.quoted USING btree (id)"
+        },
+        "a_idx": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ],
+          "definition": "CREATE INDEX \"a_idx\" ON public.quoted USING btree (id)"
+        }
+      }
     }
   }
 }

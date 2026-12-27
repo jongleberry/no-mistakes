@@ -1,14 +1,16 @@
-use super::super::redundancy::{coverage, table_identity, Coverage, LiveIndex};
+use super::super::redundancy::{coverage, table_identity, LiveIndex};
 use super::super::{MigrationRunner, RunnerSession, RunnerTransaction};
+use super::Comparison;
 use no_mistakes_postgres_sql::{
     idents::{relation_suffix_key, relation_suffix_name, truncate_identifier},
-    schema_state::{SchemaIndex, SchemaState},
+    schema_state::{SchemaCoverageCategory, SchemaIndex, SchemaState},
     SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::paths::relative_slash_path;
 use std::{collections::BTreeMap, path::Path};
 
 pub(super) struct Projection {
+    gaps: std::collections::BTreeSet<(String, usize)>,
     by_file: BTreeMap<String, BTreeMap<usize, Vec<Survivor>>>,
 }
 
@@ -31,14 +33,39 @@ pub(super) fn project(
         .iter()
         .map(|(file, facts)| (file.as_str(), *facts))
         .collect();
-    let mut projection = Projection {
-        by_file: BTreeMap::new(),
-    };
     let state = SchemaState::for_index_comparison(
         &refs,
         runner.session == RunnerSession::Shared,
         runner.transaction == RunnerTransaction::PerFile,
     );
+    let mut gaps: std::collections::BTreeSet<_> = state
+        .opaque_statements
+        .into_iter()
+        .filter(|gap| gap.categories.contains(&SchemaCoverageCategory::Indexes))
+        .map(|gap| (gap.file, gap.line))
+        .collect();
+    // Failed SQL chunks count in schema ordinals but can be absent from
+    // the parsed index list. Never bind a later index to a shifted ordinal.
+    for (file, facts) in &files {
+        if let Some(first) = facts
+            .unanalyzable_statements
+            .iter()
+            .map(|gap| gap.line)
+            .min()
+        {
+            gaps.extend(
+                facts
+                    .indexes
+                    .iter()
+                    .filter(|i| i.line >= first)
+                    .map(|i| (file.clone(), i.line)),
+            );
+        }
+    }
+    let mut projection = Projection {
+        gaps,
+        by_file: BTreeMap::new(),
+    };
     for ((schema, table), relation) in state.relations {
         for index in relation.indexes.into_values() {
             if let Some(order) = index.provenance.index_origin {
@@ -61,11 +88,11 @@ pub(super) fn project(
 
 // The session determines which statement ran. The schema projection also
 // knows about relation-name collisions and automatic partition attachment.
-pub(super) fn compare<'a, 's>(
+pub(super) fn compare<'s>(
     index: &LiveIndex<'_>,
-    other: &'a LiveIndex<'_>,
+    other: &LiveIndex<'_>,
     resolve: &impl Fn(&LiveIndex<'_>) -> Option<Resolved<'s>>,
-) -> Option<Coverage<'a>> {
+) -> Option<Comparison> {
     // Avoid replay for unrelated keys. A protected index can cover a copy
     // even when its name sorts after that copy.
     coverage(index.index, other.index, true)?;
@@ -81,15 +108,24 @@ pub(super) fn compare<'a, 's>(
         }
     }
     let long = resolve(other)?;
-    if short.schema != long.schema || short.table != long.table {
+    if short
+        .relation
+        .zip(long.relation)
+        .is_some_and(|(a, b)| a != b)
+    {
         return None;
     }
-    coverage(index.index, other.index, long.protected)
+    let kind = coverage(index.index, other.index, long.protected)?;
+    Some(if short.proven && long.proven {
+        Comparison::Known(kind)
+    } else {
+        Comparison::Unknown
+    })
 }
 
 pub(super) struct Resolved<'a> {
-    schema: &'a str,
-    table: &'a str,
+    relation: Option<(&'a str, &'a str)>,
+    proven: bool,
     protected: bool,
 }
 
@@ -98,6 +134,7 @@ pub(super) struct Resolved<'a> {
 pub(super) fn resolve<'a>(
     projection: &'a Projection,
     candidate: &LiveIndex<'_>,
+    proven: bool,
 ) -> Option<Resolved<'a>> {
     let table = table_identity(candidate.index);
     let schema = table
@@ -105,6 +142,18 @@ pub(super) fn resolve<'a>(
         .and_then(|prefix| prefix.strip_suffix('.'))
         .map(relation_suffix_name);
     let name = relation_suffix_name(table);
+    // A replay gap at creation differs from a proven drop or a skipped
+    // IF NOT EXISTS, even if replay has no index at the original site.
+    if projection
+        .gaps
+        .contains(&(candidate.rel.clone(), candidate.index.line))
+    {
+        return Some(Resolved {
+            relation: None,
+            proven: false,
+            protected: false,
+        });
+    }
     let creations = projection
         .by_file
         .get(&candidate.rel)?
@@ -115,8 +164,14 @@ pub(super) fn resolve<'a>(
         .filter(|item| item.table == name && schema.as_ref().is_none_or(|s| s == &item.schema))
         .find_map(|item| {
             Some(Resolved {
-                schema: &item.schema,
-                table: &item.table,
+                relation: Some((&item.schema, &item.table)),
+                proven: proven
+                    && item.index.proven
+                    && candidate
+                        .index
+                        .name
+                        .as_deref()
+                        .is_none_or(|n| item.index.name == relation_suffix_name(n)),
                 protected: protected(candidate, &item.index)?,
             })
         })
@@ -124,8 +179,7 @@ pub(super) fn resolve<'a>(
 
 fn protected(candidate: &LiveIndex<'_>, stored: &SchemaIndex) -> Option<bool> {
     let index = candidate.index;
-    if !stored.proven
-        || stored.unique != index.unique
+    if stored.unique != index.unique
         || stored.keys.len() != index.columns.len()
         || !stored
             .keys
@@ -135,11 +189,10 @@ fn protected(candidate: &LiveIndex<'_>, stored: &SchemaIndex) -> Option<bool> {
     {
         return None;
     }
-    let Some(name) = &index.name else {
+    let Some(_) = &index.name else {
         return (stored.constraint_backed && stored.unique).then_some(true);
     };
-    if stored.name != relation_suffix_name(name) || stored.include_columns != index.include_columns
-    {
+    if stored.include_columns != index.include_columns {
         return None;
     }
     Some(stored.constraint_backed || stored.attached_partition()?)

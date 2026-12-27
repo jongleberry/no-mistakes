@@ -41,7 +41,7 @@ pub(super) fn scan(
         if let Some((kind, covering)) = indexes
             .iter()
             .filter_map(|other| catalog_coverage(index, other).map(|kind| (kind, other)))
-            .min_by_key(|(kind, _)| *kind)
+            .min_by(|a, b| a.0.cmp(&b.0))
         {
             if partition && index.catalog.attached_partition.is_none() {
                 let target = format!("{name}.{}", index.catalog.name);
@@ -121,7 +121,9 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
     Ok(Some(Index {
         catalog,
         metadata: SqlCreateIndexMetadata {
-            name: Some(catalog.name.clone()),
+            name: Some(no_mistakes_postgres_sql::idents::relation_part_key(
+                &catalog.name,
+            )),
             columns,
             include_columns: index
                 .include
@@ -138,7 +140,7 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
     }))
 }
 
-fn catalog_coverage<'a>(index: &Index<'_>, covering: &'a Index<'_>) -> Option<Coverage<'a>> {
+fn catalog_coverage(index: &Index<'_>, covering: &Index<'_>) -> Option<Coverage> {
     let keep = covering.catalog;
     let kind = coverage(
         &index.metadata,

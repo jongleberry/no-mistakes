@@ -16,6 +16,7 @@ fn identical_indexes_follow_constraint_origins_and_search_paths() {
     let refs: Vec<_> = facts.iter().collect();
     let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
     let expected = [
+        r#"quoted."userId_idx""#,
         "split.split_id",
         "split.split_slug",
         "split.split_code",
@@ -155,7 +156,10 @@ fn identical_indexes_share_explicit_transactions_and_restore_rolled_back_drops()
 fn identical_indexes_preserve_unknown_paths_until_the_session_ends() {
     use redundant_index::{RunnerSession, RunnerTransaction};
     let run = |session| runner_targets("identical-unknown", session, RunnerTransaction::None);
-    assert!(run(RunnerSession::Shared).is_empty());
+    assert_eq!(
+        run(RunnerSession::Shared),
+        BTreeSet::from(["unanalyzable".into()])
+    );
     assert_eq!(
         run(RunnerSession::PerFile),
         BTreeSet::from(["items.second".into()])
@@ -174,4 +178,61 @@ fn identical_indexes_roll_back_open_work_at_disconnect() {
             "items.items_d".into(),
         ])
     );
+}
+
+#[test]
+fn identical_indexes_survive_repeated_definition_resets() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/identical-barriers");
+    let parse = |name: &str| {
+        let path = root.join(name);
+        let mut facts = extract_migration_facts(&std::fs::read_to_string(&path).unwrap());
+        facts.set_path(path);
+        facts
+    };
+    let first = parse("001.sql");
+    let proven = Some("public.items.items_b");
+    let uncertain = Some("unanalyzable");
+    for (file, expected) in [("combined.sql", proven), ("before.sql", uncertain)] {
+        let found = redundant_index::evaluate(
+            &root,
+            &[&parse(file)],
+            &FsSources,
+            &Options::default(),
+            false,
+        );
+        assert_eq!(found.len(), 1, "{file}: {found:#?}");
+        assert_eq!(found[0].target.as_deref(), expected, "{file}: {found:#?}");
+    }
+    for (after, expected) in [
+        ("drop-view.sql", proven),
+        ("drop-type.sql", proven),
+        ("publication.sql", proven),
+        ("rename-index.sql", uncertain),
+        ("alter-index.sql", uncertain),
+        ("drop-schema.sql", uncertain),
+        ("simple-do.sql", uncertain),
+        ("do.sql", uncertain),
+        ("call.sql", uncertain),
+        ("drop-index.sql", None),
+        ("drop-items.sql", None),
+    ] {
+        let tail = parse(after);
+        let found = redundant_index::evaluate(
+            &root,
+            &[&first, &tail],
+            &FsSources,
+            &Options::default(),
+            false,
+        );
+        assert_eq!(
+            found.len(),
+            usize::from(expected.is_some()),
+            "{after}: {found:#?}"
+        );
+        if let Some(f) = found.first() {
+            assert_eq!(f.target.as_deref(), expected, "{after}: {found:#?}");
+            assert_eq!(f.message.contains("drop it"), expected == proven);
+        }
+    }
 }

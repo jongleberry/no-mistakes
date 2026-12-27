@@ -12,6 +12,12 @@ mod drops;
 mod equal;
 use drops::{live_indexes, named_drops};
 
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Comparison {
+    Known(Coverage),
+    Unknown,
+}
+
 pub fn evaluate(
     root: &Path,
     facts: &[&SqlSchemaFileFacts],
@@ -37,11 +43,9 @@ pub fn evaluate(
         || replay.get_or_init(|| super::migration_definitions::scan(root, &facts, opts, true));
     let state = OnceCell::new();
     let resolve = |candidate: &LiveIndex<'_>| {
-        if !analysis().is_live(candidate) {
-            return None;
-        }
+        let proven = analysis().creation_proven(candidate)?;
         let state = state.get_or_init(|| equal::project(root, &facts, opts.migration_runner));
-        equal::resolve(state, candidate)
+        equal::resolve(state, candidate, proven)
     };
     let mut redundant = Vec::new();
     for table_indexes in indexes.values() {
@@ -86,11 +90,11 @@ fn scan_table<'s>(
                     return (!dropped
                         && !candidate_dropped
                         && is_redundant_prefix(shorter, candidate))
-                    .then_some((Coverage::Prefix, candidate));
+                    .then_some((Comparison::Known(Coverage::Prefix), candidate));
                 }
                 equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))
             })
-            .min_by_key(|(relation, _)| *relation)
+            .min_by(|a, b| a.0.cmp(&b.0))
         else {
             continue;
         };
@@ -114,6 +118,15 @@ fn scan_table<'s>(
                 let raw_name = shorter.index.raw_name.as_deref().unwrap_or(name);
                 format!("{}.{raw_name}", shorter.index.table_name)
             }
+        };
+        let Comparison::Known(relation) = relation else {
+            findings.push(finding(
+                &shorter.rel,
+                shorter.index.line.max(1),
+                format!("{key}: SQL replay cannot verify whether this index and {} survive on the same table", describe_index(longer.index)),
+                "unanalyzable",
+            ));
+            continue;
         };
         let description = match relation {
             Coverage::Prefix => "its columns are a strict prefix of",

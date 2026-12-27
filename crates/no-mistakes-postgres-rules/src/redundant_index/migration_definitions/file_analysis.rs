@@ -15,7 +15,7 @@ impl FileAnalysis {
         session: &mut Session<'_>,
         projected: bool,
     ) -> Self {
-        if projected && file.unanalyzable_statements.is_empty() {
+        if projected {
             return Self::Projected;
         }
         let analysis = Self::classify(file);

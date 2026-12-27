@@ -44,6 +44,7 @@ pub(super) fn apply<'a>(
         } => {
             session.clear_definitions();
             session.parents = TableParents::unknown();
+            session.doubt_origins();
             session.temporaries.forget();
             if *can_end_transaction {
                 session.invalidate_transactions();
@@ -97,7 +98,6 @@ pub(super) fn apply<'a>(
                 .retain(|definition, _| definition.argument_types.is_none());
         }
         Event::ResetIndexes => {
-            session.origins = Rc::default();
             session
                 .live()
                 .retain(|definition, _| definition.argument_types.is_some());
@@ -164,7 +164,7 @@ fn create_constraint_index<'a>(
     if analysis.permits_relation(qualified, &session.search_path)
         && session.resolve(table, qualified) == Relation::Permanent
     {
-        Rc::make_mut(&mut session.origins).insert(origin);
+        Rc::make_mut(&mut session.origins).insert(origin, true);
     }
 }
 
@@ -185,7 +185,7 @@ fn create<'a>(
     // The same name can be live in multiple schemas. Track each statement
     // through transaction boundaries and let schema replay resolve drops.
     if let Some(owner) = index_owner {
-        Rc::make_mut(&mut session.origins).insert((rel, owner.source_order));
+        Rc::make_mut(&mut session.origins).insert((rel, owner.source_order), true);
     }
     let original = session
         .live()

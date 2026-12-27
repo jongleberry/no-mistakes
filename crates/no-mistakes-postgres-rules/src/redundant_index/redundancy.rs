@@ -30,18 +30,18 @@ pub fn table_identity(index: &SqlCreateIndexMetadata) -> &str {
 
 // Prefer a wider index, then one that must stay, then the first name in a
 // group of interchangeable indexes. Never tell users to drop each other's cover.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-pub(super) enum Coverage<'a> {
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Coverage {
     Prefix,
     Protected,
-    Twin(&'a str),
+    Twin(String),
 }
 
-pub(super) fn coverage<'a>(
+pub(super) fn coverage(
     shorter: &SqlCreateIndexMetadata,
-    longer: &'a SqlCreateIndexMetadata,
+    longer: &SqlCreateIndexMetadata,
     protected: bool,
-) -> Option<Coverage<'a>> {
+) -> Option<Coverage> {
     if shorter.unique
         || shorter.columns.is_empty()
         || shorter.columns.len() > longer.columns.len()
@@ -75,8 +75,10 @@ pub(super) fn coverage<'a>(
     if protected || longer.unique {
         return included_columns_subsumed(shorter, longer).then_some(Coverage::Protected);
     }
-    let keep = longer.name.as_deref()?;
-    (keep < shorter.name.as_deref()? && shorter.include_columns == longer.include_columns)
+    use no_mistakes_postgres_sql::idents::relation_suffix_name;
+    let keep = relation_suffix_name(longer.name.as_deref()?);
+    (keep < relation_suffix_name(shorter.name.as_deref()?)
+        && shorter.include_columns == longer.include_columns)
         .then_some(Coverage::Twin(keep))
 }
 

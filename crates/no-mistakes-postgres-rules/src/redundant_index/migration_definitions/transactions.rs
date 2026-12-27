@@ -49,6 +49,7 @@ impl<'a> Session<'a> {
 
     fn forget_state(&mut self) {
         self.clear_definitions();
+        self.doubt_origins();
         self.parents = TableParents::unknown();
         self.temporaries.forget();
     }

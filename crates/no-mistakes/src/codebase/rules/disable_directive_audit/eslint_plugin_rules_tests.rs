@@ -21,10 +21,11 @@ fn the_list_matches_the_plugin_registry() {
 }
 
 #[test]
-fn only_exact_plugin_names_are_recognized() {
+fn new_plugin_names_require_the_namespace() {
     for name in [
         "vitest-timeout-cap",
         "no-mistakes/vitest-timeout-cap",
+        "no-mistakes/future-plugin-rule",
         "vitest-timeout-cap,",
         "vitest-timeout-cap,no-eager-promise-fanout",
     ] {
@@ -34,6 +35,10 @@ fn only_exact_plugin_names_are_recognized() {
         "vitest-timeout-caps",
         "other/vitest-timeout-cap",
         "complexity",
+        "future-plugin-rule",
+        "no-mistakes/complexity",
+        "no-mistakes/",
+        "no-mistakes/other/rule",
         "",
     ] {
         assert!(!is_eslint_plugin_rule(name), "{name}");

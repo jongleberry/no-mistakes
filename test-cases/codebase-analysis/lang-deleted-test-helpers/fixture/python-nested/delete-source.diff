@@ -1,0 +1,8 @@
+diff --git a/app/plum.py b/app/plum.py
+deleted file mode 100644
+index 1111111..0000000
+--- a/app/plum.py
++++ /dev/null
+@@ -1,2 +0,0 @@
+-def make_plum():
+-    return 'plum'

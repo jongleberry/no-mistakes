@@ -3,6 +3,17 @@ use super::{modules::Modules, InlineTest, RustTestFacts};
 use std::path::{Path, PathBuf};
 
 impl RustTestFacts {
+    /// Missing files have no compiled targets. Use the manifest's explicit
+    /// test paths and the same discovery rules as for files still on disk.
+    pub(crate) fn integration_entry(&self, path: &Path, owner: &Path) -> bool {
+        self.explicit_test(path)
+            || self
+                .crates
+                .get(owner)
+                .and_then(|pkg| pkg.inferred_directory(path, owner))
+                == Some("tests")
+    }
+
     pub(crate) fn explicit_test(&self, path: &Path) -> bool {
         self.explicit_tests.contains(path)
     }

@@ -46,6 +46,7 @@ test("release version sync pins native packages and agent plugins to the main pa
       assert.equal(readJson(join(root, "packages", name, "package.json")).version, "1.2.3");
     }
     const main = readJson(join(root, "packages", "no-mistakes", "package.json"));
+    assert.equal(main.version, "1.2.3");
     assert.deepEqual(Object.values(main.optionalDependencies), Array(4).fill("1.2.3"));
     for (const file of PLUGIN_MANIFESTS) {
       assert.equal(readFileSync(join(root, file), "utf8"), plugin("1.2.3"));

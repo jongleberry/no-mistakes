@@ -86,3 +86,27 @@ fn expand_config_dir(value: &str, config_dir: &Path) -> String {
     };
     RepoPath::expand_native_dir_placeholder(value, CONFIG_DIR, config_dir)
 }
+
+impl EffectiveConfig {
+    fn effective_custom_conditions(&self) -> Vec<String> {
+        if self.custom_conditions_shadowed
+            || !resolution_supports_custom_conditions(self.resolved_mode())
+        {
+            return Vec::new();
+        }
+        self.custom_conditions.clone().unwrap_or_default()
+    }
+
+    fn possible_custom_conditions(&self) -> Vec<String> {
+        let Some(conditions) = self.custom_conditions.as_ref().filter(|c| !c.is_empty()) else {
+            return Vec::new();
+        };
+        let mode = self.resolved_mode();
+        if (!self.custom_conditions_shadowed && mode.is_some())
+            || (mode.is_some() && !resolution_supports_custom_conditions(mode))
+        {
+            return Vec::new();
+        }
+        conditions.clone()
+    }
+}

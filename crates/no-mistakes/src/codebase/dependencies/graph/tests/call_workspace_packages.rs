@@ -188,3 +188,40 @@ fn workspace_reexports_resolve_for_relative_importers_and_call_roots() {
     assert_eq!(roots.len(), 1, "{roots:#?}");
     assert!(has_symbol(&roots[0], &index, "libFn"), "{roots:#?}");
 }
+
+#[test]
+fn runtime_wrapper_entry_keeps_its_own_callback_without_static_callers_running() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/thistle-runtime-inputs")
+        .canonicalize()
+        .unwrap();
+    let config = crate::codebase::ts_resolver::resolve_tsconfig(None, &root).unwrap();
+    let graph = DepGraph::build_with_plan(
+        &root,
+        &config,
+        GraphBuildPlan {
+            calls: true,
+            imports: true,
+            runtime_workspace_entries: true,
+            ..GraphBuildPlan::default()
+        },
+    )
+    .unwrap();
+    let wrapper = root.join("packages/sprig/index.js");
+    let relay = root.join("packages/relay/index.js");
+    let roots = graph
+        .resolve_exported_callable_root(&wrapper, "setup")
+        .expect("runtime setup");
+    // Start at the redirected entry so an outer call cannot supply the same edge.
+    let loaded = [wrapper, relay, root.join("sweep.ts")]
+        .into_iter()
+        .collect();
+    let calls = graph.test_runtime_overlay().calls(&graph, &loaded, &roots);
+    let sources = calls.sources(&graph, &roots);
+    assert!(
+        sources.iter().any(|node| {
+            matches!(node, NodeId::Symbol { symbol, .. } if symbol.as_ref() == "sweep")
+        }),
+        "{sources:?}"
+    );
+}

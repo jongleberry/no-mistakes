@@ -62,3 +62,7 @@ a local router facade, import `koa` in the same file, construct the router at mo
 `birds.routes()` and `birds.allowedMethods()` to top-level `use` calls.
 The router declaration can be exported. Chaining also works, as in
 `app.use(birds.routes()).use(birds.allowedMethods())`.
+
+When checking a GET registration, look for the handler. A direct one-argument
+Express or unknown receiver lookup such as `fields.get("shade")` contributes
+no route. A chained `router.route("/cloth").get(list)` has a handler.

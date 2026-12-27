@@ -172,3 +172,66 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
         );
     }
 }
+
+#[test]
+fn inline_commonjs_router_uses_its_mount_path() {
+    let report = analyze_project(&fixture("inline-router"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/market/bolts", "/hours"]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].file, "uncertain.js");
+    assert_eq!(report.diagnostics[0].line, 3);
+}
+
+#[test]
+fn inline_commonjs_router_composes_at_registration_and_rejects_conditional_exports() {
+    let report = analyze_project(&fixture("inline-nested"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/car", "/fleet/water/ferry"]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 6);
+}
+
+#[test]
+fn inline_commonjs_router_tracks_computed_export_writes() {
+    let report = analyze_project(&fixture("inline-computed"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/rafts", "/lake/boats", "/speed"]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 4);
+}
+
+#[test]
+fn inline_commonjs_router_uses_factory_receiver_evidence_and_warns_on_dynamic_mounts() {
+    let report = analyze_project(&fixture("inline-factory"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/gallery/west/art"]);
+    let lines: Vec<_> = report.diagnostics.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [4, 5]);
+}
+
+#[test]
+fn inline_commonjs_router_keeps_ancestor_mounts_under_file_filters() {
+    for (case, file) in [
+        ("inline-router", "goods.js"),
+        ("inline-nested", "boats.js"),
+        ("inline-factory", "rooms.js"),
+    ] {
+        let root = fixture(case);
+        let all = analyze_project(&root, None, &[]).unwrap();
+        let selected = analyze_project(&root, None, &[file.into()]).unwrap();
+        let expected: Vec<_> = all.routes.into_iter().filter(|r| r.file == file).collect();
+        assert_eq!(expected.len(), 1);
+        assert_eq!(selected.routes, expected, "{case}");
+        assert!(selected.diagnostics.is_empty(), "{case}");
+    }
+}
+
+#[test]
+fn inline_commonjs_router_warns_for_selected_child_with_uncertain_export() {
+    let root = fixture("inline-computed");
+    let report = analyze_project(&root, None, &["tide.js".into()]).unwrap();
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].file, "app.js");
+    assert_eq!(report.diagnostics[0].line, 4);
+}

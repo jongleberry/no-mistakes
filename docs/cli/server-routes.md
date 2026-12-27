@@ -3,6 +3,11 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+A direct Express or unrecognized receiver call such as `app.get("theme")`
+or `fields.get("color")` has no handler and contributes no endpoint.
+Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
+register a GET route.
+
 A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds

@@ -85,7 +85,7 @@ An unread file is not named in these cases:
 
 ## Dynamic import()
 
-String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
+String-literal `import("...")` expressions are tracked as `dynamic-import` or `conditional-dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
 
 ```ts
 const mod = await import("./heavy-module.mts"); // tracked
@@ -145,7 +145,7 @@ A shadowing local function or reassigned binding gives no loader edge.
 Non-literal calls are not graph edges. `resolve-check` reports them as unresolved
 computed imports.
 
-**Workaround for graph traversal of non-literals:** `rg "require(" src/` to find call sites.
+**Workaround for graph traversal of non-literals:** `rg -F 'require(' src/` to find call sites.
 
 ## package.json#exports subpaths
 
@@ -182,7 +182,7 @@ This is usually fine — external packages are not project files. If you need to
 ## Non-TS/JS files in the graph
 
 TS/JS `import` edges only traverse `.mts`, `.ts`, `.tsx`, `.mjs`, `.js`,
-`.jsx` files. Configured language frontends are a different walk: Python, Go,
+`.jsx`, `.cts`, and `.cjs` files. Configured language frontends are a different walk: Python, Go,
 Rust, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and .NET files emit their
 own edge kinds inside the packages listed in `.no-mistakes.yml`. Query those
 with `dependents --relationship python` (or `go`, `rust`, `ruby`, `php`,
@@ -250,7 +250,7 @@ reference to an action (`owner/repo[/path]@<sha>`) to pin the same commit SHA.
 Local `./` actions, `docker://` refs, and non-SHA tag/branch refs are excluded.
 
 **Workaround:** `rg` for prose, comments, and file types with no graph domain.
-`importers` stays the fast TS/JS-only reverse static-import scan.
+Use `importers` for direct TS/JS imports. Add `--tests` for transitive test impact.
 
 ## Inline type qualifiers
 

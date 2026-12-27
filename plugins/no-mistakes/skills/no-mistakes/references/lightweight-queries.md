@@ -3,9 +3,9 @@
 Short-form queries for one file that skip structural-question formulation. Reach
 for these when the question is local ("what imports this file?", "is this export
 used?") and a full `dependents` traversal is more setup than the answer needs.
-`importers`, `exports-of`, `dead-exports`, `call-sites`, `resolve-check`, and
-`import-usages` emit JSON on a non-TTY (or with `--json`) and accept `--root`,
-`--tsconfig`, `--format`, and `--json`. `string-literals` and
+`importers`, `exports-of`, `dead-exports`, `call-sites`, and `resolve-check`
+emit JSON on a non-TTY (or with `--json`) and accept `--root`,
+`--tsconfig`, `--format`, and `--json`. `import-usages`, `string-literals`, and
 `static-call-properties` do the same with `--root`, `--format`, and `--json`, and
 have no `--tsconfig`. `effects` accepts those flags but stays
 `human` when piped unless you pass `--format json` or `--json`.
@@ -26,10 +26,8 @@ package entry points. Configured tsconfig `paths` aliases or `baseUrl` resolutio
 takes precedence and can resolve a subpath even when the package's `exports`
 blocks it. Otherwise, missing or blocked workspace subpaths do not create import
 edges. Unmatched third-party packages are outside this project-wide index.
-(Relative, alias, NodeNext `.js`, and declaration-only `.d.ts` imports are also
-resolved.) When a module ships a runtime `.js` and a `.d.ts` side by
-side at the same path, resolution prefers the runtime file, so a type-only
-import may attach to the `.js` rather than the `.d.ts`.
+When a local `.js` file has a sibling `.d.ts`, explicit type-only imports
+use the declaration and runtime imports use the implementation.
 
 Literal `#...` loads through a recognized `createRequire` use Node's runtime
 `require` conditions and ordered array alternatives in the loader's package

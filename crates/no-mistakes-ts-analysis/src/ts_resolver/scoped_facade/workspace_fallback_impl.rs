@@ -44,6 +44,10 @@ impl WorkspaceFallbackResolver<'_> {
 }
 
 impl ImportResolverFacade for WorkspaceFallbackResolver<'_> {
+    fn possible_custom_conditions(&self, importer: &Path) -> &[String] {
+        self.inner.possible_custom_conditions(importer)
+    }
+
     fn custom_conditions(&self, importer: &Path) -> &[String] {
         self.inner.custom_conditions(importer)
     }

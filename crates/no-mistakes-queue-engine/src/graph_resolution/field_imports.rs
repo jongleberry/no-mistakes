@@ -51,7 +51,9 @@ pub(crate) fn drop_unresolved_field_imports<R: ImportResolverFacade>(
     }
     for (path, file) in facts.iter_mut() {
         let dropped = drops.get(path);
-        restore_held(file, dropped);
+        if !file.class_fields.held.is_empty() {
+            restore_held(file, dropped);
+        }
         if let Some(fields) = dropped {
             drop_fields(file, fields);
         }

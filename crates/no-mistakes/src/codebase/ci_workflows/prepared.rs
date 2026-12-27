@@ -179,3 +179,22 @@ include!("prepared_projection.rs");
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "prepared_tests.rs"]
 mod tests;
+
+#[cfg(feature = "test-support")]
+impl PreparedWorkflowTopologyInputs {
+    pub fn test_initialized(&self) -> (bool, bool) {
+        (
+            self.topology.get().is_some(),
+            self.inventory_locations.get().is_some(),
+        )
+    }
+
+    pub fn test_matches_projection(
+        &self,
+        root: &Path,
+        ci: &CiConfig,
+        projected: &ParsedWorkflowSet,
+    ) -> bool {
+        self.matches_projection(root, ci, projected)
+    }
+}

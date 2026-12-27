@@ -356,3 +356,20 @@ fn production_exports_native_dotnet_static_check_json_snapshot() {
         &[("PATH", "")],
     );
 }
+
+#[test]
+fn production_exports_rust_module_reexport_check_json_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-module-reexport",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_module_reexport",
+        &[(
+            "rust_module_reexport",
+            root.clone(),
+            root.join("default.yml"),
+        )],
+    );
+}

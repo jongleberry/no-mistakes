@@ -95,9 +95,9 @@ test("cross-crate path imports retain their nested module owners", () => {
 });
 
 for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs"]) {
-  test(`nested registration module selects core tests for ${relative}`, () => {
+  test(`nested registration module selects facade tests without core for ${relative}`, () => {
     const file = `crates/no-mistakes-cli/src/registration/${relative}`;
-    const expected = ["no-mistakes", "no-mistakes-core", "no-mistakes-napi"];
+    const expected = ["no-mistakes", "no-mistakes-napi"];
     assert.deepEqual([...select([file]).selectedCrates].sort(), expected);
     const pathOwners = derivePathOwners(REPO_ROOT, graph, expandReverseDeps, {
       targetPaths: [file],
@@ -110,6 +110,13 @@ for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs
   });
 }
 
+test("split rule edits run the facade contracts without rebuilding core tests", () => {
+  for (const name of ["actions", "queues", "tsconfig-gate"]) {
+    const member = `no-mistakes-rules-${name}`;
+    const { selectedCrates } = select([`crates/${member}/src/lib.rs`]);
+    assert.deepEqual([...selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi", member]);
+  }
+});
 test("local Rust test plans cover all workspace libraries with unit tests", () => {
   const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
   // The facade disables its library test harness and registers integration suites instead.
@@ -581,7 +588,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-actions-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-actions"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
       ),
     ],
     [
@@ -608,7 +615,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-queues-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-queues"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
       ),
     ],
     [
@@ -1101,67 +1108,67 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-action-input-policy/fixture/violations/.github/workflows/widgets.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-checkout-credentials/fixture/3304-uses/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-composite-step-schema/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-docker-host-ports/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-download-integrity/fixture/helpers/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-action-timeout-pair/fixture/fail-step/.github/workflows/ci.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-cache-key-policy/fixture/broad-hash/.github/workflows/cache.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-cache-setup-policy/fixture/workflows/.github/workflows/steps.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-env-policy/fixture/violations/.github/workflows/ci.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-job-permissions/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-job-timeouts/fixture/step-sum/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-local-action-checkout/fixture/unit/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-no-insta-snapshot-updates/fixture/demo/.github/workflows/check.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-no-poll-wait-job/fixture/report/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-no-required-pr-path-filters/fixture/.github/workflows/required.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
@@ -1169,27 +1176,27 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-script-expressions/fixture/pass/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-step-timeouts/fixture/missing/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-test-timeout-literals/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-vitest-project-selection/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-workflow-script-paths/fixture/reported/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-core", "no-mistakes-rules-actions"],
     ],
     ["test-cases/rules/shell-compatibility/fixture/check.yml", ["no-mistakes-rules-actions"]],
     [

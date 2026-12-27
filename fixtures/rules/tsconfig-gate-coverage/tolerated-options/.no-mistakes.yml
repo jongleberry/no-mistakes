@@ -1,0 +1,9 @@
+checks:
+  commands:
+    - name: dawn
+      command: [tsc, --noEmit, -p, tsconfig.json]
+      fileArgs: none
+      always: true
+rules:
+  - rule: tsconfig-gate-coverage
+    scope: repository

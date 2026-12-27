@@ -31,12 +31,21 @@ pub(super) fn module_url_scripts<'a>(
 ) -> impl Iterator<Item = PathBuf> + 'a {
     let targets = facts.resource_calls.iter().flat_map(move |call| {
         let places = module_url_candidates(call, importer, resolver, workspace);
-        let mut found = places.iter().map(|place| {
+        let possible = crate::codebase::ts_resolver::possible_module_url_paths(
+            call, importer, resolver, workspace,
+        );
+        let visible_sources = |place: &PathBuf| {
             let paths = emitted_module_paths(place);
             let visible = paths.iter().filter_map(|path| lookup.visible_path(path));
             visible.map(Path::to_path_buf).collect::<Vec<_>>()
-        });
-        found.find(|files| !files.is_empty()).unwrap_or_default()
+        };
+        let mut targets = places
+            .iter()
+            .map(visible_sources)
+            .find(|files| !files.is_empty())
+            .unwrap_or_default();
+        targets.extend(possible.iter().flat_map(visible_sources));
+        targets
     });
     targets.filter(|path| is_indexable(path))
 }

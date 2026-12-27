@@ -1,8 +1,15 @@
-use super::common::{analyze_project, extract_file_with_factories, fixture};
+use super::common::{
+    analyze_project, extract_file_with_factories, fixture, prepare_test_project, FactsPathRemapper,
+};
 use no_mistakes_queue_engine::extract_model::{FileFacts, ProducerBinding};
-use no_mistakes_queue_engine::graph_model::diagnostics;
-use no_mistakes_queue_engine::EmptyTestScope;
+use no_mistakes_queue_engine::graph_build::build_report;
+use no_mistakes_queue_engine::graph_model::{diagnostics, ProjectReport};
+use no_mistakes_queue_engine::{
+    resolve_queue_relationships_with_resolver, EdgeKind, EmptyTestScope, QueueSide,
+    TestScopeMatcher,
+};
 use std::collections::HashMap;
+use std::path::Path;
 
 #[test]
 fn flow_producer_edges_are_supported() {
@@ -34,6 +41,60 @@ fn add_bulk_and_wildcard_worker_are_supported() {
     assert_eq!(report.check, vec![]);
     assert_eq!(report.jobs.len(), 2);
     assert!(report.workers.iter().any(|worker| worker.wildcard));
+}
+
+fn analyze_with_scope<S: TestScopeMatcher>(root: &Path, scope: &S) -> ProjectReport {
+    let prepared = prepare_test_project(root, None, &[]).unwrap();
+    let resolver = prepared.resolver();
+    let remapper = FactsPathRemapper::from_facts(&prepared.facts);
+    resolve_queue_relationships_with_resolver(
+        &prepared.root,
+        &prepared.facts,
+        &resolver,
+        &remapper,
+        scope,
+        |root, producers, workers, facts| build_report(root, producers, workers, facts, scope),
+    )
+}
+
+struct NoWorkerFiles;
+
+impl TestScopeMatcher for NoWorkerFiles {
+    fn is_match(&self, _root: &Path, _path: &Path) -> bool {
+        false
+    }
+
+    fn in_queue_scope(&self, side: QueueSide, _file: &str) -> bool {
+        side == QueueSide::Enqueues
+    }
+}
+
+#[test]
+fn wildcard_workers_emit_one_worker_edge_per_known_producer_job() {
+    let report = analyze_project(&fixture("wildcard-worker-edges"), None, &[]).unwrap();
+    assert_eq!(report.check, vec![]);
+    for job in ["first-job", "second-job", "known-job", "fallback-job"] {
+        let edges = report
+            .edges
+            .iter()
+            .filter(|edge| {
+                edge.from == format!("queues.ts#{job}")
+                    && edge.to == "workers.ts"
+                    && edge.kind == EdgeKind::QueueWorker
+            })
+            .count();
+        assert_eq!(edges, 1, "{job}: {:?}", report.edges);
+    }
+}
+
+#[test]
+fn an_out_of_scope_wildcard_worker_does_not_emit_a_worker_edge() {
+    let root = fixture("wildcard-worker-edges");
+    let report = analyze_with_scope(&root, &NoWorkerFiles);
+    assert!(!report
+        .edges
+        .iter()
+        .any(|edge| edge.kind == EdgeKind::QueueWorker));
 }
 
 #[test]

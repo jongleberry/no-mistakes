@@ -39,14 +39,34 @@ pub(super) fn queue_key(job: &JobKey) -> QueueKey {
     }
 }
 
-pub(super) fn wildcard_queues<'a>(
-    workers: impl IntoIterator<Item = &'a InternalWorker>,
-) -> HashSet<QueueKey> {
+pub(super) fn wildcard_worker_index(
+    workers: &[InternalWorker],
+) -> HashMap<QueueKey, Vec<&InternalWorker>> {
     workers
-        .into_iter()
-        .filter(|w| w.site.wildcard)
-        .filter_map(|w| w.queue.clone())
-        .collect()
+        .iter()
+        .filter(|worker| worker.site.wildcard)
+        .filter_map(|worker| worker.queue.clone().map(|queue| (queue, worker)))
+        .fold(HashMap::new(), |mut map, (queue, worker)| {
+            map.entry(queue).or_default().push(worker);
+            map
+        })
+}
+
+pub(super) fn workers_for_job<'a>(
+    job: &JobKey,
+    worker_index: &HashMap<JobKey, Vec<&'a InternalWorker>>,
+    wildcard_index: &HashMap<QueueKey, Vec<&'a InternalWorker>>,
+) -> Vec<&'a InternalWorker> {
+    let mut workers = worker_index.get(job).cloned().unwrap_or_default();
+    let Some(wildcards) = wildcard_index.get(&queue_key(job)) else {
+        return workers;
+    };
+    for &wildcard in wildcards {
+        if !workers.iter().any(|worker| std::ptr::eq(*worker, wildcard)) {
+            workers.push(wildcard);
+        }
+    }
+    workers
 }
 
 pub(super) fn record_unmatched_producers(

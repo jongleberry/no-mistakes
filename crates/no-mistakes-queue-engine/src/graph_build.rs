@@ -31,12 +31,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
     let producer_index = checks::index_producers(&producers);
     let worker_index = checks::index_workers(&workers);
-    let wildcards = checks::wildcard_queues(&workers);
-    let scoped_wildcards = checks::wildcard_queues(
-        workers
-            .iter()
-            .filter(|worker| file_scope::worker_in_scope(root, worker, test_scope)),
-    );
+    let wildcard_index = checks::wildcard_worker_index(&workers);
     let field_only = crate::factory_resolve::field_only_queue_names(facts);
     let mut relationships = Vec::new();
     let (mut check, single_flight_diagnostics) =
@@ -44,8 +39,8 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     let mut report_diagnostics = diagnostics(root, facts, &producers, &workers, test_scope);
     report_diagnostics.extend(single_flight_diagnostics);
     for (job, producers_for_job) in &producer_index {
-        let workers_for_job = worker_index.get(job).cloned().unwrap_or_default();
-        if workers_for_job.is_empty() && !wildcards.contains(&checks::queue_key(job)) {
+        let workers_for_job = checks::workers_for_job(job, &worker_index, &wildcard_index);
+        if workers_for_job.is_empty() {
             checks::record_unmatched_producers(
                 root,
                 producers_for_job,
@@ -56,13 +51,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
             );
             continue;
         }
-        let scoped = file_scope::matched_job(
-            root,
-            producers_for_job,
-            &workers_for_job,
-            scoped_wildcards.contains(&checks::queue_key(job)),
-            test_scope,
-        );
+        let scoped = file_scope::matched_job(root, producers_for_job, &workers_for_job, test_scope);
         if let Some((producers_in, workers_in)) = scoped {
             add_matched_job(
                 root,

@@ -41,14 +41,17 @@ impl ReferenceFacts<'_> {
 pub(crate) fn rust_name_gaps(facts: &LangFactMap) -> Vec<NameGap> {
     let index = GapIndex::new(facts, EdgeKind::RustUse);
     let each = |(id, source)| file_name_gaps(facts, &index, id, source);
-    index.files.par_iter().enumerate().flat_map_iter(each).collect()
+    let mut gaps: Vec<_> = index.files.par_iter().enumerate().flat_map_iter(each).collect();
+    for (file, members) in &facts.rust_members {
+        gaps.extend(members.uncertain_items.iter().map(|(target, name)| NameGap {
+            source: file.clone(), target: target.clone(), name: name.clone(),
+        }));
+    }
+    gaps
 }
 
 fn file_name_gaps(
-    facts: &LangFactMap,
-    index: &GapIndex<'_>,
-    source_id: usize,
-    source: &Declarer<'_>,
+    facts: &LangFactMap, index: &GapIndex<'_>, source_id: usize, source: &Declarer<'_>,
 ) -> Vec<NameGap> {
     let Some(packages) = source.packages.as_deref() else { return Vec::new() };
     let file = source.file;

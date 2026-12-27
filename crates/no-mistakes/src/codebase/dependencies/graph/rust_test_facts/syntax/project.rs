@@ -63,8 +63,11 @@ impl Parsed {
                 use syn::ext::IdentExt;
                 if let syn::Type::Path(ty) = alias.ty.as_ref() {
                     if ty.qself.is_none() && !self.is_generic_start(&ty.path) {
-                        self.type_aliases
-                            .push((alias.ident.unraw().to_string(), self.owner_path(ty)));
+                        self.type_aliases.push((
+                            alias.ident.unraw().to_string(),
+                            self.owner_path(ty),
+                            self.specialization(ty),
+                        ));
                     }
                 }
             }
@@ -97,7 +100,26 @@ impl Parsed {
         if members.is_empty() {
             return;
         }
-        self.inherent_impls.push((self.owner_path(owner), members));
+        self.inherent_impls
+            .push((self.owner_path(owner), members, self.specialization(owner)));
+    }
+
+    // Only a single named argument distinguishes these specializations.
+    // A parameter in a blanket implementation must still match every use.
+    fn specialization(&self, owner: &syn::TypePath) -> Option<String> {
+        use syn::ext::IdentExt;
+        let syn::PathArguments::AngleBracketed(args) = &owner.path.segments.last()?.arguments
+        else {
+            return None;
+        };
+        if args.args.len() != 1 {
+            return None;
+        }
+        let syn::GenericArgument::Type(syn::Type::Path(arg)) = args.args.first()? else {
+            return None;
+        };
+        let name = arg.path.get_ident()?.unraw().to_string();
+        (!self.generic_types.contains(&name)).then_some(name)
     }
 
     fn owner_path(&self, owner: &syn::TypePath) -> super::ScopedPath {

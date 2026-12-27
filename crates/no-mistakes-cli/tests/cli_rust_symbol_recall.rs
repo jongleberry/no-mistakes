@@ -3,7 +3,13 @@ use std::path::Path;
 use std::process::Command;
 
 fn query(args: &[&str]) -> Value {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/rust-symbol-recall");
+    query_fixture("rust-symbol-recall", args)
+}
+
+fn query_fixture(fixture: &str, args: &[&str]) -> Value {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures")
+        .join(fixture);
     let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(args)
         .args(["--format", "json", "--root"])
@@ -91,4 +97,69 @@ fn conditional_alias_keeps_each_configurations_owner() {
             "{report}"
         );
     }
+}
+
+#[test]
+fn reversed_aliases_keep_the_shared_implementation() {
+    let query = |args: &[&str]| query_fixture("rust-reversed-aliases", args);
+    let report = query(&["dependents", "src/shared.rs#launch"]);
+    let files = report["files"].as_array().expect("dependents");
+    assert_eq!(files.len(), 1, "{report}");
+    assert_eq!(files[0]["path"], "src/calls.rs");
+    let sites = query(&["call-sites", "src/shared.rs", "launch"]);
+    let impact = query(&[
+        "symbols",
+        "src/shared.rs",
+        "--mode",
+        "signature-impact",
+        "--symbol",
+        "launch",
+    ]);
+    for calls in [&sites["callSites"], &impact["productionCallers"]] {
+        let calls = calls.as_array().expect("callers");
+        assert!(!calls.is_empty(), "{sites} {impact}");
+        assert!(
+            calls.iter().all(|c| c["file"] == "src/calls.rs"),
+            "{calls:?}"
+        );
+    }
+}
+
+#[test]
+fn distinct_alias_specializations_have_separate_callers() {
+    for kind in ["byte", "text"] {
+        let report = query_fixture(
+            "rust-reversed-aliases",
+            &["dependents", &format!("src/{kind}.rs#open")],
+        );
+        let files = report["files"].as_array().expect("dependents");
+        assert_eq!(files.len(), 1, "{report}");
+        assert_eq!(files[0]["path"], format!("src/read_{kind}.rs"));
+    }
+}
+
+#[test]
+fn cyclic_aliases_warn_without_inventing_an_implementation_owner() {
+    let report = query_fixture("rust-alias-cycle", &["dependents", "src/shared.rs#launch"]);
+    assert_eq!(report["files"], serde_json::json!([]), "{report}");
+    assert_eq!(
+        report["diagnostics"][0]["kind"], "unplaced-rust-name",
+        "{report}"
+    );
+    assert_eq!(report["diagnostics"][0]["file"], "src/calls.rs");
+}
+
+#[test]
+fn computed_include_can_borrow_an_otherwise_unreachable_receiver() {
+    let report = query_fixture(
+        "rust-receiver-include",
+        &["dependents", "host/src/lib.rs#measure"],
+    );
+    let diagnostics = report["diagnostics"].as_array().expect("diagnostics");
+    assert!(
+        diagnostics
+            .iter()
+            .any(|d| d["kind"] == "unplaced-rust-name" && d["file"] == "consumer/src/reader.rs"),
+        "{report}"
+    );
 }

@@ -4,6 +4,11 @@ When a computed module path could change the answer, the traversal is partial.
 The `computed-import` diagnostic names the caller. The file list includes only
 known edges, so an empty list with this warning cannot rule out a dependency.
 
+In Rust, a cycle of type aliases without a concrete declaration cannot prove
+which file owns an associated function. The query reports the possible caller
+as `unplaced-rust-name`. A computed `include!` can also bring a receiver call
+into another package, so that package's methods may still have callers.
+
 Reverse traversal reveals the files, tests and modules that can be affected by
 an edit. A transitive consumer may be affected even without a direct import.
 

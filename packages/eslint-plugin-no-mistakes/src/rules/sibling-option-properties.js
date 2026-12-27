@@ -57,15 +57,18 @@ function resolveStaticLiteral(node, sourceCode, seen = new Set()) {
     return { known: false };
   }
   if (current.type === "Identifier") {
-    const init = constantInitializer(current, sourceCode, seen);
-    if (init) return resolveStaticLiteral(init, sourceCode, seen);
+    const init = constantInitializer(current, sourceCode);
+    if (init && !seen.has(init)) {
+      seen.add(init);
+      return resolveStaticLiteral(init, sourceCode, seen);
+    }
   }
   return { known: false };
 }
 
-function constantInitializer(identifier, sourceCode, seen) {
+function constantInitializer(identifier, sourceCode) {
   const variable = findVariable(sourceCode, identifier);
-  if (!variable || seen.has(variable) || variable.defs.length !== 1) return null;
+  if (!variable || variable.defs.length !== 1) return null;
   const def = variable.defs[0];
   if (
     def.type !== "Variable" ||
@@ -75,17 +78,24 @@ function constantInitializer(identifier, sourceCode, seen) {
     hasLaterWrite(variable)
   )
     return null;
-  seen.add(variable);
   return def.node.init;
 }
 
 // Guard truthiness is broader than the JSON literals allowed for whenValue.
-function guardTruth(expression, sourceCode, seen = new Set()) {
+function guardTruth(expression, sourceCode, values = new Map()) {
   const node = unwrapExpression(expression);
   switch (node.type) {
     case "Identifier": {
-      const init = constantInitializer(node, sourceCode, seen);
-      if (init) return guardTruth(init, sourceCode, seen);
+      const init = constantInitializer(node, sourceCode);
+      if (init) {
+        // Only an active recursion sees the provisional unknown. Sibling
+        // operands reuse the completed value, even in a shared alias graph.
+        if (values.has(init)) return values.get(init);
+        values.set(init, null);
+        const truth = guardTruth(init, sourceCode, values);
+        values.set(init, truth);
+        return truth;
+      }
       if (["undefined", "NaN"].includes(node.name) && !findVariable(sourceCode, node)?.defs.length)
         return false;
       return null;
@@ -103,13 +113,13 @@ function guardTruth(expression, sourceCode, seen = new Set()) {
       if (node.operator === "void") return false;
       if (node.operator === "typeof") return true;
       if (node.operator === "!") {
-        const value = guardTruth(node.argument, sourceCode, seen);
+        const value = guardTruth(node.argument, sourceCode, values);
         return value === null ? null : !value;
       }
       break;
     case "LogicalExpression": {
-      const left = guardTruth(node.left, sourceCode, seen);
-      const right = guardTruth(node.right, sourceCode, seen);
+      const left = guardTruth(node.left, sourceCode, values);
+      const right = guardTruth(node.right, sourceCode, values);
       if (node.operator === "&&") return left === false || right === false ? false : left && right;
       if (node.operator === "||")
         return left || right || (left === false && right === false ? false : null);

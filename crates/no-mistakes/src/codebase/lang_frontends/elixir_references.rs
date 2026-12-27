@@ -31,8 +31,7 @@ fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes
     let Some(module) = child_of_kind(args, "alias") else {
         return;
     };
-    let path: String = source[module.byte_range()].split_whitespace().collect();
-    let path = path.strip_prefix("Elixir.").unwrap_or(&path);
+    let path = expand(&source[module.byte_range()], module.start_byte(), prefixes);
     let renamed = child_of_kind(args, "keywords").and_then(|keywords| {
         let mut cursor = keywords.walk();
         let mut pairs = keywords.named_children(&mut cursor);
@@ -43,11 +42,11 @@ fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes
                 .then(|| &source[value.byte_range()])
         })
     });
-    let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(path));
+    let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(&path));
     prefixes
         .entry(short.to_owned())
         .or_default()
-        .push((end, path.to_owned()));
+        .push((end, path));
 }
 
 fn expand(name: &str, position: usize, prefixes: &mut Prefixes) -> String {
@@ -56,15 +55,13 @@ fn expand(name: &str, position: usize, prefixes: &mut Prefixes) -> String {
     if let Some(absolute) = name.strip_prefix("Elixir.") {
         return absolute.to_owned();
     }
-    let Some((head, tail)) = name.split_once('.') else {
-        return name;
-    };
+    let head = name.split('.').next().unwrap_or(&name);
     if let Some(bindings) = prefixes.get_mut(head) {
         while bindings.last().is_some_and(|(end, _)| *end <= position) {
             bindings.pop();
         }
         if let Some((_, path)) = bindings.last() {
-            return format!("{path}.{tail}");
+            return format!("{path}{}", &name[head.len()..]);
         }
     }
     name
@@ -96,10 +93,17 @@ pub(super) fn module_references(
             }
             _ => {}
         }
+        // Parentheses group expressions without introducing a scope. A
+        // directive lasts to the end of its enclosing branch or clause.
+        let end = match node.kind() {
+            "do_block" | "else_block" | "rescue_block" | "catch_block" | "after_block"
+            | "stab_clause" | "anonymous_function" | "pair" => node.end_byte(),
+            _ => end,
+        };
         let start = pending.len();
         pending.extend(
             node.named_children(&mut node.walk())
-                .map(|child| (child, node.end_byte())),
+                .map(|child| (child, end)),
         );
         pending[start..].reverse();
         // Elixir nests sibling branches inside do_block. While queuing the

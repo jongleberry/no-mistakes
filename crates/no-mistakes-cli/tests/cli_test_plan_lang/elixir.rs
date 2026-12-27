@@ -37,6 +37,7 @@ fn elixir_qualified_modules_trace_without_an_import() {
             "test/shop/absolute_test.exs",
             "test/shop/alias_test.exs",
             "test/shop/capture_test.exs",
+            "test/shop/chained_test.exs",
             "test/shop/conditional_test.exs",
             "test/shop/full_test.exs",
             "test/shop/prefix_test.exs",
@@ -61,7 +62,8 @@ fn elixir_qualified_modules_trace_without_an_import() {
     assert_eq!(
         graph["files"],
         serde_json::json!([
-            {"path":"test/shop/other_test.exs","depth":1,"via":["elixir-ref"]}
+            {"path":"test/shop/other_test.exs","depth":1,"via":["elixir-ref"]},
+            {"path":"test/shop/parentheses_test.exs","depth":1,"via":["elixir-ref"]}
         ])
     );
     let nested = report(&[

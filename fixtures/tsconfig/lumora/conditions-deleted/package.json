@@ -1,0 +1,1 @@
+{"name":"lumora-pkg","private":true,"exports":{"./only":{"alpha":"./alpha.ts"},"./branch":{"alpha":"./alpha.ts","default":"./fallback.ts"}}}

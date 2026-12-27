@@ -907,6 +907,12 @@ names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
+Custom conditions apply only when the effective module resolution mode is
+`bundler`, `Node16`, or `NodeNext` (including TypeScript 6 defaults when
+`moduleResolution` is omitted); legacy modes such as `node10` and `classic`
+ignore them. Conditions inherit through `extends`, are replaced by a child
+array, and are cleared by `null` or `[]`. A malformed `customConditions` value counts
+as unset while the rest of the config still applies.
 Use `dependents` on each target to verify ownership.
 
 ### Jinja template impact

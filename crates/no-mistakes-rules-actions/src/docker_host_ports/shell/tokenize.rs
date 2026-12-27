@@ -5,10 +5,12 @@ use crate::shell_words::redirect::{RedirectReader, Redirects};
 pub(super) fn commands(script: &str, keep_substitutions: bool) -> Vec<Command> {
     let chars: Vec<char> = script.chars().collect();
     let mut tokens = Tok::new(&chars);
+    tokens.array_words = arrays::assignment_mask(script);
     tokens.keep_substitutions = keep_substitutions;
     tokens.finish()
 }
 
+mod arrays;
 mod group;
 mod quote;
 mod redirect;
@@ -19,6 +21,7 @@ struct Tok<'a> {
     line: usize,
     word: String,
     word_line: usize,
+    array_words: Vec<bool>,
     open: bool,
     word_dynamic: bool,
     word_unquoted_dynamic: bool,
@@ -39,6 +42,7 @@ impl<'a> Tok<'a> {
             line: 1,
             word: String::new(),
             word_line: 1,
+            array_words: Vec::new(),
             open: false,
             word_dynamic: false,
             word_unquoted_dynamic: false,
@@ -167,7 +171,7 @@ impl<'a> Tok<'a> {
     }
 
     fn flush_word(&mut self) {
-        if self.open && !self.is_redirect_operand() {
+        if self.open && !self.is_redirect_operand() && !self.in_array() {
             let may_split = self.word_unquoted_dynamic || self.word.contains("${{");
             self.command.words.push(Word {
                 text: std::mem::take(&mut self.word),

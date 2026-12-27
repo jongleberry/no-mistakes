@@ -1,5 +1,5 @@
 use super::{fact_collection, finite_set_plan, prepared, results, CheckResults};
-use crate::check_discovery::{discover_check_file_views_from_snapshot, select_graph_files};
+use crate::check_discovery::{discover_for_check, select_graph_files};
 use anyhow::Result;
 use no_mistakes::codebase::rules::disable_directive_audit::PreparedDisableDirectives;
 use no_mistakes::codebase::rules::rule_selectors::RuleSelection;
@@ -29,7 +29,7 @@ fn run(
     set_timeout_phase("check.prepare");
     check_timeout()?;
     let root = root.canonicalize().unwrap_or(root);
-    let prepared = prepared::prepare_with_session(
+    let mut prepared = prepared::prepare_with_session(
         &session,
         &root,
         config_path.as_deref(),
@@ -41,7 +41,6 @@ fn run(
             allow_shrink_base: options.base.as_deref(),
         },
     )?;
-    let (config_path, config) = (prepared.config_path.clone(), &prepared.config);
     let sources = prepared.visible_paths.source_store_for(&root);
     let baseline = baseline::load_baseline(&root, &prepared, &sources, write_mode)?;
     let mut check_plan = setup::build(
@@ -60,14 +59,10 @@ fn run(
     set_timeout_phase("check.discovery");
     check_discovery_deadline()?;
     let (views, discover_duration) = measure_if_enabled("discovery", TimingKind::Serial, || {
-        discover_check_file_views_from_snapshot(
-            &root,
-            config,
-            &config.filesystem.skip_directories,
-            check_plan.unique_exports_enabled,
-            prepared.visible_paths.as_ref(),
-        )
+        discover_for_check(&root, &mut prepared, check_plan.unique_exports_enabled)
     });
+    let views = views?;
+    let (config_path, config) = (prepared.config_path.clone(), &prepared.config);
     let mut disable_directives = PreparedDisableDirectives::prepare_with_deferred_duplicate_bodies(
         &root,
         config,

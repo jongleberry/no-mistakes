@@ -115,6 +115,11 @@ impl RefVisitor<'_> {
         if has_non_test_cfg(attrs) {
             self.in_cfg_gated = true;
         }
+        self.with_type_params(&sig.generics, |this| this.visit_fn_body(sig, body));
+        (self.in_cfg_test, self.in_cfg_gated) = (prev_test, prev_cfg);
+    }
+
+    fn visit_fn_body(&mut self, sig: &Signature, body: Option<&Block>) {
         self.visit_signature(sig);
         if let Some(block) = body {
             let mut params = Vec::new();
@@ -123,7 +128,6 @@ impl RefVisitor<'_> {
             self.visit_block(block);
             self.locals.pop();
         }
-        (self.in_cfg_test, self.in_cfg_gated) = (prev_test, prev_cfg);
     }
 
     pub(super) fn visit_cfg_expr_block(&mut self, node: &syn::ExprBlock) {

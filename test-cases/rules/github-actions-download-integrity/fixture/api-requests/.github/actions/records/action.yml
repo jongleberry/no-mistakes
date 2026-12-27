@@ -1,0 +1,19 @@
+name: Update records
+runs:
+  using: composite
+  steps:
+    - run: |
+        curl -X POST "https://api.example.com/v1/records" -H "Content-Type: application/json" --data '{"a":1}'
+      shell: bash
+    - shell: bash
+      run: |
+        curl -XPUT https://api.example.com/put
+        curl --request PATCH https://api.example.com/patch
+        curl --request=DELETE https://api.example.com/delete
+        curl --data 'a=b' https://api.example.com/data
+        curl --form file=@report.txt https://api.example.com/upload
+        curl -fsS -d 'a=b' https://api.example.com/save -o result.json
+        curl -X POST https://api.example.com/run | bash
+        curl -X POST https://api.example.com/file > result.txt
+        reply=$(curl --data-binary @input https://api.example.com/capture)
+        curl -G -d a=b https://api.example.com/get

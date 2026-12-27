@@ -149,7 +149,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-lock-inventory: options.include [\"src/**/*.rs\"] matches no supported source files. Check the paths and the languages supported by postgres-lock-inventory."
+      ]
     }
   }
 }

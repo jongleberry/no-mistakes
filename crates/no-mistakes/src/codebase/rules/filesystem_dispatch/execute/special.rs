@@ -96,6 +96,9 @@ pub(super) fn spawn<'a>(
                     config,
                     candidates.candidates(VITEST_PROJECT_MAPPING),
                     vitest_catalog,
+                    snapshot,
+                    inputs.facts,
+                    session,
                 )
             });
             acc.lock()

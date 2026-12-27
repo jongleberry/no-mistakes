@@ -1,4 +1,5 @@
 mod prepare_low;
+mod source_warnings;
 mod support;
 use crate::config::v2::{
     schema::RuleDef, AnalysisFallback, Effort, NoMistakesConfig, Unanalyzable,
@@ -6,6 +7,7 @@ use crate::config::v2::{
 use anyhow::Result;
 pub use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 pub(crate) use prepare_low::prepare_requested_rule_config;
+pub(crate) use source_warnings::source_warnings;
 use std::path::{Path, PathBuf};
 pub use support::RuleEffortSupport;
 use support::SUPPORT;

@@ -1,0 +1,5 @@
+{
+  "compilerOptions": {
+    "paths": { "@fixture": ["./src/build/fixture.test.ts", "./src/fixture.ts"] }
+  }
+}

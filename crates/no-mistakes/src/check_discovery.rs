@@ -7,6 +7,34 @@ mod views;
 
 use project_reopen::{explicit_reopened_roots, unresolved_typed_reopen_suffixes};
 
+/// Check selectors before fact collection can discard the filesystem view
+/// for a graph-only run. Use the same prepared roots and nested test paths.
+#[doc(hidden)]
+pub fn discover_for_check(
+    root: &Path,
+    prepared: &mut crate::check_runner::prepared::PreparedCheckInputs,
+    unique_exports: bool,
+) -> anyhow::Result<views::CheckFileViews> {
+    let config = &prepared.config;
+    let views = discover_check_file_views_from_snapshot(
+        root,
+        config,
+        &config.filesystem.skip_directories,
+        unique_exports,
+        &prepared.visible_paths,
+    );
+    let warnings = crate::codebase::rules::analysis_policy::source_warnings(
+        root,
+        config,
+        &views.filesystem,
+        &prepared.visible_paths,
+        &prepared.test_body_selection,
+        &mut prepared.inferred_roots,
+    )?;
+    prepared.config.analysis_warnings.extend(warnings);
+    Ok(views)
+}
+
 pub fn discover_check_file_views_from_snapshot(
     root: &Path,
     config: &NoMistakesConfig,

@@ -41,6 +41,7 @@ impl Scan<'_> {
             ['<' | '>', ..] => 1,
             _ => return false,
         };
+        self.current.redirected_output |= remaining[..length].contains(&'>');
         if remaining[0] == '&' {
             self.flush_word();
         } else {

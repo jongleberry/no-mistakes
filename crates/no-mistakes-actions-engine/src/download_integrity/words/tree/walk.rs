@@ -76,7 +76,12 @@ impl Walker<'_> {
             self.push_command(node, Vec::new(), false, false, false);
         }
         if let Some(body) = node.child_by_field_name("body") {
+            let first = self.commands.len();
             self.walk(body, self.scoped && pipeline, self.scoped && outgoing);
+            // The caller can capture, pipe or redirect a function's stdout.
+            for command in &mut self.commands[first..] {
+                command.redirected_output = true;
+            }
         }
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {
@@ -102,20 +107,27 @@ impl Walker<'_> {
                     .named_children(&mut redirect.walk())
                     .any(|child| child.kind() == "pipeline")
         });
+        let first = self.commands.len();
+        let pipeline = in_pipeline || heredoc_pipes;
+        let outgoing = pipes_to_next || heredoc_pipes;
         if let Some(body) = body {
-            self.walk(
-                body,
-                in_pipeline || heredoc_pipes,
-                pipes_to_next || heredoc_pipes,
-            );
+            self.walk(body, pipeline, outgoing);
         } else if self.scoped {
-            self.push_command(
-                node,
-                Vec::new(),
-                false,
-                in_pipeline || heredoc_pipes,
-                pipes_to_next || heredoc_pipes,
-            );
+            self.push_command(node, Vec::new(), false, pipeline, outgoing);
+        }
+        if redirects_output(node, self.script) {
+            // Bash redirects only the last operand of an ungrouped && or || list.
+            let start = body
+                .filter(|body| body.kind() == "list")
+                .and_then(|list| {
+                    list.named_children(&mut list.walk())
+                        .filter(|child| child.kind() != "comment")
+                        .last()
+                })
+                .map_or(0, |last| self.char_offset(last.start_byte()));
+            for command in &mut self.commands[first..] {
+                command.redirected_output |= command.anchor >= start;
+            }
         }
         for redirect in redirects {
             self.walk_nested(redirect);
@@ -137,7 +149,15 @@ impl Walker<'_> {
             .collect();
         let len = children.len();
         for (index, child) in children.into_iter().enumerate() {
+            let first = self.commands.len();
             self.walk(child, true, index + 1 < len);
+            // A group can reset the direct pipeline flags of its children.
+            // Its inherited stdout still feeds the next stage.
+            if index + 1 < len {
+                for command in &mut self.commands[first..] {
+                    command.redirected_output = true;
+                }
+            }
         }
     }
 
@@ -157,4 +177,17 @@ impl Walker<'_> {
             }
         }
     }
+}
+
+pub(super) fn redirects_output(node: Node<'_>, source: &str) -> bool {
+    node.named_children(&mut node.walk()).any(|child| {
+        if child.kind() == "heredoc_redirect" {
+            return redirects_output(child, source);
+        }
+        if child.kind() != "file_redirect" {
+            return false;
+        }
+        let text = &source[child.byte_range()];
+        text.starts_with(['>', '&']) || text.starts_with("1>")
+    })
 }

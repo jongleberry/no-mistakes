@@ -179,3 +179,13 @@ the included file. Check stderr and test plan warnings for
 `django-route-unresolved`. Registrations inside `if`, `for` and `try` blocks
 are omitted from routes and HTTP edges. Check those blocks, format suffixes,
 language prefixes and imported pattern lists before relying on an empty result.
+
+### PHP class imports
+
+For `use DateTime;`, check for a global declaration of `DateTime`. To import a
+project class in a namespace, write its full name, for example
+`use App\Utils\DateTime;`. An alias changes the name used locally.
+
+An alias applies to subsequent declarations. If several files in the app
+declare the same full class name, the graph lists all possible targets.
+Check the bootstrap to determine which one loads.

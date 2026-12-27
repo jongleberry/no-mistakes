@@ -16,6 +16,8 @@ pub(in crate::integration_tests::test_config::playwright) enum Entry {
     Project,
     Empty,
     Absent,
+    // An opaque item can add projects without replacing its siblings.
+    Addition,
     Unresolved(Option<UnresolvedSite>),
 }
 
@@ -25,7 +27,7 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<(Vec<Options>, Option<UnresolvedSite>)> {
+) -> Result<(Vec<Options>, Option<UnresolvedSite>, bool)> {
     let mut options = project_options_inner(program, object, source, path, resolver)?;
     let mut specific = None;
     let mut generic = false;
@@ -34,7 +36,7 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
             Entry::Unresolved(Some(site)) => {
                 specific.get_or_insert(site);
             }
-            Entry::Unresolved(None) => generic = true,
+            Entry::Addition | Entry::Unresolved(None) => generic = true,
             _ => {}
         }
     }
@@ -46,8 +48,15 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
     } else {
         specific
     };
+    let declared_empty = options
+        .iter()
+        .any(|option| matches!(option.list_entry, Entry::Empty));
+    let replacement = options
+        .iter()
+        .any(|option| matches!(option.list_entry, Entry::Unresolved(_)));
     options.retain(|option| matches!(option.list_entry, Entry::Project));
-    Ok((options, unresolved))
+    let empty = declared_empty && options.is_empty();
+    Ok((options, unresolved, empty || replacement))
 }
 
 pub(in crate::integration_tests::test_config::playwright) fn array_options(
@@ -72,7 +81,7 @@ pub(in crate::integration_tests::test_config::playwright) fn array_options(
         }
         if options.len() == start {
             options.push(Options {
-                list_entry: Entry::Unresolved(None),
+                list_entry: Entry::Addition,
                 ..Default::default()
             });
         }
@@ -130,7 +139,7 @@ impl Selection {
             let list_unresolved = projects.is_empty()
                 || projects
                     .iter()
-                    .any(|o| matches!(o.list_entry, Entry::Unresolved(_)));
+                    .any(|o| matches!(o.list_entry, Entry::Addition | Entry::Unresolved(_)));
             let site = if list_unresolved {
                 None
             } else {

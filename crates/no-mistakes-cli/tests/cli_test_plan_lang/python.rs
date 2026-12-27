@@ -329,6 +329,33 @@ fn tests_why_prints_unresolved_python_imports() {
 }
 
 #[test]
+fn unconfigured_language_reports_setting() {
+    let root = fixture("issue-9926");
+    for args in [
+        &["dependents", "a.py", "--format", "json"][..],
+        &["dependencies", "b.py", "--format", "json"],
+        &["impacted-checks", "a.py", "--format", "json"],
+        &["tests", "plan", "python", "--changed-file", "a.py", "--format", "json"],
+    ] {
+        let output = query(&root, DEFAULT, args);
+        assert!(output.contains("unconfigured-language"), "{output}");
+        assert!(output.contains("tests.python.packages"), "{output}");
+    }
+    let root = root.join("mixed");
+    for (file, setting) in [
+        ("other.py", "tests.python.packages"),
+        ("other.go", "tests.go.modules"),
+        ("other.rb", "tests.rails.apps"),
+        ("other.php", "tests.php.apps"),
+        ("included/a.py", ""),
+    ] {
+        let output = query(&root, DEFAULT, &["dependents", file, "--format", "json"]);
+        assert_eq!(output.contains("unconfigured-language"), !setting.is_empty(), "{output}");
+        assert!(output.contains(setting), "{output}");
+    }
+}
+
+#[test]
 fn impacted_checks_reports_unresolved_python_imports_once() {
     let root = layout("unlisted");
     let args = ["impacted-checks", UNLISTED, "--format", "json"];
@@ -418,32 +445,5 @@ fn ignored_changed_python_tests_include_their_helpers() {
     ] {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
-    }
-}
-
-#[test]
-fn unconfigured_language_reports_setting() {
-    let root = fixture("issue-9926");
-    for args in [
-        &["dependents", "a.py", "--format", "json"][..],
-        &["dependencies", "b.py", "--format", "json"],
-        &["impacted-checks", "a.py", "--format", "json"],
-        &["tests", "plan", "python", "--changed-file", "a.py", "--format", "json"],
-    ] {
-        let output = query(&root, DEFAULT, args);
-        assert!(output.contains("unconfigured-language"), "{output}");
-        assert!(output.contains("tests.python.packages"), "{output}");
-    }
-    let root = root.join("mixed");
-    for (file, setting) in [
-        ("other.py", "tests.python.packages"),
-        ("other.go", "tests.go.modules"),
-        ("other.rb", "tests.rails.apps"),
-        ("other.php", "tests.php.apps"),
-        ("included/a.py", ""),
-    ] {
-        let output = query(&root, DEFAULT, &["dependents", file, "--format", "json"]);
-        assert_eq!(output.contains("unconfigured-language"), !setting.is_empty(), "{output}");
-        assert!(output.contains(setting), "{output}");
     }
 }

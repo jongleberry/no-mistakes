@@ -160,6 +160,10 @@ pub(crate) fn package_warnings(
         .iter()
         .filter_map(|file| {
             let path = crate::config::resolve(root, std::path::Path::new(file));
+            // Cargo discovers workspace members and shared inputs from the root manifest.
+            if file.ends_with(".rs") && root.join("Cargo.toml").is_file() {
+                return None;
+            }
             let message = crate::codebase::lang_frontends::package_scope::gap(root, config, &path)?;
             Some(Warning {
                 r#type: "unconfigured-language".into(),

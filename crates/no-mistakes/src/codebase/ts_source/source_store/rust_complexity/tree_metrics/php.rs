@@ -4,9 +4,11 @@ use tree_sitter::Node;
 pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     let name = || field(node, source, "name").unwrap_or_default().to_owned();
     match node.kind() {
-        "formal_parameters" | "attribute_list" | "const_declaration" | "property_declaration" => {
-            Event::Skip
-        }
+        "formal_parameters"
+        | "attribute_list"
+        | "const_declaration"
+        | "property_declaration"
+        | "enum_case" => Event::Skip,
         "namespace_definition" if node.child_by_field_name("body").is_none() => {
             Event::Namespace(format!("{}::", name()))
         }

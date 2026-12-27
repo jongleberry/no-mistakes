@@ -31,3 +31,8 @@ function makeService() {
         public $value = false ? 2 : 3;
     };
 }
+
+function makeStatus() {
+    enum Status: int { case Ready = true ? 1 : 2; }
+    return Status::Ready;
+}

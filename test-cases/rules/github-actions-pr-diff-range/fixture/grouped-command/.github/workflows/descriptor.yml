@@ -1,0 +1,33 @@
+name: redirect ownership
+on: pull_request
+jobs:
+  diverted:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          { echo 'affected --base A --head B' >&2; generate; } > run.sh
+          bash run.sh
+      - run: |
+          ( echo 'affected --base A --head B' 1>&2; generate ) > run.sh
+          bash run.sh
+      - run: |
+          { echo 'affected --base A --head B' >&-; generate; } > run.sh
+          bash run.sh
+      - run: |
+          ( echo 'affected --base A --head B' >&2 ) 2>&1 > run.sh
+          bash run.sh
+      - run: |
+          { echo 'affected --base A --head B' > run.sh >&2; }
+          bash run.sh
+  captured:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          { echo 'affected --base A --head B' >&2; } > run.sh 2>&1
+          bash run.sh
+      - run: |
+          ( echo 'affected --base A --head B' 2>&1 >&2 ) > run.sh
+          sh run.sh
+      - run: |
+          { echo 'affected --base A --head B' >&2; } 2> run.sh
+          bash run.sh

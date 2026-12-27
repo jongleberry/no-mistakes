@@ -4,9 +4,10 @@ use oxc_ast::ast;
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
-pub(super) fn collect(program: &ast::Program<'_>) -> HashSet<String> {
+pub(super) fn collect(program: &ast::Program<'_>, members: bool) -> HashSet<String> {
     let mut visitor = Writes {
-        scopes: vec![function_scope(&program.body)],
+        members,
+        scopes: vec![function_scope(&program.body).into()],
         names: HashSet::new(),
         module_functions: super::bindings::module_functions(&program.body),
     };
@@ -14,14 +15,20 @@ pub(super) fn collect(program: &ast::Program<'_>) -> HashSet<String> {
     visitor.names
 }
 struct Writes {
-    scopes: Vec<HashSet<String>>,
+    members: bool,
+    scopes: Vec<properties::Scope>,
     names: HashSet<String>,
     module_functions: HashSet<String>,
 }
+mod properties;
 impl Writes {
     fn write(&mut self, name: &str) {
         // An unbound assignment can change the conventional global SQL tag.
-        let owner = self.scopes.iter().rposition(|scope| scope.contains(name));
+        let root = name.split_once('.').map_or(name, |(root, _)| root);
+        let owner = self
+            .scopes
+            .iter()
+            .rposition(|scope| scope.names.contains(root));
         if owner.is_none_or(|owner| owner == 0) {
             self.names.insert(name.to_string());
         }
@@ -33,18 +40,7 @@ impl Writes {
         if let Some(rest) = &params.rest {
             bound(&rest.rest.argument, &mut names);
         }
-        self.scopes.push(names);
-    }
-    fn loop_scope(&mut self, declaration: Option<&ast::VariableDeclaration<'_>>) {
-        let mut names = HashSet::new();
-        if let Some(value) =
-            declaration.filter(|value| value.kind != ast::VariableDeclarationKind::Var)
-        {
-            for value in &value.declarations {
-                bound(&value.id, &mut names);
-            }
-        }
-        self.scopes.push(names);
+        self.scopes.push(names.into());
     }
 }
 impl<'a> Visit<'a> for Writes {
@@ -66,12 +62,12 @@ impl<'a> Visit<'a> for Writes {
     }
     fn visit_function_body(&mut self, value: &ast::FunctionBody<'a>) {
         // Parameter initializers run before body declarations enter scope.
-        self.scopes.push(function_scope(&value.statements));
+        self.scopes.push(function_scope(&value.statements).into());
         walk::walk_function_body(self, value);
         self.scopes.pop();
     }
     fn visit_block_statement(&mut self, value: &ast::BlockStatement<'a>) {
-        self.scopes.push(lexical(&value.body));
+        self.scopes.push(lexical(&value.body).into());
         walk::walk_block_statement(self, value);
         self.scopes.pop();
     }
@@ -80,7 +76,7 @@ impl<'a> Visit<'a> for Writes {
         if let Some(param) = &value.param {
             bound(&param.pattern, &mut names);
         }
-        self.scopes.push(names);
+        self.scopes.push(names.into());
         walk::walk_catch_clause(self, value);
         self.scopes.pop();
     }
@@ -90,17 +86,17 @@ impl<'a> Visit<'a> for Writes {
             .as_ref()
             .map(|id| HashSet::from([id.name.to_string()]))
             .unwrap_or_default();
-        self.scopes.push(names);
+        self.scopes.push(names.into());
         walk::walk_class(self, value);
         self.scopes.pop();
     }
     fn visit_static_block(&mut self, value: &ast::StaticBlock<'a>) {
-        self.scopes.push(function_scope(&value.body));
+        self.scopes.push(function_scope(&value.body).into());
         walk::walk_static_block(self, value);
         self.scopes.pop();
     }
     fn visit_ts_module_block(&mut self, value: &ast::TSModuleBlock<'a>) {
-        self.scopes.push(function_scope(&value.body));
+        self.scopes.push(function_scope(&value.body).into());
         walk::walk_ts_module_block(self, value);
         self.scopes.pop();
     }
@@ -110,8 +106,8 @@ impl<'a> Visit<'a> for Writes {
             .cases
             .iter()
             .flat_map(|case| lexical(&case.consequent))
-            .collect();
-        self.scopes.push(names);
+            .collect::<HashSet<_>>();
+        self.scopes.push(names.into());
         self.visit_switch_cases(&value.cases);
         self.scopes.pop();
     }
@@ -167,6 +163,11 @@ impl<'a> Visit<'a> for Writes {
                 }
             }
         }
+        if self.members {
+            for declaration in &value.declarations {
+                self.alias(declaration);
+            }
+        }
         walk::walk_variable_declaration(self, value);
     }
     fn visit_assignment_target(&mut self, value: &ast::AssignmentTarget<'a>) {
@@ -178,16 +179,12 @@ impl<'a> Visit<'a> for Writes {
         walk::walk_assignment_target(self, value);
     }
     fn visit_simple_assignment_target(&mut self, value: &ast::SimpleAssignmentTarget<'a>) {
-        if super::raw::target(value) {
-            self.write("String");
-        }
+        self.property(super::raw::target(value));
         walk::walk_simple_assignment_target(self, value);
     }
     fn visit_unary_expression(&mut self, value: &ast::UnaryExpression<'a>) {
-        if value.operator == oxc_ast::ast::UnaryOperator::Delete
-            && super::raw::expression(&value.argument)
-        {
-            self.write("String");
+        if value.operator == oxc_ast::ast::UnaryOperator::Delete {
+            self.property(super::raw::expression(&value.argument));
         }
         walk::walk_unary_expression(self, value);
     }

@@ -1,0 +1,1 @@
+{"version":1,"entries":[{"file":"shop/tests/test_money.py","check":"foreign-subject","target":"core/src/acme_core/money.py"}]}

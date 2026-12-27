@@ -14,9 +14,11 @@ pub mod resolve {
     #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
     mod tests;
 }
+mod bindings;
 pub mod file_analysis;
 pub(crate) mod file_facts;
 pub mod import_routes;
+mod paths;
 pub mod route_analysis;
 
 #[doc(hidden)]

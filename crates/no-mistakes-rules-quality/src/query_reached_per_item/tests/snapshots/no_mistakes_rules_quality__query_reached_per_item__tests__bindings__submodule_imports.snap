@@ -1,0 +1,70 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&findings).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 13,
+    "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+    "import": "fetch",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/submodule.py",
+        "line": 13,
+        "callee": "fetch",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 14,
+    "message": "per-item call is unanalyzable: for `load` has no proven target",
+    "import": "load",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/submodule.py",
+        "line": 14,
+        "callee": "load",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 15,
+    "message": "per-item call is unanalyzable: for `helper` has no proven target",
+    "import": "helper",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/submodule.py",
+        "line": 15,
+        "callee": "helper",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 17,
+    "message": "per-item call is unanalyzable: each `fetch` has no proven target",
+    "import": "fetch",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/submodule.py",
+        "line": 17,
+        "callee": "fetch",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  }
+]

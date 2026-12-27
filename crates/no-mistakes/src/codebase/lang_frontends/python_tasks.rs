@@ -25,3 +25,27 @@ fn imported_task<'a>(
     }
     None
 }
+
+fn link_tasks(
+    facts: &mut LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+    source: &Path,
+    scope: &Names,
+) {
+    let jobs = scope
+        .enqueues
+        .values()
+        .map(|(job, line, imported)| {
+            let worker = if *imported {
+                imported_task(facts, names, modules, source, job)
+            } else {
+                scope.task_names.get(job)
+            };
+            (worker.unwrap_or(job).clone(), *line)
+        })
+        .unzip();
+    let file = facts.files.get_mut(source).expect("parsed Python file");
+    (file.queue_enqueues, file.enqueue_lines) = jobs;
+    (file.queue_workers, file.worker_lines) = scope.workers.values().cloned().unzip();
+}

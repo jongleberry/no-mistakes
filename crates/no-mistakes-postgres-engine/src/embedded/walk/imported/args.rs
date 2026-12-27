@@ -152,10 +152,9 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::BooleanLiteral(literal) => SiteArg::Bool(literal.value),
         Expression::NullLiteral(_) => SiteArg::Null,
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
-        Expression::Identifier(ident) => holders::identifier_arg(visitor, ident)?,
+        Expression::Identifier(ident) => holders::identifier_arg(visitor, ident, expression)?,
         Expression::StaticMemberExpression(member) => {
-            value(visitor, &member.object, false)?;
-            SiteArg::Scalar
+            return holders::member(visitor, expression, member);
         }
         Expression::ConditionalExpression(conditional) => {
             conditional::value(visitor, conditional, nested)?

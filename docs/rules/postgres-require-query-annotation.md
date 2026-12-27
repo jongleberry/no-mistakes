@@ -1,5 +1,14 @@
 # `postgres-require-query-annotation`
 
+At maximum effort, `trustedSqlTags: [{ module: pg, name: sql.unsafe }]`
+lets the rule check the leading comment on `tag.unsafe` when the file imports
+`{ sql as tag }` from `pg`. Listing `sql` alone leaves that member unresolved.
+A sibling member or a parameter shadowing `tag` also stays unresolved.
+Replacing a configured member or its parent invalidates that path. A computed
+write such as `String[key] = value` can replace `String.raw` even without
+configured tags. Keep application data on a separate object so the check
+can verify the intrinsic.
+
 Embedded SQL is supported in JavaScript and TypeScript, and in Rust
 with the configured SQLx driver at maximum effort.
 

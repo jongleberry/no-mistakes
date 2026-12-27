@@ -5,6 +5,7 @@ use super::SkipAnnotationScope;
 use serde_yaml::Mapping;
 
 mod command;
+mod curl;
 mod input_file;
 mod level;
 mod nested;

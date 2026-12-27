@@ -78,7 +78,7 @@ pub(super) fn unrecoverable_sql(rule: &str) -> Option<&'static str> {
         .map(|(_, text, _)| *text)
 }
 
-pub(super) fn unparsed_sql(rule: &str) -> Option<&'static str> {
+pub(crate) fn unparsed_sql(rule: &str) -> Option<&'static str> {
     RULES
         .iter()
         .find(|(id, _, _)| *id == rule)

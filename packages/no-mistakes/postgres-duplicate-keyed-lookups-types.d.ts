@@ -28,6 +28,7 @@ export interface PostgresNoDuplicateKeyedLookupsOptions {
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   executorOptionProperties?: string[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   /** Shared policy for unanalyzable SQL (`report` fails by default). */
   unanalyzable?: Unanalyzable;

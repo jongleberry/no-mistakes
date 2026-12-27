@@ -167,6 +167,7 @@ fn every_template_append_and_interpolation_is_read_reported_or_listed() {
             semantic: &built.semantic,
             tags: &tags,
             imports: OnceCell::new(),
+            writes: Default::default(),
         };
         for node in built.semantic.nodes().iter() {
             match node.kind() {
@@ -468,4 +469,21 @@ fn check(silent: &[(String, u32, &str)]) {
     let stale: Vec<_> = listed.iter().filter(|row| !silent.contains(row)).collect();
     assert!(unlisted.is_empty(), "silent and not listed: {unlisted:#?}");
     assert!(stale.is_empty(), "listed but not silent: {stale:#?}");
+}
+
+#[test]
+fn overwritten_member_relations_stay_unresolved() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/embedded/member-relation.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let tags = ["sql.unsafe", "sql.stable"].map(|name| TrustedSqlTag {
+        module: "@example/db".into(),
+        name: name.into(),
+    });
+    let facts = template_relations(&path, &source, &tags);
+    assert_eq!(facts.relations.len(), 1);
+    assert_eq!(facts.relations.first().unwrap().line, 4);
+    assert!(facts
+        .unresolved
+        .contains(&(3, super::Unresolved::UnknownTag)));
 }

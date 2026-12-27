@@ -2,20 +2,55 @@ mod iterators;
 mod python;
 mod rust;
 mod tree;
+pub use tree::project_go_directory;
 
 #[derive(Default)]
 pub(super) struct Scan {
     pub(super) loops: Vec<LoopCall>,
-    /// A Rust async function returns a future. Only direct awaits prove execution.
+    /// Constructing an iterator does not run its body.
+    pub(super) generators: std::collections::HashSet<String>,
+    /// Async functions defer execution until awaited.
     pub(super) async_functions: std::collections::HashSet<String>,
     pub(super) functions: Vec<String>,
-    pub(super) body_calls: Vec<(String, String)>,
+    pub(super) body_calls: Vec<(String, Target)>,
     /// Parameter and enclosing-parameter names for each function, in source order.
     pub(super) shadows: Vec<(String, Vec<String>)>,
     pub(super) unparseable: bool,
 }
 
+/// The spelling used to match effects may differ from the callee shown
+/// in reports and used by allowances.
+#[derive(Clone)]
+pub(super) struct Target {
+    pub(super) name: String,
+    pub(super) origin: Origin,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+pub(super) enum Origin {
+    Named,
+    Imported,
+    StandardLibrary,
+}
+
+impl Target {
+    fn imported(path: &str) -> Self {
+        Self {
+            name: path.to_owned(),
+            origin: Origin::Imported,
+        }
+    }
+
+    fn named(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            origin: Origin::Named,
+        }
+    }
+}
+
 pub(super) struct LoopCall {
+    pub(super) resolved: Option<Target>,
     pub(super) line: u32,
     pub(super) callee: String,
     pub(super) construct: &'static str,

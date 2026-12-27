@@ -82,11 +82,16 @@ test("cross-crate path imports retain their nested module owners", () => {
     { dir: "test-cases/standalone-shards/nested/adapter", name: "adapter", deps: [] },
   ];
   const fixture = buildGraph(members);
-  const child = `${members[1].dir}/src/rules/check.rs`;
-  fixture.pathOwners = derivePathOwners(REPO_ROOT, fixture, expandReverseDeps, {
-    targetPaths: [child],
-  });
-  assert.deepEqual(ownersForPath(child, fixture), ["adapter", "host"]);
+  const children = ["rules/check.rs", "special.rs", "alternate.rs", "rules/conditional.rs"].map(
+    (file) => `${members[1].dir}/src/${file}`,
+  );
+  for (const opts of [{}, { targetPaths: children }]) {
+    fixture.pathOwners = derivePathOwners(REPO_ROOT, fixture, expandReverseDeps, opts);
+    assert.deepEqual(
+      children.map((file) => ownersForPath(file, fixture)),
+      children.map(() => ["adapter", "host"]),
+    );
+  }
 });
 
 for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs"]) {

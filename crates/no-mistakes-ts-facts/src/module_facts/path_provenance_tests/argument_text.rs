@@ -3,6 +3,11 @@ use super::read;
 #[test]
 fn argument_text_truncation_stops_before_multibyte_characters() {
     let read = read("utf8-arguments.mjs");
+    for arguments in read.provenance().arg_text.values() {
+        assert_eq!(arguments.len(), 1);
+        assert_eq!(arguments.capacity(), 1);
+        assert!(arguments[0].text.capacity() <= 80);
+    }
     let mut texts = read
         .provenance()
         .arg_text

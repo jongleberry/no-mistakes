@@ -4,8 +4,9 @@ use super::{
 };
 use crate::test_reliability::Shape;
 use oxc_ast::ast::ObjectExpression;
-use oxc_syntax::operator::{LogicalOperator, UnaryOperator};
+use oxc_syntax::operator::UnaryOperator;
 
+mod logical;
 mod property;
 mod result;
 use result::retry_shape;
@@ -123,38 +124,8 @@ impl<'a> Collector<'_, 'a> {
                 }
                 return result;
             }
-            Expression::LogicalExpression(l) => {
-                let mut result = Vec::new();
-                for (left, mut next) in self.retry_values(&l.left, path, budget) {
-                    if matches!(left, Value::Unknown | Value::Missing) {
-                        result.push((Value::Unknown, next.clone()));
-                        if l.operator == LogicalOperator::Coalesce {
-                            next.replaceable = true;
-                        } else if let Some(branch) =
-                            self.branch_path(&next, &l.left, l.operator == LogicalOperator::And)
-                        {
-                            next = branch;
-                        } else {
-                            continue;
-                        }
-                    } else {
-                        let truthy = !matches!(
-                            left,
-                            Value::Undefined | Value::Count(0) | Value::Boolean(false)
-                        );
-                        let use_right = match l.operator {
-                            LogicalOperator::And => truthy,
-                            LogicalOperator::Or => !truthy,
-                            LogicalOperator::Coalesce => matches!(left, Value::Undefined),
-                        };
-                        if !use_right {
-                            result.push((left, next));
-                            continue;
-                        }
-                    }
-                    result.extend(self.retry_values(&l.right, next, budget));
-                }
-                return result;
+            Expression::LogicalExpression(logical) => {
+                return self.logical_values(logical, path, budget);
             }
             Expression::ObjectExpression(obj) => Value::Object(obj),
             Expression::UnaryExpression(u) if u.operator == UnaryOperator::UnaryPlus => {

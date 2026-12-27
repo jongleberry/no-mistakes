@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/changed-count.config.ts",
           "line": 4,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "const config: PlaywrightTestConfig = { retries: 2 };",
           "target": "Playwright retries"
@@ -778,7 +778,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "playwright/changed-count.config.ts",
           "line": 4,
-          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "const config: PlaywrightTestConfig = { retries: 2 };",
           "target": "Playwright retries"

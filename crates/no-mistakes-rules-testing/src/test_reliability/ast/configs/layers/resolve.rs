@@ -31,6 +31,7 @@ impl<'ast> Collector<'_, 'ast> {
     ) -> Vec<Setting<'ast>> {
         let mut found: Vec<Setting<'ast>> = Vec::new();
         let mut survival = config.choices.clone();
+        let mut may_replace = false;
         for layer in config.layers.iter().rev() {
             match layer.source {
                 Source::Invalidates(prop) if prop == name => break,
@@ -45,10 +46,14 @@ impl<'ast> Collector<'_, 'ast> {
                     continue;
                 }
                 Source::Invalidates(_) | Source::GuardedInvalidates(..) => continue,
-                Source::Entries(_) | Source::Unread(_) => {}
+                Source::Unread(_) => {
+                    may_replace |= matches!(name, "retry" | "retries");
+                    continue;
+                }
+                Source::Entries(_) => {}
             }
             if let Some(property) = self.layer_property(layer, name) {
-                let certain = layer.certain && found.is_empty();
+                let certain = layer.certain && found.is_empty() && !may_replace;
                 found.push(Setting {
                     property,
                     certain,

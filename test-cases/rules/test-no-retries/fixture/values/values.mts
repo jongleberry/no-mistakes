@@ -62,6 +62,8 @@ export default defineConfig({
       { test: { name: "logicalOr", retry: false || maybe } },
       { test: { name: "zeroChoice", retry: process.env.CI ? (isSlow() ? 0 : 0) : 0 } },
       { test: { name: "enclosing", ...(process.env.CI ? (isSlow() ? { retry: 2 } : {}) : {}) } },
+      { test: { name: "conversionOr", retry: Number({ valueOf: () => 1 }) || 2 } },
+      { test: { name: "conversionAnd", retry: +{ valueOf: () => 0 } && 2 } },
     ],
   },
 });

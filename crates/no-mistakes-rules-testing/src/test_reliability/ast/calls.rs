@@ -2,7 +2,7 @@ use super::super::playwright_provenance::{ImportRef, WrapperCall};
 use super::bindings::Runner::{Bun, Jest, Playwright};
 use super::configs::{Choices, ChoicesFeasibility, RetryEval};
 use super::playwright_bindings::ValueTrace;
-use super::{literal_object, property, Collector, Origin, Shape};
+use super::{literal_object, Collector, Origin, Shape};
 use crate::test_reliability::Position;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::CallExpression;
@@ -153,12 +153,8 @@ impl<'ast> Collector<'_, 'ast> {
         match kind {
             TestCall::RetryOptions(label) => {
                 for argument in call.arguments.iter().skip(1) {
-                    if let Some(retry) = argument
-                        .as_expression()
-                        .and_then(literal_object)
-                        .and_then(|object| property(object, "retry"))
-                    {
-                        self.property_retry(label, retry, None, choices);
+                    if let Some(options) = argument.as_expression().and_then(literal_object) {
+                        self.property_retry(label, options, choices);
                     }
                 }
             }

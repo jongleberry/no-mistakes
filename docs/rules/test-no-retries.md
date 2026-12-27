@@ -90,7 +90,10 @@ produces a finding when another branch is unreadable. An explicit value such
 as `retry: process.env.RETRY` still produces an unverified count. So does
 `Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
 ignore the object's `count`. A later spread or computed key can replace a
-count, so the rule does not claim that number is proven.
+count, so the rule does not claim that number is proven. This also applies
+to Vitest and Bun test options and Playwright config and configure calls.
+An unreadable layer after a count can leave that count unverified even when
+the write only changes another setting.
 
 In `retry: process.env.CI ? (isSlow() ? 2 : 0) : 0`, only the nested call
 can select two retries. The rule cannot compare that condition safely, so

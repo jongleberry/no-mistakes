@@ -36,7 +36,14 @@ pub(super) fn record_import(
         {
             continue;
         }
-        if possible_tag {
+        // A namespace has its own configured member paths. An unrelated
+        // export on the same module is not evidence of a fragment.
+        if possible_tag
+            && !matches!(
+                specifier,
+                ImportDeclarationSpecifier::ImportNamespaceSpecifier(_)
+            )
+        {
             shadows
                 .imported
                 .possible_tags

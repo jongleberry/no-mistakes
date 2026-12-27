@@ -8,7 +8,7 @@ pub(super) fn runtime_callbacks(
     indexes: &CallableResolutionIndexes,
     pass: &CallPass,
     requests: Vec<(&ResolvedCallSite, NodeId)>,
-    mut record: impl FnMut(&ResolvedCallSite, NodeId, super::RuntimeBodyCallbacks),
+    catalog: &mut super::RuntimeCatalog<'_>,
 ) {
     let mut incoming =
         refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
@@ -134,7 +134,15 @@ pub(super) fn runtime_callbacks(
             let callbacks = runtime_chain(
                 &mut incoming,
                 &candidates,
-                &project,
+                |call, incoming, cache| {
+                    let (resolved, dependent) = project(call, incoming, cache, true);
+                    let targets = if dependent {
+                        catalog.targets(&resolved, &site.file)
+                    } else {
+                        Vec::new()
+                    };
+                    (resolved, dependent, targets)
+                },
                 &runtime,
                 &pass.constructor_routes,
                 indexes,
@@ -143,14 +151,18 @@ pub(super) fn runtime_callbacks(
             if !callbacks.is_empty() {
                 // Equal targets also contribute when another active call
                 // replaces the same helper occurrence with a different target.
-                record(
-                    site,
-                    target.clone(),
-                    super::RuntimeBodyCallbacks {
-                        owners: owners.clone(),
-                        calls: callbacks,
-                    },
-                );
+                catalog
+                    .imports
+                    .entry(site.file.clone())
+                    .or_default()
+                    .runtime_callbacks
+                    .insert(
+                        (site.offset, target.clone()),
+                        super::RuntimeBodyCallbacks {
+                            owners: owners.clone(),
+                            calls: callbacks,
+                        },
+                    );
             }
         }
         for (owner, previous) in restore {

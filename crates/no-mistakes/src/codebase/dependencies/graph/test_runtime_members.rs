@@ -9,8 +9,41 @@ fn index_runtime_members(
     inputs: &GraphEdgeBuildInputs<'_>,
     resolver: &dyn ImportResolution,
 ) {
+    let mut catalog = RuntimeCatalog {
+        imports,
+        exports,
+        indexes,
+        facts,
+    };
     let mut requests = Vec::new();
     for site in &pass.sites {
+        for target in catalog.targets(site, &site.file) {
+            requests.push((site, target));
+        }
+    }
+    if !requests.is_empty() {
+        value_flow::runtime_callbacks(
+            inputs,
+            facts,
+            resolver,
+            indexes,
+            pass,
+            requests,
+            &mut catalog,
+        );
+    }
+}
+
+struct RuntimeCatalog<'a> {
+    imports: &'a mut ImportTargetMap,
+    exports: &'a FxHashMap<(PathBuf, String), ExportedCallableResolution>,
+    indexes: &'a CallableResolutionIndexes,
+    facts: &'a dyn TsFactLookup,
+}
+
+impl RuntimeCatalog<'_> {
+    fn targets(&mut self, site: &ResolvedCallSite, outer: &Path) -> Vec<NodeId> {
+        let mut targets = Vec::new();
         for candidate in site.targets() {
             let KnownCallTargetRef::ModuleExport {
                 specifier,
@@ -21,7 +54,8 @@ fn index_runtime_members(
                 continue;
             };
 
-            let Some(file) = imports.get_mut(&site.file) else {
+            let importer = runtime_importer(self.imports, &site.file, outer, specifier);
+            let Some(file) = self.imports.get_mut(importer) else {
                 continue;
             };
             let Some(entry) = file.records.get(specifier).and_then(|spec| {
@@ -32,7 +66,7 @@ fn index_runtime_members(
             }) else {
                 continue;
             };
-            let lookup = |name: &str| exports.get(&(entry.to_path_buf(), name.to_owned()));
+            let lookup = |name: &str| self.exports.get(&(entry.to_path_buf(), name.to_owned()));
             let target = if let Some(ExportedCallableResolution::Callable(path, scope, Some(id))) =
                 lookup(export_path)
             {
@@ -45,8 +79,9 @@ fn index_runtime_members(
                 else {
                     continue;
                 };
-                let Some((scope, method)) = indexes
-                    .file(facts, path)
+                let Some((scope, method)) = self
+                    .indexes
+                    .file(self.facts, path)
                     .and_then(|index| index.imported_static_member(*id, member))
                 else {
                     continue;
@@ -58,27 +93,26 @@ fn index_runtime_members(
                     .insert(export_path.to_owned(), node.clone());
                 node
             };
-            requests.push((site, target));
+            targets.push(target);
         }
+        targets
     }
-    if requests.is_empty() {
-        return;
+}
+
+fn runtime_importer<'a>(
+    imports: &ImportTargetMap,
+    site: &'a Path,
+    outer: &'a Path,
+    specifier: &str,
+) -> &'a Path {
+    if imports
+        .get(site)
+        .is_some_and(|file| file.records.contains_key(specifier))
+    {
+        site
+    } else {
+        outer
     }
-    value_flow::runtime_callbacks(
-        inputs,
-        facts,
-        resolver,
-        indexes,
-        pass,
-        requests,
-        |site, target, callbacks| {
-            imports
-                .entry(site.file.clone())
-                .or_default()
-                .runtime_callbacks
-                .insert((site.offset, target), callbacks);
-        },
-    );
 }
 
 impl CallableFileIndex {

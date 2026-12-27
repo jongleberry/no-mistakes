@@ -19,15 +19,8 @@ impl TestRuntimeEdges {
                 } => {
                     // A default can originate in the invoking module itself.
                     // Explicit arguments can instead name the outer import.
-                    let importer = if graph
-                        .import_targets
-                        .get(&site.file)
-                        .is_some_and(|imports| imports.records.contains_key(specifier))
-                    {
-                        site.file.as_path()
-                    } else {
-                        file
-                    };
+                    let importer =
+                        runtime_importer(&graph.import_targets, &site.file, file, specifier);
                     self.call_entries
                         .get(importer)
                         .and_then(|imports| imports.get(specifier))

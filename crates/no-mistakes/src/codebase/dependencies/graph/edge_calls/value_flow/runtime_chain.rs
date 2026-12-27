@@ -23,12 +23,11 @@ impl<'a> RuntimeBodies<'a> {
 fn runtime_chain<'a>(
     incoming: &mut ParameterInputs,
     candidates: &[&'a ResolvedCallSite],
-    project: &impl Fn(
+    mut project: impl FnMut(
         &ResolvedCallSite,
         &ParameterInputs,
         &ParameterCache,
-        bool,
-    ) -> (ResolvedCallSite, bool),
+    ) -> (ResolvedCallSite, bool, Vec<NodeId>),
     runtime: &RuntimeBodies<'a>,
     routes: &ConstructorRoutes,
     indexes: &CallableResolutionIndexes,
@@ -41,11 +40,18 @@ fn runtime_chain<'a>(
         let cache = ParameterCache::default();
         let mut added = Vec::new();
         for call in std::mem::take(&mut pending) {
-            let (projected, dependent) = project(call, incoming, &cache, true);
+            let (projected, dependent, discovered) = project(call, incoming, &cache);
             // A fixed callee can still forward a changing argument. Its
             // canonical edge stays in place while its inputs are propagated.
             let resolved = if dependent { &projected } else { call };
-            for node in resolved.target_nodes().chain(runtime.entries_for(call)) {
+            // A parameter may first reveal a workspace export here. The
+            // original site has no import of its own in that case.
+            let entries = if dependent {
+                discovered.iter().collect::<Vec<_>>()
+            } else {
+                runtime.entries_for(call).collect()
+            };
+            for node in resolved.target_nodes().chain(entries) {
                 let target = constructors::invocation_target(routes, resolved.invocation, node);
                 if !runtime.body(target).is_empty() {
                     added.push((target.clone(), call));

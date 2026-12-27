@@ -156,6 +156,12 @@ fn python_case_helpers_and_inherited_methods() {
     super::assert_traced(&root, DEFAULT, "tests/shared.py", &[
         "tests/children.py", "tests/mixed.py", "tests/shared.py",
     ]);
+    for file in ["tests/assigned.py", "tests/annotated.py", "tests/test_generated.py"] {
+        let commands = super::query(&root, DEFAULT, &[
+            "tests", "targets", "python", file, "--format", "commands",
+        ]);
+        assert_eq!(commands, format!("pytest {file}\n"));
+    }
     for file in ["tests/base.py", "tests/test_setup.py"] {
         let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
             "tests", "targets", "python", file, "--format", "json",

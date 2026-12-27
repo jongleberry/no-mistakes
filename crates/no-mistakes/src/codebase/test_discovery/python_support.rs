@@ -78,7 +78,9 @@ pub(super) fn may_define_tests(
         cases: cases::Cases::default(),
     };
     evidence.visit_body(&module.body);
-    evidence.found || (named && !evidence.cases.has_helper)
+    // A named file may generate tests alongside a setup class. Only drop the
+    // filename safeguard when every definition is a known helper.
+    evidence.found || (named && !evidence.cases.only_helpers(&module.body))
 }
 
 struct TestEvidence<'s> {
@@ -120,8 +122,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
 impl TestEvidence<'_> {
     /// `@pytest.fixture def test_client()` is a provider, not a test.
     fn is_test_function(&self, function: &StmtFunctionDef) -> bool {
-        (is_test_name(function.name.as_str()) || function.name.as_str() == "runTest")
-            && !self.names.has_fixture(function)
+        is_test_name(function.name.as_str()) && !self.names.has_fixture(function)
     }
 
     /// `from .cases import *` can re-export tests. `TestClient` from a web
@@ -139,7 +140,7 @@ impl TestEvidence<'_> {
 }
 
 fn is_test_name(name: &str) -> bool {
-    name.starts_with("test") || name.starts_with("Test") || name == "load_tests"
+    name.starts_with("test") || name.starts_with("Test") || matches!(name, "load_tests" | "runTest")
 }
 
 /// Literal data is not callable, so `test_users = [...]` is not a test.

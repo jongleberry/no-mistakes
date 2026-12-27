@@ -6,7 +6,7 @@ pub(super) struct Cases {
     modules: BTreeSet<String>,
     cases: BTreeSet<String>,
     project: BTreeSet<String>,
-    pub(super) has_helper: bool,
+    helpers: BTreeSet<String>,
 }
 
 impl Cases {
@@ -34,6 +34,16 @@ impl Cases {
         }
     }
 
+    pub(super) fn only_helpers(&self, body: &[Stmt]) -> bool {
+        !self.helpers.is_empty()
+            && body.iter().all(|stmt| match stmt {
+                Stmt::Import(_) | Stmt::ImportFrom(_) => true,
+                Stmt::ClassDef(class) => self.helpers.contains(class.name.as_str()),
+                Stmt::Expr(expr) => expr.value.is_string_literal_expr(),
+                _ => false,
+            })
+    }
+
     fn standard(&self, base: &Expr) -> bool {
         match base {
             Expr::Name(name) => self.cases.contains(name.id.as_str()),
@@ -52,7 +62,7 @@ impl Cases {
             return false;
         }
         if bases.iter().all(|base| self.standard(base)) {
-            self.has_helper = true;
+            self.helpers.insert(class.name.to_string());
             return !class.decorator_list.is_empty() || !class.keywords().is_empty();
         }
         class.name.starts_with("Test") || bases.iter().any(|base| self.may_supply(base))

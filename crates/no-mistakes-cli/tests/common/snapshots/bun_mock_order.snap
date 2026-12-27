@@ -12,6 +12,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "barrel-loader.ts",
+          "import": "./barrel-dep",
+          "line": 1,
+          "message": "dynamic import dependency `barrel-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./barrel-dep\");",
+          "target": "barrel-dep.ts"
+        },
+        {
           "file": "collection-lazy.ts",
           "import": "./collection-dep",
           "line": 1,
@@ -19,6 +28,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "export const load = () => import(\"./collection-dep\");",
           "target": "collection-dep.ts"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 22,
+          "message": "exits.test.ts:22: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"loop-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 27,
+          "message": "exits.test.ts:27: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"catch-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 35,
+          "message": "exits.test.ts:35: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"label-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "exits.test.ts",
+          "line": 7,
+          "message": "exits.test.ts:7: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"switch-dep\");",
+          "target": "unanalyzable"
         },
         {
           "file": "guard-lazy.ts",
@@ -63,6 +104,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "export const load = () => import(\"./module-dep\");",
           "target": "module-dep.ts"
+        },
+        {
+          "file": "nested-hooks.test.ts",
+          "import": "later-each",
+          "line": 9,
+          "message": "dynamic import dependency `later-each` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"later-each\");"
+        },
+        {
+          "file": "nested-hooks.test.ts",
+          "import": "parent-each",
+          "line": 5,
+          "message": "dynamic import dependency `parent-each` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "await import(\"parent-each\");"
         },
         {
           "file": "optional-lazy.ts",

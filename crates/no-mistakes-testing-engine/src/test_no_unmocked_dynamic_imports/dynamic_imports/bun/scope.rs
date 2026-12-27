@@ -12,15 +12,16 @@ impl Bun {
             if self.suites.contains(scope) {
                 // describe executes during collection, before even earlier sibling tests.
                 registration.collection = true;
-            } else if self.hooks.contains(scope) {
-                registration.hook = Some(
+            } else if let Some((_, each)) = self.hooks.iter().find(|(range, _)| range == scope) {
+                registration.hook = Some((
                     self.suites
                         .iter()
                         .filter(|s| s.contains(&scope.start))
                         .max_by_key(|s| s.start)
                         .cloned()
                         .unwrap_or(0..u32::MAX),
-                );
+                    *each,
+                ));
             }
         }
         for node in semantic.nodes().iter() {
@@ -71,10 +72,13 @@ impl Bun {
         let offset = position.0;
         let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));
-        let hook = self.hooks.iter().any(|range| range.contains(&offset));
+        let hook = self.hooks.iter().find(|(range, _)| range.contains(&offset));
         self.registrations
             .iter()
-            .filter(|m| (possible || !m.uncertain) && m.active(position, test, hook, collection))
+            .filter(|m| {
+                (possible || !m.uncertain)
+                    && m.active(position, test, hook, collection, &self.suites)
+            })
             .map(|m| m.name.clone())
             .collect()
     }
@@ -86,23 +90,42 @@ impl Bun {
 }
 
 impl Registration {
-    fn active(&self, position: (u32, u32), test: bool, hook: bool, collection: bool) -> bool {
+    fn active(
+        &self,
+        position: (u32, u32),
+        test: bool,
+        hook: Option<&(std::ops::Range<u32>, bool)>,
+        collection: bool,
+        suites: &[std::ops::Range<u32>],
+    ) -> bool {
         let offset = position.0;
         // Bun drains describe callbacks after the test module, before hooks and tests.
         if self.collection {
-            return test || hook || (collection && position >= self.after);
+            return test || hook.is_some() || (collection && position >= self.after);
         }
-        if test
-            && self
-                .hook
-                .as_ref()
-                .is_some_and(|range| range.contains(&offset))
-        {
-            return true;
+        if let Some((suite, each)) = &self.hook {
+            if suite.contains(&offset) {
+                if test {
+                    return true;
+                }
+                if let Some((target, target_each)) = hook {
+                    // All beforeAll hooks run before beforeEach. Within each phase,
+                    // ancestors run first, then siblings in declaration order.
+                    let nested = suites
+                        .iter()
+                        .any(|s| s.start > suite.start && s.contains(&offset));
+                    if each != target_each {
+                        return *target_each;
+                    }
+                    if nested || self.scope.as_ref().is_some_and(|s| s.start < target.start) {
+                        return true;
+                    }
+                }
+            }
         }
         match &self.scope {
             Some(range) => range.contains(&offset) && position >= self.after,
-            None => test || hook || collection || position >= self.after,
+            None => test || hook.is_some() || collection || position >= self.after,
         }
     }
 }

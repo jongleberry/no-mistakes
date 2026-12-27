@@ -15,7 +15,7 @@ pub struct Bun {
     pub direct: std::collections::BTreeMap<u32, Vec<(u32, u32)>>,
     pub(super) eager: std::collections::HashSet<u32>,
     suites: Vec<Range<u32>>,
-    hooks: Vec<Range<u32>>,
+    hooks: Vec<(Range<u32>, bool)>,
     tests: Vec<Range<u32>>,
 }
 
@@ -26,7 +26,7 @@ pub struct Registration {
     uncertain: bool,
     after: (u32, u32),
     scope: Option<Range<u32>>,
-    hook: Option<Range<u32>>,
+    hook: Option<(Range<u32>, bool)>,
 }
 
 pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
@@ -120,7 +120,8 @@ impl Bun {
                 if name == "describe" {
                     self.suites.push(span.start..span.end);
                 } else if matches!(name, "beforeEach" | "beforeAll") {
-                    self.hooks.push(span.start..span.end);
+                    self.hooks
+                        .push((span.start..span.end, name == "beforeEach"));
                 } else {
                     self.tests.push(span.start..span.end);
                 }

@@ -108,20 +108,39 @@ fn conditional(kind: AstKind<'_>, offset: u32) -> bool {
 }
 
 fn exits(statements: &[oxc_ast::ast::Statement<'_>], offset: u32) -> bool {
-    use oxc_ast::ast::Statement;
     statements
         .iter()
         .take_while(|s| s.span().end <= offset)
-        .any(|s| match s {
-            Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
-            Statement::IfStatement(branch) => {
-                exits(std::slice::from_ref(&branch.consequent), offset)
-                    || branch
-                        .alternate
-                        .as_ref()
-                        .is_some_and(|s| exits(std::slice::from_ref(s), offset))
-            }
-            Statement::BlockStatement(block) => exits(&block.body, offset),
-            _ => false,
-        })
+        .any(can_exit)
+}
+
+// Walk statement bodies only. Returns in nested functions cannot skip this mock.
+fn can_exit(statement: &oxc_ast::ast::Statement<'_>) -> bool {
+    use oxc_ast::ast::Statement::*;
+    match statement {
+        ReturnStatement(_) | ThrowStatement(_) => true,
+        IfStatement(s) => can_exit(&s.consequent) || s.alternate.as_ref().is_some_and(can_exit),
+        BlockStatement(s) => s.body.iter().any(can_exit),
+        SwitchStatement(s) => s
+            .cases
+            .iter()
+            .any(|case| case.consequent.iter().any(can_exit)),
+        ForStatement(s) => can_exit(&s.body),
+        ForInStatement(s) => can_exit(&s.body),
+        ForOfStatement(s) => can_exit(&s.body),
+        WhileStatement(s) => can_exit(&s.body),
+        DoWhileStatement(s) => can_exit(&s.body),
+        LabeledStatement(s) => can_exit(&s.body),
+        WithStatement(s) => can_exit(&s.body),
+        TryStatement(s) => {
+            s.block.body.iter().any(can_exit)
+                || s.handler
+                    .as_ref()
+                    .is_some_and(|h| h.body.body.iter().any(can_exit))
+                || s.finalizer
+                    .as_ref()
+                    .is_some_and(|f| f.body.iter().any(can_exit))
+        }
+        _ => false,
+    }
 }

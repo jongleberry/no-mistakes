@@ -13,6 +13,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 pub(super) mod helper_mocks;
+mod loader_uses;
 
 pub(super) struct Request<'a> {
     pub(super) audit: &'a super::receivers::ReceiverAudit,
@@ -155,15 +156,11 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         gaps: audit.1.clone(),
         ..Default::default()
     };
-    let mut uses = std::collections::HashMap::<&Path, Vec<(u32, u32)>>::new();
-    for (specifier, offsets) in &facts.bun.uses {
-        if let Some(loader) = graph.resolved_import_file(&file, specifier) {
-            uses.entry(loader).or_default().extend_from_slice(offsets);
-        }
-    }
+    let calls = &facts.bun.uses;
+    let uses = loader_uses::collect(graph, runtime, visible_files, &file, &mocks, calls);
     for (loader, offsets) in uses {
         if let Some(active) = coverage(&offsets) {
-            delayed.by_loader.insert(loader.to_path_buf(), active);
+            delayed.by_loader.insert(loader, active);
         }
     }
     let reachable = reachable::collect_with_deferred_suppression(

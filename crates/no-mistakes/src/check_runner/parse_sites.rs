@@ -76,9 +76,7 @@ pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<Cow<'_, str>> {
         "postgres-conflict-ordering" if sql_file(f) => return f.message.strip_suffix(
             "keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked"
         ).map(Cow::Borrowed),
-        "postgres-lock-inventory" if sql_file(f) => return f.message.strip_suffix(
-            "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable"
-        ).map(Cow::Borrowed),
+        "postgres-lock-inventory" if sql_file(f) => return inventory_prefix(&f.message).map(Cow::Borrowed),
         "postgres-lock-reason" if sql_file(f) => "cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
         "postgres-no-offset" if sql_file(f) => "SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
         "postgres-no-duplicate-keyed-lookups" if sql_file(f) => "SQL could not be parsed, so duplicate keyed lookups cannot be checked; rewrite it as parseable SQL, or set unanalyzable: advise or ignore",
@@ -93,4 +91,19 @@ pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<Cow<'_, str>> {
     f.message
         .strip_suffix(&format!("{}:{}: {message}", f.file, f.line))
         .map(Cow::Borrowed)
+}
+
+/// Inventory numbers repeated gaps on a line. Match the parser diagnostic
+/// only, leaving baseline growth and failed baseline scans independent.
+fn inventory_prefix(message: &str) -> Option<&str> {
+    let (prefix, suffix) = message
+        .strip_suffix("). Make the configured SQL or helper call statically analyzable")?
+        .rsplit_once("incomplete PostgreSQL lock inventory (SQL could not be parsed completely")?;
+    if suffix.is_empty() {
+        return Some(prefix);
+    }
+    let (index, total) = suffix.strip_prefix(", occurrence ")?.split_once(" of ")?;
+    let index = index.parse::<usize>().ok()?;
+    let total = total.parse::<usize>().ok()?;
+    (total > 1 && (1..=total).contains(&index)).then_some(prefix)
 }

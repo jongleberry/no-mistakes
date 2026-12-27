@@ -464,3 +464,36 @@ fn partial_runs_defer_unused_shared_directives() {
         assert!(!text.contains("unused-disable-directive"), "{text}");
     }
 }
+
+#[test]
+fn shared_directive_suppresses_every_numbered_inventory_gap_on_its_line() {
+    let run = |args: &[&str]| {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(super::check_json_snapshot::rules_path(
+                "postgres-ddl-unanalyzable",
+                "occurrences",
+                "",
+            ))
+            .args(["--lock-timeout", "0"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(1), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let text = run(&[]);
+    assert_eq!(text.matches("pairs.sql").count(), 1, "{text}");
+    assert!(text.contains("pairs.sql:3 SQL statement"), "{text}");
+    let json = run(&["--format", "json", "--include-suppressed"]);
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    for (key, line) in [("suppressed", 2), ("rules", 3)] {
+        let rows = report[key].as_array().unwrap();
+        assert_eq!(rows.len(), 2, "{json}");
+        assert!(rows.iter().all(|row| row["line"] == line), "{json}");
+    }
+    assert!(
+        report["advisories"].as_array().unwrap().is_empty(),
+        "{json}"
+    );
+}

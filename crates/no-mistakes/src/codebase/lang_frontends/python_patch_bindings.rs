@@ -30,7 +30,12 @@ impl Reader<'_> {
         }
     }
 
-    fn patch_arguments(&mut self, call: &ruff_python_ast::ExprCall) {
+    // Record transfers before direct_call can consume a call during replay.
+    fn patch_arguments(&mut self, expr: &Expr) {
+        let Expr::Call(call) = expr else { return };
+        if self.annotation {
+            return;
+        }
         for (index, arg) in call.arguments.args.iter().enumerate() {
             self.transfer(call, arg, Some(index), None);
         }

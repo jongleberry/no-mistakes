@@ -66,11 +66,7 @@ impl<'a> Reader<'a> {
         if self.writes_exports() {
             self.file.exports.mutation(expr);
         }
-        if let Expr::Call(call) = expr {
-            if !self.annotation {
-                self.patch_arguments(call);
-            }
-        }
+        self.patch_arguments(expr);
         match expr {
             Expr::BoolOp(op) => return self.boolean(op),
             Expr::If(branch) => return self.conditional_expression(branch),

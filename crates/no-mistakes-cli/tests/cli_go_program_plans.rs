@@ -175,3 +175,69 @@ fn go_fallback_reason_names_every_change_and_program_once() {
          `imported/cmd/server`, `rooted` without importing it; falling back to discovered go tests"
     );
 }
+
+#[test]
+fn go_embed_selects_the_package_and_its_consumers() {
+    let root = fixture("go-embed");
+    for changed in ["store/queries/Get.sql", "store/one.sql"] {
+        assert_eq!(
+            plan_in(&root, &[changed], "paths")
+                .lines()
+                .collect::<Vec<_>>(),
+            ["consumer/consumer_test.go", "store/store_test.go"],
+            "{changed}"
+        );
+    }
+    assert_eq!(
+        plan_in(&root, &["store/wanted result.txt"], "paths").trim(),
+        "store/store_test.go"
+    );
+}
+
+#[test]
+fn go_embed_resource_edges_follow_go_list() {
+    let root = fixture("go-embed");
+    // go list -json ./store reports these in EmbedFiles and TestEmbedFiles.
+    let embedded = [
+        ("store/store.go", vec!["store/queries/Get.sql"]),
+        ("store/store_test.go", vec!["store/wanted result.txt"]),
+        (
+            "store/more.go",
+            vec![
+                "store/all/.dir/y",
+                "store/all/_dir/x",
+                "store/assets/inner/plain",
+                "store/direct/.dot",
+                "store/direct/_under",
+                "store/escaped name.txt",
+                "store/file name.txt",
+                "store/letter2a.txt",
+                "store/one.sql",
+                "store/star3.txt",
+                "store/stars/a/item",
+            ],
+        ),
+        ("unrelated/unrelated_test.go", Vec::new()),
+    ];
+    for (file, expected) in embedded {
+        let output = run(&[
+            "dependencies",
+            file,
+            "--root",
+            root.to_str().unwrap(),
+            "--relationship",
+            "resource",
+            "--format",
+            "json",
+        ]);
+        assert!(output.status.success(), "{output:?}");
+        let report: serde_json::Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let paths: Vec<_> = report["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|item| item["path"].as_str().unwrap())
+            .collect();
+        assert_eq!(paths, expected, "{file}");
+    }
+}

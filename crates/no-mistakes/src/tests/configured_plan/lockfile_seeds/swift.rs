@@ -39,12 +39,8 @@ pub(in crate::tests::configured_plan) fn swift_resolved_seed_candidates(
             );
             let mut via_details = vec![None];
             via_details.extend(via_details_from_edges(&edge_path));
-            let reason = ImpactReason {
-                changed_file: relative_path(root, resolved),
-                path: node_chain,
-                via,
-                via_details,
-            };
+            let reason =
+                ImpactReason::new(relative_path(root, resolved), node_chain, via, via_details);
             let entry = candidates
                 .entry(rel_test.clone())
                 .or_insert_with(|| SelectedTest {
@@ -55,12 +51,13 @@ pub(in crate::tests::configured_plan) fn swift_resolved_seed_candidates(
                     targets: Vec::new(),
                     reasons: Vec::new(),
                 });
-            if !entry.reasons.contains(&reason) {
-                entry.reasons.push(reason);
-            }
+            entry.reasons.push(reason);
         }
     }
-    candidates.into_values().collect()
+    candidates
+        .into_values()
+        .map(SelectedTest::unique_reasons)
+        .collect()
 }
 
 pub(in crate::tests::configured_plan) fn swift_manifest_seed_candidates(
@@ -85,15 +82,15 @@ pub(in crate::tests::configured_plan) fn swift_manifest_seed_candidates(
             }
             path.reverse();
             let test_file = relative_path(root, &test_path);
-            let reason = ImpactReason {
-                changed_file: relative_path(root, manifest),
+            let reason = ImpactReason::new(
+                relative_path(root, manifest),
                 path,
-                via: edges
+                edges
                     .iter()
                     .map(|edge| impact_reason_label(*edge).to_string())
                     .collect(),
-                via_details: via_details_from_edges(&edges),
-            };
+                via_details_from_edges(&edges),
+            );
             let entry = candidates
                 .entry(test_file.clone())
                 .or_insert_with(|| SelectedTest {
@@ -104,10 +101,11 @@ pub(in crate::tests::configured_plan) fn swift_manifest_seed_candidates(
                     targets: Vec::new(),
                     reasons: Vec::new(),
                 });
-            if !entry.reasons.contains(&reason) {
-                entry.reasons.push(reason);
-            }
+            entry.reasons.push(reason);
         }
     }
-    candidates.into_values().collect()
+    candidates
+        .into_values()
+        .map(SelectedTest::unique_reasons)
+        .collect()
 }

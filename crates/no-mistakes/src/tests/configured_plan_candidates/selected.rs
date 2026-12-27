@@ -14,12 +14,12 @@ fn sample_candidates(
                 test_file: rel.clone(),
                 confidence: Confidence::Low,
                 targets: Vec::new(),
-                reasons: vec![ImpactReason {
-                    changed_file: "*sample*".to_string(),
-                    path: vec![rel],
-                    via: vec!["sample".to_string()],
-                    via_details: Vec::new(),
-                }],
+                reasons: vec![ImpactReason::new(
+                    "*sample*".to_string(),
+                    vec![rel],
+                    vec!["sample".to_string()],
+                    Vec::new(),
+                )],
             })
         })
         .collect()
@@ -61,12 +61,12 @@ pub(super) fn selected_from_paths(
                 test_file: rel.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),
-                reasons: vec![ImpactReason {
-                    changed_file: changed.clone(),
-                    path: vec![changed.clone(), rel],
-                    via: vec![via.to_string()],
-                    via_details: Vec::new(),
-                }],
+                reasons: vec![ImpactReason::new(
+                    changed.clone(),
+                    vec![changed.clone(), rel],
+                    vec![via.to_string()],
+                    Vec::new(),
+                )],
             }
         })
         .collect()
@@ -75,11 +75,9 @@ pub(super) fn merge_selected(existing: &mut SelectedTest, next: &SelectedTest) {
     if next.confidence > existing.confidence {
         existing.confidence = next.confidence;
     }
-    for reason in &next.reasons {
-        if !existing.reasons.contains(reason) {
-            existing.reasons.push(reason.clone());
-        }
-    }
+    let start = existing.reasons.len();
+    existing.reasons.extend_from_slice(&next.reasons);
+    existing.dedup_reasons_from(start);
     for target in &next.targets {
         if !existing.targets.contains(target) {
             existing.targets.push(target.clone());

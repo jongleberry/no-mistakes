@@ -8,12 +8,12 @@ fn candidate(test_file: &str) -> SelectedTest {
         native_scope: Default::default(),
         test_file: test_file.to_string(),
         confidence: Confidence::Medium,
-        reasons: vec![ImpactReason {
-            changed_file: "pnpm-lock.yaml".to_string(),
-            path: vec!["lodash".to_string(), test_file.to_string()],
-            via: vec!["import".to_string()],
-            via_details: Vec::new(),
-        }],
+        reasons: vec![ImpactReason::new(
+            "pnpm-lock.yaml".to_string(),
+            vec!["lodash".to_string(), test_file.to_string()],
+            vec!["import".to_string()],
+            Vec::new(),
+        )],
         targets: Vec::new(),
     }
 }
@@ -165,27 +165,27 @@ fn post_loop_seed_merges_into_used_targeted_test_at_zero_budget() {
         .find(|target| target.project.as_deref() == Some("database"))
         .unwrap()
         .clone();
-    let self_reason = ImpactReason {
-        changed_file: "src/shared.test.ts".to_string(),
-        path: vec!["src/shared.test.ts".to_string()],
-        via: vec!["self".to_string()],
-        via_details: Vec::new(),
-    };
-    let targeted_reason = ImpactReason {
-        changed_file: "migrations/001.sql".to_string(),
-        path: vec![
+    let self_reason = ImpactReason::new(
+        "src/shared.test.ts".to_string(),
+        vec!["src/shared.test.ts".to_string()],
+        vec!["self".to_string()],
+        Vec::new(),
+    );
+    let targeted_reason = ImpactReason::new(
+        "migrations/001.sql".to_string(),
+        vec![
             "migrations/001.sql".to_string(),
             "src/shared.test.ts".to_string(),
         ],
-        via: vec!["configured-trigger".to_string()],
-        via_details: Vec::new(),
-    };
-    let lockfile_reason = ImpactReason {
-        changed_file: "pnpm-lock.yaml".to_string(),
-        path: vec!["lodash".to_string(), "src/shared.test.ts".to_string()],
-        via: vec!["import".to_string()],
-        via_details: Vec::new(),
-    };
+        vec!["configured-trigger".to_string()],
+        Vec::new(),
+    );
+    let lockfile_reason = ImpactReason::new(
+        "pnpm-lock.yaml".to_string(),
+        vec!["lodash".to_string(), "src/shared.test.ts".to_string()],
+        vec!["import".to_string()],
+        Vec::new(),
+    );
     let mut selected = BTreeMap::from([(
         test_path,
         SelectedTest {
@@ -268,12 +268,12 @@ fn post_loop_seed_merges_into_used_targeted_test_at_zero_budget() {
 fn apply_lockfile_seeds_inserts_unused_candidate_into_selected_map() {
     let base = Path::new("/repo");
     let test_path = base.join("src").join("a.test.ts");
-    let lockfile_reason = ImpactReason {
-        changed_file: "pnpm-lock.yaml".to_string(),
-        path: vec!["lodash".to_string(), "src/a.test.ts".to_string()],
-        via: vec!["import".to_string()],
-        via_details: Vec::new(),
-    };
+    let lockfile_reason = ImpactReason::new(
+        "pnpm-lock.yaml".to_string(),
+        vec!["lodash".to_string(), "src/a.test.ts".to_string()],
+        vec!["import".to_string()],
+        Vec::new(),
+    );
     let mut selected = BTreeMap::new();
     let mut used = HashSet::new();
     let mut groups = Vec::new();
@@ -322,18 +322,18 @@ fn apply_lockfile_seeds_inserts_unused_candidate_into_selected_map() {
 fn merge_lockfile_seed_candidates_merges_into_already_used_selected_entry() {
     let base = Path::new("/repo");
     let test_path = base.join("src").join("a.test.ts");
-    let self_reason = ImpactReason {
-        changed_file: "src/a.test.ts".to_string(),
-        path: vec!["src/a.test.ts".to_string()],
-        via: vec!["self".to_string()],
-        via_details: Vec::new(),
-    };
-    let lockfile_reason = ImpactReason {
-        changed_file: "pnpm-lock.yaml".to_string(),
-        path: vec!["lodash".to_string(), "src/a.test.ts".to_string()],
-        via: vec!["import".to_string()],
-        via_details: Vec::new(),
-    };
+    let self_reason = ImpactReason::new(
+        "src/a.test.ts".to_string(),
+        vec!["src/a.test.ts".to_string()],
+        vec!["self".to_string()],
+        Vec::new(),
+    );
+    let lockfile_reason = ImpactReason::new(
+        "pnpm-lock.yaml".to_string(),
+        vec!["lodash".to_string(), "src/a.test.ts".to_string()],
+        vec!["import".to_string()],
+        Vec::new(),
+    );
     let target = no_mistakes::codebase::test_discovery::TestExecutionTarget {
         runner: "vitest".to_string(),
         config: None,
@@ -369,4 +369,42 @@ fn merge_lockfile_seed_candidates_merges_into_already_used_selected_entry() {
     assert!(candidates.is_empty());
     assert_eq!(selected[&test_path].reasons.len(), 2);
     assert!(selected[&test_path].targets.is_empty());
+}
+
+#[test]
+fn walks_share_only_matching_ordered_starts_and_edge_kinds() {
+    use no_mistakes::codebase::dependencies::graph::EdgeKind;
+    use package_scope::ScopedImporterStart;
+
+    let start = |a, b, edge| {
+        ScopedImporterStart::Prefixed(vec![
+            (NodeId::module("kit"), NodeId::file(a), edge),
+            (NodeId::module("kit"), NodeId::file(b), EdgeKind::Import),
+        ])
+    };
+    let starts = vec![
+        vec![start("a.ts", "b.ts", EdgeKind::Import)],
+        vec![start("b.ts", "a.ts", EdgeKind::Import)],
+        vec![start("a.ts", "b.ts", EdgeKind::PackageDependency)],
+        vec![start("a.ts", "c.ts", EdgeKind::Import)],
+        vec![start("a.ts", "b.ts", EdgeKind::Import)],
+    ];
+    let mut walks = walks::Walks::new(&starts);
+    let mut calls = 0;
+    let mut hits = Vec::new();
+    for (i, start) in starts.iter().flatten().enumerate() {
+        let mut hit = walks.trace(start, || {
+            calls += 1;
+            candidate(&format!("{i}.test.ts"))
+        });
+        hit.retarget(&format!("workspace-{i}/package.json"));
+        hits.push(hit);
+    }
+    assert_eq!(calls, 4);
+    assert_eq!(hits[4].test_file, "0.test.ts");
+    let first = &hits[0].reasons[0];
+    let last = &hits[4].reasons[0];
+    assert_eq!(first.changed_file, "workspace-0/package.json");
+    assert_eq!(last.changed_file, "workspace-4/package.json");
+    assert!(std::ptr::eq(&**first, &**last));
 }

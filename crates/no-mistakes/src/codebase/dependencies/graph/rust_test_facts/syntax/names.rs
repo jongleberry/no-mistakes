@@ -18,6 +18,7 @@ pub(in super::super) enum Visible {
 pub(in super::super) enum DeclKind {
     Module,
     Item,
+    Concrete,
     Macro,
     /// `#[macro_export]` also declares the macro at the crate root.
     ExportedMacro,
@@ -83,6 +84,7 @@ impl Parsed {
     pub(super) fn record_declaration(&mut self, item: &Item) {
         if let Some((name, vis)) = declared(item) {
             let kind = match item {
+                Item::Struct(_) | Item::Enum(_) | Item::Union(_) => DeclKind::Concrete,
                 Item::Mod(_) => DeclKind::Module,
                 item if is_proc_macro(item) => DeclKind::Macro,
                 _ => DeclKind::Item,

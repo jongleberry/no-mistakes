@@ -9,8 +9,12 @@ fn lang_name_files(
     let Some(target) = facts.files.get(declaration) else {
         return sources;
     };
+    // Receiver methods are absent from the package scope. Keep the conservative
+    // exported-name lookup below for them until receiver types are resolved.
     if kind == EdgeKind::GoReference {
-        return go_name_files(facts, target, name, linked);
+        if let Some(names) = target.go_names.as_ref().filter(|n| n.declarations.contains(name)) {
+            return go_name_files(facts, target, &names.namespace, name, linked);
+        }
     }
     if !facts
         .declarations

@@ -115,3 +115,20 @@ fn native_queries_explain_unsupported_modes() {
         assert!(String::from_utf8_lossy(&output.stderr).contains(message));
     }
 }
+
+#[test]
+fn go_method_calls_keep_exported_methods_live() {
+    let fixture = "native-dependents";
+    let sites = query_in(fixture, &["call-sites", "service/send.go", "Send"]);
+    assert_eq!(sites["callSites"][0]["file"], "service/use.go");
+    let users = query_in(fixture, &["dependents", "service/send.go#Send"]);
+    assert_eq!(users["files"][0]["path"], "service/use.go");
+    let report = query_in(fixture, &["dead-exports", "service/send.go"]);
+    let method = report["results"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .find(|row| row["name"] == "Send")
+        .unwrap();
+    assert_eq!(method["referenced"], true);
+}

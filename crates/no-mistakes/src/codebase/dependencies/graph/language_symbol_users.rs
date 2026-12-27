@@ -39,22 +39,17 @@ impl DepGraph {
 fn go_name_files(
     facts: &LangFactMap,
     target: &LangFileFacts,
+    namespace: &str,
     name: &str,
     linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
-    let Some(declared) = target.go_names.as_ref() else {
-        return BTreeSet::new();
-    };
-    if !declared.declarations.contains(name) {
-        return BTreeSet::new();
-    }
     linked
         .iter()
         .filter_map(|path| {
             let file = facts.files.get(path)?;
             let names = file.go_names.as_ref()?;
             let bare = names.references.contains(name) && !names.declarations.contains(name);
-            if path.parent() == target.path.parent() && names.namespace == declared.namespace {
+            if path.parent() == target.path.parent() && names.namespace == namespace {
                 return bare.then(|| path.clone());
             }
             let module = target.module.as_deref()?;
@@ -62,8 +57,8 @@ fn go_name_files(
                 let qualifier = names
                     .go_import_aliases
                     .get(import)
-                    .unwrap_or(&declared.namespace);
-                let matches = match qualifier.as_str() {
+                    .map_or(namespace, String::as_str);
+                let matches = match qualifier {
                     "." => bare,
                     "_" => false,
                     _ => names

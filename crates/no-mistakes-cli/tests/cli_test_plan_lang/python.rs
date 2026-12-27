@@ -338,7 +338,6 @@ fn impacted_checks_reports_unresolved_python_imports_once() {
     assert_unresolved(&root, &[&args[..], &entrypoints].concat(), true);
 }
 
-/// A format without a place for warnings prints them on stderr.
 #[test]
 fn sibling_paths_report_the_required_root() {
     let root = fixture("issue-9909");
@@ -358,6 +357,7 @@ fn sibling_paths_report_the_required_root() {
     }
 }
 
+/// A format without a place for warnings prints them on stderr.
 #[test]
 fn every_report_format_shows_unresolved_python_imports() {
     let root = layout("outside");

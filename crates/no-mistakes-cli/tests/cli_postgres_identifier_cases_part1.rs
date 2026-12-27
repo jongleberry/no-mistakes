@@ -40,7 +40,7 @@ fn extend_identifier_cases_1(
     // One finding each, file src/query.ts, message contains
     // "finite-domain validator". Lines and targets:
     // fail-conditional-env line 3 process.env.SCHEMA;
-    // fail-template-validator line 6 process.env.SCHEMA;
+    // fail-template-validator line 6 identifier-provenance;
     // fail-concat-env line 2 process.env.SCHEMA;
     // fail-alias-chain line 4 b;
     // fail-env-object-alias line 3 process.env.SCHEMA;

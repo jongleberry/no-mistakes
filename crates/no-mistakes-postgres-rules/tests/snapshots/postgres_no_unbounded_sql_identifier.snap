@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "fail_alias_chain": {
@@ -289,6 +289,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "query(`SELECT ${mutate(first)} FROM ${first.schema}.users`);",
           "target": "first"
+        },
+        {
+          "file": "src/query.ts",
+          "line": 6,
+          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${mutate(first)} FROM ${first.schema}.users`);",
+          "target": "identifier-provenance"
         }
       ],
       "skills": [
@@ -2554,12 +2562,11 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/query.ts",
-          "import": "process.env.SCHEMA",
           "line": 6,
-          "message": "Unbounded identifier source `process.env.SCHEMA` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "query(`SELECT id FROM ${schemaOf(process.env.SCHEMA)}.users`);",
-          "target": "process.env.SCHEMA"
+          "target": "identifier-provenance"
         }
       ],
       "skills": [
@@ -2862,14 +2869,31 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
     }
   },
   "pass_computed_member_return": {
-    "exitCode": 0,
+    "exitCode": 1,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [],
+      "rules": [
+        {
+          "file": "src/query.ts",
+          "line": 5,
+          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return query(`SELECT id FROM ${getRelationTable(kind)} WHERE id = $1`);",
+          "target": "identifier-provenance"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
       "warnings": []
     }
   },

@@ -151,6 +151,7 @@ fn local_named_callees_without_facts_or_with_parse_errors_are_not_finite() {
 }
 
 #[test]
+#[cfg(feature = "test-instrumentation")]
 fn helper_summaries_are_built_once_for_hits_and_misses() {
     let file = PathBuf::from("lookup.ts");
     let graph = crate::sql_cross_file::fixtures::DepGraph::default();

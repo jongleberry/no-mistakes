@@ -10,7 +10,7 @@ use std::cell::OnceCell;
 /// Borrowed fact indexes and canonical-edge projections, owned by one rule scan.
 pub struct RegistryRoutes<'a> {
     pub(super) facts: &'a dyn Facts,
-    #[cfg(test)]
+    #[cfg(feature = "test-instrumentation")]
     pub helper_builds: std::cell::Cell<usize>,
     files: OnceCell<FxHashMap<&'a Path, OnceCell<FileRoutes<'a>>>>,
     #[cfg(feature = "test-instrumentation")]
@@ -39,7 +39,7 @@ impl<'a> RegistryRoutes<'a> {
     pub fn new(facts: &'a dyn Facts) -> Self {
         Self {
             facts,
-            #[cfg(test)]
+            #[cfg(feature = "test-instrumentation")]
             helper_builds: Default::default(),
             files: OnceCell::new(),
             #[cfg(feature = "test-instrumentation")]
@@ -70,7 +70,7 @@ impl<'a> RegistryRoutes<'a> {
     pub(in crate::sql_cross_file) fn returns(&self, file: &Path) -> Option<&Returns<'a>> {
         let routes = self.file(file)?;
         Some(routes.returns.get_or_init(|| {
-            #[cfg(test)]
+            #[cfg(feature = "test-instrumentation")]
             self.helper_builds.set(self.helper_builds.get() + 1);
             Returns::collect(routes.ts)
         }))

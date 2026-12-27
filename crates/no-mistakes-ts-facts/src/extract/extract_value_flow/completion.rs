@@ -29,6 +29,13 @@ pub fn statement_completes(statement: &Statement<'_>) -> bool {
     match statement {
         Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => false,
         Statement::BlockStatement(block) => sequence_completes(&block.body),
+        Statement::TryStatement(attempt) if attempt.finalizer.is_none() => {
+            sequence_completes(&attempt.block.body)
+                || attempt
+                    .handler
+                    .as_ref()
+                    .is_some_and(|handler| sequence_completes(&handler.body.body))
+        }
         Statement::IfStatement(branch) => {
             statement_completes(&branch.consequent)
                 || branch

@@ -1,6 +1,7 @@
 use super::parse::{ParsedRustFile, RustUse};
+use super::parse_bindings::RustNs;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{extend_mod, follow_all_visited, is_local_or_ws_path, resolve_mod_path};
+use super::resolve_paths::{extend_mod, follow_all_visited, is_local_or_ws_path, module_candidate, resolve_mod_path};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeMap, HashSet};
@@ -74,24 +75,41 @@ fn unresolved_reexport(
     idx.broken_crates.insert(cur_mod.crate_dir.clone());
 }
 
-/// A module alias has no item declaration. Follow the same re-export edges
-/// as an item, but stop at module identities and retain every cfg alternative.
+/// Resolve each segment after the longest physical module prefix, including
+/// names reached through chained re-exports and alternate cfg bindings.
 pub(super) fn imported_modules(
     cur: &ModKey,
     segs: &[String],
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
 ) -> Vec<ModKey> {
-    if let Some(direct) = resolve_mod_path(cur, segs, ws, idx) { return vec![direct]; }
-    let Some((name, parent)) = segs.split_last() else { return Vec::new() };
-    let Some(module) = resolve_mod_path(cur, parent, ws, idx) else { return Vec::new() };
-    let key = DeclKey { module, name: name.clone() };
-    let mut modules = Vec::new();
-    follow_all_visited(key, false, idx, &mut HashSet::new(), &mut |key, _| {
-        let child = extend_mod(&key.module, std::slice::from_ref(&key.name));
-        if !idx.known_mods.contains(&child) { return false; }
-        modules.push(child);
-        true
-    });
+    let Some(target) = module_candidate(cur, segs, ws) else { return Vec::new() };
+    descend_modules(target, idx)
+}
+
+pub(super) fn descend_modules(mut target: ModKey, idx: &ModIndex) -> Vec<ModKey> {
+    let mut suffix = Vec::new();
+    while !idx.known_mods.contains(&target) {
+        let Some(name) = target.mod_path.pop() else { return Vec::new() };
+        suffix.push(name);
+    }
+    let mut modules = vec![target];
+    for name in suffix.into_iter().rev() {
+        let mut next = Vec::new();
+        let mut visited = HashSet::new();
+        for module in modules {
+            let key = DeclKey { module, name: name.clone() };
+            follow_all_visited(key, false, idx, &mut visited, &mut |key, _| {
+                let child = extend_mod(&key.module, std::slice::from_ref(&key.name));
+                if idx.known_mods.contains(&child) {
+                    next.push(child);
+                    return true;
+                }
+                // An associated call on a local type cannot use a same-named glob module.
+                idx.decls.get(key).is_some_and(|(_, decl)| !decl.is_cfg_gated && decl.ns.contains(RustNs::TYPE))
+            });
+        }
+        modules = next;
+    }
     modules
 }

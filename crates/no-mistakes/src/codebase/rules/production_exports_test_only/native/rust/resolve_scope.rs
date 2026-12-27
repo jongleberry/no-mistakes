@@ -2,7 +2,7 @@ use super::parse::{ParsedRustFile, RustIdentRef};
 use super::parse_bindings::{LocalShadow, RustNs};
 use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_item_path_all, resolve_mod_path, ScopedMap};
+use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_item_path_all, ScopedMap};
 use super::resolve_reexports::imported_modules;
 use super::resolve_scope_pat::{collect_explicit, collect_globs};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
@@ -75,10 +75,12 @@ impl FileScopes {
             let is_test = file_is_test || u.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &u.mod_path);
             if u.is_glob {
-                if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
-                    let exports = module_exports(&target_mod, idx);
+                let targets = imported_modules(&cur_mod, &u.segments, ws, idx);
+                for target_mod in &targets {
+                    let exports = module_exports(target_mod, idx);
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, exports));
-                } else {
+                }
+                if targets.is_empty() {
                     scopes.unresolved_globs.insert((u.mod_path.clone(), u.scope.clone()));
                     if !u.is_reexport && !is_test && is_local_or_ws_path(&cur_mod, &u.segments, ws) {
                         idx.unanalyzable.push((

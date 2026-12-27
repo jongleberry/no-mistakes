@@ -4,6 +4,7 @@ use super::resolve_paths::{
     extend_mod, follow_reexports_all, lookup_scoped, resolve_item_path_all,
     resolve_platform_exports, ScopedMap,
 };
+use super::resolve_reexports::descend_modules;
 use super::resolve_report::{findings, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
 use super::resolve_vis::can_see;
@@ -132,9 +133,11 @@ fn resolve_qualified_ref(
                     if split == 0 { continue; }
                     let mut target = aliased.clone();
                     target.mod_path.extend(rest[..split - 1].iter().cloned());
-                    let key = DeclKey { module: target, name: rest[split - 1].clone() };
-                    for (found, _) in follow_reexports_all(key, idx) {
-                        if seen.insert(found.clone()) { out.push(found); }
+                    for module in descend_modules(target, idx) {
+                        let key = DeclKey { module, name: rest[split - 1].clone() };
+                        for (found, _) in follow_reexports_all(key, idx) {
+                            if seen.insert(found.clone()) { out.push(found); }
+                        }
                     }
                 }
             }

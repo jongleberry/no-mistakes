@@ -1,5 +1,6 @@
 use super::parse::RustVisibility;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
+use super::resolve_reexports::imported_modules;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -17,6 +18,10 @@ pub(super) fn resolve_mod_path(
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
 ) -> Option<ModKey> {
+    module_candidate(cur, segs, ws).filter(|target| idx.known_mods.contains(target))
+}
+
+pub(super) fn module_candidate(cur: &ModKey, segs: &[String], ws: &OrdinaryWorkspace) -> Option<ModKey> {
     if segs.is_empty() {
         return Some(cur.clone());
     }
@@ -53,7 +58,7 @@ pub(super) fn resolve_mod_path(
             target.mod_path.push(seg.clone());
         }
     }
-    idx.known_mods.contains(&target).then_some(target)
+    Some(target)
 }
 
 pub(super) fn resolve_item_path_all(
@@ -65,11 +70,11 @@ pub(super) fn resolve_item_path_all(
     if segs.len() < 2 {
         return Vec::new();
     }
-    let Some(target_mod) = resolve_mod_path(cur, &segs[..segs.len() - 1], ws, idx) else {
-        return Vec::new();
-    };
-    let Some(last) = segs.last() else { return Vec::new() };
-    follow_reexports_all(DeclKey { module: target_mod, name: last.clone() }, idx)
+    let (name, parent) = segs.split_last().expect("at least two segments");
+    imported_modules(cur, parent, ws, idx)
+        .into_iter()
+        .flat_map(|module| follow_reexports_all(DeclKey { module, name: name.clone() }, idx))
+        .collect()
 }
 
 /// Follows explicit and glob re-exports, keeping every `#[cfg]` alternative along the way.

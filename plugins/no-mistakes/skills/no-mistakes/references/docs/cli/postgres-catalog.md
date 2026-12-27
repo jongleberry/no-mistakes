@@ -48,6 +48,35 @@ database; the catalog describes observed state at generation time. Every
 catalog states its `coverage`, and a file that does not is a load error that
 tells you to run this command.
 
+### Django migrations
+
+Point Django's default database and `DATABASE_URL` at the same disposable
+PostgreSQL database. Verify the settings before applying migrations. From
+the project root, run the following commands for the public schema.
+
+```sh
+python manage.py migrate --noinput
+no-mistakes postgres catalog --connection-env DATABASE_URL --schema public --coverage complete --output schema.json
+```
+
+Use the catalog on a rule that accepts it. For example, enable catalog mode
+for redundant indexes in `.no-mistakes.yml`.
+
+```yaml
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options:
+      useSchemaCatalog: true
+      schemaCatalogPath: schema.json
+```
+
+Rerun both commands after adding migrations. The skipped-rule warning can
+recognize a generated Django migration class, but Python operations supply
+no schema evidence on their own.
+
+### Catalog contents
+
 Both coverages include `currentDatabase`, the exact database name returned by
 `current_database()` on this connection, or the name given by `--current-database`.
 That name is the database application SQL treats as local when a reference is

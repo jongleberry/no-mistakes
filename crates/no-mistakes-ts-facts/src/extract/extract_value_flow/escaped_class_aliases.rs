@@ -3,7 +3,6 @@ use super::{
     binding_names, bounded_array_literal, CallableId, Expression, ImportCollector,
     ObjectPropertyKind, ValueExpression, VariableDeclarator,
 };
-
 impl ImportCollector {
     pub(in super::super::super) fn note_arrow_scope(&mut self) {
         if let Some(id) = self.current_function_id() {
@@ -55,6 +54,7 @@ impl ImportCollector {
         expression: Option<&Expression<'_>>,
         value: ValueExpression,
     ) {
+        self.note_opaque_identifier_return(owner, expression, &value);
         if matches!(value, ValueExpression::Unknown)
             && expression.is_some_and(bounded_array_literal)
         {

@@ -58,6 +58,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::RubyRequire
         | EdgeKind::RubyReference
         | EdgeKind::PhpUse
+        | EdgeKind::PhpReference
         | EdgeKind::PhpPackage
         | EdgeKind::JavaImport
         | EdgeKind::JavaReference
@@ -146,7 +147,9 @@ const fn language(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::RustPackage => (45, 0),
         EdgeKind::RubyRequire => (46, 0),
         EdgeKind::RubyReference => (47, 0),
-        EdgeKind::PhpUse => (48, 0),
+        EdgeKind::PhpUse | EdgeKind::PhpReference => {
+            (48, matches!(kind, EdgeKind::PhpReference) as u8)
+        }
         EdgeKind::PhpPackage => (49, 0),
         EdgeKind::JavaImport => (52, 0),
         EdgeKind::JavaReference => (53, 0),

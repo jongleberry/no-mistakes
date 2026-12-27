@@ -30,7 +30,7 @@ The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and 
 complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
-JavaScript and TypeScript (`oxc`, reusing the single shared parse) and Rust,
+JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
 Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
 tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
@@ -227,9 +227,11 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression. Python `boto3` DynamoDB
 operations (`languages: ["python"]`) and Celery transaction enqueue checks
-(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+(`beginTransactions` with `celery` `delay`/`apply_async`/`retry`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
-and `analyzeDynamodb()`.
+and `analyzeDynamodb()`. Celery checks follow synchronous helpers in the same
+file, recognize bound tasks, and match relative imports to configured task
+exports. Passing a callback to `transaction.on_commit` defers its work.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.
@@ -611,7 +613,7 @@ per-language surface when those stacks are configured.
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |

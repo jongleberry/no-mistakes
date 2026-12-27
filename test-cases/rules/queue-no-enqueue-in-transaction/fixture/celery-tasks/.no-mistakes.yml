@@ -1,0 +1,12 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    include: ["**/*.py"]
+    options:
+      unanalyzable: advise
+      beginTransactions:
+        - { module: django.db.transaction, export: atomic }
+      publishers:
+        - { module: celery, export: delay }
+        - { module: celery, export: apply_async }
+        - { module: shop.tasks, export: send_receipt }

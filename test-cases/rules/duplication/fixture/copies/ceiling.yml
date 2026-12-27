@@ -1,0 +1,11 @@
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["**/*.go"]
+    options:
+      includeGenerated: true
+      exceptions:
+        - file: a.go
+          symbol: 'group:[["a.go","b83e78da3ce7e334",1],["b.go","b83e78da3ce7e334",1],["c.go","b83e78da3ce7e334",1],["d.go","b83e78da3ce7e334",1]]'
+          max: 10

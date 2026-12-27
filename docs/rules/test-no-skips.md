@@ -51,7 +51,10 @@ setup and teardown on `IsolatedAsyncioTestCase`.
 
 Nested pytest classes inherit outer marks. A local base can contribute marks,
 test methods and hooks even if its name does not start with `Test`. Method
-lookup respects overrides, including in unittest mixins. A group skip appears once at its
+lookup respects overrides, including in unittest mixins. A subclass write hides an inherited
+test, hook or nested class only when every path through the class body binds that name.
+Competing definitions, dynamic replacements and conditional removal produce an analysis gap.
+A group skip appears once at its
 declaration. A same-file alias such as `offline = pytest.mark.skip` works
 as a decorator or in `pytestmark`. Conflicting mark bindings and dynamic
 `pytestmark` values produce an analysis gap. A conditional write inside

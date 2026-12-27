@@ -29,7 +29,7 @@ rules:
 | Option         | Default  | Meaning                                                                                                                                                       |
 | -------------- | -------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `allow`        | `[]`     | Permitted skip kinds: `ignore`, `skip`, `conditional`, `disabled`.                                                                                            |
-| `unanalyzable` | `advise` | Choose `advise`, `report` or `ignore` for unknown Swift, Python, PHP or JVM bases, unresolved Python marks, PHPUnit trait skips and uncertain RSpec metadata. |
+| `unanalyzable` | `advise` | Choose `advise`, `report` or `ignore` for unknown Swift, Python, PHP or JVM bases, unresolved Python marks, competing or conditionally reassigned Python definitions, PHPUnit trait skips and uncertain RSpec metadata. |
 
 `include` is required. Unparseable native files produce a structured
 `incomplete` entry. An unreadable or unparseable Rust child module also makes
@@ -52,7 +52,12 @@ setup and teardown on `IsolatedAsyncioTestCase`.
 
 Nested pytest classes inherit outer marks. A local base can contribute marks,
 test methods and hooks even if its name does not start with `Test`. Method
-lookup respects overrides, including in unittest mixins. A group skip appears once at its
+lookup respects overrides, including in unittest mixins. A subclass write hides an inherited
+test, hook or nested class only when every path through the class body binds that name.
+Competing definitions, dynamic replacements and conditional removal produce an analysis gap.
+Rewrite the name as one unconditional definition, or delete the conditional write when the
+inherited definition should run; move genuinely runtime-dependent behavior into that one test
+or hook body. A group skip appears once at its
 declaration. A same-file alias such as `offline = pytest.mark.skip` works
 as a decorator or in `pytestmark`. Conflicting mark bindings and dynamic
 `pytestmark` values produce an analysis gap. A conditional write inside

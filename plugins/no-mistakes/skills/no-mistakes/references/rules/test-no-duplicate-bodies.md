@@ -32,8 +32,9 @@ repeated and parameterized cases.
 
 Nested pytest classes inherit outer parametrization. Local Python bases
 contribute parametrization, constructors, collection flags and methods even
-when the base is not collected directly. Overrides replace inherited methods.
-Several subclasses sharing one method do not duplicate its source body. Each level must pass
+when the base is not collected directly. Overrides replace inherited methods only when every
+path through the subclass body binds the name; otherwise the competing definitions produce an
+analysis gap. Several subclasses sharing one method do not duplicate its source body. Each level must pass
 the same collection checks, so an excluded parent hides its descendants.
 When an unresolved Python or PHP base leaves comparable methods out, the
 rule reports one analysis gap per class even without a skip. This includes
@@ -81,7 +82,7 @@ are supported. The rule skips `test.skip.only` and tests nested inside
 
 The rule recognizes globals and direct named imports from Vitest, Playwright,
 `@jest/globals`, and `node:test`, plus the default `node:test` import. Indirect callbacks and parameterized
-registrations such as `it.each` are skipped. The `unanalyzable` option governs unresolved Swift, Python and PHP bases and PHPUnit trait bodies.
+registrations such as `it.each` are skipped. The `unanalyzable` option governs unresolved Swift, Python and PHP bases, competing or conditionally reassigned Python definitions, and PHPUnit trait bodies. Rewrite a competing Python name as one unconditional definition, or delete the conditional write when the inherited definition should be compared; move runtime-dependent behavior into that one test body.
 
 ### Swift base classes
 

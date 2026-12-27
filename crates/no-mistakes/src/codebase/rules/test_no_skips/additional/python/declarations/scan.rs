@@ -1,21 +1,47 @@
+use super::flow::Flow;
 use super::{Reader, Scope, Stmt};
-use ruff_python_ast::ExceptHandler;
+mod branch;
+mod safety;
 use ruff_text_size::{Ranged, TextSize};
 
+fn conditional(body: &[Stmt], guard: Option<TextSize>) -> Option<TextSize> {
+    body.first().map(Ranged::start).or(guard)
+}
+
+fn merge_path<'a>(paths: &mut Option<Flow<'a>>, path: Flow<'a>) {
+    if let Some(paths) = paths {
+        paths.merge(&path);
+    } else {
+        *paths = Some(path);
+    }
+}
+
 impl<'a> Scope<'a, '_> {
-    pub(super) fn scan(&mut self, reader: &mut Reader, body: &'a [Stmt], guard: Option<TextSize>) {
+    pub(super) fn scan(
+        &mut self,
+        reader: &mut Reader,
+        body: &'a [Stmt],
+        guard: Option<TextSize>,
+        flow: &mut Flow<'a>,
+    ) {
         for stmt in body {
             match stmt {
-                Stmt::FunctionDef(f) => self.write(&f.name, stmt, reader, guard),
+                Stmt::FunctionDef(f) => {
+                    self.write(&f.name, stmt, reader, guard);
+                    flow.write(&f.name, stmt.start());
+                }
                 Stmt::ClassDef(c) => {
                     self.write(&c.name, stmt, reader, guard);
+                    flow.write(&c.name, stmt.start());
                     continue;
                 }
                 Stmt::Assign(a) => {
                     reader.bind_global(stmt);
                     for target in &a.targets {
                         if let Some(name) = target.as_name_expr() {
-                            self.write(&name.id, stmt, reader, guard);
+                            if self.write(&name.id, stmt, reader, guard) {
+                                flow.write(&name.id, stmt.start());
+                            }
                         }
                     }
                     continue;
@@ -23,57 +49,60 @@ impl<'a> Scope<'a, '_> {
                 Stmt::AnnAssign(a) if a.value.is_some() => {
                     reader.bind_global(stmt);
                     if let Some(name) = a.target.as_name_expr() {
-                        self.write(&name.id, stmt, reader, guard);
+                        if self.write(&name.id, stmt, reader, guard) {
+                            flow.write(&name.id, stmt.start());
+                        }
                     }
                     continue;
                 }
-                Stmt::If(branch) => {
-                    let entry = reader.imports.clone();
-                    let arms = reader.arms(branch);
-                    let definite = arms.last().is_some_and(|a| !a.guarded);
-                    for arm in arms {
-                        self.scan(
-                            reader,
-                            arm.body,
-                            if arm.guarded || arm.condition.is_none() {
-                                arm.body.first().map(Ranged::start)
-                            } else {
-                                guard
-                            },
-                        );
-                        if !arm.guarded && arm.condition == Some(true) {
-                            break;
+                Stmt::Delete(delete) => {
+                    for target in &delete.targets {
+                        if let Some(name) = target.as_name_expr() {
+                            flow.delete(&name.id);
+                            self.delete(&name.id, guard);
                         }
-                        reader.imports.clone_from(&entry);
                     }
-                    if definite {
+                }
+                Stmt::If(branch) => {
+                    if self.scan_if(reader, branch, guard, flow) {
                         continue;
                     }
                 }
                 Stmt::Try(t) => {
-                    let entry = reader.imports.clone();
-                    self.scan(reader, &t.body, t.body.first().map(Ranged::start));
-                    self.scan(reader, &t.orelse, t.orelse.first().map(Ranged::start));
-                    for ExceptHandler::ExceptHandler(handler) in &t.handlers {
-                        reader.imports.clone_from(&entry);
-                        self.scan(
-                            reader,
-                            &handler.body,
-                            handler.body.first().map(Ranged::start),
-                        );
-                    }
-                    reader.imports = entry;
-                    reader.bind_try(t);
-                    self.scan(reader, &t.finalbody, guard);
+                    self.scan_try(reader, t, guard, flow);
                     continue;
                 }
                 Stmt::With(w) => {
-                    self.scan(reader, &w.body, guard);
+                    self.scan(reader, &w.body, guard, flow);
                     continue;
                 }
+                Stmt::For(loop_) => {
+                    let entry = flow.clone();
+                    let mut body_flow = entry.clone();
+                    self.scan(
+                        reader,
+                        &loop_.body,
+                        conditional(&loop_.body, guard),
+                        &mut body_flow,
+                    );
+                    let mut joined = entry.clone();
+                    joined.merge(&body_flow);
+                    let mut else_flow = entry;
+                    self.scan(
+                        reader,
+                        &loop_.orelse,
+                        conditional(&loop_.orelse, guard),
+                        &mut else_flow,
+                    );
+                    joined.merge(&else_flow);
+                    *flow = joined;
+                }
+                Stmt::While(loop_) => self.scan_while(reader, loop_, guard, flow),
+                Stmt::Match(branch) => self.scan_match(reader, branch, guard, flow),
                 _ => {}
             }
             reader.bind_global(stmt);
         }
     }
+
 }

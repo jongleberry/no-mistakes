@@ -1,3 +1,4 @@
+use super::declarations::Candidate;
 use super::lineage::{Bindings, Classes, Kind, Lineage};
 use super::{calls, imports, Reader, Stmt};
 use ruff_python_ast::StmtClassDef;
@@ -49,19 +50,45 @@ impl Reader<'_> {
             params |= self.suite_marks(&owner.node.body);
         }
 
+        let owners = lineage.order.clone();
+        let mut rows = Vec::new();
+        for owner in &owners {
+            self.imports.clone_from(owner.scope());
+            rows.push(self.declarations(&owner.node.body, classes, Some(owner.scope())));
+        }
+
         let mut shadowed = BTreeSet::new();
-        for owner in &lineage.order {
+        for (index, owner) in owners.iter().enumerate() {
             self.imports.clone_from(owner.scope());
             let outer = self.guarded;
-            for (name, decl) in self.declarations(&owner.node.body, classes, Some(owner.scope())) {
+            for (name, decl) in rows[index].iter().map(|(name, decl)| (*name, decl)) {
                 if !shadowed.insert(name) {
                     continue;
                 }
-                if self.ambiguous(&decl) {
+                let mut inherited = None;
+                for row in &rows[index + 1..] {
+                    let Some(later) = row.iter().find(|entry| entry.0 == name).map(|entry| &entry.1)
+                    else {
+                        continue;
+                    };
+                    inherited = Some(inherited.map_or(later.candidate, |best: Candidate| {
+                        best.max(later.candidate)
+                    }));
+                    if later.certain {
+                        break;
+                    }
+                }
+                if let Some(candidate) = inherited {
+                    if candidate != Candidate::Data && (!decl.certain || decl.dynamic) {
+                        self.inherited_ambiguous(decl, candidate);
+                        continue;
+                    }
+                }
+                if self.ambiguous(decl) {
                     continue;
                 }
                 self.guarded = outer || decl.guard.is_some();
-                self.imports = decl.bindings;
+                self.imports = decl.bindings.clone();
                 if let Stmt::FunctionDef(f) = decl.stmt {
                     if calls::pytest_hook(f)
                         || (self.unittest && calls::lifecycle(f, lineage.kind == Kind::Async))
@@ -70,8 +97,8 @@ impl Reader<'_> {
                     } else {
                         self.function(f, params, globals, Some(class.start().to_u32()));
                     }
-                } else if let Some(inner) = decl.lineage {
-                    self.class(&inner, classes, params, globals);
+                } else if let Some(inner) = &decl.lineage {
+                    self.class(inner, classes, params, globals);
                 }
             }
             self.guarded = outer;

@@ -7,6 +7,7 @@ use ruff_text_size::{Ranged, TextSize};
 use std::collections::BTreeMap;
 use std::rc::Rc;
 
+mod flow;
 mod scan;
 
 pub(super) struct Declaration<'a> {
@@ -14,12 +15,14 @@ pub(super) struct Declaration<'a> {
     pub bindings: Bindings,
     pub guard: Option<TextSize>,
     pub lineage: Option<Rc<Lineage<'a>>>,
-    candidate: Candidate,
+    pub candidate: Candidate,
+    pub certain: bool,
+    pub dynamic: bool,
     ambiguous: bool,
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Candidate {
+pub(super) enum Candidate {
     Data,
     Hook,
     Test,
@@ -38,9 +41,15 @@ impl<'a> Scope<'a, '_> {
         stmt: &'a Stmt,
         reader: &mut Reader,
         guard: Option<TextSize>,
-    ) {
+    ) -> bool {
         let mut lineage = None;
         let mut bindings = Bindings::new();
+        let value = match stmt {
+            Stmt::Assign(a) => Some(a.value.as_ref()),
+            Stmt::AnnAssign(a) => a.value.as_deref(),
+            _ => None,
+        };
+        let dynamic = value.is_some_and(|value| !value.is_literal_expr());
         let mut candidate = match stmt {
             Stmt::FunctionDef(f) => {
                 bindings = reader.imports.clone();
@@ -70,22 +79,17 @@ impl<'a> Scope<'a, '_> {
         };
         let mut ambiguous = false;
         if let Some(prior) = self.last.get(name) {
-            let value = match stmt {
-                Stmt::Assign(a) => Some(a.value.as_ref()),
-                Stmt::AnnAssign(a) => a.value.as_deref(),
-                _ => None,
-            };
             if value.is_some_and(|v| wraps(v, name)) {
                 if let Stmt::ClassDef(class) = prior.stmt {
                     reader
                         .imports
                         .insert(name.to_owned(), super::lineage::key(class));
                 }
-                return;
+                return false;
             }
             // A dynamic assignment can still return the prior definition.
             if guard.is_some() && (prior.ambiguous || prior.guard != guard)
-                || value.is_some_and(|v| !v.is_literal_expr()) && prior.candidate != Candidate::Data
+                || dynamic && prior.candidate != Candidate::Data
             {
                 candidate = candidate.max(prior.candidate);
                 ambiguous = true;
@@ -99,9 +103,20 @@ impl<'a> Scope<'a, '_> {
                 lineage,
                 guard,
                 candidate,
+                certain: guard.is_none(),
+                dynamic,
                 ambiguous,
             },
         );
+        true
+    }
+
+    fn delete(&mut self, name: &str, guard: Option<TextSize>) {
+        if guard.is_none() {
+            self.last.remove(name);
+        } else if let Some(prior) = self.last.get_mut(name) {
+            prior.ambiguous = true;
+        }
     }
 }
 
@@ -117,9 +132,22 @@ impl Reader<'_> {
             classes,
             module,
         };
-        scope.scan(self, body, None);
-        // Evaluate decorators and local bases in source order, then apply MRO shadowing.
-        let mut selected: Vec<_> = scope.last.into_iter().collect();
+        let mut flow = flow::Flow::default();
+        scope.scan(self, body, None, &mut flow);
+        let outcomes = flow.finish();
+        // Return final declarations in source order, then the caller applies MRO shadowing.
+        let mut selected: Vec<_> = scope
+            .last
+            .into_iter()
+            .filter_map(|(name, mut decl)| {
+                let outcome = outcomes.get(name)?;
+                if outcome.writes.is_empty() || !outcome.writes.contains(&decl.stmt.start()) {
+                    return None;
+                }
+                decl.certain = outcome.certain;
+                Some((name, decl))
+            })
+            .collect();
         selected.sort_by_key(|(_, decl)| decl.stmt.start());
         selected
     }
@@ -128,8 +156,17 @@ impl Reader<'_> {
         if !decl.ambiguous {
             return false;
         }
+        self.uncertainty(decl, decl.candidate);
+        true
+    }
+
+    pub(super) fn inherited_ambiguous(&mut self, decl: &Declaration, candidate: Candidate) {
+        self.uncertainty(decl, candidate);
+    }
+
+    fn uncertainty(&mut self, decl: &Declaration, candidate: Candidate) {
         let line = self.line(decl.stmt);
-        if decl.candidate == Candidate::Test {
+        if candidate == Candidate::Test {
             let message = if decl.guard.is_none() {
                 "Dynamic reassignment makes test selection uncertain. Check which definition is collected."
             } else {
@@ -137,7 +174,7 @@ impl Reader<'_> {
             };
             self.cases.body_gaps.insert(line, message);
         }
-        if decl.candidate != Candidate::Data {
+        if candidate != Candidate::Data {
             let message = if decl.guard.is_none() {
                 "Dynamic reassignment makes skip detection uncertain. Check which definition is collected."
             } else {
@@ -145,7 +182,6 @@ impl Reader<'_> {
             };
             self.cases.skip_gaps.insert(line, message);
         }
-        true
     }
 }
 

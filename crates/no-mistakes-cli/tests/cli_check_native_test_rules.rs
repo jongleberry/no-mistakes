@@ -281,8 +281,16 @@ fn python_block_discovery_check_json_snapshot() {
 #[test]
 fn python_binding_discovery_check_json_snapshot() {
     let root = rules_path("test-no-skips", "python-bindings", "");
+    let overrides = rules_path("test-no-skips", "python-overrides", "");
     assert_saved_fixture(
         "python_binding_discovery",
-        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "overrides",
+                overrides.clone(),
+                overrides.join(".no-mistakes.yml"),
+            ),
+        ],
     );
 }

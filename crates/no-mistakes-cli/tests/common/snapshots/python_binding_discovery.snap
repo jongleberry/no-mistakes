@@ -88,22 +88,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "test_functions.py",
-          "line": 24,
-          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
-          "rule": "test-no-skips",
-          "sourceLine": "def test_try(): pass",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_functions.py",
-          "line": 24,
-          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "def test_try(): pass",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_functions.py",
           "line": 32,
           "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
           "rule": "test-no-skips",
@@ -143,14 +127,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
-          "file": "test_hooks.py",
-          "line": 23,
-          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
-          "rule": "test-no-skips",
-          "sourceLine": "def setUpClass(cls): pass",
-          "target": "unanalyzable"
-        },
-        {
           "file": "test_methods.py",
           "line": 13,
           "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
@@ -180,22 +156,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "def test_both(self): pass",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_methods.py",
-          "line": 23,
-          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
-          "rule": "test-no-skips",
-          "sourceLine": "def test_try(self): pass",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "test_methods.py",
-          "line": 23,
-          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
-          "rule": "test-no-duplicate-bodies",
-          "sourceLine": "def test_try(self): pass",
           "target": "unanalyzable"
         }
       ],
@@ -234,6 +194,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `self.skipTest`",
           "rule": "test-no-skips",
           "sourceLine": "def test_kept(self): self.skipTest(\"wrapped base\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 22,
+          "message": "Identical test bodies: \"test_try\" at test_functions.py:22, \"test_try\" at test_methods.py:21. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_try(): pytest.skip(\"try\")"
+        },
+        {
+          "file": "test_functions.py",
+          "line": 22,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_try(): pytest.skip(\"try\")",
           "target": "skip"
         },
         {
@@ -285,6 +260,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "test_methods.py",
+          "line": 21,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_try(self): pytest.skip(\"try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_methods.py",
           "line": 4,
           "message": "Identical test bodies: \"test_a\" at test_methods.py:4, \"test_copy\" at test_methods.py:6. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
@@ -304,6 +287,3629 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `pytest.skip`",
           "rule": "test-no-skips",
           "sourceLine": "def test_copy(self): pytest.skip(\"method\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "overrides": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_call_elif.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 45,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 64,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 64,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 65,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 77,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 77,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 93,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_elif.py",
+          "line": 93,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 60,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 60,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 61,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 71,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 71,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 85,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_for.py",
+          "line": 85,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 60,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 60,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 61,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 71,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 71,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 85,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if.py",
+          "line": 85,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 46,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 66,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 66,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 67,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 79,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 79,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 95,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_if_else.py",
+          "line": 95,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 47,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 68,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 68,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 82,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 82,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 99,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_open.py",
+          "line": 99,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 47,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 68,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 68,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 82,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 82,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 99,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_match_wildcard.py",
+          "line": 99,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 43,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 58,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 58,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 59,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 68,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 68,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 81,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_top.py",
+          "line": 81,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 62,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 62,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 63,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 75,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 75,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 91,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try.py",
+          "line": 91,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 101,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 101,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 68,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 68,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 83,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_try_else.py",
+          "line": 83,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 61,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 61,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 62,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 73,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 73,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 88,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_while.py",
+          "line": 88,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 43,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 43,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 44,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 60,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 60,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 61,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 71,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 71,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 85,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_call_with.py",
+          "line": 85,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = load()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 45,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 66,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 66,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 68,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 81,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 81,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 98,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_elif.py",
+          "line": 98,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 62,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 62,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 64,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 75,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 75,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 90,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_for.py",
+          "line": 90,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 62,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 62,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 64,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 75,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 75,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 90,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if.py",
+          "line": 90,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 106,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 106,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 48,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 72,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 72,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 74,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 88,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_if_else.py",
+          "line": 88,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 110,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 110,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 49,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 49,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 51,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 74,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 74,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 76,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 91,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_open.py",
+          "line": 91,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 110,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 110,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 49,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 49,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 51,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 74,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 74,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 76,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 91,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_match_wildcard.py",
+          "line": 91,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 106,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 106,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 49,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 70,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 70,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 72,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 87,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_try_else.py",
+          "line": 87,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 63,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 63,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 65,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 77,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 77,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 93,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_def_while.py",
+          "line": 93,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 105,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 105,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 45,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 67,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 67,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 70,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 86,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_elif.py",
+          "line": 86,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 45,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 65,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 65,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 68,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 82,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 82,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 99,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_for.py",
+          "line": 99,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 45,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 65,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 65,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 68,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 82,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 82,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 99,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_if.py",
+          "line": 99,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 110,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 110,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 45,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 69,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 69,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 72,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 90,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_match_open.py",
+          "line": 90,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 111,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 111,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 45,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 69,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 69,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 72,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 90,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_try_else.py",
+          "line": 90,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 102,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 102,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 42,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 45,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 66,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 66,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_target(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 69,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "def setUp(self):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 84,
+          "message": "Dynamic reassignment makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_del_while.py",
+          "line": 84,
+          "message": "Dynamic reassignment makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestNested:",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 45,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 64,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 64,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 65,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 77,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 77,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 93,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_elif.py",
+          "line": 93,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 60,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 60,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 61,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 71,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 71,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 85,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_for.py",
+          "line": 85,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 60,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 60,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 61,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 71,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 71,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 85,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_if.py",
+          "line": 85,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 47,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 68,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 68,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 82,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 82,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 99,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_match_open.py",
+          "line": 99,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 101,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 101,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 47,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 68,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 68,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 83,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_try_else.py",
+          "line": 83,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 43,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 43,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 44,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 61,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 61,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 62,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 73,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 73,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 88,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_none_while.py",
+          "line": 88,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 111,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 111,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 48,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 48,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 52,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 73,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 73,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 77,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 92,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_elif.py",
+          "line": 92,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 103,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 103,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 46,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 69,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 73,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 86,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_for.py",
+          "line": 86,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 103,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 103,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 46,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 69,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 73,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 86,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if.py",
+          "line": 86,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 109,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 109,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 131,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 131,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 55,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 55,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 59,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 87,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 87,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_if_else.py",
+          "line": 91,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 112,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 112,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 135,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 135,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 56,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 56,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 60,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 89,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 89,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_open.py",
+          "line": 93,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 112,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 112,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 135,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 135,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 56,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 56,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 60,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 89,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 89,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_match_wildcard.py",
+          "line": 93,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 45,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 45,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 49,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 67,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 67,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 71,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 83,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 83,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 99,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_top.py",
+          "line": 99,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 109,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 109,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 46,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 71,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 71,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 75,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 90,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try.py",
+          "line": 90,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 119,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 119,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 50,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 54,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 77,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 77,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 81,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 98,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_try_else.py",
+          "line": 98,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 106,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 106,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 46,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 70,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 70,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 74,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 88,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_while.py",
+          "line": 88,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 103,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 103,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 46,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 46,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 50,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 69,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 69,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "test_target = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 73,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "setUp = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 86,
+          "message": "Conditional redefinition makes skip detection uncertain. Check which definition is collected.",
+          "rule": "test-no-skips",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_pair_with.py",
+          "line": 86,
+          "message": "Conditional redefinition makes test selection uncertain. Check which definition is collected.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "TestNested = None",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_del_if_else.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-if_else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_if_else.py",
+          "line": 38,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-if_else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_if_else.py",
+          "line": 57,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-if_else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_if_else.py",
+          "line": 60,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-if_else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_if_else.py",
+          "line": 84,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-nested-del-if_else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_if_else.py",
+          "line": 99,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-nested-del-if_else\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_match_wildcard.py",
+          "line": 102,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-nested-del-match_wildcard\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_match_wildcard.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-match_wildcard\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_match_wildcard.py",
+          "line": 38,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-match_wildcard\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_match_wildcard.py",
+          "line": 58,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-match_wildcard\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_match_wildcard.py",
+          "line": 61,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-match_wildcard\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_match_wildcard.py",
+          "line": 86,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-nested-del-match_wildcard\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_top.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-top\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_top.py",
+          "line": 38,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-top\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_top.py",
+          "line": 53,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-top\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_top.py",
+          "line": 56,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-top\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_top.py",
+          "line": 76,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-nested-del-top\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_top.py",
+          "line": 88,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-nested-del-top\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_try.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_try.py",
+          "line": 38,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_try.py",
+          "line": 56,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_try.py",
+          "line": 59,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_try.py",
+          "line": 82,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-nested-del-try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_try.py",
+          "line": 97,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-nested-del-try\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_with.py",
+          "line": 35,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_with.py",
+          "line": 38,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-del-with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_with.py",
+          "line": 54,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_with.py",
+          "line": 57,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-methods-del-with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_with.py",
+          "line": 78,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"direct-nested-del-with\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_del_with.py",
+          "line": 91,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"deep-nested-del-with\")",
           "target": "skip"
         }
       ],

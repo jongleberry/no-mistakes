@@ -1,0 +1,2 @@
+class Billing::Price
+end

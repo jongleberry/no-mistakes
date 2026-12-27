@@ -2,10 +2,11 @@ use no_mistakes_coverage::{
     merge_into, parse_lcov_bytes, CoverageReport, NormalizeOptions, ParseDiagnosticKind,
     ParseOptions,
 };
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 /// Merged LCOV evidence for scoring spans.
 pub struct LineCoverage {
+    body_starts: BTreeMap<String, BTreeMap<String, u32>>,
     report: CoverageReport,
     pub(super) no_usable_input: bool,
     unusable: BTreeSet<String>,
@@ -17,6 +18,7 @@ pub struct LineCoverage {
 impl LineCoverage {
     pub fn new(root: &str) -> Self {
         Self {
+            body_starts: BTreeMap::new(),
             report: CoverageReport::new(),
             no_usable_input: false,
             unusable: BTreeSet::new(),
@@ -48,6 +50,22 @@ impl LineCoverage {
         }
         coverage.no_usable_input = !usable;
         coverage
+    }
+
+    pub fn mark_unusable(&mut self, files: impl IntoIterator<Item = String>) {
+        self.unusable.extend(files);
+    }
+
+    pub fn set_body_starts(&mut self, file: String, starts: BTreeMap<String, u32>) {
+        self.body_starts.insert(file, starts);
+    }
+
+    pub(super) fn body_start(&self, function: &no_mistakes_metrics::FunctionComplexity) -> u32 {
+        self.body_starts
+            .get(&function.file)
+            .and_then(|starts| starts.get(function.body_key().as_ref()))
+            .copied()
+            .unwrap_or(function.start_line)
     }
 
     pub fn add_lcov(&mut self, source: &[u8]) {

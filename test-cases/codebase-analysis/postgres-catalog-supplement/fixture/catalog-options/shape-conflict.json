@@ -1,0 +1,14 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "t": {
+      "relationKind": "table",
+      "columns": {
+        "tags": { "dataType": "text", "nullable": true, "ordinalPosition": 1 },
+        "more": { "dataType": "text[]", "nullable": true, "ordinalPosition": 2 }
+      }
+    }
+  }
+}

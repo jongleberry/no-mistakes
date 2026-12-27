@@ -24,6 +24,7 @@ impl Walk<'_> {
                 command: command.to_owned(),
                 unanalyzable: false,
                 indirect_command: false,
+                uncertain_stdout: false,
                 too_deep: false,
                 dropped: false,
             });

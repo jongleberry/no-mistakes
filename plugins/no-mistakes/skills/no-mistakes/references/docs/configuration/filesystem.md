@@ -81,3 +81,72 @@ and `ast-grep-ignore-freshness`, use the snapshot's tracked-only inventory
 inside a Git worktree, including tracked files under source skip directories.
 Outside Git, they use the
 ignore-aware visible inventory as a fallback.
+
+## Skip source contents
+
+```yaml
+filesystem:
+  skipFiles: ["public/legacy.js", "assets/**/*.bundle.js"]
+  maxFileSize: 1000000
+  skipMinified: false
+```
+
+- `skipFiles` defaults to an empty list. Match paths relative to the request
+  root. A single `*` stays within one directory and `**` crosses directories.
+- `maxFileSize` counts bytes in JS, JSX, MJS, CJS, TS, TSX, MTS, CTS, Java, KT and KTS.
+  Files exactly at the limit are analyzed. Set it to `0` to disable the limit.
+- Set `skipMinified` to `true` to omit `.min.js`, `.min.mjs` and `.min.cjs`
+  and JavaScript with fewer than eight newlines in a full first 8 KiB.
+  The line test never applies to TypeScript.
+
+Imports still resolve and changes can select tests. Missing evidence can make
+a report partial. Check its unreadable files before trusting an empty answer.
+Raise the limit, disable minified detection or remove the matching pattern
+to analyze the contents.
+
+## Vendored files
+
+Before the first check or graph query, inspect tracked files for third-party
+assets such as Swagger UI, jQuery plugins, icon fonts, admin themes and
+`*.min.js`. Check that a dedicated folder name is unique across the repository
+before excluding it at every depth.
+
+```yaml
+filesystem:
+  skipDirectories:
+    - swagger-ui-5.29.1
+```
+
+A directory path targets one tree, but queues and graph checks can still read
+it. If a folder name also matches first-party code, or imports and test plans
+must keep the path, skip just the contents with a root-relative pattern.
+
+```yaml
+filesystem:
+  skipFiles:
+    - public/swagger-ui/**
+    - public/scripts/jquery.min.js
+```
+
+Check these symptoms before reporting an analyzer bug.
+
+- A large `parse` time in `check --timings`, even for a SQL rule.
+- Routes in `server routes` that come from bundled or minified scripts.
+- Repeated “was not judged” or unreadable-source notices naming third-party files.
+
+Compare the same command before and after the exclusion. Inspect incomplete
+results for missing first-party evidence. In `import-usages`, check `warnings`
+for sources omitted from `files`. In `sql-relations`, check `unresolved` for
+the setting that caused a skip. Both commands warn on stderr for automatic
+skips and stay quiet for files listed in `skipFiles`. For `effects` and
+`rsc-callers`, inspect `incompleteFiles` when `partial` is true.
+
+With complexity enabled and default reporting, an oversized source can change
+the exit code of `check` from 0 to 1. List a vendored file in `skipFiles`
+to exclude it from that rule. For a first-party file, raise `maxFileSize`
+or set it to `0` to restore analysis.
+
+The 1 MB JS/TS limit leaves small
+bundles eligible. Enable `filesystem.skipMinified` only when the project can
+also omit minified first-party JavaScript. Use `valueFlowExclude` when a
+check still needs imports from an expensive file.

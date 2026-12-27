@@ -38,6 +38,9 @@ concurrency:
   cancel-in-progress: false
 
 env:
+  # Let checkout retry a stalled HTTP fetch before the step times out.
+  GIT_HTTP_LOW_SPEED_LIMIT: "1"
+  GIT_HTTP_LOW_SPEED_TIME: "20"
   CARGO_INCREMENTAL: "0"
   RUSTFLAGS: "-D warnings"
   INSTA_UPDATE: "no"

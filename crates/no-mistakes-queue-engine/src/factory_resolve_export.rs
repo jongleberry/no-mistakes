@@ -23,6 +23,11 @@ pub(super) fn direct_export(file: &FileFacts, imported: &str, want: Want<'_>) ->
             .get(imported)
             .cloned()
             .or_else(|| file.queue_exports.get(imported).cloned()),
+        Want::JobName => file
+            .exported_strings
+            .get(imported)
+            .filter(|_| !file.mutable_exported_strings.contains(imported))
+            .cloned(),
         Want::Queue => file.queue_exports.get(imported).cloned(),
         Want::Definition => None,
         Want::Either => file

@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 
 use crate::codebase::terraform::{collect_terraform_facts, TerraformFactMap, TfBlockKind};
 use crate::codebase::ts_resolver::normalize_path;
-use crate::config::v2::load_v2_config_from_visible;
+use crate::config::v2::load_v2_config_from_source_store;
 use crate::config::v2::schema::TerraformTestConvention;
 
 pub use types::{ModuleOutput, ModuleOutputsResult, OutputConsumer, ResourceRefRow, TestForRow};
@@ -34,13 +34,15 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<InfraR
     let root_visible_paths = visible_paths.paths_for(&root);
     // Propagate errors so an explicit but missing/invalid `--config` is reported
     // instead of silently producing an empty result.
-    let config = load_v2_config_from_visible(&root, config_path, &root_visible_paths)?;
+    let sources = visible_paths.source_store_for(&root);
+    let config =
+        load_v2_config_from_source_store(&root, config_path, &root_visible_paths, &sources)?;
     let terraform = config.infra.terraform;
     // Build the match set used for module-relative test paths.
     let test_globset = compile_test_globs(&terraform.test.test_globs)?;
     let files =
         crate::codebase::ts_source::discover_files_from_visible(&root, &[], &root_visible_paths);
-    let facts = collect_terraform_facts(&root, &files, &terraform);
+    let facts = collect_terraform_facts(&root, &files, &terraform, Some(&sources));
     crate::invocation::check_timeout()?;
     Ok(InfraReport {
         root,

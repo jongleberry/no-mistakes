@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: crap
+    scope: repository
+    include: ["**/*.go", "choice.py"]
+    options:
+      scope: { kind: file, paths: ["one/score.go", "tab/score.go"] }
+      max: 3
+      unknownCoverage: complexity
+      lcovFiles: [profile.out]

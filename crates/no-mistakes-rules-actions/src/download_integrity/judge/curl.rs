@@ -1,31 +1,48 @@
 use super::super::{
     verify,
-    words::{Command, Word},
+    words::{Command, Redirect, Word},
 };
 
-// A redirection-only exec changes stdout for subsequent commands in this script.
-pub(super) fn redirects_shell(command: &Command) -> bool {
-    command.redirected_output && matches!(command.words.as_slice(), [word] if word.text == "exec")
+#[derive(Default)]
+pub(super) struct Stdout {
+    definite_until: usize,
+    possible_until: usize,
 }
 
-pub(super) fn exclude_sends(
-    command: &Command,
-    args: &[Word],
-    depth: usize,
-    redirected: bool,
-    candidates: &mut Vec<super::operands::UrlOperand<'_>>,
-) {
-    if depth == 0
-        && !command.pipes_to_next
-        && !redirected
-        && !command.redirected_output
-        && super::options::dynamic_option("curl", args).is_none()
-        && !candidates
-            .iter()
-            .any(|operand| super::super::url::dynamic(operand.text))
-    {
-        let sent = sent_urls(args, candidates.len());
-        candidates.drain(..sent);
+impl Stdout {
+    pub(super) fn observe(&mut self, command: &Command) {
+        let until = command.shell_end.unwrap_or(usize::MAX);
+        match command.redirects_shell {
+            Redirect::None => {}
+            Redirect::Definite => self.definite_until = self.definite_until.max(until),
+            Redirect::Possible => self.possible_until = self.possible_until.max(until),
+        }
+    }
+
+    // Only the send-only prefix depends on a possible inherited redirect.
+    pub(super) fn uncertain_sends(
+        &self,
+        command: &Command,
+        args: &[Word],
+        depth: usize,
+        candidates: &mut Vec<super::operands::UrlOperand<'_>>,
+    ) -> usize {
+        if depth == 0
+            && !command.pipes_to_next
+            && command.anchor >= self.definite_until
+            && !command.redirected_output
+            && super::options::dynamic_option("curl", args).is_none()
+            && !candidates
+                .iter()
+                .any(|operand| super::super::url::dynamic(operand.text))
+        {
+            let sent = sent_urls(args, candidates.len());
+            if command.anchor < self.possible_until {
+                return sent;
+            }
+            candidates.drain(..sent);
+        }
+        0
     }
 }
 

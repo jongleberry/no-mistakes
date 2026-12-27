@@ -1,0 +1,69 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shape-conflict.sql",
+          "line": 1,
+          "message": "shape-conflict.sql: column:t.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (tags text[], more text);",
+          "target": "column:t.tags"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.t.more (dataType), shape-conflict.sql:1: migration value [redacted], catalog value [redacted]. Shape and naming findings use the migration value.",
+        "PostgreSQL catalog conflict column:public.t.tags (dataType), shape-conflict.sql:1: migration value [redacted], catalog value [redacted]. Shape and naming findings use the migration value."
+      ]
+    }
+  },
+  "shape-conflict": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shape-conflict.sql",
+          "line": 1,
+          "message": "shape-conflict.sql: column:t.tags: column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason",
+          "rule": "postgres-array-columns",
+          "sourceLine": "CREATE TABLE t (tags text[], more text);",
+          "target": "column:t.tags"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-array-columns"
+          ]
+        }
+      ],
+      "warnings": [
+        "PostgreSQL catalog conflict column:public.t.more (dataType), shape-conflict.sql:1: migration value [redacted], catalog value [redacted]. Shape and naming findings use the migration value.",
+        "PostgreSQL catalog conflict column:public.t.tags (dataType), shape-conflict.sql:1: migration value [redacted], catalog value [redacted]. Shape and naming findings use the migration value."
+      ]
+    }
+  }
+}

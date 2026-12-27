@@ -1,3 +1,4 @@
+const { withSizeFixture } = require("./api-tests/size-fixture");
 const assert = require("node:assert/strict");
 const test = globalThis.test || require("node:test").test;
 const { join } = require("node:path");
@@ -136,5 +137,176 @@ test(
       assert.deepEqual(batch.reports[0].result, alone.reports[0].result, report.type);
       assert.deepEqual(batch.reports[1].result, dependentsAlone.reports[0].result, report.type);
     }
+  },
+);
+
+const policyRoot = join(__dirname, "../../../test-cases/codebase-analysis/source-policy/fixture");
+
+test("source skips retain imports and mark missing callers", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const options = { file: "helper.ts", exportName: "helper" };
+  const result = await api.callSites({ root: policyRoot, ...options });
+  assert.equal(result.partial, true);
+  assert.deepEqual(
+    result.callSites.map((site) => site.file),
+    ["control.ts"],
+  );
+  assert.deepEqual(
+    result.incompleteFiles.map((gap) => gap.file),
+    ["app.min.js", "large.ts", "vendor/listed.ts"],
+  );
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ type: "callSites", ...options }],
+  });
+  assert.deepEqual(batch.reports[0].result, result);
+  const deps = await api.dependencies({ root: policyRoot, files: ["vendor.test.ts"] });
+  assert.ok(deps.files.some((entry) => entry.path === "vendor/listed.ts"));
+});
+
+test(
+  "the line sample skips packed JS and keeps generated declarations",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const { modules } = await api.analyzeTypeScriptModules({
+      root: join(policyRoot, "../sample"),
+      files: ["packed.js", "normal.js", "generated.d.ts"],
+    });
+    assert.equal(modules.length, 3);
+    for (const module of modules) {
+      assert.equal(module.complete, !module.fileName.endsWith("packed.js"));
+    }
+  },
+);
+
+test("batch source settings follow each report's config", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const files = ["large.ts"];
+  const report = { type: "dependencies", files };
+  const limited = await api.importUsages({ root: policyRoot, files });
+  assert.deepEqual(limited.files, []);
+  assert.equal(limited.warnings[0].path, "large.ts");
+  assert.match(limited.warnings[0].message, /filesystem.maxFileSize/);
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ ...report, config: "unlimited.yml" }, report, { type: "importUsages", files }],
+  });
+  assert.equal(batch.reports[0].result.files[0].path, "helper.ts");
+  assert.deepEqual(batch.reports[1].result.files, []);
+  assert.deepEqual(batch.reports[2].result, limited);
+});
+
+test("route diagnostics identify skipped sources", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const report = await api.serverRoutes({ root: policyRoot });
+  const diagnostic = report.diagnostics.find(({ file }) => file === "large.ts");
+  assert.equal(diagnostic?.severity, "warning");
+  assert.match(diagnostic.message, /filesystem.maxFileSize/);
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ type: "serverRoutes" }],
+  });
+  assert.deepEqual(batch.reports[0].result.diagnostics, report.diagnostics);
+});
+
+test(
+  "complexity honors project source settings",
+  { skip: !compiled },
+  withSizeFixture(async (size) => {
+    const api = require("../index.js");
+    const limited = await api.complexity({ root: size, files: ["unlimited/bundle.ts"] });
+    assert.equal(limited.filesAnalyzed, 0);
+    assert.match(limited.unanalyzable[0].reason, /filesystem.maxFileSize/);
+    const restored = await api.complexity({ root: join(size, "unlimited") });
+    assert.deepEqual(restored.unanalyzable, []);
+    assert.equal(restored.functions[0].name, "answer");
+    const skipped = await api.complexity({
+      root: policyRoot,
+      files: ["app.min.js", "vendor/listed.ts"],
+    });
+    assert.match(skipped.unanalyzable[0].reason, /filesystem.skipMinified/);
+    assert.match(skipped.unanalyzable[1].reason, /filesystem.skipFiles/);
+  }),
+);
+
+test("standalone source readers honor listed files", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const file = "vendor/listed.ts";
+  const options = { root: policyRoot, files: [file] };
+  const literals = await api.stringLiterals(options);
+  const calls = await api.staticCallProperties({
+    ...options,
+    callees: [{ name: "helper" }],
+    properties: ["key"],
+  });
+  for (const report of [literals, calls]) {
+    assert.match(report.incompleteFiles[0].message, /filesystem.skipFiles/);
+  }
+  const sql = await api.sqlRelations({ ...options, importSpecifier: "@example/db" });
+  assert.equal(sql.unresolved[0].reason, "unreadable-file");
+  assert.match(sql.unresolved[0].message, /filesystem.skipFiles/);
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ type: "sqlRelations", files: [file], importSpecifier: "@example/db" }],
+  });
+  assert.deepEqual(batch.reports[0].result, sql);
+  await assert.rejects(
+    api.registryExtension({ root: policyRoot, registryFile: file }),
+    /filesystem.skipFiles/,
+  );
+  const dynamo = await api.analyzeDynamodb({ root: policyRoot, include: [file] });
+  assert.match(dynamo.files[0].parseError, /filesystem.skipFiles/);
+  const rsc = await api.rscCallers({ root: policyRoot, component: "helper.ts" });
+  assert.deepEqual(
+    rsc.callers.map((caller) => caller.file),
+    ["control.ts"],
+  );
+});
+
+test(
+  "external named inputs use the selected project limit",
+  { skip: !compiled },
+  withSizeFixture(async (size) => {
+    const api = require("../index.js");
+    const root = join(policyRoot, "../unlimited-external");
+    const file = join(size, "unlimited/bundle.ts");
+    const options = { root, files: [file] };
+    const symbols = await api.symbols({ ...options, mode: "list" });
+    assert.equal(symbols.files[0].exports[0].name, "answer");
+    const sql = await api.sqlRelations({ ...options, importSpecifier: "@example/db" });
+    assert.deepEqual(sql.unresolved, []);
+    const registry = await api.registryExtension({ root, registryFile: file });
+    assert.deepEqual(registry.entries, []);
+  }),
+);
+
+test("effects and RSC batch reports preserve skipped evidence", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const reports = [
+    { type: "effects", kind: "service", entry: "large.ts" },
+    { type: "rscCallers", component: "helper.ts" },
+  ];
+  const batch = await api.analyzeProject({ root: policyRoot, reports });
+  for (const [index, { type, ...options }] of reports.entries()) {
+    const standalone = await api[type]({ root: policyRoot, ...options });
+    assert.equal(standalone.partial, true);
+    const gap = standalone.incompleteFiles.find(({ file }) => file === "large.ts");
+    assert.match(gap.message, /filesystem.maxFileSize/);
+    assert.deepEqual(batch.reports[index].result, standalone);
+  }
+});
+
+test(
+  "React reads filesystem fragments in standalone and batch reports",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const root = join(policyRoot, "../react-fragment");
+    const targets = ["app/Panel.tsx"];
+    const standalone = await api.reactAnalyze({ root, targets });
+    const batch = await api.analyzeProject({ root, reports: [{ type: "reactAnalyze", targets }] });
+    assert.deepEqual(standalone, []);
+    assert.deepEqual(batch.reports[0].result, standalone);
   },
 );

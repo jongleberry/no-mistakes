@@ -22,6 +22,30 @@ enum Root<'a> {
 }
 
 impl<'a> Bindings<'_, 'a> {
+    pub(super) fn configured_member(&self, expr: &'a ast::Expression<'a>) -> bool {
+        let Some((root, path)) = crate::embedded::tags::static_tag(expr) else {
+            return false;
+        };
+        let Some(symbol) = self.symbol(root) else {
+            return false;
+        };
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        let AstKind::ImportSpecifier(import) = self.semantic.nodes().kind(declaration) else {
+            return false;
+        };
+        !import.import_kind.is_type()
+            && !self.semantic.scoping().symbol_is_mutated(symbol)
+            && self.module(declaration).is_some_and(|source| {
+                crate::embedded::tags::local_members(
+                    source,
+                    &no_mistakes_ts_facts::ast::module_export_name(&import.imported),
+                    root.name.as_str(),
+                    self.tags,
+                )
+                .any(|name| name == path)
+            })
+    }
+
     /// Whether the file imports from a module of a configured tag. Elsewhere
     /// an unknown value has nothing to do with SQL.
     pub(in crate::template_relations) fn imports_tag_module(&self) -> bool {

@@ -24,15 +24,20 @@ pub fn is_parameterized_tag(
     if !matches!(value_call.arguments.first(), Some(ValueExpression::Unknown)) {
         return false;
     }
-    let name = value_call.source_callee.as_str();
-    if shadowed(bindings, file, name, &value_call.callee) {
+    let path = value_call.source_callee.as_str();
+    let Some(root) = crate::sql_fragment_escape::tags::tag_root(&value_call.callee, path) else {
+        return false;
+    };
+    let (name, suffix) = path.split_at(path.find('.').unwrap_or(path.len()));
+    if shadowed(bindings, file, name, root) {
         return false;
     }
     bindings.facts.get_ts_facts(file).is_some_and(|ts| {
         ts.imported_bindings.iter().any(|import| {
             !import.is_type_only
                 && import.local == name
-                && ((import.specifier == MODULE
+                && ((suffix.is_empty()
+                    && import.specifier == MODULE
                     && match import.kind {
                         ImportedBindingKind::Default => true,
                         ImportedBindingKind::Named => {
@@ -48,7 +53,7 @@ pub fn is_parameterized_tag(
                         && tags.iter().any(|tag| {
                             !tag.module.is_empty()
                                 && !tag.name.is_empty()
-                                && import.imported == tag.name
+                                && tag.name.strip_suffix(suffix) == Some(import.imported.as_str())
                                 && (import.specifier == tag.module
                                     || import.specifier.starts_with(&format!("{}/", tag.module)))
                         }))

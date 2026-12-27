@@ -40,7 +40,8 @@ pub fn has_tagged_query(ts: TagFacts<'_>, tags: &[TrustedSqlTag]) -> bool {
 }
 
 fn trusted_tag_call(ts: TagFacts<'_>, tags: &[TrustedSqlTag], call: &ValueCall) -> bool {
-    let ValueExpression::Named { name, scope, .. } = &call.callee else {
+    let Some(ValueExpression::Named { scope, .. }) = tag_root(&call.callee, &call.source_callee)
+    else {
         return false;
     };
     scope.is_none_or(|scope| scope == 0)
@@ -48,15 +49,16 @@ fn trusted_tag_call(ts: TagFacts<'_>, tags: &[TrustedSqlTag], call: &ValueCall) 
             .value_flow
             .tagged_templates
             .contains_key(&(call.offset, call.end))
-        && binding_is_tag(ts, tags, name)
+        && binding_is_tag(ts, tags, &call.source_callee)
 }
 
 fn tag_matches(ts: TagFacts<'_>, local: &str, tag: &TrustedSqlTag) -> bool {
     if tag.module.is_empty() || tag.name.is_empty() {
         return false;
     }
+    let (local, suffix) = local.split_at(local.find('.').unwrap_or(local.len()));
     bindings(ts).any(|binding| {
-        binding.local == local && !binding.is_type_only && import_is_tag(binding, tag)
+        binding.local == local && !binding.is_type_only && import_is_tag(binding, tag, suffix)
     })
 }
 
@@ -107,14 +109,15 @@ fn bindings(ts: TagFacts<'_>) -> impl Iterator<Item = &ImportedBinding> {
         .chain(ts.value_flow.commonjs_imported_bindings.iter())
 }
 
-fn import_is_tag(binding: &ImportedBinding, tag: &TrustedSqlTag) -> bool {
+fn import_is_tag(binding: &ImportedBinding, tag: &TrustedSqlTag, suffix: &str) -> bool {
     if !module_matches(&binding.specifier, &tag.module) {
         return false;
     }
-    if tag.name == "default" {
+    if tag.name == "default" && suffix.is_empty() {
         binding.kind == ImportedBindingKind::Default || binding.imported == "default"
     } else {
-        binding.kind == ImportedBindingKind::Named && binding.imported == tag.name
+        binding.kind == ImportedBindingKind::Named
+            && tag.name.strip_suffix(suffix) == Some(binding.imported.as_str())
     }
 }
 
@@ -123,4 +126,21 @@ pub fn module_matches(specifier: &str, module: &str) -> bool {
         || specifier
             .strip_prefix(module)
             .is_some_and(|rest| rest.starts_with('/'))
+}
+
+/// Compare each member separately so a computed key containing a dot cannot
+/// stand in for two successive property reads.
+pub(crate) fn tag_root<'a>(
+    mut value: &'a ValueExpression,
+    mut path: &str,
+) -> Option<&'a ValueExpression> {
+    while let ValueExpression::Member(object, key) = value {
+        let (rest, last) = path.rsplit_once('.')?;
+        if last != key || last.is_empty() {
+            return None;
+        }
+        path = rest;
+        value = object;
+    }
+    matches!(value, ValueExpression::Named { name, .. } if name == path).then_some(value)
 }

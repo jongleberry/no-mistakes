@@ -46,6 +46,12 @@ pub(super) fn collect_tags(
                     import.source.value == "sql-template-strings"
                 }
                 ImportDeclarationSpecifier::ImportSpecifier(value) => {
+                    trusted.extend(crate::embedded::tags::local_members(
+                        &no_mistakes_ts_facts::ast::js_literal(&import.source),
+                        &no_mistakes_ts_facts::ast::module_export_name(&value.imported),
+                        local.name.as_str(),
+                        &options.trusted_sql_tags,
+                    ));
                     (import.source.value == "sql-template-strings"
                         && (no_mistakes_ts_facts::ast::module_export_name(&value.imported)
                             == "default"

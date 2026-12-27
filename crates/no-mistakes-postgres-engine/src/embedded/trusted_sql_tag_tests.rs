@@ -104,3 +104,16 @@ fn empty_module_or_name_matches_nothing() {
         EmbeddedSqlKind::Dynamic
     );
 }
+
+#[test]
+fn member_path_uses_the_unshadowed_import_only() {
+    use EmbeddedSqlKind::{Dynamic, Inline};
+    let kinds = |name| {
+        calls("trusted-member.ts", &tags("@example/db", name))
+            .into_iter()
+            .map(|call| call.kind)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kinds("sql.unsafe"), [Inline, Dynamic, Dynamic]);
+    assert_eq!(kinds("sql"), [Dynamic, Dynamic, Dynamic]);
+}

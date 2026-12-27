@@ -8,7 +8,7 @@ mod origins;
 impl<F: Fn(&str, &Path) -> Option<PathBuf>> Evaluator<'_, F> {
     pub(super) fn tag_trusted(&self, tag: &str, path: &Path, env: Environment) -> bool {
         let file = &self.files[path];
-        let name = if tag == "String.raw" { "String" } else { tag };
+        let name = tag.split_once('.').map_or(tag, |(root, _)| root);
         let trusted = if tag == "String.raw" {
             !file.facts.raw_tag_reassigned && !file.module.imports.contains_key(name)
         } else {

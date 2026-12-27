@@ -55,6 +55,9 @@ impl<'a> Bindings<'_, 'a> {
         match unwrap_ts_wrappers(expression) {
             ast::Expression::Identifier(name) => self.identifier(name, depth),
             ast::Expression::StaticMemberExpression(member) => {
+                if self.configured_member(expression) {
+                    return Trust::Trusted;
+                }
                 let name = member.property.name.as_str();
                 match self.namespace(&member.object) {
                     Some(source) if self.configured(source, name) => Trust::Trusted,

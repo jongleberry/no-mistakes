@@ -21,6 +21,7 @@ export interface PostgresLockInventoryRuleOptions {
   executorTypeNames?: string[];
   executorOptionProperties?: string[];
   executorOptions?: { name: string }[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   /** Which argument of a function from `importSpecifier` is SQL, counted from zero; without `statementArgument`, none is. */
   libraryFunctions?: { name: string; statementArgument?: number }[];

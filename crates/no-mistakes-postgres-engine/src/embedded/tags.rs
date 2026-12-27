@@ -6,8 +6,10 @@ use oxc_ast::ast::{Expression, IdentifierReference};
 use std::collections::HashSet;
 
 pub(in crate::embedded) mod fragments;
+mod path;
 mod raw;
 use fragments::interpolates_sql_fragment;
+pub(crate) use path::{local_members, static_tag};
 use raw::is_string_raw_tag;
 pub use raw::is_string_raw_tag_spelling;
 pub(in crate::embedded) use raw::quasi_text;
@@ -136,11 +138,9 @@ pub(in crate::embedded) fn is_sql_tag(
     is_shadowed: &mut impl FnMut(&str) -> bool,
     imported_sql_tags: &SqlTagNames,
 ) -> bool {
-    let Expression::Identifier(ident) = unwrap_ts_wrappers(tag) else {
-        return false;
-    };
-    let name = ident.name.as_str();
-    !is_shadowed(name) && imported_sql_tags.contains(name)
+    static_tag(tag).is_some_and(|(root, path)| {
+        !is_shadowed(root.name.as_str()) && imported_sql_tags.contains(&path)
+    })
 }
 
 /// Whether `imported` from `source` is a configured parameterized tag.

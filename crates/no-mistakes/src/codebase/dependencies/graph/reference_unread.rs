@@ -50,7 +50,7 @@ fn unrestricted(one: &UnreadInclude) -> bool {
 /// include can add a new warning. Index the endpoints it could take.
 #[derive(Default)]
 pub(crate) struct RestrictedUses<'a> {
-    #[cfg(test)]
+    #[cfg(feature = "test-instrumentation")]
     pub(crate) probes: std::cell::Cell<usize>,
     targets: BTreeSet<&'a Path>,
     users: FilesByName<'a>,
@@ -139,7 +139,7 @@ impl<'a> ReferenceFacts<'a> {
             return Vec::new();
         }
         let used = |by_user: &[UnreadInclude], by_target: &[UnreadInclude]| {
-            #[cfg(test)]
+            #[cfg(feature = "test-instrumentation")]
             if let Some(index) = restricted {
                 index.probes.set(index.probes.get() + 1);
             }

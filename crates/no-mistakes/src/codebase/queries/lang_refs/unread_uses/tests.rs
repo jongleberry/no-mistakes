@@ -24,6 +24,7 @@ fn suggested_warnings_narrow_once_and_keep_per_name_answers() {
         .restricted
         .as_ref()
         .expect("both unrestricted includes reported");
+    #[cfg(feature = "test-instrumentation")]
     assert_eq!(index.probes.get(), 0);
     let new_warnings =
         warnings
@@ -31,6 +32,7 @@ fn suggested_warnings_narrow_once_and_keep_per_name_answers() {
             .possible_uses(file, "shared", &known, &warnings.by_name, Some(index));
     assert!(new_warnings.is_empty());
     warnings.add_suggestion(file, "lonely", &empty);
+    #[cfg(feature = "test-instrumentation")]
     assert!(warnings.restricted.as_ref().unwrap().probes.get() > 0);
     assert_eq!(warnings.found, exhaustive.found);
     assert!(warnings.add(file, "lonely", &empty));

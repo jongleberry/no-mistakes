@@ -1,6 +1,8 @@
 //! Explain missing evidence without executing or interpreting migration operations.
-use super::{applications, CatalogCheckInputs, Reports, RuleDef, SourceStore};
+use super::{applications, CatalogCheckInputs, Reports, RuleDef};
+use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::postgres_root_prefix;
+use no_mistakes_postgres_engine::catalog::checks::escape_controls;
 use ruff_python_ast::{Expr, Stmt};
 use std::path::Path;
 
@@ -24,7 +26,8 @@ pub(super) fn explain_skips(input: &CatalogCheckInputs<'_>, reports: &mut Report
         if reports.warnings.contains(&warning)
             && candidates
                 .iter()
-                .any(|path| in_scope(input, rule, path) && is_migration(input.sources, path))
+                .filter(|path| in_scope(input, rule, path))
+                .any(|path| is_migration(input, path, reports))
         {
             reports.warnings.remove(&warning);
             reports.warnings.insert(format!(
@@ -44,12 +47,23 @@ fn in_scope(input: &CatalogCheckInputs<'_>, rule: &RuleDef, path: &Path) -> bool
         })
 }
 
-fn is_migration(sources: &SourceStore, path: &Path) -> bool {
-    let Ok(source) = sources.read_source_path(path) else {
-        return false;
+fn is_migration(input: &CatalogCheckInputs<'_>, path: &Path, reports: &mut Reports) -> bool {
+    let source = match input.sources.read_source_path(path) {
+        Ok(source) => source,
+        Err(error) => {
+            let file = relative_slash_path(input.root, path);
+            reports.warnings.insert(escape_controls(&format!(
+                "Could not read {file} to check for Django migrations: {error}"
+            )));
+            return false;
+        }
     };
-    let Ok(module) = sources.python_module(path, &source) else {
-        return false;
+    let module = match input.sources.python_module(path, &source) {
+        Ok(module) => module,
+        Err(error) => {
+            input.sources.record_python_error(path, error);
+            return false;
+        }
     };
     // A directory named migrations can also belong to Alembic or a custom tool.
     module.body.iter().any(|stmt| {

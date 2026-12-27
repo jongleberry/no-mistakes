@@ -1,0 +1,5 @@
+projects:
+  shop:
+    type: server
+    root: ../api
+    routes: ["**/*.py"]

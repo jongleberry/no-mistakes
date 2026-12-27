@@ -100,3 +100,7 @@ function uninitialized() {
   const callable = { mode: helper ? "normal" : "quiet", delay };
   return [noValue, noSpread, noComparison, callable];
 }
+
+// No-op spreads preserve both siblings.
+const nothing = { mode: "quiet", delay: 2, ...null };
+const optionalTrace = { mode: "quiet", delay: 2, ...(opts.trace ? { trace: true } : undefined) };

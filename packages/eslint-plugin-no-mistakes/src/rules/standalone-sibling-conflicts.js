@@ -96,7 +96,10 @@ function hasStandaloneConflict(object, entry, sourceCode) {
         () => facts,
       );
     }
-    if (node.type !== "ObjectExpression") return 0;
+    if (node.type !== "ObjectExpression") {
+      // Falsy primitives contribute no enumerable properties.
+      return guardTruth(node, sourceCode) === false ? facts : 0;
+    }
     for (const property of node.properties) {
       if (property.type === "SpreadElement") {
         // Spreading copies values, never the source's accessor descriptor.

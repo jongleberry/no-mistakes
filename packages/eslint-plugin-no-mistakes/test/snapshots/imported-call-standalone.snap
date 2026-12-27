@@ -9,3 +9,5 @@
 34:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".
 53:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".
 54:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".
+105:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".
+106:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".

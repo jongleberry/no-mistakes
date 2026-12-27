@@ -116,23 +116,25 @@ fn exits(statements: &[oxc_ast::ast::Statement<'_>], offset: u32) -> bool {
 
 // Walk statement bodies only. Returns in nested functions cannot skip this mock.
 fn can_exit(statement: &oxc_ast::ast::Statement<'_>) -> bool {
-    use oxc_ast::ast::Statement::*;
+    use oxc_ast::ast::Statement;
     match statement {
-        ReturnStatement(_) | ThrowStatement(_) => true,
-        IfStatement(s) => can_exit(&s.consequent) || s.alternate.as_ref().is_some_and(can_exit),
-        BlockStatement(s) => s.body.iter().any(can_exit),
-        SwitchStatement(s) => s
+        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
+        Statement::IfStatement(s) => {
+            can_exit(&s.consequent) || s.alternate.as_ref().is_some_and(can_exit)
+        }
+        Statement::BlockStatement(s) => s.body.iter().any(can_exit),
+        Statement::SwitchStatement(s) => s
             .cases
             .iter()
             .any(|case| case.consequent.iter().any(can_exit)),
-        ForStatement(s) => can_exit(&s.body),
-        ForInStatement(s) => can_exit(&s.body),
-        ForOfStatement(s) => can_exit(&s.body),
-        WhileStatement(s) => can_exit(&s.body),
-        DoWhileStatement(s) => can_exit(&s.body),
-        LabeledStatement(s) => can_exit(&s.body),
-        WithStatement(s) => can_exit(&s.body),
-        TryStatement(s) => {
+        Statement::ForStatement(s) => can_exit(&s.body),
+        Statement::ForInStatement(s) => can_exit(&s.body),
+        Statement::ForOfStatement(s) => can_exit(&s.body),
+        Statement::WhileStatement(s) => can_exit(&s.body),
+        Statement::DoWhileStatement(s) => can_exit(&s.body),
+        Statement::LabeledStatement(s) => can_exit(&s.body),
+        Statement::WithStatement(s) => can_exit(&s.body),
+        Statement::TryStatement(s) => {
             s.block.body.iter().any(can_exit)
                 || s.handler
                     .as_ref()

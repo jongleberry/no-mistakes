@@ -111,19 +111,19 @@ pub(super) fn extend(
             }
             let test_file = plan::relative_path(root, test);
             bridges.insert(test.clone(), plan::relative_path(root, reader));
-            let reason = ImpactReason {
-                changed_file: file.clone(),
-                path: vec![
+            let reason = ImpactReason::new(
+                file.clone(),
+                vec![
                     file.clone(),
                     plan::relative_path(root, reader),
                     test_file.clone(),
                 ],
-                via: vec![
+                vec![
                     "playwright-storage-state".into(),
                     "possible-playwright-project-dependency".into(),
                 ],
-                via_details: vec![None; 2],
-            };
+                vec![None; 2],
+            );
             plan::merge_selected_by_test_file(
                 root,
                 selected,
@@ -175,12 +175,8 @@ fn trace(
                 .iter()
                 .map(|kind| plan::impact_reason_label(*kind).to_string()),
         );
-        let reason = ImpactReason {
-            changed_file: file.to_owned(),
-            path: chain,
-            via_details: vec![None; via.len()],
-            via,
-        };
+        let details = vec![None; via.len()];
+        let reason = ImpactReason::new(file.to_owned(), chain, via, details);
         plan::merge_selected_by_test_file(
             root,
             selected,

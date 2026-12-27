@@ -1,4 +1,5 @@
 use super::super::Names;
+use super::read;
 
 fn extract_http_routes(source: &str) -> Vec<(String, String)> {
     let tree = ruff_python_parser::parse_module(source).unwrap();
@@ -10,9 +11,10 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
         source,
         Default::default(),
     );
-    let mut routes = super::extract_http_routes(source);
-    routes.extend(scope.routes.drain(..).map(|r| (r.path, r.handler)));
-    routes
+    super::local_routes(Some(&mut scope))
+        .into_iter()
+        .map(|r| (r.path, r.handler))
+        .collect()
 }
 
 #[test]
@@ -85,10 +87,10 @@ urlpatterns = [
     path("users/", views.user_list),
 ]
 "#;
-    assert_eq!(
-        extract_http_routes(source),
-        vec![("users/".into(), "views.user_list".into())]
-    );
+    let tree = crate::codebase::ts_source::parse_python(source).unwrap();
+    let parsed = read(&tree, source);
+    assert_eq!(parsed.routes[0].path, "users/");
+    assert_eq!(parsed.routes[0].handler, "views.user_list");
 }
 
 #[test]

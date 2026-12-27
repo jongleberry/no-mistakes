@@ -8,6 +8,7 @@ pub(crate) fn gap(
     file: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     cargo: Option<&crate::codebase::dependencies::graph::rust_test_facts::RustTestFacts>,
+    rust: Option<&super::LangFactMap>,
 ) -> Option<String> {
     let tests = &config.tests;
     let (setting, entries) = match file.extension()?.to_str()? {
@@ -23,15 +24,22 @@ pub(crate) fn gap(
         _ => return None,
     };
     let roots = super::configured_roots(root, entries);
-    let covered = if let Some(cargo) = cargo {
-        if let Some(owners) = cargo.owners_of(file) {
-            owners
-                .iter()
-                .any(|owner| roots.iter().any(|dir| owner.starts_with(dir)))
-        } else if let Some(owner) = cargo.owner(file) {
-            roots.iter().any(|dir| owner.starts_with(dir))
+    let covered = if setting == "rust.packages" {
+        let excluded = cargo.map_or_else(
+            || rust.map_or(&[][..], |facts| facts.rust_exclusions.as_slice()),
+            |facts| facts.excluded_dirs.as_slice(),
+        );
+        let configured = |path: &Path| {
+            roots.iter().any(|dir| path.starts_with(dir))
+                && !excluded.iter().any(|dir| path.starts_with(dir))
+        };
+        if let Some(owners) = cargo.and_then(|facts| facts.owners_of(file)) {
+            owners.iter().any(|owner| configured(owner))
         } else {
-            roots.iter().any(|dir| file.starts_with(dir))
+            configured(cargo.and_then(|facts| facts.owner(file)).unwrap_or(file))
+                || rust
+                    .and_then(|facts| facts.compiled_by.get(file))
+                    .is_some_and(|owners| owners.values().any(|owner| configured(owner)))
         }
     } else if setting == "go.modules" {
         super::go::in_module(file, &roots, |dir| {

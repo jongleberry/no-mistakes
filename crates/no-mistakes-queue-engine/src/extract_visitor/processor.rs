@@ -7,7 +7,11 @@ use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
-    pub(crate) fn processor_module(&mut self, arg: &Argument<'a>) -> Option<ProcessorModule> {
+    pub(crate) fn processor_module(
+        &mut self,
+        arg: &Argument<'a>,
+        worker_start: u32,
+    ) -> Option<ProcessorModule> {
         let expr = arg.as_expression().map(Expression::get_inner_expression);
         let expr = match expr {
             Some(Expression::Identifier(id)) => referenced_symbol(self, id)
@@ -22,7 +26,10 @@ impl<'a> QueueVisitor<'a> {
         if module.is_none() {
             self.facts
                 .unresolved_processor_paths
-                .push(line_number(self.source, arg.span().start));
+                .push(crate::facts::UnresolvedProcessorPath {
+                    worker_line: line_number(self.source, worker_start),
+                    argument_line: line_number(self.source, arg.span().start),
+                });
         }
         module
     }

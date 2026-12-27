@@ -1,3 +1,4 @@
+type Marked<'s> = (&'s [Expr], String, Vec<super::StarGuard>);
 // Resolve decorators and string targets at the call site, before a later
 // assignment or import can change the meaning of a local name.
 impl Reader<'_> {
@@ -115,22 +116,40 @@ impl Reader<'_> {
     }
 
     fn string_dependency(&self, func: &Expr, monkey: bool, value: String) -> super::StringTarget {
-        let mut base = func;
+        super::StringTarget {
+            value,
+            monkey,
+            guards: self.star_guards(func),
+        }
+    }
+
+    fn bind_marker(&mut self, local: &str, marker: &str, guards: &[super::StarGuard]) {
+        self.bind(local, Some(marker.to_owned()));
+        if !guards.is_empty() {
+            self.scopes
+                .last_mut()
+                .expect("module scope")
+                .guards
+                .insert(local.to_owned(), guards.to_vec());
+        }
+    }
+
+    fn star_guards(&self, mut base: &Expr) -> Vec<super::StarGuard> {
         while let Expr::Attribute(attr) = base {
             base = &attr.value;
         }
-        let mut target = super::StringTarget {
-            value,
-            monkey,
-            guard: None,
-        };
+        let mut guards = Vec::new();
         if let Expr::Name(name) = base {
             let local = name.id.as_str();
+            let (_, owner) = self.lookup_binding(local);
+            if let Some(inherited) = self.scopes[owner].guards.get(local) {
+                guards.clone_from(inherited);
+            }
             let start = self.file.bound.get(local).copied().unwrap_or_default();
             let end = self.file.stars.len();
             if start < end {
                 if let (Some(binding), 0) = self.lookup_binding(local) {
-                    target.guard = Some((
+                    guards.push((
                         local.to_owned(),
                         binding.clone(),
                         self.file.stars[start..].to_vec(),
@@ -138,10 +157,10 @@ impl Reader<'_> {
                 }
             }
         }
-        target
+        guards
     }
 
-    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<(&'s [Expr], String)> {
+    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<Marked<'s>> {
         let (value, targets) = match stmt {
             Stmt::Assign(assign) => (assign.value.as_ref(), assign.targets.as_slice()),
             Stmt::AnnAssign(assign) => (
@@ -151,10 +170,10 @@ impl Reader<'_> {
             _ => return None,
         };
         if value.is_dict_expr() {
-            return Some((targets, "<mapping>".into()));
+            return Some((targets, "<mapping>".into(), vec![]));
         }
         let Expr::Call(call) = value else {
-            return Some((targets, self.qualified(value)?));
+            return Some((targets, self.qualified(value)?, self.star_guards(value)));
         };
         matches!(
             self.qualified(&call.func).as_deref(),
@@ -168,7 +187,7 @@ impl Reader<'_> {
                     | "starlette.routing.Router"
             )
         )
-        .then(|| (targets, "<router>".into()))
+        .then(|| (targets, "<router>".into(), vec![]))
     }
 }
 

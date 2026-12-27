@@ -1,10 +1,12 @@
+type StarGuard = (String, String, Vec<String>);
+
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct StringTarget {
     pub(super) value: String,
     // Lexical binding and star imports visible at this call. Branch joins can
     // truncate the module list before linking.
     monkey: bool,
-    guard: Option<(String, String, Vec<String>)>,
+    guards: Vec<StarGuard>,
 }
 
 impl StringTarget {
@@ -14,14 +16,13 @@ impl StringTarget {
         names: &BTreeMap<PathBuf, Names>,
         source: &Path,
     ) -> bool {
-        let Some((local, binding, stars)) = &self.guard else {
-            return true;
-        };
-        match star_alias(modules, names, source, local, stars) {
-            Some(None) => true,
-            Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
-            None => false,
-        }
+        self.guards.iter().all(|(local, binding, stars)| {
+            match star_alias(modules, names, source, local, stars) {
+                Some(None) => true,
+                Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
+                None => false,
+            }
+        })
     }
 }
 

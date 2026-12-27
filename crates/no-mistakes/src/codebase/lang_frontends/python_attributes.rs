@@ -66,6 +66,11 @@ include!("python_calls.rs");
 
 impl Reader<'_> {
     fn bind(&mut self, name: &str, module: Option<String>) {
+        self.scopes
+            .last_mut()
+            .expect("module scope")
+            .guards
+            .remove(name);
         let index = self.scopes.len() - 1;
         let owner = if self.scopes[index].globals.contains(name) {
             0

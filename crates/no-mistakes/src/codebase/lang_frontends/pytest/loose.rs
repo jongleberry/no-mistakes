@@ -26,7 +26,10 @@ impl<'a> Visitor<'a> for Loose<'_> {
         if let Stmt::FunctionDef(function) = stmt {
             let loose = self.may_request(function);
             let offset = function.name.range.start().to_u32();
-            if (loose || self.known.contains(&offset))
+            let pytest_parameter = self.names.declared(function).is_some()
+                || matches!(self.facts.kind, super::Kind::Test(true))
+                    && (self.renamed || function.name.starts_with("test"));
+            if pytest_parameter
                 && !self.facts.module.direct_monkeypatch
                 && !function
                     .decorator_list

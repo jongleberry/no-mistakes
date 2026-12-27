@@ -12,6 +12,7 @@ use std::path::Path;
 
 #[derive(Default)]
 struct Scope {
+    guards: BTreeMap<String, Vec<super::StarGuard>>,
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
     global_writes: BTreeMap<String, Option<String>>,
@@ -166,10 +167,10 @@ impl<'a> Visitor<'a> for Reader<'a> {
             Stmt::ImportFrom(import) => self.from(import),
             _ => walk_stmt(self, stmt),
         }
-        if let Some((targets, marker)) = marked {
+        if let Some((targets, marker, guards)) = marked {
             for target in targets {
                 if let Expr::Name(name) = target {
-                    self.bind(name.id.as_str(), Some(marker.clone()));
+                    self.bind_marker(name.id.as_str(), &marker, &guards);
                 }
             }
         }

@@ -4,6 +4,7 @@ mod action_builds;
 mod builds;
 mod containers;
 mod execution;
+mod exports;
 mod identity;
 mod options;
 mod stdin;

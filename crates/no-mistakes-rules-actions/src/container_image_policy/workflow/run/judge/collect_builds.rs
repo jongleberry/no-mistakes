@@ -31,7 +31,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
         {
             return;
         }
-        let remote = execution_scope::nested_under_ssh(&script.commands, command);
+        let remote = execution_scope::remote(&script.commands, command);
         let shadowed = docker_shadowing.shadows(super::certainty::command_start(command));
         for fact in docker::facts(command, &step.text, effective, shadowed) {
             let fact = if remote {

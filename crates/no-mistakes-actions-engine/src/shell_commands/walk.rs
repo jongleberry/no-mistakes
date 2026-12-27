@@ -36,6 +36,15 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
         };
         match node.kind() {
             "comment" if place.depth == 0 => script.comments.push(node.byte_range()),
+            "variable_name" | "word"
+                if node
+                    .parent()
+                    .is_some_and(|p| p.kind() == "declaration_command") =>
+            {
+                if let Some(change) = assignments::bare(source, node, place.parent) {
+                    script.assignments.push(change);
+                }
+            }
             "variable_assignment" => {
                 if walk_push::sets_ifs(source, node)
                     && node

@@ -3,9 +3,10 @@
 use super::target_env::{
     insert_value, invalidate, mark_process, mark_shell_local, process_environment,
 };
-use crate::docker_build_secrets::secret_expr::expr_close;
+mod expand;
 use crate::shell_commands::{Assignment, Command, RunStep};
 use crate::yaml_document::Document;
+pub(super) use expand::{resolve_shell, valid_name};
 use rustc_hash::FxHashMap;
 
 pub(super) fn literal_env(document: &Document, step: &RunStep) -> FxHashMap<String, String> {
@@ -67,6 +68,7 @@ fn add_env(document: &Document, owner: usize, env: &mut FxHashMap<String, String
         if let Some(value) = document.scalar_or_primitive(value) {
             if value.contains("${{") {
                 invalidate(env, name);
+                mark_process(env, name);
             } else {
                 insert_value(env, name, value);
             }
@@ -100,15 +102,20 @@ pub(super) fn command_environment_expanding(
     env
 }
 
-/// Apply a persistent shell assignment. Ordinary assignments are expansion
-/// bindings only; `export` makes the value part of later process environments.
+/// Bash preserves the export attribute across ordinary reassignment.
 pub(super) fn apply_shell_assignment(
     env: &mut FxHashMap<String, String>,
     assignment: &Assignment,
     original: &str,
 ) {
-    apply_assignment(env, assignment, original);
-    if assignment.exported {
+    let exported = assignment.exported.unwrap_or_else(|| {
+        env.contains_key(super::target_env::AUTO_EXPORT)
+            || super::target_env::is_exported(env, &assignment.name)
+    });
+    if !assignment.attribute_only || !assignment.resolvable {
+        apply_assignment(env, assignment, original);
+    }
+    if exported {
         mark_process(env, &assignment.name);
     } else {
         mark_shell_local(env, &assignment.name);
@@ -136,76 +143,4 @@ pub(super) fn apply_assignment(
     } else {
         invalidate(env, &assignment.name);
     }
-}
-
-/// Replace simple `$NAME` and `${NAME}` shell variables. Every other dynamic
-/// form, including an unset variable, makes the reference unreadable.
-pub(super) fn resolve_shell(text: &str, env: &FxHashMap<String, String>) -> Result<String, ()> {
-    if !text.contains('$') {
-        return Ok(text.to_owned());
-    }
-    let bytes = text.as_bytes();
-    let mut out = String::new();
-    let mut index = 0;
-    while index < bytes.len() {
-        if bytes[index] != b'$' {
-            let next = text[index..]
-                .find('$')
-                .map(|at| index + at)
-                .unwrap_or(bytes.len());
-            out.push_str(&text[index..next]);
-            index = next;
-            continue;
-        }
-        if text[index..].starts_with("${{") {
-            let Some(close) = expr_close(&text[index + 3..]) else {
-                return Err(());
-            };
-            let end = index + 3 + close + 2;
-            out.push_str(&text[index..end]);
-            index = end;
-            continue;
-        }
-        let (name, end) = shell_variable(text, index).ok_or(())?;
-        let Some(value) = env.get(name) else {
-            return Err(());
-        };
-        if value.contains('`') || (value.contains('$') && !value.contains("${{")) {
-            return Err(());
-        }
-        out.push_str(value);
-        index = end;
-    }
-    Ok(out)
-}
-
-fn shell_variable(text: &str, dollar: usize) -> Option<(&str, usize)> {
-    let rest = &text[dollar + 1..];
-    if let Some(inner) = rest.strip_prefix('{') {
-        let close = inner.find('}')?;
-        let name = &inner[..close];
-        return valid_name(name).then_some((name, dollar + close + 3));
-    }
-    let len = rest
-        .char_indices()
-        .take_while(|(index, ch)| {
-            (*index == 0 && is_ident_start(*ch)) || (*index > 0 && is_ident_part(*ch))
-        })
-        .map(|(index, ch)| index + ch.len_utf8())
-        .last()?;
-    let name = &rest[..len];
-    valid_name(name).then_some((name, dollar + 1 + len))
-}
-
-pub(super) fn valid_name(name: &str) -> bool {
-    let mut chars = name.chars();
-    chars.next().is_some_and(is_ident_start) && chars.all(is_ident_part)
-}
-
-fn is_ident_start(ch: char) -> bool {
-    ch == '_' || ch.is_ascii_alphabetic()
-}
-
-fn is_ident_part(ch: char) -> bool {
-    ch == '_' || ch.is_ascii_alphanumeric()
 }

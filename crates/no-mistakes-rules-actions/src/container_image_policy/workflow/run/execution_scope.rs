@@ -3,16 +3,20 @@
 use super::docker;
 use crate::shell_commands::{container_command_boundary, executable, Command};
 
+pub(super) fn remote(commands: &[Command], command: &Command) -> bool {
+    nested_under_ssh(commands, command) || nested_under_container_command(commands, command)
+}
+
 /// A command nested under `ssh` runs on the remote host. Marking its Docker
 /// target unknown keeps its builds from exempting local uses, at the cost of
 /// not matching two uses on the same remote host.
-pub(super) fn nested_under_ssh(commands: &[Command], command: &Command) -> bool {
+fn nested_under_ssh(commands: &[Command], command: &Command) -> bool {
     nested_under(commands, command, "ssh")
 }
 
 /// A command nested under a container command uses the container's
 /// Docker daemon, not necessarily the daemon of the shell that started it.
-pub(super) fn nested_under_container_command(commands: &[Command], command: &Command) -> bool {
+fn nested_under_container_command(commands: &[Command], command: &Command) -> bool {
     nested_where(commands, command, container_command_boundary)
 }
 

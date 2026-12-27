@@ -4,6 +4,9 @@ use super::{word, Text};
 use std::ops::Range;
 use tree_sitter::Node;
 
+mod declarations;
+pub(super) use declarations::bare;
+
 pub struct Assignment {
     pub name: String,
     pub value: String,
@@ -13,7 +16,11 @@ pub struct Assignment {
     /// The command whose argument or input holds this assignment's script.
     pub parent: Option<usize>,
     pub resolvable: bool,
-    pub exported: bool,
+    /// None preserves the previous export attribute.
+    pub exported: Option<bool>,
+    pub attribute_only: bool,
+    /// Last byte of an enclosing subshell or a function-local declaration.
+    pub local_until: Option<usize>,
 }
 
 /// One assignment that can persist. Prefix assignments do not persist, and
@@ -53,7 +60,9 @@ pub(super) fn read_loop_variable(
         value_span: at..at,
         parent,
         resolvable: false,
-        exported: false,
+        local_until: None,
+        exported: None,
+        attribute_only: false,
     })
 }
 
@@ -84,8 +93,11 @@ fn read_mode(
     let value_end = value_node.map_or(node.end_byte(), |value| value.start_byte());
     let operator = &source.text[name_node.end_byte()..value_end];
     let literal = value.as_ref().is_none_or(|value| value.literal);
-    let resolvable =
-        literal && (prefix || unconditional(node)) && raw_name == name && !operator.contains("+=");
+    let local_until = declarations::local_until(source, node, builtin);
+    let resolvable = literal
+        && (prefix || unconditional(node, local_until.is_some()))
+        && raw_name == name
+        && !operator.contains("+=");
     let text = value.as_ref().map_or("", |value| value.text());
     let value_span = if text.is_empty() {
         let at = source.offset(value_end);
@@ -103,7 +115,9 @@ fn read_mode(
         value_span,
         parent,
         resolvable,
-        exported: builtin == Some("export"),
+        local_until,
+        exported: builtin.and_then(|name| declarations::attribute(source, node, name)),
+        attribute_only: false,
     })
 }
 
@@ -121,7 +135,7 @@ fn persistent_assignment_builtin<'a>(source: &'a Text, command: Node<'_>) -> Opt
     .then_some(text)
 }
 
-fn unconditional(mut node: Node<'_>) -> bool {
+fn unconditional(mut node: Node<'_>, scoped: bool) -> bool {
     while let Some(parent) = node.parent() {
         if node.next_sibling().is_some_and(|next| next.kind() == "&") {
             return false;
@@ -130,6 +144,7 @@ fn unconditional(mut node: Node<'_>) -> bool {
             "program" | "redirected_statement" => {}
             "list" if after_shell_operator(parent, node) => return false,
             "list" => {}
+            "subshell" | "function_definition" if scoped => return true,
             "if_statement"
             | "elif_clause"
             | "else_clause"

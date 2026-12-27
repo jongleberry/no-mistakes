@@ -94,8 +94,7 @@ pub(super) fn scan_step(
         let noexec = shell_options.noexec_before(command_index);
         let reachability = termination.reachability_before(&script.commands, command_index);
         let unreachable = reachability == Reachability::Unreachable;
-        let remote = execution_scope::nested_under_ssh(&script.commands, command)
-            || execution_scope::nested_under_container_command(&script.commands, command);
+        let remote = execution_scope::remote(&script.commands, command);
         let mutates_context = context_use::mutation(
             command,
             &step.text,

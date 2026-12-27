@@ -50,18 +50,53 @@ pub(super) fn invalidate_exported_docker_targets(
     }
 }
 
-/// Mark a shell binding that is not known to be exported to child processes.
+pub(super) const AUTO_EXPORT: &str = "\0allexport";
+
+/// Inherited values are exported by default. A bare export can also set
+/// the attribute before the name has a value.
+pub(super) fn is_exported(env: &FxHashMap<String, String>, name: &str) -> bool {
+    !env.contains_key(&shell_local_key(name))
+        && (env.contains_key(name)
+            || env.contains_key(&export_key(name))
+            || docker_target_unknown(env, name).is_some_and(|revision| !revision.is_empty()))
+}
+
+fn export_key(name: &str) -> String {
+    format!("\0export:{name}")
+}
+
+pub(super) fn copy_binding(
+    from: &FxHashMap<String, String>,
+    to: &mut FxHashMap<String, String>,
+    name: &str,
+) {
+    for key in [
+        name.to_owned(),
+        shell_local_key(name),
+        export_key(name),
+        unknown_key(name),
+    ] {
+        if let Some(value) = from.get(&key) {
+            to.insert(key, value.clone());
+        } else {
+            to.remove(&key);
+        }
+    }
+}
+
+/// Mark a binding visible only to shell expansion.
 pub(super) fn mark_shell_local(env: &mut FxHashMap<String, String>, name: &str) {
+    env.remove(&export_key(name));
     env.insert(shell_local_key(name), String::new());
 }
 
 /// Mark a shell binding written through `export` as visible to child processes.
 pub(super) fn mark_process(env: &mut FxHashMap<String, String>, name: &str) {
+    env.insert(export_key(name), String::new());
     env.remove(&shell_local_key(name));
 }
 
-/// Copy only the bindings a child process can inherit. Shell-local Docker
-/// selectors are unknown rather than guessed to be present or absent.
+/// Copy only the bindings a child process can inherit.
 pub(super) fn process_environment(env: &FxHashMap<String, String>) -> FxHashMap<String, String> {
     let mut out = FxHashMap::default();
     for (name, value) in env {
@@ -73,9 +108,6 @@ pub(super) fn process_environment(env: &FxHashMap<String, String>) -> FxHashMap<
             continue;
         }
         if env.contains_key(&shell_local_key(name)) {
-            if docker_target_name(name) {
-                out.insert(unknown_key(name), String::new());
-            }
             continue;
         }
         out.insert(name.clone(), value.clone());

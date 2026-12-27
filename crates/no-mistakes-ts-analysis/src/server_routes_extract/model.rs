@@ -2,6 +2,8 @@ use serde::Serialize;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+pub const UNRESOLVED_REGISTER: &str = "Cannot resolve Fastify register prefix";
+pub const UNRESOLVED_RECEIVER: &str = "Cannot resolve Fastify plugin receiver";
 pub const UNRESOLVED_ROUTE: &str = "Cannot resolve Fastify route method or URL";
 
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd, Hash, Serialize)]
@@ -87,7 +89,6 @@ pub struct RegisterCallback {
 pub struct FileFacts {
     pub plugin_mounts: Vec<PluginMount>,
     pub plugin_routes: Vec<(String, usize, Option<RouteSite>)>,
-    pub register_omissions: Vec<usize>,
     pub register_callbacks: Vec<RegisterCallback>,
     pub plugin_scope: PluginScope,
     pub plugin_enabled: HashMap<Option<String>, Option<bool>>,

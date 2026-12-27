@@ -1,6 +1,8 @@
 use super::{relative_string, Diagnostic, FileFacts, ImportResolution, Severity};
 use crate::server_routes::{mounts::ResolvedMount, normalize::join_paths_for_matching};
-use no_mistakes_ts_analysis::server_routes_extract::model::{PluginMount, PluginScope};
+use no_mistakes_ts_analysis::server_routes_extract::model::{
+    PluginMount, PluginScope, UNRESOLVED_RECEIVER, UNRESOLVED_REGISTER,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -57,7 +59,7 @@ pub(super) fn registrations(
             .get_mut(&path)
             .expect("registration source")
             .diagnostics
-            .push((line, "Cannot resolve Fastify plugin receiver".into()));
+            .push((line, UNRESOLVED_RECEIVER.into()));
     }
     registrations
 }
@@ -119,7 +121,7 @@ pub(super) fn mount(
                 severity: Severity::Warning,
                 file: relative_string(root, &source),
                 line: plugin.line,
-                message: format!("Cannot resolve Fastify register prefix. Omitted files: {file}"),
+                message: format!("{UNRESOLVED_REGISTER}. Omitted files: {file}"),
                 affected_files: [file].into(),
             });
         }

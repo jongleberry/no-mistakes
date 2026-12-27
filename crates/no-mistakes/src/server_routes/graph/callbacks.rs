@@ -1,6 +1,8 @@
 use super::{plugins::Registration, FileFacts, ImportResolution};
 use crate::server_routes::{normalize::join_paths_for_matching, Framework};
-use no_mistakes_ts_analysis::server_routes_extract::model::{RegisterCallback, UNRESOLVED_ROUTE};
+use no_mistakes_ts_analysis::server_routes_extract::model::{
+    RegisterCallback, UNRESOLVED_RECEIVER, UNRESOLVED_REGISTER, UNRESOLVED_ROUTE,
+};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
@@ -40,7 +42,7 @@ pub(super) fn resolve(
 fn autoloaded(files: &HashMap<PathBuf, FileFacts>) -> HashSet<PathBuf> {
     let mut directories = HashSet::new();
     let mut opaque = HashMap::<_, HashSet<_>>::new();
-    for (path, file) in files.iter() {
+    for (path, file) in files {
         for load in &file.autoloads {
             if let Some(dir) = &load.dir {
                 directories.insert(dir.clone());
@@ -94,7 +96,8 @@ fn apply(file: &mut FileFacts, callback: RegisterCallback, receiver: Option<&str
         file.routes
             .extract_if(start.., |site| site.binding == callback.child)
             .for_each(drop);
-        file.register_omissions.push(callback.line);
+        file.diagnostics
+            .push((callback.line, UNRESOLVED_REGISTER.into()));
         return;
     };
     file.routes.extend(callback.object_routes);
@@ -108,23 +111,6 @@ fn apply(file: &mut FileFacts, callback: RegisterCallback, receiver: Option<&str
     }
 }
 
-pub(super) fn omissions<'a>(
-    file: &'a FileFacts,
-    root: &'a std::path::Path,
-    path: &'a std::path::Path,
-) -> impl Iterator<Item = super::Diagnostic> + 'a {
-    file.register_omissions.iter().map(move |&line| {
-        let file = super::relative_string(root, path);
-        super::Diagnostic {
-            severity: super::Severity::Warning,
-            affected_files: [file.clone()].into(),
-            file,
-            line,
-            message: "Cannot resolve Fastify register prefix".into(),
-        }
-    })
-}
-
 pub(super) fn affected_files(
     root: &std::path::Path,
     path: &std::path::Path,
@@ -132,7 +118,7 @@ pub(super) fn affected_files(
 ) -> std::collections::BTreeSet<String> {
     if matches!(
         message,
-        UNRESOLVED_ROUTE | "Cannot resolve Fastify plugin receiver"
+        UNRESOLVED_ROUTE | UNRESOLVED_REGISTER | UNRESOLVED_RECEIVER
     ) {
         [super::relative_string(root, path)].into()
     } else {

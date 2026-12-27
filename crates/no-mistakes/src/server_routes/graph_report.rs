@@ -91,7 +91,6 @@ fn build_report_and_relationships(
     plugins::mount(root, facts, plugins, &mut mounts, &mut diagnostics);
     plugins::propagate(root, &mounts[start..], &mut diagnostics);
     for (path, file_facts) in facts.iter() {
-        diagnostics.extend(callbacks::omissions(file_facts, root, path));
         diagnostics.extend(
             file_facts
                 .diagnostics

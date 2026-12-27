@@ -1,6 +1,7 @@
 use super::{join_paths_for_matching, plugin_prefix, route_options, ServerRouteVisitor};
 use crate::server_routes_extract::model::{
-    Binding, Framework, PluginMount, RegisterCallback, RouteSite,
+    Binding, Framework, PluginMount, RegisterCallback, RouteSite, UNRESOLVED_RECEIVER,
+    UNRESOLVED_REGISTER,
 };
 use crate::text::line_number;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
@@ -109,7 +110,7 @@ impl<'a> ServerRouteVisitor<'a> {
                 line: line_number(self.source, call.span.start),
             });
         } else if bound {
-            self.warn_route(call.span.start, "Cannot resolve Fastify plugin receiver");
+            self.warn_route(call.span.start, UNRESOLVED_RECEIVER);
         }
     }
 
@@ -141,9 +142,7 @@ impl<'a> ServerRouteVisitor<'a> {
                 .routes
                 .extract_if(start.., |site| site.binding == name)
                 .for_each(drop);
-            self.facts
-                .register_omissions
-                .push(crate::text::line_number(self.source, call.span.start));
+            self.warn_route(call.span.start, UNRESOLVED_REGISTER);
             return;
         };
         for site in &mut self.facts.routes[start..] {

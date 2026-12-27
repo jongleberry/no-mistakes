@@ -36,7 +36,7 @@ pub(super) fn resolve(
     else {
         return;
     };
-    for (field, dependencies) in &mut options.modules {
+    for (field, dependencies) in options.modules.definite_mut() {
         let [dependency] = dependencies.as_mut_slice() else {
             continue;
         };

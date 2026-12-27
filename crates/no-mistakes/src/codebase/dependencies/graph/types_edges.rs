@@ -112,6 +112,7 @@ pub enum EdgeKind {
     RubyRequire,
     RubyReference,
     PhpUse,
+    PhpReference,
     PhpPackage,
     JavaImport,
     JavaReference,

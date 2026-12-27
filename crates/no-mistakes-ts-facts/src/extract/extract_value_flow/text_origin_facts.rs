@@ -164,7 +164,7 @@ fn retained_parts(parts: Vec<Option<TextOrigin>>) -> Option<TextOrigin> {
     })
 }
 
-fn scalar_literal(expr: &Expression<'_>) -> bool {
+pub(in super::super) fn scalar_literal(expr: &Expression<'_>) -> bool {
     if super::literal_argument(expr) {
         return true;
     }

@@ -58,6 +58,14 @@ reason.
 
 PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.
+A rule that cannot read a catalog rejects a local `schemaCatalogPath`.
+A shared project path remains valid for projects that mix SQL and catalog checks.
+
+`--catalog-conflict-treatment` determines how the
+[query and index checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
+handle disputed facts. Shape and naming checks always use the proven migration
+value, even with `skip`, `both`, or `database`. For those settings the conflict
+message explains which value the finding uses.
 
 The opt-in `entrypoint-effect-barrier` rule proves call paths from configured
 handler entrypoint files to configured effects. A configured cache, viewer, or
@@ -75,6 +83,11 @@ and a warning. Import checks can still report forbidden dependencies in the
 same file. With no exclusions, callers outside reporting filters still count.
 The measured end-to-end cost and exact revision provenance are in the
 [valueFlowExclude performance comparison](../development/value-flow-exclude-performance.md).
+
+[Filesystem settings](../configuration/filesystem.md) can omit a source
+entirely. Its importers still resolve it, but checks that need its contents
+can report incomplete analysis. Size and minification warnings identify
+the setting that excluded the file.
 
 ### Unused exclusions
 

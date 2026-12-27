@@ -132,23 +132,14 @@ impl Confidence {
     }
 }
 
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
-pub struct ImpactReason {
-    pub changed_file: String,
-    pub path: Vec<String>,
-    pub via: Vec<String>,
-    /// Optional metadata for the corresponding `via` entry.  This stays
-    /// absent for existing edge kinds so historical plan JSON is unchanged.
-    #[serde(default, skip_serializing_if = "all_via_details_none")]
-    pub via_details: Vec<Option<ImpactEdgeDetail>>,
-}
-
-fn all_via_details_none(details: &[Option<ImpactEdgeDetail>]) -> bool {
-    details.iter().all(Option::is_none)
-}
+mod node;
+mod reason;
+pub use node::PathNode;
+pub(super) use reason::PackageReasons;
+pub use reason::{ImpactReason, ReasonEdges, ReasonPath};
 
 /// Debug provenance for an edge in a selected test-impact path.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
 #[serde(tag = "type", rename_all = "kebab-case")]
 pub enum ImpactEdgeDetail {
     Resource {
@@ -164,7 +155,7 @@ pub enum ImpactEdgeDetail {
 }
 
 /// One static resource API call that contributed to a resource graph edge.
-#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq)]
+#[derive(Serialize, Deserialize, Debug, Clone, PartialEq, Eq, Hash)]
 pub struct ResourceCallSite {
     pub call_kind: String,
     pub line: u32,

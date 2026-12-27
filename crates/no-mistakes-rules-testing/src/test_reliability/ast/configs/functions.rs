@@ -126,7 +126,7 @@ impl<'ast> Collector<'_, 'ast> {
                 let path = returned.path.into_iter();
                 path.fold(
                     self.configs(returned.value, runner),
-                    |configs, (test, taken)| configs.when(test, taken),
+                    |configs, (test, taken)| self.when_choice(configs, test, taken),
                 )
             }))
         };

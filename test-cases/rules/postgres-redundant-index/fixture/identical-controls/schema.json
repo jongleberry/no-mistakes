@@ -1,0 +1,167 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "events": {
+      "relationKind": "table",
+      "columns": {
+        "tenant": {
+          "dataType": "bigint",
+          "ordinalPosition": 1,
+          "nullable": true
+        },
+        "body": {
+          "dataType": "text",
+          "ordinalPosition": 2,
+          "nullable": true
+        },
+        "archived": {
+          "dataType": "boolean",
+          "ordinalPosition": 3,
+          "nullable": true
+        }
+      },
+      "indexes": {
+        "events_unique": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant",
+              "expression": "tenant",
+              "opclass": "pg_catalog.int8_ops"
+            },
+            {
+              "column": "body",
+              "expression": "body",
+              "opclass": "pg_catalog.text_ops",
+              "collation": "pg_catalog.default"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX events_unique ON public.events USING btree (tenant, body)"
+        },
+        "events_also_unique": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant",
+              "expression": "tenant",
+              "opclass": "pg_catalog.int8_ops"
+            },
+            {
+              "column": "body",
+              "expression": "body",
+              "opclass": "pg_catalog.text_ops",
+              "collation": "pg_catalog.default"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX events_also_unique ON public.events USING btree (tenant, body)"
+        },
+        "events_plain": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant",
+              "expression": "tenant",
+              "opclass": "pg_catalog.int8_ops"
+            },
+            {
+              "column": "body",
+              "expression": "body",
+              "opclass": "pg_catalog.text_ops",
+              "collation": "pg_catalog.default"
+            }
+          ],
+          "definition": "CREATE INDEX events_plain ON public.events USING btree (tenant, body)"
+        },
+        "events_other_class": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant",
+              "expression": "tenant",
+              "opclass": "pg_catalog.int8_ops"
+            },
+            {
+              "column": "body",
+              "expression": "body",
+              "opclass": "pg_catalog.text_pattern_ops",
+              "collation": "pg_catalog.default"
+            }
+          ],
+          "definition": "CREATE INDEX events_other_class ON public.events USING btree (tenant, body)"
+        },
+        "events_other_collation": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant",
+              "expression": "tenant",
+              "opclass": "pg_catalog.int8_ops"
+            },
+            {
+              "column": "body",
+              "expression": "body",
+              "opclass": "pg_catalog.text_ops",
+              "collation": "pg_catalog.C"
+            }
+          ],
+          "definition": "CREATE INDEX events_other_collation ON public.events USING btree (tenant, body)"
+        },
+        "events_extra_payload": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant",
+              "expression": "tenant",
+              "opclass": "pg_catalog.int8_ops"
+            },
+            {
+              "column": "body",
+              "expression": "body",
+              "opclass": "pg_catalog.text_ops",
+              "collation": "pg_catalog.default"
+            }
+          ],
+          "definition": "CREATE INDEX events_extra_payload ON public.events USING btree (tenant, body) INCLUDE (archived)"
+        }
+      }
+    }
+  }
+}

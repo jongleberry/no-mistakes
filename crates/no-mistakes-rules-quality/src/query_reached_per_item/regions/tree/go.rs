@@ -120,7 +120,8 @@ fn pure_package(path: &str, export: &str) -> bool {
                 | "Sort"
                 | "Stable"
                 | "IsSorted"
-        ) | ("maps", "DeleteFunc" | "EqualFunc" | "Collect" | "Insert")
+        ) | ("regexp", "MatchReader")
+            | ("maps", "DeleteFunc" | "EqualFunc" | "Collect" | "Insert")
             | ("math/rand" | "math/rand/v2", "Shuffle")
             | ("time" | "context", "AfterFunc")
     ) {

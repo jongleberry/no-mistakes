@@ -16,7 +16,30 @@ Named `bun:test` imports and default or named `node:test` imports are recognized
 ## Options and defaults
 
 Set the required rule-level `include` to the JavaScript, TypeScript, Rust
-(`.rs`), C# (`.cs`), Swift (`.swift`), or Go (`.go`) test files to compare.
+(`.rs`), C# (`.cs`), Swift (`.swift`), Go (`.go`), Python (`.py`), PHP, Ruby, Java,
+and Kotlin test files to compare.
+
+Python compares pytest functions and test methods in `Test*` or unittest
+classes, excluding parametrized tests and modules or classes with `__test__ = False`.
+It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.
+Pytest classes with `__init__` or `__new__` are excluded unless they inherit
+from a unittest base. PHP compares public PHPUnit `test*`
+and `#[Test]` methods without parameters and follows base classes across selected files.
+Ruby compares RSpec example blocks, including `example`, `xexample` and
+`xspecify`, and checks statement prefixes within each suite. Java and Kotlin
+compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding
+repeated and parameterized cases.
+
+Nested pytest classes inherit outer parametrization. Local Python bases
+contribute parametrization, constructors, collection flags and methods even
+when the base is not collected directly. Overrides replace inherited methods.
+Several subclasses sharing one method do not duplicate its source body. Each level must pass
+the same collection checks, so an excluded parent hides its descendants.
+When an unresolved Python or PHP base leaves comparable methods out, the
+rule reports one analysis gap per class even without a skip. This includes
+Django and Laravel test bases and imported pytest mixins. Selected PHPUnit
+traits used directly by a test class get one gap per trait with comparable
+bodies because method selection can change at the use site.
 Use `exclude` to omit files from the comparison.
 
 A full check requires each active literal include to match a visible test
@@ -58,8 +81,7 @@ are supported. The rule skips `test.skip.only` and tests nested inside
 
 The rule recognizes globals and direct named imports from Vitest, Playwright,
 `@jest/globals`, and `node:test`, plus the default `node:test` import. Indirect callbacks and parameterized
-registrations such as `it.each` are skipped. The only option is `unanalyzable`,
-for Swift.
+registrations such as `it.each` are skipped. The `unanalyzable` option governs unresolved Swift, Python and PHP bases and PHPUnit trait bodies.
 
 ### Swift base classes
 

@@ -117,6 +117,31 @@ test("the Bun test:ci contract fixture detects missing, late, and wrong-version 
   ]);
 });
 
+test("main checkouts leave time for Git to abort and checkout to retry", () => {
+  const dir = path.join(root, ".github/workflows");
+  for (const file of readdirSync(dir).filter((name) => name.endsWith(".yml"))) {
+    const workflow = readWorkflow(path.join(dir, file));
+    const triggers = workflow.on;
+    if (
+      ![triggers.push, triggers.workflow_run].some((event) => event?.branches?.includes("main"))
+    ) {
+      continue;
+    }
+    type Step = { uses?: string; env?: object; "timeout-minutes"?: number };
+    for (const [id, job] of Object.entries<{ steps?: Step[]; env?: object }>(workflow.jobs)) {
+      for (const step of job.steps ?? []) {
+        if (!step.uses?.startsWith("actions/checkout@")) continue;
+        const env = { ...workflow.env, ...job.env, ...step.env };
+        const location = `${file} job ${id}`;
+        assert.equal(env.GIT_HTTP_LOW_SPEED_LIMIT, "1", location);
+        assert.equal(env.GIT_HTTP_LOW_SPEED_TIME, "20", location);
+        // Three silent transfers and two waits of up to 20s leave 20s for setup and cleanup.
+        assert.ok((step["timeout-minutes"] ?? 0) >= 2, location);
+      }
+    }
+  }
+});
+
 test("every workflow job that runs test:ci installs Bun 1.5.0 first", () => {
   const workflowDir = path.join(root, ".github/workflows");
   const violations = readdirSync(workflowDir)

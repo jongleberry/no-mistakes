@@ -4,6 +4,49 @@ use super::{layout, plan, selected, DEFAULT};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[test]
+fn python_run_test_only_skips_proven_helpers() {
+    let root = fixture("python-run-test");
+    let commands = |file: &str| {
+        run(&["tests", "targets", "python", file, "--root", root.to_str().unwrap(), "--format", "commands"])
+    };
+    for file in [
+        "tests/defined.py",
+        "tests/imported.py",
+    ] {
+        let result = commands(file);
+        assert_eq!(result.status.code(), Some(2), "{file}");
+        assert_eq!(stdout(&result), "", "{file}");
+        assert!(String::from_utf8_lossy(&result.stderr).contains("holds no tests"), "{file}");
+    }
+    for file in [
+        "tests/assigned.py",
+        "tests/annotated.py",
+        "tests/unpacked.py",
+        "tests/plain.py",
+        "tests/restored.py",
+        "tests/attribute.py",
+        "tests/attached_import.py",
+        "tests/setter.py",
+        "tests/generated.py",
+        "tests/imported_mixin.py",
+        "tests/reexport.py",
+        "tests/star.py",
+        "tests/dynamic.py",
+        "tests/default_value.py",
+        "tests/unknown.py",
+        "tests/direct.py",
+        "tests/inherited.py",
+        "tests/cases.py",
+        "tests/decorated.py",
+        "tests/meta.py",
+    ] {
+        let result = commands(file);
+        assert!(result.status.success(), "{file}");
+        assert_eq!(stdout(&result), format!("pytest {file}\n"));
+    }
+}
+
 /// `include` and `exclude` choose the tests to run. A changed helper that they
 /// leave out can still serve one of those tests.
 #[test]
@@ -200,4 +243,56 @@ fn python_inheritance_preserves_unnamed_setup_helpers() {
     ])).unwrap();
     assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report}");
     assert_eq!(report["tests"][0]["testFile"], "tests/named_child.py");
+}
+
+#[test]
+fn python_inheritance_traces_changes_through_outer_package_aliases() {
+    let root = fixture("python-outer-alias");
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "pkg/alternate/inner.py",
+        &["tests/child_from.py", "tests/child_import.py"],
+    );
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "deeper/alternate/inner/deep.py",
+        &["tests/child_deep.py"],
+    );
+}
+
+#[test]
+fn python_inheritance_excludes_empty_children_even_during_fallback() {
+    let root = fixture("python-outer-alias");
+    for changed in ["ordinary/sub/inner.py", "unrelated/sub/inner.py"] {
+        let report = plan(&root, DEFAULT, changed, &[]);
+        assert_eq!(report["fallback_triggered"], true, "{changed}: {report}");
+        assert_eq!(report["warnings"], json!([]), "{changed}: {report}");
+        assert_eq!(
+            selected(&report),
+            ["tests/child_deep.py", "tests/child_from.py", "tests/child_import.py"],
+            "{changed}"
+        );
+    }
+}
+
+#[test]
+fn python_inheritance_checks_the_package_named_by_relative_imports() {
+    let root = fixture("python-relative-alias");
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "tests/outer/alternate/inner.py",
+        &[
+            "tests/outer/alternate/inner.py",
+            "tests/outer/child.py",
+            "tests/outer/nested/child.py",
+        ],
+    );
+
+    // Re-exporting the same submodule leaves its empty base provably empty.
+    let report = plan(&root, DEFAULT, "tests/clean/sub/inner.py", &[]);
+    assert_eq!(report["warnings"], json!([]), "{report}");
+    assert!(!selected(&report).contains(&"tests/clean/child.py"), "{report}");
 }

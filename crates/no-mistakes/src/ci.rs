@@ -1,13 +1,10 @@
 //! `no-mistakes ci` — GitHub Actions workflow-graph commands.
 
 use crate::cli::{resolve_format, Format};
-use crate::codebase::ci_graph::analyze_env_from_snapshot;
 use crate::codebase::ci_graph::env_query::{CiEnvReport, EnvLocationKind, EnvScope};
 use crate::codebase::ci_graph::impact::CiImpactReport;
 use crate::codebase::workflow_topology::impact::CiTopologyImpactReport;
-use crate::codebase::workflow_topology::load_workflow_topology_from_snapshot;
 use crate::codebase::workflow_topology::model::WorkflowTopology;
-use crate::config::v2::load_v2_config_from_visible;
 use anyhow::Result;
 use clap::{Args, Subcommand, ValueEnum};
 use std::io::IsTerminal;
@@ -165,46 +162,8 @@ fn run_topology(args: CiTopologyArgs) -> Result<ExitCode> {
     Ok(ExitCode::SUCCESS)
 }
 
-/// Compute the impact report for changed files (shared by CLI and N-API).
-pub fn impact_report(
-    root: &Path,
-    config: Option<&Path>,
-    files: &[PathBuf],
-) -> Result<CiImpactReport> {
-    let root = resolve_root(root)?;
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
-    let visible_paths = snapshot.paths_for(&root);
-    let config = load_v2_config_from_visible(&root, config, &visible_paths)?;
-    let set = crate::codebase::ci_graph::load_from_snapshot(&root, &config.ci, &snapshot);
-    unknown_files::impact_with_warnings(&root, &set, files)
-}
-
-/// Compute the env report for a variable (shared by CLI and N-API).
-pub fn env_report(root: &Path, config: Option<&Path>, var: &str) -> Result<CiEnvReport> {
-    let root = resolve_root(root)?;
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
-    let visible_paths = snapshot.paths_for(&root);
-    let config = load_v2_config_from_visible(&root, config, &visible_paths)?;
-    Ok(analyze_env_from_snapshot(&root, &config.ci, var, &snapshot))
-}
-
-/// Compute the workflow topology graph (shared by CLI and N-API). Reuses
-/// the same visibility snapshot for config loading and graph discovery —
-/// one file-universe discovery pass per invocation, matching the sibling
-/// `impact_report`/`env_report` shared entrypoints above.
-pub fn topology_report(
-    root: &Path,
-    config: Option<&Path>,
-    workflows: &[String],
-) -> Result<WorkflowTopology> {
-    let root = resolve_root(root)?;
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::new(&root);
-    let visible_paths = snapshot.paths_for(&root);
-    let config = load_v2_config_from_visible(&root, config, &visible_paths)?;
-    Ok(load_workflow_topology_from_snapshot(
-        &root, &config.ci, &snapshot, workflows,
-    ))
-}
+mod reports;
+pub use reports::{env_report, impact_report, topology_report};
 
 /// Revision-aware, fail-open topology impact report. This is deliberately
 /// separate from schema-v1 `topology_report` so existing consumers retain an

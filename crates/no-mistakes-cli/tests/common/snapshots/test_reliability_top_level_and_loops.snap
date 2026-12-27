@@ -1,0 +1,153 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 156
+---
+{
+  "top-level-and-loops-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "playwright.config.ts",
+          "line": 10,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"env-write\", retries: process.env.CI ? 2 : 0 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright.config.ts",
+          "line": 11,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"or-flag\", retries: process.env.CI || process.env.BUILDKITE ? 2 : 0 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright.config.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retries: isCI ? 2 : 0,",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "playwright.config.ts",
+          "line": 8,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "workers: isCI ? 1 : undefined,",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 11,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2 });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 11,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2 });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 12,
+          "message": "Playwright test.describe.serial limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.serial(\"callback\", () => {});",
+          "target": "Playwright test.describe.serial"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 17,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2 });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 17,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2 });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 22,
+          "message": "Playwright test.describe.serial limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.serial(\"imported-flag\", () => {});",
+          "target": "Playwright test.describe.serial"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 25,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ retries: isCI ? 2 : 0, mode: isCI ? \"serial\" : \"parallel\" });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 25,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ retries: isCI ? 2 : 0, mode: isCI ? \"serial\" : \"parallel\" });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 7,
+          "message": "Playwright describe serial mode limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2 });",
+          "target": "Playwright describe serial mode"
+        },
+        {
+          "file": "tests/loop-and-callback.spec.ts",
+          "line": 7,
+          "message": "Playwright retries configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test.describe.configure({ mode: \"serial\", retries: 2 });",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "vitest.config.ts",
+          "line": 6,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry: isCI ? 2 : 0,",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

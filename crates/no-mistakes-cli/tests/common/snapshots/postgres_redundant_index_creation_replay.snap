@@ -1,0 +1,504 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "identical-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "public.orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON public.orders (id);",
+          "target": "public.orders.orders_b"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 6,
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_code ON items (code);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-do": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "public.orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON public.orders (id);",
+          "target": "public.orders.orders_b"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 6,
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_code ON items (code);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-function": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "public.orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON public.orders (id);",
+          "target": "public.orders.orders_b"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 6,
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_code ON items (code);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-renames": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON orders (id);",
+          "target": "orders.orders_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 9,
+          "message": "archived_items.items_b: redundant index — its keys and included columns match items_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON archived_items (id);",
+          "target": "archived_items.items_b"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-replay": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 12,
+          "message": "column_p.column_p_copy: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX column_p_copy ON column_p (k) INCLUDE (v);",
+          "target": "column_p.column_p_copy"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "quoted.\"userId_idx\": redundant index — its keys and included columns match a_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"userId_idx\" ON quoted (id);",
+          "target": "quoted.\"userId_idx\""
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "table_u.table_u_copy: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX table_u_copy ON table_u (k) INCLUDE (v);",
+          "target": "table_u.table_u_copy"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 7,
+          "message": "table_p.table_p_copy: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX table_p_copy ON table_p (k) INCLUDE (v);",
+          "target": "table_p.table_p_copy"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 9,
+          "message": "column_u.column_u_copy: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX column_u_copy ON column_u (k) INCLUDE (v);",
+          "target": "column_u.column_u_copy"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 12,
+          "message": "split.split_num: redundant index — its keys are covered by implicit index on (serial_num) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX split_num ON split (serial_num);",
+          "target": "split.split_num"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 15,
+          "message": "guarded.guarded_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX guarded_id ON guarded (id);",
+          "target": "guarded.guarded_id"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 18,
+          "message": "altered.altered_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX altered_id ON altered (id);",
+          "target": "altered.altered_id"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 27,
+          "message": "changed.changed_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX changed_id ON changed (id);",
+          "target": "changed.changed_id"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 31,
+          "message": "backwards.backwards_id: redundant index — its keys are covered by backwards_uniq with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX backwards_id ON backwards (id);",
+          "target": "backwards.backwards_id"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 7,
+          "message": "split.split_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX split_id ON split (id);",
+          "target": "split.split_id"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 8,
+          "message": "split.split_slug: redundant index — its keys are covered by implicit index on (slug) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX split_slug ON split (slug);",
+          "target": "split.split_slug"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 9,
+          "message": "split.split_code: redundant index — its keys are covered by implicit index on (code) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX split_code ON split (code);",
+          "target": "split.split_code"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 3,
+          "message": "scoped.scoped_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX scoped_id ON scoped (id);",
+          "target": "scoped.scoped_id"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 5,
+          "message": "scoped.scoped_b: redundant index — its keys and included columns match scoped_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX scoped_b ON scoped (ref);",
+          "target": "scoped.scoped_b"
+        },
+        {
+          "file": "migrations/004.sql",
+          "line": 3,
+          "message": "public.dumped.dumped_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX dumped_id ON public.dumped (id);",
+          "target": "public.dumped.dumped_id"
+        },
+        {
+          "file": "migrations/004.sql",
+          "line": 5,
+          "message": "public.dumped.dumped_b: redundant index — its keys and included columns match dumped_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX dumped_b ON public.dumped (ref);",
+          "target": "public.dumped.dumped_b"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-transactions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "items.items_b: redundant index — its keys and included columns match items_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (code);",
+          "target": "items.items_b"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 3,
+          "message": "items.items_id: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_id ON items (id);",
+          "target": "items.items_id"
+        },
+        {
+          "file": "migrations/003.sql",
+          "line": 5,
+          "message": "items.items_d: redundant index — its keys and included columns match items_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_d ON items (code);",
+          "target": "items.items_d"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "pairs-forward": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 12,
+          "message": "mixed.\"userId_idx\": redundant index — its keys and included columns match mixed_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"userId_idx\" ON mixed (k);",
+          "target": "mixed.\"userId_idx\""
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 15,
+          "message": "dotted.\"z.dot\": redundant index — its keys and included columns match dotted_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX \"z.dot\" ON dotted (k);",
+          "target": "dotted.\"z.dot\""
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 18,
+          "message": "payload.payload_z: redundant index — its keys and included columns match payload_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX payload_z ON payload (k) INCLUDE (v);",
+          "target": "payload.payload_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 20,
+          "message": "included.included_a: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX included_a ON included (k) INCLUDE (v);",
+          "target": "included.included_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 23,
+          "message": "pk_payload.pk_payload_a: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX pk_payload_a ON pk_payload (k) INCLUDE (v);",
+          "target": "pk_payload.pk_payload_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 27,
+          "message": "partial.partial_z: redundant index — its keys and included columns match partial_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX partial_z ON partial (k) WHERE v > 0;",
+          "target": "partial.partial_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "plain.plain_z: redundant index — its keys and included columns match plain_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX plain_z ON plain (k);",
+          "target": "plain.plain_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 32,
+          "message": "expr.expr_a: cannot verify expression key equivalence with expr_z",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX expr_a ON expr (lower(k));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 33,
+          "message": "expr.expr_z: cannot verify expression key equivalence with expr_a",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX expr_z ON expr (lower(k));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 36,
+          "message": "descending.descending_z: redundant index — its keys and included columns match descending_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX descending_z ON descending (k DESC);",
+          "target": "descending.descending_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 39,
+          "message": "nulls.nulls_z: redundant index — its keys and included columns match nulls_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX nulls_z ON nulls (k NULLS FIRST);",
+          "target": "nulls.nulls_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 5,
+          "message": "uniq.uniq_a: redundant index — its keys are covered by uniq_z with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX uniq_a ON uniq (k);",
+          "target": "uniq.uniq_a"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 8,
+          "message": "pkey.pkey_a: redundant index — its keys are covered by implicit index on (k) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX pkey_a ON pkey (k);",
+          "target": "pkey.pkey_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

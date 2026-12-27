@@ -95,6 +95,7 @@ impl Walk<'_> {
                 command: String::new(),
                 unanalyzable: true,
                 indirect_command: false,
+                uncertain_stdout: false,
                 too_deep: true,
                 dropped: false,
             });

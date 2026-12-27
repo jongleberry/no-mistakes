@@ -7,13 +7,13 @@ use no_mistakes_rules_testing::test_correspondence::subjects;
 use std::path::{Path, PathBuf};
 
 pub(super) fn frontend_edges(language: Language) -> Option<&'static [EdgeKind]> {
-    use EdgeKind::{PythonImport, PythonReference, GoImport, GoReference, RubyRequire, RubyReference, PhpUse, JavaImport, JavaReference, KotlinImport, KotlinReference, ElixirImport, ElixirReference, DartImport, DartReference, SwiftImport, SwiftReference, DotnetReference};
+    use EdgeKind::{PythonImport, PythonReference, GoImport, GoReference, RubyRequire, RubyReference, PhpUse, PhpReference, JavaImport, JavaReference, KotlinImport, KotlinReference, ElixirImport, ElixirReference, DartImport, DartReference, SwiftImport, SwiftReference, DotnetReference};
     let edges: &'static [EdgeKind] = match language {
         Language::Rust | Language::TypeScript => return None,
         Language::Python => &[PythonImport, PythonReference],
         Language::Go => &[GoImport, GoReference],
         Language::Ruby => &[RubyRequire, RubyReference],
-        Language::Php => &[PhpUse],
+        Language::Php => &[PhpUse, PhpReference],
         Language::Java => &[JavaImport, JavaReference],
         Language::Kotlin => &[KotlinImport, KotlinReference],
         Language::Elixir => &[ElixirImport, ElixirReference],

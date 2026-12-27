@@ -38,7 +38,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         }
       ],
       "warnings": [
-        "PostgreSQL catalog conflict column:public.accounts.id (dataType), skip-scoped.sql:2: migration value [redacted], catalog value [redacted]"
+        "PostgreSQL catalog conflict column:public.accounts.id (dataType), skip-scoped.sql:2: migration value [redacted], catalog value [redacted]. Shape and naming findings use the migration value."
       ]
     }
   }

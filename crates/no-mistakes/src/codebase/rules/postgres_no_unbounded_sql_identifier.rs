@@ -41,6 +41,7 @@ pub(crate) fn check_with_graph(
                 root,
                 config,
                 application,
+                index,
                 graph.expect("postgres-no-unbounded-sql-identifier requires canonical graph"),
                 facts,
                 sources,
@@ -58,7 +59,7 @@ fn scan(
     facts: &CheckFactMap,
     calls: &[SqlCall<'_>],
     returns: &super::postgres_sql_cross_file::IdentifierReturns,
-    filter: &super::path_filter::RulePathFilter,
+    analysis: application::Analysis<'_>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     let mut candidates = 0;
@@ -77,7 +78,7 @@ fn scan(
     for path in facts.graph_file_universe() {
         if path.extension().is_none_or(|extension| extension != "rs")
             || !opts.includes(&crate::codebase::ts_source::relative_slash_path(root, path))
-            || !filter.is_match(path)
+            || !analysis.filter.is_match(path)
         {
             continue;
         }
@@ -94,7 +95,7 @@ fn scan(
         findings.extend(found);
     }
     for call in calls {
-        if !filter.is_match(&call.file) {
+        if !analysis.filter.is_match(&call.file) {
             continue;
         }
         if call.file.extension().is_some_and(|extension| extension == "rs") {
@@ -111,6 +112,10 @@ fn scan(
             continue;
         }
         for provenance in partial::sources(graph, opts, facts, call, &bindings) {
+            if matches!(provenance, Provenance::UnresolvedHelper) {
+                analysis.unresolved(root, opts, call, &mut findings);
+                continue;
+            }
             if closed::proven(graph, opts, facts, &bindings, call, &provenance)
                 || catalog_proof.proven(call, &provenance)
                 || closed_calls::proven(graph, opts, facts, &bindings, call, &provenance)

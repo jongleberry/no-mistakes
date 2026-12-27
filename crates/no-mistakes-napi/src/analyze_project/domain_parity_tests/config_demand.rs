@@ -74,3 +74,30 @@ fn explicit_config_and_config_consumers_still_reject_malformed_yaml() {
     .unwrap_err();
     assert!(error.reason.contains("failed to parse"), "{error}");
 }
+
+#[test]
+fn source_policy_batch_is_independent_of_report_order() {
+    let root = repo_fixture(&[
+        "test-cases",
+        "codebase-analysis",
+        "source-policy",
+        "fixture",
+    ]);
+    let limited = json!({"type": "dependencies", "files": ["large.ts"]});
+    let unlimited =
+        json!({"type": "dependencies", "files": ["large.ts"], "config": "unlimited.yml"});
+    let (results, _) = observed_call_batch(
+        &root,
+        json!([limited, unlimited, {"type": "serverRoutes"}, {"type": "importUsages", "files": ["large.ts"]}]),
+    );
+    assert_eq!(results[0]["files"], json!([]));
+    assert_eq!(results[1]["files"][0]["path"], "helper.ts");
+    assert!(results[2]["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|d| d["file"] == "large.ts"));
+    assert_eq!(results[3]["warnings"][0]["path"], "large.ts");
+    let (reverse, _) = observed_call_batch(&root, json!([unlimited, limited]));
+    assert_eq!(reverse, [results[1].clone(), results[0].clone()]);
+}

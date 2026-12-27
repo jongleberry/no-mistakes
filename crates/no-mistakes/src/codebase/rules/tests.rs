@@ -333,30 +333,19 @@ fn prepared_run_check_matches_the_individual_forbidden_dependency_api() {
 #[test]
 fn standalone_rules_prepare_one_request_without_nested_rule_discovery() {
     let source = include_str!("run/standalone.rs");
-    assert_eq!(source.matches("VisiblePathSnapshot::new(root)").count(), 1);
-    assert_eq!(source.matches("load_v2_config_from_visible(").count(), 1);
-    assert_eq!(source.matches("InferredRoots::from_visible(").count(), 1);
-    assert_eq!(source.matches("resolve_tsconfig_from_visible(").count(), 1);
-    assert_eq!(source.matches("prepare_from_snapshot(").count(), 1);
-    assert_eq!(
-        source
-            .matches("prepare_graph_config_with_test_filter(")
-            .count(),
-        1
-    );
-    assert_eq!(source.matches("standalone_fact_plan(&config)").count(), 1);
-    assert_eq!(
-        source
-            .matches("collect_check_facts_with_graph_files_playwright_and_sources(")
-            .count(),
-        1
-    );
-    assert_eq!(
-        source
-            .matches("run_check_with_config_and_facts_and_playwright(")
-            .count(),
-        1
-    );
+    for call in [
+        "VisiblePathSnapshot::new(root)",
+        "load_v2_config_from_source_store(",
+        "InferredRoots::from_visible(",
+        "resolve_tsconfig_from_visible(",
+        "prepare_from_snapshot(",
+        "prepare_graph_config_with_test_filter(",
+        "standalone_fact_plan(&config)",
+        "collect_check_facts_with_graph_files_playwright_and_sources(",
+        "run_check_with_config_and_facts_and_playwright(",
+    ] {
+        assert_eq!(source.matches(call).count(), 1, "{call}");
+    }
     for nested in [
         "test_no_unmocked_dynamic_imports::check(",
         "server_route_client_boundary::check(",

@@ -80,6 +80,7 @@ fn collect_entries_with_timings(
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
     let visible_snapshot = session.visible_paths(&root);
+    session.prepare_source_config(&root, args.config.as_deref())?;
     let visible_paths = visible_snapshot.paths_for(&root);
     let tsconfig = match session.tsconfig(&root, args.tsconfig.as_deref()) {
         Ok(tsconfig) => tsconfig,
@@ -111,7 +112,7 @@ fn collect_entries_with_timings(
         .map(|path| {
             let normalized = crate::codebase::ts_resolver::normalize_path(path);
             let source = session
-                .read_source(&normalized)
+                .read_named_source(&root, &normalized)
                 .with_context(|| format!("reading {}", normalized.display()))?;
             let symbols = session
                 .with_legacy_symbols_program(

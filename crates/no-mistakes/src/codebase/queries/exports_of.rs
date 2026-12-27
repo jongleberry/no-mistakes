@@ -87,12 +87,10 @@ fn compute_with_config(
         let analysis = build_reverse_analysis(&target)?;
         (analysis.symbols(&target)?, Some(analysis))
     };
-    // Explicit configuration is authoritative even when the target has no
-    // re-exports. Automatic configuration remains lazy for ordinary exports.
+    // Always validate explicit config, even for ordinary exports.
     target.validate_explicit_tsconfig()?;
-    // Target re-export rendering retains the single-file command's nearest
-    // visible-tsconfig semantics and falls back to workspace package exports /
-    // `#imports`. Ordinary exports do not need a resolver or workspace map.
+    // Only re-exports need the nearest visible tsconfig and the workspace
+    // fallback for package exports and `#imports`.
     let has_reexport = symbols
         .exports
         .iter()
@@ -180,6 +178,9 @@ fn compute_with_config(
 
 pub fn run(args: ExportsOfArgs) -> Result<ExitCode> {
     let report = compute_with_config(&args, None)?;
+    if let Some(diagnostics) = &report.diagnostics {
+        diagnostics.warn_source_skips();
+    }
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let mut out = io::stdout().lock();
     render(&report, format, &mut out)?;

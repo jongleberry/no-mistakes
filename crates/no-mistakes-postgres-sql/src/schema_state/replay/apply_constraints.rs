@@ -34,7 +34,7 @@ pub(super) fn apply_to_key(
             include_columns,
             line,
         } => {
-            let prov = SchemaProvenance::new(fallback.file.clone(), *line);
+            let prov = fallback.constraint_origin(*line);
             let name_uncertain = name.is_none() && namespace_is_uncertain(state, &key.0);
             let cname = name.clone().unwrap_or_else(|| {
                 let parts = columns

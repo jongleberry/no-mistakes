@@ -10,6 +10,7 @@ pub(super) fn identifier_finding(
     provenance: &Provenance,
 ) -> Option<RuleFinding> {
     match provenance {
+        Provenance::UnresolvedHelper => None,
         Provenance::ProcessEnv(key) => {
             if shadowed_process(facts, &call.file) {
                 return None;

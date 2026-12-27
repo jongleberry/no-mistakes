@@ -1,14 +1,23 @@
 use super::findings::{finding, stale_allowlist};
-use super::redundancy::{describe_index, is_redundant_prefix, LiveIndex};
+use super::redundancy::{describe_index, is_redundant_prefix, Coverage, LiveIndex};
 use super::{Options, RULE_ID};
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
+use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::path::Path;
 
 mod drops;
+mod equal;
 use drops::{live_indexes, named_drops};
+
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+enum Comparison {
+    Known(Coverage),
+    Unknown,
+    Expression,
+}
 
 pub fn evaluate(
     root: &Path,
@@ -17,42 +26,100 @@ pub fn evaluate(
     opts: &Options,
     audit_stale_allowlist: bool,
 ) -> Vec<RuleFinding> {
+    evaluate_with_gaps(
+        root,
+        facts,
+        sources,
+        opts,
+        audit_stale_allowlist,
+        |gap, _| Some(gap),
+    )
+}
+
+/// Let the caller route uncertain comparisons while the source is available.
+/// Read failures and stale allowlist entries remain independent findings.
+pub fn evaluate_with_gaps(
+    root: &Path,
+    facts: &[&SqlSchemaFileFacts],
+    sources: &impl RuleSources,
+    opts: &Options,
+    audit_stale_allowlist: bool,
+    route_gap: impl Fn(RuleFinding, &str) -> Option<RuleFinding>,
+) -> Vec<RuleFinding> {
     let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
+    let mut used = BTreeSet::new();
+    // Repeated definitions require a known session namespace. Equal-key
+    // candidates instead have to survive the schema projection as well.
+    let replay = OnceCell::new();
+    let analysis =
+        || replay.get_or_init(|| super::migration_definitions::scan(root, &facts, opts, true));
+    let state = OnceCell::new();
+    let resolve = |candidate: &LiveIndex<'_>| {
+        let proven = analysis().creation_proven(candidate)?;
+        let state = state.get_or_init(|| equal::project(root, &facts, opts.migration_runner));
+        equal::resolve(state, candidate, proven)
+    };
     let indexes = live_indexes(
         root,
         &facts,
         &index_drops,
         &table_drops,
         &opts.default_schema,
+        &resolve,
     );
-    let mut used = BTreeSet::new();
-    let mut findings = super::migration_definitions::scan(root, &facts, opts);
+    let mut redundant = Vec::new();
     for table_indexes in indexes.values() {
-        findings.extend(scan_table(root, table_indexes, opts, sources, &mut used));
+        redundant.extend(scan_table(
+            root,
+            table_indexes,
+            opts,
+            sources,
+            &mut used,
+            &route_gap,
+            &resolve,
+        ));
     }
+    let mut findings = if opts.detect_repeated_definitions {
+        super::migration_definitions::scan(root, &facts, opts, false).findings
+    } else {
+        Vec::new()
+    };
+    findings.extend(redundant);
     if audit_stale_allowlist {
         findings.extend(stale_allowlist(opts, &used));
     }
     findings
 }
 
-fn scan_table(
+fn scan_table<'s>(
     root: &Path,
-    table_indexes: &[LiveIndex<'_>],
+    table_indexes: &[(LiveIndex<'_>, bool)],
     opts: &Options,
     sources: &impl RuleSources,
     used: &mut BTreeSet<String>,
+    route_gap: &impl Fn(RuleFinding, &str) -> Option<RuleFinding>,
+    resolve: &impl Fn(&LiveIndex<'_>) -> Option<equal::Resolved<'s>>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    for shorter in table_indexes {
+    for (shorter, dropped) in table_indexes {
         let Some(name) = shorter.index.name.as_deref() else {
             continue;
         };
-        let Some(longer) = table_indexes
+        let Some((relation, longer)) = table_indexes
             .iter()
-            .find(|candidate| is_redundant_prefix(shorter, candidate))
+            .filter_map(|(candidate, candidate_dropped)| {
+                if candidate.index.columns.len() > shorter.index.columns.len() {
+                    return (!dropped
+                        && !candidate_dropped
+                        && is_redundant_prefix(shorter, candidate)
+                        && !resolve(shorter).is_some_and(|index| index.protected))
+                    .then_some((Comparison::Known(Coverage::Prefix), candidate));
+                }
+                equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))
+            })
+            .min_by(|a, b| a.0.cmp(&b.0))
         else {
             continue;
         };
@@ -77,11 +144,32 @@ fn scan_table(
                 format!("{}.{raw_name}", shorter.index.table_name)
             }
         };
+        let Comparison::Known(relation) = relation else {
+            let other = describe_index(longer.index);
+            let message = if relation == Comparison::Expression {
+                format!("{key}: cannot verify expression key equivalence with {other}")
+            } else {
+                format!("{key}: SQL replay cannot verify whether this index and {other} survive on the same table")
+            };
+            let gap = finding(
+                &shorter.rel,
+                shorter.index.line.max(1),
+                message,
+                "unanalyzable",
+            );
+            findings.extend(route_gap(gap, &source));
+            continue;
+        };
+        let description = match relation {
+            Coverage::Prefix => "its columns are a strict prefix of",
+            Coverage::Protected => "its keys are covered by",
+            Coverage::Twin(_) => "its keys and included columns match",
+        };
         findings.push(finding(
             &shorter.rel,
             shorter.index.line.max(1),
             format!(
-                "{key}: redundant index — its columns are a strict prefix of {} with the same predicate; drop it",
+                "{key}: redundant index — {description} {} with the same predicate; drop it",
                 describe_index(longer.index)
             ),
             &key,

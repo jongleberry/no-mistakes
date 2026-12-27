@@ -60,9 +60,44 @@ fn name_match(
 
 pub(super) fn receiver_can_reach(facts: &LangFactMap, source: &Path, target: &Path) -> bool {
     let packages = |path: &Path| {
-        compiling_packages(EdgeKind::RustUse, facts, facts.files.get(path)?, &[])
+        compiling_packages(EdgeKind::RustUse, facts, facts.files.get(path)?, &facts.unread_includes)
     };
     name_match(facts, packages(source).as_deref(), packages(target).as_deref()) != NameMatch::Never
+}
+
+// Autoloaded references use the path selected in the source's lexical scope.
+// Preserve explicit qualified declarations outside the autoload convention.
+fn resolved_target(
+    kind: EdgeKind,
+    facts: &LangFactMap,
+    file: &LangFileFacts,
+    target: &LangFileFacts,
+    reference: &str,
+) -> Option<bool> {
+    // A test can reopen an app namespace. Its declaration does not
+    // provide that namespace to application code. Explicit requires
+    // are separate edges.
+    if kind == EdgeKind::RubyReference
+        && file.module.as_deref().is_some_and(|key| key.starts_with("app/"))
+        && target.module.as_deref().is_some_and(|key| {
+            key.starts_with("spec/") || key.starts_with("test/")
+        })
+    {
+        return Some(false);
+    }
+    let rails = kind == EdgeKind::RubyReference
+        && target.module.as_deref().is_some_and(|key| key.starts_with("app/"));
+    if rails || matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
+        let paths = facts.resolved_references.get(&file.path)
+            .and_then(|names| names.get(reference));
+        if rails && paths.is_none() && reference.contains("::")
+            && target.declarations.iter().any(|name| name == reference)
+        {
+            return None;
+        }
+        return Some(paths.is_some_and(|paths| paths.contains(&target.path)));
+    }
+    None
 }
 
 fn reference_target_allowed(
@@ -73,10 +108,8 @@ fn reference_target_allowed(
     reference: &str,
     (unread, target_unread): (&[rust_test_facts::UnreadInclude], &[rust_test_facts::UnreadInclude]),
 ) -> bool {
-    if matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
-        return facts.resolved_references.get(&file.path)
-            .and_then(|names| names.get(reference))
-            .is_some_and(|paths| paths.contains(&target.path));
+    if let Some(allowed) = resolved_target(kind, facts, file, target, reference) {
+        return allowed;
     }
     let imports = ReferenceImports::for_kind(kind, file, facts);
     let source_packages = compiling_packages(kind, facts, file, unread);

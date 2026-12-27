@@ -2,6 +2,7 @@ use super::bindings::{Binding, Scope};
 use no_mistakes_dynamodb_engine::python::scope_flow::{hide_target, ScopeBinding};
 use ruff_python_ast::Expr;
 use std::collections::BTreeSet;
+use std::rc::Rc;
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(super) enum TxState {
@@ -33,7 +34,13 @@ pub(super) struct CeleryUncertain {
     pub(super) shared_task: bool,
     pub(super) celery_app: bool,
     pub(super) task: bool,
+    pub(super) bound_task: bool,
+    pub(super) helpers: BTreeSet<super::bindings::Helper>,
     pub(super) external: bool,
+    pub(super) module_argument: bool,
+    pub(super) mutable_global: bool,
+    pub(super) dynamic_bind: bool,
+    pub(super) deferred: super::generators::Origins,
 }
 
 impl CeleryUncertain {
@@ -44,8 +51,11 @@ impl CeleryUncertain {
             && !self.celery_cls
             && !self.shared_task
             && !self.celery_app
+            && self.helpers.is_empty()
+            && self.deferred.is_empty()
             && !self.task
             && !self.external
+            && !self.module_argument
     }
 
     pub(super) fn merge_with(&mut self, other: Self) {
@@ -55,8 +65,14 @@ impl CeleryUncertain {
         self.celery_cls |= other.celery_cls;
         self.shared_task |= other.shared_task;
         self.celery_app |= other.celery_app;
+        self.helpers.extend(other.helpers);
+        Rc::make_mut(&mut self.deferred).extend(Rc::unwrap_or_clone(other.deferred));
         self.task |= other.task;
+        self.bound_task |= other.bound_task;
         self.external |= other.external;
+        self.module_argument |= other.module_argument;
+        self.mutable_global |= other.mutable_global;
+        self.dynamic_bind |= other.dynamic_bind;
     }
 }
 
@@ -65,16 +81,27 @@ impl ScopeBinding for Binding {
         let mut u = CeleryUncertain::default();
         match self {
             Self::Local => {}
+            Self::Deferred(body) => {
+                body.clone().insert(&mut u.deferred);
+            }
+            Self::ModuleArgument => u.module_argument = true,
             Self::CeleryModule => u.celery_module = true,
             Self::CeleryCls => u.celery_cls = true,
             Self::SharedTask => u.shared_task = true,
             Self::CeleryApp => u.celery_app = true,
             Self::Task(_) => u.task = true,
+            Self::BoundTask(_) => {
+                u.task = true;
+                u.bound_task = true;
+            }
+            Self::Helper(id) => {
+                u.helpers.insert(*id);
+            }
             Self::Module(prefix) => {
                 u.module_prefixes.insert(prefix.clone());
             }
             Self::TxBoundary => u.tx_boundary = true,
-            Self::External => u.external = true,
+            Self::External | Self::Argument => u.external = true,
             Self::ExternalSharedTask => {
                 u.external = true;
                 u.shared_task = true;
@@ -118,11 +145,11 @@ pub(super) fn resolve_uncertain_attr(u: &CeleryUncertain, attr: &str) -> Option<
     (!next.is_empty()).then_some(Binding::Uncertain(next))
 }
 
-pub(super) fn resolve_uncertain_call(u: &CeleryUncertain) -> Option<Binding> {
-    let mut next = CeleryUncertain::default();
-    if u.celery_cls {
-        next.celery_app = true;
-    }
+pub(super) fn resolve_uncertain_call(
+    u: &CeleryUncertain,
+    mut next: CeleryUncertain,
+) -> Option<Binding> {
+    next.celery_app |= u.celery_cls;
     next.external |= u.external;
     next.celery_app |= u.celery_app;
     next.task |= u.task;

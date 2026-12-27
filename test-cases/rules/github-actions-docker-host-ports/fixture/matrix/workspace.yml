@@ -1,0 +1,13 @@
+version: 2
+rules:
+  - rule: github-actions-docker-host-ports
+    scope: repository
+    options:
+      requireWorkspaceUser: true
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      commands:
+        - command: [docker, run]
+          requireAnyArgs: [--rm]
+          message: Remove the container after the smoke test.

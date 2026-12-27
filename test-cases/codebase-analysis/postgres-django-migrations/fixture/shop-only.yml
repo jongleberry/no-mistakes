@@ -1,0 +1,11 @@
+projects:
+  shop:
+    root: shop
+    postgres:
+      schemaCatalogPath: schema.json
+  billing:
+    root: billing
+rules:
+  - rule: postgres-redundant-index
+    projects: [shop]
+    options: { useSchemaCatalog: true }

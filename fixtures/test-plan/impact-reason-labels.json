@@ -45,6 +45,7 @@
   "RubyRequire": "ruby",
   "RubyReference": "ruby",
   "PhpUse": "php",
+  "PhpReference": "php",
   "PhpPackage": "php",
   "JavaImport": "java",
   "JavaReference": "java",

@@ -20,6 +20,8 @@ impl Assigned {
     }
 
     pub(super) fn record_function(&mut self, name: &str, function: &Function<'_>) {
+        self.fragments
+            .register(self.current, name, &function.params);
         let scope = &mut self.scopes[self.current];
         if !scope.names.insert(name.to_owned()) {
             scope.readers.remove(name);

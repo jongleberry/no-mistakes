@@ -196,11 +196,13 @@ fn edited_php_helper_self_reason_still_triggers_package_fallback() {
     let test = root.join("bakery/tests/Unit/LoafTest.php");
     let all_tests = vec![helper.clone(), test.clone()];
     let discovered = discovered_with_test(&test, "bakery");
-    let reason = |changed_file: &str, via: &str| crate::tests::ImpactReason {
-        changed_file: changed_file.to_string(),
-        path: vec![changed_file.to_string()],
-        via: vec![via.to_string()],
-        via_details: Vec::new(),
+    let reason = |changed_file: &str, via: &str| {
+        crate::tests::ImpactReason::new(
+            changed_file.to_string(),
+            vec![changed_file.to_string()],
+            vec![via.to_string()],
+            Vec::new(),
+        )
     };
     let selected = |path: &Path, r| {
         BTreeMap::from([(

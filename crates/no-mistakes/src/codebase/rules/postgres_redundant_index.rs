@@ -1,7 +1,7 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::postgres::{postgres_sql_paths, SchemaCatalog};
 use crate::codebase::ts_source::SourceStore;
-use crate::config::v2::NoMistakesConfig;
+use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use no_mistakes_postgres_rules::redundant_index::{catalog, twins, RuleOptions};
 pub(crate) use no_mistakes_postgres_rules::redundant_index::{compile_options, CompiledOptions};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -34,7 +34,8 @@ pub(crate) fn check_with_files_sources_and_facts(
         if !options.use_schema_catalog {
             let files =
                 super::selected_rule_files_with_sources(root, config, rule, all_files, sources)?;
-            return scan_sql(root, &compiled, &files, sources, facts);
+            let policy = config.effective_rule_analysis(rule)?.unanalyzable;
+            return scan_sql(root, &compiled, &files, sources, facts, policy);
         }
         let Some(schema) = super::selected_schema_catalog(root, config, rule, facts, path)? else {
             return Ok(Vec::new());
@@ -114,6 +115,7 @@ fn scan_sql(
     files: &[PathBuf],
     sources: &SourceStore,
     facts: &CheckFactMap,
+    policy: Unanalyzable,
 ) -> anyhow::Result<Vec<RuleFinding>> {
     let (prepared, audit_stale) = super::collect_schema_facts_with_stale_audit(
         root,
@@ -123,13 +125,30 @@ fn scan_sql(
         facts,
         RULE_ID,
     )?;
-    Ok(no_mistakes_postgres_rules::redundant_index::evaluate(
-        root,
-        &prepared,
-        sources,
-        &opts.eval,
-        audit_stale,
-    ))
+    Ok(
+        no_mistakes_postgres_rules::redundant_index::scan::evaluate_with_gaps(
+            root,
+            &prepared,
+            sources,
+            &opts.eval,
+            audit_stale,
+            |gap, source| match policy {
+                Unanalyzable::Report | Unanalyzable::Error => Some(gap),
+                Unanalyzable::Ignore => None,
+                Unanalyzable::Advise => {
+                    super::native_sql_advice::NativeSqlAdvice::new(source).record_subcheck(
+                        facts as &dyn crate::codebase::check_facts::SqlFactContext,
+                        RULE_ID,
+                        &Default::default(),
+                        &gap.file,
+                        gap.line,
+                        ("index-comparison", &gap.message),
+                    );
+                    None
+                }
+            },
+        ),
+    )
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

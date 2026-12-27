@@ -59,7 +59,7 @@ fn open_root(raw: Option<&Path>) -> Result<OpenedRoot> {
         &cwd,
     ));
     let session = AnalysisSession::new(crate::diagnostics::current());
-    let _ = session.visible_paths(&root);
+    session.prepare_source_config(&root, None)?;
     let sources = session
         .existing_sources_for(&root)
         .expect("discovered inventory owns sources");

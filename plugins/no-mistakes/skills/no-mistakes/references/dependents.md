@@ -148,6 +148,14 @@ in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
 launching file and `detail` gives the line and the names. It is also printed on
 stderr. It appears when a root or a file in the result could be the named file. Write the folder as a literal relative path to get the link.
 
+## PHP class references
+
+Use `dependents src/Feeds/OrderMap.php --relationship php --format json` to
+inspect `php-ref` alongside `php-use`. A class can refer to a neighbor in
+its namespace without a file-level import. Fully qualified names and names
+under a namespace alias also resolve to the declaring file.
+A directly imported class, including a simple alias, uses `php-use` alone.
+
 ## Unplaced Rust names
 
 `diagnostics` holds `unplaced-rust-name` when another crate may use a name of a

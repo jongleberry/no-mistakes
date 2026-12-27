@@ -56,6 +56,7 @@ pub fn collect_and_filter_entries_prepared(
     let allowed = relationship_filter(&args.relationships);
     let callable = has_callable_relationship(allowed.as_ref());
     validate_direction(&direction, &entrypoints, callable)?;
+    validate_entrypoint_roots(&shared.root, &entrypoints, args)?;
     if matches!(direction, Direction::Dependents) && !callable {
         validate_native_roots(shared, &entrypoints, args.include_symbols)?;
     }

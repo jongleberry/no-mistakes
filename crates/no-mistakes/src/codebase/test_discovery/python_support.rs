@@ -5,11 +5,13 @@
 //! hides the tests that use it.
 
 use super::python_layout::PythonLayout;
+mod bases;
 mod cases;
 use crate::codebase::{
     lang_frontends::{pytest::names::Names, source_text::read_frontend_source},
     ts_source::SourceStore,
 };
+pub(super) use bases::Bases;
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef, StmtImportFrom};
@@ -70,9 +72,11 @@ pub(super) fn may_define_tests(
     named: bool,
     module: &ModModule,
     is_first_party: &dyn Fn(&str) -> bool,
+    may_supply: &dyn Fn(u32, &str) -> bool,
 ) -> bool {
     let mut evidence = TestEvidence {
         is_first_party,
+        may_supply,
         names: Names::read(&module.body),
         found: false,
         cases: cases::Cases::default(),
@@ -84,6 +88,7 @@ pub(super) fn may_define_tests(
 }
 
 struct TestEvidence<'s> {
+    may_supply: &'s dyn Fn(u32, &str) -> bool,
     is_first_party: &'s dyn Fn(&str) -> bool,
     names: Names,
     cases: cases::Cases,
@@ -98,7 +103,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             Stmt::FunctionDef(function) => self.is_test_function(function),
             Stmt::ClassDef(class) => {
                 self.visit_body(&class.body);
-                self.cases.inherits(class)
+                self.cases.inherits(class, self.may_supply)
             }
             Stmt::ImportFrom(import) => self.imports_tests(import),
             Stmt::Assign(assign) => assign

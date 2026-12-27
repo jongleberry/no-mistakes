@@ -953,7 +953,9 @@ the indicated read or syntax error before relying on the selection.
 A `conftest.py` is not a planned command, and neither is a helper without tests.
 A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
 module to find the subclasses that use it. A `test*` method, `runTest` or a
-base that may supply tests keeps the file in the plan.
+base that may supply tests keeps the file in the plan. Use a direct import
+for a shared base. If the project import is ambiguous or unreadable, the
+planner keeps the subclass as a possible test.
 There are two exceptions. Below a folder whose pytest configuration mentions
 `python_functions` or `python_classes`, a helper stays a test: any function there
 can be one. Where that configuration mentions `doctest`, such as `addopts =

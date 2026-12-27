@@ -5,7 +5,7 @@ use std::collections::BTreeSet;
 pub(super) struct Cases {
     modules: BTreeSet<String>,
     cases: BTreeSet<String>,
-    project: BTreeSet<String>,
+    project: std::collections::BTreeMap<String, (u32, String)>,
     helpers: BTreeSet<String>,
 }
 
@@ -22,10 +22,25 @@ impl Cases {
         };
         for alias in aliases {
             let name = alias.name.as_str();
+            let plain = matches!(stmt, Stmt::Import(_)) && alias.asname.is_none();
+            let name = if plain {
+                name.split('.').next().unwrap_or(name)
+            } else {
+                name
+            };
             let bound = alias.asname.as_ref().map_or(name, |id| id.as_str());
             let root = if module.is_empty() { name } else { module };
             if relative || local(root.split('.').next().unwrap_or_default()) {
-                self.project.insert(bound.to_owned());
+                let level = match stmt {
+                    Stmt::ImportFrom(import) => import.level,
+                    _ => 0,
+                };
+                let qualified = if module.is_empty() {
+                    name.to_owned()
+                } else {
+                    format!("{module}.{name}")
+                };
+                self.project.insert(bound.to_owned(), (level, qualified));
             } else if module.is_empty() && name == "unittest" {
                 self.modules.insert(bound.to_owned());
             } else if matches!(module, "unittest" | "unittest.case") && name == "TestCase" {
@@ -55,7 +70,7 @@ impl Cases {
             })
     }
 
-    fn standard(&self, base: &Expr) -> bool {
+    pub(super) fn standard(&self, base: &Expr) -> bool {
         match base {
             Expr::Name(name) => self.cases.contains(name.id.as_str()),
             Expr::Attribute(attr) if attr.attr.as_str() == "TestCase" => {
@@ -65,9 +80,13 @@ impl Cases {
         }
     }
 
-    // Only rule out inherited methods when every base is known. A mixin or
-    // repository class may provide tests regardless of its spelling.
-    pub(super) fn inherits(&mut self, class: &StmtClassDef) -> bool {
+    // Follow project bases regardless of spelling. Keep unresolved project
+    // imports and the existing Test-name heuristic for external classes.
+    pub(super) fn inherits(
+        &mut self,
+        class: &StmtClassDef,
+        may_supply: &dyn Fn(u32, &str) -> bool,
+    ) -> bool {
         let bases = class.bases();
         if bases.is_empty() {
             return false;
@@ -84,27 +103,51 @@ impl Cases {
             self.helpers.insert(class.name.to_string());
             return false;
         }
-        class.name.starts_with("Test") || bases.iter().any(|base| self.may_supply(base))
+        let mut project = false;
+        for base in bases {
+            if self.standard(base) {
+                continue;
+            }
+            if let Some((level, name)) = self.project_base(base) {
+                project = true;
+                if may_supply(level, &name) {
+                    return true;
+                }
+            } else if unknown_base(base) {
+                return true;
+            }
+        }
+        if project {
+            return !class.decorator_list.is_empty()
+                || !class.keywords().is_empty()
+                || !class.body.iter().all(helper_statement);
+        }
+        class.name.starts_with("Test") || bases.iter().any(|base| self.standard(base))
     }
 
-    fn may_supply(&self, base: &Expr) -> bool {
+    pub(super) fn project_base(&self, base: &Expr) -> Option<(u32, String)> {
         match base {
-            Expr::Name(name) => {
-                self.standard(base)
-                    || name.id.contains("Test")
-                    || self.project.contains(name.id.as_str())
-            }
+            Expr::Name(name) => self.project.get(name.id.as_str()).cloned(),
             Expr::Attribute(attr) => {
-                attr.attr.contains("Test")
-                    || matches!(&*attr.value, Expr::Name(name) if self.project.contains(name.id.as_str()))
+                let (level, owner) = self.project_base(&attr.value)?;
+                Some((level, format!("{owner}.{}", attr.attr)))
             }
-            Expr::Subscript(sub) => self.may_supply(&sub.value),
-            _ => true,
+            Expr::Subscript(sub) => self.project_base(&sub.value),
+            _ => None,
         }
     }
 }
 
-fn helper_statement(stmt: &Stmt) -> bool {
+fn unknown_base(base: &Expr) -> bool {
+    match base {
+        Expr::Name(name) => name.id.contains("Test"),
+        Expr::Attribute(attr) => attr.attr.contains("Test"),
+        Expr::Subscript(sub) => unknown_base(&sub.value),
+        _ => true,
+    }
+}
+
+pub(super) fn helper_statement(stmt: &Stmt) -> bool {
     match stmt {
         // Test names on functions and assignments are checked by TestEvidence.
         Stmt::Pass(_) | Stmt::FunctionDef(_) => true,

@@ -166,7 +166,7 @@ impl ScopedImportResolver<'_> {
                 }
             }
         };
-        if self.possible_bundler(importer).is_some() {
+        if self.possible_bundler(importer).is_some_and(|mode| mode.suffix) {
             // Deleted-file recovery visits candidates without caching a resolution.
             let mut possible = self.resolver_for(importer);
             possible.bundler = true;

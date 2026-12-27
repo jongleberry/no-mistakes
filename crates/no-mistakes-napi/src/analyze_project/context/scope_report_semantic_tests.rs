@@ -101,7 +101,7 @@ fn p6_prepared_call_sites_success_returns_the_config_callers() {
     callers.sort_unstable();
     assert_eq!(
         callers,
-        ["packages/unit/vitest.config.ts", "playwright.config.ts"]
+        ["packages/unit/tests/owner.test.ts", "packages/unit/vitest.config.ts", "playwright.config.ts"]
     );
     let mut missing_export = prepared.reports[0].clone();
     missing_export

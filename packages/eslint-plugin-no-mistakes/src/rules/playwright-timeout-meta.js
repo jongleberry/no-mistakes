@@ -20,6 +20,11 @@ module.exports = {
         },
         configFiles: { type: "array", items: { type: "string" }, uniqueItems: true },
         banOverrides: { type: "boolean" },
+        overrideTestNames: {
+          type: "array",
+          items: { type: "string", minLength: 1 },
+          uniqueItems: true,
+        },
       },
       additionalProperties: false,
     },

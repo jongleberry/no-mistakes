@@ -22,6 +22,7 @@ pub struct EffectiveConfig {
     module: Option<Option<String>>,
     missing_base: bool,
     module_shadowed: bool,
+    json_shadowed: bool,
     resolve_json: Option<Option<bool>>,
     verbatim_module_syntax: Option<bool>,
     pub references: Vec<PathBuf>,
@@ -59,6 +60,7 @@ impl EffectiveConfig {
             module: None,
             missing_base: false,
             module_shadowed: false,
+            json_shadowed: false,
             resolve_json: None,
             verbatim_module_syntax: None,
             references: Vec::new(),
@@ -72,6 +74,9 @@ impl EffectiveConfig {
         // mirroring node_module_mode. Neither is confirmed across this gap.
         self.module_shadowed = true;
         self.custom_conditions_shadowed = true;
+        // Preserve the readable value for confirmed edges. A later unread base
+        // can override an inherited opt-out for planning purposes.
+        self.json_shadowed = self.resolve_json.flatten() == Some(false);
         self.module_resolution = None;
     }
 
@@ -99,7 +104,10 @@ impl EffectiveConfig {
             self.custom_conditions_shadowed = base.custom_conditions_shadowed;
         }
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
-        if base.resolve_json.is_some() { self.resolve_json = base.resolve_json; }
+        if base.resolve_json.is_some() {
+            self.resolve_json = base.resolve_json;
+            self.json_shadowed = base.json_shadowed;
+        }
         if base.module.is_some() {
             self.module = base.module;
             self.module_shadowed = base.module_shadowed;
@@ -122,10 +130,10 @@ impl EffectiveConfig {
     }
 
     fn possible_bundler(&self) -> Option<PossibleBundler> {
-        // An unread base can enable suffix lookup. An explicit JSON opt-out
-        // still rules out type-only JSON even under that possible mode.
-        (!self.mode_is_known()).then_some(PossibleBundler {
-            json: self.resolve_json.flatten() != Some(false),
+        let suffix = !self.mode_is_known();
+        (suffix || self.json_shadowed).then_some(PossibleBundler {
+            suffix,
+            json: self.json_shadowed || self.resolve_json.flatten() != Some(false),
         })
     }
 
@@ -152,28 +160,6 @@ impl EffectiveConfig {
 
     fn verbatim_module_syntax(&self) -> bool {
         self.verbatim_module_syntax.unwrap_or(false)
-    }
-
-    fn effective_custom_conditions(&self) -> Vec<String> {
-        if self.custom_conditions_shadowed
-            || !resolution_supports_custom_conditions(self.resolved_mode())
-        {
-            return Vec::new();
-        }
-        self.custom_conditions.clone().unwrap_or_default()
-    }
-
-    fn possible_custom_conditions(&self) -> Vec<String> {
-        let Some(conditions) = self.custom_conditions.as_ref().filter(|c| !c.is_empty()) else {
-            return Vec::new();
-        };
-        let mode = self.resolved_mode();
-        if (!self.custom_conditions_shadowed && mode.is_some())
-            || (mode.is_some() && !resolution_supports_custom_conditions(mode))
-        {
-            return Vec::new();
-        }
-        conditions.clone()
     }
 
     fn matcher(&self) -> ConfigMatcher {

@@ -158,3 +158,49 @@ fn napi_cjs_symbols_dead_exports_and_workspace_reexport_exports_of() {
         .get("resolved")
         .is_none());
 }
+
+#[test]
+fn nested_base_url_aliases_agree_across_reverse_queries() {
+    for (fixture, file, used) in [
+        ("saffron-shadow", "lib/amber.ts", true),
+        ("saffron-nested", "lib/amber.ts", true),
+        ("saffron-exact", "lib/amber.ts", true),
+        ("saffron-exact", "fallback/amber.ts", false),
+        ("saffron-missing", "lib/amber.ts", false),
+        ("saffron-inherited", "lib/amber.ts", false),
+        ("saffron-rebased", "lib/amber.ts", false),
+        ("saffron-rebased", "reef/src/lib/amber.ts", true),
+        ("saffron-repeat", "lib/amber.ts", true),
+    ] {
+        let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/importers")
+            .join(fixture);
+        let input = json!({"root":root, "file":file});
+        let callers = call_json(super::queries::importers_json_impl, input.clone());
+        let exports = call_json(exports_of_json_impl, input.clone());
+        let dead = call_json(dead_exports_json_impl, input);
+        let graph = call_json(
+            dependents_json_impl,
+            json!({"root":root,"files":[file],"depth":1}),
+        );
+        let expected: Vec<_> = used
+            .then_some("reef/src/deep/shell.ts")
+            .into_iter()
+            .collect();
+        let readers = &callers["directImporters"];
+        assert_eq!(readers, &json!(expected), "{fixture} {file}");
+        assert_eq!(
+            &exports["exports"][0]["importers"], readers,
+            "{fixture} {file}"
+        );
+        assert_eq!(dead["anyDead"], !used, "{fixture} {file}");
+        assert_eq!(dead["results"][0]["importerCount"], expected.len());
+        let paths = graph["files"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|row| row["path"].as_str().unwrap())
+            .collect::<Vec<_>>();
+        assert_eq!(paths, expected, "{fixture} {file}");
+    }
+}

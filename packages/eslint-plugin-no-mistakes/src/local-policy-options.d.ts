@@ -109,6 +109,8 @@ export interface ServerRequireNullableFetchWrapperOptions {
   topLevelEntityPathPatterns?: string[];
   /** Globs or `/regex/` for the getter's first argument; template expressions read as `{}`. */
   getterPathPatterns?: string[];
+  /** Restrict path filtering to inferred fetches. Explicit nullable returns bypass it. */
+  getterPathPatternsOnlyForInferred?: boolean;
   unanalyzable?: "finding" | "ignore";
 }
 
@@ -165,6 +167,7 @@ export interface RequireOptionsOnImportedCallTarget {
 
 export interface RequireOptionsOnImportedCallOptions {
   targets?: RequireOptionsOnImportedCallTarget[];
+  forbiddenSiblingOptions?: ForbiddenSiblingOption[];
   message?: string;
   checkedPathPatterns?: string[];
   allowedPathPatterns?: string[];

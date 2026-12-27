@@ -81,6 +81,9 @@ fn test_no_retries_unread_config_parts_check_json_snapshot() {
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
         ("indigo", "indigo"),
+        ("indigo-layers", "indigo"),
+        ("indigo-limit", "indigo"),
+        ("indigo-limit-advise", "indigo"),
         ("indigo-guards", "indigo"),
         ("imported-projects", "imported-projects"),
         ("imported-projects-advise", "imported-projects"),

@@ -15,13 +15,13 @@ function readFixture(name) {
   return readFileSync(resolve(fixtureRoot, name), "utf8");
 }
 
-function runOxlint(files) {
+function runOxlint(files, config = configPath) {
   const result = spawnSync(
     process.execPath,
     [
       resolve(__dirname, "../../../node_modules/oxlint/bin/oxlint"),
       "--config",
-      resolve(fixtureRoot, configPath),
+      resolve(fixtureRoot, config),
       "--format",
       "json",
       ...files.map((file) => resolve(fixtureRoot, file)),
@@ -295,6 +295,49 @@ describe("require-options-on-imported-call forbiddenSiblingOptions", () => {
           "bad.ts",
         ),
       /additional properties|extra/i,
+    );
+  });
+});
+
+describe("standalone sibling checks", () => {
+  const config = ".oxlintrc.standalone.json";
+  const options = JSON.parse(readFixture(config)).rules[`no-mistakes/${RULE}`][1];
+  const code = readFixture("standalone.ts");
+  function check(settings, name = "standalone.ts") {
+    return lint(code, { [`no-mistakes/${RULE}`]: ["error", settings] }, resolve(fixtureRoot, name));
+  }
+
+  it("combines object and receiver checks in ESLint and oxlint", async () => {
+    const found = check(options);
+    assert.deepEqual(
+      found.map((m) => m.line),
+      [1, 2, 3, 4, 5, 6, 7, 33, 34, 53, 54, 105, 106, 119],
+    );
+    await expect(
+      found.map((m) => `${m.line}:${m.messageId}: ${m.message}`).join("\n") + "\n",
+    ).toMatchFileSnapshot("snapshots/imported-call-standalone.snap");
+    assert.deepEqual(
+      runOxlint(["standalone.ts"], config)
+        .get("standalone.ts")
+        .map((d) => [d.labels[0].span.line, d.message]),
+      found.map((m) => [m.line, m.message]),
+    );
+  });
+
+  it("honors file filters, nested paths and custom messages without call targets", () => {
+    const [entry] = options.forbiddenSiblingOptions;
+    const settings = { ...options, targets: [], message: "Avoid delay" };
+    assert.deepEqual(check(settings, "other.ts"), []);
+    assert.deepEqual(check(settings, "standalone-skip.ts"), []);
+    assert.deepEqual(
+      check(settings).map((m) => m.message),
+      Array(10).fill("Avoid delay"),
+    );
+    assert.deepEqual(
+      check({
+        forbiddenSiblingOptions: [{ ...entry, objectPath: "settings", message: "Nested" }],
+      }).map((m) => [m.line, m.message]),
+      [[7, "Nested"]],
     );
   });
 });

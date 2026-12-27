@@ -3,7 +3,7 @@ use super::mounts::ResolvedMount;
 use super::normalize::join_paths_for_matching;
 use super::types::{Diagnostic, Severity};
 use crate::codebase::ts_resolver::ImportResolution;
-use no_mistakes_ts_analysis::server_routes_extract::model::HonoExport;
+use no_mistakes_ts_analysis::server_routes_extract::model::{HonoArgument, HonoExport};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -58,13 +58,15 @@ pub(super) fn imported_routes<'a>(
         let previous = group
             .previous
             .map_or(group.fallback.as_deref(), |i| paths[i]);
-        let (current, skip_selector) = match (group.called, value) {
-            (true, Some(HonoExport::PathBuilder)) => (None, false),
-            (true, _) | (false, Some(HonoExport::Handler | HonoExport::PathBuilder)) => {
-                (previous, false)
+        use HonoArgument::{UseCall, Value, VerbCall};
+        use HonoExport::{Handler, Path, PathBuilder};
+        let (current, skip_selector) = match (group.argument, value) {
+            (UseCall, Some(PathBuilder(Some(path)))) | (Value, Some(Path(path))) => {
+                (Some(path.as_str()), group.select_only)
             }
-            (false, Some(HonoExport::Path(value))) => (Some(value.as_str()), group.select_only),
-            (false, None) => {
+            // Verb calls already warned during extraction, even for literal builders.
+            (VerbCall, Some(PathBuilder(_))) => (None, false),
+            (UseCall, Some(PathBuilder(None))) | (Value, None) => {
                 diagnostics.push(Diagnostic {
                     severity: Severity::Warning,
                     file: super::source::relative_string(root, path),
@@ -73,6 +75,7 @@ pub(super) fn imported_routes<'a>(
                 });
                 (None, false)
             }
+            (VerbCall | UseCall, _) | (Value, Some(Handler | PathBuilder(_))) => (previous, false),
         };
         paths.push(current);
         if let Some(current) = current {

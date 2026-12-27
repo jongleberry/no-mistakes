@@ -59,6 +59,7 @@ export const identifierCallTarget: RequireOptionsOnImportedCallTarget = {
   requiredProperties: ["tag"],
 };
 export const callOptions: RequireOptionsOnImportedCallOptions = {
+  forbiddenSiblingOptions: [siblingConflict],
   targets: [callTarget, localCallTarget, identifierCallTarget],
 };
 export const sourceBan: RestrictedApiTarget = {
@@ -103,4 +104,5 @@ export const getterPaths: ServerRequireNullableFetchWrapperOptions = {
   getterCalleePatterns: ["^serverApi\\.get$"],
   requiredWrapperCallee: "nullableEntity",
   getterPathPatterns: ["**/things/{}"],
+  getterPathPatternsOnlyForInferred: true,
 };

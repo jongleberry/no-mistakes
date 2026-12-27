@@ -77,11 +77,13 @@ impl ScopedImportResolver<'_> {
                 result.possible_target = json;
             }
         } else if result.preferred_path().is_none() && is_relative_specifier(specifier)
-            && self.possible_bundler(importing_file).is_some()
+            && self.possible_bundler(importing_file).is_some_and(|mode| mode.suffix)
         {
-            let path = importing_file.with_file_name(strip_specifier_query_fragment(specifier));
-            result.possible_target = ImportResolver::suffix_candidate(&path, &mut |file, _| {
-                visible_files.contains_visible(file)
+            result.possible_target = resolve_specifier_forms(specifier, |literal| {
+                let path = importing_file.with_file_name(literal);
+                ImportResolver::suffix_candidate(&path, &mut |file, _| {
+                    visible_files.contains_visible(file)
+                })
             });
         } else if !specifier.starts_with('.') && result.resolver_path().is_none() {
             let possible = self.possible_conditions_for(importing_file);

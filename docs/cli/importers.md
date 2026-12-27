@@ -22,3 +22,9 @@ scope; an unproven base stays conservative. External redirects add no workspace
 importer.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/importers.md)
+
+A nested project's `baseUrl` and effective `paths` apply together. An alias
+can point outside the base directory even when no file under it matches the
+specifier. Relative targets inherited through `extends` use the nested
+`baseUrl`. A root alias that does not apply to the caller adds no edge.
+An explicit `--tsconfig` selects one configuration for all callers.

@@ -44,7 +44,7 @@ module.exports = rule(require("./playwright-timeout-meta"), (context) => {
     max,
     fixtureMax,
   );
-  const ban = createOverrideBan(context, option, bindings, evaluate, slowCondition, report);
+  const ban = createOverrideBan(context, option, bindings, evaluate, slowCondition, report, calls);
   function branchFree(node, fn) {
     return fn?.body.type === "BlockStatement" && isUnconditionalBeforeReturn(node, fn.body);
   }

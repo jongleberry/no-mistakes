@@ -111,20 +111,16 @@ module.exports = Object.assign(
       const functionStack = [];
       const matchPath = getterPathMatcher(options.getterPathPatterns, context);
 
-      function checkedFunction(node) {
+      function checkReason(node) {
         const name = functionName(node, context);
-        if (!isExportedFunction(node, context) && (!name || !exportedNames.has(name))) return false;
+        if (!isExportedFunction(node, context) && (!name || !exportedNames.has(name))) return null;
         const returnType =
           functionReturnAnnotation(node, functionTypes, context) || overloadReturnTypes.get(name);
-        return (
-          typeMatchesNullableHint(returnType, nullableNames) ||
-          hasCheckedPath(context.filename, options)
-        );
+        if (typeMatchesNullableHint(returnType, nullableNames)) return "nullable";
+        return hasCheckedPath(context.filename, options) ? "inferred" : null;
       }
 
-      const currentFunctionChecked = () => functionStack.at(-1) === true;
-      const enterFunction = (node) =>
-        functionStack.push(currentFunctionChecked() || checkedFunction(node));
+      const enterFunction = (node) => functionStack.push(functionStack.at(-1) ?? checkReason(node));
       const exitFunction = () => functionStack.pop();
 
       return {
@@ -147,7 +143,8 @@ module.exports = Object.assign(
         ArrowFunctionExpression: enterFunction,
         "ArrowFunctionExpression:exit": exitFunction,
         CallExpression(node) {
-          if (!currentFunctionChecked()) return;
+          const reason = functionStack.at(-1);
+          if (!reason) return;
           const invoked = logicalCall(node);
           const direct = calleeNames(node.callee, context);
           const forwarded = invoked ? calleeNames(invoked.callee, context) : null;
@@ -167,7 +164,10 @@ module.exports = Object.assign(
             (Boolean(name) && (wrapped === "unresolved" || unresolved)) ||
             (!name && unresolved && !knownOtherMember);
           if (!uncertainGetter && !name) return;
-          const path = matchPath({ node, invoked, direct, forwarded, isGetter });
+          const path =
+            reason === "nullable" && options.getterPathPatternsOnlyForInferred
+              ? "match"
+              : matchPath({ node, invoked, direct, forwarded, isGetter });
           if (path === "other") return;
           if (uncertainGetter || path === "unknown") {
             if (reportsUnanalyzable(context)) {

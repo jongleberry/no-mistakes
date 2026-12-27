@@ -1,0 +1,1 @@
+{"compilerOptions":{"paths":{"@shared/*":["./shared/*"]},"module":"ESNext","moduleResolution":"bundler","ignoreDeprecations":"6.0"}}

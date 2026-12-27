@@ -105,6 +105,7 @@ fn ownership_indexes(configs: &[CatalogConfig]) -> OwnershipIndexes {
 
 #[derive(Clone, Copy, PartialEq, Eq, Hash)]
 struct PossibleBundler {
+    suffix: bool,
     json: bool,
 }
 

@@ -1,6 +1,6 @@
 mod bound;
 mod occurrence;
-pub(super) use occurrence::{has_join_equality, reads_probe_row};
+pub(super) use occurrence::{has_join_equality, reads_local_column, reads_probe_row};
 use occurrence::{key, occurrence};
 
 use super::super::select::uses::{columns::bare, scope::BaseRel};

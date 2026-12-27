@@ -33,6 +33,8 @@ fn postgres_conflict_ordering_check_json_snapshot() {
         &mut cases,
         &catalog,
         &[
+            ("cte_cardinality", repo_case("cte-cardinality")),
+            ("cte_matrix", repo_case("cte-matrix")),
             ("session_private", repo_case("session-private")),
             ("fail_missing_order", repo_case("fail-missing-order")),
             (

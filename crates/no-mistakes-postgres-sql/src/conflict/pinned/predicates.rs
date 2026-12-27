@@ -7,6 +7,7 @@ use sqlparser::ast::{BinaryOperator, Expr};
 
 pub(super) struct RelationSpec {
     pub(super) table: String,
+    pub(super) identity: String,
     pub(super) qualifier: String,
     pub(super) qualified_table: Option<(String, String)>,
     pub(super) only: bool,
@@ -28,6 +29,16 @@ pub(super) fn collect_pins(
         } => {
             collect_pins(left, specs, binds, relations, join_equalities);
             collect_pins(right, specs, binds, relations, join_equalities);
+        }
+        Expr::In {
+            expr,
+            target: sqlparser::ast::InTarget::List(list),
+            negated: false,
+            ..
+        } if list.len() == 1 && expr_is_constant(&list[0], binds) => {
+            if let Some((index, column)) = resolve_column(expr, specs, binds) {
+                relations[index].columns.push(column);
+            }
         }
         Expr::BinaryOp {
             left,
@@ -114,4 +125,16 @@ pub(in crate::conflict) fn expr_is_constant(expr: &Expr, binds: &[(u32, u32)]) -
 /// value in every row and cannot change the order of rows.
 pub fn expression_is_constant(expression: &str) -> bool {
     parse_postgres_expression(expression).is_some_and(|expr| expr_is_constant(&expr, &[]))
+}
+
+impl From<&RelationSpec> for SqlPinnedRelation {
+    fn from(spec: &RelationSpec) -> Self {
+        Self {
+            table: spec.table.clone(),
+            identity: spec.identity.clone(),
+            columns: Vec::new(),
+            only: spec.only,
+            bounded_cte: false,
+        }
+    }
 }

@@ -21,6 +21,7 @@ const SCALAR_FUNCTIONS: &[&str] = &[
     "clock_timestamp",
     "gen_random_uuid",
     "uuid_generate_v4",
+    "uuidv7",
     "jsonb_build_object",
     "json_build_object",
 ];
@@ -45,7 +46,7 @@ fn body_is_potentially_multi_row(body: &SetExpr, binds: &[(u32, u32)]) -> bool {
     }
 }
 
-fn limits_to_one_row(query: &Query) -> bool {
+pub(super) fn limits_to_one_row(query: &Query) -> bool {
     let limit = match &query.limit_clause {
         Some(LimitClause::LimitOffset {
             limit: Some(limit),

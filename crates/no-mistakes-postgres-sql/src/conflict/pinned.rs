@@ -8,6 +8,8 @@ use sqlparser::ast::{
     TableFactor, TableWithJoins, With,
 };
 
+mod ctes;
+pub(super) use ctes::prove;
 mod predicates;
 pub(super) use predicates::expr_is_constant;
 pub use predicates::expression_is_constant;
@@ -22,6 +24,25 @@ pub(super) fn pinned_source(query: &Query, binds: &[(u32, u32)]) -> Option<SqlPi
     let SetExpr::Select(select) = query.body.as_ref() else {
         return None;
     };
+    let source = select_pins(select, binds)?;
+    let SqlPinnedSource {
+        relations,
+        join_equalities,
+    } = &source;
+    let has_constant_pin = relations
+        .iter()
+        .any(|relation| !relation.columns.is_empty());
+    let all_referenced = has_constant_pin
+        && relations.iter().enumerate().all(|(index, relation)| {
+            !relation.columns.is_empty()
+                || join_equalities
+                    .iter()
+                    .any(|eq| eq.left_relation == index || eq.right_relation == index)
+        });
+    all_referenced.then_some(source)
+}
+
+fn select_pins(select: &sqlparser::ast::Select, binds: &[(u32, u32)]) -> Option<SqlPinnedSource> {
     if select.from.is_empty()
         || has_grouping_sets(&select.group_by)
         || !select
@@ -39,14 +60,7 @@ pub(super) fn pinned_source(query: &Query, binds: &[(u32, u32)]) -> Option<SqlPi
     if let Some(selection) = select.selection.as_ref() {
         predicates.push(selection);
     }
-    let mut relations: Vec<SqlPinnedRelation> = specs
-        .iter()
-        .map(|spec| SqlPinnedRelation {
-            table: spec.table.clone(),
-            columns: Vec::new(),
-            only: spec.only,
-        })
-        .collect();
+    let mut relations: Vec<SqlPinnedRelation> = specs.iter().map(SqlPinnedRelation::from).collect();
     let mut join_equalities = Vec::new();
     for predicate in predicates {
         collect_pins(
@@ -57,17 +71,7 @@ pub(super) fn pinned_source(query: &Query, binds: &[(u32, u32)]) -> Option<SqlPi
             &mut join_equalities,
         );
     }
-    let has_constant_pin = relations
-        .iter()
-        .any(|relation| !relation.columns.is_empty());
-    let all_referenced = has_constant_pin
-        && relations.iter().enumerate().all(|(index, relation)| {
-            !relation.columns.is_empty()
-                || join_equalities
-                    .iter()
-                    .any(|eq| eq.left_relation == index || eq.right_relation == index)
-        });
-    all_referenced.then_some(SqlPinnedSource {
+    Some(SqlPinnedSource {
         relations,
         join_equalities,
     })
@@ -125,6 +129,7 @@ fn relation_spec(factor: &TableFactor) -> Option<RelationSpec> {
     let qualified_table = alias.is_none().then(|| two_part_name(name)).flatten();
     Some(RelationSpec {
         table: name.to_string(),
+        identity: crate::idents::object_name_identity(name),
         qualifier,
         qualified_table,
         only: matches!(
@@ -147,8 +152,11 @@ fn two_part_name(name: &ObjectName) -> Option<(String, String)> {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlPinnedRelation {
     pub table: String,
+    identity: String,
     pub columns: Vec<String>,
     pub only: bool,
+    /// Its defining query is checked separately, never against a same-named table.
+    pub bounded_cte: bool,
 }
 
 /// An equality between columns of two distinct relations in a pinned source.
@@ -170,6 +178,7 @@ pub struct SqlPinnedSource {
 /// Drop pin evidence for inserts where any pinned relation is named like a CTE in scope.
 pub(super) fn forget_shadowed(inserts: &mut [SqlConflictInsertFact], with: &With) {
     for insert in inserts {
+        insert.source.cte_sources.clear();
         let shadowed = insert.source.pinned_source.as_ref().is_some_and(|source| {
             source.relations.iter().any(|pinned| {
                 let name = pinned

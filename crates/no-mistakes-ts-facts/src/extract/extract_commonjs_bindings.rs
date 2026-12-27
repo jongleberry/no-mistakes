@@ -57,45 +57,33 @@ impl ImportCollector {
                 continue;
             };
             members.reverse();
-            match &declarator.id {
-                BindingPattern::BindingIdentifier(local) => {
-                    let (imported, kind) = if members.is_empty() {
-                        ("*".to_string(), ImportedBindingKind::Namespace)
-                    } else {
-                        (members.join("."), ImportedBindingKind::Named)
-                    };
-                    self.push_commonjs_binding(
-                        &specifier,
-                        &local.name,
-                        &imported,
+            visit_load_bindings(&declarator.id, &members, |local, imported, kind| {
+                self.push_commonjs_binding(&specifier, local, imported, kind, predeclare);
+            });
+        }
+    }
+
+    fn record_awaited_imports(&mut self, declaration: &VariableDeclaration<'_>) {
+        if !self.collect_value_flow || declaration.kind != VariableDeclarationKind::Const {
+            return;
+        }
+        let scope = self.current_lexical_scope_id();
+        for declarator in &declaration.declarations {
+            let Some(specifier) = declarator.init.as_ref().and_then(awaited_module) else {
+                continue;
+            };
+            visit_load_bindings(&declarator.id, &[], |local, imported, kind| {
+                self.value_flow.awaited_imports.push((
+                    scope,
+                    ImportedBinding {
+                        specifier: specifier.clone(),
+                        local: local.to_string(),
+                        imported: imported.to_string(),
                         kind,
-                        predeclare,
-                    );
-                }
-                BindingPattern::ObjectPattern(object) if members.is_empty() => {
-                    for property in &object.properties {
-                        let BindingPattern::BindingIdentifier(local) = &property.value else {
-                            continue;
-                        };
-                        if property.key.is_computed() {
-                            continue;
-                        }
-                        let Some(imported) =
-                            crate::syntax_helpers::static_property_key_name(&property.key)
-                        else {
-                            continue;
-                        };
-                        self.push_commonjs_binding(
-                            &specifier,
-                            &local.name,
-                            &imported,
-                            ImportedBindingKind::Named,
-                            predeclare,
-                        );
-                    }
-                }
-                _ => {}
-            }
+                        is_type_only: false,
+                    },
+                ));
+            });
         }
     }
 
@@ -127,5 +115,39 @@ impl ImportCollector {
                 .or_default()
                 .insert(local.to_string());
         }
+    }
+}
+
+// Both loads bind either a namespace or individual named exports. Keep the
+// lexical scope of an awaited import even when sibling functions reuse names.
+fn visit_load_bindings(
+    pattern: &BindingPattern<'_>,
+    members: &[&str],
+    mut visit: impl FnMut(&str, &str, ImportedBindingKind),
+) {
+    match pattern {
+        BindingPattern::BindingIdentifier(local) => {
+            if members.is_empty() {
+                visit(&local.name, "*", ImportedBindingKind::Namespace);
+            } else {
+                visit(&local.name, &members.join("."), ImportedBindingKind::Named);
+            }
+        }
+        BindingPattern::ObjectPattern(object) if members.is_empty() => {
+            for property in &object.properties {
+                let BindingPattern::BindingIdentifier(local) = &property.value else {
+                    continue;
+                };
+                if property.key.is_computed() {
+                    continue;
+                }
+                if let Some(imported) =
+                    crate::syntax_helpers::static_property_key_name(&property.key)
+                {
+                    visit(&local.name, &imported, ImportedBindingKind::Named);
+                }
+            }
+        }
+        _ => {}
     }
 }

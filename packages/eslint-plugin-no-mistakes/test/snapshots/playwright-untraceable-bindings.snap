@@ -529,6 +529,25 @@
     "rule": "playwright-defaults"
   },
   {
+    "file": "timeout.test.ts",
+    "findings": [
+      {
+        "column": 1,
+        "endColumn": 65,
+        "endLine": 4,
+        "file": "timeout.test.ts",
+        "line": 4,
+        "message": "Cannot prove an untraceable test binding avoids browser.newPage(). Use the shared `page` fixture directly, or make the browser usage statically visible.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/playwright-no-browser-new-page",
+        "severity": 2
+      }
+    ],
+    "name": "playwright-no-browser-new-page timeout.test.ts",
+    "options": null,
+    "rule": "playwright-no-browser-new-page"
+  },
+  {
     "file": "untraceable-import-equals.spec.ts",
     "findings": [
       {

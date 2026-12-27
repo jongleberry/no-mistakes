@@ -192,3 +192,6 @@ mod fragment_graph_facts;
 mod fragment_graph_tests;
 #[cfg(test)]
 mod sibling_graph_tests;
+
+#[cfg(feature = "test-support")]
+pub use graph_rules::collect_rate_limit;

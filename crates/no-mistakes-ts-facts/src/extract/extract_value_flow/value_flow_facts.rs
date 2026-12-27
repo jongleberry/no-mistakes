@@ -167,6 +167,7 @@ pub struct ValueFlowFacts {
     pub bindings: Vec<ValueBinding>,
     pub identifiers: closed_identifiers::IdentifierRuleFacts,
     /// Static CommonJS locals projected only into the canonical call index.
+    pub awaited_imports: Vec<(usize, ImportedBinding)>,
     pub commonjs_imported_bindings: Vec<ImportedBinding>,
     /// Iterable provenance for const loop bindings, never ordinary runtime values.
     pub iteration_bindings: Vec<ValueBinding>,

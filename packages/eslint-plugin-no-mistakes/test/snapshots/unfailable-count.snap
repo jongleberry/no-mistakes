@@ -31,5 +31,39 @@
     "findings": [],
     "name": "count-block-clean.test.ts",
     "output": "import { expect, test } from \"vitest\";\nimport { screen } from \"@testing-library/react\";\n\ntest(\"finch\", () => {\n  {\n    expect.assertions(1);\n  }\n  expect(screen.getByText(\"Finch\")).toHaveTextContent(\"Finch\");\n});\n\ntest(\"wren\", () => {\n  if (screen) expect.hasAssertions();\n  [\"Wren\"].forEach((name) => {\n    expect(screen.getByText(name)).toHaveTextContent(\"Wren\");\n  });\n});\n\ntest(\"lark\", () => {\n  screen.getByText(\"Lark\");\n});\n"
+  },
+  {
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 49,
+        "endLine": 5,
+        "file": "helper.test.ts",
+        "line": 5,
+        "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+        "messageId": "throwing-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "helper.test.ts",
+    "output": "import { expect, test } from \"vitest\";\nimport { screen } from \"@testing-library/react\";\n\nfunction checkLabel() {\n  expect(screen.getByText(\"Save\")).toBeDefined();\n}\n\ntest(\"label\", () => {\n  expect.assertions(1);\n  checkLabel();\n});\n"
+  },
+  {
+    "findings": [
+      {
+        "column": 3,
+        "endColumn": 49,
+        "endLine": 5,
+        "file": "helper-any.test.ts",
+        "line": 5,
+        "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+        "messageId": "throwing-query",
+        "ruleId": "no-mistakes/test-no-unfailable-assertion",
+        "severity": 2
+      }
+    ],
+    "name": "helper-any.test.ts",
+    "output": "import { expect, test } from \"vitest\";\nimport { screen } from \"@testing-library/react\";\n\nfunction checkLabel() {\n  expect(screen.getByText(\"Save\")).toBeDefined();\n}\n\ntest(\"label\", () => {\n  expect.hasAssertions();\n  checkLabel();\n});\n"
   }
 ]

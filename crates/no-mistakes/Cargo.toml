@@ -153,8 +153,5 @@ nix = { version = "0.32", features = ["process", "signal"] }
 signal-hook = "0.4"
 
 [dev-dependencies]
-no-mistakes-rules-actions.workspace = true
-no-mistakes-rules-queues.workspace = true
-no-mistakes-rules-tsconfig-gate.workspace = true
 criterion = { package = "codspeed-criterion-compat", version = "=5.0.1", default-features = false, features = ["cargo_bench_support", "rayon"] }
 insta = "1.49.0"

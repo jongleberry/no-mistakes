@@ -330,6 +330,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         .unwrap();
     let shared = [
         "vitest",
+        "duplicate",
         "unknown",
         "overlap",
         "test-alias",
@@ -361,11 +362,13 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         ),
     ] {
         let projects = shared.iter().chain(extra);
+        let duplicate = fixtures.join("thistle-runtime-duplicate");
         let cases = projects
             .map(|&project| {
                 let root = fixtures.join(format!("thistle-runtime-{project}"));
                 (project, root.clone(), root.join(".no-mistakes.yml"))
             })
+            .chain([("active", duplicate.clone(), duplicate.join("active.yml"))])
             .collect::<Vec<_>>();
         let result = crate::check_json_snapshot::assert_saved_fixture_report(
             name,
@@ -373,6 +376,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
             &[],
             &["--only", rule],
         );
+        assert_eq!(result["duplicate"]["exitCode"], 0, "{result}");
         assert_eq!(result["vitest"]["exitCode"], 0, "{result}");
         assert_eq!(result["test-alias"]["exitCode"], 0, "{result}");
         for case in ["mutated", "uncertain", "test-helper", "spread"] {
@@ -387,7 +391,7 @@ fn shadowed_workspace_entries_respect_runner_aliases_and_required_sources() {
         assert_eq!(result["policy"]["exitCode"], 0, "{result}");
         assert_eq!(result["fallback"]["exitCode"], 0, "{result}");
         assert_eq!(result["inherited"]["exitCode"], 0, "{result}");
-        for case in ["independent", "require", "source-mock", "replace"] {
+        for case in ["active", "independent", "require", "source-mock", "replace"] {
             assert_eq!(
                 result[case]["report"]["rules"][0]["file"], "packages/sprig/index.js",
                 "{result}"

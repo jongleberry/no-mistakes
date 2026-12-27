@@ -2,7 +2,7 @@ use super::{rules, NoMistakesConfig, Path, PathBuf, Result, FILESYSTEM_RULE_IDS}
 use no_mistakes::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use rayon::prelude::*;
 
-pub(super) fn run(
+pub fn run(
     root: &Path,
     config: &NoMistakesConfig,
     files: &[PathBuf],
@@ -86,6 +86,3 @@ pub(super) fn run(
     output.advisories.sort();
     Ok(output)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod tests;

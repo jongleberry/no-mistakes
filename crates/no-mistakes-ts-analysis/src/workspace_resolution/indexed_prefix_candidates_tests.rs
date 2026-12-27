@@ -1,3 +1,4 @@
+use super::NamedPrefixKind::{Directory, Exact};
 use super::*;
 use std::collections::{BTreeMap, HashSet};
 
@@ -64,11 +65,11 @@ fn exports_prefix_paths_respect_conditions_and_skip_non_object_exports() {
 
     assert_eq!(
         workspace.named_prefix_paths("@acme/kit/", &importer, WorkspaceLoadKind::Import, &[]),
-        vec![(kit.join("src/public"), true, Some(kit.clone()))]
+        vec![(kit.join("src/public"), Directory, Some(kit.clone()))]
     );
     assert_eq!(
         workspace.named_prefix_paths("@acme/kit/", &importer, WorkspaceLoadKind::Require, &[]),
-        vec![(kit.join("src/public-cjs"), true, Some(kit))]
+        vec![(kit.join("src/public-cjs"), Directory, Some(kit))]
     );
     assert!(workspace
         .named_prefix_paths("@acme/legacy/", &importer, WorkspaceLoadKind::Import, &[])
@@ -105,12 +106,12 @@ fn imports_prefix_paths_resolve_redirects_and_skip_unmatched_or_external_entries
         workspace.named_prefix_paths("#widgets/", &importer, WorkspaceLoadKind::Import, &[]);
     import_paths.sort();
     let mut expected_import = vec![
-        (populated.join("src/local"), true, None),
-        (populated.join("src/ui"), true, Some(populated.clone())),
-        (legacy.join("src"), true, Some(legacy.clone())),
-        (kit.join("src/public"), true, Some(kit.clone())),
-        (kit.join("src/index.ts"), false, Some(kit.clone())),
-        (kit.join("src/index.ts"), false, Some(kit.clone())),
+        (populated.join("src/local"), Directory, None),
+        (populated.join("src/ui"), Directory, Some(populated.clone())),
+        (legacy.join("src"), Directory, Some(legacy.clone())),
+        (kit.join("src/public"), Directory, Some(kit.clone())),
+        (kit.join("src/index.ts"), Exact, Some(kit.clone())),
+        (kit.join("src/index.ts"), Exact, Some(kit.clone())),
     ];
     expected_import.sort();
     assert_eq!(import_paths, expected_import);
@@ -119,12 +120,12 @@ fn imports_prefix_paths_resolve_redirects_and_skip_unmatched_or_external_entries
         workspace.named_prefix_paths("#widgets/", &importer, WorkspaceLoadKind::Require, &[]);
     require_paths.sort();
     let mut expected_require = vec![
-        (populated.join("src/local-cjs"), true, None),
-        (populated.join("src/ui"), true, Some(populated.clone())),
-        (legacy.join("src"), true, Some(legacy)),
-        (kit.join("src/public-cjs"), true, Some(kit.clone())),
-        (kit.join("src/index.ts"), false, Some(kit.clone())),
-        (kit.join("src/index.ts"), false, Some(kit)),
+        (populated.join("src/local-cjs"), Directory, None),
+        (populated.join("src/ui"), Directory, Some(populated.clone())),
+        (legacy.join("src"), Directory, Some(legacy)),
+        (kit.join("src/public-cjs"), Directory, Some(kit.clone())),
+        (kit.join("src/index.ts"), Exact, Some(kit.clone())),
+        (kit.join("src/index.ts"), Exact, Some(kit)),
     ];
     expected_require.sort();
     assert_eq!(require_paths, expected_require);

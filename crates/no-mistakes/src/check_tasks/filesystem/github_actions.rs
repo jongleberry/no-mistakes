@@ -86,3 +86,6 @@ pub(super) fn run<'a>(
     }
     Ok((remaining, output))
 }
+
+#[cfg(feature = "test-support")]
+pub use topology::run as run_topology;

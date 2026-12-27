@@ -85,16 +85,23 @@ fn sites_for_file(
     // Use the import targets already selected for this caller. Enabling extra
     // selector edges here would widen the graph shared with batched checks.
     let mut imports = crate::fx::fx_set();
+    let mut namespaces = crate::fx::fx_map();
     if let Some(target) = value {
         for binding in facts
             .imported_bindings
             .iter()
             .filter(|binding| !binding.is_type_only)
         {
-            let resolved = graph
-                .resolved_import_file_for_kind(path, &binding.specifier, ImportKind::Static)
-                .and_then(|module| graph.resolve_exported_value_binding(module, &binding.imported));
-            if resolved == Some(target) {
+            let Some(module) =
+                graph.resolved_import_file_for_kind(path, &binding.specifier, ImportKind::Static)
+            else {
+                continue;
+            };
+            if binding.imported == "*" {
+                namespaces.insert(binding.local.as_str(), module);
+            } else if graph.resolve_exported_value_binding(module, &binding.imported)
+                == Some(target)
+            {
                 imports.insert(binding.local.as_str());
             }
         }
@@ -111,8 +118,9 @@ fn sites_for_file(
                 return Some((span, None));
             }
             let target = value?;
-            (!call.bound && calls_factory_result(&imports, path, &call.callee, target))
-                .then_some((span, Some(call.source_callee.as_str())))
+            (!call.bound
+                && calls_factory_result(&imports, &namespaces, graph, path, &call.callee, target))
+            .then_some((span, Some(call.source_callee.as_str())))
         })
         .collect();
     facts
@@ -137,6 +145,8 @@ fn sites_for_file(
 
 fn calls_factory_result(
     imports: &crate::fx::FxHashSet<&str>,
+    namespaces: &crate::fx::FxHashMap<&str, &Path>,
+    graph: &DepGraph,
     path: &Path,
     callee: &ValueExpression,
     (producer, local): (&Path, &str),
@@ -151,6 +161,18 @@ fn calls_factory_result(
         ValueExpression::Named {
             name, scope: None, ..
         } => imports.contains(name.as_str()),
+        ValueExpression::Member(receiver, member) => {
+            let ValueExpression::Named {
+                name, scope: None, ..
+            } = receiver.as_ref()
+            else {
+                return false;
+            };
+            namespaces
+                .get(name.as_str())
+                .and_then(|module| graph.resolve_exported_value_binding(module, member))
+                == Some((producer, local))
+        }
         _ => false,
     }
 }

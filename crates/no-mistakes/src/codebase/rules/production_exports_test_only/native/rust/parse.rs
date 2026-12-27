@@ -84,6 +84,7 @@ pub(super) struct RustItemBinding {
 pub(super) struct ParsedRustFile {
     pub(super) decls: Vec<RustDecl>,
     pub(super) mod_decls: Vec<RustModDecl>,
+    pub(super) module_vis: Vec<(Vec<String>, RustVisibility)>,
     pub(super) uses: Vec<RustUse>,
     pub(super) path_refs: Vec<RustPathRef>,
     pub(super) ident_refs: Vec<RustIdentRef>,
@@ -131,6 +132,12 @@ fn collect_items(
             Item::Const(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true, item_cfg), out),
             Item::Static(it) if !item_test => record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::VALUE, true, item_cfg), out),
             Item::Mod(it) => {
+                if !item_test {
+                    let mut child = mod_path.to_vec();
+                    child.push(it.ident.to_string());
+                    let vis = parse_visibility(&it.vis).unwrap_or_else(|| RustVisibility::In(Vec::new()));
+                    out.module_vis.push((child, vis));
+                }
                 if let Some((_, nested)) = &it.content {
                     mod_path.push(it.ident.to_string());
                     collect_items(nested, mod_path, item_test, item_cfg, out);

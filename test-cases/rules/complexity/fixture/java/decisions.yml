@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: [Case.java]
+    options:
+      max: 20
+      thresholds:
+        - paths: [Case.java]
+          max: 1

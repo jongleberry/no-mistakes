@@ -1,0 +1,10 @@
+filesystem:
+  skipFiles: ["vendor/*.ts"]
+  maxFileSize: 80
+  skipMinified: true
+rules:
+  - rule: unconstructed-error-class
+    scope: repository
+effects:
+  service:
+    functions: [helper]

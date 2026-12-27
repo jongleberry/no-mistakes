@@ -58,6 +58,9 @@ pub trait WarningRecord {
     fn warning_type(&self) -> &str;
     fn file(&self) -> &str;
     fn message(&self) -> &str;
+    fn line(&self) -> Option<u32> {
+        None
+    }
 }
 
 /// The result of an impacted-checks query.

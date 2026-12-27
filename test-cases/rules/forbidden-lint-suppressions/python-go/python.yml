@@ -1,0 +1,6 @@
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["sample.py"]
+      ruleIds: [no-console, F401, errcheck]

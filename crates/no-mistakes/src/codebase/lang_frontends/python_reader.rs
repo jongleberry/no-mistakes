@@ -34,6 +34,7 @@ impl Names {
         reader.visit_body(&tree.body);
         reader.finish_scope();
         let module = reader.scopes.pop().expect("module scope");
+        reader.file.factories = module.factories;
         reader.file.alias_guards = module.guards;
         reader.file.aliases = module
             .modules

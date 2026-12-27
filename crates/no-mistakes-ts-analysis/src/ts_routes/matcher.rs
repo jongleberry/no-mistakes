@@ -1,7 +1,7 @@
+mod uuid;
 use rustc_hash::FxHashSet;
 
 /// Returns `true` if `reference` matches `defined_pattern`.
-///
 /// Preprocessing for `reference`:
 /// - Strip trailing `/` (unless it IS `/`)
 /// - Split at `?` and `#` and take the first part
@@ -70,7 +70,9 @@ impl SegmentMatcher {
             }
             (["**"], _) => true,
             (["*"], [segment]) => {
-                is_dynamic_definition_segment(segment) || segment.starts_with("<path:")
+                is_dynamic_definition_segment(segment)
+                    || segment.starts_with("<path:")
+                    || uuid::capture(segment)
             }
             (["*"], _) => false,
             (reference, ["**", def_rest @ ..]) => {
@@ -109,6 +111,9 @@ impl SegmentMatcher {
             return false;
         };
         let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);
+        if matches!(kind, "uuid" | "uuid-ci") && matches!(reference[0], "*" | ":param") {
+            return self.matches(&reference[1..], rest);
+        }
         let Some(first) = reference[0].strip_prefix(prefix) else {
             return false;
         };
@@ -143,6 +148,7 @@ impl SegmentMatcher {
             "slug" => value
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
+            "uuid" | "uuid-ci" => uuid::valid(value, kind),
             "str" => true,
             _ => false,
         };

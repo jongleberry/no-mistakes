@@ -11,7 +11,6 @@ use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::relative_slash_path;
 use anyhow::{ensure, Result};
 use is_terminal::IsTerminal;
-use serde::Serialize;
 use std::collections::BTreeSet;
 use std::io::{self, Write};
 use std::path::{Path, PathBuf};
@@ -81,11 +80,12 @@ pub(super) fn for_each_file(
 }
 
 /// Write a finished report in the requested or terminal-appropriate format.
-pub(super) fn print<R: Report + Serialize>(
+pub(super) fn print<R: Report + AsRef<super::QueryDiagnostics>>(
     report: &R,
     json: bool,
     format: Option<Format>,
 ) -> Result<ExitCode> {
+    report.as_ref().warn_source_skips();
     let format = resolve_format(json, format, io::stdout().is_terminal());
     render(report, format, &mut io::stdout().lock())?;
     Ok(ExitCode::SUCCESS)

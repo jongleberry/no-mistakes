@@ -44,8 +44,6 @@ impl Target {
             files.mark_skipped_probed();
             return Ok(SkippedAdmission::default());
         }
-        // These queries only read configuration when an import may reach a
-        // built-in skipped folder.
         let config = self.config(self.explicit_config.as_deref())?;
         files.apply_filesystem_config(
             &config.filesystem.skip_directories,

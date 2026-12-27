@@ -82,6 +82,7 @@ pub(crate) fn command_scripts(
 }
 
 mod segments;
+pub(crate) use segments::has_matrix_command;
 use segments::{segments, Segment};
 
 fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) -> bool {

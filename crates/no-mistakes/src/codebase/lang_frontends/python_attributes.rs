@@ -108,6 +108,7 @@ impl Reader<'_> {
                 .insert(name.to_owned(), self.file.stars.len());
         }
         let scope = self.scopes.last_mut().expect("module scope");
+        scope.factories.remove(name);
         if scope.globals.contains(name) {
             scope.global_writes.insert(name.to_owned(), module);
             scope.uncertain_globals.remove(name);

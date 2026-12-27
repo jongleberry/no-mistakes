@@ -1,0 +1,13 @@
+projects:
+  app:
+    type: server
+    root: app
+    routes: ["**/*.py"]
+tests:
+  python: { packages: [app] }
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes: ["/"]
+      scanPatterns: ["**/*.ts", "**/*.js"]

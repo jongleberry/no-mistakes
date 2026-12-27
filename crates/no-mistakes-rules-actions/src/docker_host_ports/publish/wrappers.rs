@@ -77,11 +77,14 @@ fn xargs_flag_takes_value(text: &str) -> bool {
 }
 
 /// `bash -c SCRIPT`, `sh -lc SCRIPT`, and `eval SCRIPT` hold a literal command.
-pub(crate) fn shell_operand(words: &[Word], mut index: usize) -> Option<&Word> {
+pub(crate) fn shell_operand(words: &[Word], index: usize) -> Option<&Word> {
+    raw_shell_operand(words, index).filter(|operand| !operand.dynamic)
+}
+
+pub(super) fn raw_shell_operand(words: &[Word], mut index: usize) -> Option<&Word> {
     let name = basename(command_name(&words.get(index)?.text));
     if name == "eval" {
-        let operand = words.get(index + 1)?;
-        return (!operand.dynamic).then_some(operand);
+        return words.get(index + 1);
     }
     if !matches!(name, "bash" | "sh" | "zsh") {
         return None;
@@ -90,7 +93,7 @@ pub(crate) fn shell_operand(words: &[Word], mut index: usize) -> Option<&Word> {
     while let Some(flag) = words.get(index) {
         let text = flag.text.as_str();
         if let Some(operand) = c_operand(words, index, text) {
-            return (!operand.dynamic).then_some(operand);
+            return Some(operand);
         }
         if !text.starts_with('-') {
             return None;
@@ -120,14 +123,37 @@ fn c_operand<'a>(words: &'a [Word], index: usize, text: &str) -> Option<&'a Word
     }
 }
 
-pub(super) fn matrix_script(words: &[Word], index: usize) -> Option<super::UnanalyzableHit> {
-    let (line, token) = super::super::workspace::opaque_shell_operand(words, index)?;
-    let expression = token.trim_start().strip_prefix("${{")?;
-    let end = crate::script_expressions::interpolated_expression_end(expression)?;
-    crate::runner_policy::matrix::parse_matrix_path(expression[..end].trim())?;
+pub(in super::super) fn script<'a>(
+    words: &[Word],
+    index: usize,
+    operand: &'a Word,
+) -> std::borrow::Cow<'a, str> {
+    // eval joins its arguments with spaces before parsing the resulting script.
+    if basename(command_name(&words[index].text)) == "eval" {
+        words[index + 1..]
+            .iter()
+            .map(|word| word.text.as_str())
+            .collect::<Vec<_>>()
+            .join(" ")
+            .into()
+    } else {
+        operand.text.as_str().into()
+    }
+}
+
+pub(super) fn matrix_script(
+    words: &[Word],
+    index: usize,
+    operand: &Word,
+) -> Option<super::UnanalyzableHit> {
+    let token = script(words, index, operand);
+    if !crate::runner_policy::matrix::commands::has_matrix_command(&token) {
+        return None;
+    }
+    let line = operand.line;
     Some(super::UnanalyzableHit {
         line,
-        token,
+        token: token.into_owned(),
         detail: "passes a matrix command to a shell, so published host ports cannot be checked. Run a literal Docker command and pass matrix values as arguments.".to_string(),
     })
 }

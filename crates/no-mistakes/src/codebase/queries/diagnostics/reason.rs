@@ -6,7 +6,7 @@ use std::fmt;
 
 macro_rules! reasons {
     ($($variant:ident => $name:literal,)+) => {
-        #[derive(Clone, Copy, PartialEq, Eq)]
+        #[derive(Debug, Clone, Copy, PartialEq, Eq)]
         pub(crate) enum Reason {
             $($variant,)+
         }

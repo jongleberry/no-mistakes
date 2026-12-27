@@ -1,0 +1,7 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "src/closures.rb", "symbol": "normalize::<closure>", "max": 3, "reason": "First lambda before adding the map block" },
+    { "file": "src/branch.rb", "symbol": "classify", "max": 3, "reason": "Legacy branches" }
+  ]
+}

@@ -26,6 +26,7 @@ pub(super) struct Names {
     classes: Vec<String>,
     nested: BTreeSet<String>,
     attributes: Vec<Attribute>,
+    factories: BTreeSet<String>,
     aliases: BTreeMap<String, String>,
     imports: BTreeSet<String>,
     absolute: BTreeSet<String>,
@@ -86,20 +87,15 @@ pub(super) fn link(
         let ordinary = imports
             .chain(loads)
             .filter_map(|(from, name, providers, line, star)| {
-                if !facts.files[source].references.contains(name) {
-                    return None;
-                }
                 Some((
                     declaration(facts, names, modules, from, providers, name, star)?,
                     line,
                 ))
             });
-        let attributes = scope.attributes.iter().filter_map(|attr| {
-            if !facts.files[source].references.contains(&attr.name) {
-                return None;
-            }
-            Some((attr.resolve(facts, modules, names, source)?, attr.line))
-        });
+        let attributes = scope
+            .attributes
+            .iter()
+            .filter_map(|attr| Some((attr.resolve(facts, modules, names, source)?, attr.line)));
         let resolved: Vec<_> = ordinary.chain(attributes).collect();
         for ((target, original), line) in resolved {
             if source == &target {

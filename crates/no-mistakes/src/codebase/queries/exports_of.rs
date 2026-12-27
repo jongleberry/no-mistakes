@@ -11,9 +11,7 @@ use crate::codebase::ts_symbols::ExportKind;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
-use std::io;
-use std::path::PathBuf;
-use std::process::ExitCode;
+use std::{io, path::PathBuf, process::ExitCode};
 
 mod render;
 
@@ -68,6 +66,13 @@ fn compute_with_config(
     args: &ExportsOfArgs,
     config: Option<&std::path::Path>,
 ) -> Result<ExportsOfReport> {
+    if let Some(language) = super::lang_refs::language_label(&args.file) {
+        anyhow::bail!("exports-of supports JavaScript and TypeScript only. Use symbols for {language} declarations.");
+    }
+    anyhow::ensure!(
+        oxc_span::SourceType::from_path(&args.file).is_ok(),
+        "exports-of supports JavaScript and TypeScript only."
+    );
     let target = resolve_target_with_config(
         &args.file,
         args.root.as_deref(),
@@ -82,12 +87,10 @@ fn compute_with_config(
         let analysis = build_reverse_analysis(&target)?;
         (analysis.symbols(&target)?, Some(analysis))
     };
-    // Explicit configuration is authoritative even when the target has no
-    // re-exports. Automatic configuration remains lazy for ordinary exports.
+    // Always validate explicit config, even for ordinary exports.
     target.validate_explicit_tsconfig()?;
-    // Target re-export rendering retains the single-file command's nearest
-    // visible-tsconfig semantics and falls back to workspace package exports /
-    // `#imports`. Ordinary exports do not need a resolver or workspace map.
+    // Only re-exports need the nearest visible tsconfig and the workspace
+    // fallback for package exports and `#imports`.
     let has_reexport = symbols
         .exports
         .iter()
@@ -175,6 +178,9 @@ fn compute_with_config(
 
 pub fn run(args: ExportsOfArgs) -> Result<ExitCode> {
     let report = compute_with_config(&args, None)?;
+    if let Some(diagnostics) = &report.diagnostics {
+        diagnostics.warn_source_skips();
+    }
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let mut out = io::stdout().lock();
     render(&report, format, &mut out)?;

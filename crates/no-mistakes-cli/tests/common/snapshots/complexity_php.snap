@@ -1,0 +1,83 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/decisions.php",
+          "line": 19,
+          "message": "function `Service::route::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "$f = fn($v) => $v ? 1 : 2;",
+          "target": "Service::route::<closure>"
+        },
+        {
+          "file": "src/decisions.php",
+          "line": 20,
+          "message": "function `Service::route::<closure>#2` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "$g = function ($v) { if ($v) return 1; };",
+          "target": "Service::route::<closure>#2"
+        },
+        {
+          "file": "src/decisions.php",
+          "line": 4,
+          "message": "function `Service::route` has cyclomatic complexity 16 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "public function route($rows, $a, $b) {",
+          "target": "Service::route"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scores": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/branch.php",
+          "line": 2,
+          "message": "function `classify` has CRAP score 12.00 (complexity 3, 0.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "function classify($x, $y) {",
+          "target": "classify"
+        },
+        {
+          "file": "src/branch.php",
+          "line": 2,
+          "message": "function `classify` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "function classify($x, $y) {",
+          "target": "classify"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

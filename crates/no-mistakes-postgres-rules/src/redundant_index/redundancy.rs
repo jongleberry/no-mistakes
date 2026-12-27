@@ -15,7 +15,10 @@ pub fn is_redundant_prefix(shorter: &LiveIndex<'_>, longer: &LiveIndex<'_>) -> b
     {
         return false;
     }
-    covers(shorter.index, longer.index, false)
+    matches!(
+        coverage(shorter.index, longer.index, false),
+        Some(Coverage::Prefix)
+    )
 }
 
 /// The table identity an index belongs to: the PostgreSQL name of the relation
@@ -25,44 +28,67 @@ pub fn table_identity(index: &SqlCreateIndexMetadata) -> &str {
     index.table_identity.as_deref().unwrap_or(&index.table_name)
 }
 
-/// The one redundancy comparison shared by SQL-file and catalog mode. `same_key_covered`
-/// lets a single-key index be covered by an equal-width single-key constraint-backed index.
-pub fn covers(
-    shorter: &SqlCreateIndexMetadata,
-    longer: &SqlCreateIndexMetadata,
-    same_key_covered: bool,
-) -> bool {
-    !shorter.unique
-        && table_identity(shorter) == table_identity(longer)
-        && shorter.access_method == "btree"
-        && longer.access_method == "btree"
-        && shorter.predicate_key == longer.predicate_key
-        && included_columns_subsumed(shorter, longer)
-        && is_strict_column_prefix(shorter, longer, same_key_covered)
+// Prefer a wider index, then one that must stay, then the first name in a
+// group of interchangeable indexes. Never tell users to drop each other's cover.
+#[derive(Clone, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) enum Coverage {
+    Prefix,
+    Protected,
+    Twin(String),
 }
 
-fn is_strict_column_prefix(
+pub(super) fn coverage(
     shorter: &SqlCreateIndexMetadata,
     longer: &SqlCreateIndexMetadata,
-    same_key_covered: bool,
-) -> bool {
-    !shorter.columns.is_empty()
-        && (shorter.columns.len() < longer.columns.len()
-            || (same_key_covered && shorter.columns.len() == 1 && longer.columns.len() == 1))
-        && shorter
-            .columns
-            .iter()
-            .zip(longer.columns.iter())
-            .all(|(left, right)| compatible_index_param(left, right, shorter.columns.len() == 1))
+    protected: bool,
+) -> Option<Coverage> {
+    if shorter.unique
+        || shorter.columns.is_empty()
+        || shorter.columns.len() > longer.columns.len()
+        || shorter.access_method != "btree"
+        || longer.access_method != "btree"
+        || shorter.predicate_key != longer.predicate_key
+    {
+        return None;
+    }
+    let prefix = shorter.columns.len() < longer.columns.len();
+    // Prefixes rely on the written identity. Equal-key callers compare
+    // within one catalog table or verify the replayed relation themselves.
+    if prefix && table_identity(shorter) != table_identity(longer) {
+        return None;
+    }
+    let reverse = shorter.columns.len() == 1 && (prefix || protected || longer.unique);
+    if !shorter
+        .columns
+        .iter()
+        .zip(&longer.columns)
+        .all(|(left, right)| compatible_index_param(left, right, reverse))
+    {
+        return None;
+    }
+    if prefix {
+        return included_columns_subsumed(shorter, longer).then_some(Coverage::Prefix);
+    }
+    if shorter.name == longer.name {
+        return None;
+    }
+    if protected || longer.unique {
+        return included_columns_subsumed(shorter, longer).then_some(Coverage::Protected);
+    }
+    use no_mistakes_postgres_sql::idents::relation_suffix_name;
+    let keep = relation_suffix_name(longer.name.as_deref()?);
+    (keep < relation_suffix_name(shorter.name.as_deref()?)
+        && shorter.include_columns == longer.include_columns)
+        .then_some(Coverage::Twin(keep))
 }
 
-fn compatible_index_param(left: &SqlIndexParam, right: &SqlIndexParam, single_key: bool) -> bool {
+fn compatible_index_param(left: &SqlIndexParam, right: &SqlIndexParam, reverse: bool) -> bool {
     let same_direction = btree_ordering(left) == btree_ordering(right);
     let same_null_placement = btree_nulls(left) == btree_nulls(right);
     matches!((&left.name, &right.name), (Some(a), Some(b)) if a == b)
         && left.opclass == right.opclass
         && ((same_direction && same_null_placement)
-            || (single_key && !same_direction && !same_null_placement))
+            || (reverse && !same_direction && !same_null_placement))
 }
 
 fn btree_ordering(param: &SqlIndexParam) -> &str {
@@ -110,4 +136,23 @@ pub fn describe_index(index: &SqlCreateIndexMetadata) -> String {
                 .join(", ");
             format!("implicit index on ({columns})")
         })
+}
+
+// Matching expression text only establishes a candidate. Functions and
+// operators can bind differently under different search paths.
+pub(super) fn expression_pair(a: &SqlCreateIndexMetadata, b: &SqlCreateIndexMetadata) -> bool {
+    !a.unique
+        && a.name != b.name
+        && a.access_method == "btree"
+        && b.access_method == "btree"
+        && a.predicate_key == b.predicate_key
+        && a.columns.len() == b.columns.len()
+        && a.columns.iter().any(|key| key.name.is_none())
+        && a.columns
+            .iter()
+            .zip(&b.columns)
+            .all(|(x, y)| match (&x.name, &y.name) {
+                (None, None) => x.expression == y.expression,
+                _ => x.name == y.name,
+            })
 }

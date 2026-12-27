@@ -45,3 +45,24 @@ impl Branch {
         }
     }
 }
+
+impl Reader<'_> {
+    fn executing(&self) -> bool {
+        self.scopes.len() == 1
+            || self
+                .scopes
+                .last()
+                .is_some_and(|scope| scope.executing || scope.deferred_body)
+    }
+
+    fn in_deferred_body(&self) -> bool {
+        self.scopes.iter().any(|scope| scope.deferred_body)
+    }
+
+    fn writes_exports(&self) -> bool {
+        self.scopes.len() == 1
+            || self.scopes.last().is_some_and(|scope| {
+                scope.executing && scope.globals.contains("__all__") && !self.in_deferred_body()
+            })
+    }
+}

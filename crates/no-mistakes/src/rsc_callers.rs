@@ -49,10 +49,10 @@ pub(crate) fn run(args: RscCallersArgs) -> Result<ExitCode> {
         tsconfig.as_deref(),
         &component,
         depth,
-    );
-    let report = report?;
+    )?;
     super::query_render::print_query_report(
         &report,
+        report.diagnostics.as_ref(),
         report.paths(),
         effective_format,
         print_human,

@@ -5,7 +5,7 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript, Rust, C# and Swift with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
@@ -20,6 +20,19 @@ CommonJS package mode even when `test-no-duplicate-bodies` is off, existing
 skipping them as parse errors.
 
 The rule is **opt-in** (disabled by default).
+
+Go counts one per `if`, `for`, non-default switch or select case, `&&` and
+`||`. Methods include the receiver type in their names. Python counts
+`if` and `elif`, loops, conditional expressions, each `and` and `or`, each
+comprehension generator and filter, each `except`, each refutable
+`match` case and each guard. A capture or wildcard fallback adds no branch.
+Python counts eager signature and class annotations, excluding local variable
+annotations and annotations postponed by `from __future__ import annotations`.
+Both start at one and score nested functions
+separately. A leading line comment at column one excludes a generated file.
+Go and PHP accept `// Code generated … DO NOT EDIT.`. Python, Ruby and PHP
+accept `# Code generated … DO NOT EDIT.`. In PHP the comment can follow
+the opening `<?php` tag.
 
 ## What it catches
 
@@ -38,6 +51,20 @@ not inflate the outer function):
   - `try` / `catch` clauses (Promise `.catch()` method calls add `0`)
   - optional chaining (`?.`, `?.[ ]`, `?.( )`) when `options.countOptionalChaining: true` (default `false`)
   - TypeScript type annotations, conditional types, and overload signatures without bodies add `0`
+- **PHP (tree-sitter)**: Functions, concrete methods, anonymous functions and
+  arrow functions start separate counts. Each PHP 8.4 property hook with a
+  block or arrow body also starts its own count, including on promoted
+  properties. A closure inside a hook counts separately. Property defaults
+  and hooks without bodies add nothing. Each `if`, `elseif`, loop, ternary,
+  `catch`, non-default `switch` case or non-default `match` arm adds one.
+  `&&`, `||`, `and`, `or`, `??` and `??=` each add one. Grouped values in a
+  single `match` arm count once. Abstract methods have no body to score.
+  Callable names include the enclosing namespace, for example `Billing::Service::route`.
+- **Ruby (tree-sitter)**: Methods, singleton methods, lambdas and blocks own
+  separate counts. Each `if`, `elsif`, `unless`, ternary, loop, `rescue`, `when`
+  or pattern-matching `in` clause adds one, including modifier forms. Pattern
+  guards add one more. The short-circuit operators `and`, `or`, `&&`, `||`,
+  `&&=` and `||=` each add one. An unconditional `else` adds zero.
 - **Rust (`syn`)**:
   - `if` / `else if` (including `if let`) and `let ... else` diverging branches
   - `while` (including `while let`), `for`, and `loop`
@@ -45,6 +72,17 @@ not inflate the outer function):
   - try operator (`?`)
   - logical short-circuit operators (`&&`, `||`)
   - free `fn`, `impl` methods, trait default methods, nested `fn`, and closures (each counted separately; nested symbols are qualified with `::` by enclosing scope in both TS/JS and Rust)
+
+Java counts methods and constructors that have bodies, including compact record
+constructors. Lambdas have separate scores. Each `if`, ternary expression, loop,
+`catch`, `&&`, `||`, switch guard and non-default `case` label adds one. A label
+listing several constants counts once. Abstract signatures add no score.
+
+Kotlin counts functions with block or expression bodies, lambdas, anonymous
+functions, initializer blocks, secondary constructors and implemented accessors
+separately. Each `if`, loop, `catch`, `&&`, `||`, Elvis operator (`?:`) and
+non-`else` entry in a `when` adds one. Several conditions sharing an entry count
+once. Declaration-only signatures add no score.
 
 Files that fail to read or parse emit an `unanalyzable` diagnostic routed
 through `options.unanalyzable` (`report`, `advise`, or `ignore`) without

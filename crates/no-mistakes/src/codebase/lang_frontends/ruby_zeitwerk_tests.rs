@@ -1,10 +1,9 @@
 use super::*;
-use std::path::PathBuf;
 
 #[test]
 fn zeitwerk_rel_underscores_nested_constants() {
-    assert_eq!(zeitwerk_rel("UsersController"), "/users_controller.rb");
-    assert_eq!(zeitwerk_rel("Admin::User"), "/admin/user.rb");
+    assert_eq!(zeitwerk_rel("UsersController"), "users_controller");
+    assert_eq!(zeitwerk_rel("Admin::User"), "admin/user");
 }
 
 #[test]
@@ -15,11 +14,13 @@ fn underscore_splits_camel_case() {
 }
 
 #[test]
-fn under_app_requires_app_as_first_relative_component() {
-    let root = PathBuf::from("/repo/rails");
-    assert!(under_app(&root, &root.join("app/models/admin/user.rb")));
-    assert!(!under_app(
-        &root,
-        &root.join("lib/app/models/admin/user.rb")
-    ));
+fn autoload_paths_start_below_each_app_directory() {
+    assert_eq!(app_relative("app/models/admin/user"), Some("admin/user"));
+    assert_eq!(app_relative("app/services/user"), Some("user"));
+    assert_eq!(
+        app_relative("app/controllers/concerns/admin/logging"),
+        Some("admin/logging")
+    );
+    assert_eq!(app_relative("lib/app/models/user"), None);
+    assert_eq!(app_relative("app/user"), None);
 }

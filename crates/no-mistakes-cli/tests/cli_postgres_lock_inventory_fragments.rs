@@ -235,3 +235,12 @@ fn exported_properties_keep_only_the_selected_fragment_subtree() {
         assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
     }
 }
+
+#[test]
+fn multiline_workspace_fragments_keep_locks_and_open_arguments_stay_unanalyzed() {
+    assert_marked(
+        &fixture("workspace-template"),
+        ".no-mistakes.yml",
+        &["packages/app/direct.mts"],
+    );
+}

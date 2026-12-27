@@ -22,7 +22,7 @@ fn fixture_config() -> TerraformConfig {
 fn collect_fixture() -> TerraformFactMap {
     let root = fixture();
     let all_files = crate::codebase::ts_source::discover_files(&root, &[]);
-    collect_terraform_facts(&root, &all_files, &fixture_config())
+    collect_terraform_facts(&root, &all_files, &fixture_config(), None)
 }
 
 /// Parse an in-memory HCL snippet as if it lived at `/repo/mod/main.tf`.
@@ -39,7 +39,7 @@ fn to_addrs(facts: &TerraformFileFacts) -> Vec<String> {
 
 #[test]
 fn returns_empty_without_module_roots() {
-    let facts = collect_terraform_facts(Path::new("/repo"), &[], &TerraformConfig::default());
+    let facts = collect_terraform_facts(Path::new("/repo"), &[], &TerraformConfig::default(), None);
     assert!(facts.files.is_empty());
 }
 
@@ -52,7 +52,7 @@ fn returns_empty_when_no_tf_files_match() {
         ..Default::default()
     };
     let all_files = crate::codebase::ts_source::discover_files(&root, &[]);
-    assert!(collect_terraform_facts(&root, &all_files, &config)
+    assert!(collect_terraform_facts(&root, &all_files, &config, None)
         .files
         .is_empty());
 }
@@ -152,7 +152,7 @@ fn skips_and_warns_on_malformed_files() {
         ..Default::default()
     };
     // The malformed file is skipped rather than panicking or being indexed.
-    let facts = collect_terraform_facts(&root, &all_files, &config);
+    let facts = collect_terraform_facts(&root, &all_files, &config, None);
     assert!(facts.files.is_empty());
 }
 

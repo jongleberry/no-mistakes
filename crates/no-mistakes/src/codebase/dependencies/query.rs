@@ -11,7 +11,7 @@ pub(crate) struct QueryGraphRequest<'a, Selection, Select, Validate, Plan, Confi
     pub(crate) config_path: Option<&'a Path>,
     pub(crate) tsconfig_path: Option<&'a Path>,
     pub(crate) explicit_root: &'a Path,
-    pub(crate) config_before_facts: bool,
+    pub(crate) config_before_selection: bool,
     pub(crate) fact_plan: TsFactPlan,
     pub(crate) select: Select,
     pub(crate) validate_root: Validate,
@@ -44,7 +44,7 @@ where
         config_path,
         tsconfig_path,
         explicit_root,
-        config_before_facts,
+        config_before_selection,
         fact_plan,
         select,
         validate_root,
@@ -61,7 +61,7 @@ where
         crate::codebase::ts_source::discover_files_from_visible(root, &[], &root_visible_paths),
         visible_paths.paths_for(root).as_ref().clone(),
     );
-    let mut config = if config_before_facts {
+    let config = if config_before_selection {
         Some(dataset.config(config_path)?)
     } else {
         None
@@ -95,6 +95,12 @@ where
         }
     };
 
+    // RSC validates explicit tsconfig first. Both queries need the read
+    // settings in place before the first source contributes facts.
+    let config = match config {
+        Some(config) => config,
+        None => dataset.config(config_path)?,
+    };
     let mut context = TsFactContext::new(root);
     context.set_visible_file_set(graph_files.visible_path_set());
     configure_context(&selection, &mut context);
@@ -108,11 +114,6 @@ where
         );
     crate::invocation::check_timeout()?;
     let plan = graph_plan(&selection, &graph_files, &facts);
-
-    if config.is_none() {
-        config = Some(dataset.config(config_path)?);
-    }
-    let config = config.expect("query config is loaded before graph preparation");
 
     let codebase_config =
         crate::codebase::config::config_from_loaded_v2(root, config_path, &config);

@@ -14,6 +14,9 @@ pub struct Reports {
     allowances: BTreeMap<String, (String, String)>,
     used: BTreeSet<String>,
     compared: bool,
+    // Mixed rule selections can encounter the same conflict in either order.
+    // Annotate only after the ordinary warning/error sets have deduplicated it.
+    shape_conflicts: BTreeSet<String>,
     pub warnings: BTreeSet<String>,
     pub errors: BTreeSet<String>,
 }
@@ -50,6 +53,15 @@ impl Reports {
     }
 
     pub fn conflicts(&mut self, conflicts: &[CatalogConflict], severity: ConflictSeverity) {
+        self.record_conflicts(conflicts, severity, false);
+    }
+
+    pub(super) fn record_conflicts(
+        &mut self,
+        conflicts: &[CatalogConflict],
+        severity: ConflictSeverity,
+        explain_shape: bool,
+    ) {
         self.compared = true;
         for conflict in conflicts {
             let key = canonical_key(&conflict.object);
@@ -62,16 +74,19 @@ impl Reports {
                 report_value(conflict.field, &conflict.migration_value),
                 report_value(conflict.field, &conflict.catalog_value),
             );
-            if let Some((_, reason)) = self.allowances.get(&key) {
+            let (destination, message) = if let Some((_, reason)) = self.allowances.get(&key) {
                 self.used.insert(key);
-                self.warnings
-                    .insert(escape_controls(&format!("{message} (allowed: {reason})")));
+                (&mut self.warnings, format!("{message} (allowed: {reason})"))
             } else if severity == ConflictSeverity::Error {
-                self.errors
-                    .insert(escape_controls(&format!("Error: {message}")));
+                (&mut self.errors, format!("Error: {message}"))
             } else {
-                self.warnings.insert(escape_controls(&message));
+                (&mut self.warnings, message)
+            };
+            let message = escape_controls(&message);
+            if explain_shape {
+                self.shape_conflicts.insert(message.clone());
             }
+            destination.insert(message);
         }
     }
 
@@ -104,9 +119,15 @@ impl Reports {
                 ));
             }
         }
+        let annotate = |mut message: String| {
+            if self.shape_conflicts.contains(&message) {
+                message.push_str(". Shape and naming findings use the migration value.");
+            }
+            message
+        };
         (
-            self.warnings.into_iter().collect(),
-            self.errors.into_iter().collect(),
+            self.warnings.into_iter().map(annotate).collect(),
+            self.errors.into_iter().map(annotate).collect(),
         )
     }
 }

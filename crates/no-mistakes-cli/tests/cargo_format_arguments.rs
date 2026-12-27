@@ -115,6 +115,7 @@ fn cargo_expression_macros_require_a_proven_origin() {
         ("module-build", false),
         ("assertion-parent", false),
         ("assertion-shadow", true),
+        ("assertion-comparison", true),
         ("anyhow-direct", false),
         ("anyhow-import", false),
         ("anyhow-shadow", true),

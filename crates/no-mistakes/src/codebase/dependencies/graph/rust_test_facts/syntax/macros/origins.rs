@@ -69,15 +69,11 @@ pub(super) fn assertion_message(
     name: &syn::Ident,
     args: &Punctuated<Expr, Token![,]>,
 ) {
-    if visitor.glob != super::super::imports::Glob::Unknown
-        || !ASSERTIONS.iter().any(|&n| *name == n)
+    if visitor.glob == super::super::imports::Glob::Unknown
+        && (*name == "assert" || *name == "debug_assert")
     {
-        return;
-    }
-    let line = name.span().start().line;
-    if *name == "assert" || *name == "debug_assert" {
-        visitor.formatting.message(line, args.iter().skip(1));
-    } else {
-        visitor.formatting.format_line.get_or_insert(line);
+        visitor
+            .formatting
+            .message(name.span().start().line, args.iter().skip(1));
     }
 }

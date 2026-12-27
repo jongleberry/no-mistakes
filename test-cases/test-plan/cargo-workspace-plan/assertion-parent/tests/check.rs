@@ -4,6 +4,6 @@ mod child {
     #[test]
     fn checks() {
         assert!(value(), "failed");
-        debug_assert_eq!(value(), true);
+        debug_assert!(value());
     }
 }

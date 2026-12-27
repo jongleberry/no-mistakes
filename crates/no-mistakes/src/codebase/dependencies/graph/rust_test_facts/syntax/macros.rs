@@ -36,7 +36,8 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
         let line = name.span().start().line;
         if invocation.path.leading_colon.is_none() && visitor.glob == super::imports::Glob::Unknown
         {
-            if origins::ASSERTIONS.iter().any(|&known| *name == known) {
+            // Equality assertions also dispatch to an untraced PartialEq impl.
+            if *name == "assert" || *name == "debug_assert" {
                 visitor.origins.assertions.get_or_insert(line);
             } else {
                 visitor.opaque_macro(invocation);

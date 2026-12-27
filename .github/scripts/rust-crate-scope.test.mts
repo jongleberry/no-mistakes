@@ -6,6 +6,7 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { test } from "node:test";
 import YAML from "yaml";
+import { derivePathOwners } from "./rust-path-owners.mts";
 import {
   CRATE_JOBS,
   buildGraph,
@@ -75,6 +76,40 @@ const runTestsGateCli = (results, extraEnv = {}) =>
   });
 const scopeFor = (...paths) => scopeOutput(paths.map((path) => ({ status: "M", path })));
 const fullScope = () => scopeOutput(null, { all: true });
+test("cross-crate path imports retain their nested module owners", () => {
+  const members = [
+    { dir: "test-cases/standalone-shards/nested/host", name: "host", deps: [] },
+    { dir: "test-cases/standalone-shards/nested/adapter", name: "adapter", deps: [] },
+  ];
+  const fixture = buildGraph(members);
+  const children = ["rules/check.rs", "special.rs", "alternate.rs", "rules/conditional.rs"].map(
+    (file) => `${members[1].dir}/src/${file}`,
+  );
+  for (const opts of [{}, { targetPaths: children }]) {
+    fixture.pathOwners = derivePathOwners(REPO_ROOT, fixture, expandReverseDeps, opts);
+    assert.deepEqual(
+      children.map((file) => ownersForPath(file, fixture)),
+      children.map(() => ["adapter", "host"]),
+    );
+  }
+});
+
+for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs"]) {
+  test(`nested registration module selects core tests for ${relative}`, () => {
+    const file = `crates/no-mistakes-cli/src/registration/${relative}`;
+    const expected = ["no-mistakes", "no-mistakes-core", "no-mistakes-napi"];
+    assert.deepEqual([...select([file]).selectedCrates].sort(), expected);
+    const pathOwners = derivePathOwners(REPO_ROOT, graph, expandReverseDeps, {
+      targetPaths: [file],
+    });
+    const scoped = selectRustCrates([{ status: "M", path: file }], {
+      triggersRust,
+      graph: { ...graph, pathOwners },
+    });
+    assert.deepEqual([...scoped.selectedCrates].sort(), expected);
+  });
+}
+
 test("local Rust test plans cover all workspace libraries with unit tests", () => {
   const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
   // The facade disables its library test harness and registers integration suites instead.

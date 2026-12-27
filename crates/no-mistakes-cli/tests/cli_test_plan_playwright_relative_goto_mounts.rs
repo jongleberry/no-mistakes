@@ -19,6 +19,8 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-member",
         "orchard-member-clean",
         "orchard-arm-clean",
+        "orchard-merlin",
+        "orchard-merlin-clean",
         "orchard-finch-array",
         "orchard-finch-array-clean",
         "orchard-finch",

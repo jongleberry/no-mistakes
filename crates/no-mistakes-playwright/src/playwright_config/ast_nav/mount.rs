@@ -11,6 +11,7 @@ mod commonjs;
 mod declarations;
 mod evidence;
 mod members;
+mod methods;
 mod patterns;
 use evidence::Evidence;
 
@@ -118,21 +119,10 @@ pub fn mount_object<'a>(
             }
             Expression::AwaitExpression(wait) => &wait.argument,
             Expression::CallExpression(call) => {
-                let args = arguments::values(call, bindings, written);
-                let factory =
-                    calls::parameters(program, bindings, call, &args.values, written, None);
-                if args.uncertain(factory) {
-                    *evidence = Some(call.span.start);
+                if !selections.insert(call.span.end) {
                     return None;
                 }
-                if let Some(params) = factory {
-                    calls::bind_arguments(&mut scope, params, &args.values, written);
-                    &call.callee
-                } else if !call.arguments.is_empty() {
-                    args.values.first().copied().flatten()?
-                } else {
-                    &call.callee
-                }
+                methods::result(program, call, &mut scope, written, evidence)?
             }
             _ => {
                 let (result, parameters) =

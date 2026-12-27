@@ -1,0 +1,5 @@
+{
+  "name": "cedar-filters",
+  "private": true,
+  "workspaces": ["packages/*"]
+}

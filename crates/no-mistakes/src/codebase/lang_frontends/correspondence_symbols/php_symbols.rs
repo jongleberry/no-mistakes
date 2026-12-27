@@ -75,20 +75,20 @@ fn collect_namespace(
     }
     symbols.php_imports.extend(imported.values().cloned());
     for &node in nodes {
-        if matches!(
-            node.kind(),
-            "class_declaration"
-                | "interface_declaration"
-                | "trait_declaration"
-                | "enum_declaration"
-        ) {
-            if let Some(name) = node.child_by_field_name("name") {
-                symbols
-                    .declarations
-                    .insert(qualified(namespace, text(name, source)));
-            }
-        }
         walk(node, |node| {
+            if matches!(
+                node.kind(),
+                "class_declaration"
+                    | "interface_declaration"
+                    | "trait_declaration"
+                    | "enum_declaration"
+            ) {
+                if let Some(name) = node.child_by_field_name("name") {
+                    symbols
+                        .declarations
+                        .insert(qualified(namespace, text(name, source)));
+                }
+            }
             if node.kind() == "use_declaration" {
                 for part in children(node) {
                     let value = text(part, source);

@@ -138,6 +138,7 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
 fn php_use_requires_a_matching_full_class_name() {
     let root = fixture("issue-9925");
     let file = "src/Utils/DateTime.php";
+    assert!(paths(&root, DEFAULT, "dependents", "src/Utils/Conditional.php").contains(&"src/Other/LocalClock.php".into()));
     assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
     assert_eq!(
         paths(&root, DEFAULT, "dependents", file),

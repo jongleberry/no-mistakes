@@ -11,7 +11,8 @@ use no_mistakes::codebase::test_filter::TestFileFilter;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::PathBuf;
 mod trace;
-use trace::{trace_lockfile_seed, LockfileSeedContext, LockfileSeedState};
+use crate::tests::configured_plan::lockfile_seeds::walks::Walks;
+use trace::{trace_lockfile_seed, LockfileSeedContext};
 pub(super) struct DependencySeedContext<'a> {
     pub(super) args: &'a PlanArgs,
     pub(super) prepared: &'a PreparedTestPlanRequest,
@@ -53,25 +54,39 @@ pub(super) fn trace_and_fallback(
     let subpaths = PackageSubpaths::of(graph, prepared, &packages);
     // Only a plan without a framework can have symbol nodes in its graph.
     let one_search = args.framework.is_some() || !args.include_symbols;
-    for change in packages.iter() {
+    let starts: Vec<_> = packages
+        .iter()
+        .map(|change| subpaths.start_nodes(graph, change, workspace_map, one_search))
+        .collect();
+    let mut reasons = crate::tests::plan_types::PackageReasons::default();
+    let mut walks = Walks::new(&starts);
+    for (change, start_nodes) in packages.iter().zip(&starts) {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
-        let start_nodes = subpaths.start_nodes(graph, change, workspace_map, one_search);
         let mut seeded_any_test = false;
-        for scoped_start in start_nodes {
-            trace_lockfile_seed(
-                LockfileSeedContext {
-                    graph,
-                    test_filter,
-                    root,
-                    lockfile_rel,
-                },
-                LockfileSeedState {
-                    selected_map,
-                    seeded_any_test: &mut seeded_any_test,
-                },
-                &scoped_start,
-            );
+        for start in start_nodes {
+            let hits = walks.trace(start, || {
+                trace_lockfile_seed(
+                    &mut reasons,
+                    LockfileSeedContext {
+                        graph,
+                        test_filter,
+                        root,
+                        lockfile_rel,
+                    },
+                    start,
+                )
+            });
+            seeded_any_test |= !hits.is_empty();
+            for (file, mut hit) in hits {
+                hit.retarget(lockfile_rel);
+                selected_map
+                    .entry(file)
+                    .and_modify(|prior| {
+                        prior.append_evidence(&mut hit);
+                    })
+                    .or_insert(hit);
+            }
         }
         if !seeded_any_test {
             record_untraceable(
@@ -83,6 +98,11 @@ pub(super) fn trace_and_fallback(
         }
     }
 
+    if !packages.is_empty() {
+        for test in selected_map.values_mut() {
+            test.dedup_reasons_from(0);
+        }
+    }
     push_unique_warnings(
         warnings,
         untraceable_dependencies
@@ -153,12 +173,12 @@ fn fallback_plan(
                 test_file: test_file.clone(),
                 confidence: Confidence::High,
                 targets: Vec::new(),
-                reasons: vec![ImpactReason {
-                    changed_file: file.to_string(),
-                    path: vec![file.to_string(), test_file],
-                    via: vec![via.to_string()],
-                    via_details: Vec::new(),
-                }],
+                reasons: vec![ImpactReason::new(
+                    file.to_string(),
+                    vec![file.to_string(), test_file],
+                    vec![via.to_string()],
+                    Vec::new(),
+                )],
             }
         })
         .collect();

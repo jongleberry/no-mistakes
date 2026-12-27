@@ -45,6 +45,7 @@ pub(crate) fn collect_python_facts(
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
+    let urls = dashmap::DashMap::new();
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
     let parse_gaps = dashmap::DashMap::new();
@@ -73,6 +74,9 @@ pub(crate) fn collect_python_facts(
             names.extend(parsed.plugins.iter().cloned());
             fixtures.insert(path.to_owned(), parsed);
         }
+        if let Some(parsed) = tree.as_deref().filter(|_| source.contains("urlpatterns")) {
+            urls.insert(path.to_owned(), http::read(parsed, source));
+        }
         if let Some(tree) = tree.as_deref() {
             (file.runtime_files, file.runtime_links) =
                 reads::extract(path, tree, sources.inventory());
@@ -95,7 +99,7 @@ pub(crate) fn collect_python_facts(
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
-    sources.record_unknown_fixture_users(unknown_users);
+
     let absolute = absolute.into_iter().collect();
     for mut entry in bindings.iter_mut().filter(|entry| entry.uses_monkeypatch()) {
         if super::pytest::overrides_monkeypatch(entry.key(), &fixtures, &facts) {
@@ -103,7 +107,7 @@ pub(crate) fn collect_python_facts(
         }
     }
     let bindings = bindings.into_iter().collect();
-    let (modules, mut gaps) = roots::resolve(
+    let (modules, mut gaps, packages) = roots::resolve(
         root,
         all_files,
         (&roots, packages),
@@ -112,6 +116,8 @@ pub(crate) fn collect_python_facts(
         &mut facts,
         &sources.inventory().paths(),
     );
+    http::mount(&mut facts, urls.into_iter().collect(), &packages);
+    sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
@@ -143,7 +149,6 @@ fn parse_python_file(
     };
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    let route_handlers = http::extract_http_routes(&text);
     let file = LangFileFacts {
         path: path.to_path_buf(),
         package,
@@ -152,8 +157,7 @@ fn parse_python_file(
         declarations,
         declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
-        routes: http::local_routes(&route_handlers, scope.as_mut()),
-        route_handlers,
+        routes: http::local_routes(scope.as_mut()),
         http_calls: super::http_clients::extract_python(&text, &symbols),
         http_call_facts: Vec::new(),
         mods: Vec::new(),

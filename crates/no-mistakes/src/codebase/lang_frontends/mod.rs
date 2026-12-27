@@ -3,6 +3,7 @@ mod correspondence_facts;
 mod correspondence_symbols;
 mod dart;
 pub(crate) mod declaration_lines;
+pub(crate) mod django_routes;
 mod elixir;
 mod facts;
 mod go;

@@ -17,6 +17,7 @@ mod assoc;
 mod impl_index;
 mod lookup;
 mod lost;
+mod owners;
 mod reexports;
 mod trace;
 pub(crate) use lost::LostNames;
@@ -44,6 +45,8 @@ struct Trace<'n, 'a> {
     hops: Vec<(&'a Path, String)>,
     // Imports being followed. An import never explains its own path.
     open: Vec<&'a ScopedPath>,
+    /// Candidate implementations behind an alias cycle, by file and member name.
+    uncertain: BTreeSet<(PathBuf, String)>,
     /// The names that the module before them does not declare.
     lost: BTreeSet<String>,
 }
@@ -65,6 +68,7 @@ impl Resolved {
             if let Some(members) = facts.rust_members.get_mut(&file_path) {
                 members.mounted = targets.mounted;
                 members.named_items = targets.items;
+                members.uncertain_items = targets.uncertain;
             }
             if let Some(file) = facts.files.get_mut(&file_path) {
                 let mut files = targets.files;
@@ -122,6 +126,7 @@ pub(crate) fn resolve_names(
 #[derive(Default)]
 pub(crate) struct Targets {
     pub(crate) mounted: bool,
+    pub(crate) uncertain: Vec<(PathBuf, String)>,
     pub(crate) files: Vec<PathBuf>,
     pub(crate) items: Vec<(PathBuf, String)>,
     pub(crate) pure_reexports: Vec<(PathBuf, String, String)>,
@@ -168,18 +173,15 @@ impl<'n, 'a> Trace<'n, 'a> {
             files: Vec::new(),
             hops: Vec::new(),
             open: Vec::new(),
+            uncertain: BTreeSet::new(),
             lost: BTreeSet::new(),
         }
     }
 
     fn with_impls(names: &'n Names<'a>, impl_index: &'n impl_index::ImplIndex<'a>) -> Self {
         Self {
-            names,
             impl_index: Some(impl_index),
-            files: Vec::new(),
-            hops: Vec::new(),
-            open: Vec::new(),
-            lost: BTreeSet::new(),
+            ..Self::new(names)
         }
     }
 

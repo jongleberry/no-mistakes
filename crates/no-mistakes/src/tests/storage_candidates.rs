@@ -31,12 +31,12 @@ pub(super) fn select_storage(
         }
         let changed_file = plan::relative_path(root, file);
         let test_file = plan::relative_path(root, test);
-        let reason = ImpactReason {
-            path: vec![changed_file.clone(), test_file.clone()],
-            changed_file,
-            via: vec!["playwright-storage-state".into()],
-            via_details: vec![None],
-        };
+        let reason = ImpactReason::new(
+            changed_file.clone(),
+            vec![changed_file, test_file.clone()],
+            vec!["playwright-storage-state".into()],
+            vec![None],
+        );
         plan::merge_selected_by_test_file(
             root,
             selected,

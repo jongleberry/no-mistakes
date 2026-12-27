@@ -1,0 +1,15 @@
+pub mod borrowed;
+pub mod calls;
+pub mod chained;
+pub mod defaulted;
+pub mod generated;
+pub mod identity;
+pub mod list;
+pub mod methods;
+pub mod other;
+pub mod owners;
+pub mod repeated;
+pub mod reverse;
+pub mod swapped;
+pub mod two;
+pub mod via_macro;

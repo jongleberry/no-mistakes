@@ -278,9 +278,11 @@ helper argument as well as the wrapper. Fixed SQL from a project call is
 read. An unread callable, unresolved local re-export or potential fragment
 passed through a function leaves a gap. Prefer a direct literal export for
 ordinary data. Package calls outside the configured SQL tag module stay
-quiet. A destructuring
-assignment default can also give an exported mutable binding a fragment; using
-that export stays unresolved rather than disappearing silently.
+quiet. A tagged template from a relative barrel can also leave a gap, both
+as a helper argument and inside another template. Import the configured tag
+directly to make its SQL readable. A destructuring assignment default can
+also give an exported mutable binding a fragment. Using that export stays
+unresolved.
 
 A helper imported from another module can build the query from fragments it is
 given, positionally, in an array or in an object:

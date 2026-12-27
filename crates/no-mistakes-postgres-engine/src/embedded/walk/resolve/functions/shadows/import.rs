@@ -28,7 +28,20 @@ pub(super) fn record_import(
     };
     let source = no_mistakes_ts_facts::ast::js_literal(&import.source);
     let trusted = source == TRUSTED_SQL_TAG_MODULE;
+    let possible_tag =
+        source.starts_with('.') || trusted_sql_tags.iter().any(|tag| tag.module == source);
     for specifier in specifiers {
+        if matches!(specifier, ImportDeclarationSpecifier::ImportSpecifier(named)
+            if named.import_kind == ImportOrExportKind::Type)
+        {
+            continue;
+        }
+        if possible_tag {
+            shadows
+                .imported
+                .possible_tags
+                .insert(specifier.name().to_string());
+        }
         record_specifier(specifier, trusted, &source, trusted_sql_tags, shadows);
     }
 }
@@ -42,9 +55,6 @@ fn record_specifier(
 ) {
     match specifier {
         ImportDeclarationSpecifier::ImportSpecifier(named) => {
-            if named.import_kind == ImportOrExportKind::Type {
-                return;
-            }
             let local = named.local.name.as_str();
             shadows.bindings.insert(local.to_owned());
             let imported = no_mistakes_ts_facts::ast::module_export_name(&named.imported);

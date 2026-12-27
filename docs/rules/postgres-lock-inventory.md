@@ -187,7 +187,15 @@ lock behind a placeholder. The inventory follows the argument into the
 helper. It reads fixed SQL from project calls and reports a gap for unread
 callables, unresolved local re-exports and calls that may forward a fragment.
 Imported literal constants bind as data. Calls to external packages outside
-the configured SQL tag module also bind as data. A fragment assigned
+the configured SQL tag module also bind as data.
+
+A relative barrel can re-export a SQL tag under a different name. A tagged
+template using that import can splice SQL into a helper argument or directly
+into another template. Without a trusted tag binding, the inventory reports
+a gap because the tag can change the text. An unrelated package tag keeps
+its existing behavior.
+
+A fragment assigned
 through a destructuring default to an exported mutable binding is also a
 fragment export, so using it fails closed instead of disappearing from the
 inventory.

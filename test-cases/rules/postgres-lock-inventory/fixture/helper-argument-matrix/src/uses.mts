@@ -1,7 +1,8 @@
 import { query, sql, raw } from "@example/db";
+import dedent from "dedent";
 import { v5 } from "uuid";
 import { f as remoteF, g as remoteG } from "./helpers.mts";
-import { indirect } from "./barrel.mts";
+import { barrelTag, indirect } from "./barrel.mts";
 import { ACTIVE_LOCKED, DEFAULT_ID, NIL, factory, identity, locking, named } from "./values.mts";
 
 declare const on: boolean;
@@ -342,3 +343,53 @@ function byIdParts({ id }: { id: unknown }) {
   return sql`SELECT id FROM members WHERE id = ${id}`;
 }
 query(byIdParts({ id: NIL }));
+
+function gTagged() {
+  return g(barrelTag`active FOR UPDATE`);
+}
+query(g(barrelTag`active FOR UPDATE`));
+query(gTagged());
+
+function fTagged() {
+  return f({ filter: barrelTag`active FOR UPDATE` });
+}
+query(f({ filter: barrelTag`active FOR UPDATE` }));
+query(fTagged());
+
+function remoteGTagged() {
+  return remoteG(barrelTag`active FOR UPDATE`);
+}
+query(remoteG(barrelTag`active FOR UPDATE`));
+query(remoteGTagged());
+
+function remoteFTagged() {
+  return remoteF({ filter: barrelTag`active FOR UPDATE` });
+}
+query(remoteF({ filter: barrelTag`active FOR UPDATE` }));
+query(remoteFTagged());
+query(sql`SELECT id FROM members WHERE ${barrelTag`active FOR UPDATE`}`);
+
+function gPackageTag() {
+  return g(dedent`active FOR UPDATE`);
+}
+query(g(dedent`active FOR UPDATE`));
+query(gPackageTag());
+
+function fPackageTag() {
+  return f({ filter: dedent`active FOR UPDATE` });
+}
+query(f({ filter: dedent`active FOR UPDATE` }));
+query(fPackageTag());
+
+function remoteGPackageTag() {
+  return remoteG(dedent`active FOR UPDATE`);
+}
+query(remoteG(dedent`active FOR UPDATE`));
+query(remoteGPackageTag());
+
+function remoteFPackageTag() {
+  return remoteF({ filter: dedent`active FOR UPDATE` });
+}
+query(remoteF({ filter: dedent`active FOR UPDATE` }));
+query(remoteFPackageTag());
+query(sql`SELECT id FROM members WHERE ${dedent`active FOR UPDATE`}`);

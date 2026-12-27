@@ -13,7 +13,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "src/uses.mts",
-          "line": 124,
+          "line": 125,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#4). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: ACTIVE_LOCKED }));",
@@ -21,7 +21,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 125,
+          "line": 126,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fFragment());",
@@ -29,7 +29,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 130,
+          "line": 131,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#5). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: locking() }));",
@@ -37,7 +37,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 131,
+          "line": 132,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#6). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fCall());",
@@ -45,7 +45,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 136,
+          "line": 137,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: factory() }));",
@@ -53,7 +53,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 137,
+          "line": 138,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fFactory());",
@@ -61,7 +61,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 142,
+          "line": 143,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: identity(ACTIVE_LOCKED) }));",
@@ -69,7 +69,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 143,
+          "line": 144,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fPass());",
@@ -77,7 +77,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 148,
+          "line": 149,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: indirect(\"active FOR UPDATE\") }));",
@@ -85,7 +85,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 149,
+          "line": 150,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fBarrel());",
@@ -93,7 +93,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 154,
+          "line": 155,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: named(on) }));",
@@ -101,7 +101,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 155,
+          "line": 156,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fNamed());",
@@ -109,7 +109,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 160,
+          "line": 161,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f({ filter: raw(\"active FOR UPDATE\") }));",
@@ -117,7 +117,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 161,
+          "line": 162,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(fTag());",
@@ -125,7 +125,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 202,
+          "line": 203,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#7). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(ACTIVE_LOCKED));",
@@ -133,7 +133,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 203,
+          "line": 204,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGFragment());",
@@ -141,7 +141,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 208,
+          "line": 209,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#8). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(locking()));",
@@ -149,7 +149,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 209,
+          "line": 210,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#9). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGCall());",
@@ -157,7 +157,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 214,
+          "line": 215,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(factory()));",
@@ -165,7 +165,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 215,
+          "line": 216,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGFactory());",
@@ -173,7 +173,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 220,
+          "line": 221,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(identity(ACTIVE_LOCKED)));",
@@ -181,7 +181,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 221,
+          "line": 222,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGPass());",
@@ -189,7 +189,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 226,
+          "line": 227,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(indirect(\"active FOR UPDATE\")));",
@@ -197,7 +197,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 227,
+          "line": 228,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGBarrel());",
@@ -205,7 +205,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 232,
+          "line": 233,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(named(on)));",
@@ -213,7 +213,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 233,
+          "line": 234,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGNamed());",
@@ -221,7 +221,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 238,
+          "line": 239,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(raw(\"active FOR UPDATE\")));",
@@ -229,7 +229,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 239,
+          "line": 240,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGTag());",
@@ -237,7 +237,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 250,
+          "line": 251,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteG(x.trim()));",
@@ -245,7 +245,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 251,
+          "line": 252,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteGMethod());",
@@ -253,7 +253,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 257,
+          "line": 258,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFLiteral());",
@@ -261,7 +261,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 263,
+          "line": 264,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFNumber());",
@@ -269,7 +269,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 268,
+          "line": 269,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: NIL }));",
@@ -277,7 +277,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 269,
+          "line": 270,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFConstant());",
@@ -285,7 +285,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 274,
+          "line": 275,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: DEFAULT_ID }));",
@@ -293,7 +293,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 275,
+          "line": 276,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFId());",
@@ -301,7 +301,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 280,
+          "line": 281,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#10). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: ACTIVE_LOCKED }));",
@@ -309,7 +309,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 281,
+          "line": 282,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFFragment());",
@@ -317,7 +317,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 286,
+          "line": 287,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#11). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: locking() }));",
@@ -325,7 +325,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 287,
+          "line": 288,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#12). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFCall());",
@@ -333,7 +333,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 292,
+          "line": 293,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: factory() }));",
@@ -341,7 +341,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 293,
+          "line": 294,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFFactory());",
@@ -349,7 +349,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 298,
+          "line": 299,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: identity(ACTIVE_LOCKED) }));",
@@ -357,7 +357,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 299,
+          "line": 300,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFPass());",
@@ -365,7 +365,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 304,
+          "line": 305,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: indirect(\"active FOR UPDATE\") }));",
@@ -373,7 +373,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 305,
+          "line": 306,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFBarrel());",
@@ -381,7 +381,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 310,
+          "line": 311,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: named(on) }));",
@@ -389,7 +389,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 311,
+          "line": 312,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFNamed());",
@@ -397,7 +397,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 316,
+          "line": 317,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: raw(\"active FOR UPDATE\") }));",
@@ -405,7 +405,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 317,
+          "line": 318,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFTag());",
@@ -413,7 +413,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 322,
+          "line": 323,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: v5(x, x) }));",
@@ -421,7 +421,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 323,
+          "line": 324,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFPackage());",
@@ -429,7 +429,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 328,
+          "line": 329,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteF({ filter: x.trim() }));",
@@ -437,7 +437,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 329,
+          "line": 330,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(remoteFMethod());",
@@ -445,7 +445,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 338,
+          "line": 339,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(h({ filter: locking(), id: x.trim() }));",
@@ -453,7 +453,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 339,
+          "line": 340,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(f(...[{ filter: locking() }]));",
@@ -461,7 +461,111 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 46,
+          "line": 350,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(g(barrelTag`active FOR UPDATE`));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 351,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(gTagged());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 356,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(f({ filter: barrelTag`active FOR UPDATE` }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 357,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(fTagged());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 362,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteG(barrelTag`active FOR UPDATE`));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 363,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteGTagged());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 368,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteF({ filter: barrelTag`active FOR UPDATE` }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 369,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteFTagged());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 370,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(sql`SELECT id FROM members WHERE ${barrelTag`active FOR UPDATE`}`);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 387,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteG(dedent`active FOR UPDATE`));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 388,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteGPackageTag());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 393,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteF({ filter: dedent`active FOR UPDATE` }));",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 394,
+          "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
+          "rule": "postgres-lock-inventory",
+          "sourceLine": "query(remoteFPackageTag());",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 47,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#1). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(ACTIVE_LOCKED));",
@@ -469,7 +573,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 47,
+          "line": 48,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gFragment());",
@@ -477,7 +581,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 52,
+          "line": 53,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#2). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(locking()));",
@@ -485,7 +589,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 53,
+          "line": 54,
           "message": "new PostgreSQL lock site (for-update, 1a9885c1dbe6cdbeb28589c9a424ff80#3). Remove the lock or record the reviewed site in the baseline",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gCall());",
@@ -493,7 +597,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 58,
+          "line": 59,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(factory()));",
@@ -501,7 +605,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 59,
+          "line": 60,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gFactory());",
@@ -509,7 +613,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 64,
+          "line": 65,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(identity(ACTIVE_LOCKED)));",
@@ -517,7 +621,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 65,
+          "line": 66,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gPass());",
@@ -525,7 +629,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 70,
+          "line": 71,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(indirect(\"active FOR UPDATE\")));",
@@ -533,7 +637,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 71,
+          "line": 72,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gBarrel());",
@@ -541,7 +645,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 76,
+          "line": 77,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(named(on)));",
@@ -549,7 +653,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 77,
+          "line": 78,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gNamed());",
@@ -557,7 +661,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 82,
+          "line": 83,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(g(raw(\"active FOR UPDATE\")));",
@@ -565,7 +669,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/uses.mts",
-          "line": 83,
+          "line": 84,
           "message": "incomplete PostgreSQL lock inventory (executor SQL could not be resolved). Make the configured SQL or helper call statically analyzable",
           "rule": "postgres-lock-inventory",
           "sourceLine": "query(gTag());",

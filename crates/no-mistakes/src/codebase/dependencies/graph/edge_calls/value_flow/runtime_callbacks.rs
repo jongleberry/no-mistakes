@@ -134,14 +134,15 @@ pub(super) fn runtime_callbacks(
                 key.clone(),
                 vec![ParameterInput::from_site(site, indexes, facts)],
             );
-            let cache = ParameterCache::default();
-            let mut callbacks = Vec::new();
-            for &call in &candidates {
-                let (projected, _) = project(call, &incoming, &cache, true);
-                if projected.target_nodes().next().is_some() {
-                    callbacks.push(projected);
-                }
-            }
+            let callbacks = runtime_chain(
+                &mut incoming,
+                &candidates,
+                &project,
+                |node| bodies.get(node).map(Vec::as_slice).unwrap_or_default(),
+                &pass.constructor_routes,
+                indexes,
+                facts,
+            );
             if !callbacks.is_empty() {
                 // Equal targets also contribute when another active call
                 // replaces the same helper occurrence with a different target.
@@ -164,3 +165,5 @@ pub(super) fn runtime_callbacks(
         }
     }
 }
+
+include!("runtime_chain.rs");

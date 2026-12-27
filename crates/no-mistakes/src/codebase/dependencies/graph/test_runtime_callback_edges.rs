@@ -16,14 +16,26 @@ impl TestRuntimeEdges {
                     specifier,
                     export_path,
                     ..
-                } => self
-                    .call_entries
-                    .get(file)
-                    .and_then(|imports| imports.get(specifier))
-                    .map(|entry| (entry, specifier, export_path)),
+                } => {
+                    // A default can originate in the invoking module itself.
+                    // Explicit arguments can instead name the outer import.
+                    let importer = if graph
+                        .import_targets
+                        .get(&site.file)
+                        .is_some_and(|imports| imports.records.contains_key(specifier))
+                    {
+                        site.file.as_path()
+                    } else {
+                        file
+                    };
+                    self.call_entries
+                        .get(importer)
+                        .and_then(|imports| imports.get(specifier))
+                        .map(|entry| (entry, specifier, export_path, importer))
+                }
                 _ => None,
             };
-            let Some((entry, specifier, export)) = redirect else {
+            let Some((entry, specifier, export, importer)) = redirect else {
                 targets.extend(candidate.node.cloned());
                 continue;
             };
@@ -32,7 +44,7 @@ impl TestRuntimeEdges {
             if loaded.contains(entry.as_ref()) {
                 let member = graph
                     .import_targets
-                    .get(file)
+                    .get(importer)
                     .and_then(|targets| targets.runtime_members.get(specifier))
                     .and_then(|members| members.get(export));
                 if let Some(node) = member {

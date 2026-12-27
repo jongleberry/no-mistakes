@@ -22,3 +22,6 @@ export function launch() {}
 export function share(cb) { return cb(); }
 export function pipe(cb) { return cb(); }
 export function begin() {}
+function noop() {}
+export function chain(cb) { cb(noop); }
+export function preset(cb = noop) { cb(); }

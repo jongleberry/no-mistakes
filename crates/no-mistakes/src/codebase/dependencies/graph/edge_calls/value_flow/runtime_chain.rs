@@ -1,0 +1,74 @@
+// A projected callback can itself invoke a parameter. Feed newly discovered
+// argument occurrences back into refinement until no target gains an input.
+// Restore canonical buckets before projecting the next workspace call.
+fn runtime_chain<'a>(
+    incoming: &mut ParameterInputs,
+    candidates: &[&'a ResolvedCallSite],
+    project: &impl Fn(
+        &ResolvedCallSite,
+        &ParameterInputs,
+        &ParameterCache,
+        bool,
+    ) -> (ResolvedCallSite, bool),
+    body: impl Fn(&NodeId) -> &'a [&'a ResolvedCallSite],
+    routes: &ConstructorRoutes,
+    indexes: &CallableResolutionIndexes,
+    facts: &dyn TsFactLookup,
+) -> Vec<ResolvedCallSite> {
+    let mut restore = fx_map();
+    let mut pending = candidates.to_vec();
+    let mut results = fx_map();
+    while !pending.is_empty() {
+        let cache = ParameterCache::default();
+        let mut added = Vec::new();
+        for call in std::mem::take(&mut pending) {
+            let (projected, dependent) = project(call, incoming, &cache, true);
+            if !dependent || projected.target_nodes().next().is_none() {
+                continue;
+            }
+            for node in projected.target_nodes() {
+                let target = constructors::invocation_target(routes, projected.invocation, node);
+                if !body(target).is_empty() {
+                    added.push((target.clone(), call));
+                }
+            }
+            results.insert((&call.file, call.offset, &call.source_callee), projected);
+        }
+        let mut changed = std::collections::BTreeSet::new();
+        for (target, call) in added {
+            let NodeId::Symbol {
+                file,
+                callable_id: Some(id),
+                ..
+            } = &target
+            else {
+                continue;
+            };
+            let key = (file.to_path_buf(), *id);
+            restore
+                .entry(key.clone())
+                .or_insert_with(|| incoming.remove(&key));
+            let input = ParameterInput::from_site(call, indexes, facts);
+            let inputs = incoming.entry(key).or_default();
+            if !inputs.contains(&input) {
+                inputs.push(input);
+                changed.insert(target);
+            }
+        }
+        for target in changed {
+            pending.extend_from_slice(body(&target));
+        }
+    }
+    for (key, previous) in restore {
+        if let Some(inputs) = previous {
+            incoming.insert(key, inputs);
+        } else {
+            incoming.remove(&key);
+        }
+    }
+    let mut calls: Vec<_> = results.into_values().collect();
+    calls.sort_by(|a, b| {
+        (&a.file, a.offset, &a.source_callee).cmp(&(&b.file, b.offset, &b.source_callee))
+    });
+    calls
+}

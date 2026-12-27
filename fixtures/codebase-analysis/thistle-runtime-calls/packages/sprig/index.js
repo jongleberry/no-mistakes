@@ -33,3 +33,6 @@ function send(cb) { return cb(); }
 export function pipe(cb) { return send(cb); }
 export function begin() { return send(sweep); }
 function inactive() { pipe(sweep); }
+export function chain(cb) { cb(sweep); }
+import { calm } from "@thistle/relay";
+export function preset(cb = calm) { cb(); }

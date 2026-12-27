@@ -83,7 +83,7 @@ impl<'a> ServerRouteVisitor<'a> {
         walk(self);
         let rename = |binding: &mut String| {
             if *binding == name {
-                binding.clone_from(&key)
+                binding.clone_from(&key);
             }
         };
         let f = &mut self.facts;

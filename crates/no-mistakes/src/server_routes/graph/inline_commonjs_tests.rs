@@ -91,6 +91,13 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
         "inline-import-factory",
         "inline-property",
         "inline-shadow",
+        "inline-helper-arrow",
+        "inline-helper-expression",
+        "inline-helper-declaration",
+        "inline-helper-nested",
+        "inline-helper-rest",
+        "inline-helper-chain",
+        "inline-helper-recursive",
     ] {
         let root = fixture(case);
         let all = analyze_project(&root, None, &[]).unwrap();
@@ -114,13 +121,20 @@ fn inline_commonjs_router_warns_when_a_wrapper_forwards_to_another_module() {
 }
 
 #[test]
-fn inline_commonjs_router_ignores_unused_imports_in_next_only_middleware() {
-    let root = fixture("inline-next");
-    for filters in [vec![], vec!["goods.js".into()]] {
-        let report = analyze_project(&root, None, &filters).unwrap();
-        assert!(report.diagnostics.is_empty());
-        assert_eq!(report.routes.len(), 1);
-        assert_eq!(report.routes[0].route, "/market/bolts");
+fn inline_commonjs_router_skips_middleware_that_answers_or_calls_next() {
+    for case in [
+        "inline-next",
+        "inline-helper-next",
+        "inline-helper-inner",
+        "inline-helper-answer",
+    ] {
+        let root = fixture(case);
+        for filters in [vec![], vec!["goods.js".into()]] {
+            let report = analyze_project(&root, None, &filters).unwrap();
+            assert!(report.diagnostics.is_empty(), "{case}");
+            assert_eq!(report.routes.len(), 1);
+            assert_eq!(report.routes[0].route, "/market/bolts");
+        }
     }
 }
 
@@ -144,15 +158,22 @@ fn inline_commonjs_router_tracks_both_possible_children_of_a_wrapper() {
 
 #[test]
 fn inline_commonjs_router_warns_without_guessing_an_unknown_target() {
-    let root = fixture("inline-unknown");
-    for filters in [vec![], vec!["shop.js".into()], vec!["wrap.js".into()]] {
-        let report = analyze_project(&root, None, &filters).unwrap();
-        assert_eq!(report.diagnostics.len(), 1);
-        assert_eq!(
-            report.diagnostics[0].message,
-            "Cannot resolve CommonJS router export"
-        );
+    for (case, wrapper) in [
+        ("inline-unknown", "wrap.js"),
+        ("inline-helper-cycle", "wrap.js"),
+        ("inline-helper-unavailable", "wrap.ts"),
+    ] {
+        let root = fixture(case);
+        for filters in [vec![], vec!["shop.js".into()], vec![wrapper.into()]] {
+            let report = analyze_project(&root, None, &filters).unwrap();
+            assert_eq!(report.diagnostics.len(), 1, "{case} {filters:?}");
+            assert_eq!(
+                report.diagnostics[0].message,
+                "Cannot resolve CommonJS router export"
+            );
+        }
+        let unrelated = analyze_project(&root, None, &["goods.js".into()]).unwrap();
+        assert!(unrelated.diagnostics.is_empty());
+        assert_eq!(unrelated.routes[0].route, "/bolts");
     }
-    let unrelated = analyze_project(&root, None, &["goods.js".into()]).unwrap();
-    assert!(unrelated.diagnostics.is_empty());
 }

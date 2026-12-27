@@ -1,11 +1,13 @@
+mod helper;
 mod origin;
 
 use super::super::helpers::{binding_name, binding_names};
 use crate::server_routes_extract::model::FileFacts;
+use helper::{Helper, Step};
 use origin::Origin;
 use oxc_ast::ast::{
-    CallExpression, Expression, FormalParameters, Function, Program, Statement,
-    VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
+    Argument, ArrowFunctionExpression, CallExpression, Expression, FormalParameters, Function,
+    Program, Statement, VariableDeclaration, VariableDeclarationKind,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
@@ -17,74 +19,75 @@ pub(super) fn sources<'a>(
     export: oxc_span::Span,
     facts: &FileFacts,
 ) -> Option<Vec<String>> {
-    let mut calls = Calls::default();
+    let mut calls = Calls {
+        scopes: vec![Scope::default()],
+        ..Calls::default()
+    };
     for import in &facts.imports {
-        calls
-            .bindings
-            .insert(import.local.clone(), Origin::module(import.source.clone()));
+        calls.bind(import.local.clone(), Origin::module(import.source.clone()));
     }
+    calls.hoist(&program.body);
     let mut value = None;
-    let mut declaration = None;
-    let name = facts.commonjs_export.as_deref();
     for statement in &program.body {
         match statement {
-            Statement::VariableDeclaration(vars) => {
-                for var in &vars.declarations {
-                    calls.bind(var, vars.kind);
-                    if name.is_some() && binding_name(&var.id).as_deref() == name {
-                        value = var.init.as_ref().map(Expression::get_inner_expression);
-                    }
-                }
-            }
-            Statement::ExpressionStatement(stmt) if name.is_none() => {
+            Statement::VariableDeclaration(vars) => calls.variables(vars),
+            Statement::ExpressionStatement(stmt) => {
                 if let Expression::AssignmentExpression(assign) =
                     stmt.expression.get_inner_expression()
                 {
                     if assign.span == export {
-                        value = Some(assign.right.get_inner_expression());
+                        value = Some(&assign.right);
                     }
                 }
-            }
-            Statement::FunctionDeclaration(func)
-                if func
-                    .id
-                    .as_ref()
-                    .is_some_and(|id| Some(id.name.as_str()) == name) =>
-            {
-                declaration = Some(func.as_ref());
             }
             _ => {}
         }
     }
-    match value {
-        Some(Expression::ArrowFunctionExpression(arrow)) => {
-            calls.parameters(&arrow.params);
-            calls.visit_arrow_function_body(&arrow.body);
-        }
-        Some(Expression::FunctionExpression(func)) => calls.function(func),
-        _ => {
-            if let Some(func) = declaration {
-                calls.function(func);
-            }
-        }
-    }
+    calls.follow(value.map(|expr| calls.origin(expr)).unwrap_or_default());
+    calls.run();
     // A dynamic target still warrants a warning, even without a known child.
     calls.forwarded.then(|| calls.sources.into_iter().collect())
 }
 
 #[derive(Default)]
-struct Calls {
-    bindings: HashMap<String, Origin>,
-    scopes: Vec<HashMap<String, Origin>>,
+struct Scope<'a> {
+    parent: Option<usize>,
+    bindings: HashMap<String, Origin<'a>>,
+}
+
+#[derive(Default)]
+struct Calls<'a> {
+    scopes: Vec<Scope<'a>>,
+    current: usize,
+    pending: Vec<Step<'a>>,
     forwarded: bool,
     sources: BTreeSet<String>,
 }
 
-impl Calls {
-    fn function<'a>(&mut self, func: &'a Function<'a>) {
-        if let Some(body) = &func.body {
-            self.parameters(&func.params);
-            self.visit_function_body(body);
+impl<'a> Calls<'a> {
+    fn push_scope(&mut self) {
+        let parent = Some(self.current);
+        self.current = self.scopes.len();
+        self.scopes.push(Scope {
+            parent,
+            ..Scope::default()
+        });
+    }
+
+    fn bind(&mut self, name: String, origin: Origin<'a>) {
+        self.scopes[self.current].bindings.insert(name, origin);
+    }
+
+    fn hoist(&mut self, statements: &'a [Statement<'a>]) {
+        for statement in statements {
+            if let Statement::FunctionDeclaration(func) = statement {
+                if let Some(id) = &func.id {
+                    self.bind(
+                        id.name.to_string(),
+                        Origin::Local(Helper::Function(func, self.current)),
+                    );
+                }
+            }
         }
     }
 
@@ -96,72 +99,85 @@ impl Calls {
                     (1, Some(_)) => Origin::Response,
                     _ => Origin::Unknown,
                 };
-                self.bindings.insert(name, origin);
+                self.bind(name, origin);
+            }
+        }
+        if let Some(rest) = &params.rest {
+            if let Some(name) = binding_name(&rest.rest.argument) {
+                self.bind(
+                    name,
+                    if params.items.is_empty() {
+                        Origin::Rest
+                    } else {
+                        Origin::Unknown
+                    },
+                );
             }
         }
     }
 
-    fn bind(&mut self, var: &VariableDeclarator<'_>, kind: VariableDeclarationKind) {
-        let origin = var
-            .init
-            .as_ref()
-            .map(|expr| self.origin(expr))
-            .unwrap_or_default();
-        let origin = match origin {
-            Origin::LocalFunction if kind != VariableDeclarationKind::Const => Origin::Unknown,
-            other => other,
-        };
-        for name in binding_names(&var.id) {
-            self.bindings.insert(name, origin.clone());
+    fn variables(&mut self, vars: &'a VariableDeclaration<'a>) {
+        for var in &vars.declarations {
+            let origin = var
+                .init
+                .as_ref()
+                .map(|expr| self.origin(expr))
+                .unwrap_or_default();
+            let origin = match origin {
+                Origin::Local(_) if vars.kind != VariableDeclarationKind::Const => Origin::Unknown,
+                other => other,
+            };
+            for name in binding_names(&var.id) {
+                self.bind(name, origin.clone());
+            }
         }
     }
 
-    fn forwards_request(&self, call: &CallExpression<'_>) -> bool {
-        let [first, second, ..] = call.arguments.as_slice() else {
-            return false;
-        };
-        first
-            .as_expression()
-            .is_some_and(|arg| matches!(self.origin(arg), Origin::Request))
-            && second
-                .as_expression()
-                .is_some_and(|arg| matches!(self.origin(arg), Origin::Response))
+    fn forwards_request(&self, call: &'a CallExpression<'a>) -> bool {
+        match call.arguments.as_slice() {
+            [Argument::SpreadElement(spread), ..] => {
+                matches!(self.origin(&spread.argument), Origin::Rest)
+            }
+            [first, second, ..] => {
+                first
+                    .as_expression()
+                    .is_some_and(|arg| matches!(self.origin(arg), Origin::Request))
+                    && second
+                        .as_expression()
+                        .is_some_and(|arg| matches!(self.origin(arg), Origin::Response))
+            }
+            _ => false,
+        }
     }
 }
 
-impl<'a> Visit<'a> for Calls {
+impl<'a> Visit<'a> for Calls<'a> {
     fn enter_scope(&mut self, _: ScopeFlags, _: &Cell<Option<ScopeId>>) {
-        self.scopes.push(std::mem::take(&mut self.bindings));
+        self.push_scope();
     }
 
     fn leave_scope(&mut self) {
-        self.bindings = self.scopes.pop().unwrap_or_default();
+        self.current = self.scopes[self.current].parent.unwrap_or_default();
     }
 
-    fn visit_formal_parameters(&mut self, params: &FormalParameters<'a>) {
-        // Nested function parameters can hide a captured binding.
-        for param in &params.items {
-            for name in binding_names(&param.pattern) {
-                self.bindings.insert(name, Origin::Unknown);
-            }
-        }
-        walk::walk_formal_parameters(self, params);
+    fn visit_statements(&mut self, statements: &oxc_allocator::ArenaVec<'a, Statement<'a>>) {
+        self.hoist(self.alloc(statements).as_slice());
+        walk::walk_statements(self, statements);
     }
+
+    // Only follow helpers called with the request and response.
+    fn visit_function(&mut self, _: &Function<'a>, _: ScopeFlags) {}
+    fn visit_arrow_function_expression(&mut self, _: &ArrowFunctionExpression<'a>) {}
 
     fn visit_variable_declaration(&mut self, vars: &VariableDeclaration<'a>) {
-        for var in &vars.declarations {
-            self.bind(var, vars.kind);
-            self.visit_variable_declarator(var);
-        }
+        self.variables(self.alloc(vars));
+        walk::walk_variable_declaration(self, vars);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        let call = self.alloc(call);
         if self.forwards_request(call) {
-            let origin = self.origin(&call.callee);
-            self.forwarded |= !matches!(origin, Origin::LocalFunction);
-            if let Origin::Modules(sources) = origin {
-                self.sources.extend(sources);
-            }
+            self.follow(self.origin(&call.callee));
         }
         walk::walk_call_expression(self, call);
     }

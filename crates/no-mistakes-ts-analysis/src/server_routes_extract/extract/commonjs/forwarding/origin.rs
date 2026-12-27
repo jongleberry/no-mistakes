@@ -1,19 +1,20 @@
 use super::super::server_module_from_require;
-use super::Calls;
+use super::{Calls, Helper};
 use oxc_ast::ast::Expression;
 use std::collections::BTreeSet;
 
 #[derive(Clone, Default)]
-pub(super) enum Origin {
+pub(super) enum Origin<'a> {
     Request,
     Response,
-    LocalFunction,
+    Rest,
+    Local(Helper<'a>),
     #[default]
     Unknown,
     Modules(BTreeSet<String>),
 }
 
-impl Origin {
+impl Origin<'_> {
     pub(super) fn module(source: String) -> Self {
         Self::Modules(BTreeSet::from([source]))
     }
@@ -37,17 +38,21 @@ impl Origin {
     }
 }
 
-impl Calls {
-    pub(super) fn origin(&self, expr: &Expression<'_>) -> Origin {
+impl<'a> Calls<'a> {
+    pub(super) fn origin(&self, expr: &'a Expression<'a>) -> Origin<'a> {
         let expr = expr.get_inner_expression();
         match expr {
-            Expression::Identifier(id) => std::iter::once(&self.bindings)
-                .chain(self.scopes.iter().rev())
-                .find_map(|scope| scope.get(id.name.as_str()))
-                .cloned()
-                .unwrap_or_default(),
-            Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-                Origin::LocalFunction
+            Expression::Identifier(id) => {
+                std::iter::successors(Some(self.current), |index| self.scopes[*index].parent)
+                    .find_map(|index| self.scopes[index].bindings.get(id.name.as_str()))
+                    .cloned()
+                    .unwrap_or_default()
+            }
+            Expression::ArrowFunctionExpression(arrow) => {
+                Origin::Local(Helper::Arrow(arrow, self.current))
+            }
+            Expression::FunctionExpression(func) => {
+                Origin::Local(Helper::Function(func, self.current))
             }
             Expression::CallExpression(call) => server_module_from_require(expr)
                 .map(|source| Origin::module(source.into_owned()))

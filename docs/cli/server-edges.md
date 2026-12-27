@@ -20,6 +20,11 @@ the prefix unverified. A query for `goods.js` alone shows `/bolts` with the
 warning when the wrapper can be traced to that file. If a conditional picks
 between two routers, either child query keeps the warning.
 
+The inventory follows local helpers that receive the request and response,
+including calls that spread a rest parameter. A helper that answers the
+request or only calls `next()` needs no warning. A recursive cycle or a
+helper whose body is unavailable leaves the mount unverified.
+
 A dynamic module name in `require(moduleName)` also triggers a warning,
 even after middleware.
 

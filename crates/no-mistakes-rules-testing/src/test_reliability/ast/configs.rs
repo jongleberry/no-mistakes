@@ -3,6 +3,7 @@ use no_mistakes_ts_facts::ast::js_literal;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, Program};
 
+mod arguments;
 mod changes;
 mod choices;
 mod combinations;
@@ -33,12 +34,12 @@ impl<'ast> Collector<'_, 'ast> {
                 self.vitest_projects(projects);
             } else {
                 let configs = self.exported_configs(export.as_ref(), Runner::Vitest);
-                self.vitest_config(&configs);
+                self.config_with_argument(export.as_ref(), &configs, Runner::Vitest);
             }
         }
         if demand.playwright_config {
             let configs = self.exported_configs(export.as_ref(), Runner::Playwright);
-            self.playwright_config(&configs);
+            self.config_with_argument(export.as_ref(), &configs, Runner::Playwright);
         }
     }
 

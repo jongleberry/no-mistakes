@@ -10,9 +10,10 @@ use oxc_semantic::{Semantic, SymbolId};
 
 mod changed;
 mod detect;
+mod values;
 pub use detect::has_local_project_list_exports;
 
-/// Collects unchanged exported `const` project lists and local import aliases
+/// Collects project lists, project objects, identity functions and aliases
 /// from a module's already-parsed program and semantic model.
 pub fn collect_exported_project_lists<'a>(
     source: &str,
@@ -32,13 +33,23 @@ pub fn collect_exported_project_lists<'a>(
     for statement in &program.body {
         match statement {
             Statement::ExportDeclaration(e) => {
-                collect_var_export(&mut collector, &mut result, &e.declaration);
+                if let Declaration::FunctionDeclaration(f) = &e.declaration {
+                    if let Some(name) = f.name() {
+                        values::function(&collector, &mut result, name.as_str(), f);
+                    }
+                } else {
+                    collect_var_export(&mut collector, &mut result, &e.declaration);
+                }
             }
             Statement::ExportNamedDeclaration(e) if !e.export_kind.is_type() => {
                 collect_named_exports(&mut collector, &mut result, &e.specifiers);
             }
             Statement::ExportDefaultDeclaration(e) => {
-                if let Some(expr) = e.declaration.as_expression() {
+                if let oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) =
+                    &e.declaration
+                {
+                    values::function(&collector, &mut result, "default", f);
+                } else if let Some(expr) = e.declaration.as_expression() {
                     record_expr(&mut collector, &mut result, "default", expr);
                 }
             }
@@ -125,7 +136,9 @@ fn record_expr<'ast>(
             exported_name.to_owned(),
             ExportedProjectList { vitest, playwright },
         );
-    } else if !collector.reads_changed(expr) {
+    } else if !collector.reads_changed(expr)
+        && !values::record(collector, result, exported_name, expr)
+    {
         if let Some(origin) = collector.origin(expr) {
             insert_alias(result, exported_name, origin);
         }

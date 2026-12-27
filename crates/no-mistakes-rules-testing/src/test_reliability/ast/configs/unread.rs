@@ -107,6 +107,7 @@ impl<'ast> Collector<'_, 'ast> {
                 return Some(SettingsImport {
                     import: ImportRef::new(&js_literal(module), &module_export_name(name)),
                     called,
+                    argument: None,
                     members: Vec::new(),
                     module: None,
                 });
@@ -131,6 +132,7 @@ impl<'ast> Collector<'_, 'ast> {
         Some(SettingsImport {
             import: ImportRef::new(&origin.module, name),
             called,
+            argument: None,
             members,
             module: None,
         })

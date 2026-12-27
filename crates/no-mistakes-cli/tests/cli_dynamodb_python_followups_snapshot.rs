@@ -171,7 +171,17 @@ fn celery_tasks_check_json_snapshot() {
         "celery-tasks",
     );
     let config = root.join(".no-mistakes.yml");
-    let reports = assert_saved_fixture_report("celery_tasks", &[("tasks", root, config)], &[], &[]);
+    let review = root.with_file_name("celery-review");
+    let config_review = review.join(".no-mistakes.yml");
+    let reports = assert_saved_fixture_report(
+        "celery_tasks",
+        &[("tasks", root, config), ("review", review, config_review)],
+        &[],
+        &[],
+    );
+    let review = &reports["review"]["report"];
+    assert_eq!(review["rules"].as_array().unwrap().len(), 6);
+    assert_eq!(review["advisories"].as_array().unwrap().len(), 1);
     let report = &reports["tasks"]["report"];
     assert_eq!(report["rules"].as_array().unwrap().len(), 9);
     assert_eq!(report["advisories"].as_array().unwrap().len(), 2);

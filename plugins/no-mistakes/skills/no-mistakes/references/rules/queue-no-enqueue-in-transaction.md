@@ -367,11 +367,15 @@ positional parameter represents the task. Configuring `apply_async` also covers
 its `retry` method, which resubmits the task. To identify imported tasks, list
 their absolute `(module, export)` pair. For example, in `shop/views.py`,
 `from .tasks import send_receipt` matches `shop.tasks` / `send_receipt`.
+For a source layout such as `src/shop/views.py`, include `src` in
+`tests.python.packages` to resolve that same import.
 
 The rule follows plain synchronous helpers in the same file and reports the
 call inside the transaction. To defer a helper, pass a lambda, a
 `functools.partial`, or a nested function to `transaction.on_commit`.
 Calling the helper while constructing the callback still runs it immediately.
+A nested helper sees captured variables at the call. Creating a generator
+expression evaluates its first iterable immediately and defers the body.
 
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are

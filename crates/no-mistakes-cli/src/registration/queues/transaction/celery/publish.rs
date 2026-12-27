@@ -39,7 +39,10 @@ impl CallFinder<'_, '_, '_> {
             return;
         }
         let receiver = resolve_expr(&attr.value, self.scope);
-        if static_method == "retry" && !matches!(receiver, Some(Binding::BoundTask(_))) {
+        if static_method == "retry"
+            && !matches!(receiver, Some(Binding::BoundTask(_)))
+            && !matches!(&receiver, Some(Binding::Uncertain(u)) if u.bound_task)
+        {
             return;
         }
         let line = line();

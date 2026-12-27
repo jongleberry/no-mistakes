@@ -4,6 +4,7 @@ mod calls;
 mod functions;
 mod helpers;
 mod publish;
+mod roots;
 mod scope;
 mod walk;
 
@@ -39,6 +40,11 @@ pub(crate) fn collect(
             |p| p.extension().is_some_and(|e| e == "py"),
         )?;
         let policy = request.config.effective_rule_analysis(rule)?.unanalyzable;
+        let roots = roots::import_roots(
+            request.root,
+            &request.config.tests.python.packages,
+            &sources.inventory().paths(),
+        );
         for path in files {
             let Some((source, module)) = input(
                 sources,
@@ -51,7 +57,11 @@ pub(crate) fn collect(
                 continue;
             };
             let file = relative_slash_path(request.root, &path);
-            for (line, method, kind) in walk::violations(&module, &source, &targets, &file) {
+            let module_file = roots
+                .iter()
+                .find(|dir| path.starts_with(dir))
+                .map_or_else(|| file.clone(), |dir| relative_slash_path(dir, &path));
+            for (line, method, kind) in walk::violations(&module, &source, &targets, &module_file) {
                 let file = file.clone();
                 match kind {
                     calls::FindingKind::Definite(task) => {

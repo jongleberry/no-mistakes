@@ -1,0 +1,77 @@
+from celery import shared_task
+from django.db import transaction
+from .tasks import send_receipt
+
+
+class DryRunTask:
+    def delay(self, order):
+        pass
+
+
+def closure(order):
+    task = send_receipt
+
+    def dispatch():
+        task.delay(order)
+
+    task = DryRunTask()
+    with transaction.atomic():
+        dispatch()  # dry run
+        task = send_receipt
+        dispatch()  # publishes
+        send_receipt.delay(order)
+
+
+def late_binding(order):
+    task = DryRunTask()
+
+    def dispatch():
+        task.delay(order)
+
+    task = send_receipt
+    with transaction.atomic():
+        dispatch()
+
+
+def jobs(ids):
+    return (send_receipt.delay(i) for i in ids if send_receipt.delay(i))
+
+
+def eager(ids):
+    return [send_receipt.delay(i) for i in ids]
+
+
+def immediate(order):
+    return (i for i in send_receipt.delay(order))
+
+
+def submit(ids):
+    with transaction.atomic():
+        pending = jobs(ids)
+        eager(ids)
+        immediate(ids[0])
+    list(pending)
+
+
+@shared_task(bind=True)
+def conditional(self, dry_run):
+    target = self
+    if dry_run:
+        target = DryRunTask()
+    with transaction.atomic():
+        target.retry()
+        unrelated = DryRunTask()
+        unrelated.retry()
+
+
+def sibling_helpers(order):
+    task = send_receipt
+
+    def dispatch():
+        task.delay(order)
+
+    def relay(task):
+        dispatch()
+
+    with transaction.atomic():
+        relay(DryRunTask())

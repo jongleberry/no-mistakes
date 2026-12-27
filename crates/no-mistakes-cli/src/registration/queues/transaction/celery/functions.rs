@@ -87,7 +87,12 @@ impl Walker<'_, '_> {
             self.eval_expr(d, scope, in_tx, false);
         }
         let helper = helper_id(node);
-        if !self.collect_only && (!in_tx.is_active() || helper.is_some()) {
+        if let Some(id) = helper.filter(|_| self.in_function && !self.collect_only) {
+            self.effects
+                .nested
+                .insert(id, (self.effects.current, std::rc::Rc::new(node.clone())));
+        }
+        if !self.collect_only && !in_tx.is_active() {
             let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
                 acc.enter(b::tx_boundary_state(&d.expression, scope, self.targets))
             });
@@ -107,7 +112,10 @@ impl Walker<'_, '_> {
             ) {
                 inner.insert(param.name().to_string(), Binding::BoundTask(name.clone()));
             }
-            let enclosing = std::mem::replace(&mut self.effects.current, helper);
+            let enclosing = std::mem::replace(
+                &mut self.effects.current,
+                helper.filter(|_| !self.in_function),
+            );
             let prev_fn = self.in_function;
             let (prev_loop, prev_try) =
                 (self.loop_exits.take(), std::mem::take(&mut self.try_states));

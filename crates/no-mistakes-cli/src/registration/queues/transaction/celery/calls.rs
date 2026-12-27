@@ -74,7 +74,19 @@ impl CallFinder<'_, '_, '_> {
                 }
             }
             ExprKind::Comprehension => {
-                if let Some((gens, key, value)) = as_comprehension(expr) {
+                if let Expr::Generator(generator) = expr {
+                    // Only the leftmost iterable runs when the generator is created.
+                    if let Some(first) = generator.generators.first() {
+                        find_calls(
+                            self.source,
+                            self.targets,
+                            &first.iter,
+                            self.scope,
+                            self.in_tx,
+                            self.out,
+                        );
+                    }
+                } else if let Some((gens, key, value)) = as_comprehension(expr) {
                     self.walk_comp(gens, key.into_iter().chain([value]));
                 }
             }

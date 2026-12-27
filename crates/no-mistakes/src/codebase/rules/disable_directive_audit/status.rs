@@ -10,7 +10,12 @@ use crate::codebase::ts_source::{project_directive, HostDirective, Misplacement}
 // schema consumer enabled. Generated-column predicates is in RULE_IDS.
 const STATEMENT_RULES: &[&str] = &[
     "postgres-bounded-statements",
+    "postgres-conflict-ordering",
     "postgres-explicit-columns",
+    "postgres-lock-inventory",
+    "postgres-lock-reason",
+    "postgres-no-duplicate-keyed-lookups",
+    "postgres-no-offset",
     "postgres-no-transformed-uuid-predicates",
     "postgres-required-predicates",
     "postgres-sql-shape-policy",
@@ -80,7 +85,6 @@ impl RuleStatus {
         }
         let selector_skipped = scope.selector_skipped.contains(rule)
             || (shared
-                && !enabled
                 && schema::RULE_IDS
                     .iter()
                     .chain(STATEMENT_RULES)

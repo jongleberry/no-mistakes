@@ -491,6 +491,8 @@ identifies the affected rule. This name is only for directives.
 Grouped advisories retain application names and numbers. If a selected rule
 could not finish analyzing the file, the audit cannot establish that the
 shared directive was unused and skips that finding.
+The audit also defers that decision when `--only` or `--skip` leaves out a
+rule that could use the directive, even if another SQL rule still runs.
 
 When `baselineRatchet` is enabled, the ratchet counts unreadable SQL as
 `unanalyzable` sites before rule suppression. Neither a shared directive nor

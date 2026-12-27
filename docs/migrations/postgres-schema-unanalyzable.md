@@ -209,6 +209,8 @@ appears once in the group. JSON keeps both records.
 Grouped advisories retain application names and numbers. If a selected rule
 could not finish analyzing the file, the audit cannot establish that the
 shared directive was unused and skips that finding.
+The audit also defers that decision when `--only` or `--skip` leaves out a
+rule that could use the directive, even if another SQL rule still runs.
 
 ```sql
 -- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately

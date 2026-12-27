@@ -51,9 +51,12 @@ pub(crate) fn sql_file(f: &RuleFinding) -> bool {
 pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<Cow<'_, str>> {
     // Advisory verdicts use the runner's native SQL translation, including
     // the UUID predicate rule whose target differs from native-sql-parse.
-    if let Some(rest) = super::results::advisories::sql::unparsed_sql(&f.rule)
-        .and_then(|text| f.message.strip_suffix(text))
-    {
+    let advisory = super::results::advisories::sql::unparsed_sql(&f.rule).or_else(|| {
+        (f.rule == "postgres-no-offset" && sql_file(f)).then_some(
+            "executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
+        )
+    });
+    if let Some(rest) = advisory.and_then(|text| f.message.strip_suffix(text)) {
         let location = format!("{}:{}: ", f.file, f.line);
         // Application labels follow the location. Configured messages precede it.
         if let Some((prefix, label)) = rest.rsplit_once(&location) {
@@ -68,6 +71,17 @@ pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<Cow<'_, str>> {
         }
     }
     let message = match f.rule.as_str() {
+        // These two rules omit the location from the message. Match only
+        // parser failures, never a wildcard mapping or an inventory change.
+        "postgres-conflict-ordering" if sql_file(f) => return f.message.strip_suffix(
+            "keep INSERT ... ON CONFLICT SQL statically parseable so canonical ordering can be checked"
+        ).map(Cow::Borrowed),
+        "postgres-lock-inventory" if sql_file(f) => return f.message.strip_suffix(
+            "incomplete PostgreSQL lock inventory (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable"
+        ).map(Cow::Borrowed),
+        "postgres-lock-reason" if sql_file(f) => "cannot verify postgres-lock-reason (SQL could not be parsed completely). Make the configured SQL or helper call statically analyzable, suppress with `no-mistakes-disable-next-line postgres-lock-reason: reason`, or set options.unanalyzable to advise or ignore",
+        "postgres-no-offset" if sql_file(f) => "SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+        "postgres-no-duplicate-keyed-lookups" if sql_file(f) => "SQL could not be parsed, so duplicate keyed lookups cannot be checked; rewrite it as parseable SQL, or set unanalyzable: advise or ignore",
         "postgres-bounded-statements" => "SQL could not be analyzed for bounded statements",
         "postgres-explicit-columns" => "SQL could not be analyzed for explicit columns",
         "postgres-generated-column-predicates" => "SQL could not be analyzed for generated column predicates",

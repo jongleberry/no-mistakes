@@ -11,8 +11,8 @@ pub(super) struct Candidate {
     pub constructed: bool,
     /// Which argument is the processor, when no callee name has to resolve first.
     pub processor: Option<usize>,
-    /// The arguments that are plain identifiers.
-    pub args: Vec<Option<String>>,
+    /// Local processor candidates, including either arm of a conditional.
+    pub args: Vec<Vec<String>>,
     /// Where the declaration starts, which names the worker.
     pub start: u32,
 }
@@ -41,9 +41,12 @@ impl Index {
         };
         let args = args
             .iter()
-            .map(|arg| match arg.as_expression()?.get_inner_expression() {
-                Expression::Identifier(id) => Some(id.name.to_string()),
-                _ => None,
+            .map(|arg| {
+                let mut names = Vec::new();
+                if let Some(expr) = arg.as_expression() {
+                    processor_names(expr, &mut names);
+                }
+                names
             })
             .collect();
         self.workers.push(Candidate {
@@ -89,8 +92,19 @@ impl Index {
             callee: String::new(),
             constructed: true,
             processor: Some(1),
-            args: vec![None, processor],
+            args: vec![Vec::new(), processor.into_iter().collect()],
             start,
         });
+    }
+}
+
+fn processor_names(expr: &Expression<'_>, names: &mut Vec<String>) {
+    match expr.get_inner_expression() {
+        Expression::Identifier(id) => names.push(id.name.to_string()),
+        Expression::ConditionalExpression(branch) => {
+            processor_names(&branch.consequent, names);
+            processor_names(&branch.alternate, names);
+        }
+        _ => {}
     }
 }

@@ -32,7 +32,7 @@ pub(super) struct Index {
 impl Index {
     pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, u32)> {
         self.invalidate_writes();
-        let mut spans: FxHashMap<(u32, u32), Vec<u32>> = FxHashMap::default();
+        let mut spans = Vec::new();
         for Candidate {
             scope,
             callee,
@@ -56,23 +56,14 @@ impl Index {
                     None => continue,
                 },
             };
-            if let Some(Some(name)) = args.get(processor) {
+            for name in args.get(processor).into_iter().flatten() {
                 if let Binding::Callable(span) = self.lookup(*scope, name) {
-                    spans
-                        .entry((span.start, span.end))
-                        .or_default()
-                        .push(*start);
+                    spans.push((span.start, span.end, *start));
                 }
             }
         }
-        // A shared callable cannot be assigned one enclosing worker soundly.
-        let mut spans: Vec<_> = spans
-            .into_iter()
-            .filter_map(|((start, end), workers)| {
-                (workers.len() == 1).then(|| (start, end, workers[0]))
-            })
-            .collect();
         spans.sort_unstable();
+        spans.dedup();
         spans
     }
 

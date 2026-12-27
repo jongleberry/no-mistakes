@@ -77,23 +77,7 @@ impl QueueVisitor<'_> {
         }
     }
 
-    pub(super) fn wrapped_callback(&self, expr: &Expression<'_>) -> bool {
-        let Expression::CallExpression(call) = expr else {
-            return false;
-        };
-        if self.discards_callback(call) {
-            return false;
-        }
-        call.arguments
-            .iter()
-            .filter_map(|arg| arg.as_expression())
-            .any(|arg| {
-                let arg = arg.get_inner_expression();
-                arg.is_function() || self.wrapped_callback(arg)
-            })
-    }
-
-    fn discards_callback(&self, call: &CallExpression<'_>) -> bool {
+    pub(super) fn discards_callback(&self, call: &CallExpression<'_>) -> bool {
         let (Expression::Identifier(id), [_], Some(scope)) =
             (&call.callee, call.arguments.as_slice(), self.scoping)
         else {

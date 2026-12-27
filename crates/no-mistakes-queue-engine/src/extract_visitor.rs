@@ -16,6 +16,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 mod bindings;
+mod branches;
 mod enqueue_calls;
 pub(super) mod forwarding;
 mod helpers;
@@ -140,7 +141,13 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::visit_arrow(self, arrow);
     }
     fn visit_switch_statement(&mut self, stmt: &SwitchStatement<'a>) {
-        super::extract_factory::visit_switch(self, stmt);
+        branches::visit_switch(self, stmt);
+    }
+    fn visit_statements(&mut self, statements: &oxc_allocator::Vec<'a, Statement<'a>>) {
+        branches::statements(self, statements);
+    }
+    fn visit_if_statement(&mut self, branch: &oxc_ast::ast::IfStatement<'a>) {
+        branches::visit_branch(self, branch);
     }
     fn visit_variable_declaration(&mut self, decl: &VariableDeclaration<'a>) {
         self.note_const_declaration(decl);

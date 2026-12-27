@@ -148,16 +148,21 @@ impl<'a> QueueVisitor<'a> {
 
 impl QueueVisitor<'_> {
     pub(crate) fn enter_worker(&mut self, span: oxc_span::Span) -> bool {
-        let Some(worker) = self
+        let Some(&(start, end, _)) = self
             .processor_spans
             .iter()
             .filter(|record| span.start >= record.0 && span.end <= record.1)
             .min_by_key(|record| record.1.saturating_sub(record.0))
-            .map(|record| record.2)
         else {
             return false;
         };
-        self.workers.enter(worker);
+        let owners = self
+            .processor_spans
+            .iter()
+            .filter(|record| record.0 == start && record.1 == end)
+            .map(|record| record.2)
+            .collect();
+        self.workers.enter(owners);
         true
     }
 }

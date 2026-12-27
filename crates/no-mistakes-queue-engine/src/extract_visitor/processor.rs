@@ -42,8 +42,9 @@ impl<'a> QueueVisitor<'a> {
         }
         let module = expr.and_then(|expr| self.module_reference(expr));
         if module.is_none() {
-            if expr.is_some_and(|expr| self.wrapped_callback(expr)) {
-                self.workers.wrapped_callbacks.insert(worker_start);
+            if matches!(expr, Some(Expression::CallExpression(call)) if self.discards_callback(call))
+            {
+                self.workers.discarded_callbacks.insert(worker_start);
             }
             self.facts
                 .unresolved_processor_paths

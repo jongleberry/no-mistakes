@@ -11,8 +11,9 @@ use std::ops::Range;
 
 #[derive(Default)]
 pub(crate) struct WorkerOwners {
-    stack: Vec<u32>,
-    pub(super) wrapped_callbacks: FxHashSet<u32>,
+    stack: Vec<Vec<u32>>,
+    pub(crate) literal_depth: Option<usize>,
+    pub(super) discarded_callbacks: FxHashSet<u32>,
     read: FxHashSet<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
@@ -23,9 +24,9 @@ pub(crate) struct WorkerOwners {
 }
 
 impl WorkerOwners {
-    pub(crate) fn enter(&mut self, start: u32) {
-        self.read.insert(start);
-        self.stack.push(start);
+    pub(crate) fn enter(&mut self, starts: Vec<u32>) {
+        self.read.extend(&starts);
+        self.stack.push(starts);
     }
 
     pub(crate) fn leave(&mut self) {
@@ -37,29 +38,38 @@ impl WorkerOwners {
     }
 
     pub(crate) fn note_job(&mut self, job: String) {
-        if let Some(&worker) = self.stack.last() {
-            self.jobs.entry(worker).or_default().push(job);
+        for &worker in self.stack.last().into_iter().flatten() {
+            self.jobs.entry(worker).or_default().push(job.clone());
         }
     }
 
     pub(crate) fn note_dynamic(&mut self) {
-        self.dynamic.extend(self.stack.last().copied());
+        self.dynamic.extend(self.stack.last().into_iter().flatten());
+    }
+
+    // Dispatch belongs to every registration. A producer or sweep needs
+    // one enclosing queue and cannot pick an arbitrary registration.
+    fn unique_owner(&self) -> Option<u32> {
+        let [worker] = self.stack.last()?.as_slice() else {
+            return None;
+        };
+        Some(*worker)
     }
 
     pub(crate) fn own_producers(&mut self, producers: Range<usize>) {
-        if let Some(&worker) = self.stack.last() {
+        if let Some(worker) = self.unique_owner() {
             self.producers.extend(producers.map(|at| (at, worker)));
         }
     }
 
     pub(crate) fn own_wrapper(&mut self, wrapper: usize) {
-        if let Some(&worker) = self.stack.last() {
+        if let Some(worker) = self.unique_owner() {
             self.wrappers.push((wrapper, worker));
         }
     }
 
     pub(crate) fn note_sweep(&mut self, call: SweepCall) {
-        if let Some(&worker) = self.stack.last() {
+        if let Some(worker) = self.unique_owner() {
             self.sweeps.push((worker, call));
         }
     }
@@ -81,7 +91,7 @@ impl WorkerOwners {
             let worker = &mut facts.workers[index];
             // An opaque wrapper preserves literal evidence but cannot prove
             // the callback is the registered processor for every job.
-            if !worker.local_processor && !self.wrapped_callbacks.contains(start) {
+            if self.discarded_callbacks.contains(start) {
                 continue;
             }
             worker.jobs = self.jobs.remove(start).unwrap_or_default();

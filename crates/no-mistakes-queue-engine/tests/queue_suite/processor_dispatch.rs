@@ -113,3 +113,75 @@ fn an_inner_callback_keeps_literal_jobs_and_reports_an_unmatched_producer() {
         report.check
     );
 }
+
+#[test]
+fn literal_dispatch_keeps_the_unmatched_invoice() {
+    for form in [
+        "switch",
+        "if",
+        "bind",
+        "object",
+        "conditional",
+        "named-conditional",
+    ] {
+        let report = analyze_project(&fixture(&format!("dispatch-{form}")), None, &[]).unwrap();
+        let worker = &report.workers[0];
+        assert_eq!(worker.jobs, ["send-email"], "{form}");
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from.ends_with("#send-email")),
+            "{form}"
+        );
+        assert!(
+            report.check.iter().any(|finding| {
+                finding.kind == "unmatched-producer"
+                    && finding.job.as_deref() == Some("send-invoice")
+            }),
+            "{form}: {:?}",
+            report.check
+        );
+    }
+}
+
+#[test]
+fn only_uses_reachable_by_other_names_make_dispatch_uncertain() {
+    let report = analyze_project(&fixture("dispatch-paths"), None, &[]).unwrap();
+    for (name, jobs) in [
+        ("guard", vec!["email"]),
+        ("group", vec!["email", "sms"]),
+        ("chain", vec!["email", "sms"]),
+    ] {
+        let worker = report
+            .workers
+            .iter()
+            .find(|worker| worker.queue_name.as_deref() == Some(name))
+            .unwrap();
+        assert_eq!(worker.jobs, jobs, "{name}");
+        assert!(!worker.wildcard, "{worker:?}");
+    }
+    for name in ["before", "after", "fallback", "default", "closure"] {
+        let worker = report
+            .workers
+            .iter()
+            .find(|worker| worker.queue_name.as_deref() == Some(name))
+            .unwrap();
+        assert!(worker.wildcard, "{worker:?}");
+    }
+}
+
+#[test]
+fn both_workers_read_a_shared_processor() {
+    let report = analyze_project(&fixture("dispatch-shared"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 2);
+    for job in ["one", "two"] {
+        assert!(
+            report
+                .edges
+                .iter()
+                .any(|edge| edge.from.ends_with(&format!("#{job}"))),
+            "{job}"
+        );
+    }
+}

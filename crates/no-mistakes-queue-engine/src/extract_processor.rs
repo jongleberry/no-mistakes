@@ -84,8 +84,6 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     if visitor.workers.observations.contains(&id.span.start) {
         return;
     }
-    // Any bare reference can expose the entire job, including shorthand
-    // properties, destructuring initializers and arguments to constructors.
     if visitor.job_frames.iter().any(|frame| {
         frame
             .name_idents
@@ -156,7 +154,7 @@ pub(super) fn check_input(visitor: &mut QueueVisitor<'_>, params: &FormalParamet
     }
 }
 
-fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
+pub(crate) fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
     visitor.facts.referenced_jobs.push(job.clone());
     visitor.workers.note_job(job);
@@ -170,12 +168,14 @@ fn note_dynamic(visitor: &mut QueueVisitor<'_>) {
 // An escape can hide dispatch, but it does not establish a second dispatching
 // function that would invalidate literal cases in an imported processor.
 fn mark_uncertain(visitor: &mut QueueVisitor<'_>) {
+    if visitor.workers.literal_depth == Some(visitor.function_stack.len()) {
+        return;
+    }
     visitor.facts.referenced_jobs_dynamic = true;
     visitor.workers.note_dynamic();
 }
 
-/// Record the innermost function that noted a job. A note outside every
-/// function records nothing.
+/// Record the innermost function that noted a job.
 pub(super) fn record_dispatch_scope(scopes: &mut HashSet<u32>, function_stack: &[u32]) {
     if let Some(&span) = function_stack.last() {
         scopes.insert(span);

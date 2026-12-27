@@ -7,10 +7,8 @@ use std::path::Path;
 impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
         if let oxc_ast::ast::Declaration::FunctionDeclaration(function) = &export.declaration {
-            if let Some(id) = &function.id {
-                self.facts
-                    .exports
-                    .insert(id.name.to_string(), id.name.to_string());
+            if let Some(id) = self.exported_factory(function) {
+                self.facts.exports.insert(id.clone(), id);
             }
         }
         if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
@@ -22,15 +20,31 @@ impl<'a> ServerRouteVisitor<'a> {
         }
     }
 
-    pub(super) fn record_default_export(
+    fn exported_factory(&self, function: &oxc_ast::ast::Function<'_>) -> Option<String> {
+        let name = function.id.as_ref()?.name.as_str();
+        self.facts
+            .express_factories
+            .contains_key(name)
+            .then(|| name.to_owned())
+    }
+
+    pub(super) fn visit_default_export(
         &mut self,
-        export: &oxc_ast::ast::ExportDefaultDeclaration<'_>,
+        export: &oxc_ast::ast::ExportDefaultDeclaration<'a>,
     ) {
         self.hono_default(&export.declaration);
-        let local =
+        let mut local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
         if let Some(expr) = export.declaration.as_expression() {
             self.bind_hono_chain(&local, expr);
+        }
+        oxc_ast_visit::walk::walk_export_default_declaration(self, export);
+        if let oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) =
+            &export.declaration
+        {
+            if let Some(factory) = self.exported_factory(f) {
+                local = factory;
+            }
         }
         self.facts.exports.insert("default".to_string(), local);
     }
@@ -133,9 +147,6 @@ pub(super) fn default_export_name(
 ) -> Option<String> {
     match decl {
         oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
-        oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
-            f.id.as_ref().map(|id| id.name.to_string())
-        }
         _ => None,
     }
 }

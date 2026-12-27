@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import { auth } from "./auth";
 import goods from "./goods.js";
-import { makeApp, makeRouter } from "./factory";
+import makeApp, { makeRouter } from "./factory";
 const app = express();
 const first = Router();
 const second = Router();

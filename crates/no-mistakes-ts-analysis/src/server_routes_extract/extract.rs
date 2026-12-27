@@ -137,13 +137,12 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
-        self.record_export_variables(export);
         walk::walk_export_declaration(self, export);
+        self.record_export_variables(export);
     }
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
-        self.record_default_export(export);
-        walk::walk_export_default_declaration(self, export);
+        self.visit_default_export(export);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

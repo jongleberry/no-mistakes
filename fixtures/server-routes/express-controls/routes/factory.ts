@@ -5,7 +5,7 @@ export function makeRouter() {
   return router;
 }
 
-export function makeApp() {
+export default function makeApp() {
   const app = Router();
   const router = Router();
   router.get("/detail", handler);

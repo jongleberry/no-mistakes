@@ -67,8 +67,7 @@ pub fn project<T>(
     let mut translated = String::new();
     let parsed = prepared.map(|(source, prepared)| {
         recovery.parse(
-            source,
-            &mut translated,
+            (source, &mut translated),
             prepared,
             plan,
             schema_selected,

@@ -25,8 +25,7 @@ pub(super) struct Recovery {
 impl Recovery {
     pub fn parse<'a>(
         &mut self,
-        source: &str,
-        translated: &'a mut String,
+        (source, translated): (&str, &'a mut String),
         mut prepared: PreparedSql<'a>,
         plan: &SqlDemand,
         schema_selected: bool,
@@ -44,9 +43,14 @@ impl Recovery {
         if parsed.is_err() {
             if let Some(sql) = super::super::python_sql::file_parameters(source) {
                 *translated = sql;
-                prepared = PreparedSql::new(translated);
+                let retry = PreparedSql::new(translated);
                 statement_locations.clear();
-                parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+                parsed = retry.parse_policy_with_locations(Some(statement_locations));
+                // A failed translation can change native modulo expressions.
+                // Recover from the original tokens in that case.
+                if parsed.is_ok() {
+                    prepared = retry;
+                }
             }
         }
         let failed = parsed.is_err();

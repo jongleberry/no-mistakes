@@ -1,1 +1,2 @@
+SELECT 10%sqrt(4) OFFSET 20;
 SELECT id FROM a WHERE (

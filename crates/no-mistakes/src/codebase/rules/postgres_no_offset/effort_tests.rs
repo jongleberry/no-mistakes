@@ -113,6 +113,12 @@ fn mixed_max_application_keeps_max_profile_and_borrows_its_sql_projection() {
 #[test]
 fn malformed_sql_is_uncertainty_and_never_proven_clear() {
     let mut cfg = load(".no-mistakes.low-advise.yml");
+    // This assertion covers embedded executor verdicts only.
+    cfg.rules[0]
+        .options
+        .as_mapping_mut()
+        .unwrap()
+        .remove("sqlInclude");
     cfg.rules[0].options.as_mapping_mut().unwrap().insert(
         "include".into(),
         serde_yaml::from_str("[src/invalid.ts]").unwrap(),

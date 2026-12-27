@@ -8,8 +8,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "q/broken.sql",
-          "line": 1,
-          "message": "q/broken.sql:1: executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
+          "line": 2,
+          "message": "q/broken.sql:2: executed SQL could not be parsed; rewrite it as parseable SQL, or set unanalyzable: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "SELECT id FROM a WHERE (",
           "target": "native-sql-parse"
@@ -20,6 +20,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "q/broken.sql",
+          "line": 1,
+          "message": "q/broken.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT 10%sqrt(4) OFFSET 20;",
+          "target": "offset"
+        },
         {
           "file": "q/escaped.sql",
           "line": 1,
@@ -76,7 +84,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "q/broken.sql",
           "line": 1,
-          "message": "q/broken.sql:1: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "message": "q/broken.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT 10%sqrt(4) OFFSET 20;",
+          "target": "offset"
+        },
+        {
+          "file": "q/broken.sql",
+          "line": 2,
+          "message": "q/broken.sql:2: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
           "rule": "postgres-no-offset",
           "sourceLine": "SELECT id FROM a WHERE (",
           "target": "unanalyzable"
@@ -134,6 +150,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "q/broken.sql",
+          "line": 1,
+          "message": "q/broken.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT 10%sqrt(4) OFFSET 20;",
+          "target": "offset"
+        },
         {
           "file": "q/escaped.sql",
           "line": 1,

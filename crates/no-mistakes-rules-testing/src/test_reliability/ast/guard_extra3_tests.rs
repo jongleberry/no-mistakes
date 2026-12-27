@@ -82,8 +82,6 @@ fn global_and_imported_process_writes_invalidate_correlation() {
     }
     let global_retry = "const ci = Boolean(process.env.CI); globalThis.process.env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\", retries: process.env.CI ? 0 : 2 });";
     assert_eq!(retry_flags(global_retry), (false, true));
-    let unrelated = "const ci = Boolean(process.env.CI); void globalThis.fetch; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });";
-    assert_eq!(serial_flags(unrelated), (false, false));
 }
 
 #[test]
@@ -139,6 +137,9 @@ fn require_methods_module_require_and_eval_invalidate_correlation() {
         "const ci = Boolean(process.env.CI); require.bind(null)(\"node:process\").env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
         "const ci = Boolean(process.env.CI); module.require(\"node:process\").env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
         "const ci = Boolean(process.env.CI); eval(\"process.env.CI = ''\"); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); globalThis.eval(\"process.env.CI = ''\"); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); new Function(\"process.env.CI = ''\")(); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); globalThis.Function(\"process.env.CI = ''\")(); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
     ] {
         assert_eq!(serial_flags(body), (false, true), "{body}");
     }

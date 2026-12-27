@@ -9,7 +9,8 @@ use oxc_semantic::NodeId;
 use oxc_span::GetSpan;
 use oxc_syntax::operator::UnaryOperator;
 
-const GLOBAL_PROCESS_ROOTS: [&str; 4] = ["globalThis", "global", "self", "window"];
+const OPAQUE_PROCESS_GLOBALS: [&str; 6] =
+    ["globalThis", "global", "self", "window", "eval", "Function"];
 const SAFE_ENV_ROOT_MEMBERS: &[&str] = &[
     "arch", "argv", "cwd", "dirname", "execArgv", "execPath", "exitCode", "filename", "main",
     "pid", "platform", "ppid", "resolve", "stderr", "stdin", "stdout", "title", "url", "version",
@@ -39,19 +40,10 @@ impl Collector<'_, '_> {
                 .any(|imp| is_process_module(imp.specifier.as_ref()))
                 || self.has_dynamic_process_import()
                 || self.any_unresolved("process", |id| self.is_env_root_mutated(id))
-                || GLOBAL_PROCESS_ROOTS.into_iter().any(|name| {
-                    self.any_unresolved(name, |id| {
-                        self.touches_global_except(id, |p| {
-                            p != "process" && !GLOBAL_PROCESS_ROOTS.contains(&p)
-                        })
-                    })
-                })
-                || self.any_unresolved("module", |id| {
-                    self.touches_global_except(id, |p| {
-                        matches!(p, "exports" | "id" | "filename" | "path" | "loaded")
-                    })
-                })
-                || self.any_unresolved("eval", |_| true)
+                || OPAQUE_PROCESS_GLOBALS
+                    .into_iter()
+                    .any(|name| self.any_unresolved(name, |_| true))
+                || self.any_unresolved("module", |id| self.touches_module_unsafe(id))
                 || self.any_unresolved("require", |id| self.is_process_require(id))
         })
     }
@@ -76,7 +68,7 @@ impl Collector<'_, '_> {
             })
     }
 
-    fn touches_global_except(&self, node_id: NodeId, is_safe: impl Fn(&str) -> bool) -> bool {
+    fn touches_module_unsafe(&self, node_id: NodeId) -> bool {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(node_id).span();
         let mut path = MemberPath::new();
@@ -85,7 +77,10 @@ impl Collector<'_, '_> {
                 span = parent.span();
                 continue;
             }
-            return !(path.has_member() && path.first_property().is_some_and(is_safe));
+            return !(path.has_member()
+                && path.first_property().is_some_and(|p| {
+                    matches!(p, "exports" | "id" | "filename" | "path" | "loaded")
+                }));
         }
         true
     }

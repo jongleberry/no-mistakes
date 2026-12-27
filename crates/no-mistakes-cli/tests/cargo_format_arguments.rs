@@ -159,10 +159,12 @@ fn cargo_expression_macros_trace_nested_includes() {
 
 #[test]
 fn cargo_expression_macros_keep_implicit_fixture_readers() {
-    let root = cargo_workspace_fixture().with_file_name("assertion-operator");
-    let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/value.txt"]);
-    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
-    let files = selected_files(&plan);
-    assert!(files.contains(&"tests/check.rs"), "{plan:#}");
-    assert!(files.contains(&"tests/exact.rs"), "{plan:#}");
+    for fixture in ["assertion-operator", "assertion-deref", "anyhow-deref"] {
+        let root = cargo_workspace_fixture().with_file_name(fixture);
+        let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/value.txt"]);
+        assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+        let files = selected_files(&plan);
+        assert!(files.contains(&"tests/check.rs"), "{plan:#}");
+        assert!(files.contains(&"tests/exact.rs"), "{plan:#}");
+    }
 }

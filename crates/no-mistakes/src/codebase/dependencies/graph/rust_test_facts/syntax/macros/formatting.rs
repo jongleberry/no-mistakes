@@ -98,6 +98,7 @@ pub(super) fn check_glob_roots(parsed: &mut super::Parsed) {
 
 #[derive(Default)]
 pub(in super::super::super) struct Dispatch {
+    pub(in super::super::super) implicit_argument: bool,
     pub(in super::super::super) writer: bool,
     pub(in super::super::super) formatter: bool,
     pub(in super::super::super) write_line: Option<usize>,
@@ -109,8 +110,15 @@ impl Dispatch {
         if sig.receiver().is_none() {
             return;
         }
+        let name = sig.ident.unraw().to_string();
+        // Coercing a function argument, invoking a callable, testing a
+        // condition or dropping a temporary may run code absent from the AST.
+        self.implicit_argument |= matches!(
+            name.as_str(),
+            "deref" | "deref_mut" | "not" | "drop" | "call" | "call_mut" | "call_once"
+        );
         // Default write_fmt methods delegate to lower-level writes.
-        match sig.ident.unraw().to_string().as_str() {
+        match name.as_str() {
             "deref" | "deref_mut" | "write_fmt" | "write_str" | "write_char" | "write"
             | "write_all" => self.writer = true,
             "fmt" => self.formatter = true,

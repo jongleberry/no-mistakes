@@ -116,7 +116,11 @@ In diff scope, the rule reports a shared baseline entry as stale only when
 the diff selects every function with that key and each is within the threshold.
 
 For PHP, use LCOV records for the `.php` source paths. The rule uses the
-same function, method and closure spans as [complexity](complexity.md).
+same callable names as [complexity](complexity.md). Coverage for an anonymous
+function or property hook starts at its first body statement. For an arrow
+body it starts at the expression. Creating a closure on an earlier line
+does not cover its body. When creation and execution share a line, LCOV
+cannot distinguish creating the closure from calling it.
 An uncovered PHP function with two nested `if` statements scores 12.
 
 For Ruby, provide LCOV records for the `.rb` source paths. A block or lambda

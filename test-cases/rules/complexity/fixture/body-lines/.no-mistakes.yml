@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["*.php", "*.rb"]
+    options: { max: 1 }
+  - rule: crap
+    scope: repository
+    include: ["*.php", "*.rb"]
+    options: { max: 1, lcovFiles: [coverage.lcov] }

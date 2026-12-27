@@ -77,8 +77,9 @@ fn merge_configured_lang_routes(
             }
         }
         for file in map.files.values() {
-            let projected =
-                django::project(file, &map.files, |path| !test_filter.is_match(root, path));
+            let projected = django::project(root, file, &map.files, |path| {
+                !test_filter.is_match(root, path)
+            });
             merge_file_routes(
                 root,
                 projected.as_ref().unwrap_or(file),
@@ -170,7 +171,7 @@ fn merge_file_routes(
             binding: r.handler.clone(),
             method: r.method.clone(),
             raw_path: r.path.clone(),
-            path: r.path.clone(),
+            path: r.matching_path(&file.route_handlers).into_owned(),
             query_params: Vec::new(),
             framework: Framework::Heuristic,
             implicit_head: r.implicit_head,

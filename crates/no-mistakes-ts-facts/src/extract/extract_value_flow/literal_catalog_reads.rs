@@ -61,7 +61,7 @@ impl ImportCollector {
         } else {
             expression
         };
-        let Some((identifier, mut path)) = root(value) else {
+        let Some((identifier, mut path)) = root(value, 0) else {
             return;
         };
         if self.metadata_rows.writing {
@@ -86,16 +86,21 @@ impl ImportCollector {
     }
 }
 
-fn root<'a>(expression: &'a Expression<'a>) -> Option<(&'a IdentifierReference<'a>, Vec<String>)> {
+// Count members on the way down so short paths do not retain the spare
+// capacity of a growing Vec<String> for the lifetime of the graph.
+fn root<'a>(
+    expression: &'a Expression<'a>,
+    depth: usize,
+) -> Option<(&'a IdentifierReference<'a>, Vec<String>)> {
     match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
-        Expression::Identifier(identifier) => Some((identifier.as_ref(), Vec::new())),
+        Expression::Identifier(identifier) => Some((identifier.as_ref(), Vec::with_capacity(depth))),
         Expression::StaticMemberExpression(member) if !member.optional => {
-            let (identifier, mut path) = root(&member.object)?;
+            let (identifier, mut path) = root(&member.object, depth + 1)?;
             path.push(member.property.name.to_string());
             Some((identifier, path))
         }
         Expression::ComputedMemberExpression(member) if !member.optional => {
-            let (identifier, mut path) = root(&member.object)?;
+            let (identifier, mut path) = root(&member.object, depth + 1)?;
             path.push(super::super::closed_identifiers::literal_string(
                 &member.expression,
             )?);

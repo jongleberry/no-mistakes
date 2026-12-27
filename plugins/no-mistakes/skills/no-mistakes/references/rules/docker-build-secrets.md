@@ -76,6 +76,10 @@ after a `cd` that cannot be read. Relative paths inside it then follow
 `unanalyzable`. A script that calls itself through such a path is read at most
 twice in one chain of calls.
 
+Bash arithmetic can specify a base before a parameter expansion. For example,
+`(( 10#$1 > 10#$2 ))` compares decimal values even with leading zeros.
+The check continues scanning Docker commands in the script.
+
 A quoted test such as `[ "$1" = apple ]` in a continued `RUN` is shell code.
 It leaves later `ARG` and `ENV` declarations visible to the rule.
 

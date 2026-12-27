@@ -9,7 +9,7 @@ fn relationship_help_lists_call() {
     command.write_long_help(&mut help).unwrap();
     let help = String::from_utf8(help).unwrap();
 
-    assert!(help.contains("Values: call, import"), "{help}");
+    assert!(help.contains("possible values: call,"), "{help}");
 }
 
 #[test]

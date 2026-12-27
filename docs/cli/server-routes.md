@@ -3,6 +3,11 @@
 The inventory lists routes the analyzer can identify from server registrations.
 It makes the exposed endpoint surface available for review.
 
+A direct Express or unrecognized receiver call such as `app.get("theme")`
+or `fields.get("color")` has no handler and contributes no endpoint.
+Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
+register a GET route.
+
 A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds
@@ -61,3 +66,12 @@ well would let a client appear to match an endpoint the app never serves.
 
 A locally re-exported constructor retains its prefix when the router is
 exported or its two middleware registrations share a chain.
+
+### Go router registrations
+
+Gin registrations can use `gin.IRouter` or `gin.IRoutes` as well as a concrete
+engine or group. All supported Go routers report inline handlers, including
+Gin, Chi, Echo, Fiber and `net/http`. For example, an inline function passed
+to `http.HandleFunc` supplies a route and a registration line. A matching
+client request can link to the registration file even though the handler
+has no separate named declaration.

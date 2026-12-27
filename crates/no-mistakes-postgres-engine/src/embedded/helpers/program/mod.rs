@@ -123,7 +123,7 @@ pub enum Stmt {
     Expr(Expr),
     If(Expr, Vec<Stmt>, Vec<Stmt>),
     Return(Option<Expr>, Mark),
-    /// Ends the path: the helper never returns, so the executor never runs.
+    LengthGuard(String, usize),
     Throw,
     /// `for (const name of iterable) body`, unrolled over a known array.
     ForOf(String, Expr, Vec<Stmt>),

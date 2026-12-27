@@ -81,7 +81,7 @@ impl<'a> Reader<'a> {
                 self.scoped_try(try_body, catch_param.as_deref(), catch_body, finally_body)
             }
             // The caller's query never runs.
-            Stmt::Throw => true,
+            Stmt::LengthGuard(..) | Stmt::Throw => true,
             Stmt::Opaque => false,
         }
     }

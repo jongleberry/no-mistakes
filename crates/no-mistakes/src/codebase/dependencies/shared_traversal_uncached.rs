@@ -117,7 +117,16 @@ fn projected_symbol_dependents(
     let mut merged = HashMap::new();
     if !rust.is_empty() {
         let graph = shared.graph_shared()?;
-        let hits = report_dependents(&graph, &rust, depth, allowed, excluded);
+        let hits = if let Some(config) = shared.prepared_graph.lang_frontend_config() {
+            let files = shared.graph_files.all_shared();
+            let sources = shared.dataset.sources_for(&shared.root);
+            let facts = shared
+                .session
+                .lang_frontend_facts(&shared.root, &files, &config, &sources);
+            graph.dependents_of_rust_symbols(&rust, depth, allowed, excluded, &facts.rust)
+        } else {
+            report_dependents(&graph, &rust, depth, allowed, excluded)
+        };
         merge_node_entries(&mut merged, hits);
     }
     if rust.len() < entrypoints.len() {

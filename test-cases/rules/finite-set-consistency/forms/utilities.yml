@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - { name: channels, file: channels.yml, kind: yaml-sequence, key: values }
+        - { name: Picked, file: src/utilities.ts, kind: ts-string-union, target: Picked }
+        - { name: Left, file: src/utilities.ts, kind: ts-string-union, target: Left }
+        - { name: Nested, file: src/utilities.ts, kind: ts-string-union, target: Nested }
+      comparisons:
+        - { left: Picked, right: channels }
+        - { left: Left, right: channels }
+        - { left: Nested, right: channels }

@@ -1,0 +1,4 @@
+https://site.test,person@example.com
+https://site.test;group@example.com
+"Support","https://site.test","support@example.com"
+Home,https://site.test,info@internal.test

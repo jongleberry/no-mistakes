@@ -1,5 +1,6 @@
 use serde_yaml::{Mapping, Value};
 
+#[derive(Clone)]
 pub struct RunScript {
     pub job: String,
     pub step: usize,

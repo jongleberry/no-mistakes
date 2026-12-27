@@ -343,3 +343,18 @@ fn queue_file_scope_keeps_the_single_flight_note_of_a_producer_in_scope() {
         assert_eq!(stderr.contains(note), noted, "{config}: {stderr}");
     }
 }
+
+#[test]
+fn celery_sites_match_imports_and_keep_call_lines() {
+    let root = saved("celery");
+    assert_eq!(run(&root, &["queues", "check"]), json!([]));
+    let edges = run(&root, &["queues", "edges"]);
+    assert!(!edges.as_array().unwrap().is_empty());
+    let lines = saved("celery-lines");
+    let report = json!({
+        "edges": edges,
+        "qualified": run(&lines, &["queues", "edges"]),
+        "findings": run(&lines, &["queues", "check"]),
+    });
+    insta::assert_snapshot!(serde_json::to_string_pretty(&report).unwrap());
+}

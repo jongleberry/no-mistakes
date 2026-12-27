@@ -21,6 +21,17 @@ Named/default imports, namespace calls (`ns.handler()`), static computed members
 their local callable identity. A nested binding that shadows an import is
 excluded, as are type-only imports.
 
+Query a barrel directly with `no-mistakes call-sites index.ts button --format json`
+when `export *` resolves `button` to a unique function or a value initialized
+by a call. For `const button = makeStyle()`, the barrel and declaring file
+report the same direct calls. Conflicting stars, missing names and type-only
+exports fail validation.
+
+Check the initializer before treating an empty list as evidence of no callers.
+For `makeKit().button` and `await makeStyle()`, both queries return an empty
+list. For `makeStyle() ?? fallback`, the declaring file returns an empty list
+and the wildcard barrel fails validation.
+
 For a variable initialized with an arrow or function expression, query the
 variable name even when parentheses, `as`, or `satisfies` wrap the function.
 

@@ -79,7 +79,8 @@ function isWholeArgv(array, context) {
   if (parent.type !== "VariableDeclarator") {
     return isPlainArgument(slot) || parent.type === "ExpressionStatement";
   }
-  if (parent.id.type !== "Identifier") return false;
+  if (parent.id.type !== "Identifier" || parent.parent.parent?.type === "ExportNamedDeclaration")
+    return false;
   const variable = resolveVariable(parent.id, context);
   return variable?.defs.length === 1 && hasOnlyLauncherReads(variable, isPlainArgument);
 }

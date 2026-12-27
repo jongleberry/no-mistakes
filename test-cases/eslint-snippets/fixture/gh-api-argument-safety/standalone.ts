@@ -34,3 +34,7 @@ function buildBase() {
   return ["api", "repos/o/r/issues", "-F", "page=1"];
 }
 execFile("gh", [...buildBase(), "-X", "GET"]);
+
+export const exportedBase = ["api", "repos/o/r/issues", "-F", "page=1"];
+const namedBase = ["api", "repos/o/r/issues", "-F", "page=1"];
+export { namedBase };

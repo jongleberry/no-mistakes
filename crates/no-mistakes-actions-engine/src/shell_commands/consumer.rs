@@ -14,7 +14,8 @@ use super::parse::tree;
 use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
 use positional::positional_command_feeds_input;
-use shell_input::{positional_shell_feeds_input, shell_reads_input};
+use shell_input::positional_shell_feeds_input;
+pub(super) use shell_input::shell_reads_input;
 use tree_sitter::Node;
 pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
 

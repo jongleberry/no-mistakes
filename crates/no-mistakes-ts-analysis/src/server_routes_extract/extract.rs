@@ -4,6 +4,7 @@ mod bun;
 mod bun_state;
 mod commonjs;
 mod const_strings;
+mod factory;
 mod fastify;
 mod helpers;
 mod hono;
@@ -70,7 +71,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         self.const_strings.hoist_functions(statements);
         walk::walk_statements(self, statements);
     }
-
     fn visit_import_declaration(&mut self, import: &oxc_ast::ast::ImportDeclaration<'a>) {
         let source = js_literal(&import.source).into_owned();
         if let Some(specifiers) = &import.specifiers {
@@ -105,8 +105,10 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         self.const_strings.record_declarator(&decl.id, init);
         if let (Some(name), Some(init)) = (name, init) {
             self.record_initialized_binding(&name, init, commonjs_source.as_deref());
+            self.walk_factory_declarator(decl, &name);
+        } else {
+            walk::walk_variable_declarator(self, decl);
         }
-        walk::walk_variable_declarator(self, decl);
     }
 
     fn visit_ts_import_equals_declaration(&mut self, import: &TSImportEqualsDeclaration<'a>) {
@@ -124,17 +126,14 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
+        walk::walk_export_declaration(self, export);
         if self.const_strings.module_scope() {
             self.record_export_variables(export);
         }
-        walk::walk_export_declaration(self, export);
     }
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
-        if self.const_strings.module_scope() {
-            self.record_default_export(export);
-        }
-        walk::walk_export_default_declaration(self, export);
+        self.visit_default_export(export);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
@@ -153,7 +152,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
-        self.visit_bun_function(func, flags);
+        self.visit_factory_function(func, flags);
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {

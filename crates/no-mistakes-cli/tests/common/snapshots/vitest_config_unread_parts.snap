@@ -249,13 +249,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
           "rule": "vitest-project-mapping",
           "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -319,13 +312,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/private/token.test.ts: Vitest test file does not map to any Vitest project",
           "rule": "vitest-project-mapping",
           "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -361,23 +347,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
-        }
-      ],
-      "skills": [
-        {
-          "name": "testing-rules",
-          "rules": [
-            "vitest-project-mapping"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },
@@ -457,13 +427,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -585,13 +548,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "client/src/cart.test.ts: Vitest test file does not map to any Vitest project",
           "rule": "vitest-project-mapping",
           "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -673,13 +629,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -762,13 +711,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -851,13 +793,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -1230,13 +1165,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -1448,13 +1376,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -1500,13 +1421,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -1701,13 +1615,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -1861,13 +1768,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -1943,21 +1843,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2025,21 +1917,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2063,21 +1947,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2229,13 +2105,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -2319,21 +2188,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2490,13 +2351,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "src/private/token.test.ts: Vitest test file does not map to any Vitest project",
           "rule": "vitest-project-mapping",
           "sourceLine": "import { expect, test } from 'vitest'"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -2616,13 +2470,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -2668,21 +2515,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2757,13 +2596,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
@@ -2809,21 +2641,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],
@@ -2847,21 +2671,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "expect(await import('./token')).toBeDefined()",
           "target": "src/private/token.ts"
-        },
-        {
-          "file": "tests/e2e/checkout.spec.ts",
-          "line": 1,
-          "message": "tests/e2e/checkout.spec.ts: Vitest test file does not map to any Vitest project",
-          "rule": "vitest-project-mapping",
-          "sourceLine": "import { expect, test } from '@playwright/test'"
         }
       ],
       "skills": [
         {
           "name": "testing-rules",
           "rules": [
-            "test-no-unmocked-dynamic-imports",
-            "vitest-project-mapping"
+            "test-no-unmocked-dynamic-imports"
           ]
         }
       ],

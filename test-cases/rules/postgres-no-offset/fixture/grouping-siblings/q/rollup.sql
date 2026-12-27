@@ -1,0 +1,3 @@
+-- q/rollup.sql
+SELECT id, COUNT(*) FROM a GROUP BY DISTINCT ROLLUP (id);
+SELECT id FROM a LIMIT 10 OFFSET %s;

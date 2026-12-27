@@ -4,7 +4,7 @@ use super::super::nested::{container_shape_is_read, is_shell};
 use super::super::Word;
 
 /// A shell reads its input without `-c` and without a script file to run.
-pub(super) fn shell_reads_input(args: &[Word]) -> bool {
+pub(in crate::shell_commands) fn shell_reads_input(args: &[Word]) -> bool {
     let mut from_input = false;
     let mut args = args.iter();
     while let Some(word) = args.next() {

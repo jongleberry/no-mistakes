@@ -116,6 +116,12 @@ fn merge_test_property(
     value: &Expression<'_>,
     ctx: &mut Ctx<'_, '_>,
 ) -> Result<()> {
+    if let Some(field) = super::modules::field(name) {
+        options
+            .modules
+            .insert(field, setup_dependencies(value, field, ctx));
+        return Ok(());
+    }
     match name {
         Some("sequence") => options.concurrent = super::concurrent::sequence(value, ctx),
         Some("testTimeout") => {

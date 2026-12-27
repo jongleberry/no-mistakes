@@ -1,0 +1,32 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_snapshot_unanalyzable_schema.rs
+expression: rendered
+---
+report.yml
+blocking findings (8):
+db/1.sql:1 SQL statement `FROBULATE orders` could not be analyzed (unsupported or unparseable SQL) for postgres-redundant-index, postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:2 SQL statement `FROBULATE customers` could not be analyzed (unsupported or unparseable SQL) for postgres-redundant-index, postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:2 SQL statement `FROBULATE users` could not be analyzed (unsupported or unparseable SQL) for postgres-redundant-index, postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+postgres-sql-statement-policy db/1.sql:4 SQL files matching this rule must not use TRUNCATE
+db/1.sql:6 SQL statement `FROBULATE products` could not be analyzed (unsupported or unparseable SQL) for postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check failed: 8 blocking findings, 0 advisories
+advise.yml
+advisories (7):
+db/1.sql:1 SQL statement `FROBULATE orders` could not be analyzed (unsupported or unparseable SQL) for advisory postgres-redundant-index, advisory postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:2 SQL statement `FROBULATE customers` could not be analyzed (unsupported or unparseable SQL) for advisory postgres-redundant-index, advisory postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:2 SQL statement `FROBULATE users` could not be analyzed (unsupported or unparseable SQL) for advisory postgres-redundant-index, advisory postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:6 SQL statement `FROBULATE products` could not be analyzed (unsupported or unparseable SQL) for advisory postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check passed: 0 blocking findings, 7 advisories
+mixed.yml
+blocking findings (5):
+db/1.sql:1 SQL statement `FROBULATE orders` could not be analyzed (unsupported or unparseable SQL) for postgres-sql-statement-policy, advisory Review migration: postgres-redundant-index. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:2 SQL statement `FROBULATE customers` could not be analyzed (unsupported or unparseable SQL) for postgres-sql-statement-policy, advisory Review migration: postgres-redundant-index. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+db/1.sql:2 SQL statement `FROBULATE users` could not be analyzed (unsupported or unparseable SQL) for postgres-sql-statement-policy, advisory Review migration: postgres-redundant-index. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+postgres-sql-statement-policy db/1.sql:4 SQL files matching this rule must not use TRUNCATE
+db/1.sql:6 SQL statement `FROBULATE products` could not be analyzed (unsupported or unparseable SQL) for postgres-sql-statement-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`
+advisories (3):
+  3 shown with blocking SQL statements above
+Rules skill for these findings: postgresql-rules — load it if you have it; otherwise run: no-mistakes skill postgresql-rules
+check failed: 5 blocking findings, 3 advisories

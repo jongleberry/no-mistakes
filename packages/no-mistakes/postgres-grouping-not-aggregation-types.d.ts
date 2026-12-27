@@ -28,6 +28,7 @@ export interface PostgresGroupingNotAggregationOptions {
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
   executorOptionProperties?: string[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   sqlLiteralHelpers?: string[];
   /** Shared policy: report and advise emit advice; ignore suppresses diagnostic advice. */

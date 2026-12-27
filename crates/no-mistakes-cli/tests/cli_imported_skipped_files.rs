@@ -397,3 +397,6 @@ fn fixtures_path_before_dist_is_not_counted_as_skipped_build_output() {
         "{second_imp_json}"
     );
 }
+
+#[path = "cli_imported_skipped_files/build_tests.rs"]
+mod build_tests;

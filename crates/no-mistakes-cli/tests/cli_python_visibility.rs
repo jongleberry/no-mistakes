@@ -58,7 +58,10 @@ fn python_visibility_follows_only_the_imported_status() {
         paths("dependencies", "winner.py"),
         "facade.py\nshop/users.py\n"
     );
-    assert_eq!(paths("dependencies", "shop/views.py"), "shop/orders.py\n");
+    assert_eq!(
+        paths("dependencies", "shop/views.py"),
+        "shop/__init__.py\nshop/orders.py\n"
+    );
     assert_eq!(
         paths("dependents", "shop/users.py"),
         "facade.py\nshop/send.py\nwinner.py\n"

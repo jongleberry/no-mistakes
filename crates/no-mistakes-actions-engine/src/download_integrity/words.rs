@@ -46,6 +46,7 @@ pub struct Command {
     pub dynamic: bool,
     pub pipeline: bool,
     pub pipes_to_next: bool,
+    pub redirected_output: bool,
     /// The word scanner saw `&&`, `||`, `|` or `|&` after this command.
     pub joins_next: bool,
     /// The word scanner removed a redirection from the command words.

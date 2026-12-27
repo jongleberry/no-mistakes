@@ -21,6 +21,7 @@ export interface PostgresRequireQueryAnnotationOptions {
   /** Exact module#export wrappers accepting one string or interpolation-free template literal. */
   sqlLiteralHelpers?: string[];
   /** @deprecated At effort "low" only; ignored there and warns when configured. Still used at effort "max". */
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   effort?: Effort;
   unanalyzable?: Unanalyzable;

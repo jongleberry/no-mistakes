@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 mod guard;
+mod keyed;
 mod records;
 mod refs;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -21,6 +22,7 @@ pub(super) fn install<'a>(
     raw: &HashMap<&str, Resolvable<'a>>,
     programs: &mut FxHashMap<String, Arc<HelperProgram>>,
 ) {
+    keyed::install(module, source, programs);
     if refs::shadows_object(module) {
         return;
     }

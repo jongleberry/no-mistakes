@@ -11,11 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(in crate::embedded::walk) struct Find {
     predicates: Vec<super::filters::Predicate>,
     field: String,
-    keys: Option<Vec<String>>,
+    pub(super) keys: Option<Vec<String>>,
     within: std::ops::Range<u32>,
-    projection: String,
-    /// `catalog[key]` or `tuple[position]`: every row answers, whatever its
-    /// fields hold.
+    pub(super) projection: String,
+    /// Indexed access considers every row.
     keyed: bool,
 }
 
@@ -182,7 +181,8 @@ impl ScopeVisitor<'_> {
     ) -> Option<(u32, List)> {
         let (id, list, field) = self.pending_projection(expr)?;
         let mut column = list.clone();
-        if let Some(find) = &mut column.find {
+        let projected = list.kind == ImportKind::Lookup;
+        if let Some(find) = column.find.as_mut().filter(|_| !projected) {
             find.projection = field.to_owned();
         }
         column.guards.extend(

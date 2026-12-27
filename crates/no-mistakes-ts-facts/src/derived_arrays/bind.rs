@@ -50,3 +50,35 @@ pub(super) fn bind(
     }
     Ok(())
 }
+
+/// A single local projection followed by a return. Reject shadowing, including
+/// an initializer reading its own binding in the temporal dead zone.
+pub(super) fn block(
+    callback: &oxc_ast::ast::ArrowFunctionExpression<'_>,
+    mut env: super::Env<'_, '_>,
+) -> Result<Val, String> {
+    use oxc_ast::ast::Statement;
+    let err = "it has a block body";
+    let [Statement::VariableDeclaration(decl), Statement::ReturnStatement(ret)] = callback
+        .body
+        .as_function_body()
+        .ok_or(err)?
+        .statements
+        .as_slice()
+    else {
+        return Err(err.into());
+    };
+    let [item] = decl.declarations.as_slice() else {
+        return Err(err.into());
+    };
+    let BindingPattern::BindingIdentifier(id) = &item.id else {
+        return Err(err.into());
+    };
+    if !decl.kind.is_const() {
+        return Err(err.into());
+    }
+    std::rc::Rc::make_mut(&mut env.elems).push((id.name.to_string(), Val::Opaque(err.into())));
+    let value = super::eval(item.init.as_ref().ok_or(err)?, &env)?;
+    std::rc::Rc::make_mut(&mut env.elems).push((id.name.to_string(), value));
+    super::eval(ret.argument.as_ref().ok_or(err)?, &env)
+}

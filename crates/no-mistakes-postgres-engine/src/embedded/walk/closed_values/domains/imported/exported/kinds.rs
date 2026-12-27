@@ -62,7 +62,7 @@ pub(super) fn catalog(
 /// could write it is checked.
 pub(super) fn record(module: &Module<'_, '_>, name: &str, local: &str) -> Option<ExportedLiterals> {
     let item = module.consts.get(local)?;
-    if local != name || item.type_annotation.is_some() {
+    if local != name {
         return None;
     }
     let row = super::declared::row(item.init.as_ref()?)?;

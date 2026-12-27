@@ -50,6 +50,10 @@ impl ScopeVisitor<'_> {
         let BindingPattern::ObjectPattern(pattern) = &d.id else {
             return;
         };
+        if let Some(Expression::CallExpression(call)) = d.init.as_ref().map(unwrap_ts_wrappers) {
+            self.bind_lookup(pattern, call);
+            return;
+        }
         let Some(Expression::Identifier(source)) = d.init.as_ref().map(unwrap_ts_wrappers) else {
             return;
         };

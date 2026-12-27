@@ -52,3 +52,38 @@ fn postgres_sql_imported_constants_check_json_snapshot() {
         assert_eq!(count(file), expected, "{file}");
     }
 }
+
+#[test]
+fn postgres_finite_queries_9767_9788() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres");
+    let fixture = |name: &'static str| {
+        let dir = root.join(format!("issue-{name}"));
+        (name, dir.clone(), dir.join(".no-mistakes.yml"))
+    };
+    let reports = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_finite_queries",
+        &[fixture("9767"), fixture("9788")],
+        &[],
+        &["--include-sql-verdicts"],
+    );
+    for (name, expected) in [("9767", 7), ("9788", 6)] {
+        let verdicts = reports[name]["report"]["sqlVerdicts"].as_array().unwrap();
+        let statuses: Vec<_> = verdicts
+            .iter()
+            .filter(|v| v["file"] == "demo.mts")
+            .map(|v| v["status"].as_str().unwrap())
+            .collect();
+        assert_eq!(statuses, vec!["proven-clear"; expected], "{name}");
+    }
+    let controls = &reports["9788"]["report"];
+    for line in [5, 9] {
+        assert!(controls["advisories"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|v| v["line"] == line));
+    }
+    assert_eq!(controls["rules"][0]["target"], "ALTER SYSTEM");
+    assert_eq!(controls["rules"].as_array().unwrap().len(), 1);
+    assert_eq!(controls["rules"][0]["file"], "controls.mts");
+}

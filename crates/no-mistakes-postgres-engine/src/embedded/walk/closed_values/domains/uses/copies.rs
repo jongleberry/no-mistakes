@@ -91,6 +91,47 @@ impl Uses {
         ) else {
             return;
         };
+        if let Some(root) = super::super::derived::chain_root(&member.object) {
+            // Only a fresh literal used exactly once may feed this projection.
+            // Another callback could otherwise write through a shared subarray.
+            for stmt in stmts {
+                let Statement::VariableDeclaration(decl) = stmt else {
+                    continue;
+                };
+                if !decl.kind.is_const() {
+                    continue;
+                }
+                for d in &decl.declarations {
+                    if d.id
+                        .get_binding_identifier()
+                        .is_some_and(|id| id.name == root.name)
+                        && matches!(
+                            d.init.as_ref().map(unwrap_ts_wrappers),
+                            Some(Expression::ArrayExpression(_))
+                        )
+                    {
+                        self.indexed
+                            .entry(root.name.to_string())
+                            .or_default()
+                            .push((
+                                d.id.span().start,
+                                root.span.start,
+                                stmts[0].span().start,
+                                stmts[stmts.len() - 1].span().end,
+                                0,
+                            ));
+                    }
+                }
+            }
+            self.field_reads.insert(check);
+            self.copies.push((
+                row.to_string(),
+                item.id.span().start,
+                stmts[0].span().start,
+                stmts[stmts.len() - 1].span().end,
+            ));
+            return;
+        }
         let (Expression::Identifier(tuple), Expression::Identifier(_)) =
             (&member.object, &member.expression)
         else {
@@ -106,6 +147,19 @@ impl Uses {
                 array: tuple.name.to_string(),
                 field: None,
             });
+        }
+    }
+}
+
+pub(super) type Projection = (u32, u32, u32, u32, usize);
+impl Uses {
+    pub(super) fn note_projection_use(&mut self, id: &super::IdentifierReference<'_>) {
+        if let Some(projections) = self.indexed.get_mut(id.name.as_str()) {
+            for (_, read, start, end, extra) in projections {
+                if (*start..*end).contains(&id.span.start) && id.span.start != *read {
+                    *extra += 1
+                }
+            }
         }
     }
 }

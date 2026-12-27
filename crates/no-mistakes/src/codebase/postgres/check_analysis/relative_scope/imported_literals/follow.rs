@@ -65,6 +65,27 @@ pub(super) fn follow(
                     hops,
                 });
             }
+            ExportedLiterals::Lookup(entries) => {
+                use crate::codebase::postgres::embedded::ImportKind;
+                let mut rows = Vec::new();
+                for (key, record) in entries {
+                    let ExportedLiterals::Rows(values) =
+                        evidence.literals.get(record, ImportKind::Record)?
+                    else {
+                        return None;
+                    };
+                    let mut row = values.first()?.clone();
+                    row.insert(String::new(), key.clone());
+                    rows.push(row);
+                    hops.push((path.clone(), record.clone()));
+                }
+                return Some(Found {
+                    origin: path,
+                    name,
+                    resolved: Resolved::Rows(rows),
+                    hops,
+                });
+            }
             ExportedLiterals::Rows(rows) => {
                 let resolved = Resolved::Rows(rows.clone());
                 return Some(Found {

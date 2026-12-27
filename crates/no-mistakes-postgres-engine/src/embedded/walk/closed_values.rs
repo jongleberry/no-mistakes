@@ -12,8 +12,7 @@ use oxc_ast::ast::{
 };
 use oxc_span::GetSpan;
 use std::collections::{BTreeMap, HashMap};
-/// Helper-object mark. Type-annotation keys use bit 62, and `select` copies
-/// those choices onto an indexed record, so this mark must not share that bit.
+/// Keep helper choices separate from type-annotation choices in bit 62.
 const HELPER_OBJECT_CHOICE: u64 = 1 << 61;
 mod argument_values;
 mod assertions;
@@ -28,6 +27,8 @@ mod edge_tests;
 mod expression;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod extra_escape_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod finite_queries_tests;
 #[cfg(test)]
 mod fixture;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -73,7 +74,6 @@ struct Arm {
     choices: Vec<(u64, u32)>,
     root: Option<String>,
     provenance: Option<super::resolve::functions::provenance::RecoveredSql>,
-    /// The text is a parameter's type annotation, not a runtime value.
     type_annotation: bool,
 }
 #[derive(Default)]

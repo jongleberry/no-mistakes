@@ -19,6 +19,7 @@ impl ModuleLiterals {
         let mut found = BTreeMap::new();
         for name in names {
             for kind in [
+                ImportKind::Lookup,
                 ImportKind::Type,
                 ImportKind::Query,
                 ImportKind::Filter,
@@ -35,6 +36,14 @@ impl ModuleLiterals {
             }
         }
         Self(found)
+    }
+
+    /// A private catalog whose only reader is the exported lookup.
+    pub fn add_lookup(&mut self, name: String, entries: BTreeMap<String, String>) {
+        self.0.insert(
+            (name, ImportKind::Lookup),
+            ExportedLiterals::Lookup(entries),
+        );
     }
 
     pub fn get(&self, name: &str, kind: ImportKind) -> Option<&ExportedLiterals> {

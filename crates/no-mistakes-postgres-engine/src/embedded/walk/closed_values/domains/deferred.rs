@@ -35,7 +35,11 @@ impl List {
     ) -> Option<Vec<String>> {
         if let Some(find) = &self.find {
             if self.records.is_empty() {
-                return find.resolve(imports.finds.get(&self.name)?, &self.guards);
+                let rows = imports.finds.get(&self.name)?;
+                if self.kind == ImportKind::Lookup {
+                    return super::keyed::project(rows, find);
+                }
+                return find.resolve(rows, &self.guards);
             }
             // A guard on an unknown value must not drop its row.
             let hidden = |key: &str| self.records.iter().any(|r| r.hides(key, imports));

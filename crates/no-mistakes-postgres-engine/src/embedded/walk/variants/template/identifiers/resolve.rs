@@ -106,6 +106,11 @@ pub(super) fn resolve_holes(
     let mut dimensions: BTreeMap<u32, (usize, usize)> = BTreeMap::new();
     let mut holes = Vec::with_capacity(inputs.len());
     for mut input in inputs {
+        if let Input::Join(join) = &input {
+            if join.subset.is_some() {
+                input = Input::Clause(join.alternatives(imports)?);
+            }
+        }
         let stride = match &mut input {
             Input::Domain(hole) => {
                 if !hole.column.resolve(imports, true) || hole.column.count == 0 {

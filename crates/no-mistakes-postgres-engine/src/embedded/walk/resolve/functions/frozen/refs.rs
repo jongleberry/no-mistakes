@@ -161,6 +161,9 @@ impl<'a> Visit<'a> for References<'a> {
 
 fn helper_return_start(func: &ast::Function<'_>, record: &str) -> Option<u32> {
     let body = func.body.as_ref()?;
+    if let Some(start) = super::keyed::read(body, record) {
+        return Some(start);
+    }
     let (name, _, start) = super::guard::guarded_record_with_span(body)?;
     (name == record).then_some(start)
 }

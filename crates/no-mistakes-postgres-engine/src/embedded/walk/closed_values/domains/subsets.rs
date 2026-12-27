@@ -18,6 +18,9 @@ pub(in crate::embedded::walk) enum Local {
     Subsets(u32, Vec<Vec<String>>),
     /// A `number` parameter, the only index that names a tuple member or nothing.
     Number,
+    Array(Vec<no_mistakes_ts_facts::derived_arrays::Val>),
+    OptionalString,
+    Imported(u32, super::deferred::List),
     /// `(item) => `..${item}..``.
     Paster(Paster),
 }
@@ -42,12 +45,22 @@ impl ScopeVisitor<'_> {
             return false;
         };
         let value = match unwrap_ts_wrappers(init) {
+            Expression::ArrayExpression(array)
+                if self.domains().stable_locals.contains(&id.span.start) =>
+            {
+                use no_mistakes_ts_facts::derived_arrays::{array_values, Ctx, Vals};
+                array_values(array, &Ctx::new(&Vals::default(), self.source))
+                    .ok()
+                    .map(Local::Array)
+            }
             Expression::ArrowFunctionExpression(arrow) => self.paster(arrow).map(Local::Paster),
             Expression::CallExpression(call)
                 if self.domains().stable_locals.contains(&id.span.start) =>
             {
-                self.subsets(call)
-                    .map(|subsets| Local::Subsets(d.span.start, subsets))
+                self.imported_subset(call, d.span.start).or_else(|| {
+                    self.subsets(call)
+                        .map(|subsets| Local::Subsets(d.span.start, subsets))
+                })
             }
             _ => None,
         };
@@ -162,3 +175,5 @@ impl ScopeVisitor<'_> {
         })?
     }
 }
+
+mod imported;

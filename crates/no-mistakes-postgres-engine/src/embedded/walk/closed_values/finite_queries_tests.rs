@@ -1,0 +1,91 @@
+use crate::embedded::{extract_embedded_sql_from_source, EmbeddedSqlOptions};
+use std::path::PathBuf;
+
+#[test]
+fn finite_queries_keep_their_correlated_fields() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/postgres/issue-9788");
+    let path = root.join("demo.mts");
+    let mut options = EmbeddedSqlOptions::configured("db", &[]);
+    options.executor_type_names = vec!["PoolClient".into(), "TransactionQuery".into()];
+    let source = std::fs::read_to_string(&path).unwrap();
+    let facts = extract_embedded_sql_from_source(&path, &source, &options);
+    let texts = |line| {
+        let call = facts.calls.iter().find(|c| c.line == line).unwrap();
+        let mut sql: Vec<_> = call.variants.iter().map(|v| v.sql_text.as_str()).collect();
+        sql.sort_unstable();
+        sql
+    };
+    assert_eq!(
+        texts(4),
+        ["COPY blue (id) FROM STDIN", "COPY red (id) FROM STDIN"]
+    );
+    assert_eq!(
+        texts(9),
+        [
+            "SELECT b.id FROM blue b LIMIT 1",
+            "SELECT b.id FROM blue b WHERE b.active LIMIT 1",
+            "SELECT r.id FROM red r LIMIT 1",
+            "SELECT r.id FROM red r WHERE r.active LIMIT 1",
+        ]
+    );
+    let scans = texts(21);
+    assert_eq!(scans.len(), 4);
+    for op in [">", ">="] {
+        assert!(scans.contains(&format!("WITH x AS (SELECT id FROM items WHERE a_id {op} $1), y AS (SELECT id FROM red UNION ALL SELECT id FROM blue ) SELECT * FROM x").as_str()));
+        assert!(scans.contains(&format!("WITH x AS (SELECT id FROM items WHERE b_id {op} $1), y AS (SELECT 2) SELECT * FROM x").as_str()));
+    }
+    assert_eq!(
+        texts(31),
+        [
+            "SELECT j FROM red LIMIT 1",
+            "SELECT k FROM red LIMIT 1",
+            "SELECT x FROM blue LIMIT 1"
+        ]
+    );
+}
+
+#[test]
+fn finite_queries_preserve_import_order_and_subsets() {
+    use crate::embedded::{ImportKind, ImportRequest, ImportedLiterals};
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/issue-9767/demo.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    let mut imports = ImportedLiterals::default();
+    imports.insert(
+        &ImportRequest {
+            specifier: "./data.mts".into(),
+            imported: "names".into(),
+            local: "names".into(),
+            kind: ImportKind::Filter,
+        },
+        vec!["red".into(), "blue".into()],
+    );
+    let mut texts = |line| {
+        let call = facts.calls.iter_mut().find(|c| c.line == line).unwrap();
+        call.resolve_imports(&imports);
+        let mut sql: Vec<_> = call.variants.iter().map(|v| v.sql_text.clone()).collect();
+        sql.sort();
+        sql
+    };
+    assert_eq!(texts(5),["SELECT * FROM (SELECT 'red'::text AS label,id FROM red UNION ALL SELECT 'blue'::text,id FROM blue) u"]);
+    assert_eq!(
+        texts(30),
+        [
+            "SELECT (EXISTS (SELECT 1 FROM blue))",
+            "SELECT (EXISTS (SELECT 1 FROM red) OR EXISTS (SELECT 1 FROM blue))",
+            "SELECT (EXISTS (SELECT 1 FROM red))",
+        ]
+    );
+    assert_eq!(
+        texts(35),
+        [
+            "SELECT id FROM blue LIMIT 1 FOR UPDATE",
+            "SELECT id FROM red LIMIT 1 FOR UPDATE"
+        ]
+    );
+}

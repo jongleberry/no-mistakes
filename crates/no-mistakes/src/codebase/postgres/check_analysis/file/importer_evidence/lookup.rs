@@ -1,0 +1,131 @@
+//! A private catalog may expose an exported record through one lookup.
+//! Track both exports so that a write through either route revokes the row.
+use super::{parent, references};
+use no_mistakes_postgres_engine::embedded::{ImportKind, ModuleLiterals};
+use no_mistakes_ts_facts::syntax_helpers::cooked_property_key_name;
+use oxc_ast::{
+    ast::{BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement},
+    AstKind,
+};
+use oxc_semantic::{Semantic, SymbolId};
+use oxc_span::GetSpan;
+use std::collections::{BTreeMap, HashSet};
+
+pub(in super::super) fn calls_only(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
+    references(semantic,symbol).all(|node|{
+        let (id,AstKind::CallExpression(call))=parent(semantic,node) else{return false};
+        let (_,AstKind::VariableDeclarator(decl))=parent(semantic,id) else{return false};
+        call.callee.span()==semantic.nodes().kind(node).span() && matches!(&decl.id,BindingPattern::ObjectPattern(p) if p.rest.is_none() && p.properties.iter().all(|prop|matches!(prop.value,BindingPattern::BindingIdentifier(_))))
+    })
+}
+
+pub(in super::super) fn safe_record(
+    semantic: &Semantic<'_>,
+    symbol: SymbolId,
+    reads: &HashSet<u32>,
+) -> bool {
+    !reads.is_empty()
+        && references(semantic, symbol)
+            .all(|node| reads.contains(&semantic.nodes().kind(node).span().start))
+}
+
+pub(in super::super) fn collect(
+    program: &Program<'_>,
+    semantic: &Semantic<'_>,
+    literals: &mut ModuleLiterals,
+) -> HashSet<u32> {
+    let mut reads = HashSet::new();
+    for stmt in &program.body {
+        let Statement::ExportDeclaration(export) = stmt else {
+            continue;
+        };
+        let Declaration::FunctionDeclaration(func) = &export.declaration else {
+            continue;
+        };
+        if let Some((name, entries, positions)) = lookup(func, semantic, literals) {
+            literals.add_lookup(name, entries);
+            reads.extend(positions);
+        }
+    }
+    reads
+}
+
+fn lookup(
+    func: &oxc_ast::ast::Function<'_>,
+    semantic: &Semantic<'_>,
+    literals: &ModuleLiterals,
+) -> Option<(String, BTreeMap<String, String>, Vec<u32>)> {
+    let name = func.id.as_ref()?;
+    if func.r#async || func.generator || !calls_only(semantic, name.symbol_id.get()?) {
+        return None;
+    }
+    let [param] = func.params.items.as_slice() else {
+        return None;
+    };
+    let [Statement::ReturnStatement(ret)] = func.body.as_ref()?.statements.as_slice() else {
+        return None;
+    };
+    let Expression::ComputedMemberExpression(member) = ret.argument.as_ref()? else {
+        return None;
+    };
+    let (Expression::Identifier(obj), Expression::Identifier(key)) =
+        (&member.object, &member.expression)
+    else {
+        return None;
+    };
+    if member.optional
+        || param.initializer.is_some()
+        || param.pattern.get_binding_identifier()?.name != key.name
+    {
+        return None;
+    }
+    let symbol = semantic
+        .scoping()
+        .get_root_binding(obj.name.as_str().into())?;
+    let mut uses = references(semantic, symbol);
+    if semantic.nodes().kind(uses.next()?).span() != obj.span || uses.next().is_some() {
+        return None;
+    }
+    let id = semantic.scoping().symbol_declaration(symbol);
+    let AstKind::VariableDeclarator(decl) = semantic.nodes().kind(id) else {
+        return None;
+    };
+    let (decl_id, AstKind::VariableDeclaration(var)) = parent(semantic, id) else {
+        return None;
+    };
+    if !var.kind.is_const() || !matches!(semantic.nodes().parent_kind(decl_id), AstKind::Program(_))
+    {
+        return None;
+    }
+    let Expression::TSAsExpression(cast) = decl.init.as_ref()? else {
+        return None;
+    };
+    if !cast.type_annotation.is_const_type_reference() {
+        return None;
+    }
+    let Expression::ObjectExpression(catalog) = &cast.expression else {
+        return None;
+    };
+    let mut entries = BTreeMap::new();
+    let mut positions = Vec::new();
+    for property in &catalog.properties {
+        let ObjectPropertyKind::ObjectProperty(prop) = property else {
+            return None;
+        };
+        let Expression::Identifier(value) = &prop.value else {
+            return None;
+        };
+        let key = cooked_property_key_name(&prop.key)?;
+        if prop.key.is_computed()
+            || key == "__proto__"
+            || entries
+                .insert(key.into_owned(), value.name.to_string())
+                .is_some()
+        {
+            return None;
+        }
+        literals.get(&value.name, ImportKind::Record)?;
+        positions.push(value.span.start);
+    }
+    (entries.len() <= 64).then(|| (name.name.to_string(), entries, positions))
+}

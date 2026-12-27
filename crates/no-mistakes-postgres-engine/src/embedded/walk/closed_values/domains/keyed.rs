@@ -62,3 +62,74 @@ impl ScopeVisitor<'_> {
         Some(List::of(name, ImportKind::Filter))
     }
 }
+
+impl ScopeVisitor<'_> {
+    pub(super) fn bind_lookup(
+        &mut self,
+        pattern: &oxc_ast::ast::ObjectPattern<'_>,
+        call: &oxc_ast::ast::CallExpression<'_>,
+    ) {
+        let Expression::Identifier(name) = &call.callee else {
+            return;
+        };
+        let [arg] = call.arguments.as_slice() else {
+            return;
+        };
+        if !self.declaring_const
+            || pattern.rest.is_some()
+            || call.optional
+            || self.imported_list(&name.name).is_none()
+        {
+            return;
+        }
+        let Some(keys) = arg
+            .as_expression()
+            .and_then(|expr| self.domain_column(expr))
+        else {
+            return;
+        };
+        if keys.values.is_empty() || keys.values.len() != keys.count {
+            return;
+        }
+        for prop in &pattern.properties {
+            let super::BindingPattern::BindingIdentifier(id) = &prop.value else {
+                continue;
+            };
+            let Some(field) =
+                super::cooked_property_key_name(&prop.key).filter(|_| !prop.key.is_computed())
+            else {
+                continue;
+            };
+            let mut find = Find::keyed(0..u32::MAX);
+            find.keys = Some(keys.values.clone());
+            find.projection = field.to_string();
+            let list = List {
+                find: Some(find),
+                ..List::of(&name.name, ImportKind::Lookup)
+            };
+            if let Some(frame) = self
+                .literal_objects
+                .closed
+                .domains
+                .deferred
+                .bindings
+                .last_mut()
+            {
+                frame.insert(id.name.to_string(), (keys.id, list));
+            }
+        }
+    }
+}
+pub(super) fn project(
+    rows: &[std::collections::BTreeMap<String, String>],
+    find: &Find,
+) -> Option<Vec<String>> {
+    find.keys
+        .as_ref()?
+        .iter()
+        .map(|key| {
+            let row = rows.iter().find(|row| row.get("") == Some(key))?;
+            row.get(&find.projection).cloned()
+        })
+        .collect()
+}

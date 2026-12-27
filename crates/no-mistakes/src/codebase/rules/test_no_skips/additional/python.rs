@@ -1,12 +1,15 @@
 use super::{native, AllowKind, Cases};
 use ruff_python_ast::visitor::Visitor;
 mod calls;
+mod imports;
+mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
 struct Reader<'a> {
     source: &'a str,
+    tokens: tokens::Tokens,
     starts: Vec<usize>,
     imports: BTreeMap<String, String>,
     cases: Cases,
@@ -17,6 +20,7 @@ struct Reader<'a> {
 pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     let mut reader = Reader {
         source,
+        tokens: tokens::Tokens::new(source),
         starts: std::iter::once(0)
             .chain(source.match_indices('\n').map(|(i, _)| i + 1))
             .collect(),
@@ -28,31 +32,13 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     // A module mark also applies to tests defined before the assignment.
     let mut parametrized = false;
     for stmt in &module.body {
-        match stmt {
-            Stmt::Import(import) => {
-                for a in &import.names {
-                    reader.imports.insert(
-                        a.asname.as_ref().unwrap_or(&a.name).to_string(),
-                        a.name.to_string(),
-                    );
-                }
-            }
-            Stmt::ImportFrom(import) if import.level == 0 => {
-                if let Some(module) = &import.module {
-                    for a in &import.names {
-                        reader.imports.insert(
-                            a.asname.as_ref().unwrap_or(&a.name).to_string(),
-                            format!("{module}.{}", a.name),
-                        );
-                    }
-                }
-            }
-            _ => parametrized |= reader.assignment_mark(stmt),
-        }
+        parametrized |= reader.assignment_mark(stmt);
+        reader.bind(stmt);
     }
+    let globals = std::mem::take(&mut reader.imports);
     for stmt in &module.body {
         match stmt {
-            Stmt::FunctionDef(f) => reader.function(f, parametrized),
+            Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals),
             Stmt::ClassDef(class) => {
                 reader.unittest = class
                     .bases()
@@ -68,17 +54,18 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                     }
                     for item in &class.body {
                         if let Stmt::FunctionDef(f) = item {
-                            reader.function(f, params);
+                            reader.function(f, params, &globals);
                         }
                     }
                 }
                 reader.unittest = false;
             }
-            Stmt::Expr(expr) if reader.name(&expr.value) == "pytest.skip" => {
+            _ => {
                 reader.visit_stmt(stmt);
+                continue;
             }
-            _ => {}
         }
+        reader.bind(stmt);
     }
     reader.cases
 }
@@ -139,7 +126,12 @@ impl Reader<'_> {
         false
     }
 
-    fn function(&mut self, f: &StmtFunctionDef, mut params: bool) {
+    fn function(
+        &mut self,
+        f: &StmtFunctionDef,
+        mut params: bool,
+        globals: &BTreeMap<String, String>,
+    ) {
         if !f.name.starts_with("test")
             || f.decorator_list
                 .iter()
@@ -151,18 +143,11 @@ impl Reader<'_> {
             params |= self.mark(&d.expression);
         }
         let locals = calls::bindings(f);
-        let shadowed = self
-            .imports
-            .keys()
-            .filter(|name| f.parameters.find(name).is_some() || locals.contains(*name))
-            .cloned()
-            .collect::<Vec<_>>();
-        let mut saved = Vec::new();
-        for name in shadowed {
-            saved.extend(self.imports.remove_entry(&name));
-        }
+        let saved = std::mem::replace(&mut self.imports, globals.clone());
+        self.imports
+            .retain(|name, _| f.parameters.find(name).is_none() && !locals.contains(name));
         self.visit_body(&f.body);
-        self.imports.extend(saved);
+        self.imports = saved;
         if params {
             return;
         }
@@ -174,7 +159,7 @@ impl Reader<'_> {
                 !matches!(s, Stmt::Pass(_))
                     && !(*i == 0 && matches!(s,Stmt::Expr(e) if e.value.is_string_literal_expr()))
             })
-            .map(|(_, s)| &self.source[s.range()])
+            .map(|(_, s)| self.tokens.statement(s, self.source))
             .collect::<Vec<_>>();
         if !body.is_empty() {
             let line = self.line(&f.name);

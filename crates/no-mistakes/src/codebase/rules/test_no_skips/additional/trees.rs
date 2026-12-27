@@ -22,10 +22,6 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 .trim_end_matches(';')
         })
         .collect::<Vec<_>>();
-    let phpunit = children(root).any(|n| {
-        n.kind() == "namespace_use_declaration"
-            && source[n.byte_range()].trim() == "use PHPUnit\\Framework\\TestCase;"
-    });
     let mut stack = vec![(root, false, false)];
     while let Some((node, php, rspec)) = stack.pop() {
         let mut php = php;
@@ -35,7 +31,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 php = children(node).any(|n| {
                     n.kind() == "base_clause" && {
                         let base = source[n.byte_range()].trim_start_matches("extends").trim();
-                        (base == "TestCase" && phpunit)
+                        (base == "TestCase" && imports_test_case(node, source))
                             || base.trim_start_matches('\\') == "PHPUnit\\Framework\\TestCase"
                     }
                 });
@@ -155,4 +151,15 @@ fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {
         stack.extend(children(node).map(|n| (n, guarded)));
         stack[start..].reverse();
     }
+}
+
+// Braced namespaces have a compound statement as parent. Unbraced
+// namespaces share a parent, so stop at the previous namespace boundary.
+fn imports_test_case(class: Node<'_>, source: &str) -> bool {
+    std::iter::successors(class.prev_named_sibling(), Node::prev_named_sibling)
+        .take_while(|node| node.kind() != "namespace_definition")
+        .any(|node| {
+            node.kind() == "namespace_use_declaration"
+                && source[node.byte_range()].trim() == "use PHPUnit\\Framework\\TestCase;"
+        })
 }

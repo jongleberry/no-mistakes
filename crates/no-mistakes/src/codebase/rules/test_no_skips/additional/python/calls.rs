@@ -10,6 +10,7 @@ fn self_skip(expr: &Expr) -> bool {
 
 impl<'a> Visitor<'a> for Reader<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        self.bind(stmt);
         match stmt {
             Stmt::FunctionDef(_) | Stmt::ClassDef(_) => return,
             Stmt::Expr(e) => {

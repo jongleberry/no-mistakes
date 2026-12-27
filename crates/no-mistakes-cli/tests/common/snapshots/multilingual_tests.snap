@@ -65,6 +65,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "skip"
         },
         {
+          "file": "NamespaceTest.php",
+          "line": 5,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('namespace'); }",
+          "target": "skip"
+        },
+        {
+          "file": "NamespaceTest.php",
+          "line": 6,
+          "message": "Identical test bodies: \"testA\" at NamespaceTest.php:6, \"testB\" at NamespaceTest.php:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testA() { $this->assertTrue(active()); }"
+        },
+        {
           "file": "math_spec.rb",
           "line": 11,
           "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2. Merge these cases into one test or make each assert something different.",
@@ -127,6 +142,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "conditional"
         },
         {
+          "file": "test_bindings.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"local alias\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 18,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"direct import\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 5,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"platform\", allow_module_level=True)",
+          "target": "conditional"
+        },
+        {
           "file": "test_edges.py",
           "line": 10,
           "message": "test disabled by `self.skipTest`",
@@ -180,6 +219,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "@unittest.skipIf(offline, \"offline\")",
           "target": "conditional"
+        },
+        {
+          "file": "test_math.py",
+          "line": 14,
+          "message": "Identical test bodies: \"test_compound_first\" at test_math.py:14, \"test_compound_second\" at test_math.py:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_compound_first():"
         },
         {
           "file": "test_math.py",
@@ -280,6 +326,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "skip"
         },
         {
+          "file": "NamespaceTest.php",
+          "line": 5,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('namespace'); }",
+          "target": "skip"
+        },
+        {
+          "file": "NamespaceTest.php",
+          "line": 6,
+          "message": "Identical test bodies: \"testA\" at NamespaceTest.php:6, \"testB\" at NamespaceTest.php:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testA() { $this->assertTrue(active()); }"
+        },
+        {
           "file": "math_spec.rb",
           "line": 11,
           "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2. Merge these cases into one test or make each assert something different.",
@@ -326,6 +387,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "skip"
         },
         {
+          "file": "test_bindings.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"local alias\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 18,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"direct import\")",
+          "target": "skip"
+        },
+        {
           "file": "test_edges.py",
           "line": 10,
           "message": "test disabled by `self.skipTest`",
@@ -363,6 +440,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "@unittest.skip(\"later\")",
           "target": "skip"
+        },
+        {
+          "file": "test_math.py",
+          "line": 14,
+          "message": "Identical test bodies: \"test_compound_first\" at test_math.py:14, \"test_compound_second\" at test_math.py:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_compound_first():"
         },
         {
           "file": "test_math.py",

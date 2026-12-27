@@ -126,12 +126,28 @@ pub fn push_block_body(node: Node<'_>, source: &str, suite: Option<u32>, out: &m
     });
 }
 
-/// Bodies for parsers that supply statement spans directly.
+/// Tokens of a single parsed Python statement. Length prefixes distinguish
+/// adjacent names and literal text even after removing formatting trivia.
+pub struct Statement(Segment);
+
+impl Statement {
+    pub fn python<'a, K: Hash>(items: impl Iterator<Item = (K, &'a str)>) -> Self {
+        let mut tokens = Vec::new();
+        let mut syntax = Vec::new();
+        for (kind, text) in items {
+            syntax.push(hash_tag(("python", kind)));
+            tokens.extend_from_slice(&(text.len() as u32).to_le_bytes());
+            tokens.extend_from_slice(text.as_bytes());
+        }
+        Self(Segment { tokens, syntax })
+    }
+}
+
 pub fn statement_body(
     line: usize,
     column: usize,
     title: String,
-    statements: Vec<&str>,
+    statements: Vec<Statement>,
 ) -> TestBody {
     TestBody {
         line,
@@ -140,10 +156,7 @@ pub fn statement_body(
         suite: None,
         segments: statements
             .into_iter()
-            .map(|text| Segment {
-                tokens: text.as_bytes().to_vec(),
-                syntax: vec![hash_tag("python")],
-            })
+            .map(|statement| statement.0)
             .collect(),
         expression: false,
     }

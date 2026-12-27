@@ -126,3 +126,38 @@ fn harmless_calls_preserve_external_and_alternative_callbacks_on_load() {
         assert_eq!(scan["line"], line);
     }
 }
+
+#[test]
+fn follows_only_active_independent_and_upstream_callback_inputs() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/thistle-runtime-inputs")
+        .canonicalize()
+        .unwrap();
+    let cases = [
+        "bypass", "safe", "upstream", "mocked", "alias", "start", "unused",
+    ]
+    .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let results = crate::check_json_snapshot::assert_saved_fixture_report(
+        "thistle_runtime_inputs",
+        &cases,
+        &[],
+        &["--only", RULE],
+    );
+    for case in ["safe", "mocked", "alias", "unused"] {
+        assert_eq!(results[case]["exitCode"], 0, "{results}");
+    }
+    for case in ["upstream", "bypass", "start"] {
+        let report = &results[case]["report"];
+        let rows = report["rules"].as_array().unwrap();
+        assert_eq!(rows.len(), 1, "{results}");
+        assert_eq!(rows[0]["target"], "live repository scan");
+        assert_eq!(
+            rows[0]["file"],
+            if case == "start" {
+                "packages/sprig/index.js"
+            } else {
+                "sweep.ts"
+            }
+        );
+    }
+}

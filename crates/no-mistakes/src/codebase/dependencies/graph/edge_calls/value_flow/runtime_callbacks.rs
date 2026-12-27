@@ -13,7 +13,9 @@ pub(super) fn runtime_callbacks(
     let mut incoming =
         refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
     let mut runtime = RuntimeBodies::default();
+    let mut sites = fx_map();
     for call in &pass.sites {
+        sites.insert((&call.file, call.offset, &call.source_callee), call);
         runtime
             .bodies
             .entry(super::site_source_node(call))
@@ -118,6 +120,13 @@ pub(super) fn runtime_callbacks(
         if candidates.is_empty() {
             continue;
         }
+        let independent = std::sync::Arc::new(independent_inputs(
+            &candidates,
+            &seen,
+            &sites,
+            &mut incoming,
+            |call, inputs| project(call, inputs, &ParameterCache::default(), true).0,
+        ));
         // Only incoming calls inside this body can supply downstream arguments.
         // Preserve canonical inputs outside it for caller-side wrappers.
         helpers.insert(key.clone(), Vec::new());
@@ -125,32 +134,38 @@ pub(super) fn runtime_callbacks(
         for (owner, local) in helpers {
             restore.push((owner.clone(), incoming.insert(owner, local)));
         }
-        let owners = std::sync::Arc::new(seen.into_iter().cloned().collect::<FxHashSet<_>>());
+
         for (site, target) in occurrences {
             incoming.insert(
                 key.clone(),
                 vec![ParameterInput::from_site(site, indexes, facts)],
             );
-            let callbacks = runtime_chain(
-                &mut incoming,
-                &candidates,
-                |call, incoming, cache| {
-                    let (projected, dependent) = project(call, incoming, cache, true);
-                    let targets = if dependent {
-                        catalog.targets(&projected, &site.file)
-                    } else {
-                        Vec::new()
-                    };
-                    (projected, dependent, targets)
-                },
-                &runtime,
-                &pass.constructor_routes,
-                indexes,
-                facts,
-            );
+            let callbacks = wrapper_inputs(site, &sites, &mut incoming, |incoming, upstream| {
+                runtime_chain(
+                    incoming,
+                    &candidates,
+                    |call, incoming, cache| {
+                        let (projected, dependent) = project(call, incoming, cache, true);
+                        let targets = if dependent {
+                            let importer = super::callback_importer(
+                                catalog.imports,
+                                &projected,
+                                &site.file,
+                                upstream,
+                            );
+                            catalog.targets(&projected, importer)
+                        } else {
+                            Vec::new()
+                        };
+                        (projected, dependent, targets)
+                    },
+                    &runtime,
+                    &pass.constructor_routes,
+                    indexes,
+                    facts,
+                )
+            });
             if !callbacks.is_empty() {
-                // Equal targets also contribute when another active call
-                // replaces the same helper occurrence with a different target.
                 catalog
                     .imports
                     .entry(site.file.clone())
@@ -159,7 +174,7 @@ pub(super) fn runtime_callbacks(
                     .insert(
                         (site.offset, target.clone()),
                         super::RuntimeBodyCallbacks {
-                            owners: owners.clone(),
+                            independent: independent.clone(),
                             calls: callbacks,
                         },
                     );
@@ -176,3 +191,5 @@ pub(super) fn runtime_callbacks(
 }
 
 include!("runtime_chain.rs");
+
+include!("runtime_inputs.rs");

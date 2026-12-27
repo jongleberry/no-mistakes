@@ -1,6 +1,6 @@
 use super::{patterns, BTreeMap, Expression};
 use crate::playwright_config::writes::MountWrites;
-use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression};
+use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, ObjectPropertyKind};
 
 pub(super) struct Arguments<'a> {
     pub values: Vec<Option<&'a Expression<'a>>>,
@@ -140,8 +140,12 @@ pub(super) fn capture<'a>(
             }
             Expression::ObjectExpression(object) => {
                 for property in &object.properties {
-                    if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(field) = property {
-                        pending.push(&field.value);
+                    match property {
+                        ObjectPropertyKind::ObjectProperty(field) => pending.push(&field.value),
+                        ObjectPropertyKind::SpreadProperty(spread) => {
+                            pending.push(&spread.argument)
+                        }
+                        ObjectPropertyKind::MethodProperty(_) => {}
                     }
                 }
             }
@@ -162,9 +166,26 @@ pub(super) fn captured<'a>(
     value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> &'a Expression<'a> {
-    if let Expression::Identifier(id) = value.get_inner_expression() {
-        if let Some(source) = bindings.get(&format!(":{}", id.span.start)) {
-            return source;
+    // A single spread copies the caller's fields without overriding any.
+    // Keep mixed literals intact so property order still determines the mount.
+    let inner = value.get_inner_expression();
+    let source = match inner {
+        Expression::ObjectExpression(object) => match object.properties.as_slice() {
+            [ObjectPropertyKind::SpreadProperty(spread)] => spread.argument.get_inner_expression(),
+            _ => return value,
+        },
+        _ => inner,
+    };
+    if let Expression::Identifier(id) = source {
+        if let Some(captured) = bindings.get(&format!(":{}", id.span.start)) {
+            if matches!(inner, Expression::Identifier(_))
+                || matches!(
+                    captured.get_inner_expression(),
+                    Expression::ObjectExpression(_)
+                )
+            {
+                return captured;
+            }
         }
     }
     value

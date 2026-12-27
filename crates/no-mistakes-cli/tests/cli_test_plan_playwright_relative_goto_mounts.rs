@@ -24,6 +24,7 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-finch-array",
         "orchard-finch-array-clean",
         "orchard-finch",
+        "orchard-finch-spread",
         "orchard-finch-clean",
         "orchard-plover-clean",
         "orchard-sumac-runtime-clean",
@@ -348,4 +349,44 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
             }
         }
     }
+}
+
+#[test]
+fn escaping_to_the_origin_root_cannot_prove_coverage_under_an_unknown_mount() {
+    let case = "playwright-escaped-root";
+    let root = fixture(case);
+    let checked = run(&[
+        "playwright",
+        "check",
+        "--json",
+        "--root",
+        root.to_str().unwrap(),
+    ]);
+    assert_eq!(checked.status.code(), Some(1));
+    let coverage: Value = serde_json::from_str(&stdout(&checked)).unwrap();
+    assert_eq!(coverage["routes"][0]["covered"], false, "{coverage}");
+    assert_eq!(
+        coverage["routes"][0]["possibleTests"],
+        serde_json::json!(["specs/visit.spec.ts"])
+    );
+    let plan = report_for(
+        case,
+        &[
+            "tests",
+            "plan",
+            "playwright",
+            "--changed-file",
+            "app/page.tsx",
+            "--json",
+        ],
+    );
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    assert!(
+        plan["selected_tests"].as_array().unwrap().is_empty(),
+        "{plan}"
+    );
+    let warnings = navigation_warnings(&plan);
+    assert_eq!(warnings.len(), 1, "{plan}");
+    assert_eq!(warnings[0]["type"], "playwright-navigation-unresolved");
+    assert_eq!(warnings[0]["file"], "specs/visit.spec.ts");
 }

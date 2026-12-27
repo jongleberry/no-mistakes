@@ -39,6 +39,13 @@ impl RouteIndex {
                     AppMount::Known(mount) => visits
                         .paths
                         .extend(local_path(&path, mount).map(str::to_owned)),
+                    // A relative URL can escape the mount even when it lands
+                    // at the origin root. Keep explicit root visits unchanged.
+                    AppMount::Unresolved { .. }
+                        if path == "/" && !crate::url::relative_goto(raw) =>
+                    {
+                        visits.paths.push(path);
+                    }
                     AppMount::Unresolved { .. } => {
                         self.compare_mounts(&path, directory, &mut visits);
                     }
@@ -93,8 +100,7 @@ impl RouteIndex {
         let mut possible = original.clone();
         possible.extend(partial.iter().cloned());
         // An escaped URL may be outside the deployed app altogether.
-        let mut changed =
-            path != "/" && local_path(path, directory).is_none() && !possible.is_empty();
+        let mut changed = local_path(path, directory).is_none() && !possible.is_empty();
         // A relative visit can escape the base directory. Every proper
         // destination prefix could be the mount, including a sibling.
         let destination = path

@@ -1,5 +1,5 @@
 import { Hono } from "hono";
-import * as trails from "./paths.ts";
+import defaultPath, * as trails from "./paths.ts";
 import { pickDock, fromBase, fromFactory, makePath, unknown } from "./paths.ts";
 const handler = async (_, next) => next();
 export const app = new Hono();
@@ -18,3 +18,17 @@ app.use(unknown(), handler);
 app.use(trails.unknown(), handler);
 app.use(trails.shifted(), handler);
 app.use(trails.tenantPath(), handler);
+function local(): string;
+function local(value: string): string;
+function local(value?: string) {
+  return "/local";
+}
+declare function String(): typeof handler;
+app.use(trails.overloaded(), handler);
+app.use(local(), handler);
+app.use(String(), handler);
+app.use(trails.fixed(), handler);
+app.use(trails.checked(), handler);
+app.use(trails.dynamic(), handler);
+app.use(trails.afterModule(), handler);
+app.use(defaultPath(), handler);

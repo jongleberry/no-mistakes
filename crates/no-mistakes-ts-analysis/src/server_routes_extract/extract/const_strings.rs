@@ -1,5 +1,5 @@
 use super::helpers::{binding_names, const_string};
-use super::hono::builders::{collect_constants, hoisted, Callable};
+use super::hono::builders::{collect_constants, hoisted, Callable, Constants};
 use crate::server_routes_extract::model::HonoExport;
 use crate::ts_resources::assignment_targets::assignment_target_names;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
@@ -14,20 +14,18 @@ enum LocalValue {
 }
 
 pub(super) struct ConstStringScopes {
-    constants: HashMap<String, String>,
+    constants: Constants,
     scopes: Vec<HashMap<String, LocalValue>>,
 }
 
-impl Default for ConstStringScopes {
-    fn default() -> Self {
+impl ConstStringScopes {
+    pub(super) fn new(program: &oxc_ast::ast::Program<'_>) -> Self {
         Self {
-            constants: HashMap::new(),
+            constants: collect_constants(&program.body),
             scopes: vec![HashMap::new()],
         }
     }
-}
 
-impl ConstStringScopes {
     pub(super) fn push_scope(&mut self) {
         self.scopes.push(HashMap::new());
     }
@@ -50,10 +48,8 @@ impl ConstStringScopes {
     }
 
     pub(super) fn hoist_functions(&mut self, statements: &[oxc_ast::ast::Statement<'_>]) {
-        if self.module_scope() {
-            self.constants = collect_constants(statements);
-        }
-        for function in statements.iter().filter_map(hoisted) {
+        // TypeScript puts the implementation last. Bind it first, keeping lone declarations.
+        for function in statements.iter().rev().filter_map(hoisted) {
             if let Some(id) = &function.id {
                 self.bind_function(id.name.as_str(), function);
             }

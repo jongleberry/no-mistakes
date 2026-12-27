@@ -137,6 +137,11 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
                 (14, "all", "/factory"),
                 (17, "all", "/*"),
                 (18, "all", "/*"),
+                (27, "all", "/exported"),
+                (29, "all", "/*"),
+                (30, "all", "/fixed"),
+                (31, "all", "/checked"),
+                (33, "all", "/users"),
             ]
         );
         let warnings: Vec<_> = report
@@ -154,6 +159,9 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
                 (16, "Cannot resolve Hono route path"),
                 (19, "Cannot resolve Hono route path"),
                 (20, "Cannot resolve Hono route path"),
+                (28, "Cannot resolve Hono route path"),
+                (32, "Cannot resolve Hono route path"),
+                (34, "Cannot resolve Hono route path"),
             ]
         );
     }

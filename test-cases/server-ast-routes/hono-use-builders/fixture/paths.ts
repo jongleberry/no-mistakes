@@ -30,3 +30,24 @@ function tenantBuilder() {
   };
 }
 export const tenantPath = tenantBuilder();
+export function overloaded(): string;
+export function overloaded(value: string): string;
+export function overloaded(value?: string) {
+  return "/exported";
+}
+const FIXED = "/fixed" as const;
+const CHECKED = "/checked" satisfies string;
+const DYNAMIC = `/users/${globalThis.tenant}`;
+export const fixed = () => FIXED;
+export const checked = () => CHECKED;
+export const dynamic = () => DYNAMIC;
+declare module "hono" {
+  interface ContextVariableMap {
+    tenant: string;
+  }
+}
+export const afterModule = () => BASE;
+export default function defaultPath() {
+  return "/stale";
+}
+defaultPath = () => "/changed";

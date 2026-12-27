@@ -40,11 +40,14 @@ verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
 Use literal paths, local string constants or imported strings. Named
 re-exports work for paths, handlers and child apps. Keep the exporting
 files in configured scope even when using `--filter` to select route files.
-Use `app.use(factory())` for custom middleware. Named and namespace imports
-can also select a path with `app.use(paths.fromBase(), handler)`. Return
-a literal or module string constant from a zero-argument helper, or use a
-local factory that returns a literal path builder. A dynamic or reassigned
-path builder warns at the call and leaves that route out. Unknown middleware
+Use `app.use(factory())` for custom middleware. For `app.use(paths.fromBase(), handler)`,
+return a literal or a top-level string constant from an imported zero-argument
+helper, or use a local factory that returns a literal path builder. The
+constant can use `as const` or `satisfies` and remains visible after a
+`declare module` block. Overloads use the implementation. For same-file
+builders, pass the literal directly to avoid an unresolved path warning.
+A template with substitutions or a reassigned builder (including a named
+default export) warns at the call and leaves that route out. Unknown middleware
 factories keep `/*` without a warning. In verb position, calls
 to factories imported from `hono/*` or `@hono/*` count as handlers, including
 aliased imports. An uncertain call keeps the current path with a warning.

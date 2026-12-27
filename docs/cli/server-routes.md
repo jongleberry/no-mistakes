@@ -37,13 +37,18 @@ from `hono/*` or `@hono/*` keep the current path. For example,
 `app.get("/books", list).post(zValidator("json", schema), create)`
 registers both GET and POST at `/books`.
 
-For `app.use(paths.fromBase(), handler)`, a named or namespace import
-can select a literal path, including a module constant returned by a helper
-or a literal returned by a factory-built function. If a known path builder
-has a dynamic result or was reassigned, the report omits the registration
-and warns at the call, even when the assignment precedes the function
-declaration. Middleware and calls without evidence of a path keep the
-wildcard `/*` without a warning.
+For `app.use(paths.fromBase(), handler)`, the report follows imported
+helpers to a literal path, including one returned by a factory-built
+function. A helper can return a top-level string constant wrapped in
+`as const` or `satisfies`. A nested `declare module` block leaves those
+constants in scope.
+
+TypeScript overloads use the implementation. An imported builder can
+supply the path directly. A same-file builder call warns and clears the
+path, with or without overloads. A template with
+substitutions or a reassigned builder, including a named default export,
+also produces a warning at the call and no route. Middleware and calls
+without evidence of a path keep the wildcard `/*` without a warning.
 
 An uncertain call in verb position may be middleware. The report keeps
 the registration and subsequent handlers at the current path and warns

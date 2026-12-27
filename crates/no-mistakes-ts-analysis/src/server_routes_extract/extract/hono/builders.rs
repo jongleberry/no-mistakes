@@ -6,7 +6,8 @@ use oxc_ast::ast::{
 };
 use std::collections::HashMap;
 
-type Constants = HashMap<String, String>;
+// A dynamic template still identifies a path builder, even without a concrete path.
+pub(in crate::server_routes_extract::extract) type Constants = HashMap<String, Option<String>>;
 
 fn declaration<'a>(statement: &'a Statement<'a>) -> Option<&'a Declaration<'a>> {
     match statement {
@@ -38,8 +39,11 @@ pub(in crate::server_routes_extract::extract) fn collect_constants(
         }
         for var in &vars.declarations {
             if let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &var.id {
-                if let Some(value) = var.init.as_ref().and_then(const_string) {
-                    constants.insert(id.name.to_string(), value);
+                if let Some(
+                    value @ (Expression::StringLiteral(_) | Expression::TemplateLiteral(_)),
+                ) = var.init.as_ref().map(Expression::get_inner_expression)
+                {
+                    constants.insert(id.name.to_string(), const_string(value));
                 }
             }
         }
@@ -85,9 +89,10 @@ impl Callable {
             }
             Some(Expression::Identifier(id)) => {
                 let path = constants.and_then(|values| values.get(id.name.as_str()));
-                Self::Direct(path.map_or(HonoExport::Handler, |s| {
-                    HonoExport::PathBuilder(Some(s.clone()))
-                }))
+                Self::Direct(
+                    path.cloned()
+                        .map_or(HonoExport::Handler, HonoExport::PathBuilder),
+                )
             }
             Some(Expression::ArrowFunctionExpression(arrow)) => {
                 Self::Factory(Self::arrow(arrow, constants).export())

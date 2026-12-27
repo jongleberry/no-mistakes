@@ -28,12 +28,16 @@ impl<'a> ServerRouteVisitor<'a> {
         self.facts.exports.insert("default".to_string(), local);
     }
 
-    pub(super) fn new(path: &'a Path, source: &'a str) -> Self {
+    pub(super) fn new(
+        path: &'a Path,
+        source: &'a str,
+        program: &oxc_ast::ast::Program<'_>,
+    ) -> Self {
         Self {
             path,
             source,
             facts: FileFacts::default(),
-            const_strings: ConstStringScopes::default(),
+            const_strings: ConstStringScopes::new(program),
             express_names: HashSet::new(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
@@ -124,6 +128,9 @@ pub(super) fn default_export_name(
     decl: &oxc_ast::ast::ExportDefaultDeclarationKind<'_>,
 ) -> Option<String> {
     match decl {
+        oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
+            function.id.as_ref().map(|id| id.name.to_string())
+        }
         oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
         _ => None,
     }

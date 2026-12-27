@@ -36,8 +36,9 @@ pub(super) fn link(facts: &mut LangFactMap) {
         {
             // A bootstrap can select one of several implementations of the
             // same class. Keep every exact local candidate in that case.
+            let has_local = targets.iter().any(|(package, _)| package == &file.package);
             for (package, path) in targets {
-                if (targets.len() == 1 || package == &file.package) && path != &file.path {
+                if (!has_local || package == &file.package) && path != &file.path {
                     file.resolved_imports.push(path.clone());
                 }
             }

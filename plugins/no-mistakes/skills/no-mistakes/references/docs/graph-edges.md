@@ -359,7 +359,8 @@ PHP class imports resolve by the full declared name. A bare `use DateTime;`
 names the global class, even inside a namespace. A grouped import or an alias
 still points to the declared class. A class-scoped `use` names a trait.
 Aliases apply from the point of import. If multiple files in the same app
-declare the exact class, the graph lists all candidates. Check the bootstrap
+declare the exact class, the graph lists all local candidates. Without a
+local declaration it keeps every exact match in other apps. Check the bootstrap
 to find which implementation runs.
 
 Static imports produce graph edges:

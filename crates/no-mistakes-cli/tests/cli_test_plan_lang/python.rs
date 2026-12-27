@@ -137,9 +137,13 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
 #[test]
 fn php_use_requires_a_matching_full_class_name() {
     let root = fixture("issue-9925");
-    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php"] {
+    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php", "src/Utils/Polyfill.php"] {
         let files = paths(&root, DEFAULT, "dependents", file);
         assert!(files.iter().any(|path| path == "src/Other/TimeSource.php"), "{files:?}");
+        assert!(files.iter().any(|path| path == "shared/TimerConsumer.php"), "{files:?}");
+        let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+        let tests = query(&root, DEFAULT, &args);
+        assert!(tests.lines().any(|path| path == "tests/TimerTest.php"), "{tests}");
     }
     let file = "src/Utils/DateTime.php";
     let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];

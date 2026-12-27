@@ -81,27 +81,28 @@ pub(super) fn imported_modules(
     segs: &[String],
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
-) -> Vec<ModKey> {
+) -> Vec<(ModKey, bool)> {
     let Some(target) = module_candidate(cur, segs, ws) else { return Vec::new() };
     descend_modules(target, idx)
 }
 
-pub(super) fn descend_modules(mut target: ModKey, idx: &ModIndex) -> Vec<ModKey> {
+pub(super) fn descend_modules(mut target: ModKey, idx: &ModIndex) -> Vec<(ModKey, bool)> {
     let mut suffix = Vec::new();
     while !idx.known_mods.contains(&target) || idx.conditional_modules.contains(&target) {
         let Some(name) = target.mod_path.pop() else { return Vec::new() };
         suffix.push(name);
     }
-    let mut modules = vec![target];
+    let mut modules = vec![(target, false)];
     for name in suffix.into_iter().rev() {
         let mut next = Vec::new();
         let mut visited = HashSet::new();
-        for module in modules {
+        for (module, gated) in modules {
             let key = DeclKey { module, name: name.clone() };
-            follow_all_visited(key, false, idx, &mut visited, &mut |key, _| {
+            follow_all_visited(key, gated, idx, &mut visited, &mut |key, path_cfg| {
                 let child = extend_mod(&key.module, std::slice::from_ref(&key.name));
                 if idx.known_mods.contains(&child) {
-                    next.push(child);
+                    let cfg = path_cfg || idx.conditional_modules.contains(&child);
+                    next.push((child, cfg));
                 }
                 // An associated call on a local type cannot use a same-named glob module.
                 idx.unconditional_types.contains(key)

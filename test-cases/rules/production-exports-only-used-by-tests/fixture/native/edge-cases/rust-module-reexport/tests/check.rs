@@ -6,6 +6,7 @@ fn smoke() {
     plant::sow();
     plant::unused();
     plant::grow();
+    plant::pick();
     plant::trim();
     plant::default();
     crop::water();

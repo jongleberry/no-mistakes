@@ -10,3 +10,8 @@ pub fn grow() {
     use crate::indoor::*;
     plant::grow();
 }
+
+pub fn pick() {
+    use crate::optional::*;
+    plant::pick();
+}

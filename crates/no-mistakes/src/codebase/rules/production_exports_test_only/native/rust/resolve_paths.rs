@@ -73,7 +73,11 @@ pub(super) fn resolve_item_path_all(
     let (name, parent) = segs.split_last().expect("at least two segments");
     imported_modules(cur, parent, ws, idx)
         .into_iter()
-        .flat_map(|module| follow_reexports_all(DeclKey { module, name: name.clone() }, idx))
+        .flat_map(|(module, path_cfg)| {
+            follow_reexports_all(DeclKey { module, name: name.clone() }, idx)
+                .into_iter()
+                .map(move |(key, cfg)| (key, cfg || path_cfg))
+        })
         .collect()
 }
 

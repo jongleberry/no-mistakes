@@ -81,10 +81,10 @@ impl FileScopes {
             let cur_mod = extend_mod(base_mod, &u.mod_path);
             if u.is_glob {
                 let targets = imported_modules(&cur_mod, &segments, ws, idx);
-                for target_mod in &targets {
-                    scopes.module_globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, target_mod.clone()));
+                for (target_mod, path_cfg) in &targets {
+                    scopes.module_globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated || *path_cfg, target_mod.clone()));
                     let exports = module_exports(target_mod, idx);
-                    scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, exports));
+                    scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated || *path_cfg, exports));
                 }
                 if targets.is_empty() {
                     scopes.unresolved_globs.insert((u.mod_path.clone(), u.scope.clone()));
@@ -107,21 +107,21 @@ impl FileScopes {
                 continue;
             }
             let mut resolved_any = false;
-            for (decl_key, _) in resolved_decls {
+            for (decl_key, path_cfg) in resolved_decls {
                 resolved_any = true;
                 if !u.is_reexport { on_use(&decl_key, &cur_mod, is_test, idx); }
                 let ns = idx.decls.get(&decl_key).map_or(RustNs::NONE, |(_, d)| d.ns);
                 let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-                let entry = ScopedBinding { binding: ExplicitBinding::Decl(decl_key), is_cfg_gated: u.is_cfg_gated };
+                let entry = ScopedBinding { binding: ExplicitBinding::Decl(decl_key), is_cfg_gated: u.is_cfg_gated || path_cfg };
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), ns, entry);
             }
-            for target_mod in imported_modules(&cur_mod, &segments, ws, idx) {
+            for (target_mod, path_cfg) in imported_modules(&cur_mod, &segments, ws, idx) {
                 resolved_any = true;
                 let mod_map = if is_test { &mut scopes.test_mod_aliases } else { &mut scopes.prod_mod_aliases };
                 let list = mod_map.entry((u.mod_path.clone(), u.scope.clone(), local.clone())).or_default();
                 if !list.contains(&target_mod) { list.push(target_mod); }
                 let map = if is_test { &mut scopes.test_explicit } else { &mut scopes.prod_explicit };
-                let entry = ScopedBinding { binding: ExplicitBinding::ShadowOnly { is_pat_value: false }, is_cfg_gated: u.is_cfg_gated };
+                let entry = ScopedBinding { binding: ExplicitBinding::ShadowOnly { is_pat_value: false }, is_cfg_gated: u.is_cfg_gated || path_cfg };
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, entry);
             }
             if !resolved_any {

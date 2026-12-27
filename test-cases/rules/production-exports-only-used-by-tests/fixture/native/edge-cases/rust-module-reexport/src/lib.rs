@@ -42,6 +42,7 @@ mod indoor {
     pub const NAME: &str = "garden";
     pub mod plant {
         pub fn grow() {}
+        pub fn pick() {}
     }
 }
 mod external {
@@ -75,3 +76,8 @@ pub mod backup {
         pub fn default() {}
     }
 }
+pub mod optional {
+    #[cfg(feature = "local")]
+    pub use crate::indoor::plant;
+}
+mod fallback;

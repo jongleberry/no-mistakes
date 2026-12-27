@@ -1,10 +1,7 @@
 use super::parse::{ParsedRustFile, RustPathRef};
 use super::parse_bindings::RustNs;
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{
-    extend_mod, follow_reexports_all, resolve_item_path_all,
-    resolve_platform_exports,
-};
+use super::resolve_paths::{extend_mod, follow_reexports_all, resolve_item_path_all, resolve_platform_exports};
 use super::resolve_reexports::descend_modules;
 use super::resolve_report::{findings, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
@@ -121,24 +118,22 @@ fn resolve_qualified_ref(
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     if let Some(first) = pref.segments.first() {
-        let targets = module_bindings(scopes, pref, first, is_test, cur, idx);
-        if !targets.is_empty() {
-            let rest = &pref.segments[1..];
-            for aliased in &targets {
-                for split in [rest.len(), rest.len().saturating_sub(1)] {
-                    if split == 0 { continue; }
-                    let mut target = aliased.clone();
-                    target.mod_path.extend(rest[..split - 1].iter().cloned());
-                    for module in descend_modules(target, idx) {
-                        let key = DeclKey { module, name: rest[split - 1].clone() };
-                        for (found, _) in follow_reexports_all(key, idx) {
-                            if seen.insert(found.clone()) { out.push(found); }
-                        }
+        let (targets, blocked) = module_bindings(scopes, pref, first, is_test, cur, idx);
+        let rest = &pref.segments[1..];
+        for aliased in &targets {
+            for split in [rest.len(), rest.len().saturating_sub(1)] {
+                if split == 0 { continue; }
+                let mut target = aliased.clone();
+                target.mod_path.extend(rest[..split - 1].iter().cloned());
+                for (module, _) in descend_modules(target, idx) {
+                    let key = DeclKey { module, name: rest[split - 1].clone() };
+                    for (found, _) in follow_reexports_all(key, idx) {
+                        if seen.insert(found.clone()) { out.push(found); }
                     }
                 }
             }
-            if !out.is_empty() { return out; }
         }
+        if blocked { return out; }
     }
     let mut expanded = pref.segments.clone();
     for len in [expanded.len(), expanded.len().saturating_sub(1)] {
@@ -161,7 +156,7 @@ fn module_bindings(
     is_test: bool,
     cur: &ModKey,
     idx: &ModIndex,
-) -> Vec<ModKey> {
+) -> (Vec<ModKey>, bool) {
     let mut targets = Vec::new();
     for len in (0..=pref.scope.len()).rev() {
         let scope = pref.scope[..len].to_vec();
@@ -177,7 +172,10 @@ fn module_bindings(
             shadowed |= explicit.get(&type_key).is_some_and(|bindings| bindings.iter().any(|b| !b.is_cfg_gated));
         }
         let external = if is_test { &scopes.external_uses } else { &scopes.prod_external_uses };
-        if shadowed || external.get(&key) == Some(&true) { break; }
+        if shadowed || external.get(&key) == Some(&true) {
+            let physical = len == 0 && idx.known_mods.contains(&extend_mod(cur, std::slice::from_ref(&key.2)));
+            return (targets, !physical);
+        }
         if let Some(globs) = scopes.module_globs.get(&(pref.mod_path.clone(), scope)) {
             for (test, cfg, module) in globs {
                 if *test && !is_test { continue; }
@@ -186,14 +184,14 @@ fn module_bindings(
                 }
                 let mut child = module.clone();
                 child.mod_path.push(name.to_owned());
-                for candidate in descend_modules(child, idx) {
+                for (candidate, path_cfg) in descend_modules(child, idx) {
                     if !visible_module(cur, &candidate, idx) { continue; }
-                    shadowed |= !cfg && !idx.conditional_modules.contains(&candidate);
+                    shadowed |= !cfg && !path_cfg;
                     targets.push(candidate);
                 }
             }
         }
-        if shadowed { break; }
+        if shadowed { return (targets, true); }
     }
-    targets
+    (targets, false)
 }

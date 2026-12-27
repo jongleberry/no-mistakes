@@ -63,13 +63,11 @@ pub(super) fn filter_pure_reexports(
                 .rust_members
                 .get(file_path)
                 .is_some_and(|m| !m.method_calls.is_empty());
-            let captures = facts.files.get(file_path).map(|f| &f.capture_lines);
             let pure = targets
                 .pure_reexports
                 .iter()
-                .filter(|(src, orig, alias)| {
-                    !captures.is_some_and(|c| c.contains_key(alias))
-                        && (!has_method || !trait_targets.contains(&(src.as_path(), orig.as_str())))
+                .filter(|(src, orig, _)| {
+                    !has_method || !trait_targets.contains(&(src.as_path(), orig.as_str()))
                 })
                 .cloned()
                 .collect::<Vec<_>>();

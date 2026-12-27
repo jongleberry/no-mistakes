@@ -164,13 +164,7 @@ pub(super) fn apply_workspace_facts(
     }
     let re_exports = super::super::declaration_lines::re_exports_by_file(facts);
     let named = crate::perf_trace::trace("rust.resolve_names", || {
-        resolve_names(
-            workspace,
-            external_by_file,
-            borrowed,
-            &re_exports,
-            &facts.rust_members,
-        )
+        resolve_names(workspace, external_by_file, borrowed, &re_exports, facts)
     });
     named.apply_links(facts)
 }

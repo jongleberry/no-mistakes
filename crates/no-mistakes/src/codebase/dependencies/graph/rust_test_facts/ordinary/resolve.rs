@@ -7,7 +7,7 @@ use super::borrowed::Borrowed;
 use super::names::Names;
 use super::ExternalPaths;
 use crate::codebase::lang_frontends::declaration_lines::ReExportAlias;
-use crate::codebase::lang_frontends::RustMembers;
+use crate::codebase::lang_frontends::LangFactMap;
 use crate::fx::{FxHashMap, PathSet};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
@@ -85,7 +85,7 @@ pub(crate) fn resolve_names(
     files: &[(PathBuf, ExternalPaths)],
     borrowed: &Borrowed,
     re_exports: &FxHashMap<&Path, &[ReExportAlias]>,
-    rust_members: &BTreeMap<PathBuf, RustMembers>,
+    facts: &LangFactMap,
 ) -> Resolved {
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let mut names = Names::new(workspace, files, &inventory, &borrowed.taken);
@@ -96,7 +96,7 @@ pub(crate) fn resolve_names(
     let links = parsed
         .into_par_iter()
         .map(|(file, parsed)| {
-            let targets = assoc::file_targets(&names, &impl_index, rust_members, file, parsed);
+            let targets = assoc::file_targets(&names, &impl_index, facts, file, parsed);
             (file.to_owned(), targets)
         })
         .collect();

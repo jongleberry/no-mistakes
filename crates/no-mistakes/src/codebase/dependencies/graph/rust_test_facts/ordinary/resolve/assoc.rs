@@ -2,9 +2,9 @@ use super::super::super::syntax::{Parsed, ScopedPath, Visible};
 use super::super::names::Names;
 use super::impl_index::ImplIndex;
 use super::{Found, Kind, Targets, Trace};
-use crate::codebase::lang_frontends::RustMembers;
+use crate::codebase::lang_frontends::LangFactMap;
 use crate::fx::FxHashMap;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 pub(super) fn truncate_trace(trace: &mut Trace<'_, '_>, files_len: usize, hops_len: usize) {
@@ -73,7 +73,7 @@ pub(super) fn collect_assoc_member<'a>(
 pub(super) fn file_targets<'a>(
     names: &Names<'a>,
     impl_index: &ImplIndex<'a>,
-    rust_members: &BTreeMap<PathBuf, RustMembers>,
+    facts: &LangFactMap,
     file: &'a Path,
     parsed: &'a Parsed,
 ) -> Targets {
@@ -109,15 +109,7 @@ pub(super) fn file_targets<'a>(
             }
         }
     }
-    let pure = pure_reexports(
-        names,
-        impl_index,
-        file,
-        parsed,
-        mounts,
-        &direct_used,
-        rust_members,
-    );
+    let pure = pure_reexports(names, impl_index, file, parsed, mounts, &direct_used, facts);
     let targets: BTreeSet<_> = trace.files.into_iter().filter(|f| *f != file).collect();
     Targets {
         mounted: true,
@@ -134,15 +126,17 @@ fn pure_reexports<'a>(
     parsed: &'a Parsed,
     mounts: &FxHashMap<Vec<String>, Vec<usize>>,
     direct_used: &BTreeSet<(&'a Path, String)>,
-    rust_members: &BTreeMap<PathBuf, RustMembers>,
+    facts: &LangFactMap,
 ) -> Vec<(PathBuf, String, String)> {
-    let opaque = rust_members.get(file);
+    let opaque = facts.rust_members.get(file);
+    let captures = facts.files.get(file).map(|f| &f.capture_lines);
     let mut used_targets: BTreeSet<(PathBuf, String)> = BTreeSet::new();
     let mut out: BTreeSet<(PathBuf, String, String)> = BTreeSet::new();
     for binding in &parsed.bindings {
         let key = (binding.path.scope.clone(), binding.name.clone());
         let is_used = parsed.used_bindings.contains(&key)
-            || opaque.is_some_and(|m| m.has_opaque_ref(&binding.name));
+            || opaque.is_some_and(|m| m.has_opaque_ref(&binding.name))
+            || captures.is_some_and(|c| c.contains_key(&binding.name));
         if !is_used && matches!(binding.visible, Visible::Up(0)) {
             continue;
         }

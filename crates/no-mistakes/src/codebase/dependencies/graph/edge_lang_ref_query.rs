@@ -7,11 +7,10 @@ pub(crate) enum ReferenceFacts<'a> {
 }
 
 impl ReferenceFacts<'_> {
-    pub(crate) fn linked_sources(
+    pub(crate) fn linked_sources_map(
         &self,
-        declaration: &Path,
         undecided: &UndecidedSources,
-    ) -> BTreeSet<PathBuf> {
+    ) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
         let mut edges = Vec::new();
         let interner = PathInterner::new();
         let kind = match self {
@@ -28,12 +27,34 @@ impl ReferenceFacts<'_> {
                 EdgeKind::DotnetReference
             }
         };
-        let linked = edges
-            .iter()
-            .filter(|edge| edge.2 == kind && edge.1.as_file() == Some(declaration))
-            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf));
-        let open = undecided.get(declaration).into_iter().flatten();
-        linked.chain(open.cloned()).collect()
+        let mut by_target: HashMap<PathBuf, BTreeSet<PathBuf>> = HashMap::new();
+        for (from, to, edge_kind) in edges {
+            if edge_kind == kind {
+                if let (Some(src), Some(dst)) = (from.as_file(), to.as_file()) {
+                    by_target
+                        .entry(dst.to_path_buf())
+                        .or_default()
+                        .insert(src.to_path_buf());
+                }
+            }
+        }
+        for (target, sources) in undecided {
+            by_target
+                .entry(target.clone())
+                .or_default()
+                .extend(sources.iter().cloned());
+        }
+        by_target
+    }
+
+    pub(crate) fn linked_sources(
+        &self,
+        declaration: &Path,
+        undecided: &UndecidedSources,
+    ) -> BTreeSet<PathBuf> {
+        self.linked_sources_map(undecided)
+            .remove(declaration)
+            .unwrap_or_default()
     }
 
     pub(crate) fn reference_files(

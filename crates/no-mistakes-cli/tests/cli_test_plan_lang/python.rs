@@ -137,12 +137,18 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
 #[test]
 fn php_use_requires_a_matching_full_class_name() {
     let root = fixture("issue-9925");
+    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php"] {
+        let files = paths(&root, DEFAULT, "dependents", file);
+        assert!(files.iter().any(|path| path == "src/Other/TimeSource.php"), "{files:?}");
+    }
     let file = "src/Utils/DateTime.php";
+    let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+    assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/LocalClockTest.php");
     assert!(paths(&root, DEFAULT, "dependents", "src/Utils/Conditional.php").contains(&"src/Other/LocalClock.php".into()));
     assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
     assert_eq!(
         paths(&root, DEFAULT, "dependents", file),
-        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php"]
+        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php", "tests/LocalClockTest.php"]
     );
 }
 

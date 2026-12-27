@@ -160,3 +160,7 @@ to get the edge.
 For `use DateTime;`, check for a global declaration of `DateTime`. To import a
 project class in a namespace, write its full name, for example
 `use App\Utils\DateTime;`. An alias changes the name used locally.
+
+An alias applies to subsequent declarations. If several files in the app
+declare the same full class name, the graph lists all possible targets.
+Check the bootstrap to determine which one loads.

@@ -34,11 +34,10 @@ pub(super) fn link(facts: &mut LangFactMap) {
             .iter()
             .filter_map(|name| declarations.get(name))
         {
-            let mut local = targets
-                .iter()
-                .filter(|(package, _)| targets.len() == 1 || package == &file.package);
-            if let Some((_, path)) = local.next() {
-                if local.next().is_none() && path != &file.path {
+            // A bootstrap can select one of several implementations of the
+            // same class. Keep every exact local candidate in that case.
+            for (package, path) in targets {
+                if (targets.len() == 1 || package == &file.package) && path != &file.path {
                     file.resolved_imports.push(path.clone());
                 }
             }

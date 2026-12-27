@@ -6,6 +6,7 @@ pub(super) struct Helpers {
     pub(super) arrays: HashMap<SymbolId, Vec<Vec<SymbolId>>>,
     rest: HashMap<SymbolId, (SymbolId, usize)>,
     writes: HashMap<SymbolId, HashSet<Option<usize>>>,
+    pub(super) fields: super::fields::Fields,
     params: HashMap<(SymbolId, usize), SymbolId>,
     pub(super) calls: Vec<(SymbolId, usize, SymbolId)>,
 }
@@ -46,6 +47,7 @@ impl Helpers {
         }
     }
     fn register_field(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
+        self.fields.parameter(id, index, pattern);
         let field = match pattern {
             BindingPattern::AssignmentPattern(default) => &default.left,
             other => other,
@@ -64,6 +66,7 @@ impl Helpers {
         aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
         written: &mut super::Writes,
     ) {
+        self.fields.connect(aliases);
         for (callee, index, source) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();
@@ -157,6 +160,7 @@ impl super::Visitor<'_> {
             let slots = if let oxc_ast::ast::Argument::SpreadElement(spread) = arg {
                 self.spread_sources(&spread.argument)
             } else if let Some(value) = arg.as_expression() {
+                self.link_fields(callee, index, value);
                 vec![self.sources(value)]
             } else {
                 continue;

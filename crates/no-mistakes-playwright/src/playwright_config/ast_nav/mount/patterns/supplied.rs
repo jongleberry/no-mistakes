@@ -11,7 +11,7 @@ pub(in super::super) fn supplied<'a>(
     selected_value(value, bindings, written).map(|_| resolve(value, bindings))
 }
 
-fn selected_value<'a>(
+pub(in super::super) fn selected_value<'a>(
     value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     written: Option<&super::MountWrites>,

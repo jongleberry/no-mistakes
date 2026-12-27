@@ -1,0 +1,148 @@
+use super::{BindingPattern, Expression, HashMap, HashSet, SymbolId, Visitor};
+use oxc_ast::ast::ObjectPropertyKind;
+
+type Path = Vec<Option<String>>;
+type Selected = Vec<(Path, SymbolId)>;
+
+#[derive(Default)]
+pub(super) struct Fields {
+    parameters: HashMap<(SymbolId, usize), Selected>,
+    objects: HashMap<SymbolId, Selected>,
+    calls: Vec<(SymbolId, usize, Selected)>,
+}
+
+impl Fields {
+    pub(super) fn parameter(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
+        let mut pending = vec![(pattern, Path::new())];
+        while let Some((pattern, path)) = pending.pop() {
+            match pattern {
+                BindingPattern::BindingIdentifier(binding) => {
+                    if let Some(symbol) = binding.symbol_id.get().filter(|_| !path.is_empty()) {
+                        self.parameters
+                            .entry((id, index))
+                            .or_default()
+                            .push((path, symbol));
+                    }
+                }
+                BindingPattern::AssignmentPattern(default) => pending.push((&default.left, path)),
+                BindingPattern::ObjectPattern(fields) => {
+                    for field in &fields.properties {
+                        let mut nested = path.clone();
+                        nested.push(
+                            crate::ast::property_key_name(&field.key).map(|key| key.into_owned()),
+                        );
+                        pending.push((&field.value, nested));
+                    }
+                }
+                BindingPattern::ArrayPattern(fields) => {
+                    for (index, item) in fields.elements.iter().enumerate() {
+                        if let Some(field) = item.as_binding_pattern() {
+                            let mut nested = path.clone();
+                            nested.push(Some(index.to_string()));
+                            pending.push((field, nested));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    pub(super) fn connect(self, aliases: &mut HashMap<SymbolId, Vec<SymbolId>>) {
+        for (callee, index, values) in self.calls {
+            let mut pending = vec![callee];
+            let mut seen = HashSet::new();
+            while let Some(id) = pending.pop() {
+                if !seen.insert(id) {
+                    continue;
+                }
+                if let Some(fields) = self.parameters.get(&(id, index)) {
+                    for (path, param) in fields {
+                        for (actual, source) in &values {
+                            if actual.len() == path.len()
+                                && actual
+                                    .iter()
+                                    .zip(path)
+                                    .all(|(a, b)| a.is_none() || b.is_none() || a == b)
+                            {
+                                aliases.entry(*param).or_default().push(*source);
+                            }
+                        }
+                    }
+                } else if let Some(parents) = aliases.get(&id) {
+                    pending.extend(parents);
+                }
+            }
+        }
+    }
+}
+
+impl Visitor<'_> {
+    pub(super) fn remember_fields(&mut self, id: SymbolId, value: &Expression<'_>) {
+        let fields = self.argument_fields(value);
+        if !fields.is_empty() {
+            self.helpers.fields.objects.insert(id, fields);
+        }
+    }
+
+    pub(super) fn link_fields(&mut self, id: SymbolId, index: usize, value: &Expression<'_>) {
+        let values = self.argument_fields(value);
+        if !values.is_empty() {
+            self.helpers.fields.calls.push((id, index, values));
+        }
+    }
+
+    fn argument_fields(&self, value: &Expression<'_>) -> Selected {
+        let mut pending = vec![(value, Path::new(), false)];
+        let mut fields = Selected::new();
+        while let Some((value, path, copy)) = pending.pop() {
+            match value.get_inner_expression() {
+                Expression::ObjectExpression(object) => {
+                    for entry in &object.properties {
+                        match entry {
+                            ObjectPropertyKind::ObjectProperty(prop) => {
+                                let mut nested = path.clone();
+                                nested.push(
+                                    crate::ast::property_key_name(&prop.key)
+                                        .map(|key| key.into_owned()),
+                                );
+                                pending.push((&prop.value, nested, false));
+                            }
+                            ObjectPropertyKind::SpreadProperty(spread) => {
+                                pending.push((&spread.argument, path.clone(), true));
+                            }
+                            _ => {}
+                        }
+                    }
+                }
+                Expression::ArrayExpression(array) => {
+                    for (index, item) in array.elements.iter().enumerate() {
+                        if let Some(item) = item.as_expression() {
+                            let mut nested = path.clone();
+                            nested.push(Some(index.to_string()));
+                            pending.push((item, nested, false));
+                        }
+                    }
+                }
+                _ => {
+                    for source in self.sources(value) {
+                        if !copy && !path.is_empty() {
+                            fields.push((path.clone(), source));
+                        }
+                        if let Some(children) = self.helpers.fields.objects.get(&source) {
+                            for (suffix, child) in
+                                children.iter().take(1024usize.saturating_sub(fields.len()))
+                            {
+                                let mut nested = path.clone();
+                                nested.extend_from_slice(suffix);
+                                fields.push((nested, *child));
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fields.sort_unstable();
+        fields.dedup();
+        fields
+    }
+}

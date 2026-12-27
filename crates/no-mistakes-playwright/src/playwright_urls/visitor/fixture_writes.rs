@@ -6,6 +6,7 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_semantic::{Scoping, SymbolId};
 use std::collections::{HashMap, HashSet};
 
+mod fields;
 mod helpers;
 
 pub(super) type Writes = HashSet<SymbolId>;
@@ -108,6 +109,7 @@ impl<'a> Visit<'a> for Visitor<'_> {
     fn visit_variable_declarator(&mut self, node: &VariableDeclarator<'a>) {
         if let (BindingPattern::BindingIdentifier(id), Some(init)) = (&node.id, &node.init) {
             if let Some(alias) = id.symbol_id.get() {
+                self.remember_fields(alias, init);
                 match init.get_inner_expression() {
                     Expression::ArrowFunctionExpression(f) => {
                         self.helpers.register(alias, &f.params);

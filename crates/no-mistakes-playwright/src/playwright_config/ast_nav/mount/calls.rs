@@ -25,7 +25,17 @@ pub(super) fn parameters<'a>(
     };
     let mut callee = call.callee.get_inner_expression();
     let mut seen = BTreeSet::new();
-    while let Expression::Identifier(id) = callee {
+    loop {
+        if callee.as_member_expression().is_some() {
+            let selected = super::patterns::selected_value(callee, bindings, Some(written))?;
+            if std::ptr::eq(callee, selected) {
+                return None;
+            }
+            callee = selected;
+        }
+        let Expression::Identifier(id) = callee else {
+            break;
+        };
         if !seen.insert(id.name.as_str()) {
             return None;
         }

@@ -36,7 +36,7 @@ fn object_wrapper_safety_is_cached_per_object_expression() {
         format!("const opts = {{ retries: 0 }}; ({{ ...{{ {props} }} }}); test.describe.configure(opts);"),
     ] {
         let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
-        let (locs, _, prop_visits) = collect_with_visits(&src, "spec.ts", pw);
+        let (locs, _, prop_visits, _) = collect_with_visits(&src, "spec.ts", pw);
         assert!(
             prop_visits <= 33,
             "expected O(N) object-wrapper property visits, got {prop_visits}"
@@ -127,4 +127,46 @@ fn setter_provenance_prevents_narrowing_property_writes() {
         ),
         (true, false),
     );
+}
+
+#[test]
+fn enclosing_choices_are_cached_across_single_call_helper_chains() {
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let configures: String = (0..32)
+        .map(|_| "test.describe.configure({ retries: 0 });\n")
+        .collect();
+    let chain: String = (1..=32)
+        .map(|i| format!("function f{i}() {{ f{}(); }}\n", i - 1))
+        .collect();
+    let src = format!(
+        "import {{ test }} from \"@playwright/test\";\nfunction f0() {{\n{configures}}}\n{chain}f32();\n"
+    );
+    let (locs, _, _, steps) = collect_with_visits(&src, "spec.ts", pw);
+    assert!(
+        steps <= 200,
+        "expected linear call-guard ancestor walks, got {steps}"
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+
+    let guarded_configures: String = (0..8)
+        .map(|_| "test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });\n")
+        .collect();
+    let guarded = format!(
+        "function f0() {{\n{guarded_configures}}}\nfunction f1() {{ f0(); }}\nfunction f2() {{ f1(); }}\nif (process.env.CI) {{ f2(); }}"
+    );
+    assert_eq!(serial_flags(&guarded), (false, false));
+
+    let entry_cycle = "function f1() { test.describe.configure({ mode: 'serial' }); f0(); } function f0() { f1(); test.describe.configure({ mode: 'serial' }); } f0();";
+    assert_eq!(serial_flags(entry_cycle), (true, false));
+
+    let pure_cycle = "function f0() { test.describe.configure({ mode: 'serial' }); f1(); } function f1() { f0(); }";
+    assert_eq!(serial_flags(pure_cycle), (false, true));
 }

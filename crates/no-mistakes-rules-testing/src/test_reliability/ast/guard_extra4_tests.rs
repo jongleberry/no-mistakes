@@ -6,7 +6,7 @@ pub(super) fn collect_with_visits(
     source: &str,
     filename: &str,
     demand: SourceDemand,
-) -> (Vec<Location>, usize, usize) {
+) -> (Vec<Location>, usize, usize, usize) {
     let path = Path::new(filename);
     let allocator = Allocator::default();
     let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
@@ -39,6 +39,7 @@ pub(super) fn collect_with_visits(
         c.locations,
         c.read_constants.fn_cache.config_entry_prop_visits.get(),
         c.read_constants.fn_cache.assign_source_prop_visits.get(),
+        c.read_constants.fn_cache.call_guard_ancestor_steps.get(),
     )
 }
 
@@ -128,7 +129,7 @@ fn config_properties_are_indexed_once_across_configure_calls() {
         playwright_tests: true,
         ..Default::default()
     };
-    let (locs, visits, _) = collect_with_visits(&src, "spec.ts", pw);
+    let (locs, visits, _, _) = collect_with_visits(&src, "spec.ts", pw);
     assert_eq!(
         visits, 33,
         "expected single scan of config entry properties"

@@ -1,30 +1,14 @@
 use super::super::super::super::Collector;
 use super::super::super::constants::NamedFnBoundary;
 use super::super::is_transparent_wrapper;
+use super::search::BoundarySearch;
 use super::FnBoundary;
 use oxc_ast::ast::BindingPattern;
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::GetSpan;
-use rustc_hash::{FxHashMap, FxHashSet};
 
-pub(super) struct BoundarySearch {
-    visited: FxHashMap<SymbolId, usize>,
-    local_uncertain: FxHashSet<SymbolId>,
-    min_back: usize,
-}
-
-impl BoundarySearch {
-    pub(super) fn new() -> Self {
-        Self {
-            visited: FxHashMap::default(),
-            local_uncertain: FxHashSet::default(),
-            min_back: usize::MAX,
-        }
-    }
-}
-
-impl Collector<'_, '_> {
+impl<'ast> Collector<'_, 'ast> {
     fn local_fn_symbol(&self, fn_id: NodeId) -> Option<SymbolId> {
         let nodes = self.bindings.semantic.nodes();
         if let AstKind::Function(func) = nodes.kind(fn_id) {
@@ -105,7 +89,7 @@ impl Collector<'_, '_> {
     pub(super) fn named_fn_boundary(
         &self,
         fn_id: NodeId,
-        search: &mut BoundarySearch,
+        search: &mut BoundarySearch<'ast>,
     ) -> FnBoundary {
         if self.is_directly_exported_fn(fn_id) {
             return FnBoundary::Stop;
@@ -124,27 +108,38 @@ impl Collector<'_, '_> {
             search.min_back = search.min_back.min(anc);
             return FnBoundary::Uncertain;
         }
-        if search.local_uncertain.contains(&sym) {
-            search.min_back = 0;
+        if let Some(&dep) = search.local_uncertain.get(&sym) {
+            search.min_back = search.min_back.min(dep);
             return FnBoundary::Uncertain;
         }
         if let Some(cached) = self.read_constants.fn_cache.get_named_fn_boundary(sym) {
             return map_named_boundary(cached);
         }
-        let depth = search.visited.len();
+        let depth = search.depth;
+        search.depth += 1;
         let saved_back = search.min_back;
         search.min_back = usize::MAX;
         search.visited.insert(sym, depth);
         let boundary = self.compute_named_fn_boundary(sym, search);
         search.visited.remove(&sym);
+        search.depth = depth;
         let sub_back = search.min_back;
-        search.min_back = saved_back.min(sub_back);
-        if sub_back >= depth || !matches!(boundary, NamedFnBoundary::Uncertain) {
+        if sub_back >= depth {
+            search.min_back = saved_back;
+            search.prune_popped(depth);
+            self.read_constants
+                .fn_cache
+                .insert_named_fn_boundary(sym, boundary);
+        } else if !matches!(boundary, NamedFnBoundary::Uncertain) {
+            search.min_back = saved_back;
+            search.clear_local();
             self.read_constants
                 .fn_cache
                 .insert_named_fn_boundary(sym, boundary);
         } else {
-            search.local_uncertain.insert(sym);
+            search.min_back = saved_back.min(sub_back);
+            search.prune_popped(depth);
+            search.local_uncertain.insert(sym, sub_back);
         }
         map_named_boundary(boundary)
     }
@@ -152,7 +147,7 @@ impl Collector<'_, '_> {
     fn compute_named_fn_boundary(
         &self,
         sym: SymbolId,
-        search: &mut BoundarySearch,
+        search: &mut BoundarySearch<'ast>,
     ) -> NamedFnBoundary {
         self.read_constants
             .fn_cache

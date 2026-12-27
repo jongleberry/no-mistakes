@@ -1,12 +1,12 @@
 use super::super::super::ConfigProperty;
+use super::super::choices::Choices;
 use super::types::NestedArrays;
 pub(in super::super) use super::types::{NamedFnBoundary, ObjectExprSafety};
-use no_mistakes_ts_facts::ast::property_key_name;
-use oxc_ast::ast::{ObjectExpression, ObjectMethodKind, ObjectPropertyKind};
 use oxc_semantic::{NodeId, SymbolId};
-use oxc_span::GetSpan;
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
+
+mod object;
 
 fn bump(cell: &Cell<usize>) {
     cell.set(cell.get() + 1);
@@ -22,6 +22,7 @@ pub(in super::super::super) struct FnCache<'ast> {
     object_assign_calls: RefCell<FxHashMap<usize, bool>>,
     nested_arrays_by_expr: RefCell<FxHashMap<usize, NestedArrays>>,
     entries_props: RefCell<FxHashMap<(usize, usize), FxHashMap<String, ConfigProperty<'ast>>>>,
+    enclosing_choices: RefCell<FxHashMap<NodeId, Choices<'ast>>>,
     pub(in super::super) plain_cjs_exports: OnceCell<bool>,
     pub(in super::super) import_meta_mutated: OnceCell<bool>,
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
@@ -30,43 +31,31 @@ pub(in super::super::super) struct FnCache<'ast> {
     pub(in super::super::super) alias_binding_visits: Cell<usize>,
     pub(in super::super::super) named_fn_boundary_resolutions: Cell<usize>,
     pub(in super::super::super) config_entry_prop_visits: Cell<usize>,
+    pub(in super::super::super) call_guard_ancestor_steps: Cell<usize>,
 }
 
 impl<'ast> FnCache<'ast> {
-    pub(in super::super) fn lookup_entry_property(
+    pub(in super::super) fn get_enclosing_choices(
         &self,
-        entries: &'ast [ObjectPropertyKind<'ast>],
-        name: &str,
-    ) -> Option<ConfigProperty<'ast>> {
-        let key = (entries.as_ptr().addr(), entries.len());
-        if !self.entries_props.borrow().contains_key(&key) {
-            let mut map = FxHashMap::default();
-            for prop in entries {
-                bump(&self.config_entry_prop_visits);
-                let entry = match prop {
-                    ObjectPropertyKind::ObjectProperty(p) => Some((&p.key, Some(&p.value))),
-                    ObjectPropertyKind::MethodProperty(p) => Some((&p.key, None)),
-                    ObjectPropertyKind::SpreadProperty(_) => None,
-                };
-                if let Some((k, value)) = entry {
-                    if let Some(name) = property_key_name(k) {
-                        map.insert(
-                            name.into_owned(),
-                            ConfigProperty {
-                                key_span: k.span(),
-                                value,
-                            },
-                        );
-                    }
-                }
-            }
-            self.entries_props.borrow_mut().insert(key, map);
-        }
-        self.entries_props
-            .borrow()
-            .get(&key)
-            .and_then(|map| map.get(name).copied())
+        call_node: NodeId,
+    ) -> Option<Choices<'ast>> {
+        self.enclosing_choices.borrow().get(&call_node).cloned()
     }
+
+    pub(in super::super) fn insert_enclosing_choices(
+        &self,
+        call_node: NodeId,
+        choices: Choices<'ast>,
+    ) {
+        self.enclosing_choices
+            .borrow_mut()
+            .insert(call_node, choices);
+    }
+
+    pub(in super::super) fn record_call_guard_ancestor_step(&self) {
+        bump(&self.call_guard_ancestor_steps);
+    }
+
     pub(in super::super) fn cached_external_callback_fn(
         &self,
         fn_id: NodeId,
@@ -106,44 +95,6 @@ impl<'ast> FnCache<'ast> {
         compute: impl FnOnce() -> bool,
     ) -> bool {
         Self::cached_flag(&self.safe_member_read_symbols, sym, compute)
-    }
-
-    pub(in super::super) fn object_expr_safety(
-        &self,
-        obj: &ObjectExpression<'_>,
-    ) -> ObjectExprSafety {
-        let addr = std::ptr::from_ref(obj).addr();
-        if let Some(&cached) = self.object_expr_safety.borrow().get(&addr) {
-            return cached;
-        }
-        let (mut safe_wrapper, mut plain_literal) = (true, true);
-        for entry in &obj.properties {
-            self.record_assign_source_prop_visit();
-            match entry {
-                ObjectPropertyKind::ObjectProperty(prop) => match property_key_name(&prop.key) {
-                    Some(k) if k == "__proto__" => {
-                        (safe_wrapper, plain_literal) = (false, false);
-                        break;
-                    }
-                    Some(_) => {}
-                    None => plain_literal = false,
-                },
-                ObjectPropertyKind::MethodProperty(m) => {
-                    plain_literal = false;
-                    if m.kind != ObjectMethodKind::Method {
-                        safe_wrapper = false;
-                        break;
-                    }
-                }
-                ObjectPropertyKind::SpreadProperty(_) => plain_literal = false,
-            }
-        }
-        let safety = ObjectExprSafety {
-            safe_wrapper,
-            plain_literal,
-        };
-        self.object_expr_safety.borrow_mut().insert(addr, safety);
-        safety
     }
 
     pub(in super::super) fn record_assign_source_prop_visit(&self) {

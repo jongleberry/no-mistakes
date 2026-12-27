@@ -5,10 +5,10 @@ use super::is_transparent_wrapper;
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
-use rustc_hash::FxHashSet;
 
 mod named;
-use named::BoundarySearch;
+mod search;
+use search::{uncertain_choices, BoundarySearch};
 mod step;
 use step::{step_expr, ExprStep};
 
@@ -20,56 +20,6 @@ pub(super) enum FnBoundary {
 }
 
 impl<'ast> Collector<'_, 'ast> {
-    fn enclosing_describe_after_fn(
-        &self,
-        fn_id: NodeId,
-        parents: &mut impl Iterator<Item = NodeId>,
-        search: &mut BoundarySearch,
-    ) -> FnBoundary {
-        let nodes = self.bindings.semantic.nodes();
-        let mut span = nodes.kind(fn_id).span();
-        for parent_id in parents {
-            let parent = nodes.kind(parent_id);
-            if is_transparent_wrapper(parent) {
-                span = parent.span();
-                continue;
-            }
-            return match parent {
-                AstKind::CallExpression(call) => {
-                    if (!call.optional && call.callee.span() == span)
-                        || self.bindings.call(&call.callee).is_some()
-                        || self.is_test_call(call)
-                    {
-                        FnBoundary::Continue(call.span)
-                    } else {
-                        FnBoundary::Uncertain
-                    }
-                }
-                _ => self.named_fn_boundary(fn_id, search),
-            };
-        }
-        self.named_fn_boundary(fn_id, search)
-    }
-
-    fn enclosing_describe_call(
-        &self,
-        parents: &mut impl Iterator<Item = NodeId>,
-        search: &mut BoundarySearch,
-    ) -> FnBoundary {
-        let nodes = self.bindings.semantic.nodes();
-        match parents.next() {
-            Some(fn_id)
-                if matches!(
-                    nodes.kind(fn_id),
-                    AstKind::ArrowFunctionExpression(_) | AstKind::Function(_)
-                ) =>
-            {
-                self.enclosing_describe_after_fn(fn_id, parents, search)
-            }
-            _ => FnBoundary::Stop,
-        }
-    }
-
     pub(in super::super::super) fn call_enclosing_choices(
         &self,
         call_node: NodeId,
@@ -80,16 +30,69 @@ impl<'ast> Collector<'_, 'ast> {
     fn call_enclosing_choices_inner(
         &self,
         call_node: NodeId,
-        search: &mut BoundarySearch,
+        search: &mut BoundarySearch<'ast>,
+    ) -> Choices<'ast> {
+        if let Some(&anc) = search.active_calls.get(&call_node) {
+            search.min_back = search.min_back.min(anc);
+            return uncertain_choices();
+        }
+        if let Some((dep, cached)) = search.local_uncertain_calls.get(&call_node) {
+            search.min_back = search.min_back.min(*dep);
+            return cached.clone();
+        }
+        if let Some(cached) = self
+            .read_constants
+            .fn_cache
+            .get_enclosing_choices(call_node)
+        {
+            return cached;
+        }
+        let depth = search.depth;
+        search.depth += 1;
+        let saved_back = search.min_back;
+        search.min_back = usize::MAX;
+        search.active_calls.insert(call_node, depth);
+        let choices = self.compute_call_enclosing_choices(call_node, search);
+        search.active_calls.remove(&call_node);
+        search.depth = depth;
+        let sub_back = search.min_back;
+        if sub_back >= depth {
+            search.min_back = saved_back;
+            search.prune_popped(depth);
+            self.read_constants
+                .fn_cache
+                .insert_enclosing_choices(call_node, choices.clone());
+        } else if !choices.is_uncertain() {
+            search.min_back = saved_back;
+            search.clear_local();
+            self.read_constants
+                .fn_cache
+                .insert_enclosing_choices(call_node, choices.clone());
+        } else {
+            search.min_back = saved_back.min(sub_back);
+            search.prune_popped(depth);
+            search
+                .local_uncertain_calls
+                .insert(call_node, (sub_back, choices.clone()));
+        }
+        choices
+    }
+
+    fn compute_call_enclosing_choices(
+        &self,
+        call_node: NodeId,
+        search: &mut BoundarySearch<'ast>,
     ) -> Choices<'ast> {
         let nodes = self.bindings.semantic.nodes();
         let mut child_span = nodes.kind(call_node).span();
         let (mut seen_expr_stmt, mut uncertain) = (false, false);
         let mut found = Vec::new();
-        let mut jumped = FxHashSet::default();
-        jumped.insert(call_node);
+        let mut outer = None;
         let mut parents = nodes.ancestor_ids(call_node);
         while let Some(parent_id) = parents.next() {
+            self.read_constants
+                .fn_cache
+                .record_call_guard_ancestor_step();
             let parent = nodes.kind(parent_id);
             if !seen_expr_stmt && matches!(parent, AstKind::ChainExpression(_)) {
                 uncertain = true;
@@ -113,12 +116,8 @@ impl<'ast> Collector<'_, 'ast> {
                     match b {
                         FnBoundary::Continue(span) => child_span = span,
                         FnBoundary::Jump(next) => {
-                            if !jumped.insert(next) {
-                                uncertain = true;
-                                break;
-                            }
-                            (seen_expr_stmt, child_span) = (false, nodes.kind(next).span());
-                            parents = nodes.ancestor_ids(next);
+                            outer = Some(self.call_enclosing_choices_inner(next, search));
+                            break;
                         }
                         FnBoundary::Uncertain => {
                             uncertain = true;
@@ -167,12 +166,8 @@ impl<'ast> Collector<'_, 'ast> {
                 match self.enclosing_describe_call(&mut parents, search) {
                     FnBoundary::Continue(span) => (seen_expr_stmt, child_span) = (false, span),
                     FnBoundary::Jump(next) => {
-                        if !jumped.insert(next) {
-                            uncertain = true;
-                            break;
-                        }
-                        (seen_expr_stmt, child_span) = (false, nodes.kind(next).span());
-                        parents = nodes.ancestor_ids(next);
+                        outer = Some(self.call_enclosing_choices_inner(next, search));
+                        break;
                     }
                     FnBoundary::Uncertain => {
                         uncertain = true;
@@ -190,7 +185,7 @@ impl<'ast> Collector<'_, 'ast> {
                 break;
             }
         }
-        let mut choices = Choices::default();
+        let mut choices = outer.unwrap_or_default();
         found.into_iter().rev().for_each(|c| choices.push(c));
         if uncertain {
             choices.mark_uncertain();

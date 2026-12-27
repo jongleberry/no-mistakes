@@ -1344,13 +1344,16 @@ test dependency.
 A service file depends on classes named by `class:`, class-name IDs and
 PSR-4 directories after exclusions. A child can inherit its class through
 a chain of parents, including abstract templates in imported files.
-Changing the file selects tests that reach those classes. Changing one class
-exposes the service file as a dependent without selecting tests for sibling
+Changing any file in that chain selects tests for the effective child
+class, even when the child overrides its parent. Changing one PHP class
+exposes the service files as dependents without selecting tests for sibling
 services. If a definition or import cannot be analyzed, the plan keeps the
-tests it found. This includes
-unresolved parents, unreadable classes, stacks and inline services. The changed
-service file and any changed YAML importers remain unaccounted for, so the
-configured fallback can select the remaining tests.
+tests it found. This includes unresolved parents, unreadable classes, stacks
+and inline services.
+A declaration in another app cannot rule out a missing local implementation
+when the registering app has unreadable PHP and no matching local class.
+The changed service file and any changed YAML importers remain unaccounted for,
+so the configured fallback can select the remaining tests.
 
 ## Java, Spring
 

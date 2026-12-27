@@ -1,2 +1,3 @@
 services:
   base: { class: App\Mailer, abstract: true }
+  App\Order: ~

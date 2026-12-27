@@ -23,6 +23,7 @@ struct Services {
 pub(super) fn link(
     facts: &mut LangFactMap,
     roots: &[PathBuf],
+    apps: &[String],
     sources: &SourceStore,
     declarations: &super::imports::Declarations,
 ) {
@@ -62,34 +63,43 @@ pub(super) fn link(
             .push((path, services, parsed));
     }
 
-    // Index the loaded container before resolving children. Templates may
-    // appear later in the same document or in a different imported file.
-    for files in containers.values() {
-        let mut parents = definition::Parents::new();
-        for (_, services, _) in files {
-            services.index(&mut parents);
-        }
-        for (path, services, parsed) in files {
-            let file = facts.files.get_mut(path).expect("loaded service file");
-            let names = &mut file
-                .php_names
-                .get_or_insert_with(Default::default)
-                .php_imports;
-            let resolved = services.resolve(&parents, names);
-            let missing = names.iter().find(|name| !declarations.contains_key(*name));
+    // An unreadable source can declare any class. A foreign match alone
+    // cannot prove that the local implementation was accounted for.
+    let unread_apps: BTreeSet<_> = facts
+        .unread_files
+        .iter()
+        .filter(|path| path.extension().is_some_and(|ext| ext == "php"))
+        .map(|path| super::owning_package(path, roots, apps))
+        .collect();
+    for (package, files) in containers {
+        let unread = unread_apps.contains(&package);
+        let resolved = definition::resolve(&files);
+        for ((path, _, parsed), registration) in files.into_iter().zip(resolved) {
+            let file = facts.files.get_mut(&path).expect("loaded service file");
             let message = parsed
-                .as_ref()
                 .err()
-                .or(resolved.as_ref().err())
                 .map(|e| format!("{e:#}"))
-                .or_else(|| missing.map(|name| format!("no PHP declaration for {name}")));
+                .or(registration.gap)
+                .or_else(|| {
+                    registration.names.iter().find_map(|name| {
+                        let Some(targets) = declarations.get(name) else {
+                            return Some(format!("no PHP declaration for {name}"));
+                        };
+                        (unread && !targets.iter().any(|(app, _)| app == &package)).then(|| {
+                            format!("unreadable PHP source may declare {name} in this app")
+                        })
+                    })
+                });
+            file.php_names
+                .get_or_insert_with(Default::default)
+                .php_imports = registration.names;
             if let Some(message) = message {
                 let error = std::io::Error::new(
                     std::io::ErrorKind::InvalidData,
                     format!("{SERVICE_ANALYSIS}{message}"),
                 );
-                sources.record_unread_source(path, SourceLanguage::Php, &error);
-                facts.unread_files.insert(path.clone());
+                sources.record_unread_source(&path, SourceLanguage::Php, &error);
+                facts.unread_files.insert(path);
             }
         }
     }

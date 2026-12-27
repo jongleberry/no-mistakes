@@ -2,7 +2,7 @@ use super::{identifier, present, resource, LangFactMap, Services};
 use anyhow::{ensure, Context, Result};
 use serde_yaml::Value;
 use std::collections::{BTreeMap, BTreeSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 pub(super) struct Definition {
     id: String,
@@ -12,20 +12,50 @@ pub(super) struct Definition {
     factory: bool,
 }
 
-// Keep conflicting definitions ambiguous. Picking one by file traversal order
-// could silently hide a test-specific override.
-pub(super) type Parents<'a> = BTreeMap<&'a str, Option<&'a Definition>>;
+type Parents<'a> = BTreeMap<&'a str, Vec<(usize, &'a Definition)>>;
 
-impl Services {
-    pub(super) fn index<'a>(&'a self, parents: &mut Parents<'a>) {
-        for definition in &self.definitions {
+#[derive(Default)]
+pub(super) struct Registration {
+    pub names: BTreeSet<String>,
+    pub gap: Option<String>,
+}
+
+// An abstract template has no class edge of its own. Each concrete use
+// contributes its effective class (including overrides) to every supplier.
+pub(super) fn resolve(files: &[(PathBuf, Services, Result<()>)]) -> Vec<Registration> {
+    let mut parents = Parents::new();
+    let mut results = Vec::with_capacity(files.len());
+    for (owner, (_, services, _)) in files.iter().enumerate() {
+        results.push(Registration::default());
+        for definition in &services.definitions {
             parents
                 .entry(&definition.id)
-                .and_modify(|slot| *slot = None)
-                .or_insert(Some(definition));
+                .or_default()
+                .push((owner, definition));
         }
     }
+    for (owner, (_, services, _)) in files.iter().enumerate() {
+        for child in services.definitions.iter().filter(|d| !d.template) {
+            let mut suppliers = vec![owner];
+            let mut name = None;
+            let outcome = child.resolve(&parents, &mut suppliers, &mut name);
+            for index in suppliers {
+                let registration = &mut results[index];
+                if let Some(name) = &name {
+                    registration.names.insert(name.clone());
+                }
+                if let Err(error) = &outcome {
+                    registration
+                        .gap
+                        .get_or_insert_with(|| format!("service {}: {error:#}", child.id));
+                }
+            }
+        }
+    }
+    results
+}
 
+impl Services {
     pub(super) fn entry(
         &mut self,
         id: &str,
@@ -89,44 +119,36 @@ impl Services {
         });
         Ok(())
     }
-
-    pub(super) fn resolve(
-        &self,
-        parents: &Parents<'_>,
-        names: &mut BTreeSet<String>,
-    ) -> Result<()> {
-        let mut result = Ok(());
-        for definition in self.definitions.iter().filter(|d| !d.template) {
-            result = result.and(
-                definition
-                    .resolve(parents, names)
-                    .with_context(|| format!("service {}", definition.id)),
-            );
-        }
-        result
-    }
 }
 
 impl Definition {
-    fn resolve(&self, parents: &Parents<'_>, names: &mut BTreeSet<String>) -> Result<()> {
+    fn resolve(
+        &self,
+        parents: &Parents<'_>,
+        suppliers: &mut Vec<usize>,
+        resolved: &mut Option<String>,
+    ) -> Result<()> {
         let mut current = self;
         let mut seen = BTreeSet::new();
         let mut class = self.class.as_deref();
         let mut factory = self.factory;
         while let Some(id) = current.parent.as_deref() {
             ensure!(seen.insert(id), "cyclic parent {id}");
-            current = parents
+            let candidates = parents
                 .get(id)
-                .copied()
-                .flatten()
-                .with_context(|| format!("missing or ambiguous parent {id}"))?;
+                .with_context(|| format!("missing parent {id}"))?;
+            suppliers.extend(candidates.iter().map(|(owner, _)| *owner));
+            let [(_, parent)] = candidates.as_slice() else {
+                anyhow::bail!("ambiguous parent {id}");
+            };
+            current = parent;
             class = class.or(current.class.as_deref());
             factory |= current.factory;
         }
         let name = class.unwrap_or(&current.id);
         let name = name.strip_prefix('\\').unwrap_or(name);
         ensure!(name.split('\\').all(identifier), "unresolved class {name}");
-        names.insert(name.replace('\\', ".").to_ascii_lowercase());
+        *resolved = Some(name.replace('\\', ".").to_ascii_lowercase());
         ensure!(
             class.is_some() || !factory,
             "factory without explicit class"

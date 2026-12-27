@@ -592,8 +592,12 @@ A PSR-4 namespace ending in a backslash can register a relative directory
 with `resource:`.
 Use a relative path or a list of paths or globs for `exclude:`, relative
 to the declaring YAML file. A concrete child inherits the nearest explicit
-class through `parent:`, including templates in imported files. Aliases,
-abstract templates and synthetic services supply no class edge themselves.
+class through `parent:`, including templates in imported files. Inspect
+any file in the parent chain to see the effective child class. Unused
+templates, aliases and synthetic services supply no class edge themselves.
+A failed resolution marks the child and the parent files it reached.
+If only another app declares the class, check unreadable PHP in the
+registering app before relying on a narrow plan.
 
 Check warnings for missing, ambiguous or cyclic parents, parameterized or
 unresolved classes, unreadable PHP files, factories without an explicit class,

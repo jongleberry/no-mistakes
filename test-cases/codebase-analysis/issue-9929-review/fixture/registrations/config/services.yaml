@@ -17,3 +17,9 @@ imports:
   - { resource: unknown.yml }
   - { resource: id.yml }
   - { resource: outside.yml }
+  - { resource: middle.yml }
+  - { resource: consumer.yml }
+  - { resource: invalid-template.yml }
+  - { resource: invalid-child.yml }
+  - { resource: chain.yml }
+  - { resource: ambiguous.yml }

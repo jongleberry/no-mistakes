@@ -36,7 +36,7 @@ pub(crate) fn collect_php_facts(
     });
     let declarations = imports::declarations(&facts);
     if symfony {
-        services::link(&mut facts, &roots, sources, &declarations);
+        services::link(&mut facts, &roots, apps, sources, &declarations);
     }
     imports::link(&mut facts, &declarations);
     facts

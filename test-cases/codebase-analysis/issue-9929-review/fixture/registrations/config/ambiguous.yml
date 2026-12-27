@@ -1,0 +1,7 @@
+services:
+  App\Order: ~
+  variant: { class: App\Order, abstract: true }
+  variant_child: { parent: variant }
+when@test:
+  services:
+    variant: { class: App\Mailer, abstract: true }

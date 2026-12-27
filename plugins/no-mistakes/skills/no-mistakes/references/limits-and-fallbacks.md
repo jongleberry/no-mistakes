@@ -202,7 +202,9 @@ A later alias can use an earlier alias as its target. Parentheses preserve
 the surrounding scope. In a group such as `alias Company.{Shop, Warehouse}`,
 each member binds its own prefix in the same scope. A generator alias
 in `with` or `for` reaches the body and ends before `else` or the next
-expression. `as: Elixir.Store` binds the short name `Store`.
+expression. `as: Elixir.Store` binds the short name `Store`. A `require`
+directive binds a prefix only with an explicit `as:`. Branch bodies have
+their own scope. Ordinary keyword values share the surrounding scope.
 
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before

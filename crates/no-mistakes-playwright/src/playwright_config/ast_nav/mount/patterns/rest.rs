@@ -61,3 +61,33 @@ pub(in super::super) fn bind_rest<'a>(
         }
     }
 }
+
+pub(in super::super) fn rest_changed(
+    name: &str,
+    keys: &[Option<String>],
+    bindings: &BTreeMap<String, &Expression<'_>>,
+    written: &super::MountWrites,
+) -> bool {
+    use oxc_span::GetSpan;
+    let prefix = format!("@{name}:");
+    let Some((key, source)) = bindings.range(prefix.clone()..).next() else {
+        return false;
+    };
+    let Some(offset) = key
+        .strip_prefix(&prefix)
+        .and_then(|n| n.parse::<usize>().ok())
+    else {
+        return false;
+    };
+    let mut original = keys.to_vec();
+    if let Some(Some(index)) = original.last_mut() {
+        if let Some(position) = index
+            .parse::<usize>()
+            .ok()
+            .and_then(|n| n.checked_add(offset))
+        {
+            *index = position.to_string();
+        }
+    }
+    written.changed_initializer(source.span().start, &original)
+}

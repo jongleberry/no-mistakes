@@ -10,11 +10,42 @@ pub(super) struct Helpers {
 
 impl Helpers {
     pub(super) fn register(&mut self, id: SymbolId, params: &FormalParameters<'_>) {
-        for (index, param) in params.items.iter().enumerate() {
-            if let BindingPattern::BindingIdentifier(binding) = &param.pattern {
-                if let Some(symbol) = binding.symbol_id.get() {
-                    self.params.insert((id, index), symbol);
+        if let Some(rest) = &params.rest {
+            let mut pattern = &rest.rest.argument;
+            let mut offset = params.items.len();
+            while let BindingPattern::ArrayPattern(array) = pattern {
+                for (index, field) in array.elements.iter().enumerate() {
+                    if let Some(field) = field.as_binding_pattern() {
+                        self.register_field(id, offset + index, field);
+                    }
                 }
+                offset += array.elements.len();
+                let Some(next) = &array.rest else { break };
+                pattern = &next.argument;
+            }
+            if let BindingPattern::ObjectPattern(object) = pattern {
+                for field in &object.properties {
+                    if let Some(index) = crate::ast::property_key_name(&field.key)
+                        .and_then(|s| s.parse::<usize>().ok())
+                        .and_then(|n| n.checked_add(offset))
+                    {
+                        self.register_field(id, index, &field.value);
+                    }
+                }
+            }
+        }
+        for (index, param) in params.items.iter().enumerate() {
+            self.register_field(id, index, &param.pattern);
+        }
+    }
+    fn register_field(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
+        let field = match pattern {
+            BindingPattern::AssignmentPattern(default) => &default.left,
+            other => other,
+        };
+        if let BindingPattern::BindingIdentifier(binding) = field {
+            if let Some(symbol) = binding.symbol_id.get() {
+                self.params.insert((id, index), symbol);
             }
         }
     }

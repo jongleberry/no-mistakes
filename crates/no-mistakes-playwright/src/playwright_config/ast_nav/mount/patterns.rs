@@ -6,8 +6,8 @@ use crate::playwright_config::writes::MountWrites;
 use oxc_span::GetSpan;
 mod rest;
 mod supplied;
-pub(super) use rest::bind_rest;
-pub(super) use supplied::supplied;
+pub(super) use rest::{bind_rest, rest_changed};
+pub(super) use supplied::{maybe_undefined, possible_default, supplied};
 
 /// A binding pattern selects a config in the same way as a member read.
 pub(super) fn collect<'a>(
@@ -103,6 +103,9 @@ pub(super) fn bind_pattern<'a>(
             (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(_)) => {
                 let array = super::arguments::array(inner, bindings);
                 if let Some(rest) = fields.rest.as_ref().filter(|_| written.is_some()) {
+                    if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
+                        bindings.insert(format!("@{name}:{}", fields.elements.len()), inner);
+                    }
                     if array.incomplete {
                         opaque(&rest.argument, inner, bindings);
                     } else {

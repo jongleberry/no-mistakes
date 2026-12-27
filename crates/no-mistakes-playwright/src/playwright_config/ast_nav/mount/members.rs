@@ -51,8 +51,20 @@ pub(super) fn with_keys<'a>(
                     *evidence = Some(id.span.start);
                     return None;
                 }
+                if let Some(default) = bindings.get(&format!("={}", id.name)) {
+                    if let Some(child) = visitor.branch(id.span.start) {
+                        if let Some(start) = child.at(default, &keys) {
+                            *evidence = Some(start);
+                            return None;
+                        }
+                    }
+                }
                 if let Some(key) = keys.last() {
                     let name = id.name.as_str();
+                    if super::patterns::rest_changed(name, &keys, bindings, written) {
+                        *evidence = Some(id.span.start);
+                        return None;
+                    }
                     if let Some(source) = bindings.get(&format!("...{name}")) {
                         if key
                             .as_ref()

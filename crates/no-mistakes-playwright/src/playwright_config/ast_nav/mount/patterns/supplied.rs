@@ -71,12 +71,55 @@ pub(in super::super) fn supplied<'a>(
 pub(super) fn selected<'a>(
     pattern: &'a super::BindingPattern<'a>,
     value: Option<&'a Expression<'a>>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
     written: Option<&super::MountWrites>,
 ) -> Option<(&'a super::BindingPattern<'a>, &'a Expression<'a>)> {
     if let super::BindingPattern::AssignmentPattern(default) = pattern {
         let supplied = value.and_then(|expr| supplied(expr, bindings, written));
+        if supplied.is_some_and(|expr| maybe_undefined(expr, bindings)) {
+            possible_default(&default.left, &default.right, bindings);
+        }
         return Some((&default.left, supplied.unwrap_or(&default.right)));
     }
     Some((pattern, value?))
+}
+
+/// Only choose a supplied branch outright if every alternative has a value.
+pub(in super::super) fn maybe_undefined<'a>(
+    value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> bool {
+    let mut pending = vec![value];
+    let mut seen = BTreeSet::new();
+    while let Some(value) = pending.pop() {
+        let inner = resolve(value, bindings);
+        if !seen.insert(inner.span().end) {
+            continue;
+        }
+        match inner {
+            Expression::ConditionalExpression(choice) => {
+                pending.extend([&choice.consequent, &choice.alternate]);
+            }
+            Expression::LogicalExpression(choice) => pending.extend([&choice.left, &choice.right]),
+            Expression::SequenceExpression(seq) => pending.extend(seq.expressions.last()),
+            Expression::Identifier(_)
+            | Expression::CallExpression(_)
+            | Expression::ChainExpression(_) => return true,
+            _ if inner.is_void() => return true,
+            _ => {}
+        }
+    }
+    false
+}
+
+pub(in super::super) fn possible_default<'a>(
+    pattern: &super::BindingPattern<'a>,
+    default: &'a Expression<'a>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) {
+    if let super::BindingPattern::BindingIdentifier(id) = pattern {
+        bindings.insert(format!("={}", id.name), default);
+    } else {
+        super::opaque(pattern, default, bindings);
+    }
 }

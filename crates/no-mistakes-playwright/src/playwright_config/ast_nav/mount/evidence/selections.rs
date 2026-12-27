@@ -107,7 +107,7 @@ impl<'a> Evidence<'_, 'a> {
             .find_map(|candidate| child.at(candidate, keys))
     }
 
-    fn branch(&self, start: u32) -> Option<Self> {
+    pub(in super::super) fn branch(&self, start: u32) -> Option<Self> {
         if self.active.contains(&start) || self.active.len() >= 32 {
             return None;
         }

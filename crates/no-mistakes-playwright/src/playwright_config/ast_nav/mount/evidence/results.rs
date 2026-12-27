@@ -16,6 +16,7 @@ impl<'a> Evidence<'_, 'a> {
             return Some(id.span.start);
         }
         if seen.insert(name) {
+            pending.extend(self.bindings.get(&format!("={name}")).copied());
             if let Some(expr) = self.bindings.get(name) {
                 pending.push(expr);
             } else {

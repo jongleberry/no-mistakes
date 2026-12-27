@@ -178,3 +178,29 @@ fn inline_commonjs_router_uses_factory_receiver_evidence_and_warns_on_dynamic_mo
     let lines: Vec<_> = report.diagnostics.iter().map(|d| d.line).collect();
     assert_eq!(lines, [4, 5]);
 }
+
+#[test]
+fn inline_commonjs_router_keeps_ancestor_mounts_under_file_filters() {
+    for (case, file) in [
+        ("inline-router", "goods.js"),
+        ("inline-nested", "boats.js"),
+        ("inline-factory", "rooms.js"),
+    ] {
+        let root = fixture(case);
+        let all = analyze_project(&root, None, &[]).unwrap();
+        let selected = analyze_project(&root, None, &[file.into()]).unwrap();
+        let expected: Vec<_> = all.routes.into_iter().filter(|r| r.file == file).collect();
+        assert_eq!(expected.len(), 1);
+        assert_eq!(selected.routes, expected, "{case}");
+        assert!(selected.diagnostics.is_empty(), "{case}");
+    }
+}
+
+#[test]
+fn inline_commonjs_router_warns_for_selected_child_with_uncertain_export() {
+    let root = fixture("inline-computed");
+    let report = analyze_project(&root, None, &["tide.js".into()]).unwrap();
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].file, "app.js");
+    assert_eq!(report.diagnostics[0].line, 4);
+}

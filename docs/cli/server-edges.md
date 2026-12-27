@@ -9,3 +9,7 @@ identified by `module.exports = goods`. Its `/bolts` registration contributes
 warns at the mount without assigning its prefix to an arbitrary router.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-edges.md)
+
+Selecting only a child route file preserves the ancestor prefixes that
+determine its paths. The selected file can still receive a warning about
+an unresolved mount in a parent file.

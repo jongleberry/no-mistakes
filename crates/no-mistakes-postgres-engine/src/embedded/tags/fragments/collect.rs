@@ -1,4 +1,4 @@
-use super::lexical::{Binding, FragmentBindings, Key};
+use super::lexical::{Binding, FragmentBindings, Key, Read};
 use super::{yields_fragment, SqlTagNames};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -59,6 +59,14 @@ impl Collector<'_> {
     fn record(&mut self, key: Key, init: &Expression<'_>) {
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             return self.record_properties(&key, object, false);
+        }
+        if let Some(read) = Read::of(init) {
+            let source = self.bindings.key(&read);
+            self.bindings
+                .aliases
+                .entry(key.clone())
+                .or_default()
+                .push(source);
         }
         let mut dependencies = Vec::new();
         // Shadowing is intentionally unknown in this file-wide projection.

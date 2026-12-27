@@ -42,6 +42,9 @@ templates, local statement variables, imported constants and appended SQL.
 When a helper imports a property from a configuration object, a fragment in
 a sibling property does not make a plain value unresolved. A selected fragment,
 an object containing one, or a choice that may return one still needs analysis.
+This includes properties reached through aliases and object spreads. When a
+spread may supply an unknown fragment, the inventory reports a gap instead of
+assuming the property is a bind value.
 Fixed reads and writes without locks add nothing. A transaction reaching
 `query(buildStatement())` produces one gap at the query if the builder cannot
 be resolved. Passing it to an opaque method such as `adapter.lock(query)`

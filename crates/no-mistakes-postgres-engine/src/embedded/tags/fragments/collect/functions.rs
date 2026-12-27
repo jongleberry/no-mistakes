@@ -1,4 +1,5 @@
-use super::{Collector, Key};
+use super::super::lexical::Field;
+use super::{Binding, Collector, Key, Read};
 use crate::embedded::tags::fragments::lexical::may_be_replaced;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -14,13 +15,26 @@ impl Collector<'_> {
         object: &ObjectExpression<'_>,
         replaceable: bool,
     ) {
+        let mut fields = Vec::new();
         for (index, property) in object.properties.iter().enumerate() {
             let ObjectPropertyKind::ObjectProperty(property) = property else {
+                if let ObjectPropertyKind::SpreadProperty(spread) = property {
+                    let source = match unwrap_ts_wrappers(&spread.argument) {
+                        Expression::ObjectExpression(inner) => {
+                            let source = (false, Binding::Spread(spread.span.start));
+                            self.record_properties(&source, inner, false);
+                            Some(source)
+                        }
+                        other => Read::of(other).map(|read| self.bindings.key(&read)),
+                    };
+                    fields.push(Field::Spread(source));
+                }
                 continue;
             };
             let Some(name) = property_key_name(&property.key) else {
                 continue;
             };
+            fields.push(Field::Named(name.to_string()));
             let key = (key.0, key.1.clone().property(&name));
             let replaceable = replaceable || may_be_replaced(object, index);
             match unwrap_ts_wrappers(&property.value) {
@@ -37,6 +51,11 @@ impl Collector<'_> {
                 value => self.record(key, value),
             }
         }
+        self.bindings
+            .objects
+            .entry(key.clone())
+            .or_default()
+            .extend(fields);
     }
 
     pub(super) fn function_key(&mut self, function: &Function<'_>) -> Option<Key> {

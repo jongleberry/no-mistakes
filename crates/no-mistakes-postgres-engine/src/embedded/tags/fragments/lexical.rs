@@ -5,6 +5,7 @@ use oxc_ast::ast::{
     BindingPattern, Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program,
     Statement, VariableDeclaration, VariableDeclarationKind,
 };
+mod properties;
 #[path = "lexical/read.rs"]
 mod read;
 pub(in crate::embedded) use read::Read;
@@ -12,6 +13,7 @@ pub(in crate::embedded) use read::Read;
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Binding {
     Local(u32),
+    Spread(u32),
     Unresolved(String),
     /// A property of the object literal that a binding was given.
     Property(Box<Binding>, String),
@@ -25,6 +27,11 @@ impl Binding {
 
 // The flag distinguishes a fragment value from a function returning one.
 pub(super) type Key = (bool, Binding);
+
+pub(super) enum Field {
+    Named(String),
+    Spread(Option<Key>),
+}
 
 /// Whether a spread that comes after the property may replace it.
 pub(super) fn may_be_replaced(object: &ObjectExpression<'_>, index: usize) -> bool {
@@ -65,6 +72,8 @@ fn is_plain_literal(init: &Expression<'_>) -> bool {
 #[derive(Default)]
 pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) offsets: FxHashMap<u32, u32>,
+    pub(super) aliases: FxHashMap<Key, Vec<Key>>,
+    pub(super) objects: FxHashMap<Key, Vec<Field>>,
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.
     pub(super) plain: FxHashSet<Binding>,
@@ -91,26 +100,13 @@ impl FragmentBindings {
     }
 
     pub(super) fn contains(&self, read: &Read<'_, '_>) -> bool {
-        !self.keys.is_empty() && self.keys.contains(&self.key(read))
+        self.selected(self.key(read), false)
     }
 
     /// A whole object may carry a fragment through any descendant. A property
     /// read carries only its own subtree, never a sibling's fragment.
     pub(super) fn contains_rooted(&self, read: &Read<'_, '_>) -> bool {
-        if self.keys.is_empty() || read.called {
-            return false;
-        }
-        let (_, selected) = self.key(read);
-        self.keys.iter().any(|(_, binding)| {
-            let mut at = binding;
-            while let Binding::Property(parent, _) = at {
-                if parent.as_ref() == &selected {
-                    return true;
-                }
-                at = parent;
-            }
-            false
-        })
+        !read.called && self.selected(self.key(read), true)
     }
 
     pub(super) fn collect_imported(&mut self, program: &Program<'_>) {

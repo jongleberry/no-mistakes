@@ -156,11 +156,20 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             {
                 return held;
             }
-            SiteArg::Scalar
+            scalar(visitor, expression)?
         }
         Expression::StaticMemberExpression(member) => {
-            value(visitor, &member.object, false)?;
-            SiteArg::Scalar
+            let object = value(visitor, &member.object, false)?;
+            if let SiteArg::Object(fields) = object {
+                if let Some((_, arg)) = fields
+                    .into_iter()
+                    .rev()
+                    .find(|(key, _)| key == member.property.name.as_str())
+                {
+                    return Some(arg);
+                }
+            }
+            scalar(visitor, expression)?
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {
@@ -172,4 +181,18 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         }
         _ => return None,
     })
+}
+
+// The lexical scan can prove a fragment exists even when no recoverable
+// text was stored for an alias. Never turn that gap into a scalar argument.
+fn scalar(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>) -> Option<SiteArg> {
+    use super::super::resolve::compose::tag_shadowed;
+    use crate::embedded::tags::fragments::holds_fragment;
+    (!holds_fragment(
+        expression,
+        false,
+        &mut |name| tag_shadowed(name, visitor),
+        visitor.functions.imported_sql_tags(),
+    ))
+    .then_some(SiteArg::Scalar)
 }

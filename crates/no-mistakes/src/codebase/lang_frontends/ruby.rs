@@ -1,6 +1,6 @@
 use super::declaration_lines::DeclarationLines;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
-use super::source_text::{collect_files_parallel, SourceLanguage};
+use super::source_text::{collect_with_details, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "ruby_http.rs"]
 mod http;
@@ -21,26 +21,34 @@ pub(crate) fn collect_ruby_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, apps);
     let files = files_under(all_files, &roots, "rb");
-    let mut facts = collect_files_parallel(files, SourceLanguage::Ruby, sources, |path, source| {
-        parse_ruby_file(path, &roots, apps, source)
-    });
-    zeitwerk::attach_zeitwerk_refs(&mut facts);
+    let (mut facts, reads) =
+        collect_with_details(files, SourceLanguage::Ruby, sources, |path, source| {
+            parse_ruby_file(path, &roots, apps, source)
+        });
+    zeitwerk::attach_zeitwerk_refs(&mut facts, reads);
     facts
 }
 
-fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str) -> LangFileFacts {
+fn parse_ruby_file(
+    path: &Path,
+    roots: &[PathBuf],
+    apps: &[String],
+    source: &str,
+) -> (LangFileFacts, (PathBuf, zeitwerk::Reads)) {
     let text = strip_comments_keep_strings(source);
-    let mut references = Vec::new();
+    let mut reads = zeitwerk::Reads::new();
     let code = super::syntax_mask::ruby(source, |node| {
         if let Some(name) = static_const(source, node) {
-            references.push(name.to_owned());
+            reads
+                .entry(name.to_owned())
+                .or_default()
+                .insert(zeitwerk::nesting(source, node));
         }
     });
-    references.sort();
-    references.dedup();
+
     let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    LangFileFacts {
+    let facts = LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         // `files_under` already scoped this path to a configured root, so the
@@ -49,7 +57,7 @@ fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str
         imports: extract_requires(&text, path, roots),
         declarations,
         declaration_lines,
-        references,
+        references: reads.keys().cloned().collect(),
         route_handlers: http::extract_routes(&text),
         routes: Vec::new(),
         http_calls: super::http_clients::extract_ruby(&text),
@@ -58,7 +66,8 @@ fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str
         queue_workers: queue::extract_workers(&text),
         mods: Vec::new(),
         ..Default::default()
-    }
+    };
+    (facts, (path.to_owned(), reads))
 }
 
 fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
@@ -101,7 +110,8 @@ fn static_const<'a>(source: &'a str, node: tree_sitter::Node<'_>) -> Option<&'a 
     let is_field = |field| parent.child_by_field_name(field) == Some(node);
     match parent.kind() {
         "scope_resolution" => return None,
-        "class" | "module" | "method" | "singleton_method" if is_field("name") => return None,
+        "class" | "module" if is_field("name") && node.kind() == "constant" => return None,
+        "method" | "singleton_method" if is_field("name") => return None,
         "assignment" if is_field("left") => return None,
         "call" if is_field("method") => return None,
         _ => {}

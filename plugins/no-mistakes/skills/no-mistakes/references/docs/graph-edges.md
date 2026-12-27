@@ -1203,8 +1203,10 @@ dependency between packages that never see each other.
 
 A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
 autoload path `app/*/price.rb` in the referencing file's configured app.
-A nested `app/models/admin/price.rb` matches `Admin::Price`. A matching
-filename in another app or text such as `"a Price"` provides no evidence.
+Inside `module Admin`, a bare `Price` looks for `app/*/admin/price.rb`
+first. The same file matches `Admin::Price`, including a class reopening
+with `class Admin::Price`. A matching filename in another app
+or text such as `"a Price"` provides no evidence.
 
 A `go-ref` edge stays in the file's own package or leads to a package that an
 import path names. The import path of a configured folder is the module line of

@@ -11,7 +11,11 @@ fn rails_short_constant_selects_autoloaded_and_requiring_specs() {
         ),
         (
             "app/models/admin/price.rb",
-            vec!["spec/models/admin_spec.rb"],
+            vec![
+                "spec/models/admin_spec.rb",
+                "spec/models/lexical_spec.rb",
+                "spec/models/reopen_spec.rb",
+            ],
         ),
         (
             "second/app/models/price.rb",
@@ -62,6 +66,11 @@ fn rails_short_constant_links_only_the_owning_app_and_namespace() {
         .map(|row| row["file"].as_str().unwrap())
         .collect();
     assert_eq!(files, expected);
+
+    let nested = query(&["call-sites", "app/models/admin/price.rb", "Price"]);
+    let sites = nested["callSites"].as_array().unwrap();
+    assert_eq!(sites.len(), 1, "{sites:?}");
+    assert_eq!(sites[0]["file"], "spec/models/lexical_spec.rb");
 }
 
 #[test]

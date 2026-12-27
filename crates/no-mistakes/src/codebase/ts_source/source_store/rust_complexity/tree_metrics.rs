@@ -1,3 +1,4 @@
+mod java;
 mod php;
 mod ruby;
 use super::{native, FunctionComplexity, Path, SourceStore};
@@ -31,6 +32,7 @@ pub(super) fn collect(
     let event = match path.extension().and_then(|ext| ext.to_str()) {
         Some("php") => php::event,
         Some("rb") => ruby::event,
+        Some("java") => java::event,
         _ => event,
     };
     let mut scope = Vec::<String>::new();

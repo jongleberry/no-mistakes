@@ -1,0 +1,83 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Pricing.java",
+          "line": 2,
+          "message": "function `Pricing::fee` has CRAP score 8.74 (complexity 4, 33.3% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "int fee(int size, boolean urgent) {",
+          "target": "Pricing::fee"
+        },
+        {
+          "file": "Pricing.java",
+          "line": 2,
+          "message": "function `Pricing::fee` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "int fee(int size, boolean urgent) {",
+          "target": "Pricing::fee"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "decisions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Case.java",
+          "line": 15,
+          "message": "function `Case::price::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "Runnable log = () -> { if (items.length > 0) System.out.println(items[0]); };",
+          "target": "Case::price::<closure>"
+        },
+        {
+          "file": "Case.java",
+          "line": 3,
+          "message": "function `Case::Case` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "Case(int value) {",
+          "target": "Case::Case"
+        },
+        {
+          "file": "Case.java",
+          "line": 6,
+          "message": "function `Case::price` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "int price(int[] items) {",
+          "target": "Case::price"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

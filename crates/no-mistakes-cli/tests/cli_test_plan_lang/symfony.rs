@@ -65,7 +65,7 @@ fn symfony_unreadable_registration_respects_resource_exclusions() {
     let copy =
         crate::saved_fixture::materialize_path(&fixture("issue-9929-review").join("registrations"));
     let denied = copy.path().join("src/Mailer.php");
-    std::fs::set_permissions(&denied, std::fs::Permissions::from_mode(0)).unwrap();
+    std::fs::set_permissions(&denied, std::fs::Permissions::from_mode(0o000)).unwrap();
     if std::fs::read(denied).is_ok() {
         return;
     }

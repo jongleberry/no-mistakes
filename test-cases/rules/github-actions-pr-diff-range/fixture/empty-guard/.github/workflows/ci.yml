@@ -1,0 +1,42 @@
+on: [pull_request, merge_group]
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            ./check.sh --tree HEAD
+            exit
+          fi
+          ./check.sh --merge-preview "origin/$BASE" HEAD
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -n "$BASE" ]; then
+            echo "$BASE"
+          fi
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          echo "$BASE"
+          if [ -z "$BASE" ]; then exit 0; fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then echo missing; fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -n "$BASE" ]; then echo "$BASE"; fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            ./check.sh && exit 0
+          fi
+          echo "$BASE"

@@ -41,10 +41,17 @@ impl ServerRouteVisitor<'_> {
         let Some(binding) = object_identifier(object) else {
             return;
         };
-        if self.const_strings.is_search_params(&binding) {
+        let framework = self.framework_for(&binding);
+        // Express settings and key lookups have no handler. Chained routes
+        // and Hono registrations have already been handled above.
+        if self.const_strings.is_search_params(&binding)
+            || (method == "get"
+                && call.arguments.len() == 1
+                && matches!(framework, Framework::Express | Framework::Heuristic))
+        {
             return;
         }
-        let mut paths = self.route_args(&call.arguments, self.is_koa_router(&binding));
+        let mut paths = self.route_args(&call.arguments, framework == Framework::KoaRouter);
         if paths.is_empty()
             && self
                 .facts
@@ -186,12 +193,5 @@ impl ServerRouteVisitor<'_> {
             .get(binding)
             .map(|binding| binding.framework)
             .unwrap_or(Framework::Heuristic)
-    }
-
-    fn is_koa_router(&self, binding: &str) -> bool {
-        self.facts
-            .bindings
-            .get(binding)
-            .is_some_and(|binding| binding.framework == Framework::KoaRouter)
     }
 }

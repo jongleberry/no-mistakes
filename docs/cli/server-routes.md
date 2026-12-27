@@ -111,8 +111,9 @@ Mounts in excluded test files do not change the production paths. The
 collector follows literal `append` and `extend` calls on `urlpatterns`
 and omits registrations inside `if`, `for`, `try` and other compound statements
 from both route reports and HTTP edges. These registrations produce a warning.
-A helper that receives the pattern list or an included module without a
-readable `urlpatterns` assignment can also leave routes unresolved.
+A helper that receives the pattern list, even through a dictionary or in an
+assignment, can trigger a warning even if it only reads the list. An included
+module without a readable `urlpatterns` assignment also triggers a warning.
 
 A resolved include also creates a route dependency from the parent URL
 module to the included file. Changes to the child can therefore affect

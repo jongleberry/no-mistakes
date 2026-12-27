@@ -7,13 +7,9 @@ pub(super) fn check(stmt: &Stmt, reader: &mut Reader<'_>) {
     struct Nested<'a, 'b>(&'a mut Reader<'b>);
     impl<'ast> Visitor<'ast> for Nested<'_, '_> {
         fn visit_expr(&mut self, expr: &'ast Expr) {
-            if let Expr::Name(id) = expr {
-                if id.id.as_str() == "urlpatterns" || self.0.lists.contains_key(id.id.as_str()) {
-                    self.0
-                        .conditional
-                        .push((self.0.line(expr), "Unresolved Django URL pattern".into()));
-                    return;
-                }
+            if matches!(expr, Expr::Name(_)) {
+                self.0.uncertain(expr, expr);
+                return;
             }
             if let Expr::Call(call) = expr {
                 if let Expr::Attribute(method) = call.func.as_ref() {

@@ -79,7 +79,7 @@ impl<'a> Reader<'a> {
         }
     }
 
-    fn mutate(&mut self, key: &'a str, value: Option<&Expr>, node: &impl super::Ranged) {
+    pub(super) fn mutate(&mut self, key: &str, value: Option<&Expr>, node: &impl super::Ranged) {
         let saved = if key == "urlpatterns" {
             None
         } else {
@@ -119,6 +119,14 @@ impl<'a> Reader<'a> {
     }
 
     fn write(&mut self, target: &'a Expr, value: &Expr) {
+        if let Expr::Call(call) = value {
+            if !matches!(
+                name(&call.func),
+                Some("format_suffix_patterns" | "i18n_patterns" | "include" | "path" | "re_path")
+            ) {
+                self.check_arguments(call);
+            }
+        }
         match target {
             Expr::Name(id) => self.assign(id.id.as_str(), value),
             Expr::Subscript(sub) => {
@@ -135,8 +143,7 @@ impl<'a> Reader<'a> {
                 }
                 self.mutate(key, full.then_some(value), target);
             }
-            _ if self.affected(target) => self.gap(target),
-            _ => {}
+            _ => self.uncertain(target, target),
         }
     }
 

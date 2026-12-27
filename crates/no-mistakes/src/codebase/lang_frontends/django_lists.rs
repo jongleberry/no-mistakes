@@ -4,28 +4,30 @@ use super::{Expr, Reader, Urls};
 use std::collections::BTreeSet;
 
 impl Reader<'_> {
-    pub(super) fn affected(&self, expr: &Expr) -> bool {
+    // Keep a possible mutation with its list. It reaches the report only
+    // when that object is used to build the published URL configuration.
+    pub(super) fn uncertain(&mut self, expr: &Expr, site: &impl super::Ranged) {
         match expr {
-            Expr::Name(id) => {
-                id.id.as_str() == "urlpatterns" || self.lists.contains_key(id.id.as_str())
-            }
-            Expr::Starred(s) => self.affected(&s.value),
-            Expr::List(l) => l.elts.iter().any(|item| self.affected(item)),
-            Expr::Tuple(t) => t.elts.iter().any(|item| self.affected(item)),
-            _ => false,
+            Expr::Name(id) => self.mutate(id.id.as_str(), None, site),
+            Expr::Starred(s) => self.uncertain(&s.value, site),
+            Expr::List(l) => l.elts.iter().for_each(|e| self.uncertain(e, site)),
+            Expr::Tuple(t) => t.elts.iter().for_each(|e| self.uncertain(e, site)),
+            Expr::Dict(d) => d
+                .items
+                .iter()
+                .for_each(|item| self.uncertain(&item.value, site)),
+            _ => {}
         }
     }
 
     pub(super) fn check_arguments(&mut self, call: &super::ExprCall) {
-        if call
+        for arg in call
             .arguments
             .args
             .iter()
             .chain(call.arguments.keywords.iter().map(|kw| &kw.value))
-            .any(|arg| self.affected(arg))
         {
-            self.conditional
-                .push((self.line(call), "Unresolved Django URL pattern".into()));
+            self.uncertain(arg, call);
         }
     }
 

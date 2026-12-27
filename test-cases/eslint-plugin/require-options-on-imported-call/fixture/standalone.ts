@@ -49,3 +49,7 @@ function changedBetweenReads(local: boolean) {
   return { mode: local ? "quiet" : "normal", flip: local = !local, ...(local ? { delay } : {}) };
 }
 const globalChange = { mode: globalFlag ? "quiet" : "normal", flip: globalFlag = !globalFlag, ...(globalFlag && { delay }) };
+const setterOnly = { mode: "quiet", ...{ set delay(value) {} } };
+const paired = { mode: "quiet", ...{ get delay() { return 2; }, set delay(value) {} } };
+const reverse = { mode: "quiet", ...{ set delay(value) {}, get delay() { return 2; } } };
+const overwritten = { mode: "quiet", ...{ get delay() { return 2; }, delay: 1, set delay(value) {} } };

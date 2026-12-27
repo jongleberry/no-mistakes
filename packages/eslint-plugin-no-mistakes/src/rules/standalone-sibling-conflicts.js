@@ -6,6 +6,8 @@ const { hasStableReads, resolveStaticLiteral, staticKey } = require("./sibling-o
 
 const MATCHES = 1;
 const PRESENT = 2;
+// The current spread source has not defined the forbidden key yet.
+const UNTOUCHED = 4;
 const MAX_GUARDS = 32;
 
 // Only share tests that avoid calls, getters and implicit coercion. A member
@@ -90,6 +92,7 @@ function hasStandaloneConflict(object, entry, sourceCode) {
   }
 
   function spread(node, facts, assumed) {
+    let getter = false;
     const include = (value) => spread(value, facts, assumed);
     if (node.type === "LogicalExpression" && node.operator === "&&") {
       return choose(
@@ -102,13 +105,29 @@ function hasStandaloneConflict(object, entry, sourceCode) {
     if (node.type !== "ObjectExpression") return 0;
     for (const property of node.properties) {
       if (property.type === "SpreadElement") {
-        facts = evaluate(property.argument, assumed, include);
+        // Spreading copies values, never the source's accessor descriptor.
+        const result = evaluate(property.argument, assumed, (value) =>
+          spread(value, facts | UNTOUCHED, assumed),
+        );
+        if (!(result & UNTOUCHED)) getter = false;
+        facts = result & (facts | MATCHES | PRESENT);
         continue;
       }
       const key = staticKey(property);
-      if (key == null) facts = 0;
-      else if (key === entry.whenProperty || key === entry.forbidProperty) {
-        const keep = key === entry.whenProperty ? PRESENT : MATCHES;
+      if (key == null) {
+        facts = 0;
+        getter = false;
+      } else if (key === entry.whenProperty || key === entry.forbidProperty) {
+        if (key === entry.forbidProperty) {
+          // Reading a setter-only descriptor returns undefined. A setter
+          // preserves a preceding getter on the same object.
+          if (property.kind === "set" && node !== object) {
+            facts = (facts & MATCHES) | (getter ? PRESENT : 0);
+            continue;
+          }
+          getter = property.kind === "get";
+        }
+        const keep = key === entry.whenProperty ? PRESENT | UNTOUCHED : MATCHES;
         facts =
           (facts & keep) |
           evaluate(property.value, assumed, (value) => propertyFact(property, key, value));

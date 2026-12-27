@@ -73,6 +73,7 @@ fn collect_namespace(
             imported.insert(alias.to_ascii_lowercase(), qualified(prefix, path));
         });
     }
+    symbols.php_imports.extend(imported.values().cloned());
     for &node in nodes {
         if matches!(
             node.kind(),

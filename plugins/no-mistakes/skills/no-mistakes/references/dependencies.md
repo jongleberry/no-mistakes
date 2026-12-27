@@ -154,3 +154,9 @@ leads to no file, as inside `println!`. `file` uses the name, `candidates`
 holds the declaring file, and no edge is drawn. It is also printed on stderr.
 Treat the two files as possibly related. Import the type (`use tally::Ledger;`)
 to get the edge.
+
+### PHP class imports
+
+For `use DateTime;`, check for a global declaration of `DateTime`. To import a
+project class in a namespace, write its full name, for example
+`use App\Utils\DateTime;`. An alias changes the name used locally.

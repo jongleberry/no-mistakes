@@ -404,7 +404,7 @@ fn go_python_complexity_and_coverage() {
     assert!(!native
         .iter()
         .any(|f| f["file"].as_str().unwrap().starts_with("generated")));
-    for name in ["Worker::Run", "Worker::run", "route"] {
+    for name in ["Worker::Run", "Worker::run", "route", "Charge"] {
         assert!(
             native.iter().any(|f| f["target"] == name
                 && f["rule"] == "crap"

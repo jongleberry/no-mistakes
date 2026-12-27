@@ -5,3 +5,15 @@ def choose(items, transform=lambda x: x and x > 0):
         elif item > 0:
             return transform(item)
     return lambda x: x if x else 0
+
+def factory(flag):
+    class Selection(Left if flag else Right):
+        pass
+    return Selection
+
+def fallback(value):
+    match value:
+        case 1:
+            return 1
+        case other:
+            return other

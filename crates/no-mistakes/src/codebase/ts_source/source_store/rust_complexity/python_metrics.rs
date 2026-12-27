@@ -84,6 +84,12 @@ impl<'a> Visitor<'a> for Walk<'_> {
                 );
             }
             Stmt::ClassDef(c) => {
+                for decorator in &c.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                if let Some(arguments) = &c.arguments {
+                    self.visit_arguments(arguments);
+                }
                 self.scope.push(c.name.to_string());
                 self.visit_body(&c.body);
                 self.scope.pop();
@@ -124,9 +130,7 @@ impl<'a> Visitor<'a> for Walk<'_> {
         visitor::walk_except_handler(self, e);
     }
     fn visit_match_case(&mut self, c: &'a MatchCase) {
-        self.add(
-            usize::from(&self.source[c.pattern.range()] != "_") + usize::from(c.guard.is_some()),
-        );
+        self.add(usize::from(!c.pattern.is_irrefutable()) + usize::from(c.guard.is_some()));
         visitor::walk_match_case(self, c);
     }
 }

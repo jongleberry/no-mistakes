@@ -24,7 +24,6 @@ use no_mistakes_rules_quality::complexity::{
 use rayon::prelude::*;
 use rust_input::rust_input;
 use std::path::{Path, PathBuf};
-
 #[doc(hidden)]
 pub fn diagnostics_with_files(
     root: &Path,
@@ -176,7 +175,8 @@ fn collect_single_file(
             unanalyzable: Vec::new(),
         });
     }
-    let read = if path.extension().is_some_and(|ext| ext == "py") {
+    let ext = path.extension().and_then(|e| e.to_str());
+    let read = if matches!(ext, Some("py" | "php" | "rb" | "java" | "kt" | "kts")) {
         crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
     } else {
         sources.read_path(path)

@@ -19,6 +19,7 @@ use no_mistakes_rules_quality::crap::{
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod go_profile;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -127,12 +128,13 @@ fn run_application(
         }
         None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
     };
+    let resolve_go = go_profile::resolver(root, &paths, sources);
     let coverage = LineCoverage::from_lcov_inputs(
         &no_mistakes_invocation::RepoPath::slash_os_display(root),
         options
             .lcov_files
             .iter()
-            .map(|file| read_lcov(root, file, sources)),
+            .map(|file| read_lcov(root, file, sources, &resolve_go)),
     );
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate_with_diagnostic_filter(
@@ -177,14 +179,16 @@ fn run_application(
 }
 
 /// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
-fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> {
+fn read_lcov(
+    root: &Path,
+    file: &str,
+    sources: &SourceStore,
+    resolve_go: impl Fn(&str) -> Option<String>,
+) -> Option<Vec<u8>> {
     let path =
         sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;
     match sources.read_path(&path) {
-        Ok(text) => no_mistakes_rules_quality::crap::profiles::as_lcov(&text, || {
-            crate::codebase::lang_frontends::read_go_module(root, sources, &mut Vec::new())
-                .flatten()
-        }),
+        Ok(text) => no_mistakes_rules_quality::crap::profiles::as_lcov(&text, resolve_go),
         Err(error) => error
             .get_ref()
             .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())

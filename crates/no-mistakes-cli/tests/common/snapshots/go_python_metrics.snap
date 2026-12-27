@@ -105,11 +105,35 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "nested.py",
+          "line": 14,
+          "message": "function `fallback` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def fallback(value):",
+          "target": "fallback"
+        },
+        {
+          "file": "nested.py",
           "line": 7,
           "message": "function `choose::<lambda>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "return lambda x: x if x else 0",
           "target": "choose::<lambda>"
+        },
+        {
+          "file": "nested.py",
+          "line": 9,
+          "message": "function `factory` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def factory(flag):",
+          "target": "factory"
+        },
+        {
+          "file": "services/payments/charge.go",
+          "line": 3,
+          "message": "function `Charge` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func Charge(cents int) int {",
+          "target": "Charge"
         },
         {
           "file": "worker.py",

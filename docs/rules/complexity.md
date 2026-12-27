@@ -24,8 +24,8 @@ The rule is **opt-in** (disabled by default).
 Go counts one per `if`, `for`, non-default switch or select case, `&&` and
 `||`. Methods include the receiver type in their names. Python counts
 `if` and `elif`, loops, conditional expressions, each `and` and `or`, each
-comprehension generator and filter, each `except`, each non-wildcard
-`match` case and each guard. Both start at one and score nested functions
+comprehension generator and filter, each `except`, each refutable
+`match` case and each guard. A capture or wildcard fallback adds no branch. Both start at one and score nested functions
 separately. A leading `// Code generated … DO NOT EDIT.` in Go or
 `# Code generated … DO NOT EDIT.` in Python excludes the generated file.
 

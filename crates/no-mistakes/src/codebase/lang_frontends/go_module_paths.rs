@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 /// The module that the `go.mod` in `folder` names: `None` without that file,
 /// and `Some(None)` when it cannot be read or names no module.
-pub(crate) fn read_go_module(
+fn read_go_module(
     folder: &Path,
     sources: &SourceStore,
     unread: &mut Vec<PathBuf>,
@@ -31,7 +31,7 @@ pub(crate) fn read_go_module(
 /// The import path of a listed folder: the module line of the nearest `go.mod`
 /// at or above it, within `repository`, and the folder below that file. Unknown
 /// when that file gives no module: one further up does not name the folder.
-pub(super) fn folder_import_path(
+pub(crate) fn folder_import_path(
     folder: &Path,
     repository: &Path,
     sources: &SourceStore,

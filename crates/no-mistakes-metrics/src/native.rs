@@ -152,6 +152,17 @@ fn decision(node: Node<'_>) -> bool {
 
 /// Assign stable identities to overloaded callables collected from a prepared tree.
 pub fn standard(mut functions: Vec<(FunctionComplexity, &str)>) -> Projections {
+    // Appending a closure must not rename the first one and invalidate its baseline.
+    let mut ordinals = std::collections::BTreeMap::new();
+    for (function, _) in &mut functions {
+        if function.name.ends_with("<closure>") || function.name.ends_with("<lambda>") {
+            let index = ordinals.entry(function.name.clone()).or_insert(0usize);
+            *index += 1;
+            if *index > 1 {
+                function.name.push_str(&format!("#{index}"));
+            }
+        }
+    }
     disambiguate_duplicate_names(&mut functions, |text| callable_fingerprint(text));
     let standard = functions
         .into_iter()

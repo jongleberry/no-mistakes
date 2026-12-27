@@ -4,9 +4,9 @@ use no_mistakes_coverage::{to_lcov_minimal, CoverageReport};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 
-pub fn as_lcov(text: &str, module: impl FnOnce() -> Option<String>) -> Option<Vec<u8>> {
+pub fn as_lcov(text: &str, resolve_go: impl Fn(&str) -> Option<String>) -> Option<Vec<u8>> {
     let report = if text.starts_with("mode: ") {
-        go(text, module().as_deref())?
+        go(text, resolve_go)?
     } else if text.trim_start().starts_with('{') {
         python(text)?
     } else {
@@ -61,7 +61,7 @@ fn position(raw: &str) -> Option<(u32, u32)> {
 
 // Go's coverprofile is a line protocol. Split the two numeric fields from
 // the right to retain spaces and drive letters in the source path.
-fn go(text: &str, module: Option<&str>) -> Option<CoverageReport> {
+fn go(text: &str, resolve_go: impl Fn(&str) -> Option<String>) -> Option<CoverageReport> {
     let mut lines = text.lines();
     if !matches!(lines.next()?, "mode: set" | "mode: count" | "mode: atomic") {
         return None;
@@ -78,15 +78,15 @@ fn go(text: &str, module: Option<&str>) -> Option<CoverageReport> {
         if position(end)? < start || !valid_path(file) {
             return None;
         }
-        let file = module
-            .and_then(|m| file.strip_prefix(m)?.strip_prefix('/'))
-            .unwrap_or(file);
         if count == 0 {
             continue;
         }
+        let Some(file) = resolve_go(file) else {
+            continue;
+        };
         // A basic block supplies one counter, not evidence about every
         // physical line between its start and the next control transfer.
-        let entry = report.files.entry(file.to_owned()).or_default();
+        let entry = report.files.entry(file).or_default();
         let total = entry.lines.entry(start.0).or_default();
         *total = (*total).max(hits);
     }

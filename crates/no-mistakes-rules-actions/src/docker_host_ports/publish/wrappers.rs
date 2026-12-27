@@ -123,28 +123,37 @@ fn c_operand<'a>(words: &'a [Word], index: usize, text: &str) -> Option<&'a Word
     }
 }
 
-pub(super) fn matrix_script(
+pub(in super::super) fn script<'a>(
     words: &[Word],
     index: usize,
-    operand: &Word,
-) -> Option<super::UnanalyzableHit> {
+    operand: &'a Word,
+) -> std::borrow::Cow<'a, str> {
     // eval joins its arguments with spaces before parsing the resulting script.
-    let token = if basename(command_name(&words[index].text)) == "eval" {
+    if basename(command_name(&words[index].text)) == "eval" {
         words[index + 1..]
             .iter()
             .map(|word| word.text.as_str())
             .collect::<Vec<_>>()
             .join(" ")
+            .into()
     } else {
-        operand.text.clone()
-    };
+        operand.text.as_str().into()
+    }
+}
+
+pub(super) fn matrix_script(
+    words: &[Word],
+    index: usize,
+    operand: &Word,
+) -> Option<super::UnanalyzableHit> {
+    let token = script(words, index, operand);
     if !crate::runner_policy::matrix::commands::has_matrix_command(&token) {
         return None;
     }
     let line = operand.line;
     Some(super::UnanalyzableHit {
         line,
-        token,
+        token: token.into_owned(),
         detail: "passes a matrix command to a shell, so published host ports cannot be checked. Run a literal Docker command and pass matrix values as arguments.".to_string(),
     })
 }

@@ -10,51 +10,7 @@ pub(super) enum Segment<'a> {
 /// Mask expressions with single words of equal byte length so the shell parser
 /// can distinguish executable names from arguments without interpreting Actions.
 pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
-    segments_with(script, parse_matrix_path)
-}
-
-/// Shell operands can reference a matrix key even when the job cannot be expanded.
-pub(crate) fn has_matrix_command(script: &str) -> bool {
-    segments_with(script, |expr| {
-        parse_matrix_path(expr).or_else(|| {
-            let (context, key) = expr.split_once('[')?;
-            let key = key
-                .strip_suffix(']')?
-                .trim()
-                .strip_prefix('\'')?
-                .strip_suffix('\'')?;
-            (context.trim_end().eq_ignore_ascii_case("matrix") && !key.contains('\''))
-                .then(|| vec![key])
-        })
-    })
-    .is_some_and(|parts| {
-        parts
-            .iter()
-            .any(|part| matches!(part, Segment::MatrixPath(..)))
-    })
-}
-
-fn segments_with<'a>(
-    script: &'a str,
-    path_for: impl Fn(&'a str) -> Option<Vec<&'a str>>,
-) -> Option<Vec<Segment<'a>>> {
-    let mut expressions = Vec::new();
-    let mut masked = script.as_bytes().to_vec();
-    let mut offset = 0;
-    while let Some(start) = script[offset..].find("${{") {
-        let start = offset + start;
-        let inner = &script[start + 3..];
-        let end = interpolated_expression_end(inner)?;
-        offset = start + 3 + end + 2;
-        masked[start..offset].fill(b'x');
-        if let Some(path) = path_for(inner[..end].trim()) {
-            expressions.push((start..offset, path));
-        }
-    }
-    if expressions.is_empty() {
-        return None;
-    }
-    let tree = parse(&masked)?;
+    let (tree, expressions) = parsed_paths(script, parse_matrix_path)?;
     let mut edits = std::collections::BTreeMap::new();
 
     let mut command_end = 0;
@@ -100,6 +56,59 @@ fn segments_with<'a>(
     }
     parts.push(Segment::Literal(&script[from..]));
     Some(parts)
+}
+
+/// Shell operands can reference a matrix key even when the job cannot be expanded.
+pub(crate) fn has_matrix_command(script: &str) -> bool {
+    parsed_paths(script, |expr| {
+        parse_matrix_path(expr).or_else(|| {
+            let (context, key) = expr.split_once('[')?;
+            let key = key
+                .strip_suffix(']')?
+                .trim()
+                .strip_prefix('\'')?
+                .strip_suffix('\'')?;
+            (context.trim_end().eq_ignore_ascii_case("matrix") && !key.contains('\''))
+                .then(|| vec![key])
+        })
+    })
+    .is_some_and(|(tree, paths)| {
+        paths.into_iter().any(|(range, _)| {
+            let node = tree
+                .root_node()
+                .descendant_for_byte_range(range.start, range.end);
+            // Stop at the nearest command so an argument inside a substitution
+            // cannot inherit the enclosing command name.
+            std::iter::successors(node, |n| n.parent())
+                .take_while(|n| n.kind() != "command")
+                .any(|n| n.kind() == "command_name")
+        })
+    })
+}
+
+type MatrixPath<'a> = (std::ops::Range<usize>, Vec<&'a str>);
+
+fn parsed_paths<'a>(
+    script: &'a str,
+    path_for: impl Fn(&'a str) -> Option<Vec<&'a str>>,
+) -> Option<(tree_sitter::Tree, Vec<MatrixPath<'a>>)> {
+    let mut expressions = Vec::new();
+    let mut masked = script.as_bytes().to_vec();
+    let mut offset = 0;
+    while let Some(start) = script[offset..].find("${{") {
+        let start = offset + start;
+        let inner = &script[start + 3..];
+        let end = interpolated_expression_end(inner)?;
+        offset = start + 3 + end + 2;
+        masked[start..offset].fill(b'x');
+        if let Some(path) = path_for(inner[..end].trim()) {
+            expressions.push((start..offset, path));
+        }
+    }
+    if expressions.is_empty() {
+        return None;
+    }
+    Some((parse(&masked)?, expressions))
 }
 
 fn parse(script: &[u8]) -> Option<tree_sitter::Tree> {

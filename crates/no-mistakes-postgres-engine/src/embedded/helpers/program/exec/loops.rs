@@ -59,8 +59,12 @@ pub(super) fn bounded_arrays(path: Path, name: &str, max: usize) -> Option<Vec<P
     if crate::embedded::forms_limit::over(max.saturating_add(1), MAX_EMBEDDED_SQL_VARIANTS) {
         return None;
     }
+    // A prior test of this parameter's length may already have ruled out
+    // empty or nonempty arrays. Only materialize lengths on this path.
+    let nonempty = path.decision(&super::ops::member_key(name, "length"));
     Some(
         (0..=max)
+            .filter(|&len| nonempty.is_none_or(|known| known == (len != 0)))
             .map(|len| {
                 let mut branch = path.clone();
                 branch.bind(name, Val::Arr(vec![Val::Scalar; len]));

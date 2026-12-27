@@ -101,7 +101,12 @@ pub(super) fn display_redirect<'a>(
         RedirectOutcome::Unsafe
     } else if state.fd1 == FdTarget::Pipe {
         RedirectOutcome::StillStdout
-    } else if state.safe_file || matches!(state.fd1, FdTarget::Stderr | FdTarget::File) {
+    } else if state.safe_file
+        || matches!(
+            state.fd1,
+            FdTarget::Stderr | FdTarget::File(_) | FdTarget::Closed
+        )
+    {
         RedirectOutcome::DivertedSafe
     } else {
         RedirectOutcome::StillStdout

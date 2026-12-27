@@ -1008,8 +1008,10 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through a cursor obtained from the imported
-`django.db.connection`. A method named `cursor` alone gives no database proof.
+module. Django queries are checked through cursors obtained from
+`django.db.connection`, whether the code imports the connection or the database
+module directly or under an alias. A method named `cursor` alone gives no
+database proof.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.
@@ -1778,7 +1780,9 @@ canonical call paths and configured effect sinks, including transaction markers
 and batch exemptions. Python uses Ruff, Rust uses syn, and Go, Ruby, PHP,
 Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
-[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
+[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Python recognizes named imports and methods of known built-in containers
+and strings. Go resolves standard library calls from the file's imports.
+Both frontends check for names that shadow built-ins. Detected
 calls with unresolved dispatch and files rejected by a parser follow
 `options.unanalyzable`. Standalone `call-sites` answers from language reference
 facts (one reference-only row per referencing file) for Swift, .NET, Python,

@@ -1,0 +1,47 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_lock_inventory_catalog.rs
+expression: "String::from_utf8(one).unwrap()"
+---
+{
+  "sites": [
+    {
+      "key": "4aa842c126350ca84b44d4d686e466a4#1",
+      "file": "queries.ts",
+      "line": 10,
+      "category": "for-share"
+    },
+    {
+      "key": "4e0308cf344351cb39e596a4fd0c66f6#1",
+      "file": "queries.ts",
+      "line": 17,
+      "category": "for-key-share"
+    }
+  ],
+  "counts": {
+    "for-key-share": 1,
+    "for-share": 1
+  },
+  "unanalyzed": [],
+  "unanalyzedByReason": {},
+  "unanalyzedByDirectory": {},
+  "baselineFile": ".no-mistakes/postgres-locks.json",
+  "baselineUnanalyzed": false,
+  "added": [
+    {
+      "key": "4aa842c126350ca84b44d4d686e466a4#1",
+      "file": "queries.ts",
+      "line": 10,
+      "category": "for-share"
+    },
+    {
+      "key": "4e0308cf344351cb39e596a4fd0c66f6#1",
+      "file": "queries.ts",
+      "line": 17,
+      "category": "for-key-share"
+    }
+  ],
+  "removed": [],
+  "unanalyzedAdded": [],
+  "unanalyzedRemoved": [],
+  "baselineUpdated": false
+}

@@ -1,0 +1,10 @@
+tests:
+  go: { modules: ["."] }
+effects:
+  database:
+    targets:
+      - { module: store, export: Query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options: { languages: [go], effects: [database] }

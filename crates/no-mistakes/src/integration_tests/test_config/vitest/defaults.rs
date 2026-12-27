@@ -1,14 +1,22 @@
-use crate::integration_tests::runner_config::read_request_source;
+use crate::integration_tests::runner_config::{cached_sources, read_request_source};
 use nodejs_semver::Range;
 use std::path::Path;
+use std::sync::Arc;
+
+fn local_manifest(dir: &Path) -> Option<Arc<serde_json::Value>> {
+    let path = dir.join("package.json");
+    if let Some(sources) = cached_sources() {
+        let path = sources.validated_regular_path(dir, &path)?;
+        return sources.parse_json_path(&path).ok();
+    }
+    let source = read_request_source(&path).ok()?;
+    serde_json::from_str(&source).ok().map(Arc::new)
+}
 
 /// Vitest 4 removed dist from the default exclusions. Keep tests eligible
 /// when the local manifest cannot establish an older runner.
 pub(crate) fn excludes_dist(dir: &Path) -> bool {
-    let Ok(source) = read_request_source(&dir.join("package.json")) else {
-        return false;
-    };
-    let Ok(manifest) = serde_json::from_str::<serde_json::Value>(&source) else {
+    let Some(manifest) = local_manifest(dir) else {
         return false;
     };
     let declarations = ["dependencies", "devDependencies"]

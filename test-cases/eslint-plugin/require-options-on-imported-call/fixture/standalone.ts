@@ -32,3 +32,8 @@ const compound = { mode: flag && ready ? "quiet" : "normal", ...(!(flag && ready
 // These guards agree, so both options can be present.
 const matching = { mode: opts.quiet ? "quiet" : "normal", ...(opts.quiet && { delay }) };
 const sameKind = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" ? {} : { delay }) };
+
+// Repeated expressions that can change state are independent evaluations.
+const toggled = { mode: (flag = !flag) ? "quiet" : "normal", ...((flag = !flag) ? { delay } : {}) };
+const called = { mode: next() ? "quiet" : "normal", ...(next() && { delay }) };
+const updated = { mode: i++ === 0 ? "quiet" : "normal", ...(i++ === 0 && { delay }) };

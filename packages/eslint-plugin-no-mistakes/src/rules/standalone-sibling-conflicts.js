@@ -8,6 +8,27 @@ const MATCHES = 1;
 const PRESENT = 2;
 const MAX_GUARDS = 32;
 
+// Correlate simple reads and comparisons only. An assignment, update or call
+// anywhere inside the test can produce a different result on each evaluation.
+function canShareGuard(expression) {
+  const node = unwrapExpression(expression);
+  switch (node.type) {
+    case "Identifier":
+    case "ThisExpression":
+    case "Literal":
+      return true;
+    case "MemberExpression":
+      return canShareGuard(node.object) && (!node.computed || canShareGuard(node.property));
+    case "LogicalExpression":
+    case "BinaryExpression":
+      return canShareGuard(node.left) && canShareGuard(node.right);
+    case "UnaryExpression":
+      return node.operator === "!" && canShareGuard(node.argument);
+    default:
+      return false;
+  }
+}
+
 function guardOf(test, sourceCode) {
   const node = unwrapExpression(test);
   if (node.type === "UnaryExpression" && node.operator === "!") {
@@ -16,6 +37,7 @@ function guardOf(test, sourceCode) {
   }
   const literal = resolveStaticLiteral(node, sourceCode);
   if (literal.known) return { positive: Boolean(literal.value) };
+  if (!canShareGuard(node)) return { key: node, positive: true };
   if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)) {
     const operands = [node.left, node.right].map((operand) =>
       sourceCode.getText(unwrapExpression(operand)),

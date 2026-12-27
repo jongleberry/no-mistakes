@@ -570,6 +570,28 @@ Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 "globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
+### Symfony services
+
+With `tests.php.framework: symfony`, run
+`no-mistakes tests plan php --root . --changed-file config/services.yaml --format json`.
+Check `warnings` before relying on an empty plan. Inspect registrations with
+`no-mistakes dependencies config/services.yaml --root . --format json`.
+
+Each `tests.php.apps` root contributes `config/services.yaml` and
+`config/services_test.yaml` (or `.yml`). The analyzer follows literal relative
+YAML imports within the configured inventory and includes `when@test`.
+It keeps both base and test definitions. Other environments and custom
+kernel loading logic are outside this scope.
+
+Use literal PHP class names in `class:` or as service IDs. A PSR-4 namespace
+ending in a backslash can register a relative directory with `resource:`.
+Use a relative path or a list of paths or globs for `exclude:`, relative
+to the declaring YAML file. Aliases, parameterized class names, abstract
+and synthetic definitions supply no class edge. For an unreadable-source
+diagnostic, check YAML syntax, the namespace and the configured app roots.
+Replace dynamic resources, resource globs or directory imports with explicit
+directories for PSR-4 and individual files for imports.
+
 ## `tests why`
 
 Explain the dependency path from a changed file to a selected test.

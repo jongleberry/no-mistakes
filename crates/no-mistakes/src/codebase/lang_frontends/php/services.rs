@@ -1,0 +1,155 @@
+//! Symfony loads the base container and then the environment-specific file.
+//! Retain both registrations for recall, without evaluating the container.
+use super::{LangFactMap, SourceLanguage, SourceStore};
+use crate::codebase::ts_resolver::normalize_path;
+use anyhow::{ensure, Context, Result};
+use serde_yaml::{Mapping, Value};
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+mod resource;
+
+#[derive(Default)]
+struct Services {
+    names: BTreeSet<String>,
+    imports: Vec<PathBuf>,
+    classes: Vec<PathBuf>,
+}
+
+pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceStore) {
+    let mut pending = Vec::new();
+    for root in roots {
+        for name in [
+            "services.yaml",
+            "services.yml",
+            "services_test.yaml",
+            "services_test.yml",
+        ] {
+            let path = root.join("config").join(name);
+            if facts.files.contains_key(&path) {
+                pending.push(path);
+            }
+        }
+    }
+    let mut seen = BTreeSet::new();
+    while let Some(path) = pending.pop() {
+        if !seen.insert(path.clone()) {
+            continue;
+        }
+        // The route pass already populated the shared source store.
+        let Ok(source) = sources.read_path(&path) else {
+            continue;
+        };
+        let mut services = Services::default();
+        if let Err(error) = services.parse(&path, &source, facts) {
+            let error = std::io::Error::new(
+                std::io::ErrorKind::InvalidData,
+                format!("Symfony services not analyzed: {error:#}"),
+            );
+            sources.record_unread_source(&path, SourceLanguage::Php, &error);
+            facts.unread_files.insert(path.clone());
+        }
+        pending.extend(services.imports.iter().cloned());
+        let file = facts.files.get_mut(&path).expect("queued inventory file");
+        file.resolved_imports.extend(services.imports);
+        file.resolved_imports.extend(services.classes);
+        file.php_names
+            .get_or_insert_with(Default::default)
+            .php_imports = services.names;
+    }
+}
+
+impl Services {
+    fn parse(&mut self, path: &Path, source: &str, facts: &LangFactMap) -> Result<()> {
+        let mut doc: Value = serde_yaml::from_str(source)?;
+        doc.apply_merge()?;
+        if doc.is_null() {
+            return Ok(());
+        }
+        let top = doc.as_mapping().context("expected a YAML mapping")?;
+        let dir = path.parent().context("missing config directory")?;
+        let base = self.block(top, dir, facts);
+        if let Some(test) = top.get("when@test") {
+            self.block(test.as_mapping().context("invalid when@test")?, dir, facts)?;
+        }
+        base
+    }
+
+    fn block(&mut self, block: &Mapping, dir: &Path, facts: &LangFactMap) -> Result<()> {
+        let mut result = self.imports(block, dir, facts);
+        if let Some(entries) = block.get("services") {
+            for (key, value) in entries.as_mapping().context("expected services mapping")? {
+                let id = key.as_str().context("expected string service id")?;
+                let entry = self
+                    .entry(id, value, dir, facts)
+                    .with_context(|| format!("service {id}"));
+                result = result.and(entry);
+            }
+        }
+        result
+    }
+
+    fn imports(&mut self, block: &Mapping, dir: &Path, facts: &LangFactMap) -> Result<()> {
+        if let Some(imports) = block.get("imports") {
+            for item in imports.as_sequence().context("expected imports list")? {
+                let raw = item
+                    .get("resource")
+                    .unwrap_or(item)
+                    .as_str()
+                    .context("invalid import")?;
+                ensure!(
+                    !Path::new(raw).is_absolute()
+                        && item.get("exclude").is_none()
+                        && item.get("type").is_none_or(|v| v == "yaml"),
+                    "unsupported import {raw}"
+                );
+                let target = normalize_path(&dir.join(raw));
+                ensure!(
+                    matches!(
+                        target.extension().and_then(|s| s.to_str()),
+                        Some("yaml" | "yml")
+                    ) && facts.files.contains_key(&target),
+                    "unresolved YAML import {raw}"
+                );
+                self.imports.push(target);
+            }
+        }
+        Ok(())
+    }
+
+    fn entry(&mut self, id: &str, value: &Value, dir: &Path, facts: &LangFactMap) -> Result<()> {
+        if matches!(id, "_defaults" | "_instanceof")
+            || value.as_str().is_some_and(|v| v.starts_with('@'))
+            || value.get("alias").is_some()
+        {
+            return Ok(());
+        }
+        ensure!(
+            value.is_null() || value.is_mapping() || value.as_sequence().is_some_and(Vec::is_empty),
+            "unsupported definition"
+        );
+        for flag in ["synthetic", "abstract"] {
+            if let Some(v) = value.get(flag) {
+                if v.as_bool().context("expected boolean service flag")? {
+                    return Ok(());
+                }
+            }
+        }
+        if let Some(resource) = value.get("resource") {
+            return resource::expand(id, resource, value, dir, facts, &mut self.classes);
+        }
+        let name = match value.get("class") {
+            Some(class) => class.as_str().context("expected class name")?,
+            None => id,
+        };
+        let name = name.strip_prefix('\\').unwrap_or(name);
+        if name
+            .split('\\')
+            .all(|part| !part.is_empty() && part.chars().all(|c| c == '_' || c.is_alphanumeric()))
+        {
+            self.names
+                .insert(name.replace('\\', ".").to_ascii_lowercase());
+        }
+        Ok(())
+    }
+}

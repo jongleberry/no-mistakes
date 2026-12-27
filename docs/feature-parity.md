@@ -1325,6 +1325,19 @@ non-edges. A call that sets both
 non-edge. Missing `tests.php.framework` still enables neither Laravel nor
 Symfony extractors.
 
+Symfony can register a service without importing its class in PHP. To include
+those dependencies in the graph, each configured app contributes its
+`config/services.yaml` and `config/services_test.yaml` (also `.yml`) and the
+YAML files they import by relative path. These are the base and test
+containers. Unrelated YAML files do not register classes. Registrations in
+`when@test` count alongside base registrations so an override cannot hide a
+test dependency.
+
+A service file depends on classes named by `class:`, class-name IDs and
+PSR-4 directories after exclusions. Changing the file selects tests that
+reach those classes. Changing one class exposes the service file as a
+dependent without selecting tests for sibling services.
+
 ## Java, Spring
 
 Java support is a language frontend for configured `tests.java.packages`.

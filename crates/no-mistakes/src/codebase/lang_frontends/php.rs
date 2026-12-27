@@ -34,11 +34,15 @@ pub(crate) fn collect_php_facts(
     let mut facts = collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
         parse_php_file(path, &roots, apps, laravel, symfony, source)
     });
+    if symfony {
+        services::link(&mut facts, &roots, sources);
+    }
     imports::link(&mut facts);
     facts
 }
 #[path = "php_imports.rs"]
 mod imports;
+mod services;
 fn parse_php_file(
     path: &Path,
     roots: &[PathBuf],

@@ -1,7 +1,6 @@
 pub(crate) fn relative_path(root: &Path, absolute: &Path) -> String {
     no_mistakes::codebase::ts_source::relative_slash_path(root, absolute)
 }
-
 fn changed_start_nodes(graph: &DepGraph, changed: &Path, include_symbols: bool) -> Vec<NodeId> {
     symbol_aware_start_nodes(graph, changed, None, include_symbols)
 }
@@ -60,12 +59,13 @@ pub(crate) fn bfs_path_find_from(
     test_filter: &TestFileFilter,
     root: &Path,
 ) -> (ReachableTestPaths, PathParents) {
-    let state = BfsState(
+    let mut state = BfsState(
         starts.iter().cloned().collect(),
         HashMap::new(),
         starts.iter().cloned().collect(),
         StrongestFirst::new(starts),
     );
+    symfony::seed_services(graph, &mut state.0, &mut state.1, &mut state.2);
     run_bfs_from(graph, starts, test_filter, root, state)
 }
 

@@ -90,8 +90,10 @@ fn sites_for_file(
         .iter()
         .filter(|call| {
             invocations.contains(&(call.offset, call.source_callee.as_str()))
-                || value
-                    .is_some_and(|target| calls_factory_result(graph, path, &call.callee, target))
+                || (!call.bound
+                    && value.is_some_and(|target| {
+                        calls_factory_result(graph, path, &call.callee, target)
+                    }))
         })
         .map(|call| (call.offset, call.end))
         .collect();

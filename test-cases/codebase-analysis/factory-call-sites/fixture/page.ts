@@ -5,3 +5,4 @@ export const separate = other(3);
 export function shadow(paint: () => string) {
   return paint();
 }
+export const bound = paint.bind(null, 1);

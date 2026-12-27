@@ -470,5 +470,94 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "utilities": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "utilities_unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/opaque.ts",
+          "line": 10,
+          "message": "`Spread` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Spread = Exclude<(typeof dynamic)[number], \"web\">;",
+          "target": "Spread"
+        },
+        {
+          "file": "src/opaque.ts",
+          "line": 12,
+          "message": "`Annotated` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Annotated = Extract<(typeof annotated)[number], \"api\">;",
+          "target": "Annotated"
+        },
+        {
+          "file": "src/opaque.ts",
+          "line": 3,
+          "message": "`Imported` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Imported = Exclude<Channel, \"web\">;",
+          "target": "Imported"
+        },
+        {
+          "file": "src/opaque.ts",
+          "line": 4,
+          "message": "`Broad` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Broad = Extract<\"api\", string>;",
+          "target": "Broad"
+        },
+        {
+          "file": "src/opaque.ts",
+          "line": 5,
+          "message": "`Partial` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Partial = Extract<\"api\" | \"mcp\", \"api\" | Channel>;",
+          "target": "Partial"
+        },
+        {
+          "file": "src/opaque.ts",
+          "line": 9,
+          "message": "`Widened` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Widened = Extract<(typeof widened)[number], \"api\">;",
+          "target": "Widened"
+        },
+        {
+          "file": "src/shadowed.ts",
+          "line": 3,
+          "message": "`CustomPick` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type CustomPick = Extract<\"api\", \"mcp\">;",
+          "target": "CustomPick"
+        },
+        {
+          "file": "src/shadowed.ts",
+          "line": 4,
+          "message": "`CustomLeft` is unanalyzable: unsupported computed or non-literal member. Provide a type alias that lists its string literals.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type CustomLeft = Exclude<\"api\", \"api\">;",
+          "target": "CustomLeft"
+        }
+      ],
+      "warnings": []
+    }
   }
 }

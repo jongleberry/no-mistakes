@@ -107,6 +107,21 @@ impl Assigned {
 }
 
 impl Assigned {
+    /// A parameter binds its pattern's names, and its defaulted positions
+    /// share what their defaults supply exactly as a destructuring's do.
+    pub(super) fn note_formal_parameter(&mut self, param: &oxc_ast::ast::FormalParameter<'_>) {
+        self.bind(self.current, &param.pattern);
+        super::defaulted::note_parameter_shares(self, param);
+    }
+
+    /// A catch binding is a destructuring exactly as a parameter is: its
+    /// defaulted positions evaluate when the thrown value lacks them, so
+    /// they share their defaults' sources the same way.
+    pub(super) fn note_catch_parameter(&mut self, param: &oxc_ast::ast::CatchParameter<'_>) {
+        self.bind(self.current, &param.pattern);
+        super::defaulted::note_defaulted_shares(self, &param.pattern);
+    }
+
     /// A declaration's name binds in the enclosing scope, so the escape scan
     /// can tell a declared — unproven — bare callee from an imported one.
     /// The binding runs before the walk enters the declaration's own scope,
@@ -114,22 +129,25 @@ impl Assigned {
     /// visible only inside its own body, and binding it here would leak it
     /// to the siblings around it exactly as a declaration leaked outward.
     pub(super) fn bind_function_name(&mut self, function: &oxc_ast::ast::Function<'_>) {
+        let Some(id) = &function.id else { return };
+        // An expression's name is visible only inside its own body, so it
+        // waits for the scope the walk is about to enter — the next one —
+        // rather than leaking to the siblings around it.
         if function.r#type == oxc_ast::ast::FunctionType::FunctionExpression {
+            self.pending_self_name = Some(id.name.to_string());
             return;
         }
-        if let Some(id) = &function.id {
-            self.scopes[self.current].names.insert(id.name.to_string());
-        }
+        self.scopes[self.current].names.insert(id.name.to_string());
     }
 
     /// A class name binds exactly as a function declaration's does.
     pub(super) fn bind_class_name(&mut self, class: &oxc_ast::ast::Class<'_>) {
+        let Some(id) = &class.id else { return };
         if class.r#type == oxc_ast::ast::ClassType::ClassExpression {
+            self.pending_self_name = Some(id.name.to_string());
             return;
         }
-        if let Some(id) = &class.id {
-            self.scopes[self.current].names.insert(id.name.to_string());
-        }
+        self.scopes[self.current].names.insert(id.name.to_string());
     }
 }
 impl Assigned {

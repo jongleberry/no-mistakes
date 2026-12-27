@@ -42,6 +42,9 @@ pub(in crate::embedded::walk) struct Assigned {
     sites: FxHashMap<u32, usize>,
     current: usize,
     deferred_inits: usize,
+    /// A named function or class expression's own name, bound in the first
+    /// scope the walk enters after its visit — its own.
+    pending_self_name: Option<String>,
     pending: Vec<(usize, String)>,
     /// Member-write roots with the write's scope, resolved at the end.
     pending_mutations: Vec<(usize, String)>,

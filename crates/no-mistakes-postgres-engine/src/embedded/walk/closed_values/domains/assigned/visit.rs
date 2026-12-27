@@ -28,6 +28,10 @@ impl<'a> Visit<'a> for Assigned {
             deferred,
             ..Scope::default()
         });
+        // The first scope entered after a named expression's visit is its own.
+        if let Some(name) = self.pending_self_name.take() {
+            self.scopes[index].names.insert(name);
+        }
         self.current = index;
     }
 
@@ -55,11 +59,7 @@ impl<'a> Visit<'a> for Assigned {
             AstKind::NewExpression(expression) => expression.span.start,
             AstKind::IfStatement(branch) => branch.span.start,
             AstKind::SwitchStatement(switch) => switch.span.start,
-            AstKind::FormalParameter(param) => {
-                self.bind(self.current, &param.pattern);
-                super::defaulted::note_parameter_shares(self, param);
-                return;
-            }
+            AstKind::FormalParameter(param) => return self.note_formal_parameter(param),
             AstKind::FormalParameterRest(param) => {
                 return self.bind(self.current, &param.rest.argument)
             }
@@ -67,7 +67,7 @@ impl<'a> Visit<'a> for Assigned {
                 self.sites.insert(ident.span.start, self.current);
                 return self.read(ident.name.as_str());
             }
-            AstKind::CatchParameter(param) => return self.bind(self.current, &param.pattern),
+            AstKind::CatchParameter(param) => return self.note_catch_parameter(param),
             _ => return,
         };
         self.sites.insert(position, self.current);
@@ -186,10 +186,15 @@ impl<'a> Visit<'a> for Assigned {
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
         self.bind_function_name(function);
         walk::walk_function(self, function, flags);
+        // A walk that entered no scope consumes nothing — the name dies
+        // with the expression rather than leaking to whatever scope the
+        // walk enters next.
+        self.pending_self_name = None;
     }
 
     fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
         self.bind_class_name(class);
         walk::walk_class(self, class);
+        self.pending_self_name = None;
     }
 }

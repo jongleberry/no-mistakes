@@ -106,6 +106,24 @@ pub(in crate::embedded::walk) fn contains_mutation(
         }
     }
     impl<'a> Visit<'a> for Calls<'_> {
+        // Creating a function runs nothing inside it: a call in its body is
+        // an effect of invoking it, never of writing the object that holds
+        // it, exactly as the write scan above already answers. An invocation
+        // in place still counts — the call itself is what the callee scan
+        // reads, before the body would matter.
+        fn visit_function(
+            &mut self,
+            _: &oxc_ast::ast::Function<'a>,
+            _: oxc_syntax::scope::ScopeFlags,
+        ) {
+        }
+
+        fn visit_arrow_function_expression(
+            &mut self,
+            _: &oxc_ast::ast::ArrowFunctionExpression<'a>,
+        ) {
+        }
+
         fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
             self.note_callee(&call.callee, call.span.start);
             walk::walk_call_expression(self, call);

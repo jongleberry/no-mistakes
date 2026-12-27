@@ -1291,8 +1291,13 @@ shadowed driver or cursor bindings and receivers reassigned to an unknown value
 have no executor proof.
 
 For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.
-Use `from django.db import connection` and `with connection.cursor() as cursor:`
-or assign the cursor directly. An alias for the imported connection also works.
+Open the cursor with `with connection.cursor() as cursor:` or assign it
+directly. The import determines how to reach the connection.
+
+- `from django.db import connection as conn` gives `conn.cursor()`.
+- `import django.db` gives `django.db.connection.cursor()`.
+- `import django.db as db` and `from django import db` give `db.connection.cursor()`.
+
 Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query
 on the proven cursor is reported. Other objects with a `cursor()` method are
 outside this profile.

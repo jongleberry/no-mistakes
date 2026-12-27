@@ -1,6 +1,6 @@
 const { assert, test, readFileSync, join, packageRoot } = require("./context");
 const { repositoryRoot, assertFixturesCompile } = require("./context");
-
+require("./declarations-mock-rules");
 test("related remains declared as a deprecated alias for dependents", () => {
   const declarations = readFileSync(join(packageRoot, "index.d.ts"), "utf8");
   assert.match(
@@ -196,17 +196,5 @@ test("query annotation configuration exposes the unknown SQL policy", () => {
   assert.match(
     readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
     /export \* from "\.\/postgres-query-annotation-types";/,
-  );
-});
-
-test("mock rule selectors expose named projects for each supported runner", () => {
-  const types = readFileSync(join(packageRoot, "mock-rule-types.d.ts"), "utf8");
-  assert.match(types, /export interface MockRuleTestTargets/);
-  for (const runner of ["bun", "vitest", "playwright"]) {
-    assert.ok(types.includes(`${runner}?: string[];`));
-  }
-  assert.match(
-    readFileSync(join(packageRoot, "types.d.ts"), "utf8"),
-    /export type \* from "\.\/mock-rule-types";/,
   );
 });

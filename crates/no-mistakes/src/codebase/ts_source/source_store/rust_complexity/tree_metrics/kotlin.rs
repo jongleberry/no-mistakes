@@ -8,6 +8,14 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     };
     match node.kind() {
         "annotation" | "file_annotation" => Event::Skip,
+        // Superclass arguments execute in the caller, before the object body.
+        "class_body"
+            if node
+                .parent()
+                .is_some_and(|parent| parent.kind() == "object_literal") =>
+        {
+            Event::Enter("<anonymous>".into())
+        }
         "class_declaration" | "object_declaration" | "companion_object" => Event::Enter(name()),
         "function_declaration" if child(node, "function_body").is_some() => Event::Callable(name()),
         "secondary_constructor" => Event::Callable("constructor".into()),

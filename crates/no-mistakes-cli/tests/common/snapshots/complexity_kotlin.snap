@@ -123,6 +123,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "complexity",
           "sourceLine": "class Compact { fun fee(flag: Boolean) = if (flag) 1 else 0 }",
           "target": "Compact::fee"
+        },
+        {
+          "file": "Expression.kt",
+          "line": 3,
+          "message": "function `make` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "target": "make"
         }
       ],
       "warnings": []

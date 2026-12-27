@@ -20,7 +20,10 @@ pub(super) struct RedirectState {
     pub(super) unsafe_file: bool,
 }
 
-fn redirect_parts<'a>(source: &'a Text, redirect: Node<'a>) -> (Option<&'a str>, Option<&'a str>) {
+pub(super) fn redirect_parts<'a>(
+    source: &'a Text,
+    redirect: Node<'a>,
+) -> (Option<&'a str>, Option<&'a str>) {
     let (mut fd, mut op) = (None, None);
     for child in redirect.children(&mut redirect.walk()) {
         match child.kind() {
@@ -30,31 +33,6 @@ fn redirect_parts<'a>(source: &'a Text, redirect: Node<'a>) -> (Option<&'a str>,
         }
     }
     (fd, op)
-}
-
-/// Another use of this filename can feed the printed command back to a shell.
-pub(super) fn reused_destination(source: &Text, node: Node<'_>, dest: &super::Word) -> bool {
-    let name = dest.text().strip_prefix("./").unwrap_or(dest.text());
-    if name.is_empty() || source.text.match_indices(name).nth(1).is_none() {
-        return false;
-    }
-    let mut root = node;
-    while let Some(parent) = root.parent() {
-        root = parent;
-    }
-    let mut pending = vec![root];
-    while let Some(current) = pending.pop() {
-        if current.kind() == "command"
-            && super::words(source, current).iter().any(|word| {
-                word.offset != dest.offset
-                    && word.text().strip_prefix("./").unwrap_or(word.text()) == name
-            })
-        {
-            return true;
-        }
-        pending.extend(current.named_children(&mut current.walk()));
-    }
-    false
 }
 
 fn file_dest(
@@ -74,13 +52,6 @@ fn file_dest(
         return match dest.text() {
             "/dev/stdout" | "/dev/fd/1" | "/proc/self/fd/1" => (fd1, false, false),
             "/dev/stderr" | "/dev/fd/2" | "/proc/self/fd/2" => (fd2, false, false),
-            "/dev/null" => (FdTarget::File, true, false),
-            path if path.starts_with("/dev/fd/")
-                || path.starts_with("/proc/self/fd/")
-                || reused_destination(source, redirect, &dest) =>
-            {
-                (FdTarget::Unknown, false, true)
-            }
             _ => (FdTarget::File, true, false),
         };
     }

@@ -27,14 +27,14 @@ impl<'a> Script<'a> {
             let breaks: Vec<_> = text.match_indices('\n').map(|(i, _)| i).collect();
             for (index, command) in parsed.commands.into_iter().enumerate() {
                 if command.words.is_empty()
-                    || command.prints_only()
+                    || (command.prints_only() && !command.saved_output)
                     || (has_nested[index] && command.delegates_to_nested())
                 {
                     continue;
                 }
                 // A saved command can be one quoted argument. Its flags are
                 // not separate shell words until another command reads it.
-                if command.prints_arguments() {
+                if command.saved_output {
                     for word in &command.words {
                         if word.text().contains(char::is_whitespace) {
                             let line = breaks.partition_point(|&i| i < word.offset) + 1;

@@ -9,8 +9,9 @@ base-branch changes made after the pull request branched, so path filters and
 changed-file checks run on the wrong set.
 
 A step can save a printed command with a redirect or `tee` and then run it
-with Bash. The rule keeps checking revision pairs when the step refers to
-the destination again.
+with Bash. The rule keeps checking revision pairs when a later command in
+the step uses that filename, including as input in `bash < run.sh`.
+Appending to the step summary twice does not run the printed command.
 
 Pairing the event's base SHA with `github.sha` is a second defect. The two
 values are computed at different times, and on other events (`push`,

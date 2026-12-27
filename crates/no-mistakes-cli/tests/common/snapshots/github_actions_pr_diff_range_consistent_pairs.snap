@@ -342,18 +342,26 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/workflows/demo.yml",
-          "line": 15,
-          "message": ".github/workflows/demo.yml:15: job `demo` step 4 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
-          "rule": "github-actions-pr-diff-range",
-          "sourceLine": "echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' 3>&1 >/dev/fd/3 | sh",
-          "target": "unanalyzable"
-        },
-        {
-          "file": ".github/workflows/demo.yml",
           "line": 7,
           "message": ".github/workflows/demo.yml:7: job `demo` step 1 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "echo 'pnpm exec nx affected --target=test --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }}' > run.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 19,
+          "message": ".github/workflows/review.yml:19: job `report` step 4 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "echo 'affected --base A --head B' > run.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 22,
+          "message": ".github/workflows/review.yml:22: job `report` step 5 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "echo 'affected --base A --head B' | tee check.sh",
           "target": "unanalyzable"
         }
       ],

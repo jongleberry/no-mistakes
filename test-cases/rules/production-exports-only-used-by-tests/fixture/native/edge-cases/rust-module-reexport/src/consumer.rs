@@ -7,4 +7,5 @@ pub fn run() {
     crate::api::crop::water();
     facade::crop::harvest();
     plant::unused();
+    crate::orchard::plant::prune();
 }

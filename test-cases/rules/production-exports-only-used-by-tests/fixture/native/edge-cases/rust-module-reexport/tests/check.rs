@@ -7,4 +7,6 @@ fn smoke() {
     plant::unused();
     crop::water();
     crop::harvest();
+    crop::repot();
+    crop::prune();
 }

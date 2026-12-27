@@ -153,21 +153,6 @@ pub(super) fn is_local_or_ws_path(cur: &ModKey, segs: &[String], ws: &OrdinaryWo
 
 pub(super) type ScopedMap<V> = HashMap<(Vec<String>, Vec<usize>, String), V>;
 
-pub(super) fn lookup_scoped<'a, V>(
-    map: &'a ScopedMap<V>,
-    mod_path: &[String],
-    scope: &[usize],
-    name: &str,
-) -> Option<&'a V> {
-    for len in (0..=scope.len()).rev() {
-        let key = (mod_path.to_vec(), scope[..len].to_vec(), name.to_owned());
-        if let Some(val) = map.get(&key) {
-            return Some(val);
-        }
-    }
-    None
-}
-
 pub(super) fn is_affected_by_broken_crate(
     key: &DeclKey,
     vis: &RustVisibility,

@@ -1,8 +1,9 @@
 use super::parse::{ParsedRustFile, RustPathRef};
+use super::parse_bindings::RustNs;
 use super::resolve_index::{build_index, DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{
-    extend_mod, follow_reexports_all, lookup_scoped, resolve_item_path_all,
-    resolve_platform_exports, ScopedMap,
+    extend_mod, follow_reexports_all, resolve_item_path_all,
+    resolve_platform_exports,
 };
 use super::resolve_reexports::descend_modules;
 use super::resolve_report::{findings, Consumed};
@@ -66,12 +67,7 @@ impl ConsumerSets {
         for pref in &pf.path_refs {
             let is_test = file_is_test || pref.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &pref.mod_path);
-            let mod_aliases = if is_test {
-                (&scopes.test_mod_aliases, Some(&scopes.prod_mod_aliases))
-            } else {
-                (&scopes.prod_mod_aliases, None)
-            };
-            for decl_key in resolve_qualified_ref(&cur_mod, pref, mod_aliases, ws, idx) {
+            for decl_key in resolve_qualified_ref(&cur_mod, pref, &scopes, is_test, ws, idx) {
                 self.record(&decl_key, &cur_mod, file, is_test, idx);
             }
         }
@@ -117,18 +113,18 @@ impl ConsumerSets {
 fn resolve_qualified_ref(
     cur: &ModKey,
     pref: &RustPathRef,
-    (primary, fallback): (&ScopedMap<Vec<ModKey>>, Option<&ScopedMap<Vec<ModKey>>>),
+    scopes: &FileScopes,
+    is_test: bool,
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
 ) -> Vec<DeclKey> {
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     if let Some(first) = pref.segments.first() {
-        let aliased = lookup_scoped(primary, &pref.mod_path, &pref.scope, first)
-            .or_else(|| fallback.and_then(|fb| lookup_scoped(fb, &pref.mod_path, &pref.scope, first)));
-        if let Some(targets) = aliased {
+        let targets = module_bindings(scopes, pref, first, is_test, idx);
+        if !targets.is_empty() {
             let rest = &pref.segments[1..];
-            for aliased in targets {
+            for aliased in &targets {
                 for split in [rest.len(), rest.len().saturating_sub(1)] {
                     if split == 0 { continue; }
                     let mut target = aliased.clone();
@@ -154,4 +150,41 @@ fn resolve_qualified_ref(
         if !out.is_empty() { return out; }
     }
     out
+}
+
+/// Look up the prefix of a qualified reference in lexical order. Only
+/// expand glob modules for names actually referenced in this file.
+fn module_bindings(
+    scopes: &FileScopes,
+    pref: &RustPathRef,
+    name: &str,
+    is_test: bool,
+    idx: &ModIndex,
+) -> Vec<ModKey> {
+    let mut targets = Vec::new();
+    for len in (0..=pref.scope.len()).rev() {
+        let scope = pref.scope[..len].to_vec();
+        let key = (pref.mod_path.clone(), scope.clone(), name.to_owned());
+        let type_key = (key.0.clone(), scope.clone(), key.2.clone(), RustNs::TYPE);
+        let mut shadowed = false;
+        for (test, aliases, explicit) in [
+            (true, &scopes.test_mod_aliases, &scopes.test_explicit),
+            (false, &scopes.prod_mod_aliases, &scopes.prod_explicit),
+        ] {
+            if test && !is_test { continue; }
+            if let Some(modules) = aliases.get(&key) { targets.extend_from_slice(modules); }
+            shadowed |= explicit.get(&type_key).is_some_and(|bindings| bindings.iter().any(|b| !b.is_cfg_gated));
+        }
+        if shadowed || scopes.external_uses.get(&key) == Some(&true) { break; }
+        if let Some(globs) = scopes.module_globs.get(&(pref.mod_path.clone(), scope)) {
+            for (test, module) in globs {
+                if *test && !is_test { continue; }
+                let mut child = module.clone();
+                child.mod_path.push(name.to_owned());
+                targets.extend(descend_modules(child, idx));
+            }
+        }
+        if !targets.is_empty() { break; }
+    }
+    targets
 }

@@ -1,5 +1,4 @@
 use super::parse::{ParsedRustFile, RustUse};
-use super::parse_bindings::RustNs;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{extend_mod, follow_all_visited, is_local_or_ws_path, module_candidate, resolve_mod_path};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
@@ -89,7 +88,7 @@ pub(super) fn imported_modules(
 
 pub(super) fn descend_modules(mut target: ModKey, idx: &ModIndex) -> Vec<ModKey> {
     let mut suffix = Vec::new();
-    while !idx.known_mods.contains(&target) {
+    while !idx.known_mods.contains(&target) || idx.conditional_modules.contains(&target) {
         let Some(name) = target.mod_path.pop() else { return Vec::new() };
         suffix.push(name);
     }
@@ -103,10 +102,9 @@ pub(super) fn descend_modules(mut target: ModKey, idx: &ModIndex) -> Vec<ModKey>
                 let child = extend_mod(&key.module, std::slice::from_ref(&key.name));
                 if idx.known_mods.contains(&child) {
                     next.push(child);
-                    return true;
                 }
                 // An associated call on a local type cannot use a same-named glob module.
-                idx.decls.get(key).is_some_and(|(_, decl)| !decl.is_cfg_gated && decl.ns.contains(RustNs::TYPE))
+                idx.unconditional_types.contains(key)
             });
         }
         modules = next;

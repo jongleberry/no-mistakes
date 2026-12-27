@@ -37,7 +37,18 @@ impl Cases {
     pub(super) fn only_helpers(&self, body: &[Stmt]) -> bool {
         !self.helpers.is_empty()
             && body.iter().all(|stmt| match stmt {
-                Stmt::Import(_) | Stmt::ImportFrom(_) => true,
+                // A from-import can expose a runnable TestCase under any name.
+                Stmt::Import(_) => true,
+                Stmt::ImportFrom(import) => {
+                    import.level == 0
+                        && import.module.as_ref().is_some_and(|module| {
+                            matches!(module.as_str(), "unittest" | "unittest.case")
+                        })
+                        && import
+                            .names
+                            .iter()
+                            .all(|alias| alias.name.as_str() == "TestCase")
+                }
                 Stmt::ClassDef(class) => self.helpers.contains(class.name.as_str()),
                 Stmt::Expr(expr) => expr.value.is_string_literal_expr(),
                 _ => false,

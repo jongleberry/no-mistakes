@@ -154,9 +154,9 @@ fn python_case_helpers_and_inherited_methods() {
     let root = fixture("python-9975");
     super::assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_a.py"]);
     super::assert_traced(&root, DEFAULT, "tests/shared.py", &[
-        "tests/children.py", "tests/mixed.py", "tests/shared.py",
+        "tests/children.py", "tests/mixed.py", "tests/shared.py", "tests/test_imported.py",
     ]);
-    for file in ["tests/assigned.py", "tests/annotated.py", "tests/test_generated.py"] {
+    for file in ["tests/assigned.py", "tests/annotated.py", "tests/test_generated.py", "tests/test_imported.py"] {
         let commands = super::query(&root, DEFAULT, &[
             "tests", "targets", "python", file, "--format", "commands",
         ]);

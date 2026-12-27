@@ -7,9 +7,9 @@ use no_mistakes_core::codebase::ts_source::{relative_slash_path, SourceStore};
 use no_mistakes_core::config::v2::schema::{CheckFileArgs, NoMistakesConfig, RuleDef};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_tsconfig_gate::application::{scan_application, tracked_tsconfigs, Options};
+use no_mistakes_rules_tsconfig_gate::command_scan;
 use no_mistakes_rules_tsconfig_gate::no_check::{project_facts, NoCheckSources};
 use no_mistakes_rules_tsconfig_gate::workflow::{ci_with_references, workflow_load_findings};
-use no_mistakes_rules_tsconfig_gate::{command_scan, workflow};
 use rayon::prelude::*;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -66,16 +66,14 @@ impl TsconfigGateHooks for Gate {
         let tracked = tracked_tsconfigs(root, prepared.tracked_paths);
         let no_check_sources = StoreNoCheckSources(prepared.sources);
         let (non_enforcing, references) = project_facts(root, &tracked, &no_check_sources);
-        let local_actions =
-            workflow::local_actions::catalog(root, prepared.tracked_paths, prepared.sources);
-        let ci_projects = ci_with_references(
+        let (ci_projects, uncertain) = ci_with_references(
             root,
             prepared.workflows,
             &tracked,
             prepared.tracked_paths,
             prepared.project_source_inputs,
-            &local_actions,
             &references,
+            prepared.sources,
         );
         let local_projects = config
             .checks
@@ -113,6 +111,12 @@ impl TsconfigGateHooks for Gate {
                     &non_enforcing,
                     &config_file,
                 );
+                for finding in &mut findings {
+                    if finding.target.as_deref() == Some("ci-typecheck") && uncertain.contains(&finding.file) {
+                        finding.target = Some("unanalyzable".into());
+                        finding.message = format!("{}: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job", finding.file);
+                    }
+                }
                 findings.retain(|finding| {
                     !finding.message.starts_with("stale allowProjects entry")
                         || finding

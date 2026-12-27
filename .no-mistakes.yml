@@ -35,6 +35,7 @@ checks:
       fileArgs: none
     - name: rust-actions-rules-validation
       include:
+        - "crates/no-mistakes-actions-engine/**"
         - "crates/no-mistakes-rules-actions/**"
         - "test-cases/rules/github-actions-action-input-policy/**"
         - "test-cases/rules/github-actions-checkout-credentials/**"
@@ -69,10 +70,12 @@ checks:
       exclude:
         - "test-cases/rules/github-actions-*/contract-output.snap"
         - "test-cases/rules/shell-compatibility/contract-output.snap"
-      command: [cargo, test, --locked, -p, no-mistakes-rules-actions]
+      command:
+        [cargo, test, --locked, -p, no-mistakes-actions-engine, -p, no-mistakes-rules-actions]
       fileArgs: none
     - name: rust-actions-rules-contract
       include:
+        - "crates/no-mistakes-actions-engine/**"
         - "crates/no-mistakes-rules-actions/**"
         - crates/no-mistakes-cli/tests/actions_rules_contract.rs
         - "test-cases/rules/github-actions-consistent-action-pins/fixture/fail/**"
@@ -1326,6 +1329,7 @@ rules:
     options:
       checkRoutes:
         - files:
+            - crates/no-mistakes-actions-engine/src/yaml_document/parse.rs
             - crates/no-mistakes-rules-actions/src/runner_policy/scan.rs
             - crates/no-mistakes-rules-actions/src/secret_allowlist.rs
             - crates/no-mistakes-rules-actions/Cargo.toml
@@ -1706,6 +1710,7 @@ tests:
       - crates/no-mistakes-dynamodb-engine
       - crates/no-mistakes-coverage
       - crates/no-mistakes-rules-quality
+      - crates/no-mistakes-actions-engine
       - crates/no-mistakes-rules-actions
       - crates/no-mistakes-queue-engine
       - crates/no-mistakes-rules-queues

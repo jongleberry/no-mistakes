@@ -81,3 +81,15 @@ all runtime references or unsupported syntax were resolved. When `partial` is
 true, treat empty lists and zero counts as known results, not proof of absence.
 Human output prints the same warnings. `--format paths` retains the path list
 without diagnostics; use JSON before making decisions that depend on absence.
+
+A nested project's `baseUrl` and effective `paths` apply together. An alias
+can point outside the base directory even when no file under it matches the
+specifier. Relative targets inherited through `extends` use the nested
+`baseUrl`. A root alias that does not apply to the caller adds no edge.
+An explicit `--tsconfig` selects one configuration for all callers.
+
+For example, if `reef/tsconfig.json` sets `baseUrl` to `src`, inheriting
+`"@lib/*": ["./lib/*"]` looks under `reef/src/lib`. To reach the repository's
+`lib` directory, set `"paths": {"@lib/*": ["../../lib/*"]}` in the nested
+config. Defining `paths` replaces the inherited mappings, so include any
+others the project needs. Verify with `tsc --noEmit -p reef/tsconfig.json`.

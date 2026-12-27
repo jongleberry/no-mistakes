@@ -1,6 +1,7 @@
-//! A callback that only pastes its item into fixed text.
+//! A callback pasting items and index-dependent literal text.
 use super::super::{piece, resolve::plain_value, unwrap_ts_wrappers, Expression, Recovered};
-use crate::embedded::source_positions::pin_unmapped;
+#[path = "render.rs"]
+mod render;
 use crate::embedded::walk::closed_values::domains::subsets::Local;
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::ast::js_literal;
@@ -10,10 +11,11 @@ use oxc_span::GetSpan;
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::embedded::walk) struct Paster {
     pieces: Vec<Recovered>,
+    holes: Vec<Option<(Recovered, Recovered)>>,
 }
 
 /// `list.map(callback).join('sep')` as `(list, callback, sep, start)`.
-pub(super) fn mapped_join<'e, 'a>(
+pub(in crate::embedded::walk) fn mapped_join<'e, 'a>(
     expr: &'e Expression<'a>,
 ) -> Option<(&'e str, &'e Argument<'a>, String, u32)> {
     let Expression::CallExpression(join) = unwrap_ts_wrappers(expr) else {
@@ -54,9 +56,13 @@ impl ScopeVisitor<'_> {
         &self,
         callback: &ArrowFunctionExpression<'_>,
     ) -> Option<Paster> {
-        let [parameter] = callback.params.items.as_slice() else {
+        let (parameter, rest) = callback.params.items.split_first()?;
+        if rest.len() > 1 || rest.iter().any(|p| p.initializer.is_some()) {
             return None;
-        };
+        }
+        let index = rest
+            .first()
+            .and_then(|p| p.pattern.get_binding_identifier());
         let BindingPattern::BindingIdentifier(item) = &parameter.pattern else {
             return None;
         };
@@ -64,20 +70,56 @@ impl ScopeVisitor<'_> {
         else {
             return None;
         };
-        let pastes_item = body.expressions.iter().all(|hole| {
-            matches!(unwrap_ts_wrappers(hole), Expression::Identifier(id) if id.name == item.name)
-        });
-        (!callback.r#async
-            && callback.params.rest.is_none()
-            && parameter.initializer.is_none()
-            && pastes_item)
-            .then(|| Paster {
-                pieces: body
-                    .quasis
-                    .iter()
-                    .map(|quasi| piece::quasi(self, quasi))
-                    .collect(),
-            })
+        if callback.r#async
+            || callback.params.rest.is_some()
+            || parameter.initializer.is_some()
+            || (!rest.is_empty() && index.is_none_or(|i| i.name == item.name))
+        {
+            return None;
+        }
+        let mut holes = Vec::new();
+        for hole in &body.expressions {
+            match unwrap_ts_wrappers(hole) {
+                Expression::Identifier(id) if id.name == item.name => holes.push(None),
+                Expression::ConditionalExpression(branch) => {
+                    let Expression::BinaryExpression(test) = unwrap_ts_wrappers(&branch.test)
+                    else {
+                        return None;
+                    };
+                    if test.operator != oxc_ast::ast::BinaryOperator::StrictEquality
+                        || !matches!(&test.left,Expression::Identifier(id) if id.name==index?.name)
+                        || !matches!(&test.right,Expression::NumericLiteral(n) if n.value==0.0)
+                    {
+                        return None;
+                    }
+                    let literal = |expr: &Expression<'_>| {
+                        let Expression::StringLiteral(s) = expr else {
+                            return None;
+                        };
+                        let value = s.value.as_str()?;
+                        if !plain_value(value) {
+                            return None;
+                        }
+                        let mut result = piece::member(self, Some(&s.span), s.span.start, value);
+                        result.sql = value.to_owned();
+                        Some(result)
+                    };
+                    holes.push(Some((
+                        literal(&branch.consequent)?,
+                        literal(&branch.alternate)?,
+                    )));
+                }
+                _ => return None,
+            }
+        }
+        Some(Paster {
+            holes,
+            pieces: body
+                .quasis
+                .iter()
+                .map(|quasi| piece::quasi(self, quasi))
+                .collect(),
+        })
     }
 
     /// `list.map(paster).join('sep')` over a filtered local list: one text per
@@ -115,44 +157,5 @@ impl ScopeVisitor<'_> {
                 Some(text)
             })
             .collect()
-    }
-}
-
-impl Paster {
-    pub(super) fn join(
-        &self,
-        values: &[String],
-        separator: &str,
-        start: u32,
-        line: u32,
-    ) -> Option<Recovered> {
-        if !values.iter().all(|value| plain_value(value)) {
-            return None;
-        }
-        let fixed = |value: &str| {
-            let mut fragment = self.pieces[0].clone();
-            fragment.line = line;
-            fragment.sql = value.to_owned();
-            fragment.origins = vec![start; value.len()];
-            fragment.positions = Vec::new();
-            pin_unmapped(&mut fragment.positions, value, line);
-            fragment
-        };
-        let mut text = if values.is_empty() {
-            fixed("")
-        } else {
-            self.pieces[0].clone()
-        };
-        for (index, value) in values.iter().enumerate() {
-            if index > 0 {
-                text.append_sql(&fixed(separator));
-                text.append_sql(&self.pieces[0]);
-            }
-            for piece in &self.pieces[1..] {
-                text.append_sql(&fixed(value));
-                text.append_sql(piece);
-            }
-        }
-        Some(text)
     }
 }

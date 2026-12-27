@@ -38,7 +38,11 @@ The supported static subset is:
 
 - Oxlint JSON/JSONC with literal rule maps, ordered relative extends without
   inherited overrides, and ordered local `files` overrides relative to the
-  selected config directory. An overridden rule remains unproven for files
+  selected config directory. A match in `excludeFiles` skips only that
+  override, so the previous severity still applies. A bare `*.ts` matches at
+  any depth and `./*.ts` matches only at the config root. Unsupported globs
+  leave only the rules set by that override unproven.
+  An overridden rule remains unproven for files
   outside that directory. Inheritance is unproven after 128 config visits,
   including repeated paths.
 - `eslint-legacy` accepts a literal `.eslintrc`, JSON or YAML rule map with

@@ -1,7 +1,7 @@
 use crate::embedded::{
     placeholders, EmbeddedSqlSourcePosition, EmbeddedSqlVariant, MAX_EMBEDDED_SQL_VARIANTS,
 };
-pub(in crate::embedded::walk) use template::identifiers::join::Paster;
+pub(in crate::embedded::walk) use template::identifiers::join::{mapped_join, Paster};
 mod append_decisions;
 mod append_effects;
 mod conditional;

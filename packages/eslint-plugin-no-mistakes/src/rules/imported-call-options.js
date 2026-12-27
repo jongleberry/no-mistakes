@@ -52,6 +52,7 @@ const importedCallOptionsSchema = [
     type: "object",
     additionalProperties: false,
     properties: {
+      forbiddenSiblingOptions: forbiddenSiblingOptionsSchema,
       targets: {
         type: "array",
         items: {

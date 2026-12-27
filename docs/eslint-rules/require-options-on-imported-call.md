@@ -8,7 +8,15 @@ avoids conflicting sibling options in the same object literal.
 The same check can target a global with no local binding, a local parameter
 helper (`localNamePatterns`), or a terminal method whose receiver matches a
 configured static shape or `**` named suffix, such as `client.responses.create`
-or `getClient().responses.create`.
+or `getClient().responses.create`. A known suffix also identifies calls like
+`stores[i].items.add({})` and `(primary || backup).items.add({})`.
+
+Options are often assembled before a call. A file-scoped sibling check can
+catch `{ mode: "quiet", delay: 2 }` even when the consumer is unknown.
+It also catches `{ mode: flag ? "quiet" : "normal", ...(flag ? { delay } : {}) }`.
+An enclosing delay in `{ delay, settings: { mode: "quiet" } }` is independent
+of the nested mode and passes.
+
 An opt-in spelling selector (`identifierNamePatterns`) instead covers every
 direct call of a name, whatever it is bound to, for projects where the name
 itself is the contract.

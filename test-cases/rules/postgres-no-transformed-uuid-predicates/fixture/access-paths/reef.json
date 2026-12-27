@@ -1,0 +1,124 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "reefs": {
+      "columns": {
+        "id": {
+          "dataType": "uuid"
+        },
+        "hue": {
+          "dataType": "text"
+        }
+      }
+    },
+    "corals": {
+      "columns": {
+        "reef_id": {
+          "dataType": "uuid"
+        },
+        "hue": {
+          "dataType": "text"
+        },
+        "depth": {
+          "dataType": "integer"
+        },
+        "shade": {
+          "dataType": "text"
+        }
+      },
+      "indexes": {
+        "coral_lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "expression": "(ROW(reef_id, hue)::reef_key)"
+            }
+          ]
+        },
+        "palette_lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "expression": "(ROW(reef_id, hue, shade)::palette_key)"
+            }
+          ]
+        },
+        "reef_text_lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "expression": "reef_id::text"
+            }
+          ]
+        }
+      }
+    },
+    "swapped": {
+      "columns": {
+        "reef_id": {
+          "dataType": "uuid"
+        },
+        "hue": {
+          "dataType": "text"
+        },
+        "depth": {
+          "dataType": "integer"
+        },
+        "shade": {
+          "dataType": "text"
+        }
+      },
+      "indexes": {
+        "swapped_lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "expression": "(ROW(reef_id, shade, hue)::palette_key)"
+            }
+          ]
+        }
+      }
+    },
+    "shallow": {
+      "columns": {
+        "reef_id": {
+          "dataType": "uuid"
+        },
+        "hue": {
+          "dataType": "text"
+        },
+        "depth": {
+          "dataType": "integer"
+        }
+      },
+      "indexes": {
+        "shallow_lookup": {
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "accessMethod": "btree",
+          "keys": [
+            {
+              "expression": "(ROW(reef_id, hue)::reef_key)"
+            }
+          ],
+          "predicate": "depth < 10"
+        }
+      }
+    }
+  }
+}

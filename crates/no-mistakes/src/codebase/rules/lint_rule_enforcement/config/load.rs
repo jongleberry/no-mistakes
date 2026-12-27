@@ -95,7 +95,10 @@ fn load_oxlint(
         load_oxlint(root, &extended, sources, active, remaining, &mut inherited)?;
         // Inherited path overrides require the linter's merge and rebasing semantics.
         ensure!(
-            inherited.levels.iter().all(|layer| layer.files.is_none()),
+            inherited
+                .levels
+                .iter()
+                .all(|layer| matches!(layer.files, super::Scope::All)),
             "unsupported inherited overrides"
         );
         config.levels.extend(inherited.levels);
@@ -103,7 +106,7 @@ fn load_oxlint(
     config.levels.push(layer(object, false)?);
     for entry in array(object, "overrides")? {
         let entry = entry.as_object().context("expected override object")?;
-        allowed_keys(entry, &["files", "rules"])?;
+        allowed_keys(entry, &["files", "excludeFiles", "rules"])?;
         ensure!(entry.contains_key("files"), "missing override files");
         let mut override_layer = layer(entry, false)?;
         let directory = crate::codebase::ts_source::relative_slash_path(root, &parent);

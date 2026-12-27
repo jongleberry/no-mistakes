@@ -49,9 +49,9 @@ function reportSiblingConflicts(context, node, target, resolved, fallback, repor
     else
       context.report({
         node,
-        messageId: "forbiddenSiblingOption",
+        messageId: resolved ? "forbiddenSiblingOption" : "forbiddenObjectOption",
         data: {
-          calleeName: resolved.calleeName,
+          calleeName: resolved?.calleeName,
           optionPath: conflict.optionPath,
           whenPath: conflict.whenPath,
           whenValue: conflict.whenValue,
@@ -101,4 +101,4 @@ function reportMissing(context, node, target, resolved, suppressed, fallback, re
   });
 }
 
-module.exports = { reportMissing };
+module.exports = { reportMissing, reportSiblingConflicts };

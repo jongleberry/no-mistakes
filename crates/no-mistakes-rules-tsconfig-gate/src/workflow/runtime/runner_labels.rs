@@ -2,7 +2,7 @@ use super::super::conditions::InputState;
 use serde_yaml::{Mapping, Value};
 
 mod invalid_selection;
-mod selection;
+pub(super) mod selection;
 pub(in super::super) use invalid_selection::runs_on_has_statically_invalid_value;
 use selection::static_runner_selection;
 

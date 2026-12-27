@@ -11,11 +11,10 @@ use std::collections::{BTreeMap, BTreeSet};
 pub(in crate::embedded::walk) struct Find {
     predicates: Vec<super::filters::Predicate>,
     field: String,
-    keys: Option<Vec<String>>,
+    pub(super) keys: Option<Vec<String>>,
     within: std::ops::Range<u32>,
-    projection: String,
-    /// `catalog[key]` or `tuple[position]`: every row answers, whatever its
-    /// fields hold.
+    pub(super) projection: String,
+    /// Indexed access considers every row.
     keyed: bool,
 }
 
@@ -39,7 +38,11 @@ impl Find {
         guards: &[DomainGuard],
     ) -> Option<Vec<String>> {
         if self.keyed {
-            return project(&rows.iter().collect::<Vec<_>>(), guards, &self.projection);
+            return super::keyed::project_rows(
+                &rows.iter().collect::<Vec<_>>(),
+                guards,
+                &self.projection,
+            );
         }
         let mut seen = BTreeSet::new();
         let mut matches = Vec::new();
@@ -64,7 +67,7 @@ impl Find {
         if matches.is_empty() {
             return None;
         }
-        project(&matches, guards, &self.projection)
+        super::keyed::project_rows(&matches, guards, &self.projection)
     }
 }
 
@@ -76,20 +79,6 @@ fn row_item<'a>(row: &'a BTreeMap<String, String>, field: &str) -> Option<&'a st
     }
     let flag = || row.get(&truthiness_key(field));
     row.get(field).or_else(flag).map(String::as_str)
-}
-
-/// One field of each row the guards leave, or `None` when a row lacks it.
-fn project(
-    rows: &[&BTreeMap<String, String>],
-    guards: &[DomainGuard],
-    field: &str,
-) -> Option<Vec<String>> {
-    super::column::survivors(rows, |row| {
-        guards.iter().all(|g| g.accepts(row.get(&g.key)))
-    })
-    .into_iter()
-    .map(|row| row.get(field).cloned())
-    .collect()
 }
 
 impl ScopeVisitor<'_> {
@@ -160,7 +149,7 @@ impl ScopeVisitor<'_> {
             .bindings
             .get(scope)?
             .get(id.name.as_str())?;
-        if list.kind == ImportKind::Key {
+        if list.kind == ImportKind::Key || (list.kind == ImportKind::Lookup && field.is_some()) {
             return None;
         }
         match &list.find {
@@ -172,7 +161,10 @@ impl ScopeVisitor<'_> {
     }
 
     pub(super) fn deferred_target(&self, expr: &Expression<'_>) -> Option<(u32, String)> {
-        let (id, _, key) = self.pending_projection(expr)?;
+        let (id, list, key) = self.pending_projection(expr)?;
+        if list.kind == ImportKind::Lookup {
+            return Some((list.lookup_binding?, list.find.as_ref()?.projection.clone()));
+        }
         Some((id, key.to_owned()))
     }
 
@@ -182,7 +174,8 @@ impl ScopeVisitor<'_> {
     ) -> Option<(u32, List)> {
         let (id, list, field) = self.pending_projection(expr)?;
         let mut column = list.clone();
-        if let Some(find) = &mut column.find {
+        let projected = list.kind == ImportKind::Lookup;
+        if let Some(find) = column.find.as_mut().filter(|_| !projected) {
             find.projection = field.to_owned();
         }
         column.guards.extend(
@@ -192,6 +185,9 @@ impl ScopeVisitor<'_> {
                 .filter(|g| g.domain == id)
                 .cloned(),
         );
+        if projected {
+            self.lookup_guards(id, &mut column);
+        }
         Some((id, column))
     }
 }

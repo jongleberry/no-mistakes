@@ -159,7 +159,7 @@ enqueue({ deduplication: { mode: "throttle", ttl: 1 } });
 }
 ```
 
-- `targets` is an array of target groups. Empty `targets` disables the rule.
+- `targets` is an array of target groups. Empty `targets` disables call checks.
   A target uses one selector kind:
   - Imported: `sourceSpecifierPatterns` and `calleeNamePatterns`. Glob or
     `/regex/` strings select the import specifier and exported callee name.
@@ -195,7 +195,9 @@ enqueue({ deduplication: { mode: "throttle", ttl: 1 } });
     in the suffix) also matches when the receiver is rooted at a call result
     (`getClient().responses.create`), an awaited call result
     (`(await getClient()).responses.create`), `this`
-    (`this.client.responses.create`), or a static property chain off one of
+    (`this.client.responses.create`), a computed lookup (`clients[i].responses.create`),
+    a logical or conditional expression (`(primary || backup).responses.create`
+    or `(flag ? a : b).responses.create`), or a static property chain off one of
     them (`getClient().beta.responses.create`). The named suffix must match
     the trailing segments exactly, so unrelated calls like `getClient().create()`
     never match. Patterns without a leading `**` and named suffix (including
@@ -286,6 +288,19 @@ await send(request, { agent }, extra); // tooManyArguments
 // fix: await send(request, { agent: approvedAgent() });
 ```
 
+- Top-level `forbiddenSiblingOptions` uses the same entry fields as a call
+  target. It checks every object literal in the selected files, even without
+  `targets`. Each `objectPath` starts at the literal being checked. For example,
+  use `[{ whenProperty: "mode", whenValue: "quiet", forbidProperty: "delay" }]`
+  to flag `{ mode: "quiet", delay: 2 }`. Remove `delay` for quiet mode.
+  A ternary value can trigger the check in either arm. Inline object spreads,
+  including ternaries and `flag && { delay }`, contribute possible siblings.
+  The check tries up to 32 simple flags or strict comparisons against literals,
+  one at a time. It skips unresolved compound tests and conflicts
+  that would require assuming multiple unrelated guards together. Repeated
+  member reads can invoke getters, so use a local `const` to share their value.
+  Unknown spreads and dynamic keys invalidate earlier evidence. An entry's
+  `message` overrides the top-level message.
 - optional top-level `message`: report text when the target has no `message`.
 - `checkedPathPatterns` limits checking to matching files. An empty list checks
   every file, which is the default.

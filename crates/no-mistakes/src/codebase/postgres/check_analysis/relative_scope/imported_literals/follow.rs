@@ -1,6 +1,6 @@
 //! An imported name, followed through re-exports to the module declaring it.
 use super::CheckFileFacts;
-use crate::codebase::postgres::embedded::{ExportedLiterals, ImportRequest};
+use crate::codebase::postgres::embedded::{ExportedLiterals, ImportKind, ImportRequest};
 use crate::codebase::postgres_analysis::LiteralSupport;
 use crate::codebase::ts_source::FileIdMap;
 use std::collections::BTreeMap;
@@ -65,7 +65,41 @@ pub(super) fn follow(
                     hops,
                 });
             }
+            ExportedLiterals::Lookup(entries) => {
+                let mut rows = Vec::new();
+                for (key, record) in entries {
+                    let ExportedLiterals::Rows(values) =
+                        evidence.literals.get(record, ImportKind::Record)?
+                    else {
+                        return None;
+                    };
+                    let mut row = values.first()?.clone();
+                    row.insert(String::new(), key.clone());
+                    rows.push(row);
+                    hops.push((path.clone(), record.clone()));
+                    hops.extend(
+                        evidence
+                            .literals
+                            .row_lookups(record)
+                            .map(|alias| (path.clone(), alias.clone())),
+                    );
+                }
+                return Some(Found {
+                    origin: path,
+                    name,
+                    resolved: Resolved::Rows(rows),
+                    hops,
+                });
+            }
             ExportedLiterals::Rows(rows) => {
+                if request.kind == ImportKind::Record {
+                    hops.extend(
+                        evidence
+                            .literals
+                            .row_lookups(&name)
+                            .map(|alias| (path.clone(), alias.clone())),
+                    );
+                }
                 let resolved = Resolved::Rows(rows.clone());
                 return Some(Found {
                     origin: path,

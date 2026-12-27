@@ -4,6 +4,11 @@ An export with no known consumers may be a removal candidate. The result
 describes references visible within the analyzed repository. External consumers
 can still exist.
 
+A TypeScript export can become a removal candidate when its only apparent
+caller used a root alias that does not apply in the caller's nested project.
+The command exits 1 for an unreferenced export. A valid nested mapping counts
+even when its target is outside the project's `baseUrl`.
+
 For TypeScript and JavaScript, imports, re-exports, `import()`, whole-module
 `require()` and `import.meta.glob` count, so code behind a lazy page is not
 reported dead. A glob counts as a load of every export of each file it matches;

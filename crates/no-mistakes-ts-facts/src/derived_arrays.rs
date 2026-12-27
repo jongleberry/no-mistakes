@@ -154,7 +154,9 @@ fn run(
     }
     let mut bindings = Vec::new();
     bind(&param.pattern, item, &mut bindings)?;
-    let body = callback.body.as_expression().ok_or("it has a block body")?;
+    let Some(body) = callback.body.as_expression() else {
+        return bind::block(callback, child_env(parent, bindings, ctx)).and_then(closed_output);
+    };
     closed_output(eval(body, &child_env(parent, bindings, ctx))?)
 }
 

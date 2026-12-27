@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "browser": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/page.tsx",
+          "line": 5,
+          "message": "selector [data-testid=\"cancel\"] is not covered by a Playwright locator",
+          "rule": "playwright-coverage",
+          "sourceLine": "<button data-testid=\"cancel\" />",
+          "target": "data-testid=cancel"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-coverage"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

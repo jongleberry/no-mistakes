@@ -18,6 +18,12 @@ normalization; matching none or several projects is a finding. A script file
 under `__tests__/` without a test name (`.test.` or `.spec.`) can be a helper: it
 is a finding only when several projects match it.
 
+A spec can belong to Playwright even when it has the same suffix as a Vitest
+test. Files selected by a Playwright project and files that import the
+`test` function from `@playwright/test` are skipped. Importing only
+`expect` or a type leaves the file subject to the rule. A Playwright
+`testIgnore` pattern can therefore leave a spec without an owner.
+
 ## Valid example
 
 ```ts

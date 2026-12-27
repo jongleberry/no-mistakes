@@ -32,13 +32,16 @@ impl std::fmt::Debug for RunnerProjects {
 
 /// The projects of one runner that rule entries select by name.
 pub(crate) struct NamedProjects {
-    projects: Vec<(String, ProjectFiles)>,
+    projects: Vec<(Option<String>, ProjectFiles)>,
     /// Vitest configs that were not fully read, with the line of the first gap.
     unresolved: BTreeMap<PathBuf, u32>,
 }
 
 enum ProjectFiles {
-    Filter(Box<ProjectTestFilter>),
+    Filter {
+        filter: Box<ProjectTestFilter>,
+        confirmed: bool,
+    },
     Directory(Box<DirectoryFallback>),
 }
 
@@ -56,10 +59,13 @@ impl NamedProjects {
         let projects = projects
             .into_iter()
             .filter_map(|project| {
-                let name = project.policy_name.clone()?;
+                let name = project.policy_name.clone();
                 let files = match &project.directory_fallback {
                     Some(directory) => ProjectFiles::Directory(directory.clone()),
-                    None => ProjectFiles::Filter(Box::new(compile_project_filter(&project).ok()?)),
+                    None => ProjectFiles::Filter {
+                        filter: Box::new(compile_project_filter(&project).ok()?),
+                        confirmed: project.matcher_warnings.is_empty(),
+                    },
                 };
                 Some((name, files))
             })
@@ -75,7 +81,17 @@ impl NamedProjects {
     }
 
     pub(crate) fn contains(&self, name: &str) -> bool {
-        self.projects.iter().any(|(project, _)| project == name)
+        self.projects
+            .iter()
+            .any(|(project, _)| project.as_deref() == Some(name))
+    }
+
+    /// Unnamed projects own files too. A planning fallback alone is not proof
+    /// that the runner selects a file.
+    pub(crate) fn owns(&self, rel: &str) -> bool {
+        self.projects.iter().any(|(_, files)| {
+            matches!(files, ProjectFiles::Filter { filter, confirmed } if filter.is_match(rel) && (*confirmed || filter.matches_after_fallback(rel)))
+        })
     }
 
     pub(crate) fn is_match(
@@ -91,7 +107,7 @@ impl NamedProjects {
         for (_, files) in self
             .projects
             .iter()
-            .filter(|(name, _)| names.contains(name))
+            .filter(|(name, _)| name.as_ref().is_some_and(|name| names.contains(name)))
         {
             selected = true;
             let matches = match files {
@@ -99,7 +115,7 @@ impl NamedProjects {
                     incomplete |= !directory.names_complete;
                     fallback && directory.patterns.may_match(path)
                 }
-                ProjectFiles::Filter(filter) => filter.is_match(rel),
+                ProjectFiles::Filter { filter, .. } => filter.is_match(rel),
             };
             if matches {
                 return true;

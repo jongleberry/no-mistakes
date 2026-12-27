@@ -30,6 +30,16 @@ pub(in crate::codebase::rules) fn runner_projects(
             });
         }
     }
+    if config.rule_configured(super::super::VITEST_PROJECT_MAPPING) {
+        loaded.playwright.get_or_insert_with(|| {
+            Arc::new(NamedProjects::load(
+                root,
+                config,
+                TestRunner::Playwright,
+                visible,
+            ))
+        });
+    }
     loaded
 }
 

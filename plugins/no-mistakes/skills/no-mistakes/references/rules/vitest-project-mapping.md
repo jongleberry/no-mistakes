@@ -21,6 +21,11 @@ matches multiple project include globs after excludes are applied.
 Fix: update the Vitest project `include` / `exclude` config so each test file
 has one owner, or narrow this rule with `scopes`.
 
+For a Playwright spec, check the project's `testDir`, `testMatch`, and
+`testIgnore` before changing Vitest's `include`. This rule skips files that
+Playwright selects or that import the default or named `test` function
+from `@playwright/test`, including a local alias.
+
 For Vitest configs that build `test.projects` through runtime-only helper calls,
 declare project ownership explicitly and opt the rule into those declarations:
 

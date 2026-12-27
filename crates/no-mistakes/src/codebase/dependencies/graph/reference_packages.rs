@@ -58,6 +58,13 @@ fn name_match(
     found
 }
 
+pub(super) fn receiver_can_reach(facts: &LangFactMap, source: &Path, target: &Path) -> bool {
+    let packages = |path: &Path| {
+        compiling_packages(EdgeKind::RustUse, facts, facts.files.get(path)?, &[])
+    };
+    name_match(facts, packages(source).as_deref(), packages(target).as_deref()) != NameMatch::Never
+}
+
 // Autoloaded references use the path selected in the source's lexical scope.
 // Preserve explicit qualified declarations outside the autoload convention.
 fn resolved_target(

@@ -114,6 +114,9 @@ mod cli_relative_directory_main;
 mod cli_rule_scope_test_files;
 #[path = "cli_rust_name_resolution.rs"]
 mod cli_rust_name_resolution;
+#[path = "cli_rust_symbol_recall.rs"]
+mod cli_rust_symbol_recall;
+
 #[path = "cli_rust_workspace_aliases.rs"]
 mod cli_rust_workspace_aliases;
 #[path = "cli_server.rs"]

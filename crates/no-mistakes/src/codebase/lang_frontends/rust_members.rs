@@ -23,6 +23,8 @@ pub(crate) struct RustMembers {
     pub impl_members: Vec<(String, String)>,
     /// Sorted names of non-private inherent `fn` methods taking a `self` receiver.
     pub impl_methods: Vec<String>,
+    /// Private and trait receivers are warning candidates only, never export evidence.
+    pub hidden_receivers: FxHashSet<String>,
     /// Sorted identifiers appearing inside macro bodies/calls or custom attributes
     /// whose syntax is not fully resolved as paths.
     pub opaque_refs: Vec<String>,

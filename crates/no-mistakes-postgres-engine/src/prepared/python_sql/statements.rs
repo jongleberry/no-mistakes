@@ -2,35 +2,48 @@ use super::{names, Collector, Scope};
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Pattern, Stmt, WithItem};
 
-struct BindingVisitor<'walk, 'source> {
+type Deferred<'a> = Vec<(&'a ruff_python_ast::StmtFunctionDef, Scope)>;
+
+struct BindingVisitor<'walk, 'source, 'ast> {
     collector: &'walk mut Collector<'source>,
     names: &'walk mut Scope,
     incoming: Option<Scope>,
-    function: Option<Scope>,
+    deferred: &'walk mut Deferred<'ast>,
+    class_outer: Option<&'walk Scope>,
+    statement: &'ast Stmt,
 }
 
 impl Collector<'_> {
     pub(super) fn statements(&mut self, body: &[Stmt], names: &mut Scope) {
+        let mut deferred = Vec::new();
+        self.block(body, names, None, &mut deferred);
+        // A function can run after its enclosing block has rebound an import.
+        // Keep only proofs that survive unchanged through the block.
+        for (function, mut local) in deferred {
+            local.retain(|name, proof| names.get(name) == Some(proof));
+            for param in function.parameters.as_ref() {
+                local.remove(param.name().as_str());
+            }
+            self.statements(&function.body, &mut local);
+        }
+    }
+
+    fn block<'a>(
+        &mut self,
+        body: &'a [Stmt],
+        names: &mut Scope,
+        class_outer: Option<&Scope>,
+        deferred: &mut Deferred<'a>,
+    ) {
         for statement in body {
             let incoming = match statement {
                 Stmt::With(statement) if !statement.is_async => Some(names.clone()),
                 _ => None,
             };
-            // Imports can be shared with a function. A live connection or cursor
-            // from the enclosing scope has no such lifetime guarantee.
-            let function = if let Stmt::FunctionDef(def) = statement {
-                let mut local = names.clone();
-                names::retain_factories(&mut local);
-                local.remove(def.name.as_str());
-                for param in def.parameters.as_ref() {
-                    local.remove(param.name().as_str());
-                }
-                Some(local)
-            } else {
-                None
-            };
             let mut walk = BindingVisitor {
-                function,
+                deferred,
+                class_outer,
+                statement,
                 collector: self,
                 names,
                 incoming,
@@ -41,18 +54,26 @@ impl Collector<'_> {
     }
 }
 
-impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
+impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
     fn visit_expr(&mut self, expr: &'ast Expr) {
         self.collector.expression(expr, self.names);
     }
 
     fn visit_body(&mut self, body: &'ast [Stmt]) {
-        if let Some(local) = &mut self.function {
-            self.collector.statements(body, local);
-        } else if self.incoming.is_some() {
-            self.collector.statements(body, self.names);
-        } else {
-            self.collector.statements(body, &mut Scope::new());
+        match self.statement {
+            Stmt::FunctionDef(def) => {
+                let mut local = self.class_outer.unwrap_or(self.names).clone();
+                names::retain_factories(&mut local);
+                self.deferred.push((def, local));
+            }
+            // Methods close over the surrounding lexical scope, never class attributes.
+            Stmt::ClassDef(_) => {
+                let outer = self.class_outer.unwrap_or(self.names);
+                self.collector
+                    .block(body, &mut Scope::new(), Some(outer), self.deferred);
+            }
+            _ if self.incoming.is_some() => self.collector.statements(body, self.names),
+            _ => self.collector.statements(body, &mut Scope::new()),
         }
     }
 
@@ -92,7 +113,7 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_> {
     }
 }
 
-impl BindingVisitor<'_, '_> {
+impl BindingVisitor<'_, '_, '_> {
     fn finish(&mut self, statement: &Stmt) {
         match statement {
             Stmt::Import(import) => names::import(self.names, &import.names, false, None),

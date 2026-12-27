@@ -1285,7 +1285,8 @@ comprehensions and Python 3.12 f-string interpolations. It visits statement
 headers, including conditions, iterables, context expressions, exception types,
 match guards, decorators, defaults, and annotations. A function can use a visible driver import from the module, including
 `import psycopg2` or `from psycopg2 import connect` and their aliases.
-A parameter with the same name hides that import. Calls on arbitrary parameters,
+A method also sees module imports, bypassing class attributes. Keep the import
+unchanged through the enclosing block. A parameter with the same name hides it. Calls on arbitrary parameters,
 shadowed driver or cursor bindings and receivers reassigned to an unknown value
 have no executor proof.
 

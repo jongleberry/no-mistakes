@@ -50,6 +50,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-offset",
           "sourceLine": "cursor.execute(\"SELECT id FROM a ORDER BY id LIMIT 10 OFFSET 20\")",
           "target": "offset"
+        },
+        {
+          "file": "app/scopes.py",
+          "line": 7,
+          "message": "app/scopes.py:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a ORDER BY id LIMIT 10 OFFSET 20\")",
+          "target": "offset"
         }
       ],
       "skills": [

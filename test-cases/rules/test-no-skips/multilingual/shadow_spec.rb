@@ -13,3 +13,17 @@ RSpec.describe "Examples" do
     skip
   end
 end
+
+RSpec.describe 'captured' do
+  skip = 42
+  it('enabled') { skip }
+  context 'nested' do
+    pending = true
+    it 'reads both locals' do
+      skip
+      pending
+    end
+    it('explicit call') { skip("offline") }
+  end
+  it('parameter') { |pending| pending }
+end

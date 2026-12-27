@@ -4,6 +4,7 @@ use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
 
 mod guards;
+mod locals;
 mod metadata;
 
 pub(super) fn children(node: Node<'_>) -> impl DoubleEndedIterator<Item = Node<'_>> {
@@ -139,7 +140,9 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
             }
             "identifier"
                 if !php
+                    && matches!(&source[node.byte_range()], "skip" | "pending")
                     && !locals.contains(&source[node.byte_range()])
+                    && !locals::bound(node, source)
                     && node.parent().is_some_and(|p| match p.kind() {
                         "body_statement" | "block_body" | "then" | "else" | "binary"
                         | "conditional" => true,
@@ -151,6 +154,7 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
             {
                 &source[node.byte_range()]
             }
+            "anonymous_class" | "class_declaration" | "function_declaration" if php => continue,
             "anonymous_function" | "arrow_function" | "lambda" | "method" => continue,
             _ => "",
         };

@@ -27,6 +27,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "public function testFirst() { $this->assertTrue(connected()); }"
         },
         {
+          "file": "LocalTest.java",
+          "line": 10,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Disabled void disabled() { verify(other()); }",
+          "target": "disabled"
+        },
+        {
+          "file": "LocalTest.java",
+          "line": 6,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @org.junit.jupiter.api.Disabled void offline() { verify(remote()); }",
+          "target": "disabled"
+        },
+        {
           "file": "MathTest.java",
           "line": 5,
           "message": "Identical test bodies: \"first\" at MathTest.java:5, \"second\" at MathTest.java:6. Merge these cases into one test or make each assert something different.",
@@ -129,7 +145,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "math_spec.rb",
           "line": 11,
-          "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2. Merge these cases into one test or make each assert something different.",
+          "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2, \"('enabled')\" at shadow_spec.rb:19. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "it \"missing\" do"
         },
@@ -241,6 +257,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `skip`",
           "rule": "test-no-skips",
           "sourceLine": "it(\"a\") { skip }",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 26,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it('explicit call') { skip(\"offline\") }",
           "target": "skip"
         },
         {
@@ -427,6 +451,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "skip"
         },
         {
+          "file": "test_guarded_imports.py",
+          "line": 12,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"both branches\")",
+          "target": "skip"
+        },
+        {
           "file": "test_lifecycle.py",
           "line": 13,
           "message": "test disabled by `unittest.SkipTest`",
@@ -542,6 +582,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "public function testFirst() { $this->assertTrue(connected()); }"
         },
         {
+          "file": "LocalTest.java",
+          "line": 10,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Disabled void disabled() { verify(other()); }",
+          "target": "disabled"
+        },
+        {
+          "file": "LocalTest.java",
+          "line": 6,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @org.junit.jupiter.api.Disabled void offline() { verify(remote()); }",
+          "target": "disabled"
+        },
+        {
           "file": "MathTest.java",
           "line": 5,
           "message": "Identical test bodies: \"first\" at MathTest.java:5, \"second\" at MathTest.java:6. Merge these cases into one test or make each assert something different.",
@@ -628,7 +684,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "math_spec.rb",
           "line": 11,
-          "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2. Merge these cases into one test or make each assert something different.",
+          "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2, \"('enabled')\" at shadow_spec.rb:19. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "it \"missing\" do"
         },
@@ -708,6 +764,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `skip`",
           "rule": "test-no-skips",
           "sourceLine": "it(\"a\") { skip }",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 26,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it('explicit call') { skip(\"offline\") }",
           "target": "skip"
         },
         {
@@ -819,6 +883,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `pytest.skip`",
           "rule": "test-no-skips",
           "sourceLine": "return pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 12,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"both branches\")",
           "target": "skip"
         },
         {

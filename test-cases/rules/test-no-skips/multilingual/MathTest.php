@@ -22,3 +22,12 @@ class NetworkTest extends BaseTest {
         $this->markTestSkipped('always') || unreachable();
     }
 }
+
+class HelperTest extends BaseTest {
+    public function testHelper() {
+        $helper = new class {
+            public function unused() { $this->markTestSkipped("unused"); }
+        };
+        $this->assertNotNull($helper);
+    }
+}

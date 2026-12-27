@@ -39,7 +39,7 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     let mut parametrized = false;
     for stmt in &module.body {
         parametrized |= reader.assignment_mark(stmt);
-        reader.bind(stmt);
+        reader.bind_global(stmt);
     }
     let globals = std::mem::take(&mut reader.imports);
     for stmt in &module.body {
@@ -75,6 +75,12 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                     }
                 }
                 reader.unittest = false;
+            }
+            Stmt::Try(_) | Stmt::If(_) => {
+                let saved = reader.imports.clone();
+                reader.visit_stmt(stmt);
+                reader.imports = saved;
+                reader.bind_global(stmt);
             }
             _ => {
                 reader.visit_stmt(stmt);

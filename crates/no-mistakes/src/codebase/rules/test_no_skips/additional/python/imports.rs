@@ -70,3 +70,50 @@ fn test_flag(expr: &Expr) -> bool {
     expr.as_name_expr()
         .is_some_and(|name| name.id == "__test__")
 }
+
+impl Reader<'_> {
+    // A test runs after the module loads. Only keep imports that agree on
+    // all paths reaching the test. A handler that reraises cannot reach it.
+    pub(super) fn bind_global(&mut self, stmt: &Stmt) {
+        let entry;
+        let mut branches = Vec::new();
+        let mut finally: &[Stmt] = &[];
+        match stmt {
+            Stmt::Try(t) => {
+                entry = self.imports.clone();
+                for ruff_python_ast::ExceptHandler::ExceptHandler(handler) in &t.handlers {
+                    branches.push(handler.body.as_slice());
+                }
+                self.bind_all(&t.body);
+                self.bind_all(&t.orelse);
+                finally = &t.finalbody;
+            }
+            Stmt::If(branch) => {
+                entry = self.imports.clone();
+                let clauses = &branch.elif_else_clauses;
+                branches.extend(clauses.iter().map(|clause| clause.body.as_slice()));
+                if clauses.last().is_none_or(|clause| clause.test.is_some()) {
+                    branches.push(&[]);
+                }
+                self.bind_all(&branch.body);
+            }
+            _ => return self.bind(stmt),
+        }
+        for branch in branches {
+            if matches!(branch.last(), Some(Stmt::Raise(_))) {
+                continue;
+            }
+            let mut agreed = std::mem::replace(&mut self.imports, entry.clone());
+            self.bind_all(branch);
+            agreed.retain(|key, path| self.imports.get(key) == Some(path));
+            self.imports = agreed;
+        }
+        self.bind_all(finally);
+    }
+
+    fn bind_all(&mut self, body: &[Stmt]) {
+        for stmt in body {
+            self.bind_global(stmt);
+        }
+    }
+}

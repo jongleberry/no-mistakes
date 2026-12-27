@@ -62,6 +62,21 @@ fn resolve(raw: &str, imports: &[&str]) -> Option<Annotation> {
     wildcard.filter(|_| !ambiguous)
 }
 
+// Local annotation declarations take precedence over imported short names.
+// Restrict the search to enclosing scopes so siblings can still use JUnit.
+fn local_annotation(node: Node<'_>, source: &str, raw: &str) -> bool {
+    std::iter::successors(node.parent(), Node::parent)
+        .filter(|scope| matches!(scope.kind(), "program" | "source_file" | "class_body"))
+        .any(|scope| {
+            children(scope).any(|decl| {
+                matches!(
+                    decl.kind(),
+                    "annotation_type_declaration" | "class_declaration"
+                ) && field(decl, "name", source) == raw
+            })
+        })
+}
+
 fn annotations(node: Node<'_>, source: &str, imports: &[&str]) -> Vec<(usize, Annotation)> {
     let Some(modifiers) = children(node).find(|n| n.kind() == "modifiers") else {
         return Vec::new();
@@ -74,7 +89,11 @@ fn annotations(node: Node<'_>, source: &str, imports: &[&str]) -> Vec<(usize, An
                 .split('(')
                 .next()?
                 .trim();
-            Some((attr.start_position().row + 1, resolve(raw, imports)?))
+            let annotation = resolve(raw, imports)?;
+            if !raw.contains('.') && local_annotation(node, source, raw) {
+                return None;
+            }
+            Some((attr.start_position().row + 1, annotation))
         })
         .collect()
 }
@@ -109,7 +128,7 @@ pub(super) fn junit(node: Node<'_>, source: &str, imports: &[&str], cases: &mut 
             match framework {
                 Framework::Jupiter => cases.skip(line, AllowKind::Disabled, "Disabled"),
                 Framework::Kotlin | Framework::Junit4 => {
-                    cases.skip(line, AllowKind::Ignore, "Ignore")
+                    cases.skip(line, AllowKind::Ignore, "Ignore");
                 }
             }
         }

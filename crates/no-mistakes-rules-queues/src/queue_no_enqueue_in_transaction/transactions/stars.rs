@@ -32,7 +32,7 @@ pub(super) fn unrelated_star_call<H: TransactionRuleHost>(
         ctx,
         site.file(),
         module,
-        Some(export),
+        Some(head),
         &ctx.targets.transaction_modules,
     )
 }

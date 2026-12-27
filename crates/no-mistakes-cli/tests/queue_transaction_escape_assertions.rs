@@ -108,4 +108,5 @@ fn queue_transaction_local_star_exports_check_json_snapshot() {
     assert_escape_rows(findings, "unknown.ts", &[7]);
     assert_escape_rows(findings, "forms.ts", &[23, 24, 25, 26]);
     assert_escape_rows(findings, "configured-conflict.ts", &[2]);
+    assert_escape_rows(findings, "member.ts", &[2]);
 }

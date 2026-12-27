@@ -421,7 +421,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-generated-column-writes: options.include [\"src/annotated.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-no-generated-column-writes."
+      ]
     }
   },
   "offset": {

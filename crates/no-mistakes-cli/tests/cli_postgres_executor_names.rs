@@ -94,13 +94,20 @@ fn executor_names_do_not_warn_for_unused_or_out_of_scope_defaults() {
     ] {
         let (output, report) = report(config);
         assert!(output.status.success(), "{config}: {report}");
-        if config == "excluded" {
-            // No executor warning: the entire source selection is excluded.
+        let inactive = match config {
+            "excluded" => Some("postgres-require-query-annotation"),
+            "null-import" => Some("postgres-no-generated-column-writes"),
+            _ => None,
+        };
+        if let Some(rule) = inactive {
+            // The source is excluded or all executors are disabled.
+            let warning = format!(
+                r#"{rule}: options.include ["src/annotated.ts"] matches no supported source files. Check the paths and the languages supported by {rule}."#
+            );
             assert_eq!(
                 report["warnings"],
-                serde_json::json!([
-                    r#"postgres-require-query-annotation: options.include ["src/annotated.ts"] matches no supported source files. Check the paths and the languages supported by postgres-require-query-annotation."#
-                ])
+                serde_json::json!([warning]),
+                "{config}: {report}"
             );
         } else {
             assert_eq!(

@@ -483,3 +483,8 @@ visible, even on the same line. A rule-specific directive takes precedence.
 With `--include-suppressed`, a shared directive produces one entry per
 suppressed result with `rule` set to `postgres-unparseable-sql`. The reason
 identifies the affected rule. This name is only for directives.
+
+When `baselineRatchet` is enabled, the ratchet counts unreadable SQL as
+`unanalyzable` sites before rule suppression. Neither a shared directive nor
+a rule-specific directive exempts those sites. See the
+[baseline exemption rules](baseline-ratchet.md).

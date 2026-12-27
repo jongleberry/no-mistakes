@@ -348,3 +348,49 @@ fn postgres_grouped_parse_gaps() {
     }
     insta::assert_snapshot!("postgres_grouped_parse_gaps", rendered);
 }
+
+#[test]
+fn postgres_grouped_parse_gaps_delegate_to_baseline_before_suppression() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(ddl_fixture("grouped"))
+        .args([
+            "--config",
+            "baseline.yml",
+            "--format",
+            "json",
+            "--include-suppressed",
+            "--lock-timeout",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    // Both the severity-demoted rule and the native advisory delegate parser
+    // gaps to the ratchet. Neither directive can hide those sites.
+    assert!(report["suppressed"].as_array().unwrap().is_empty());
+    let sites: Vec<_> = report["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|site| {
+            (
+                site["kind"].as_str().unwrap(),
+                site["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sites,
+        [
+            ("advisory:unused-disable-directive", 3),
+            ("advisory:unused-disable-directive", 5),
+            ("unanalyzable", 1),
+            ("unanalyzable", 2),
+            ("unanalyzable", 2),
+            ("unanalyzable", 4),
+            ("unanalyzable", 6),
+        ]
+    );
+}

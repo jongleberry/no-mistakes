@@ -61,3 +61,9 @@ well would let a client appear to match an endpoint the app never serves.
 
 A locally re-exported constructor retains its prefix when the router is
 exported or its two middleware registrations share a chain.
+
+### Gin registration sites
+
+A Gin route can be registered through `gin.IRouter` or `gin.IRoutes` as
+well as a concrete engine or group. An inline function still supplies a route
+and a registration line even though it has no named handler declaration.

@@ -420,3 +420,15 @@ fn ignored_changed_python_tests_include_their_helpers() {
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
 }
+
+#[test]
+fn gin_interfaces_and_inline_handlers_have_routes() {
+    let root = fixture("issue-9904");
+    let output = query(&root, DEFAULT, &["server", "routes", "--format", "json"]);
+    let routes: Vec<Value> = serde_json::from_str(&output).unwrap();
+    let found: Vec<_> = routes.iter().map(|row| {
+        assert_eq!(row["method"], "GET");
+        row["route"].as_str().unwrap()
+    }).collect();
+    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes"]);
+}

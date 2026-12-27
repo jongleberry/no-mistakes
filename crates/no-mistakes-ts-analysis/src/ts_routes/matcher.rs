@@ -1,3 +1,4 @@
+mod uuid;
 use rustc_hash::FxHashSet;
 
 /// Returns `true` if `reference` matches `defined_pattern`.
@@ -71,7 +72,7 @@ impl SegmentMatcher {
             (["*"], [segment]) => {
                 is_dynamic_definition_segment(segment)
                     || segment.starts_with("<path:")
-                    || segment.starts_with("<uuid:")
+                    || uuid::capture(segment)
             }
             (["*"], _) => false,
             (reference, ["**", def_rest @ ..]) => {
@@ -110,6 +111,9 @@ impl SegmentMatcher {
             return false;
         };
         let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);
+        if matches!(kind, "uuid" | "uuid-ci") && matches!(reference[0], "*" | ":param") {
+            return self.matches(&reference[1..], rest);
+        }
         let Some(first) = reference[0].strip_prefix(prefix) else {
             return false;
         };
@@ -144,16 +148,7 @@ impl SegmentMatcher {
             "slug" => value
                 .bytes()
                 .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
-            "uuid" => {
-                value.len() == 36
-                    && value.bytes().enumerate().all(|(i, b)| {
-                        if matches!(i, 8 | 13 | 18 | 23) {
-                            b == b'-'
-                        } else {
-                            b.is_ascii_hexdigit() && !b.is_ascii_uppercase()
-                        }
-                    })
-            }
+            "uuid" | "uuid-ci" => uuid::valid(value, kind),
             "str" => true,
             _ => false,
         };

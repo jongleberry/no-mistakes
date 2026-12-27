@@ -112,7 +112,9 @@ can supply patterns by name. Reassigning `urlpatterns` replaces earlier
 entries unless the new expression includes them. A copy such as
 `copy = [*urlpatterns]` keeps the entries present at the time of the copy.
 A Django `<uuid:id>` matches a lowercase, hyphenated UUID, including in a
-filename such as `<uuid:id>.json`.
+filename such as `<uuid:id>.json`. Flask also accepts uppercase hexadecimal
+digits. A dynamic client segment can match either UUID converter in the
+middle or at the end of a path, including within a filename.
 Literal `path` entries and simple anchored `re_path` patterns keep their
 source lines. Unresolved includes, dynamic paths and regular expressions
 that cannot be reduced to a literal generate diagnostics.
@@ -144,3 +146,33 @@ report names the unreadable mount. A readable mount in another parent
 still contributes its routes. A change to the child triggers the same
 test fallback as an untraced change because the readable mount accounts
 for only some callers.
+
+### A child with only a computed mount
+
+In the saved `django-only-mount` fixture, `path(prefix(), include("child"))`
+is the only mount. The child declares `users/`. Earlier versions guessed
+`/users`, which gave a caller an HTTP edge even though the prefix was
+unknown. The graph now omits that route. The plan still includes the
+caller through package fallback, even when another test imports the child.
+
+```sh
+no-mistakes server edges --root test-cases/codebase-analysis/django-only-mount/fixture --format json --timeout 600 --invocation-timeout-ms 300000
+no-mistakes tests plan python --root test-cases/codebase-analysis/django-only-mount/fixture --changed-file app/child.py --format json --timeout 600 --invocation-timeout-ms 300000 | jq -c '[.fallback_triggered,.selected_tests[].test_file]'
+```
+
+Before
+
+```text
+warning: app/urls.py:3: Unresolved Django URL pattern
+[{"from":"app/child.py","to":"/users","kind":"server-route"},{"from":"app/client.py","to":"/users","kind":"client-call"}]
+[false,"app/test_anchor.py","app/test_users.py"]
+```
+
+After
+
+```text
+warning: app/child.py:3: Unresolved Django mount in urls.py:3. HTTP callers may be missing.
+warning: app/urls.py:3: Unresolved Django URL pattern
+[]
+[true,"app/test_anchor.py","app/test_users.py"]
+```

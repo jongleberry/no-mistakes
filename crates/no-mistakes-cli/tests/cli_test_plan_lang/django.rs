@@ -445,3 +445,19 @@ fn imported_factory_warns_for_literal_and_constant_paths() {
     }
     assert!(paths(&root, DEFAULT, "dependencies", "app/client_factory.py").is_empty());
 }
+
+#[test]
+fn only_unreadable_mount_keeps_the_caller_through_fallback() {
+    let root = fixture("django-only-mount");
+    let report = plan(&root, DEFAULT, "app/child.py", &[]);
+    assert_eq!(report["fallback_triggered"], true, "{report}");
+    assert_eq!(
+        selected(&report),
+        ["app/test_anchor.py", "app/test_users.py"]
+    );
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    assert_eq!(edges.trim(), "[]");
+}
+
+#[path = "uuid.rs"]
+mod uuid;

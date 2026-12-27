@@ -162,7 +162,7 @@ fn merge_file_routes(
             binding: r.handler.clone(),
             method: r.method.clone(),
             raw_path: r.path.clone(),
-            path: r.path.clone(),
+            path: r.matching_path(&file.route_handlers).into_owned(),
             query_params: Vec::new(),
             framework: Framework::Heuristic,
             implicit_head: r.implicit_head,

@@ -135,7 +135,7 @@ fn http_edges_for_client_files(
                 (
                     file.path,
                     r.method.as_str(),
-                    normalize_route_pattern(&r.path),
+                    normalize_route_pattern(&r.matching_path(file.routes)),
                     r.implicit_head,
                 )
             });

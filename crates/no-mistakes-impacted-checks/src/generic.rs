@@ -103,7 +103,7 @@ pub fn dedupe_checks(checks: impl IntoIterator<Item = CheckCommand>) -> Vec<Chec
     unique
 }
 
-/// Deduplicate warnings by `(type, file, message)` and sort deterministically.
+/// Deduplicate warnings by `(type, file, message, line)` and sort deterministically.
 pub fn dedupe_warnings<W: WarningRecord>(warnings: Vec<W>) -> Vec<W> {
     let mut seen = BTreeSet::new();
     let mut unique: Vec<W> = warnings

@@ -10,6 +10,15 @@ pub(crate) fn project(
     files: &BTreeMap<PathBuf, LangFileFacts>,
     included: impl Fn(&Path) -> bool,
 ) -> Option<LangFileFacts> {
+    project_with_observer(file, files, included, |_| {})
+}
+
+pub(super) fn project_with_observer(
+    file: &LangFileFacts,
+    files: &BTreeMap<PathBuf, LangFileFacts>,
+    included: impl Fn(&Path) -> bool,
+    mut observe: impl FnMut(&Path),
+) -> Option<LangFileFacts> {
     if file.route_parents.is_empty() {
         return None;
     }
@@ -32,6 +41,7 @@ pub(crate) fn project(
         if !seen.insert(&node.path) || !visited.insert((&node.path, suffix.clone())) {
             continue;
         }
+        observe(&node.path);
         let mut mounted = false;
         for (parent, prefix, line) in &node.route_parents {
             if included(parent) {
@@ -74,8 +84,12 @@ pub(crate) fn project(
             continue;
         }
         for prefix in &prefixes {
+            let path = format!("{prefix}{}", route.path);
+            projected
+                .route_handlers
+                .push((path.clone(), route.handler.clone()));
             projected.routes.push(NativeRouteFact {
-                path: format!("{prefix}{}", route.path),
+                path,
                 ..route.clone()
             });
         }

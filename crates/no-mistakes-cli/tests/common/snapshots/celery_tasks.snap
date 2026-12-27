@@ -8,6 +8,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "advisories": [
         {
           "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 135,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is a helper parameter. Bind the task locally or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "dispatch(send_receipt)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 136,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is a helper parameter. Bind the task locally or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "dispatch()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
           "import": "retry",
           "line": 62,
           "message": "Cannot verify Celery `.retry(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
@@ -55,6 +73,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "dispatch(disable(), enable())",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 126,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "(enable(), task.delay(order))",
           "target": "send_receipt"
         },
         {

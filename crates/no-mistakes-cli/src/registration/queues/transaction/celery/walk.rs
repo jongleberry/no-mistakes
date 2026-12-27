@@ -12,6 +12,12 @@ use ruff_text_size::Ranged;
 // Direct call arguments execute before the enclosing call. Stop at other
 // expression forms because a short circuit can skip their effects.
 fn eager_calls(expr: &Expr, ends: &mut Vec<u32>) {
+    if let Expr::Tuple(tuple) = expr {
+        for item in &tuple.elts {
+            eager_calls(item, ends);
+        }
+        return;
+    }
     let Expr::Call(call) = expr else {
         return;
     };
@@ -92,7 +98,7 @@ impl Walker<'_, '_> {
                 let mut calls = std::mem::take(&mut out.closures);
                 // The visitor sees the enclosing call first. Closing offsets
                 // put inner calls before it and preserve sibling order.
-                calls.sort_by_key(|call| call.end);
+                calls.sort_by_key(|call| call.offset);
                 let mut eager = Vec::new();
                 if !cond {
                     eager_calls(expr, &mut eager);

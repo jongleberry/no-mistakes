@@ -44,7 +44,24 @@ impl CallFinder<'_, '_, '_> {
         {
             return;
         }
+        // A preceding closure can mutate this receiver. Evaluate the publish
+        // against the frame after that closure has run.
+        let offset = call.start().to_u32();
+        if self.out.closures.iter().any(|event| event.offset <= offset) {
+            self.out.closures.push(super::helpers::ClosureCall {
+                offset,
+                scope: self.scope.clone(),
+                action: super::helpers::Action::Publish(Box::new(call.clone())),
+            });
+            return;
+        }
         let receiver = resolve_expr(&attr.value, self.scope);
+        if matches!(receiver, Some(Binding::Argument)) {
+            self.out
+                .findings
+                .push((line(), static_method, FindingKind::UnanalyzableArgument));
+            return;
+        }
         if static_method == "retry"
             && !matches!(receiver, Some(Binding::BoundTask(_)))
             && !matches!(&receiver, Some(Binding::Uncertain(u)) if u.bound_task)
@@ -127,10 +144,12 @@ impl CallFinder<'_, '_, '_> {
             );
         }
         self.out.closures.push(super::helpers::ClosureCall {
-            end: call.end().to_u32(),
-            line,
-            id: helper.id,
-            uncertain,
+            offset: call.end().to_u32(),
+            action: super::helpers::Action::Invoke {
+                line,
+                id: helper.id,
+                uncertain,
+            },
             scope,
         });
     }

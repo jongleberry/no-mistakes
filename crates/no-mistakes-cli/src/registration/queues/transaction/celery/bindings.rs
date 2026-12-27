@@ -14,6 +14,7 @@ pub(super) struct Helper {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum Binding {
     Local,
+    Argument,
     CeleryModule,
     CeleryCls,
     SharedTask,

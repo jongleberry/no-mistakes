@@ -86,7 +86,7 @@ impl ScopeBinding for Binding {
                 u.module_prefixes.insert(prefix.clone());
             }
             Self::TxBoundary => u.tx_boundary = true,
-            Self::External => u.external = true,
+            Self::External | Self::Argument => u.external = true,
             Self::ExternalSharedTask => {
                 u.external = true;
                 u.shared_task = true;

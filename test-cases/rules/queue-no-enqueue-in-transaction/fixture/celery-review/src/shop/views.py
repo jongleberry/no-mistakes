@@ -123,3 +123,14 @@ def change_task(order):
         dispatch(enable())
         dispatch(disable(), enable())
         dispatch(enable(), disable())
+        (enable(), task.delay(order))
+        (disable(), task.delay(order))
+
+
+def parameter_dispatch(order):
+    def dispatch(task=send_receipt):
+        task.delay(order)
+
+    with transaction.atomic():
+        dispatch(send_receipt)
+        dispatch()

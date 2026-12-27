@@ -7,16 +7,23 @@ use super::{
     scope::TxState,
     walk::{Violation, Walker},
 };
-use no_mistakes_dynamodb_engine::python::scope_flow::{bind_params, ScopeBinding};
-use ruff_python_ast::StmtFunctionDef;
+use no_mistakes_dynamodb_engine::python::scope_flow::bind_params;
+use ruff_python_ast::{ExprCall, StmtFunctionDef};
 use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
+mod frames;
+pub(super) enum Action {
+    Invoke {
+        line: usize,
+        id: u32,
+        uncertain: Option<FindingKind>,
+    },
+    Publish(Box<ExprCall>),
+}
 pub(super) struct ClosureCall {
-    pub(super) end: u32,
-    pub(super) line: usize,
-    pub(super) id: u32,
-    pub(super) uncertain: Option<FindingKind>,
+    pub(super) offset: u32,
+    pub(super) action: Action,
     pub(super) scope: Scope,
 }
 
@@ -86,13 +93,31 @@ impl Walker<'_, '_> {
     ) {
         let mut pending = calls.into_iter();
         while let Some(ClosureCall {
-            end,
-            line,
-            id,
-            uncertain,
+            offset,
             scope,
+            action,
         }) = pending.next()
         {
+            let (line, id, uncertain) = match action {
+                Action::Invoke {
+                    line,
+                    id,
+                    uncertain,
+                } => (line, id, uncertain),
+                Action::Publish(call) => {
+                    if let Some((in_tx, out)) = self.effects.destination(tx) {
+                        super::calls::CallFinder {
+                            source: self.source,
+                            targets: self.targets,
+                            scope: &scope,
+                            in_tx,
+                            out,
+                        }
+                        .check_call(&call);
+                    }
+                    continue;
+                }
+            };
             let Some((owner, node)) = self.effects.nested.get(&id).cloned() else {
                 continue;
             };
@@ -119,7 +144,9 @@ impl Walker<'_, '_> {
                     );
                 }
             }
-            bind_params(&node.parameters, &mut inner, Binding::Local);
+            // Nested helper parameters can carry a task. An unproven
+            // argument or default goes through the analysis policy.
+            bind_params(&node.parameters, &mut inner, Binding::Argument);
             let outer = self.effects.current.replace(id);
             let (prev_loop, prev_try) =
                 (self.loop_exits.take(), std::mem::take(&mut self.try_states));
@@ -130,7 +157,7 @@ impl Walker<'_, '_> {
                 id,
                 owner,
                 &inner,
-                uncertain.is_some() || !eager.contains(&end),
+                uncertain.is_some() || !eager.contains(&offset),
             );
             self.effects
                 .restore_frame(outer, &scope, caller, pending.as_mut_slice());
@@ -150,48 +177,6 @@ impl Walker<'_, '_> {
                         .map(|(_, next, maybe)| (line, next, uncertain.clone().or(maybe))),
                 );
             }
-        }
-    }
-}
-
-impl Effects {
-    fn write_nonlocals(&mut self, id: u32, owner: Option<u32>, inner: &Scope, conditional: bool) {
-        let Some(names) = self.nonlocals.remove(&id) else {
-            return;
-        };
-        let Some(frame) = self.frames.get_mut(&owner) else {
-            return;
-        };
-        for name in names {
-            let value = inner.get(&name).cloned().unwrap_or(Binding::Local);
-            let old = frame.get(&name).cloned().unwrap_or(Binding::Local);
-            let next = if old != value && conditional {
-                old.combine_uncertain(value)
-            } else {
-                value
-            };
-            frame.insert(name, next);
-        }
-    }
-
-    fn restore_frame(
-        &mut self,
-        outer: Option<u32>,
-        before: &Scope,
-        caller: &mut Scope,
-        pending: &mut [ClosureCall],
-    ) {
-        let Some(frame) = self.frames.remove(&outer) else {
-            return;
-        };
-        for (name, binding) in frame {
-            if before.get(&name) == Some(&binding) {
-                continue;
-            }
-            for call in pending.iter_mut() {
-                call.scope.insert(name.clone(), binding.clone());
-            }
-            caller.insert(name, binding);
         }
     }
 }

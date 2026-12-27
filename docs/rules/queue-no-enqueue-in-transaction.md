@@ -12,6 +12,7 @@ task also publishes a message. The rule recognizes the task through its first
 positional parameter and resolves relative imports such as `from .tasks import send_receipt`.
 For a file in `src/shop`, set `tests.python.packages` to include `src` so
 `.tasks` resolves to `shop.tasks`.
+Publishing through a nested helper parameter follows the `unanalyzable` policy.
 Creating a signature with `.s(...)`, passing a deferred callback to
 `transaction.on_commit`, or submitting after the block exits stays clean.
 Receivers rebound unconditionally before a call drop their task binding; receivers rebound on only

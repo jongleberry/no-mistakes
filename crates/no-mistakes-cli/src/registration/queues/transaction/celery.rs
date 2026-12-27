@@ -85,6 +85,7 @@ pub(crate) fn collect(
                     }
                     calls::FindingKind::UnanalyzableExternal
                     | calls::FindingKind::UnanalyzableRebound
+                    | calls::FindingKind::UnanalyzableArgument
                     | calls::FindingKind::UnanalyzableHelper
                     | calls::FindingKind::UnanalyzableReboundTx => {
                         let body = match kind {
@@ -93,6 +94,9 @@ pub(crate) fn collect(
                             ),
                             calls::FindingKind::UnanalyzableRebound => format!(
                                 "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit."
+                            ),
+                            calls::FindingKind::UnanalyzableArgument => format!(
+                                "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is a helper parameter. Bind the task locally or move the call after commit."
                             ),
                             calls::FindingKind::UnanalyzableHelper => format!(
                                 "Cannot verify Celery `.{method}(...)` inside transaction because the helper is conditionally rebound across branches. Keep the helper binding unambiguous, or move the call after commit."

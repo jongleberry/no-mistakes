@@ -1,23 +1,36 @@
+use super::Ancestor;
 use std::collections::{BTreeMap, BTreeSet};
+
+type Scope = (Vec<String>, bool);
 
 #[derive(Default)]
 pub(in super::super) struct Reads {
-    pub(in super::super) names: BTreeMap<String, BTreeSet<Vec<String>>>,
-    pub(super) parents: Vec<(String, Vec<String>, bool)>,
+    pub(in super::super) names: BTreeMap<String, BTreeSet<Scope>>,
+    pub(super) parents: Vec<(String, Vec<String>, Ancestor)>,
 }
 
 impl Reads {
     pub(in super::super) fn record(&mut self, source: &str, node: tree_sitter::Node<'_>) {
         if let Some(name) = static_const(source, node) {
+            let mut lexical = nesting(source, node);
+            let receiver = name.starts_with("self::");
+            if receiver {
+                // self:: starts at the current namespace, without a lexical
+                // search through enclosing modules or a top-level fallback.
+                if !class_receiver(node) {
+                    return;
+                }
+                lexical = lexical.pop().into_iter().collect();
+            }
             self.names
-                .entry(name)
+                .entry(name.trim_start_matches("self::").to_owned())
                 .or_default()
-                .insert(nesting(source, node));
+                .insert((lexical, receiver));
         }
         match node.kind() {
             "class" => {
                 if let Some((owner, choices)) = superclass(source, node) {
-                    self.parents.push((owner, choices, false));
+                    self.parents.push((owner, choices, Ancestor::Superclass));
                 }
             }
             "call" => self.mixins(source, node),
@@ -31,10 +44,14 @@ impl Reads {
         let Some(method) = node.child_by_field_name("method") else {
             return;
         };
-        if !matches!(&source[method.byte_range()], "include" | "prepend")
-            || node
-                .child_by_field_name("receiver")
-                .is_some_and(|receiver| receiver.kind() != "self")
+        let kind = match &source[method.byte_range()] {
+            "include" => Ancestor::Included,
+            "prepend" => Ancestor::Prepended,
+            _ => return,
+        };
+        if node
+            .child_by_field_name("receiver")
+            .is_some_and(|receiver| receiver.kind() != "self")
             || !node
                 .parent()
                 .and_then(|body| body.parent())
@@ -51,14 +68,15 @@ impl Reads {
         };
         // Ruby adds the last argument first, so the first has precedence.
         let mut cursor = args.walk();
-        let modules: Vec<_> = args
+        let start = self.parents.len();
+        for name in args
             .named_children(&mut cursor)
             .filter_map(|arg| constant_name(source, arg))
-            .collect();
-        for name in modules.into_iter().rev() {
+        {
             self.parents
-                .push((owner.clone(), candidates(&scope, &name).collect(), true));
+                .push((owner.clone(), candidates(&scope, &name).collect(), kind));
         }
+        self.parents[start..].reverse();
     }
 }
 
@@ -154,11 +172,23 @@ fn constant_name(source: &str, mut node: tree_sitter::Node<'_>) -> Option<String
         };
         node = scope;
     }
-    if node.kind() == "constant" {
+    if node.kind() == "constant" || (node.kind() == "self" && !parts.is_empty()) {
         parts.push(&source[node.byte_range()]);
     } else if node.kind() != "scope_resolution" {
         return None;
     }
     parts.reverse();
     Some(parts.join("::"))
+}
+
+// In an instance method self is an object, not the surrounding class.
+fn class_receiver(mut node: tree_sitter::Node<'_>) -> bool {
+    while let Some(parent) = node.parent() {
+        match parent.kind() {
+            "class" | "module" => return true,
+            "method" | "singleton_method" | "singleton_class" => return false,
+            _ => node = parent,
+        }
+    }
+    false
 }

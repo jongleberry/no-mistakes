@@ -1,4 +1,5 @@
 class Receipt
+  include Zeta
   include Billing
 
   def tax_rate

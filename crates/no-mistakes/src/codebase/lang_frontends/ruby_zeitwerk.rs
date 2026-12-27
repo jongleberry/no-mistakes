@@ -6,9 +6,16 @@ use std::path::PathBuf;
 mod constants;
 pub(super) use constants::Reads;
 
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Ancestor {
+    Superclass,
+    Included,
+    Prepended,
+}
+
 fn inherited<'a>(
     scope: &'a [String],
-    parents: &'a BTreeMap<String, Vec<String>>,
+    parents: &'a BTreeMap<String, Vec<(Ancestor, String)>>,
 ) -> impl Iterator<Item = &'a String> {
     let mut seen = BTreeSet::new();
     let mut stack: Vec<_> = scope
@@ -18,7 +25,7 @@ fn inherited<'a>(
         .flatten()
         .collect();
     std::iter::from_fn(move || {
-        while let Some(base) = stack.pop() {
+        while let Some((_, base)) = stack.pop() {
             if seen.insert(base) {
                 stack.extend(parents.get(base).into_iter().flatten());
                 return Some(base);
@@ -49,20 +56,24 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
             continue;
         };
         let parents = inheritance.entry(package).or_insert_with(BTreeMap::new);
-        for (class, alternatives, mixin) in &info.parents {
+        for (class, alternatives, kind) in &info.parents {
             if let Some(base) = alternatives
                 .iter()
                 .find(|name| app.contains_key(zeitwerk_rel(name).as_str()))
                 .or_else(|| alternatives.last())
             {
                 let ancestors = parents.entry(class.clone()).or_insert_with(Vec::new);
-                if *mixin {
-                    ancestors.push(base.clone());
-                } else {
-                    ancestors.insert(0, base.clone());
-                }
+                ancestors.push((*kind, base.clone()));
             }
         }
+    }
+    // Pop prepends before includes and includes before the superclass.
+    // A stable sort leaves the latest call first within each group.
+    for ancestors in inheritance
+        .values_mut()
+        .flat_map(|classes| classes.values_mut())
+    {
+        ancestors.sort_by_key(|(kind, _)| *kind);
     }
     for (path, info) in reads {
         let file = &facts.files[&path];
@@ -72,13 +83,13 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
         let parents = &inheritance[&file.package];
         for (name, scopes) in info.names {
             let key = zeitwerk_rel(&name);
-            for scope in scopes {
+            for (scope, receiver) in scopes {
                 let Some(targets) = scope
                     .iter()
                     .rev()
                     .chain(inherited(&scope, parents))
                     .map(|prefix| format!("{}/{key}", zeitwerk_rel(prefix)))
-                    .chain(std::iter::once(key.clone()))
+                    .chain((!receiver).then(|| key.clone()))
                     .find_map(|candidate| app.get(candidate.as_str()))
                 else {
                     continue;

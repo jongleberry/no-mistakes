@@ -9,3 +9,7 @@ shares its name.
 
 The receipt reads a constant from an included module. The spaced spec
 writes a qualified name with whitespace and a comment between segments.
+
+The receipt models exercise separate includes, multiple arguments and a
+prepend followed by an include. In the module body, `self::Price` should
+reach the same model as the fully qualified name.

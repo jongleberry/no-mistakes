@@ -30,7 +30,11 @@ fn mask(
             code[range.clone()].copy_from_slice(&source.as_bytes()[range]);
         }
         let mut cursor = node.walk();
+        // The visitor records Ruby mixins in execution order. Reverse only
+        // the newly pushed siblings so the first one is popped first.
+        let start = pending.len();
         pending.extend(node.named_children(&mut cursor));
+        pending[start..].reverse();
     }
     String::from_utf8(code).expect("Syntax mask preserves UTF-8")
 }

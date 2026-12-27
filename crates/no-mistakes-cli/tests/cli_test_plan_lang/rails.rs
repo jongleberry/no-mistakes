@@ -96,7 +96,11 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
     for (changed, expected) in [
         (
             "app/models/admin/billing/price.rb",
-            vec!["spec/models/relative_spec.rb", "spec/models/spaced_spec.rb"],
+            vec![
+                "spec/models/relative_spec.rb",
+                "spec/models/self_spec.rb",
+                "spec/models/spaced_spec.rb",
+            ],
         ),
         (
             "app/models/billing/price.rb",
@@ -112,7 +116,15 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
         ),
         (
             "app/models/billing/taxes/rate.rb",
-            vec!["spec/models/receipt_spec.rb"],
+            vec![
+                "spec/models/batch_spec.rb",
+                "spec/models/local_spec.rb",
+                "spec/models/receipt_spec.rb",
+            ],
+        ),
+        (
+            "app/models/zeta/taxes/rate.rb",
+            vec!["spec/models/zeta_spec.rb"],
         ),
         (
             "app/models/taxes/rate.rb",

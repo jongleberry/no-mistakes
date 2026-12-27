@@ -1,5 +1,5 @@
 use super::QueueVisitor;
-use crate::extract_helpers::{processor_path, processor_specifier};
+use crate::extract_helpers::processor_path;
 use crate::extract_job_id::referenced_symbol;
 use crate::extract_model::ProcessorModule;
 use crate::source::line_number;
@@ -51,43 +51,48 @@ impl<'a> QueueVisitor<'a> {
         let source = match expr {
             Expression::TemplateLiteral(template) => processor_path(template, self.scoping)?,
             Expression::CallExpression(call) => self.joined_path(call)?,
-            Expression::Identifier(id) => {
-                if self.scoping.is_some_and(|scope| {
-                    referenced_symbol(self, id)
-                        .is_none_or(|symbol| !scope.symbol_flags(symbol).is_import())
-                }) {
-                    return None;
-                }
-                if let Some(import) = self
-                    .facts
-                    .imports
-                    .iter()
-                    .find(|i| i.local == id.name.as_str())
-                {
-                    return Some(ProcessorModule {
-                        source: import.source.clone(),
-                        default_export: import.imported == "default",
-                    });
-                }
-                return Some(ProcessorModule {
-                    source: self.namespace_imports.get(id.name.as_str())?.clone(),
-                    default_export: false,
-                });
-            }
-            _ => {
-                let source = processor_specifier(expr, &self.namespace_imports)?;
-                let default_export = matches!(expr, Expression::StaticMemberExpression(member)
-                    if member.property.name == "default"
-                        && matches!(member.object.get_inner_expression(), Expression::Identifier(_)));
-                return Some(ProcessorModule {
-                    source,
-                    default_export,
-                });
-            }
+            _ => return self.imported_processor(expr),
         };
         Some(ProcessorModule {
             source,
             default_export: true,
+        })
+    }
+
+    fn imported_processor(&self, expr: &Expression<'_>) -> Option<ProcessorModule> {
+        let mut root = expr;
+        while let Expression::StaticMemberExpression(member) = root {
+            root = member.object.get_inner_expression();
+        }
+        let Expression::Identifier(id) = root else {
+            return None;
+        };
+        // A parameter or local can shadow either form of import.
+        if self.scoping.is_some_and(|scope| {
+            referenced_symbol(self, id).is_none_or(|symbol| !scope.symbol_flags(symbol).is_import())
+        }) {
+            return None;
+        }
+        if matches!(expr, Expression::Identifier(_)) {
+            if let Some(import) = self
+                .facts
+                .imports
+                .iter()
+                .find(|i| i.local == id.name.as_str())
+            {
+                return Some(ProcessorModule {
+                    source: import.source.clone(),
+                    default_export: import.imported == "default",
+                });
+            }
+        }
+        let source = self.namespace_imports.get(id.name.as_str())?.clone();
+        let default_export = matches!(expr, Expression::StaticMemberExpression(member)
+            if member.property.name == "default"
+                && matches!(member.object.get_inner_expression(), Expression::Identifier(_)));
+        Some(ProcessorModule {
+            source,
+            default_export,
         })
     }
 

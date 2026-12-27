@@ -42,20 +42,6 @@ pub(super) fn literal_or_import(
     }
 }
 
-pub(super) fn processor_specifier(
-    expr: &Expression<'_>,
-    namespace_imports: &HashMap<String, String>,
-) -> Option<String> {
-    let mut root = expr.get_inner_expression();
-    while let Expression::StaticMemberExpression(member) = root {
-        root = member.object.get_inner_expression();
-    }
-    let Expression::Identifier(id) = root else {
-        return None;
-    };
-    namespace_imports.get(id.name.as_str()).cloned()
-}
-
 pub(super) fn processor_path(
     template: &oxc_ast::ast::TemplateLiteral<'_>,
     scoping: Option<&oxc_semantic::Scoping>,

@@ -74,12 +74,29 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
             .filter(|p| crate::file_scope::producer_in_scope(root, p, test_scope))
             .filter_map(|p| unresolved_producer(root, p)),
     );
-    out.extend(
-        workers
-            .iter()
-            .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
-            .filter_map(|w| unresolved_worker(root, w, facts)),
-    );
+    for worker in workers
+        .iter()
+        .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
+    {
+        let mut warn = |kind, message: &str| {
+            out.push(Diagnostic {
+                kind,
+                severity: Severity::Warning,
+                file: relative_string(root, &worker.site.file),
+                line: worker.site.line,
+                message: message.to_string(),
+            })
+        };
+        if worker.queue.is_none() {
+            warn(
+                DiagnosticKind::AnalysisNote,
+                "dynamic or unresolved queue worker",
+            );
+        }
+        if let Some(message) = processor_warning(worker, facts) {
+            warn(DiagnosticKind::ProcessorWarning, message);
+        }
+    }
     dedup_sorted(out)
 }
 
@@ -93,33 +110,20 @@ fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagn
     })
 }
 
-fn unresolved_worker(
-    root: &Path,
+fn processor_warning(
     worker: &InternalWorker,
     facts: &HashMap<PathBuf, FileFacts>,
-) -> Option<Diagnostic> {
-    let message = if worker.queue.is_none() {
-        "dynamic or unresolved queue worker"
-    } else if worker.site.processor_specifier.is_some() && worker.site.processor_file.is_none() {
-        "cannot resolve queue worker processor"
-    } else if worker.site.processor_file.as_ref().is_some_and(|file| {
-        let processor = &facts[file];
-        processor.referenced_jobs_dynamic
-            || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor))
-    }) {
-        "cannot determine job dispatch in queue worker processor"
-    } else {
-        return None;
+) -> Option<&'static str> {
+    let module = worker.site.processor_specifier.as_ref()?;
+    let Some(file) = &worker.site.processor_file else {
+        return Some("cannot resolve queue worker processor");
     };
-    Some(Diagnostic {
-        kind: if worker.queue.is_none() {
-            DiagnosticKind::AnalysisNote
-        } else {
-            DiagnosticKind::ProcessorWarning
-        },
-        severity: Severity::Warning,
-        file: relative_string(root, &worker.site.file),
-        line: worker.site.line,
-        message: message.to_string(),
-    })
+    let processor = &facts[file];
+    // Forwarding the job can hide a second dispatcher even after a literal match.
+    let untracked_default =
+        module.default_export && processor.has_default_function && !processor.tracked_default_job;
+    (processor.referenced_jobs_dynamic
+        || untracked_default
+        || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor)))
+    .then_some("cannot determine job dispatch in queue worker processor")
 }

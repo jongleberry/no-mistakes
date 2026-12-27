@@ -26,3 +26,9 @@ new Worker("linen", inline);
 new Worker("linen", path.join(__dirname, dynamicFile));
 import * as processors from "./namespace";
 new Worker("linen", processors.default);
+import * as shadowed from "./wrong";
+export function start(shadowed) {
+  return new Worker("linen", shadowed.default);
+}
+new Worker(dynamicQueue, `${__dirname}/absent.js`);
+new Worker("linen", `${__dirname}/forward.js`);

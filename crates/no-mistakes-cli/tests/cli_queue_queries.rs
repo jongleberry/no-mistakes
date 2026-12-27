@@ -311,7 +311,7 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         assert!(output.status.success());
         let edges = json(&output);
         let edges = edges.as_array().unwrap();
-        assert_eq!(edges.len(), 6);
+        assert_eq!(edges.len(), 7);
         assert_eq!(edges[0]["kind"], "queue-enqueue");
         let workers: Vec<_> = edges
             .iter()
@@ -322,6 +322,7 @@ fn queue_processor_path_links_only_the_resolved_processor() {
             workers,
             [
                 ("loom.ts#bleach", "finish.ts"),
+                ("loom.ts#bleach", "forward.ts"),
                 ("loom.ts#bleach", "join.ts"),
                 ("loom.ts#bleach", "mixed.ts"),
                 ("loom.ts#bleach", "namespace.ts"),
@@ -330,15 +331,18 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         );
         let warnings = String::from_utf8_lossy(&output.stderr);
         assert!(warnings.contains("dye.ts:3 cannot resolve queue worker processor"));
-        for line in [4, 5, 16, 17, 19] {
+        for line in [4, 5, 16, 17, 19, 34] {
             assert!(warnings.contains(&format!("dye.ts:{line} cannot determine job dispatch")));
         }
-        for line in [7, 15, 26] {
+        for line in [7, 15, 26, 31] {
             assert!(warnings.contains(&format!("dye.ts:{line} cannot determine queue processor")));
         }
         assert!(!warnings.contains("dynamic or unresolved queue producer"));
         assert!(!warnings.contains("dye.ts:23 "));
         assert!(!warnings.contains("dye.ts:25 "));
         assert!(!warnings.contains("dye.ts:28 "));
+        assert!(warnings.contains("dye.ts:33 cannot resolve queue worker processor"));
+        assert!(!warnings.contains("dynamic or unresolved queue worker"));
+        assert!(!warnings.contains("spawn.ts:5 "));
     }
 }

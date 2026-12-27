@@ -18,4 +18,10 @@ projects:
           "join.ts",
           "filtered.ts",
           "namespace.ts",
+          "forward.ts",
+          "spawn.ts",
         ]
+queues:
+  factories:
+    worker:
+      - { callee: spawn, name: 0, processor: 1 }

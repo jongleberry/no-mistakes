@@ -7,12 +7,15 @@ A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local
 `const`. A file processor or default import with a tracked, unfiltered
 default function receives all observed jobs on its queue. A direct namespace
-access such as `processors.default` also selects the default function.
+access such as `processors.default` also selects the default function
+when `processors` refers to the import. A shadowing parameter cannot
+create that link.
 Named imports cannot inherit links from an unrelated default export.
 
 The CLI warns on stderr when a processor cannot be followed or its
-dispatch is uncertain. If a processor compares `job.name` with a literal
-and also dispatches dynamically, the graph keeps the literal link and
-warns that other jobs may be missing.
+dispatch is uncertain, even when the queue name is dynamic. If a processor
+compares `job.name` with a literal and also dispatches dynamically or
+forwards the job, the graph keeps the literal link and warns that other
+jobs may be missing.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-edges.md)

@@ -4,3 +4,6 @@ export function process(job) {
 export function makeProcessor() {
   return process;
 }
+export function spawn(queue, handler) {
+  return { queue, handler };
+}

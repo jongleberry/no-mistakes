@@ -22,7 +22,10 @@ impl<'a> Trace<'_, 'a> {
             for step in found {
                 match step {
                     // An associated item or a variant belongs to its type.
-                    Found::Item(..) => next.push(step),
+                    Found::Item(_, type_name, owner) => {
+                        super::assoc::collect_assoc_member(self, owner, type_name, name);
+                        next.push(step);
+                    }
                     Found::Module(node) if name == "super" => {
                         next.extend(nodes[node].parent.map(Found::Module));
                     }
@@ -124,6 +127,13 @@ impl<'a> Trace<'_, 'a> {
             let block = &parsed.blocks[index];
             let declares = |decl: &Decl| decl.name == name && kind.fits(decl.kind.is_macro());
             if block.decls.iter().any(declares) {
+                if kind == Kind::Other && path.segments.len() > 1 {
+                    for (alias, target) in &parsed.type_aliases {
+                        if alias == name && target.block == Some(index) && !self.is_open(target) {
+                            return Some(self.follow(node, file, target, Kind::Other));
+                        }
+                    }
+                }
                 return Some(Vec::new());
             }
             let mut imported = None;
@@ -141,9 +151,9 @@ impl<'a> Trace<'_, 'a> {
                 if self.is_open(&glob.path) {
                     continue;
                 }
-                let hops = self.files.len();
+                let (files_len, hops_len) = (self.files.len(), self.hops.len());
                 let targets = self.follow(node, file, &glob.path, Kind::Any);
-                self.files.truncate(hops);
+                super::assoc::truncate_trace(self, files_len, hops_len);
                 for target in modules(&targets) {
                     let found = self.lookup(target, name, kind, Some(node), &mut Vec::new());
                     if found.is_some() {
@@ -157,7 +167,7 @@ impl<'a> Trace<'_, 'a> {
     }
 
     pub(super) fn is_open(&self, path: &ScopedPath) -> bool {
-        self.open.iter().any(|open| std::ptr::eq(*open, path))
+        super::assoc::is_open_path(self, path)
     }
 
     fn follow(
@@ -167,10 +177,7 @@ impl<'a> Trace<'_, 'a> {
         path: &'a ScopedPath,
         kind: Kind,
     ) -> Vec<Found<'a>> {
-        self.open.push(path);
-        let found = self.resolve(node, file, path, kind).unwrap_or_default();
-        self.open.pop();
-        found
+        super::assoc::follow_path(self, node, file, path, kind)
     }
 
     /// What an import brings in, or `None` when it brings in only the other
@@ -182,16 +189,6 @@ impl<'a> Trace<'_, 'a> {
         path: &'a ScopedPath,
         kind: Kind,
     ) -> Option<Vec<Found<'a>>> {
-        let start = self.files.len();
-        self.files.push(file);
-        let found = self.follow(node, file, path, kind);
-        if found.is_empty() && kind != Kind::Any {
-            let hops = self.files.len();
-            let other = self.follow(node, file, path, Kind::Any);
-            self.files
-                .truncate(if other.is_empty() { hops } else { start });
-            return other.is_empty().then_some(found);
-        }
-        Some(found)
+        super::assoc::import_path(self, node, file, path, kind)
     }
 }

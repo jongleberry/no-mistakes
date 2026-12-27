@@ -5,10 +5,14 @@ within the configured scope.
 
 Python compares pytest functions and test methods in `Test*` or unittest
 classes, excluding parametrized tests and modules or classes with `__test__ = False`.
-Pytest classes that define `__init__` or `__new__` are excluded unless they inherit
-from `unittest.TestCase`. PHP compares PHPUnit `test*` methods
-without parameters and follows base classes declared in the same file. Ruby compares RSpec example blocks and checks statement prefixes within each suite. Java and Kotlin
-compare JUnit `@Test` bodies, excluding repeated and parameterized cases.
+It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.
+Pytest classes with `__init__` or `__new__` are excluded unless they inherit
+from a unittest base. PHP compares public parameterless PHPUnit `test*`
+and `#[Test]` methods and follows base classes across selected files.
+Ruby compares RSpec example blocks, including `example`, `xexample` and
+`xspecify`, and checks statement prefixes within each suite. Java and Kotlin
+compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding
+repeated and parameterized cases.
 
 Native test files (`.rs`, `.cs`, `.swift`, `.go`) are parsed with `syn`,
 `tree-sitter-c-sharp`, `tree-sitter-swift`, and `tree-sitter-go` respectively.

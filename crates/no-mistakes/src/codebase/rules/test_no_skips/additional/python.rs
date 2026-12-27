@@ -36,9 +36,12 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
         in_function: false,
     };
     // A module mark also applies to tests defined before the assignment.
+    let mark = imports::last_mark(&module.body);
     let mut parametrized = false;
     for stmt in &module.body {
-        parametrized |= reader.assignment_mark(stmt);
+        if let Some((_, expr)) = mark.filter(|(s, _)| std::ptr::eq(*s, stmt)) {
+            parametrized = reader.mark(expr);
+        }
         reader.bind_global(stmt);
     }
     let globals = std::mem::take(&mut reader.imports);
@@ -46,10 +49,9 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
         match stmt {
             Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
             Stmt::ClassDef(class) => {
-                reader.unittest = class
-                    .bases()
-                    .iter()
-                    .any(|b| reader.name(b) == "unittest.TestCase");
+                let base = reader.base(class.bases());
+                let start = reader.cases.checkpoint();
+                reader.unittest = base != Some(false);
                 let pytest = class.name.starts_with("Test") && !class.body.iter().any(|stmt| {
                     matches!(stmt, Stmt::FunctionDef(f) if matches!(f.name.as_str(), "__init__" | "__new__"))
                 });
@@ -58,8 +60,8 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                     for d in &class.decorator_list {
                         params |= reader.mark(&d.expression);
                     }
-                    for item in &class.body {
-                        params |= reader.assignment_mark(item);
+                    if let Some((_, expr)) = imports::last_mark(&class.body) {
+                        params |= reader.mark(expr);
                     }
                     let hooks = reader.unittest && class.body.iter().any(|stmt| {
                         matches!(stmt, Stmt::FunctionDef(f) if f.name.starts_with("test"))
@@ -74,7 +76,20 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                         }
                     }
                 }
+                if base.is_none() {
+                    reader.cases.uncertain(start);
+                }
                 reader.unittest = false;
+                reader.imports.insert(
+                    class.name.to_string(),
+                    match base {
+                        Some(true) => "unittest.TestCase",
+                        Some(false) => "<local>",
+                        None => "<unknown>",
+                    }
+                    .into(),
+                );
+                continue;
             }
             Stmt::Try(_) | Stmt::If(_) => {
                 let saved = reader.imports.clone();
@@ -93,16 +108,6 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
 }
 
 impl Reader<'_> {
-    fn assignment_mark(&mut self, stmt: &Stmt) -> bool {
-        let Stmt::Assign(a) = stmt else {
-            return false;
-        };
-        a.targets
-            .iter()
-            .any(|e| e.as_name_expr().is_some_and(|n| n.id == "pytestmark"))
-            && self.mark(&a.value)
-    }
-
     fn line(&self, node: &impl Ranged) -> usize {
         self.starts
             .partition_point(|i| *i <= node.start().to_usize())

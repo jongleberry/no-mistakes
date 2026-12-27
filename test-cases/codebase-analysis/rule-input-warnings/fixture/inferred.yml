@@ -1,0 +1,14 @@
+projects:
+  web:
+    type: nextjs
+rules:
+  - rule: complexity
+    projects: [web]
+    include: ["ok.ts"]
+    options:
+      max: 1
+  - rule: forbidden-lint-suppressions
+    projects: [web]
+    options:
+      files: ["src/ok.ts"]
+      banBlanketDisable: true

@@ -114,6 +114,9 @@ mod cli_relative_directory_main;
 mod cli_rule_scope_test_files;
 #[path = "cli_rust_name_resolution.rs"]
 mod cli_rust_name_resolution;
+#[path = "cli_rust_symbol_recall.rs"]
+mod cli_rust_symbol_recall;
+
 #[path = "cli_rust_workspace_aliases.rs"]
 mod cli_rust_workspace_aliases;
 #[path = "cli_server.rs"]
@@ -216,6 +219,8 @@ mod cli_go_context;
 mod cli_go_program_plans;
 #[path = "cli_native_program_plans.rs"]
 mod cli_native_program_plans;
+#[path = "cli_native_runtime_reads.rs"]
+mod cli_native_runtime_reads;
 #[path = "cli_rust_name_proof.rs"]
 mod cli_rust_name_proof;
 #[path = "cli_test_plan_cargo_deleted.rs"]

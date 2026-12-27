@@ -101,6 +101,7 @@ pub fn diagnostics_prepared(
                 &mut loader(),
             );
         }
+        let bases = additional::Bases::new(&selected, sources);
         let swift = swift::judge(root, &selected, sources, &options);
         let per_file: Vec<Result<JudgedSkips>> = selected
             .par_iter()
@@ -141,7 +142,7 @@ pub fn diagnostics_prepared(
                             )
                         })
                 } else if additional::supports(path) {
-                    additional::collect(path, sources).map(|cases| cases.findings(&file, &options))
+                    additional::collect(&bases, path, sources).map(|cases| cases.findings(&file, &options, &mut unknown))
                 } else {
                     sources
                         .read_path(path)

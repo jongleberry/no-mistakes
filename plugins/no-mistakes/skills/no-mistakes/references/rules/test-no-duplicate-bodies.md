@@ -18,12 +18,17 @@ Named `bun:test` imports and default or named `node:test` imports are recognized
 Set the required rule-level `include` to the JavaScript, TypeScript, Rust
 (`.rs`), C# (`.cs`), Swift (`.swift`), Go (`.go`), Python (`.py`), PHP, Ruby, Java,
 and Kotlin test files to compare.
+
 Python compares pytest functions and test methods in `Test*` or unittest
 classes, excluding parametrized tests and modules or classes with `__test__ = False`.
-Pytest classes that define `__init__` or `__new__` are excluded unless they inherit
-from `unittest.TestCase`. PHP compares PHPUnit `test*` methods
-without parameters and follows base classes declared in the same file. Ruby compares RSpec example blocks and checks statement prefixes within each suite. Java and Kotlin
-compare JUnit `@Test` bodies, excluding repeated and parameterized cases.
+It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.
+Pytest classes with `__init__` or `__new__` are excluded unless they inherit
+from a unittest base. PHP compares public parameterless PHPUnit `test*`
+and `#[Test]` methods and follows base classes across selected files.
+Ruby compares RSpec example blocks, including `example`, `xexample` and
+`xspecify`, and checks statement prefixes within each suite. Java and Kotlin
+compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding
+repeated and parameterized cases.
 Use `exclude` to omit files from the comparison.
 
 A full check requires each active literal include to match a visible test

@@ -58,6 +58,13 @@ fn name_match(
     found
 }
 
+pub(super) fn receiver_can_reach(facts: &LangFactMap, source: &Path, target: &Path) -> bool {
+    let packages = |path: &Path| {
+        compiling_packages(EdgeKind::RustUse, facts, facts.files.get(path)?, &[])
+    };
+    name_match(facts, packages(source).as_deref(), packages(target).as_deref()) != NameMatch::Never
+}
+
 fn reference_target_allowed(
     kind: EdgeKind,
     facts: &LangFactMap,

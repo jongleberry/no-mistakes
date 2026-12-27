@@ -66,8 +66,20 @@ pub struct TestAnalysisContext<'a> {
     pub test_policy: playwright_tests::TestPolicy,
 }
 
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub enum AppMount {
+    #[default]
+    Absent,
+    Known(String),
+    Unresolved {
+        file: String,
+        line: u32,
+    },
+}
+
 #[derive(Default)]
 pub struct RouteIndex {
+    pub next_mount: AppMount,
     pub next_config: Option<PathBuf>,
     pub config_warning: Option<String>,
     pub aliases: crate::nextjs_redirect_destinations::mappings::Mappings,

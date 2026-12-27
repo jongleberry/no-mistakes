@@ -130,7 +130,7 @@ fn prepared_lang_entrypoints_match_standalone_queries() {
             .as_array()
             .unwrap()
             .len(),
-        3
+        4
     );
     assert!(
         crate::codebase::queries::call_sites::language_report_with_prepared(

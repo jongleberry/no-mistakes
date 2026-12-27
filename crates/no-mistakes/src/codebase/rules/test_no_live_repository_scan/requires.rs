@@ -106,8 +106,12 @@ impl Sites {
                 loads.sort_unstable();
             }
             let mut next_load: FxHashMap<&str, usize> = FxHashMap::default();
-            let requires = ts.imports.iter().filter(|i| i.kind == ImportKind::Require);
-            for import in requires {
+            // Created Node loaders have their own call-site diagnostics.
+            // Only plain requires line up with module_facts.loads above.
+            for (index, import) in ts.imports.iter().enumerate() {
+                if import.kind != ImportKind::Require || ts.is_loader_read(index) {
+                    continue;
+                }
                 let module = plain(&import.specifier);
                 if !import.computed && !is_enumerator_module(module, extra) {
                     continue;

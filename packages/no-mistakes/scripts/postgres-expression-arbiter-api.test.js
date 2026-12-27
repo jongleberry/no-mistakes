@@ -258,7 +258,12 @@ for (const [scenario, config, findings, advisories, subdirectory = ""] of [
       assert.deepEqual(await esm.check(options), report);
       const prepared = await cjs.analyzeProject({ ...options, reports: [{ type: "check" }] });
       assert.deepEqual(prepared.reports[0].result, report);
-      assert.deepEqual(report.warnings, []);
+      if (scenario === "postgres-ddl-unanalyzable" && config === "narrow.yml") {
+        assert.equal(report.warnings.length, 1);
+        assert.match(report.warnings[0], /postgres-idempotent-insert: options\.include .*other/u);
+      } else {
+        assert.deepEqual(report.warnings, []);
+      }
       assert.equal(report.rules.length, findings, config);
       assert.equal(policyAdvisories(report).length, advisories, config);
       if (subdirectory === "opaque-functions") {

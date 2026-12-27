@@ -123,6 +123,7 @@ pub(super) fn primitive(arg: &SiteArg) -> bool {
         | SiteArg::Null
         | SiteArg::Undefined
         | SiteArg::Scalar
+        | SiteArg::Imported(_)
         | SiteArg::Plain
         | SiteArg::Hidden
         | SiteArg::OpenObject(_) => true,
@@ -156,7 +157,7 @@ fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
         SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
         SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
         SiteArg::Plain => Val::Plain,
-        SiteArg::Scalar | SiteArg::Builder => Val::Unknown,
+        SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,
     }
 }
 

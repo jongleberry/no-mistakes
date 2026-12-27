@@ -26,9 +26,9 @@ rules:
 
 ## Options and defaults
 
-| Option | Default | Meaning |
-| --- | --- | --- |
-| `allow` | `[]` | Permitted skip kinds: `ignore`, `skip`, `conditional`, `disabled`. |
+| Option         | Default  | Meaning                                                                              |
+| -------------- | -------- | ------------------------------------------------------------------------------------ |
+| `allow`        | `[]`     | Permitted skip kinds: `ignore`, `skip`, `conditional`, `disabled`.                   |
 | `unanalyzable` | `advise` | What to do with a Swift class whose base is unknown: `advise`, `report` or `ignore`. |
 
 `include` is required. Unparseable native files produce a structured
@@ -43,20 +43,33 @@ require `skip`, including skips in the fuzz callback.
 Python recognizes pytest and unittest skips on test functions, methods and
 classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`
 and calls to `pytest.skip()` or `pytest.xfail()`. Unittest lifecycle hooks are checked
-for skips separately from test bodies.
+for skips separately from test bodies. The last direct assignment to
+`pytestmark` wins in each module or class. For example, assigning `[]` clears
+a previous skip. The collector follows local subclasses of `unittest.TestCase`
+and `IsolatedAsyncioTestCase`. It does not trace skips re-exported through
+helper modules such as `from helpers import skip` or `from .helpers import disabled`.
 A direct `__test__ = False` excludes a Python module or class. Pytest classes
 that define `__init__` or `__new__` are excluded unless they inherit from `unittest.TestCase`.
 Conditional decorators and guarded calls follow `allow: [conditional]`. This includes
 the right side of a short-circuit expression in Python, Ruby and PHP.
-PHPUnit tests, including subclasses of local test bases, and their `setUp`,
+PHPUnit discovery follows base classes across selected files and accepts public
+`test*` methods and methods marked with `#[PHPUnit\Framework\Attributes\Test]`,
+including imported aliases. Legacy `@test` comments are outside this scope.
+These tests and their `setUp`,
 `setUpBeforeClass` and `tearDown` hooks can call `markTestSkipped` or
 `markTestIncomplete` through `$this`, `self`, `static` or `parent`. RSpec
-examples can use `xit`, `skip` or `pending`. A literal `true` or string assigned to
+groups can use `xdescribe` or `xcontext`. Examples include `it`, `example`,
+`specify`, their `x` variants, `skip` and `pending`. Groups and examples accept
+bare `:skip` and `:pending` metadata. A literal `true` or string assigned to
 `skip:` or `pending:` on an example or group also counts. Lazy helpers like `let` and
 `subject` do not establish a skip. Java and Kotlin JUnit classes
-and tests use `@Disabled` for Jupiter or `@Ignore` for JUnit 4. Kotlin test
-annotations use `kotlin.test.Ignore`. An annotation from a different framework
-does not disable a test.
+and tests use `@Disabled` for Jupiter or `@Ignore` for JUnit 4. Class checks include Jupiter
+`@Nested` suites, inherited tests in the same file, `@TestFactory` and
+`@TestTemplate`. Kotlin's `kotlin.test.Test` accepts either runner's disable
+annotation, and `kotlin.test.Ignore` applies to either runner's tests.
+A Jupiter disable on a JUnit 4 test alone leaves it enabled.
+When a skip depends on an unresolved Python, PHP or JVM base class, the
+rule reports it as `unanalyzable`.
 
 ### Swift base classes
 

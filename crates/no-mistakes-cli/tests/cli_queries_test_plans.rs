@@ -32,6 +32,8 @@ mod cli_test_plan_lang;
 mod cli_test_plan_deleted_helpers;
 #[path = "cli_test_plan_namespace_peers.rs"]
 mod cli_test_plan_namespace_peers;
+#[path = "cli_test_plan_lang/elixir.rs"]
+mod cli_test_plan_elixir;
 #[path = "cli_test_plan_lang/kotlin.rs"]
 mod cli_test_plan_kotlin;
 #[path = "cli_test_plan_cargo_targets.rs"]
@@ -52,6 +54,8 @@ mod cli_test_plan_scope_manifests;
 mod cli_test_plan_scope_playwright;
 #[path = "cli_test_plan_playwright_devices.rs"]
 mod cli_test_plan_playwright_devices;
+#[path = "cli_test_plan_playwright_relative_goto.rs"]
+mod cli_test_plan_playwright_relative_goto;
 #[path = "cli_test_plan_playwright_setup_projects.rs"]
 mod cli_test_plan_playwright_setup_projects;
 #[path = "cli_test_plan_playwright_storage_projects.rs"]

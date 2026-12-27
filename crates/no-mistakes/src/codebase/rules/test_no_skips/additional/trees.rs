@@ -3,6 +3,8 @@ use super::php::php_method;
 use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
 
+mod deferred;
+use deferred::deferred;
 mod guards;
 mod locals;
 mod metadata;
@@ -16,7 +18,12 @@ pub(super) fn field<'s>(node: Node<'_>, key: &str, source: &'s str) -> &'s str {
         .map_or("", |n| &source[n.byte_range()])
 }
 
-pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
+pub(super) fn collect(
+    root: Node<'_>,
+    source: &str,
+    bases: &super::Bases,
+    file: Option<&super::PhpFile>,
+) -> Cases {
     let mut cases = Cases::default();
     let imports = children(root)
         .filter(|n| matches!(n.kind(), "import" | "import_declaration"))
@@ -27,22 +34,28 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
                 .trim_end_matches(';')
         })
         .collect::<Vec<_>>();
-    let classes = if is_php {
-        crate::codebase::lang_frontends::phpunit_classes(root, source)
-    } else {
-        Default::default()
-    };
-    let mut stack = vec![(root, false, None)];
+    let mut stack = vec![(root, Some(false), None)];
     while let Some((node, php, rspec)) = stack.pop() {
         let mut php = php;
         let mut rspec = rspec;
         match node.kind() {
             "class_declaration" => {
-                php = classes.contains(&node.start_byte());
+                php = file
+                    .and_then(|f| f.names.get(&node.start_byte()))
+                    .map_or(Some(false), |name| bases.is_test(name));
                 junit(node, source, &imports, &mut cases);
             }
-            "method_declaration" if php => {
-                php_method(node, source, &mut cases);
+            "method_declaration" if php != Some(false) => {
+                let start = cases.checkpoint();
+                php_method(
+                    node,
+                    source,
+                    &mut cases,
+                    file.is_some_and(|f| f.tests.contains(&node.start_byte())),
+                );
+                if php.is_none() {
+                    cases.uncertain(start);
+                }
                 continue;
             }
             "method_declaration" | "function_declaration" => {
@@ -56,9 +69,15 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
                 if deferred(node, source) {
                     continue;
                 }
-                if matches!(method, "describe" | "context") && matches!(receiver, "RSpec" | "") {
+                if matches!(method, "describe" | "context" | "xdescribe" | "xcontext")
+                    && matches!(receiver, "RSpec" | "")
+                {
                     rspec = Some(node.start_byte() as u32);
-                    metadata::inspect(node, source, &mut cases);
+                    if method.starts_with('x') {
+                        cases.skip(node.start_position().row + 1, AllowKind::Skip, method);
+                    } else {
+                        metadata::inspect(node, source, &mut cases);
+                    }
                 }
                 if rspec.is_some()
                     && receiver.is_empty()
@@ -74,10 +93,19 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
                 }
                 if rspec.is_some()
                     && receiver.is_empty()
-                    && matches!(method, "it" | "specify" | "xit" | "pending" | "skip")
+                    && matches!(
+                        method,
+                        "it" | "example"
+                            | "specify"
+                            | "xit"
+                            | "xexample"
+                            | "xspecify"
+                            | "pending"
+                            | "skip"
+                    )
                 {
                     let line = node.start_position().row + 1;
-                    if matches!(method, "xit" | "pending" | "skip") {
+                    if matches!(method, "xit" | "xexample" | "xspecify" | "pending" | "skip") {
                         cases.skip(line, AllowKind::Skip, method);
                     } else {
                         metadata::inspect(node, source, &mut cases);
@@ -96,7 +124,9 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
                 }
                 // A block registered with let, subject or another helper
                 // may never run. Only descend into known suite blocks.
-                if rspec.is_some() && !matches!(method, "describe" | "context") {
+                if rspec.is_some()
+                    && !matches!(method, "describe" | "context" | "xdescribe" | "xcontext")
+                {
                     continue;
                 }
             }
@@ -105,21 +135,6 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
         stack.extend(children(node).map(|n| (n, php, rspec)));
     }
     cases
-}
-
-fn deferred(node: Node<'_>, source: &str) -> bool {
-    let constructor = matches!(
-        (
-            field(node, "receiver", source),
-            field(node, "method", source)
-        ),
-        ("" | "Kernel" | "::Kernel", "proc" | "lambda") | ("Proc" | "::Proc", "new")
-    );
-    constructor
-        && !node.parent().is_some_and(|parent| {
-            parent.child_by_field_name("receiver") == Some(node)
-                && field(parent, "method", source) == "call"
-        })
 }
 
 pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {

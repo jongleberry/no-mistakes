@@ -1,0 +1,5 @@
+rules:
+  - rule: integration-test-no-mocks
+    tests: { playwright: [browser] }
+  - rule: vitest-project-mapping
+    scope: repository

@@ -2,7 +2,7 @@ use super::trees::{calls, children, field};
 use super::{native, Cases};
 use tree_sitter::Node;
 
-pub(super) fn php_method(node: Node<'_>, source: &str, cases: &mut Cases) {
+pub(super) fn php_method(node: Node<'_>, source: &str, cases: &mut Cases, attributed: bool) {
     let name = field(node, "name", source);
     let visibility = children(node)
         .find(|n| n.kind() == "visibility_modifier")
@@ -18,7 +18,7 @@ pub(super) fn php_method(node: Node<'_>, source: &str, cases: &mut Cases) {
         calls(node, source, true, cases);
         return;
     }
-    if !name.starts_with("test") || visibility != "public" {
+    if (!attributed && !name.starts_with("test")) || visibility != "public" {
         return;
     }
     let params = node

@@ -32,7 +32,9 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         return_targets: Vec::new(),
     };
     collector.bindings.collect_imported(program);
+    collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
+    collector.bindings.finish_captures();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();
@@ -100,6 +102,10 @@ impl Collector<'_> {
 }
 
 impl<'a> Visit<'a> for Collector<'_> {
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        self.bindings.append_operand(call, self.tags);
+        walk::walk_call_expression(self, call);
+    }
     fn visit_formal_parameter(&mut self, parameter: &FormalParameter<'a>) {
         if let (BindingPattern::BindingIdentifier(ident), Some(annotation)) =
             (&parameter.pattern, &parameter.type_annotation)

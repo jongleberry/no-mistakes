@@ -1,0 +1,18 @@
+rules:
+  - name: Inventory
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - {name: Shadow, file: Shadow.mts, kind: ts-literal-union, target: Shadow}
+        - {name: Direct, file: Direct.mts, kind: ts-literal-union, target: Direct}
+        - {name: Expected, file: Expected.mts, kind: ts-literal-union, target: Expected}
+        - {name: Other, file: Other.mts, kind: ts-literal-union, target: Other}
+        - {name: Wide, file: Wide.mts, kind: ts-literal-union, target: Wide}
+        - {name: Annotated, file: Annotated.mts, kind: ts-literal-union, target: Annotated}
+      comparisons:
+        - {left: Shadow, right: Expected}
+        - {left: Direct, right: Expected}
+        - {left: Other, right: Expected}
+        - {left: Wide, right: Expected}
+        - {left: Annotated, right: Expected}

@@ -1,6 +1,7 @@
 use super::trees::{children, field};
 use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
+mod containers;
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Framework {
@@ -12,6 +13,7 @@ enum Framework {
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Annotation {
     Test(Framework),
+    Nested,
     Parameterized,
     Disable(Framework),
 }
@@ -22,7 +24,8 @@ fn annotation(package: &str, name: &str) -> Option<Annotation> {
     Some(match (package, name) {
         ("org.junit", "Test") => Test(Junit4),
         ("org.junit", "Ignore") => Disable(Junit4),
-        ("org.junit.jupiter.api", "Test") => Test(Jupiter),
+        ("org.junit.jupiter.api", "Nested") => Annotation::Nested,
+        ("org.junit.jupiter.api", "Test" | "TestFactory" | "TestTemplate") => Test(Jupiter),
         ("org.junit.jupiter.api", "Disabled") => Disable(Jupiter),
         ("org.junit.jupiter.api", "RepeatedTest")
         | ("org.junit.jupiter.params", "ParameterizedTest") => Parameterized,
@@ -99,18 +102,13 @@ fn annotations(node: Node<'_>, source: &str, imports: &[&str]) -> Vec<(usize, An
 }
 
 fn matches_test(attrs: &[(usize, Annotation)], framework: Framework) -> bool {
-    attrs.iter().any(|(_, attr)| {
-        *attr == Annotation::Test(framework)
-            || (*attr == Annotation::Parameterized && framework == Framework::Jupiter)
+    attrs.iter().any(|(_, attr)| match attr {
+        Annotation::Test(test) => {
+            *test == framework || *test == Framework::Kotlin || framework == Framework::Kotlin
+        }
+        Annotation::Parameterized => framework != Framework::Junit4,
+        _ => false,
     })
-}
-
-fn class_has_test(node: Node<'_>, source: &str, imports: &[&str], framework: Framework) -> bool {
-    children(node)
-        .filter(|n| n.kind() == "class_body")
-        .flat_map(children)
-        .filter(|n| matches!(n.kind(), "method_declaration" | "function_declaration"))
-        .any(|method| matches_test(&annotations(method, source, imports), framework))
 }
 
 pub(super) fn junit(node: Node<'_>, source: &str, imports: &[&str], cases: &mut Cases) {
@@ -119,18 +117,21 @@ pub(super) fn junit(node: Node<'_>, source: &str, imports: &[&str], cases: &mut 
         let Annotation::Disable(framework) = attr else {
             continue;
         };
+        let (kind, name) = match framework {
+            Framework::Jupiter => (AllowKind::Disabled, "Disabled"),
+            Framework::Kotlin | Framework::Junit4 => (AllowKind::Ignore, "Ignore"),
+        };
         let applies = if node.kind() == "class_declaration" {
-            class_has_test(node, source, imports, framework)
+            let Some(applies) = containers::has_test(node, source, imports, framework) else {
+                cases.gaps.push((line, kind));
+                continue;
+            };
+            applies
         } else {
             matches_test(&attrs, framework)
         };
         if applies {
-            match framework {
-                Framework::Jupiter => cases.skip(line, AllowKind::Disabled, "Disabled"),
-                Framework::Kotlin | Framework::Junit4 => {
-                    cases.skip(line, AllowKind::Ignore, "Ignore");
-                }
-            }
+            cases.skip(line, kind, name);
         }
     }
     let test = attrs

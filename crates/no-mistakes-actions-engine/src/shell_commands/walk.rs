@@ -27,6 +27,7 @@ pub(super) fn read(source: Text, place: Place, script: &mut Script) {
 }
 
 pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
+    let reads = stdin::Reads::default();
     let mut ifs_modified = place.ifs_modified;
     let mut consumed: Vec<Range<usize>> = Vec::new();
     let mut pending = vec![root];
@@ -58,6 +59,7 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 let mut ctx = WalkCtx {
                     source,
                     root,
+                    reads: &reads,
                     consumed: &mut consumed,
                     script,
                 };
@@ -72,6 +74,7 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 let mut ctx = WalkCtx {
                     source,
                     root,
+                    reads: &reads,
                     consumed: &mut consumed,
                     script,
                 };
@@ -92,6 +95,7 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
 }
 
 struct WalkCtx<'a> {
+    reads: &'a stdin::Reads,
     source: &'a Text,
     root: Node<'a>,
     consumed: &'a mut Vec<Range<usize>>,
@@ -117,8 +121,10 @@ fn push(
         .consumed
         .iter()
         .any(|r| r.start <= node.start_byte() && node.end_byte() <= r.end);
+    let mut saved_output = false;
     let prints_only = match stdin::printed_command(&words) {
         Some((printer, args)) => {
+            saved_output = !already_consumed && ctx.reads.saved(ctx.source, ctx.root, node);
             already_consumed
                 || stdin::printer_is_harmless(
                     ctx.source,
@@ -136,6 +142,7 @@ fn push(
         range: (place.depth == 0).then(|| node.byte_range()),
         parent: place.parent,
         prints_only,
+        saved_output,
     };
     let inner = nested::scripts(&command);
     let proc_output = stdin::process_substitutions(

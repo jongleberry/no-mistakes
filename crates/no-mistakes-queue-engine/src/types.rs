@@ -81,6 +81,7 @@ impl fmt::Display for Severity {
 #[derive(Debug, Clone, Copy, Eq, PartialEq, Ord, PartialOrd)]
 pub enum DiagnosticKind {
     AnalysisNote,
+    ProcessorWarning,
     CheckAbstention,
     /// A configured policy did not judge a call. `check` follows
     /// `queues.unanalyzable`; `queues check` lists it only with `--include-diagnostics`.

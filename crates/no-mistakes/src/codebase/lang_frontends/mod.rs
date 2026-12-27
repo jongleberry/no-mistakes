@@ -33,6 +33,7 @@ mod kafka_topic_text;
 mod kotlin;
 pub(super) mod native_bases;
 pub(crate) mod native_syntax_gaps;
+pub(crate) mod package_scope;
 mod partition;
 mod php;
 pub(crate) mod pytest;

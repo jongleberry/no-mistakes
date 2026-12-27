@@ -117,3 +117,31 @@ impl Reader<'_> {
         }
     }
 }
+
+pub(super) fn last_mark(body: &[Stmt]) -> Option<(&Stmt, &Expr)> {
+    let mark = |e: &Expr| e.as_name_expr().is_some_and(|n| n.id == "pytestmark");
+    body.iter().rev().find_map(|s| match s {
+        Stmt::Assign(a) if a.targets.iter().any(mark) => Some((s, a.value.as_ref())),
+        Stmt::AnnAssign(a) if mark(&a.target) => Some((s, a.value.as_deref()?)),
+        _ => None,
+    })
+}
+
+impl Reader<'_> {
+    pub(super) fn base(&self, bases: &[Expr]) -> Option<bool> {
+        let mut result = Some(false);
+        for base in bases {
+            match self.name(base).as_str() {
+                "unittest.TestCase" | "unittest.IsolatedAsyncioTestCase"
+                    if !base.is_call_expr() =>
+                {
+                    return Some(true);
+                }
+                "<local>" => {}
+                "" if base.as_name_expr().is_some_and(|n| n.id == "object") => {}
+                _ => result = None,
+            }
+        }
+        result
+    }
+}

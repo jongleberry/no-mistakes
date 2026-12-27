@@ -60,6 +60,9 @@ pub(crate) fn native_semantic_seed_candidates(
     framework: Option<TestFramework>,
 ) -> NativeSemanticSeedResult {
     let mut candidates = Vec::new();
+    if matches!(framework, None | Some(TestFramework::Go)) {
+        candidates.extend(go_testdata(root, prepared, all_test_set));
+    }
     let mut untraceable = Vec::new();
     for seed in prepared
         .swift_resolved_analysis
@@ -153,3 +156,5 @@ fn record_seed(
     }
     candidates.extend(seeded);
 }
+
+include!("go_testdata.rs");

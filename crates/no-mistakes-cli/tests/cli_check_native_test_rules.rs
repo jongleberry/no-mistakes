@@ -224,3 +224,12 @@ fn multilingual_setup_skips_without_duplicate_bodies() {
         ],
     );
 }
+
+#[test]
+fn multilingual_test_containers() {
+    let root = rules_path("test-no-skips", "containers", "");
+    assert_saved_fixture(
+        "multilingual_containers",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}

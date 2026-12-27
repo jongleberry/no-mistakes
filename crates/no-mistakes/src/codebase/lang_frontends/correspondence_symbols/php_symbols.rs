@@ -1,8 +1,9 @@
 use super::{children, parsed, text, walk, SubjectSymbols};
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 mod phpunit;
+pub(crate) use phpunit::phpunit_classes;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
@@ -16,35 +17,6 @@ fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
         collect_namespace(nodes, namespace, source, &mut symbols);
     });
     symbols
-}
-
-pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> BTreeSet<usize> {
-    // Resolve imports in each namespace before linking classes across blocks.
-    let mut subclasses = BTreeMap::<String, Vec<(String, usize)>>::new();
-    each_namespace(root, source, |nodes, namespace| {
-        phpunit::each_parent(nodes, namespace, source, |node, parent| {
-            if let Some(name) = node.child_by_field_name("name") {
-                let class = qualified(namespace, text(name, source));
-                subclasses
-                    .entry(parent)
-                    .or_default()
-                    .push((class, node.start_byte()));
-            }
-        });
-    });
-
-    // Each parent is expanded at most once, regardless of declaration order.
-    let mut classes = BTreeSet::new();
-    let mut pending = vec!["phpunit.framework.testcase".to_owned()];
-    while let Some(parent) = pending.pop() {
-        if let Some(children) = subclasses.remove(&parent) {
-            for (name, start) in children {
-                classes.insert(start);
-                pending.push(name);
-            }
-        }
-    }
-    classes
 }
 
 fn each_namespace(root: Node<'_>, source: &str, mut visit: impl FnMut(&[Node<'_>], &str)) {
@@ -78,46 +50,52 @@ fn collect_namespace(
     symbols: &mut SubjectSymbols,
 ) {
     let mut imported = BTreeMap::new();
-    for declaration in nodes
-        .iter()
-        .filter(|node| node.kind() == "namespace_use_declaration")
-    {
-        if declaration.child_by_field_name("type").is_some() {
+    for &node in nodes {
+        if node.kind() == "namespace_use_declaration" {
+            imports(node, source, |alias, full| {
+                symbols.php_imports.insert(full.clone());
+                imported.insert(alias, full);
+            });
             continue;
         }
-        walk(*declaration, |node| {
-            if node.kind() != "namespace_use_clause" || node.child_by_field_name("type").is_some() {
-                return;
-            }
-            let Some(target) = children(node).next() else {
-                return;
-            };
-            let path = text(target, source).trim_start_matches('\\');
-            let alias = node.child_by_field_name("alias").map_or_else(
-                || path.rsplit('\\').next().unwrap_or(path),
-                |alias| text(alias, source),
-            );
-            let prefix = children(*declaration)
-                .find(|part| part.kind() == "namespace_name")
-                .map_or("", |part| text(part, source).trim_start_matches('\\'));
-            imported.insert(alias.to_ascii_lowercase(), qualified(prefix, path));
-        });
-    }
-    for &node in nodes {
-        if matches!(
-            node.kind(),
-            "class_declaration"
-                | "interface_declaration"
-                | "trait_declaration"
-                | "enum_declaration"
-        ) {
-            if let Some(name) = node.child_by_field_name("name") {
-                symbols
-                    .declarations
-                    .insert(qualified(namespace, text(name, source)));
+        if node.kind() == "class_declaration" {
+            if let Some(class) = phpunit::class(node, namespace, source, &imported) {
+                symbols.php_classes.push(class);
             }
         }
         walk(node, |node| {
+            if matches!(
+                node.kind(),
+                "class_declaration"
+                    | "interface_declaration"
+                    | "trait_declaration"
+                    | "enum_declaration"
+            ) {
+                if let Some(name) = node.child_by_field_name("name") {
+                    symbols
+                        .declarations
+                        .insert(qualified(namespace, text(name, source)));
+                }
+            }
+            if node.kind() == "use_declaration" {
+                for part in children(node) {
+                    let value = text(part, source);
+                    let target = match part.kind() {
+                        "name" => imported
+                            .get(&value.to_ascii_lowercase())
+                            .cloned()
+                            .unwrap_or_else(|| qualified(namespace, value)),
+                        "qualified_name" | "relative_name" => {
+                            let Some(name) = resolve_qualified(namespace, value, &imported) else {
+                                continue;
+                            };
+                            name
+                        }
+                        _ => continue,
+                    };
+                    symbols.php_imports.insert(target);
+                }
+            }
             let names: Vec<_> = match node.kind() {
                 "object_creation_expression"
                 | "class_constant_access_expression"
@@ -141,7 +119,6 @@ fn collect_namespace(
             }
         });
     }
-    phpunit::collect(nodes, namespace, source, symbols);
 }
 
 fn resolve_qualified(
@@ -164,11 +141,36 @@ fn resolve_qualified(
 }
 
 fn qualified(namespace: &str, name: &str) -> String {
-    let full = if namespace.is_empty() {
-        name.to_owned()
+    let namespace = namespace.replace('\\', ".");
+    let name = name.replace('\\', ".");
+    if namespace.is_empty() {
+        name.to_ascii_lowercase()
     } else {
-        format!("{namespace}.{name}")
-    };
-    // A grouped use declaration supplies its prefix in PHP source notation.
-    full.replace('\\', ".").to_ascii_lowercase()
+        format!("{namespace}.{name}").to_ascii_lowercase()
+    }
+}
+
+fn imports(node: Node<'_>, source: &str, mut visit: impl FnMut(String, String)) {
+    if node.child_by_field_name("type").is_some() {
+        return;
+    }
+    let declaration = node;
+    walk(declaration, |node| {
+        if node.kind() != "namespace_use_clause" || node.child_by_field_name("type").is_some() {
+            return;
+        }
+        let Some(target) = children(node).next() else {
+            return;
+        };
+        let path = text(target, source).trim_start_matches('\\');
+        let alias = node.child_by_field_name("alias").map_or_else(
+            || path.rsplit('\\').next().unwrap_or(path),
+            |alias| text(alias, source),
+        );
+        let prefix = children(declaration)
+            .find(|part| part.kind() == "namespace_name")
+            .map_or("", |part| text(part, source).trim_start_matches('\\'));
+        let full = qualified(prefix, path);
+        visit(alias.to_ascii_lowercase(), full);
+    });
 }

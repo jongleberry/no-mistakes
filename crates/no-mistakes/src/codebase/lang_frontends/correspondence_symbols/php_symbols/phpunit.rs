@@ -1,85 +1,18 @@
-use super::{children, qualified, text, walk, SubjectSymbols};
+use super::{children, qualified, text, walk};
 use crate::codebase::lang_frontends::facts::PhpClass;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
-/// Record literal targets separately until the receiver's ancestry is known.
-pub(super) fn collect(
-    nodes: &[Node<'_>],
-    namespace: &str,
-    source: &str,
-    symbols: &mut SubjectSymbols,
-) {
-    each_parent(nodes, namespace, source, |node, parent| {
-        if let Some(class) = class(node, namespace, source, parent) {
-            symbols.php_classes.push(class);
-        }
-    });
-}
-
-pub(super) fn each_parent(
-    nodes: &[Node<'_>],
-    namespace: &str,
-    source: &str,
-    mut visit: impl FnMut(Node<'_>, String),
-) {
-    let mut imports = BTreeMap::new();
-    for &node in nodes {
-        match node.kind() {
-            "namespace_use_declaration" if node.child_by_field_name("type").is_none() => {
-                let prefix = children(node)
-                    .find(|n| n.kind() == "namespace_name")
-                    .map_or("", |n| text(n, source).trim_start_matches('\\'));
-                walk(node, |part| {
-                    if part.kind() == "namespace_use_clause"
-                        && part.child_by_field_name("type").is_none()
-                    {
-                        if let Some(target) = children(part).next() {
-                            let full = text(target, source).trim_start_matches('\\');
-                            let name = part.child_by_field_name("alias").map_or_else(
-                                || full.rsplit('\\').next().unwrap_or(full),
-                                |alias| text(alias, source),
-                            );
-                            imports.insert(name.to_ascii_lowercase(), qualified(prefix, full));
-                        }
-                    }
-                });
-            }
-            "class_declaration" => {
-                if let Some(parent) = resolve_parent(node, namespace, source, &imports) {
-                    visit(node, parent);
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-fn resolve_parent(
+pub(super) fn class(
     node: Node<'_>,
     namespace: &str,
     source: &str,
     imports: &BTreeMap<String, String>,
-) -> Option<String> {
+) -> Option<PhpClass> {
+    let name = qualified(namespace, text(node.child_by_field_name("name")?, source));
     let base = children(node).find(|n| n.kind() == "base_clause")?;
     let raw = text(children(base).next()?, source);
-    let (first, rest) = raw.split_once('\\').unwrap_or((raw, ""));
-    let parent = if let Some(global) = raw.strip_prefix('\\') {
-        qualified("", global)
-    } else if let Some(prefix) = imports.get(&first.to_ascii_lowercase()) {
-        if rest.is_empty() {
-            prefix.clone()
-        } else {
-            qualified(prefix, rest)
-        }
-    } else {
-        qualified(namespace, raw.trim_start_matches("namespace\\"))
-    };
-    Some(parent)
-}
-
-fn class(node: Node<'_>, namespace: &str, source: &str, parent: String) -> Option<PhpClass> {
-    let name = qualified(namespace, text(node.child_by_field_name("name")?, source));
+    let parent = resolve(raw, namespace, imports);
     let mut mocks = BTreeSet::new();
     walk(node, |call| {
         if call.kind() != "member_call_expression" {
@@ -145,4 +78,76 @@ fn class_argument<'a>(args: Node<'a>, param_names: &[&str], source: &str) -> Opt
     };
     let name = arg.child_by_field_name("name");
     children(arg).find(|child| Some(*child) != name && child.kind() != "reference_modifier")
+}
+
+fn resolve(raw: &str, namespace: &str, imports: &BTreeMap<String, String>) -> String {
+    let (first, rest) = raw.split_once('\\').unwrap_or((raw, ""));
+    if let Some(global) = raw.strip_prefix('\\') {
+        qualified("", global)
+    } else if let Some(prefix) = imports.get(&first.to_ascii_lowercase()) {
+        if rest.is_empty() {
+            prefix.clone()
+        } else {
+            qualified(prefix, rest)
+        }
+    } else {
+        qualified(namespace, raw.trim_start_matches("namespace\\"))
+    }
+}
+
+#[derive(Default)]
+pub(crate) struct Classes {
+    pub(crate) bases: BTreeMap<String, Option<String>>,
+    pub(crate) names: BTreeMap<usize, String>,
+    pub(crate) tests: BTreeSet<usize>,
+}
+
+pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
+    let mut classes = Classes::default();
+    super::each_namespace(root, source, |nodes, namespace| {
+        let mut imports = BTreeMap::new();
+        for &node in nodes {
+            if node.kind() == "namespace_use_declaration" {
+                super::imports(node, source, |alias, path| {
+                    imports.insert(alias, path);
+                });
+                continue;
+            }
+            if node.kind() != "class_declaration" {
+                continue;
+            }
+            let Some(name) = node.child_by_field_name("name") else {
+                continue;
+            };
+            let name = qualified(namespace, text(name, source));
+            let base = children(node)
+                .find(|n| n.kind() == "base_clause")
+                .and_then(|n| children(n).next())
+                .map(|n| resolve(text(n, source), namespace, &imports));
+            classes.names.insert(node.start_byte(), name.clone());
+            classes.bases.insert(name, base);
+            for method in node
+                .child_by_field_name("body")
+                .into_iter()
+                .flat_map(children)
+                .filter(|n| n.kind() == "method_declaration")
+            {
+                let Some(attrs) = method.child_by_field_name("attributes") else {
+                    continue;
+                };
+                for attr in children(attrs)
+                    .flat_map(children)
+                    .filter(|n| n.kind() == "attribute")
+                {
+                    if children(attr).next().is_some_and(|n| {
+                        resolve(text(n, source), namespace, &imports)
+                            == "phpunit.framework.attributes.test"
+                    }) {
+                        classes.tests.insert(method.start_byte());
+                    }
+                }
+            }
+        }
+    });
+    classes
 }

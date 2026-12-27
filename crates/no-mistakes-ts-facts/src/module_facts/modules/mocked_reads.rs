@@ -28,6 +28,31 @@ pub(super) fn load(
     }
 }
 
+/// Loading the real module inside its own mock factory must not turn
+/// every mocked export into a live export.
+pub(super) fn actual(
+    call: &CallExpression<'_>,
+    node: NodeId,
+    semantic: &Semantic<'_>,
+    facts: &mut TypeScriptModuleFacts,
+) {
+    let Expression::StaticMemberExpression(member) = call.callee.get_inner_expression() else {
+        return;
+    };
+    if !matches!(
+        member.property.name.as_str(),
+        "importActual" | "requireActual"
+    ) {
+        return;
+    }
+    let Some(specifier) = call.arguments.first().and_then(module_name) else {
+        return;
+    };
+    if factory(node, &specifier, semantic).is_some() {
+        facts.mocked_loads.insert(call.span.start);
+    }
+}
+
 /// Records a whole-module type that only types a mocked module: the type
 /// argument of its `mock` or `doMock` call, or, inside its factory, the type
 /// argument of `importOriginal`, `vi.importActual` or `jest.requireActual`, an

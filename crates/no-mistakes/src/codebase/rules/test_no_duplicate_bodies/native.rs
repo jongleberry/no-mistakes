@@ -69,6 +69,7 @@ pub(super) fn collect_files(
     session: Option<&AnalysisSession>,
     defer_suppression: bool,
 ) -> Result<NativeFiles> {
+    let bases = additional::Bases::new(files, sources);
     let mut swift = swift::judge(root, files, sources);
     let mut collected = NativeFiles::default();
     for path in files
@@ -92,7 +93,7 @@ pub(super) fn collect_files(
                 judged.bodies
             }),
             None if additional::supports(path) => {
-                additional::collect(path, sources).map(|cases| cases.bodies)
+                additional::collect(&bases, path, sources).map(|cases| cases.bodies)
             }
             None => sources
                 .read_path(path)

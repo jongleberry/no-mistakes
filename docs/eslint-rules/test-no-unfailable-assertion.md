@@ -13,6 +13,11 @@ Library `getBy*` query in `toBeDefined()` or `.not.toBeNull()`, discarding a
 Playwright `Locator` without asserting on it, or guarding a `!.` / `?.`
 dereference with an extra `toBeDefined()`.
 
+A throwing query can succeed without incrementing the test's assertion count.
+Removing `expect` inside a helper could therefore break a caller that uses
+`expect.assertions(1)` or `expect.hasAssertions()`. The rule still reports the
+redundant assertion and keeps fixes that replace the matcher.
+
 Teams often re-export `expect` from a shared helper. The rule trusts only
 helper modules a project lists in `expectSources`, so those assertions get the
 same definite findings while arbitrary helpers stay advisory. It also treats

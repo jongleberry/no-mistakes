@@ -1,5 +1,5 @@
 use crate::extract_helpers::JobFrame;
-use crate::extract_model::FileFacts;
+use crate::extract_model::FileData;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BinaryExpression, BlockStatement,
@@ -20,6 +20,7 @@ mod enqueue_calls;
 mod helpers;
 mod import_reference;
 mod owners;
+mod processor;
 pub(super) use owners::WorkerOwners;
 mod queue_bindings;
 mod rate_limit;
@@ -31,7 +32,8 @@ mod worker_sites;
 pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
-    pub facts: FileFacts,
+    pub facts: FileData,
+    pub processor_consts: FxHashMap<SymbolId, &'a oxc_ast::ast::Expression<'a>>,
     pub const_strings: HashMap<String, String>,
     pub job_id_consts: FxHashMap<SymbolId, String>,
     pub job_id_flows: FxHashSet<SymbolId>,
@@ -85,12 +87,10 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         self.note_rate_limit_const(decl);
         self.note_variable(decl);
     }
-
     fn visit_throw_statement(&mut self, stmt: &ThrowStatement<'a>) {
         self.note_rate_limit_throw(stmt);
         walk::walk_throw_statement(self, stmt);
     }
-
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         super::single_flight::note(self, call);
         super::job_options::note_call(self, call);

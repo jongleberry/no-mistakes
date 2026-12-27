@@ -15,6 +15,14 @@ pub(super) fn inspect(call: Node<'_>, source: &str, cases: &mut Cases) {
         if pair.is_extra() {
             continue;
         }
+        if pair.kind() == "simple_symbol" && Some(pair) != children(args).next() {
+            let name = source[pair.byte_range()].trim_start_matches(':');
+            if matches!(name, "skip" | "pending") && !seen.contains(&name) {
+                cases.skip(pair.start_position().row + 1, AllowKind::Skip, name);
+                return;
+            }
+            continue;
+        }
         let Some(key) = pair.child_by_field_name("key") else {
             break;
         };

@@ -29,7 +29,10 @@ fn repeated_receiver_replacement_produces_known_only_ambiguous_candidates() {
     )
     .unwrap();
     (RULE.validate)(&config.rules[0]).unwrap();
-    let diagnostics = check(&root, &config, &graph, &facts).unwrap();
+    let diagnostics = check(&root, &config, &graph, &facts, &|_, _| {
+        no_mistakes_rules_queues::queue_no_enqueue_in_transaction::host::ConfiguredModule::Unknown
+    })
+    .unwrap();
     let mut actual: Vec<_> = diagnostics
         .findings
         .iter()

@@ -46,6 +46,11 @@ impl<'a> Visitor<'a> for Reads<'_> {
                 }
             }
             Stmt::FunctionDef(_) | Stmt::ClassDef(_) => {
+                if let Stmt::FunctionDef(f) = stmt {
+                    self.hide(f.name.as_str());
+                } else if let Stmt::ClassDef(c) = stmt {
+                    self.hide(c.name.as_str());
+                }
                 let outer = self.imports.clone();
                 walk_stmt(self, stmt);
                 self.imports = outer;
@@ -60,6 +65,12 @@ impl<'a> Visitor<'a> for Reads<'_> {
     }
 
     fn visit_expr(&mut self, expr: &'a Expr) {
+        if matches!(expr, Expr::Lambda(_)) {
+            let outer = self.imports.clone();
+            walk_expr(self, expr);
+            self.imports = outer;
+            return;
+        }
         if let Expr::Name(name) = expr {
             if matches!(name.ctx, ExprContext::Store | ExprContext::Del) {
                 self.hide(name.id.as_str());
@@ -129,6 +140,15 @@ impl Reads<'_> {
                 if let Expr::Attribute(a) = call.func.as_ref() {
                     if a.attr.as_str() == "resolve" {
                         return self.path(&a.value);
+                    }
+                    if a.attr.as_str() == "with_name" {
+                        let [Expr::StringLiteral(name)] = args else {
+                            return None;
+                        };
+                        let name = Path::new(name.value.to_str());
+                        if name.file_name() == Some(name.as_os_str()) {
+                            return Some(self.path(&a.value)?.with_file_name(name));
+                        }
                     }
                     if a.attr.as_str() == "joinpath" {
                         return args.iter().try_fold(self.path(&a.value)?, join);

@@ -12,7 +12,10 @@ pub(super) struct Reads {
 
 pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
     let mut reads = Reads::default();
-    let Some(tree) = tree.filter(|_| path.to_string_lossy().ends_with("_test.go")) else {
+    let Some(tree) = tree.filter(|_| {
+        path.file_name()
+            .is_some_and(|n| n.as_encoded_bytes().ends_with(b"_test.go"))
+    }) else {
         return reads;
     };
     let mut package = None;
@@ -41,14 +44,22 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
                 if shadow.is_none() && package.is_some() =>
             {
                 let names = node.child_by_field_name("left").unwrap_or(node);
+                let value = node
+                    .child_by_field_name("value")
+                    .map_or(node.end_byte(), |v| v.start_byte());
                 if names.named_children(&mut names.walk()).any(|child| {
-                    child.kind() == "identifier" && Some(&source[child.byte_range()]) == package
+                    child.end_byte() <= value
+                        && child.kind() == "identifier"
+                        && Some(&source[child.byte_range()]) == package
                 }) {
                     shadow = std::iter::successors(node.parent(), |p| p.parent())
                         .find(|p| {
                             matches!(
                                 p.kind(),
                                 "block"
+                                    | "if_statement"
+                                    | "for_statement"
+                                    | "expression_switch_statement"
                                     | "function_declaration"
                                     | "method_declaration"
                                     | "func_literal"

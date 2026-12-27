@@ -22,3 +22,16 @@ def only_write():
 def test_join():
     with open(Path(__file__).parent.joinpath("other.txt"), mode="rb") as stream:
         assert stream.read()
+
+
+def test_with_name():
+    identity = lambda Path: Path
+    assert identity(Path)(__file__)
+    assert Path(__file__).with_name("other.txt").read_text()
+
+
+def custom_reader():
+    def open(path):
+        return path
+
+    return open(Path(__file__).parent / "unused.txt")

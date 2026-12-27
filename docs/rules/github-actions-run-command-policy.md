@@ -2,6 +2,12 @@
 
 # `github-actions-run-command-policy`
 
+For `${{ matrix.command }}`, the rule checks each literal command from
+`strategy.matrix`, including `include` rows and omitting excluded combinations.
+A finding names the failing value, such as `gh api -f key=value repos/a/b`.
+Computed commands and `fromJSON` matrices follow the rule’s `unanalyzable` policy
+when the command cannot be determined.
+
 ## Why and when
 
 Workflow and composite-action `run` scripts invoke CLIs whose safe use depends

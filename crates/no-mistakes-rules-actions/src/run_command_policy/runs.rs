@@ -1,6 +1,7 @@
 use super::judge::{self, EnvState, Hit, HitKind};
 use super::options::CompiledOptions;
-use crate::run_scripts::{run_scripts, RunScript};
+use crate::run_scripts::RunScript;
+use crate::runner_policy::matrix::commands::command_scripts;
 use crate::script_expressions::{step_run_lines, StepRun};
 use message::build_finding;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -21,11 +22,11 @@ pub fn check_parsed(
     let located = step_run_lines(source, action);
     let step_envs = env::workflow_steps(value, action);
     let mut diagnostics = AnalysisDiagnostics::default();
-    for body in run_scripts(action, value) {
+    for (body, variant) in command_scripts(action, value) {
         let step_lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
-        let place = location_label(&body);
+        let place = location_label(&body) + &variant;
         let step_env = step_envs.get(&(body.job.clone(), body.step));
         let state = step_env.map_or_else(EnvState::default, |env| {
             EnvState::new(env.names.clone(), env.unknown)

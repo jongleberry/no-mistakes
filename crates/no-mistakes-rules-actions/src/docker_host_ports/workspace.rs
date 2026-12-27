@@ -85,7 +85,7 @@ fn fixed_workspace_source(source: &str) -> bool {
         || source.starts_with("${{github.workspace}}")
 }
 
-fn compact_github_expressions(script: &str) -> String {
+pub(super) fn compact_github_expressions(script: &str) -> String {
     let mut out = String::with_capacity(script.len());
     let mut rest = script;
     while let Some(start) = rest.find("${{") {

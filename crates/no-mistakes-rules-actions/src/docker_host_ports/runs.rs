@@ -1,7 +1,7 @@
 use super::publish::publish_scan;
 use super::workspace::{workspace_hits, WorkspaceHitKind};
 use super::RULE_ID;
-use crate::run_scripts::run_scripts;
+use crate::runner_policy::matrix::commands::command_scripts;
 use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
@@ -12,6 +12,7 @@ struct Body {
     script: String,
     composite: bool,
     target: String,
+    variant: String,
     custom_working_dir: bool,
 }
 
@@ -38,7 +39,7 @@ pub fn check_parsed_with_workspace(
         let lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
-        let (mut definite, mut unknown) = judge(rel, &body, lines);
+        let (mut definite, mut unknown) = judge(rel, &body, lines, workspace_user);
         findings.append(&mut definite);
         undecidable.append(&mut unknown);
         if workspace_user {
@@ -50,35 +51,38 @@ pub fn check_parsed_with_workspace(
     (findings, undecidable)
 }
 
-fn bodies(action: bool, value: &Value) -> Vec<Body> {
-    run_scripts(action, value)
-        .into_iter()
-        .map(|script| Body {
-            target: if script.composite {
-                "composite".to_string()
-            } else {
-                script.job.clone()
-            },
-            job: script.job,
-            step: script.step,
-            script: script.script,
-            composite: script.composite,
-            custom_working_dir: script.custom_working_dir,
-        })
-        .collect()
+fn bodies(action: bool, value: &Value) -> impl Iterator<Item = Body> + '_ {
+    command_scripts(action, value).map(|(script, variant)| Body {
+        variant,
+        target: if script.composite {
+            "composite".to_string()
+        } else {
+            script.job.clone()
+        },
+        job: script.job,
+        step: script.step,
+        script: script.script,
+        composite: script.composite,
+        custom_working_dir: script.custom_working_dir,
+    })
 }
 
 fn judge(
     rel: &str,
     body: &Body,
     located: Option<&StepRun>,
+    workspace_user: bool,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
     let place = if body.composite {
         format!("composite step {}", body.step)
     } else {
-        format!("job `{}` step {}", body.target, body.step)
+        format!("job `{}` step {}{}", body.target, body.step, body.variant)
     };
-    let (hits, unread) = publish_scan(&body.script);
+    let (hits, mut unread) = publish_scan(&body.script);
+    // The workspace scan already reports unresolved executable names when enabled.
+    if !workspace_user && body.script.contains("${{") {
+        unread.extend(super::publish::matrix_commands(&body.script));
+    }
     let findings = hits
         .into_iter()
         .map(|hit| {
@@ -122,7 +126,7 @@ fn judge_workspace(
     let place = if body.composite {
         format!("composite step {}", body.step)
     } else {
-        format!("job `{}` step {}", body.target, body.step)
+        format!("job `{}` step {}{}", body.target, body.step, body.variant)
     };
     let mut findings = Vec::new();
     let mut undecidable = Vec::new();

@@ -1,0 +1,76 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "variants": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/list.yml",
+          "line": 17,
+          "message": ".github/workflows/list.yml:17: job `computed` step 1 invokes dynamic command `${{ matrix.command }}`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 11,
+          "message": ".github/workflows/build.yml:11: job `build` step 1 (matrix.command=\"docker run -p 8080:80 nginx\") pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "build"
+        },
+        {
+          "file": ".github/workflows/build.yml",
+          "line": 11,
+          "message": ".github/workflows/build.yml:11: job `build` step 1 (matrix.command=\"docker run -p 8080:80 nginx\") runs `docker run` without required argument `--rm`. Add `--rm` to the `docker run` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/list.yml",
+          "line": 11,
+          "message": ".github/workflows/list.yml:11: job `list` step 1 (matrix.command=\"docker run -p 9000:80 nginx\") pins host port `9000` in `9000:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "list"
+        },
+        {
+          "file": ".github/workflows/list.yml",
+          "line": 11,
+          "message": ".github/workflows/list.yml:11: job `list` step 1 (matrix.command=\"docker run -p 9000:80 nginx\") runs `docker run` without required argument `--rm`. Add `--rm` to the `docker run` command.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/list.yml",
+          "line": 17,
+          "message": ".github/workflows/list.yml:17: job `computed` step 1 invokes a dynamic command, so a Docker workspace bind mount cannot be ruled out. Call Docker directly with a literal command name.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "computed"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports",
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

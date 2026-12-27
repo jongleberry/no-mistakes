@@ -5,6 +5,15 @@ use std::process::Command;
 const RULE: &str = "github-actions-run-command-policy";
 
 #[test]
+fn matrix_command_variants_json_matches_snapshot() {
+    let root = rules_path(RULE, "fixture", "matrix");
+    assert_saved_fixture(
+        "github_actions_matrix_commands",
+        &[("variants", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
 fn github_actions_run_command_policy_json_matches_snapshot() {
     let bash = rules_path(RULE, "fixture", "bash-operands");
     let expansions = rules_path(RULE, "fixture", "argument-expansions");

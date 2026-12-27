@@ -2,6 +2,12 @@
 
 # `github-actions-docker-host-ports`
 
+For `${{ matrix.command }}`, the rule checks each literal command from
+`strategy.matrix`, including `include` rows and omitting excluded combinations.
+A finding names the failing value, such as `docker run -p 8080:80 nginx`.
+Computed commands and `fromJSON` matrices follow the rule’s `unanalyzable` policy
+when the command cannot be determined.
+
 ## Why and when
 
 Use this rule when a workflow or composite action starts a container with

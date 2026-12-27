@@ -1,9 +1,11 @@
 //! Destructured object-pattern properties recorded into the holder table.
 
-use super::holder_arms::{destructured_read, Destructured};
+use super::holder_arms::Destructured;
+use super::read_source::ReadSource;
 use crate::embedded::helpers::SiteArg;
 use crate::embedded::walk::const_literals::Holder;
 use crate::embedded::walk::ScopeVisitor;
+use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
@@ -27,23 +29,24 @@ pub(in crate::embedded::walk) fn owning_scope(
         .unwrap_or(innermost)
 }
 
-/// The value an inline literal's property holds, when destructuring reads
-/// that property out of the literal: `{ inner: copy } = { inner }` shares
-/// the object behind whatever the property selects exactly as copying does.
-fn inline_property_value<'e>(init: &'e Expression<'e>, key: &str) -> Option<&'e Expression<'e>> {
+/// The inline literal's simple keyed values indexed once: `{ inner: copy } =
+/// { inner }` shares the object behind whatever the property selects exactly
+/// as copying does, and a repeated property reads its last definition.
+fn inline_values<'e>(init: &'e Expression<'e>) -> FxHashMap<String, &'e Expression<'e>> {
     let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) else {
-        return None;
+        return FxHashMap::default();
     };
-    object.properties.iter().rev().find_map(|property| {
-        let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property else {
-            return None;
-        };
-        match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-            Some(name) if name == key => {}
-            _ => return None,
-        }
-        Some(&property.value)
-    })
+    object
+        .properties
+        .iter()
+        .filter_map(|property| {
+            let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(property) = property else {
+                return None;
+            };
+            no_mistakes_ts_facts::ast::property_key_name(&property.key)
+                .map(|key| (key.to_string(), &property.value))
+        })
+        .collect()
 }
 
 /// Each destructured property of an object pattern records what it holds, so
@@ -60,7 +63,7 @@ pub(in crate::embedded::walk) fn note_destructured(
     // are the same kind of read a container copy makes: the alias edges are
     // what track the sharing, so the references must not poison either.
     super::holder_copy::for_each_shared_source(init, &mut |source| {
-        if !visitor.imported_names.contains(source.name.as_str())
+        if !super::holders::import_referenced(visitor, source.name.as_str())
             && visitor
                 .literal_objects
                 .holder(&visitor.scopes, source.name.as_str())
@@ -78,6 +81,12 @@ pub(in crate::embedded::walk) fn note_destructured(
     // write is not what the pre-evaluation classification saw.
     let writey = super::pattern_writes::pattern_writey(pattern, visitor)
         || super::pattern_writes::contains_mutation(init, visitor);
+    // The source resolves once for every binding the pattern reads: the
+    // destructuring evaluates the initializer once, so no binding's record
+    // may change what a sibling reads — and the indexing rule bars the
+    // per-binding reclassification either way.
+    let source = ReadSource::resolve(visitor, init);
+    let inline = inline_values(init);
     for property in &pattern.properties {
         let simple = match &property.value {
             oxc_ast::ast::BindingPattern::BindingIdentifier(local) => {
@@ -103,7 +112,7 @@ pub(in crate::embedded::walk) fn note_destructured(
             );
             continue;
         }
-        match destructured_read(visitor, init, key.as_ref()) {
+        match source.read(key.as_ref()) {
             Destructured::Classified(holder) => {
                 // A destructured object or array is the one object behind the
                 // source's property, not a copy of it: a mutation reaching the
@@ -122,14 +131,14 @@ pub(in crate::embedded::walk) fn note_destructured(
                     // bare one does, at any depth.
                     let shared = match unwrap_ts_wrappers(init) {
                         Expression::Identifier(_) => Some(init),
-                        _ => inline_property_value(init, key.as_ref()),
+                        _ => inline.get(key.as_ref()).copied(),
                     };
                     // An imported or untracked name is completion-owned, never
                     // a local sharing participant: edging to one chains every
                     // holder of the shared fragment together.
                     if let Some(shared) = shared {
                         super::holder_copy::for_each_shared_source(shared, &mut |source| {
-                            if !visitor.imported_names.contains(source.name.as_str())
+                            if !super::holders::import_referenced(visitor, source.name.as_str())
                                 && visitor
                                     .literal_objects
                                     .holder(&visitor.scopes, source.name.as_str())

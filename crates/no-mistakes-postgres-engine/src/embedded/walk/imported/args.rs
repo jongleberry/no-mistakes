@@ -9,6 +9,7 @@ mod holder_copy;
 pub(in crate::embedded::walk) mod holders;
 mod literal;
 mod pattern_writes;
+mod read_source;
 mod shaped;
 mod var_pattern;
 

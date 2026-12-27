@@ -39,7 +39,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
         visitor.literal_objects.read_spans.push(source.span.start);
         // An imported name is not a variable here: poisoning it is noise, and
         // cascading the noise into the local copy would kill what it holds.
-        if !visitor.imported_names.contains(source.name.as_str()) {
+        if !super::holders::import_referenced(visitor, source.name.as_str()) {
             visitor
                 .literal_objects
                 .push_holder_alias(&visitor.scopes, name, source.name.as_str());
@@ -49,7 +49,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
     // so the container and every such source share what a mutation through
     // either reaches — the same aliasing a whole-identifier copy gets.
     let mut shared = |source: &oxc_ast::ast::IdentifierReference<'_>| {
-        if !visitor.imported_names.contains(source.name.as_str())
+        if !super::holders::import_referenced(visitor, source.name.as_str())
             && visitor
                 .literal_objects
                 .holder(&visitor.scopes, source.name.as_str())

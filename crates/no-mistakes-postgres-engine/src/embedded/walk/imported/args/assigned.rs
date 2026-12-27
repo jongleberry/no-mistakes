@@ -31,7 +31,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
     // An assignment copying a variable shares its object exactly as a
     // declaration copy does, so the names alias the same way.
     if let Expression::Identifier(source) = unwrap_ts_wrappers(right) {
-        if !visitor.imported_names.contains(source.name.as_str())
+        if !super::holders::import_referenced(visitor, source.name.as_str())
             && visitor
                 .literal_objects
                 .holder(&visitor.scopes, source.name.as_str())

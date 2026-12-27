@@ -23,6 +23,13 @@ use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 
+/// Whether a reference to `name` here resolves to the file's import of it:
+/// imported file-wide and not shadowed by a nested local binding — the same
+/// resolution the classification paths already apply.
+pub(in crate::embedded::walk) fn import_referenced(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
+    visitor.imported_names.contains(name) && !visitor.shadowed_locally(name)
+}
+
 /// The holder entry for a `const` object or array initializer, when something
 /// in the value looks like a fragment. Plain values stay unrecorded, so an
 /// options bag of numbers keeps reaching helpers as the scalar it is.

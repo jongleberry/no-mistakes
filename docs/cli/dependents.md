@@ -33,7 +33,9 @@ its effective module resolution mode is `bundler`, `Node16`, or `NodeNext`
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.
 Conditions inherited through `extends` are replaced by a child array or cleared
-with `null` or `[]`. Legacy modes such as `node10` and `classic` ignore them.
+with `null` or `[]`. A malformed `customConditions` value counts as unset while
+the rest of the config still applies. Legacy modes such as `node10` and
+`classic` ignore them.
 
 A source that is not UTF-8 keeps its edges when its own compiler accepts it, for
 example a Latin-1 Java or PHP file. A file that cannot be read is named in the

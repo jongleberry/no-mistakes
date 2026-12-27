@@ -86,7 +86,9 @@ also checked when recognized, including external redirects guarded by active
 `Node16`, or `NodeNext` (including TypeScript 6 defaults when `moduleResolution`
 is omitted). Legacy modes such as `node10`, `classic`, `AMD`, `UMD`, `System`,
 and `None` ignore custom conditions. Conditions inherit through `extends`, are
-replaced by a child array, and are cleared by `null` or `[]`. When multiple
+replaced by a child array, and are cleared by `null` or `[]`. A malformed
+`customConditions` value counts as unset while the rest of the config still
+applies. When multiple
 conditions match, `package.json` key order chooses the first branch.
 
 A declaration file (`.d.ts`) resolves an import that needs no runtime module: an

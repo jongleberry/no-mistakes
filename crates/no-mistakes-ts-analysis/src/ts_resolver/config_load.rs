@@ -88,7 +88,7 @@ fn load_tsconfig_inner(
     }
 
     emit.read(&v);
-    if let Some(own) = read_custom_conditions(&v, path)? {
+    if let Some(own) = read_custom_conditions(&v) {
         custom_conditions = Some(own);
     }
     let base_url = own_base_url.or(inherited_base_url);

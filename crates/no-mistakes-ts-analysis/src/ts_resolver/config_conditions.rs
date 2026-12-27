@@ -6,15 +6,21 @@ fn resolution_supports_custom_conditions(mode: Option<&str>) -> bool {
     })
 }
 
-fn read_custom_conditions(config: &serde_json::Value, path: &Path) -> Result<Option<Vec<String>>> {
-    let Some(conditions) = config
+fn parse_custom_conditions(conditions: &serde_json::Value) -> Vec<String> {
+    let Some(values) = conditions.as_array() else {
+        return Vec::new();
+    };
+    values
+        .iter()
+        .map(|value| value.as_str().map(ToOwned::to_owned))
+        .collect::<Option<Vec<_>>>()
+        .unwrap_or_default()
+}
+
+fn read_custom_conditions(config: &serde_json::Value) -> Option<Vec<String>> {
+    config
         .get("compilerOptions")
         .and_then(serde_json::Value::as_object)
         .and_then(|options| options.get("customConditions"))
-    else {
-        return Ok(None);
-    };
-    parse_custom_conditions(conditions, path)
-        .map(Some)
-        .map_err(anyhow::Error::msg)
+        .map(parse_custom_conditions)
 }

@@ -3,6 +3,8 @@ use crate::workspace_resolution::{IndexedWorkspaceMap, WorkspaceMap, WorkspacePa
 use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
+#[path = "custom_conditions_tests/malformed_cases.rs"]
+mod malformed_cases;
 #[path = "custom_conditions_tests/resolver_cases.rs"]
 mod resolver_cases;
 #[path = "custom_conditions_tests/type_require_cases.rs"]
@@ -146,43 +148,45 @@ fn load_tsconfig_with_options_tracks_inheritance_clearing_and_mode_gating() {
             .collect();
         assert_eq!(actual.as_slice(), *expected, "{config}");
     }
-    let err = load_tsconfig_with_options(&root.join("tsconfig.invalid-conditions.json"), None)
-        .expect_err("invalid customConditions must fail");
-    assert!(err.to_string().contains("customConditions"), "{err:#}");
+    let invalid = load_tsconfig_with_options(
+        &fixture_path(&root, "tsconfig.invalid-conditions.json"),
+        None,
+    )
+    .expect("malformed customConditions must count as unset");
+    assert!(invalid.custom_conditions.is_empty());
+    assert_eq!(invalid.config.paths.len(), 1);
+    assert_eq!(invalid.config.paths[0].0, "@alias/*");
 }
 
 #[test]
 fn read_custom_conditions_handles_absent_null_empty_and_invalid_values() {
-    let path = Path::new("/repo/tsconfig.json");
+    assert_eq!(read_custom_conditions(&serde_json::json!({})), None);
     assert_eq!(
-        read_custom_conditions(&serde_json::json!({}), path).unwrap(),
+        read_custom_conditions(&serde_json::json!({ "compilerOptions": {} })),
         None
     );
+    for unset in [
+        serde_json::json!(null),
+        serde_json::json!([]),
+        serde_json::json!("alpha"),
+        serde_json::json!(["alpha", 1]),
+        serde_json::json!([123]),
+        serde_json::json!({ "alpha": true }),
+    ] {
+        assert_eq!(
+            read_custom_conditions(&serde_json::json!({
+                "compilerOptions": { "customConditions": unset }
+            })),
+            Some(Vec::new()),
+            "{unset}"
+        );
+    }
     assert_eq!(
-        read_custom_conditions(&serde_json::json!({ "compilerOptions": {} }), path).unwrap(),
-        None
-    );
-    assert_eq!(
-        read_custom_conditions(
-            &serde_json::json!({ "compilerOptions": { "customConditions": null } }),
-            path
-        )
-        .unwrap(),
-        Some(Vec::new())
-    );
-    assert_eq!(
-        read_custom_conditions(
-            &serde_json::json!({ "compilerOptions": { "customConditions": ["alpha"] } }),
-            path
-        )
-        .unwrap(),
+        read_custom_conditions(&serde_json::json!({
+            "compilerOptions": { "customConditions": ["alpha"] }
+        })),
         Some(vec!["alpha".to_owned()])
     );
-    assert!(read_custom_conditions(
-        &serde_json::json!({ "compilerOptions": { "customConditions": [123] } }),
-        path
-    )
-    .is_err());
 
     let mut emit = EmitOptions::default();
     emit.read(&serde_json::json!({

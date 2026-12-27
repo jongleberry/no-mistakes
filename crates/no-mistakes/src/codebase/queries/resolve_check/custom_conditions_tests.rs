@@ -10,6 +10,7 @@ use clap::Parser;
 use std::path::PathBuf;
 
 mod cases;
+mod malformed_cases;
 
 type ExpectedRow<'a> = (&'a str, &'a str, &'a str, Option<&'a str>);
 type RowCase<'a> = (&'a str, Option<&'a str>, bool, &'a [ExpectedRow<'a>]);

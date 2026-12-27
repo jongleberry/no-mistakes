@@ -1,1 +1,1 @@
-{"compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","customConditions":"development"}}
+{"compilerOptions":{"module":"NodeNext","moduleResolution":"NodeNext","customConditions":"development","paths":{"@alias/*":["./*"]}}}

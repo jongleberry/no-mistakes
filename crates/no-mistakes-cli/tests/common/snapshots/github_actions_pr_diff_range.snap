@@ -1,6 +1,5 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
-assertion_line: 156
 ---
 {
   "empty-guard": {
@@ -362,6 +361,59 @@ assertion_line: 156
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}",
           "target": "compare"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "guard-operators": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/operators.yml",
+          "line": 38,
+          "message": ".github/workflows/operators.yml:38: job `graph` step 5 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
+        },
+        {
+          "file": ".github/workflows/operators.yml",
+          "line": 45,
+          "message": ".github/workflows/operators.yml:45: job `graph` step 6 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
+        },
+        {
+          "file": ".github/workflows/operators.yml",
+          "line": 52,
+          "message": ".github/workflows/operators.yml:52: job `graph` step 7 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
+        },
+        {
+          "file": ".github/workflows/operators.yml",
+          "line": 60,
+          "message": ".github/workflows/operators.yml:60: job `graph` step 8 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
         }
       ],
       "skills": [

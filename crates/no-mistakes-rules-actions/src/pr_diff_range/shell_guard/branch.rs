@@ -168,7 +168,11 @@ impl GuardScan<'_> {
         let range = self.slice_range(idx);
         let slice = self.slice(idx);
         let fi_end = range.end - slice.len() + 2;
-        let next = if exits && self.unconditional(start) && !slice.contains(['|', '&', '<', '>']) {
+        let next = if exits
+            && self.unconditional(start)
+            && self.plain_command(idx)
+            && self.commands[idx].words.len() == 1
+        {
             pending.push(fi_end..self.script.len());
             self.commands.len()
         } else {

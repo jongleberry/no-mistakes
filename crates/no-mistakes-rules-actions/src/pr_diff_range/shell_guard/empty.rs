@@ -9,7 +9,7 @@ impl GuardScan<'_> {
             return None;
         };
         if then != idx + 1
-            || self.slice(idx).contains(['<', '>', '|', '&'])
+            || !self.plain_command(idx)
             || open.text != "["
             || close.text != "]"
             || var.quoted_expansion != Some((0, var.text.len()))
@@ -49,14 +49,16 @@ impl GuardScan<'_> {
             [word, status] => word.text == "exit" && status.text.parse::<u8>().is_ok(),
             _ => false,
         };
-        exit && (after_then || self.unconditional(idx))
-            && !cmd.pipeline
-            && !self.slice(idx).contains(['|', '&', '<', '>'])
+        exit && (after_then || self.unconditional(idx)) && self.plain_command(idx)
     }
 
     pub(super) fn unconditional(&self, idx: usize) -> bool {
-        // The preceding command span includes its separator and any trailing
-        // comment. An operator anywhere in that span prevents proving an exit.
-        idx == 0 || !self.slice(idx - 1).contains(['&', '|'])
+        // A comment and newline after && or || do not break the list.
+        idx == 0 || !self.commands[idx - 1].joins_next
+    }
+
+    pub(super) fn plain_command(&self, idx: usize) -> bool {
+        let cmd = &self.commands[idx];
+        !cmd.pipeline && !cmd.joins_next && !cmd.redirected
     }
 }

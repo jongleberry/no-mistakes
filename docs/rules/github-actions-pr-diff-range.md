@@ -51,7 +51,10 @@ merge-group read. The rule still checks the diff form on pull-request runs.
 A shell step can handle an empty pull request field directly. For example,
 when `BASE` comes from `${{ github.event.pull_request.base.ref }}`, the body of
 `if [ -n "$BASE" ]` cannot run on a merge group. An `if [ -z "$BASE" ]`
-branch with an unconditional `exit` also protects reads after `fi`. A read
+branch with an unconditional `exit` also protects reads after `fi`. Logging
+to stderr with `echo "no base" >&2` before the exit keeps that protection.
+Only shell operators join commands. A quoted `&` or a `|` in a comment
+cannot make an exit conditional, while `check.sh && exit 0` can. A read
 before the test still produces a finding, as does a later read when the
 empty branch can fall through. The variable must retain its original value.
 

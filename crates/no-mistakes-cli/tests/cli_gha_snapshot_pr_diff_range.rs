@@ -12,6 +12,7 @@ fn github_actions_pr_diff_range_json_matches_snapshot() {
         "event-fallbacks",
         "empty-guard",
         "empty-guard-controls",
+        "guard-operators",
         "shell-guard-elif",
         "shell-guard-preamble",
         "shell-guard-runner-event",

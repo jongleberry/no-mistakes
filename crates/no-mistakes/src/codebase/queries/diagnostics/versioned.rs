@@ -5,8 +5,7 @@ impl QueryDiagnostics {
     pub(crate) fn warn_source_skips(&self) {
         for gap in &self.incomplete_files {
             if gap.reason == Reason::OperationalError
-                && (gap.message.contains("filesystem.maxFileSize")
-                    || gap.message.contains("filesystem.skipMinified"))
+                && crate::codebase::ts_source::SourceStore::automatic_skip_reason(&gap.message)
             {
                 crate::diagnostics::print_stderr(format_args!(
                     "warning: {}: {}",

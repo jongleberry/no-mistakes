@@ -69,6 +69,15 @@ impl SourceStore {
             .collect()
     }
 
+    pub(crate) fn is_skip_reason(detail: &str) -> bool {
+        detail == LISTED || Self::automatic_skip_reason(detail)
+    }
+
+    pub(crate) fn automatic_skip_reason(detail: &str) -> bool {
+        detail.starts_with("exceeds filesystem.maxFileSize")
+            || detail.starts_with("minified JavaScript skipped,")
+    }
+
     pub(crate) fn skipped_source(&self, path: &Path) -> bool {
         self.skipped.get().is_some_and(|map| map.contains_key(path))
     }

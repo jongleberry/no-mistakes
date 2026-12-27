@@ -152,9 +152,18 @@ fn parse_configured_file(
     path: &Path,
     sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> Option<TerraformFileFacts> {
-    let facts = crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
-        .ok()
-        .and_then(|source| parse::parse_source(&source, path));
+    let source = match crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+    {
+        Ok(source) => source,
+        Err(error) => {
+            eprintln!(
+                "warning: cannot read Terraform file {}: {error}",
+                path.display()
+            );
+            return None;
+        }
+    };
+    let facts = parse::parse_source(&source, path);
     if facts.is_none() {
         eprintln!(
             "warning: failed to parse Terraform file: {}",

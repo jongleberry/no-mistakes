@@ -144,6 +144,7 @@ pub(crate) fn needs_importer_evidence(file: &CheckFileFacts) -> bool {
                         ImportKind::Filter
                         | ImportKind::Find
                         | ImportKind::Catalog
+                        | ImportKind::Lookup
                         | ImportKind::Record => true,
                         // Static facts, immutable strings, and a kind that is
                         // never requested.

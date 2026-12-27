@@ -9,6 +9,7 @@ use std::collections::HashMap;
 use std::sync::Arc;
 
 mod guard;
+mod keyed;
 mod records;
 mod refs;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -24,6 +25,7 @@ pub(super) fn install<'a>(
     if refs::shadows_object(module) {
         return;
     }
+    keyed::install(module, source, programs);
     let records = module_records(module, source);
     for (name, function) in raw {
         // `Object.hasOwn` lowers to a call, so a program may already exist

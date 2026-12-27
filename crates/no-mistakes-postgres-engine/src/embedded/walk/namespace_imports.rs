@@ -84,3 +84,28 @@ pub(super) fn configured_values(
     }
     names
 }
+
+pub(super) fn copy_streams(program: &Program<'_>) -> crate::fx::FxHashSet<String> {
+    use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
+    let mut names = crate::fx::FxHashSet::default();
+    for statement in &program.body {
+        let Statement::ImportDeclaration(import) = statement else {
+            continue;
+        };
+        if import.import_kind == ImportOrExportKind::Type
+            || js_literal(&import.source) != "pg-copy-streams"
+        {
+            continue;
+        }
+        for binding in import.specifiers.iter().flatten() {
+            if let ImportDeclarationSpecifier::ImportSpecifier(named) = binding {
+                if named.import_kind != ImportOrExportKind::Type
+                    && matches!(module_export_name(&named.imported).as_ref(), "from" | "to")
+                {
+                    names.insert(named.local.name.to_string());
+                }
+            }
+        }
+    }
+    names
+}

@@ -33,6 +33,13 @@ impl Uses {
         exports: &mut FxHashMap<String, u32>,
     ) -> FxHashSet<String> {
         self.settle_arguments(domains);
+        for projections in self.indexed.values() {
+            for &(decl, _, _, _, extra) in projections {
+                if extra == 0 {
+                    domains.stable_locals.insert(decl);
+                }
+            }
+        }
         for elem in self.elements {
             if self.references.get(&elem.name).is_some_and(|refs| {
                 refs.range(elem.start..elem.end)

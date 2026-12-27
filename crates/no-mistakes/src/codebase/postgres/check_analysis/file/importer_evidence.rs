@@ -72,33 +72,40 @@ fn static_edges(program: &Program<'_>, hazards: &mut Vec<Hazard>) {
         match statement {
             Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
                 for specifier in import.specifiers.iter().flatten() {
-                    let (name, strings_too, observed) = match specifier {
-                        ImportDeclarationSpecifier::ImportSpecifier(named) => {
-                            let proven = |strings| {
-                                named.import_kind.is_type()
-                                    || scanned.as_ref().is_some_and(|(mutated, semantic)| {
+                    let (name, strings_too, observed) =
+                        match specifier {
+                            ImportDeclarationSpecifier::ImportSpecifier(named) => {
+                                let proven = |strings| {
+                                    named.import_kind.is_type()
+                                        || scanned.as_ref().is_some_and(|(mutated, semantic)| {
+                                            named.local.symbol_id.get().is_some_and(|id| {
+                                                reads::only_reads_symbol(
+                                                    semantic,
+                                                    id,
+                                                    strings,
+                                                    mutated.contains(named.local.name.as_str()),
+                                                )
+                                            })
+                                        })
+                                };
+                                if proven(false)
+                                    || scanned.as_ref().is_some_and(|(_, semantic)| {
                                         named.local.symbol_id.get().is_some_and(|id| {
-                                            reads::only_reads_symbol(
-                                                semantic,
-                                                id,
-                                                strings,
-                                                mutated.contains(named.local.name.as_str()),
-                                            )
+                                            reads::lookup::calls_only(semantic, id)
                                         })
                                     })
-                            };
-                            if proven(false) {
-                                continue;
+                                {
+                                    continue;
+                                }
+                                let name = module_export_name(&named.imported).into_owned();
+                                let observed = scanned.as_ref().is_some_and(|(_, semantic)| {
+                                    observed::only_observed(semantic, &named.local)
+                                });
+                                (Some(name), !proven(true), observed)
                             }
-                            let name = module_export_name(&named.imported).into_owned();
-                            let observed = scanned.as_ref().is_some_and(|(_, semantic)| {
-                                observed::only_observed(semantic, &named.local)
-                            });
-                            (Some(name), !proven(true), observed)
-                        }
-                        // A default or namespace object is not followed.
-                        _ => (None, true, false),
-                    };
+                            // A default or namespace object is not followed.
+                            _ => (None, true, false),
+                        };
                     hazards.push(Hazard {
                         specifier: js_literal(&import.source).into_owned(),
                         name,
@@ -143,10 +150,12 @@ fn drop_own_written(program: &Program<'_>, literals: &mut ModuleLiterals) {
     let mutated = mutated_bindings(program);
     let builder = SemanticBuilder::new().with_build_nodes(true);
     let semantic = builder.build(program).semantic;
+    let lookups = reads::lookup::collect(program, &semantic, literals);
     let keep = |name: &str, strings: bool| {
         let symbol = semantic.scoping().get_root_binding(name.into());
         symbol.is_some_and(|symbol| {
-            reads::only_reads_symbol(&semantic, symbol, strings, mutated.contains(name))
+            reads::lookup::safe_record(&semantic, symbol, &lookups)
+                || reads::only_reads_symbol(&semantic, symbol, strings, mutated.contains(name))
         })
     };
     literals.retain_runtime_lists(|name| keep(name, true), |name| keep(name, false));

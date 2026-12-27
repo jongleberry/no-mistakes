@@ -62,10 +62,28 @@ impl ScopeVisitor<'_> {
         };
         let sides = [(&test.left, &test.right), (&test.right, &test.left)];
         sides.into_iter().find_map(|(tested, against)| {
-            let Expression::Identifier(tested) = unwrap_ts_wrappers(tested) else {
+            let Expression::Identifier(binding) = unwrap_ts_wrappers(tested) else {
                 return None;
             };
             let kind = match unwrap_ts_wrappers(against) {
+                Expression::StringLiteral(literal) if strict => {
+                    // Only a complete two-member domain makes equality to either
+                    // literal the same binary decision, with opposite polarity.
+                    let (declaration, _) = self.stable_declaration(binding.name.as_str())?;
+                    let column = self.domain_column(tested)?;
+                    if column.id != declaration
+                        || column.count != 2
+                        || column.values.len() != 2
+                        || column.values[0] == column.values[1]
+                    {
+                        return None;
+                    }
+                    let position = column
+                        .values
+                        .iter()
+                        .position(|v| Some(v.as_str()) == literal.value.as_str())?;
+                    return Some(((1 << 56) | u64::from(declaration), arm ^ position as u32));
+                }
                 Expression::NullLiteral(_) => IS_NULL,
                 Expression::Identifier(id)
                     if id.name == "undefined" && self.binding("undefined").is_none() =>
@@ -75,7 +93,7 @@ impl ScopeVisitor<'_> {
                 _ => return None,
             };
             let kind = if strict { kind } else { IS_NULLISH };
-            let (declaration, _) = self.stable_declaration(tested.name.as_str())?;
+            let (declaration, _) = self.stable_declaration(binding.name.as_str())?;
             Some((kind | u64::from(declaration), arm))
         })
     }

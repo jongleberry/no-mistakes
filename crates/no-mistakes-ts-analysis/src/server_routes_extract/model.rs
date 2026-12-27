@@ -61,6 +61,7 @@ pub struct CommonJsMount {
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
     pub commonjs_export: Option<String>,
+    pub commonjs_middleware: bool,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,

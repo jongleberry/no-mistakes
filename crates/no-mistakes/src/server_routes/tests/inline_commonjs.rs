@@ -38,3 +38,12 @@ fn inline_commonjs_router_keeps_the_selected_child_prefix_warning() {
     assert_eq!(selected.routes, all.routes);
     assert_eq!(selected.routes[0].route, "/bolts");
 }
+
+#[test]
+fn inline_commonjs_router_skips_required_middleware_functions() {
+    let root = fixture("inline-auth");
+    let all = analyze_project(&root, None, &[]).unwrap();
+    assert!(all.diagnostics.is_empty(), "{:?}", all.diagnostics);
+    assert_eq!(all.routes.len(), 1);
+    assert_eq!(all.routes[0].route, "/market/bolts");
+}

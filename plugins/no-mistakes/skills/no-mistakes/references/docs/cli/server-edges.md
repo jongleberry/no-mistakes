@@ -32,7 +32,8 @@ omitted.
 Node API: `serverRouteEdges(options)`.
 
 For a top-level `app.use("/market", auth, require("./goods"), require("./tools"))`,
-check that each local module assigns its router directly to `module.exports`.
+check that each router module assigns its router directly to `module.exports`.
+A separate middleware module can export a function directly.
 Both routers inherit the first argument. A local function passed first as
 middleware adds no prefix. Use `server routes --filter goods.js` to check
 one child, including ancestors mounted by name. If the parent reports

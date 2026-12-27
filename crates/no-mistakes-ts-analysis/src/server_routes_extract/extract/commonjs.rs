@@ -108,14 +108,18 @@ impl super::ServerRouteVisitor<'_> {
             return;
         }
         // An unknown property may replace the entire export.
-        self.facts.commonjs_export = match assign.right.get_inner_expression() {
-            Expression::Identifier(id)
-                if property.is_some()
-                    && assign.operator.is_assign()
-                    && self.direct_statements.contains(&assign.span) =>
-            {
-                Some(id.name.to_string())
-            }
+        let direct = property.is_some()
+            && assign.operator.is_assign()
+            && self.direct_statements.contains(&assign.span);
+        let value = assign.right.get_inner_expression();
+        self.facts.commonjs_middleware = direct
+            && match value {
+                Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => true,
+                Expression::Identifier(id) => self.const_strings.is_handler(id.name.as_str()),
+                _ => false,
+            };
+        self.facts.commonjs_export = match value {
+            Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,
         };
     }

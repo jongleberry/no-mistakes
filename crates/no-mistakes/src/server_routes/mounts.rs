@@ -35,14 +35,16 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
         for mount in &file.commonjs_mounts {
             let target = resolver.resolve(&mount.source, path);
             let module = target.as_ref().and_then(|path| facts.get(path));
+            if module.is_some_and(|file| file.commonjs_middleware) {
+                continue;
+            }
             let child = module.and_then(child::commonjs_export);
             let (Some(child_file), Some(child), Some(prefix)) = (target, child, &mount.prefix)
             else {
                 if !file.evidence_only || module.is_some_and(|child| !child.evidence_only) {
-                    let message = if mount.prefix.is_none() {
-                        "Cannot resolve CommonJS mount prefix"
-                    } else {
-                        "Cannot resolve CommonJS router export"
+                    let message = match mount.prefix {
+                        None => "Cannot resolve CommonJS mount prefix",
+                        Some(_) => "Cannot resolve CommonJS router export",
                     };
                     warn(path, mount.line, message);
                 }
@@ -128,7 +130,6 @@ pub(super) fn mount_prefixes(
     walk.collect(file, binding, &RoutePaths::default(), 0);
     walk.out
 }
-
 struct MountPrefixWalk<'a> {
     facts: &'a HashMap<PathBuf, FileFacts>,
     mounts: &'a [ResolvedMount],
@@ -158,7 +159,6 @@ impl MountPrefixWalk<'_> {
         {
             let Some(path) = &mount.prefix else { continue };
             let prefix = suffix.prepend(path);
-
             let owner = self.facts.get(&mount.parent_file);
             let parent = owner.and_then(|facts| facts.bindings.get(&mount.parent));
             // Koa copies child layers into the parent. Carry the parent's

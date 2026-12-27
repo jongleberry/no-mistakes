@@ -8,7 +8,9 @@ identified by `module.exports = goods`. Its `/bolts` registration contributes
 `/market/bolts`. Middleware can appear before or between routers. In
 `app.use("/market", auth, require("./goods"), require("./tools"))`, both
 routers inherit `/market`. A function declared in the file and passed first
-as middleware adds no prefix. If the export cannot be identified, the route inventory
+as middleware adds no prefix. A local module that exports a plain function
+can supply middleware alongside a router without a router export warning.
+If the export cannot be identified, the route inventory
 warns at the mount without assigning its prefix to an arbitrary router.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/server-edges.md)

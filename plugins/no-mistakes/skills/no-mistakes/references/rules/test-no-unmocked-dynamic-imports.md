@@ -379,3 +379,25 @@ An uncertain mapping produces `unanalyzable` on line 1 of the importing file wit
 computed alias such as `alias: makeAliases()` with a literal mapping that
 matches the intended test target, for example
 `resolve: { alias: { "@thistle/sprig": "./packages/sprig/src/index.ts" } }`.
+
+## Bun projects
+
+Select a named project with its own include and exclude patterns.
+
+```yaml
+tests:
+  bun:
+    projects:
+      unit:
+        include: ["**/*.test.ts"]
+        exclude: ["vendor/**"]
+rules:
+  - rule: test-no-unmocked-dynamic-imports
+    tests: { bun: [unit] }
+```
+
+The runner key resolves the project name even when Vitest also defines
+`unit`. A named, renamed or namespace import from `bun:test` and a global
+`test` all use the same file selection. If a declared project matches no
+files, check its include and exclude patterns. For an unknown project,
+correct the name or declare it under the selected runner.

@@ -5,6 +5,10 @@ Requires dynamic imports reachable from tests to be mocked.
 Counterexample: a test reaches `await import("external-lib")` without a manual
 mock.
 
+A named Bun project selects its own test files, including tests that use globals.
+A Vitest project with the same name can cover different files. For example,
+a Bun-only check skips a file that belongs only to Vitest.
+
 ## Why and when
 
 Use this rule when tests should not accidentally load real optional, network,
@@ -12,7 +16,7 @@ filesystem, or environment-dependent modules through a dynamic import.
 
 ## What it catches/requires
 
-Every dynamic import reachable from a selected Vitest or Jest test must have a
+Every dynamic import reachable from a selected Bun, Vitest or Jest test must have a
 recognized mock. Static imports and the documented bare typed mock specifier
 forms are not findings.
 

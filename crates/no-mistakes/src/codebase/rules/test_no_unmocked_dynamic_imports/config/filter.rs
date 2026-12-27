@@ -80,18 +80,8 @@ fn test_filter_with_targets(
     let alternatives = targets
         .executions
         .iter()
-        .map(|execution| {
-            Ok(TestFilter {
-                alternatives: Vec::new(),
-                include: build_globset(&execution.include)?,
-                include_regex: Vec::new(),
-                exclude: build_globset(&execution.exclude)?,
-                required: (!execution.scope.is_empty())
-                    .then(|| build_globset(&execution.scope))
-                    .transpose()?,
-            })
-        })
-        .collect::<Result<Vec<_>>>()?;
+        .map(|execution| execution.filter.clone())
+        .collect::<Vec<_>>();
     let mut include_regex = Vec::new();
     let mut config_includes = Vec::new();
     if alternatives.is_empty() {
@@ -145,5 +135,20 @@ fn test_filter_with_targets(
         include_regex: build_regexes(&include_regex)?,
         exclude: build_globset(&excludes)?,
         required: None,
+    })
+}
+
+pub(super) fn execution(
+    project: &crate::integration_tests::types::ConfigProject,
+    scope: &[String],
+) -> Result<TestFilter> {
+    Ok(TestFilter {
+        alternatives: Vec::new(),
+        include: build_globset(&project.include)?,
+        include_regex: Vec::new(),
+        exclude: build_globset(&project.exclude)?,
+        required: (!scope.is_empty())
+            .then(|| build_globset(scope))
+            .transpose()?,
     })
 }

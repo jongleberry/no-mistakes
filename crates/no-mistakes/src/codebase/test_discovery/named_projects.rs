@@ -17,6 +17,7 @@ use std::sync::Arc;
 #[doc(hidden)]
 #[derive(Clone, Default)]
 pub struct RunnerProjects {
+    pub(crate) bun: Option<Arc<NamedProjects>>,
     pub(crate) vitest: Option<Arc<NamedProjects>>,
     pub(crate) playwright: Option<Arc<NamedProjects>>,
 }

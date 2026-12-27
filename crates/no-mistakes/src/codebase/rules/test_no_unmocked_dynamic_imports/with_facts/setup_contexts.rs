@@ -30,7 +30,7 @@ pub(super) struct Request<'a> {
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) test_files: Vec<PathBuf>,
-    pub(super) setup_data: &'a [config::ConfigSetupData],
+    pub(super) prepared: &'a config::PreparedConfig,
     pub(super) selected: config::SelectedRunners,
     pub(super) resolver: &'a ScopedImportResolver<'a>,
     pub(super) graph: &'a DepGraph,
@@ -48,8 +48,17 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
         .into_iter()
         .map(|file| {
             let rel_path = crate::codebase::ts_source::relative_slash_path(request.root, &file);
+            let (bun, other) = request.prepared.runner_ownership(&rel_path);
+            let mut contexts = if bun && !other {
+                Vec::new()
+            } else {
+                config::executions(&rel_path, request.prepared.setup_data(), request.selected)
+            };
+            if bun && !contexts.contains(&Execution::default()) {
+                contexts.push(Execution::default());
+            }
             PreparedTest {
-                contexts: config::executions(&rel_path, request.setup_data, request.selected),
+                contexts,
                 setup_needed: needs_setup_mocks(request.shared, &file, request.defer_suppression),
                 file,
             }
@@ -69,7 +78,7 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
         .map(|execution| {
             let projection = request.projections.select(
                 request.graph,
-                request.setup_data,
+                request.prepared.setup_data(),
                 execution.project,
                 request.resolver,
             );

@@ -103,7 +103,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         audit: &audit,
         root,
         test_files,
-        setup_data: prepared.setup_data(),
+        prepared: &prepared,
         selected: config::SelectedRunners::for_config(config),
         resolver: &resolver,
         graph,

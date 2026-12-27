@@ -18,9 +18,9 @@ use discovery::{build_globset, build_regexes, extract_test_property_strings, Con
 use std::path::{Path, PathBuf};
 
 use discovery::{extract_property_strings, extract_test_regexes};
-pub use filter::TestFilter;
 pub(crate) use filter::runner_test_filter_from_visible;
-pub(super) use prepared::prepare_with_runner_facts;
+pub use filter::TestFilter;
+pub(super) use prepared::{prepare_with_runner_facts, PreparedConfig};
 pub(super) use project_setups::{executions, explicit_project_setup_data, SelectedRunners};
 
 pub(crate) use runner_catalog::jest_config_paths;

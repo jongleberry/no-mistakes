@@ -1,0 +1,292 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "alias.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "alias.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "alias.test.ts",
+          "import": "remote",
+          "line": 3,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "run(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "global.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "global.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "global.test.ts",
+          "import": "remote",
+          "line": 2,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "named.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "named.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "named.test.ts",
+          "import": "remote",
+          "line": 3,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "namespace.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "namespace.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "namespace.test.ts",
+          "import": "remote",
+          "line": 3,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "suite.test(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "vitest.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "vitest.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "alias.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "alias.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "alias.test.ts",
+          "import": "remote",
+          "line": 3,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "run(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "global.test.ts",
+          "import": "nock",
+          "line": 1,
+          "message": "global.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "global.test.ts",
+          "import": "remote",
+          "line": 2,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "named.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "named.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "named.test.ts",
+          "import": "remote",
+          "line": 3,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "test(\"loads\", () => import(\"remote\"));"
+        },
+        {
+          "file": "namespace.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "namespace.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "namespace.test.ts",
+          "import": "remote",
+          "line": 3,
+          "message": "dynamic import dependency `remote` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "suite.test(\"loads\", () => import(\"remote\"));"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks",
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "integration-test-no-mocks: tests.bun project empty matches no files. Check tests.bun.projects.empty.include and exclude.",
+        "test-no-unmocked-dynamic-imports: tests.bun project empty matches no files. Check tests.bun.projects.empty.include and exclude."
+      ]
+    }
+  },
+  "unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "message": "test-no-unmocked-dynamic-imports references unknown bun project missing"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "unknown.yml:16: rules[0] (integration-test-no-mocks) names the bun project `missing`, which is not in `tests.bun.projects` or in a bun config that could be read, so it selects no files; fix the name or declare the project"
+      ]
+    }
+  },
+  "vitest": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "named.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "named.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        },
+        {
+          "file": "vitest.test.ts",
+          "import": "nock",
+          "line": 2,
+          "message": "vitest.test.ts: integration tests must not use mocking libraries (`nock`); use real dependencies and test helpers instead",
+          "rule": "integration-test-no-mocks",
+          "sourceLine": "import nock from \"nock\";"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "integration-test-no-mocks"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "vitest_empty": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "integration-test-no-mocks: tests.vitest project empty matches no files. Check tests.vitest.projects.empty.include and exclude.",
+        "test-no-unmocked-dynamic-imports: tests.vitest project empty matches no files. Check tests.vitest.projects.empty.include and exclude."
+      ]
+    }
+  },
+  "vitest_unknown": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "test-no-unmocked-dynamic-imports",
+          "message": "test-no-unmocked-dynamic-imports references unknown vitest project missing"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "vitest-unknown.yml:16: rules[0] (integration-test-no-mocks) names the vitest project `missing`, which is not in `tests.vitest.projects` or in a vitest config that could be read, so it selects no files; fix the name or declare the project"
+      ]
+    }
+  }
+}

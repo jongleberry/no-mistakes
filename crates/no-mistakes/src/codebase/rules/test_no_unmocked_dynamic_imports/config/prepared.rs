@@ -6,12 +6,29 @@ use std::path::{Path, PathBuf};
 
 pub(in super::super) struct PreparedConfig {
     test_filter: TestFilter,
+    executions: Vec<super::rule_targets::ExecutionGlobs>,
     setup_data: Vec<ConfigSetupData>,
     unreadable: super::unreadable_matchers::Unreadable,
     unresolved_vitest: BTreeMap<PathBuf, u32>,
 }
 
 impl PreparedConfig {
+    pub(in super::super) fn runner_ownership(&self, rel: &str) -> (bool, bool) {
+        use crate::integration_tests::types::Framework;
+        let mut bun = false;
+        let mut other = false;
+        for execution in &self.executions {
+            if execution.filter.is_match(rel) {
+                if execution.framework == Framework::Bun {
+                    bun = true;
+                } else {
+                    other = true;
+                }
+            }
+        }
+        (bun, other)
+    }
+
     pub(in super::super) fn unreadable_matchers(&self) -> &[crate::codebase::rules::RuleFinding] {
         &self.unreadable.findings
     }
@@ -135,6 +152,7 @@ pub(super) fn prepare_inner(
     )?;
     Ok(PreparedConfig {
         test_filter,
+        executions: targets.executions,
         setup_data,
         unreadable,
         unresolved_vitest,

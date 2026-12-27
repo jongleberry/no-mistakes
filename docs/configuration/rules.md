@@ -25,3 +25,11 @@ configuration declares gives a warning, because a runner config that cannot be
 read may still declare it.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/rules.md)
+
+## Named test projects
+
+`integration-test-no-mocks` and `test-no-unmocked-dynamic-imports` resolve
+Bun, Vitest and Playwright project names within each runner. A Bun selector
+can therefore target a project named `unit` without selecting the Vitest
+project named `unit`. A complete inventory also exposes empty selections
+for Bun and Vitest projects with explicit file patterns.

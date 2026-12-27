@@ -113,3 +113,37 @@ fn integration_test_no_mocks_reports_all_loader_forms() {
         "{ignored:#?}"
     );
 }
+
+#[test]
+fn bun_rule_selectors_match_their_own_projects() {
+    let dir = "integration-test-no-mocks/bun-selectors";
+    let reports = assert_saved_fixture_report(
+        "bun_rule_selectors",
+        &[
+            c("bun", dir, "bun.yml"),
+            c("both", dir, "both.yml"),
+            c("vitest", dir, "vitest.yml"),
+            c("empty", dir, "empty.yml"),
+            c("vitest_empty", dir, "vitest-empty.yml"),
+            c("unknown", dir, "unknown.yml"),
+            c("vitest_unknown", dir, "vitest-unknown.yml"),
+        ],
+        &[],
+        &[],
+    );
+    for (case, expected) in [("bun", 8), ("vitest", 2)] {
+        assert_eq!(
+            reports[case]["report"]["rules"].as_array().unwrap().len(),
+            expected
+        );
+    }
+    for case in ["empty", "vitest_empty"] {
+        assert_eq!(
+            reports[case]["report"]["warnings"]
+                .as_array()
+                .unwrap()
+                .len(),
+            2
+        );
+    }
+}

@@ -43,6 +43,7 @@ export type * from "./lint-suppression-types";
 export type * from "./finite-set-types";
 
 export type * from "./production-exports-test-only-types";
+export type * from "./mock-rule-types";
 export type * from "./test-no-live-repository-scan-types";
 export type * from "./test-fixture-size-cap-types";
 export type * from "./test-reliability-types";

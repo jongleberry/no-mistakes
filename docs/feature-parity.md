@@ -2019,3 +2019,9 @@ loop whose only statement fetches the next page. Other loops and wrappers
 do not establish safety. Other native SDKs remain unsupported.
 
 The opt-in [`dynamodb-access-budgets`](rules/dynamodb-access-budgets.md) rule, [`dynamodb budgets`](cli/dynamodb-budgets.md), and async `dynamodbBudgets()` evaluate sanitized synthetic and runtime metrics against cost, amplification, capacity, and fault-resilience budgets without live AWS credentials.
+
+## Bun test projects
+
+Both the CLI and Node checks can target named Bun and Vitest projects for
+[`integration-test-no-mocks`](rules/integration-test-no-mocks.md) and
+[`test-no-unmocked-dynamic-imports`](rules/test-no-unmocked-dynamic-imports.md).

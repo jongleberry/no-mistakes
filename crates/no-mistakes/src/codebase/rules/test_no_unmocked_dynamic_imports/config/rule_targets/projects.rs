@@ -91,3 +91,21 @@ fn from_facts(
     }
     Ok(projects)
 }
+
+// Bunfig defines an unnamed execution. Named Bun projects come from repository policy.
+pub(super) fn bun(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    rules: &[&crate::config::v2::schema::RuleDef],
+) -> Vec<ConfigProject> {
+    rules
+        .iter()
+        .flat_map(|rule| &rule.tests.bun)
+        .collect::<BTreeSet<_>>()
+        .into_iter()
+        .filter_map(|name| {
+            let policy = config.tests.bun.projects.get(name)?;
+            crate::integration_tests::config::configured_project(root, name, policy)
+        })
+        .collect()
+}

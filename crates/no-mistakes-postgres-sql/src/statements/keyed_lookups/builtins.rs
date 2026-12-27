@@ -93,7 +93,7 @@ pub(super) const TWO_ARGUMENT_AGGREGATES: &[&str] = &[
     "string_agg",
 ];
 
-pub(super) fn catalog_scalar_name(name: &str) -> bool {
+pub(crate) fn catalog_scalar_name(name: &str) -> bool {
     static NAMES: std::sync::LazyLock<crate::fx::FxHashSet<&str>> =
         std::sync::LazyLock::new(|| {
             include_str!("catalog-scalar-names.txt")

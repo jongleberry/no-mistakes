@@ -1,0 +1,461 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "expr_ops": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "expr_ops_a": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX expr_ops_a ON expr_ops (LOWER(a)) WHERE a IS NOT NULL",
+          "predicate": "a IS NOT NULL"
+        },
+        "expr_ops_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX expr_ops_z ON expr_ops (LOWER(a) text_pattern_ops) WHERE a IS NOT NULL",
+          "predicate": "a IS NOT NULL"
+        }
+      }
+    },
+    "second_ops": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "b": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        }
+      },
+      "indexes": {
+        "second_ops_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            },
+            {
+              "expression": "b",
+              "column": "b"
+            }
+          ],
+          "definition": "CREATE INDEX second_ops_a ON second_ops (LOWER(a), b)"
+        },
+        "second_ops_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            },
+            {
+              "expression": "b",
+              "column": "b",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX second_ops_z ON second_ops (LOWER(a), b text_pattern_ops)"
+        }
+      }
+    },
+    "mixed_sort": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        },
+        "b": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 2
+        }
+      },
+      "indexes": {
+        "mixed_sort_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            },
+            {
+              "expression": "b",
+              "column": "b"
+            }
+          ],
+          "definition": "CREATE INDEX mixed_sort_a ON mixed_sort (LOWER(a), b)"
+        },
+        "mixed_sort_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            },
+            {
+              "expression": "b",
+              "column": "b"
+            }
+          ],
+          "definition": "CREATE INDEX mixed_sort_z ON mixed_sort (LOWER(a) DESC, b)"
+        }
+      }
+    },
+    "plain_ops": {
+      "relationKind": "table",
+      "columns": {
+        "email": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "plain_ops_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "email",
+              "column": "email"
+            }
+          ],
+          "definition": "CREATE INDEX plain_ops_a ON plain_ops (email)"
+        },
+        "plain_ops_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "email",
+              "column": "email",
+              "opclass": "text_pattern_ops"
+            }
+          ],
+          "definition": "CREATE INDEX plain_ops_z ON plain_ops (email text_pattern_ops)"
+        }
+      }
+    },
+    "collated": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "collated_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "UPPER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX collated_a ON collated (UPPER(a))"
+        },
+        "collated_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "UPPER(a)",
+              "collation": "\"C\""
+            }
+          ],
+          "definition": "CREATE INDEX collated_z ON collated (UPPER(a) COLLATE \"C\")"
+        }
+      }
+    },
+    "matching": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "matching_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX matching_a ON matching (LOWER(a))"
+        },
+        "matching_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX matching_z ON matching (LOWER(a))"
+        }
+      }
+    },
+    "null_mismatch": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "null_mismatch_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX null_mismatch_a ON null_mismatch (LOWER(a))"
+        },
+        "null_mismatch_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX null_mismatch_z ON null_mismatch (LOWER(a) NULLS FIRST)"
+        }
+      }
+    },
+    "backward": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "backward_a": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX backward_a ON backward (LOWER(a))"
+        },
+        "backward_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX backward_z ON backward (LOWER(a) DESC)"
+        }
+      }
+    },
+    "wrong_nulls": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "wrong_nulls_a": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX wrong_nulls_a ON wrong_nulls (LOWER(a))"
+        },
+        "wrong_nulls_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX wrong_nulls_z ON wrong_nulls (LOWER(a) DESC NULLS LAST)"
+        }
+      }
+    },
+    "plain_sort": {
+      "relationKind": "table",
+      "columns": {
+        "a": {
+          "nullable": true,
+          "dataType": "text",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "plain_sort_a": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX plain_sort_a ON plain_sort (LOWER(a))"
+        },
+        "plain_sort_z": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "expression": "LOWER(a)"
+            }
+          ],
+          "definition": "CREATE INDEX plain_sort_z ON plain_sort (LOWER(a) DESC)"
+        }
+      }
+    }
+  }
+}

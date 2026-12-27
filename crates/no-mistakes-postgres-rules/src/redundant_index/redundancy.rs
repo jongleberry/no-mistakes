@@ -57,13 +57,7 @@ pub(super) fn coverage(
     if prefix && table_identity(shorter) != table_identity(longer) {
         return None;
     }
-    let reverse = shorter.columns.len() == 1 && (prefix || protected || longer.unique);
-    if !shorter
-        .columns
-        .iter()
-        .zip(&longer.columns)
-        .all(|(left, right)| compatible_index_param(left, right, reverse))
-    {
+    if !compatible_keys(shorter, longer, prefix || protected, false) {
         return None;
     }
     if prefix {
@@ -82,11 +76,35 @@ pub(super) fn coverage(
         .then_some(Coverage::Twin(keep))
 }
 
+pub(super) fn same_key(left: &SqlIndexParam, right: &SqlIndexParam) -> bool {
+    match (&left.name, &right.name) {
+        (None, None) => left.expression == right.expression,
+        _ => left.name == right.name,
+    }
+}
+
+pub(super) fn compatible_keys(
+    shorter: &SqlCreateIndexMetadata,
+    longer: &SqlCreateIndexMetadata,
+    protected: bool,
+    allow_expressions: bool,
+) -> bool {
+    let reverse = shorter.columns.len() == 1 && (protected || longer.unique);
+    shorter
+        .columns
+        .iter()
+        .zip(&longer.columns)
+        .all(|(left, right)| {
+            (allow_expressions || left.name.is_some())
+                && same_key(left, right)
+                && compatible_index_param(left, right, reverse)
+        })
+}
+
 fn compatible_index_param(left: &SqlIndexParam, right: &SqlIndexParam, reverse: bool) -> bool {
     let same_direction = btree_ordering(left) == btree_ordering(right);
     let same_null_placement = btree_nulls(left) == btree_nulls(right);
-    matches!((&left.name, &right.name), (Some(a), Some(b)) if a == b)
-        && left.opclass == right.opclass
+    left.opclass == right.opclass
         && ((same_direction && same_null_placement)
             || (reverse && !same_direction && !same_null_placement))
 }
@@ -140,7 +158,11 @@ pub fn describe_index(index: &SqlCreateIndexMetadata) -> String {
 
 // Matching expression text only establishes a candidate. Functions and
 // operators can bind differently under different search paths.
-pub(super) fn expression_pair(a: &SqlCreateIndexMetadata, b: &SqlCreateIndexMetadata) -> bool {
+pub(super) fn expression_pair(
+    a: &SqlCreateIndexMetadata,
+    b: &SqlCreateIndexMetadata,
+    protected: bool,
+) -> bool {
     !a.unique
         && a.name != b.name
         && a.access_method == "btree"
@@ -148,11 +170,5 @@ pub(super) fn expression_pair(a: &SqlCreateIndexMetadata, b: &SqlCreateIndexMeta
         && a.predicate_key == b.predicate_key
         && a.columns.len() == b.columns.len()
         && a.columns.iter().any(|key| key.name.is_none())
-        && a.columns
-            .iter()
-            .zip(&b.columns)
-            .all(|(x, y)| match (&x.name, &y.name) {
-                (None, None) => x.expression == y.expression,
-                _ => x.name == y.name,
-            })
+        && compatible_keys(a, b, protected, true)
 }

@@ -156,3 +156,18 @@ fn only_executed_column_constraints_cover_foreign_keys() {
     let targets: Vec<_> = findings.iter().map(|f| f.target.as_deref()).collect();
     assert_eq!(targets, [Some("b.a_id"), Some("c.a_id")], "{findings:#?}");
 }
+
+#[test]
+fn skipped_additions_leave_existing_columns_and_sibling_constraints_intact() {
+    let (_, facts) = load_scenario("skipped-inline-fk");
+    let state = no_mistakes_postgres_sql::SchemaState::from_migration_files(&[&facts]);
+    let child = state.relation("public", "child").unwrap();
+    assert!(child.indexes.is_empty());
+    assert!(child.check_constraints.is_empty());
+    assert!(child
+        .columns
+        .iter()
+        .all(|column| column.default_expression.is_none()));
+    assert_eq!(child.foreign_keys.len(), 3);
+    assert!(child.foreign_keys.contains_key("actual"));
+}

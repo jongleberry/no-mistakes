@@ -20,6 +20,7 @@ mod insert;
 mod insert_source;
 mod json_writes;
 mod keyed_lookups;
+pub(crate) use keyed_lookups::builtins::catalog_scalar_name;
 pub(in crate::statements) use keyed_lookups::{factor_alias, factor_qualifier};
 pub(crate) use keyed_lookups::{join::join_constraint, reachable_ctes, using_columns};
 mod limit;

@@ -31,3 +31,22 @@ just as for an unreadable source.
 The default limit of 1,000,000 bytes applies only to JavaScript and TypeScript.
 Large SQL schemas and lockfiles remain available. Explicit file exclusions and
 minified JavaScript detection are opt-in.
+
+## Vendored files
+
+Committed third-party scripts can dominate parse time even when the active
+rule checks SQL. A route scanner can also mistake examples in Swagger UI for
+application endpoints. A dedicated folder with a unique name, such as
+`swagger-ui-5.29.1`, is a good candidate for `filesystem.skipDirectories`.
+A name matches at any depth, including first-party folders with the same name.
+A path limits the exclusion to one tree, but queues and graph checks can still
+read that tree to connect producers and consumers.
+
+When third-party scripts share a directory with application code, a
+root-relative `filesystem.skipFiles` entry keeps the rest of the directory
+available. Imports from application code still point to the listed files.
+The listed files cannot supply their own imports. For example, `import-usages`
+omits them from `files` and records them in `warnings` without writing a
+warning to stderr. The default
+size limit leaves smaller bundles eligible, and optional minified detection
+can also exclude first-party JavaScript.

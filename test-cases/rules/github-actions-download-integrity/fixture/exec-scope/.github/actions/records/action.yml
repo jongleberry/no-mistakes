@@ -1,0 +1,83 @@
+name: Record responses
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        (exec >result.json; curl -d x https://api.example.com/inside); curl -d x https://api.example.com/outside
+    - shell: bash
+      run: |
+        (
+          (exec >nested.json; curl -d x https://api.example.com/nested)
+          curl -d x https://api.example.com/parent
+          (curl -d x https://api.example.com/sibling)
+        )
+        curl -d x https://api.example.com/top
+    - shell: bash
+      run: |
+        exec >outer.json
+        (curl -d x https://api.example.com/inherited; exec >inner.json)
+        curl -d x https://api.example.com/restored
+    - shell: bash
+      run: |
+        { exec >group.json; }
+        curl -d x https://api.example.com/shared
+    - shell: bash
+      run: |
+        log() { exec >log.json; }
+        curl -d x https://api.example.com/after-definition
+        { exec >stage.json; curl -d x https://api.example.com/stage; } | cat
+        curl -d x https://api.example.com/after-pipe
+    - shell: bash
+      run: |
+        save() { exec >result.json; }
+        curl -d x https://api.example.com/before
+        (save; curl -d x https://api.example.com/local)
+        curl -d x https://api.example.com/after-child
+        save
+        curl -d x https://api.example.com/upload
+    - shell: bash
+      run: |
+        setup_logging() { exec > >(tee log) 2>&1; }
+        setup_logging
+        curl -d x https://api.example.com/logged
+    - shell: bash
+      run: |
+        child() ( exec >child.json )
+        errors() { exec 2>&1; }
+        child
+        errors
+        curl -d x https://api.example.com/unchanged
+    - shell: bash
+      run: |
+        save() { exec >result.json; }
+        "$handler"
+        curl -d x https://api.example.com/possible
+    - shell: bash
+      run: |
+        wrapper() { save; }
+        save() { { exec >wrapped.json; }; }
+        wrapper | cat
+        curl -d x https://api.example.com/after-stage
+        wrapper
+        curl -d x https://api.example.com/wrapped
+    - shell: bash
+      run: |
+        "$unknown_setup"
+        curl -d x https://api.example.com/unresolved
+    - shell: bash
+      run: |
+        save() { :; }; init() { save() { exec >result.json; }; }
+        save
+        curl -d x https://api.example.com/not-installed
+        (init; save; curl -d x https://api.example.com/installed)
+        save
+        curl -d x https://api.example.com/not-in-parent
+    - shell: bash
+      run: |
+        "$setup"
+        (exec >child; curl -d x https://api.example.com/definite-child)
+        curl -d x https://api.example.com/uncertain-parent
+        exec >outer
+        "$setup"
+        curl -d x https://api.example.com/definite-parent

@@ -80,7 +80,7 @@ impl<'de> Deserializer<'de> for WithKnownFields<'_> {
         if let Some(options) = self.options.as_mapping() {
             for key in options.keys().filter_map(Value::as_str) {
                 let known = fields.contains(&key)
-                    || (self.postgres && inherited_postgres_key(key))
+                    || (self.postgres && inherited_postgres_key(key, options))
                     || (self.embedded_sql
                         && matches!(
                             key,
@@ -111,7 +111,12 @@ impl<'de> Deserializer<'de> for WithKnownFields<'_> {
 
 // Shared scope fields can be materialized onto rules whose local option type
 // only consumes a subset. The Postgres scope validator owns those fields.
-fn inherited_postgres_key(key: &str) -> bool {
+fn inherited_postgres_key(key: &str, options: &serde_yaml::Mapping) -> bool {
+    // Only project materialization can set this marker. Catalog-only rules
+    // declare the path on their local type and need no inherited exception.
+    if key == "schemaCatalogPath" {
+        return options.contains_key("sqlIncludeLocked");
+    }
     matches!(
         key,
         "importSpecifier"
@@ -121,7 +126,6 @@ fn inherited_postgres_key(key: &str) -> bool {
             | "executorFactoryNames"
             | "executorTypeNames"
             | "trustedSqlTags"
-            | "schemaCatalogPath"
             | "unanalyzableSql"
             | "sqlInclude"
             | "sqlIncludeLocked"

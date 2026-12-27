@@ -58,7 +58,10 @@ pub(super) fn project(
             let lists = match (request.kind, &found.resolved) {
                 (ImportKind::Filter | ImportKind::Find, Resolved::Values(_)) => &mut string_lists,
                 (
-                    ImportKind::Find | ImportKind::Catalog | ImportKind::Record,
+                    ImportKind::Find
+                    | ImportKind::Catalog
+                    | ImportKind::Lookup
+                    | ImportKind::Record,
                     Resolved::Rows(_),
                 ) => &mut object_lists,
                 _ => continue,
@@ -124,9 +127,10 @@ fn build_literals(
             {
                 literals.insert(&request, values);
             }
-            (ImportKind::Find | ImportKind::Catalog | ImportKind::Record, Resolved::Rows(rows))
-                if unwritten_objects =>
-            {
+            (
+                ImportKind::Find | ImportKind::Catalog | ImportKind::Lookup | ImportKind::Record,
+                Resolved::Rows(rows),
+            ) if unwritten_objects => {
                 literals.insert_rows(&request, rows);
             }
             _ => {}

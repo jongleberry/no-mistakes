@@ -1,25 +1,71 @@
 use super::{Effects, Frame, Modules, Object, Runtime};
-use crate::schema::ImportRef;
 use crate::test_flow::evaluate::helpers::{self, ExpandedArgs};
 use crate::test_flow::Value;
 use std::rc::Rc;
 
 impl<'a> Frame<'a> {
+    pub(super) fn console_log(
+        &self,
+        method: &std::sync::Arc<str>,
+        args: &[Value],
+        line: Option<u32>,
+        modules: &dyn Modules<'a>,
+        effects: &mut Effects,
+    ) -> Result<Runtime<'a>, &'static str> {
+        let args = self.expand_args(args, false, line, modules, effects)?;
+        super::super::check_logged(
+            &args.evaluated,
+            |value| {
+                matches!(
+                    value,
+                    Runtime::ContainerWithFixture {
+                        getter_only: true,
+                        ..
+                    }
+                )
+            },
+            |items| super::super::calls::unknown(items).map(|_| ()),
+        )
+        .inspect_err(|_| effects.note_call(Some(method)))?;
+        if args
+            .evaluated
+            .iter()
+            .any(super::super::contains_pending_callback)
+        {
+            return Err(super::super::handles::INLINE_CALLBACK);
+        }
+        Ok(Runtime::Other)
+    }
+
     pub(super) fn construct(
         &self,
-        import: Option<&ImportRef>,
+        callee: &Value,
         raw_args: &[Value],
         line: Option<u32>,
         modules: &dyn Modules<'a>,
         effects: &mut Effects,
     ) -> Result<Runtime<'a>, &'static str> {
+        let import = match callee {
+            Value::Import(import) => Some(import),
+            _ => None,
+        };
+        let target = self.value(callee, line, modules, effects)?;
         let args = self.expand_args(raw_args, false, line, modules, effects)?;
         let Some(constructed) =
             helpers::resolve_object(modules, self.file, import, &args, |value| {
                 matches!(value, Runtime::Page(_))
             })?
         else {
-            return Ok(Runtime::Other);
+            if super::super::calls::is_immediate_call(&target, &args.evaluated) {
+                return Err(super::super::handles::INLINE_CALLBACK);
+            }
+            return Ok(
+                if super::super::calls::is_pending_call(&target, &args.evaluated) {
+                    Runtime::PendingCallback
+                } else {
+                    Runtime::Other
+                },
+            );
         };
         effects.cross_file = true;
         Ok(Runtime::Object(Rc::new(Object {
@@ -56,6 +102,13 @@ impl<'a> Frame<'a> {
                 evaluated.push(self.value(arg, line, modules, effects)?);
                 sources.push(Some(arg));
             }
+        }
+        if awaited
+            && evaluated
+                .iter()
+                .any(super::super::calls::has_awaited_callback)
+        {
+            return Err(super::super::handles::INLINE_CALLBACK);
         }
         Ok(ExpandedArgs {
             evaluated,

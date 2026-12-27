@@ -73,9 +73,15 @@ fn object_fields(
     };
     let name = target.name.as_str();
     let open = || format!("{name} is not a closed const object");
-    if parent.is_some_and(|env| env.elems.iter().any(|(bound, _)| bound == name))
-        || ctx.is_shadowed(name)
+    if let Some((_, value)) =
+        parent.and_then(|env| env.elems.iter().rev().find(|(bound, _)| bound == name))
     {
+        return match value {
+            Val::Obj(fields) => Ok(fields.clone()),
+            _ => Err(open()),
+        };
+    }
+    if ctx.is_shadowed(name) {
         return Err(open());
     }
     ctx.reads

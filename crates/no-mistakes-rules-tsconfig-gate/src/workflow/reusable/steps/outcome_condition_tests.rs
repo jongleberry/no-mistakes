@@ -19,6 +19,7 @@ fn scan_tracked(job: &str, projects: &[&str]) -> StepScan {
     let local_actions =
         super::super::super::local_actions::LocalActionCatalog::non_docker(BTreeSet::new());
     let context = ScanContext {
+        scripts: None,
         references: None,
         workflows: Default::default(),
         tracked: &tracked,

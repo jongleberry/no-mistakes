@@ -55,7 +55,7 @@ fn collect_and_merge_all_edges(
         edge_inputs, facts, resolution.resolver, resolution.session, parsed_imports, workspace,
     );
     selector_import_sites.extend(std::mem::take(&mut core.symbols.1));
-    let import_targets = std::mem::take(&mut core.import_targets);
+    let mut import_targets = std::mem::take(&mut core.import_targets);
     merge_independent_core_edges(forward, core);
     merge_barrel_reexport_selectors(
         edge_inputs, facts, resolution.resolver, workspace, &import_targets,
@@ -73,6 +73,7 @@ fn collect_and_merge_all_edges(
             &package_resolver,
             callable_export_resolutions,
             module_files,
+            &mut import_targets,
         );
         merge_edges(forward, pass.edges);
         merge_edges(forward, pass.assertion_edges);
@@ -181,7 +182,6 @@ fn collect_workspace_edges_for_core(
         &edge_inputs.interner,
     )
 }
-
 fn collect_package_edges_for_core(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     workspace: &crate::codebase::workspace_resolution::IndexedWorkspaceMap,

@@ -13,7 +13,7 @@ impl ConfiguredSetups {
         graph: &DepGraph,
         resolution: &Resolution<'_>,
         graph_files: &[PathBuf],
-        roots: Vec<NodeId>,
+        roots: Vec<(PathBuf, NodeId)>,
         files: Vec<PathBuf>,
     ) -> Vec<(Self, Vec<NodeId>, Vec<PathBuf>)> {
         if !self
@@ -27,7 +27,14 @@ impl ConfiguredSetups {
                     graph.project_test_runtime(|_, _, _| None),
                 ));
             }
-            return vec![(setups, roots, files)];
+            if files.len() < 2 {
+                return vec![(
+                    setups,
+                    roots.into_iter().map(|(_, node)| node).collect(),
+                    files,
+                )];
+            }
+            return setups.split_mocks(graph, &roots, files);
         }
         let resolver = resolution.catalog.map(|catalog| {
             let visible = graph_files.iter().cloned().collect::<crate::fx::PathSet>();
@@ -49,7 +56,7 @@ impl ConfiguredSetups {
         }
         groups
             .into_iter()
-            .map(|(selected, files)| {
+            .flat_map(|(selected, files)| {
                 let mut setups = self.clone();
                 setups.projects = selected.iter().map(|&i| self.projects[i].clone()).collect();
                 let policies = setups
@@ -58,13 +65,39 @@ impl ConfiguredSetups {
                     .map(|p| p.aliases.clone())
                     .collect::<Vec<_>>();
                 setups.runtime = runtime_aliases::project(graph, &policies, resolver.as_ref());
+                setups.split_mocks(graph, &roots, files)
+            })
+            .collect()
+    }
+
+    // An unmocked import in another test cannot make a mocked call execute.
+    fn split_mocks(
+        self,
+        graph: &DepGraph,
+        roots: &[(PathBuf, NodeId)],
+        files: Vec<PathBuf>,
+    ) -> Vec<(Self, Vec<NodeId>, Vec<PathBuf>)> {
+        let runtime = self
+            .runtime
+            .as_deref()
+            .unwrap_or_else(|| graph.test_runtime_overlay());
+        let mut groups = BTreeMap::<_, Vec<_>>::new();
+        for file in files {
+            groups
+                .entry(graph.mocked_runtime_entries(&file, runtime))
+                .or_default()
+                .push(file);
+        }
+        groups
+            .into_values()
+            .map(|files| {
                 let membership: FxHashSet<_> = files.iter().map(PathBuf::as_path).collect();
                 let nodes = roots
                     .iter()
-                    .filter(|node| node.as_file().is_some_and(|file| membership.contains(file)))
-                    .cloned()
+                    .filter(|(file, _)| membership.contains(file.as_path()))
+                    .map(|(_, node)| node.clone())
                     .collect();
-                (setups, nodes, files)
+                (self.clone(), nodes, files)
             })
             .collect()
     }

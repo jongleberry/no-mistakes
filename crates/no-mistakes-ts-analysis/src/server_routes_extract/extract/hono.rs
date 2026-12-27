@@ -10,6 +10,7 @@ pub(super) struct HonoState {
     apps: Vec<App>,
     factories: HashSet<String>,
     namespaces: HashSet<String>,
+    value_namespaces: HashSet<String>,
     middleware: HashSet<String>,
     value_imports: HashSet<String>,
 }
@@ -24,8 +25,17 @@ impl HonoState {
 
 mod builders;
 mod imports;
-pub(super) use builders::{returns_string, string_factory};
 mod registration;
+
+fn use_callee<'a>(callee: &'a Expression<'_>) -> Option<(&'a str, Option<&'a str>)> {
+    let callee = callee.get_inner_expression();
+    if let Some(member) = callee.as_member_expression() {
+        let object = member.object().get_identifier_reference()?;
+        let key = member.static_property_name()?.as_str()?;
+        return Some((object.name.as_str(), Some(key)));
+    }
+    Some((callee.get_identifier_reference()?.name.as_str(), None))
+}
 
 #[derive(Clone)]
 struct App {

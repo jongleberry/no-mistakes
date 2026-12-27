@@ -122,3 +122,6 @@ or `related`; they are import-only forward-closure inputs.
 `related` stay on the graph projection.
 
 Node API: `dependents(options)`.
+
+Changes to tracked JSON modules in a `fixtures` folder reach their importing
+files. Nested TypeScript callers use their own covering configuration.

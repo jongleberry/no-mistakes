@@ -1,7 +1,7 @@
 use super::{App, CallExpression, ServerRouteVisitor, VERBS};
 use crate::server_routes_extract::{
     extract::helpers::mounted_binding,
-    model::{HonoImport, MountSite},
+    model::{HonoArgument, HonoImport, MountSite},
     normalize::join_paths_for_matching,
 };
 use oxc_ast::ast::Argument;
@@ -82,9 +82,18 @@ impl ServerRouteVisitor<'_> {
                         return;
                     }
                 } else if self.handler_first(args, method) {
-                    if let Some(Argument::Identifier(id)) = args.first() {
-                        imported = Some((id.name.as_str(), false));
-                    }
+                    imported = match args.first() {
+                        Some(Argument::Identifier(id)) => {
+                            Some((id.name.as_str(), None, HonoArgument::Value))
+                        }
+                        Some(Argument::CallExpression(factory))
+                            if method == "use" && !self.hono_factory(factory) =>
+                        {
+                            super::use_callee(&factory.callee)
+                                .map(|(name, member)| (name, member, HonoArgument::UseCall))
+                        }
+                        _ => None,
+                    };
                     if method == "use" {
                         app.path = Some("*".into());
                     }
@@ -94,11 +103,10 @@ impl ServerRouteVisitor<'_> {
                     // current path when the argument cannot be a handler.
                     match args.first() {
                         Some(Argument::CallExpression(factory)) if !self.path_builder(factory) => {
-                            if let oxc_ast::ast::Expression::Identifier(id) =
-                                factory.callee.get_inner_expression()
-                            {
-                                imported = Some((id.name.as_str(), true));
-                            }
+                            imported = factory
+                                .callee
+                                .get_identifier_reference()
+                                .map(|id| (id.name.as_str(), None, HonoArgument::VerbCall));
                         }
                         _ => {
                             app.pending = None;
@@ -117,17 +125,23 @@ impl ServerRouteVisitor<'_> {
         app: &mut App,
         call: &CallExpression<'_>,
         verb: &str,
-        imported: Option<(&str, bool)>,
+        imported: Option<(&str, Option<&str>, HonoArgument)>,
     ) {
         let Some(prefix) = &app.prefix else { return };
-        if let Some((name, called)) = imported {
-            if self.hono.value_imports.contains(name) && self.const_strings.is_unbound(name) {
+        if let Some((name, member, argument)) = imported {
+            let imports = if member.is_some() {
+                &self.hono.value_namespaces
+            } else {
+                &self.hono.value_imports
+            };
+            if imports.contains(name) && self.const_strings.is_unbound(name) {
                 let previous = app.pending.replace(self.facts.hono_imports.len());
                 self.facts.hono_imports.push(HonoImport {
                     local: name.to_owned(),
+                    member: member.map(str::to_owned),
                     prefix: prefix.clone(),
                     previous,
-                    called,
+                    argument,
                     fallback: app.path.clone(),
                     select_only: call.arguments.len() == 1,
                     sites: Vec::new(),

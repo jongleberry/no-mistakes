@@ -177,7 +177,34 @@ A complete exemption uses a valid, ready, live, non-partial B-tree index with
 supported ordering. When a matching migration-declared expression index lacks
 observed state, the rule skips the finding and emits an `abstain` SQL verdict.
 The comparison must match the entire cast or function operand against a literal
-or bind bound. Alias qualification can be resolved. `CAST(expr AS type)` and
+or bind bound. In a positive `WHERE` equality, qualified columns from an outer
+query supply fixed values only when the opposite operand of that equality
+reads a qualified column of the inner query. For example, with outer
+`reefs r` and inner `corals c`, the equality
+`(c.reef_id, c.hue)::reef_key = (r.id, r.hue)::reef_key` ties the indexed
+expression on `c` to fixed values from `r`. The rule cannot prove the same
+lookup for `(reef_id, hue)::reef_key = (r.id, r.hue)::reef_key` because an
+unqualified name can resolve to an outer column.
+
+A separate correlation such as
+`i.post_id = r.id` cannot make `r.id::text = $1` an inner lookup. Comparing
+that outer cast to a literal or another outer column also leaves it subject
+to the rule. For example, an index on
+`(post_id, content_sha256, policy_revision)::item_identity` supports this lookup:
+
+```sql
+SELECT r.id FROM requests r WHERE EXISTS (
+  SELECT 1 FROM items i
+  WHERE (i.post_id, i.content_sha256, i.policy_revision)::item_identity
+      = (r.id, r.digest, r.revision)::item_identity
+);
+```
+
+Replacing `r.revision` with `i.policy_revision` makes the bound depend on the
+inner row, so the cast still reports. A same-level `JOIN` does not establish
+an outer bound. Missing catalog columns leave the lookup unanalyzable.
+
+Alias qualification can be resolved. `CAST(expr AS type)` and
 `expr::type` match when the target type is the same, on both the query operand
 and the catalog expression. Tuple order, identifier quoting, string values,
 collations, and cast targets remain significant. Parentheses that change which

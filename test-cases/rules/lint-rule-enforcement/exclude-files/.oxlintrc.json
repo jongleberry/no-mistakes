@@ -1,0 +1,1 @@
+{"rules":{"no-var":"error"},"overrides":[{"files":["**/*.ts"],"excludeFiles":["vendor/**"],"rules":{"no-eval":"error"}}]}

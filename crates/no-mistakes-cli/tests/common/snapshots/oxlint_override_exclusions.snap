@@ -1,0 +1,61 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "affected": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "task.ts",
+          "import": "affected.json",
+          "line": 1,
+          "message": "Required lint rule `no-eval` is unproven: the rule is not enabled at error for this file. Enable it at error for this file in affected.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const ready = true",
+          "target": "no-eval"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "unrelated": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unsupported_glob": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/task.ts",
+          "import": ".oxlintrc.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: an override setting this rule uses an unsupported file glob. Rewrite it in .oxlintrc.json as separate supported globs such as [\"*.js\", \"*.ts\"].",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const ready = true",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

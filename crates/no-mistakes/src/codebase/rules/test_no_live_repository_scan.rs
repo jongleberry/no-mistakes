@@ -80,7 +80,7 @@ pub(crate) fn check_with_graph(
             let analyzers = subprocess::Gate::new(&root, application, facts, &options, &fixture_dirs);
             let mut sites = requires::Sites::default();
             let owners = std::cell::OnceCell::new();
-            let selected = graph.resolved_call_sites().iter().filter(|site| {
+            let selected = scope.calls.effective_sites(graph).filter(|site| {
                 site.invocation == crate::codebase::dependencies::extract::InvocationKind::Call
                     && reachable.contains(&site_source_node(site))
                     && filter.is_match(&site.file)

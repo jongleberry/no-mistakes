@@ -13,6 +13,7 @@ use std::{
 };
 
 mod config;
+use config::Shortfall;
 mod directives;
 mod prerequisites;
 #[doc(hidden)]
@@ -134,7 +135,8 @@ pub(crate) fn check_prepared(
         options.validate()?;
         let paths = super::path_filter::filter_rule_files(root, config, application, files)?;
         let lint = config::load(root, &options, sources);
-        let mut batch: Vec<_> = paths.par_iter()
+        let mut batch: Vec<_> = paths
+            .par_iter()
             .filter(|path| crate::codebase::dependencies::extract::is_indexable(path))
             .flat_map_iter(|path| {
                 let path = crate::codebase::ts_resolver::normalize_path(path);
@@ -145,20 +147,27 @@ pub(crate) fn check_prepared(
                 options.required_rules.iter().filter_map(move |id| {
                     let (lint_line, detail) = match lint {
                         Ok(config) => unproven(config, &file, id, &path, facts)?,
-                        Err(_) => (1, "the selected lint configuration could not be proven statically"),
+                        Err(_) => (
+                            1,
+                            Shortfall::Other(
+                                "the selected lint configuration could not be proven statically",
+                            ),
+                        ),
                     };
                     let config_file = RepoPath::slash_portable_display(&options.config_file);
                     Some(RuleFinding {
                         rule: RULE_ID.into(),
                         file: file.clone(),
                         line: lint_line,
-                        message: format!("Required lint rule `{id}` is unproven: {detail}. Enable it at error for this file in {config_file} and remove any suppression."),
+                        message: detail.message(id, &config_file),
                         import: Some(config_file),
                         target: Some(id.clone()),
-                        causes: prerequisites::causes(id, &path, &file, dependencies), uncovered_lines: Vec::new()
+                        causes: prerequisites::causes(id, &path, &file, dependencies),
+                        uncovered_lines: Vec::new(),
                     })
                 })
-            }).collect();
+            })
+            .collect();
         findings.append(&mut batch);
     }
     super::sort_findings(&mut findings);
@@ -171,28 +180,11 @@ fn unproven(
     id: &str,
     path: &Path,
     facts: Option<&CheckFactMap>,
-) -> Option<(usize, &'static str)> {
-    use super::forbidden_lint_suppressions::Suppression;
+) -> Option<(usize, Shortfall)> {
     if let Some(detail) = config.level(file, id).shortfall() {
         return Some((1, detail));
     }
-    let Some(comments) = facts
-        .and_then(|facts| facts.ts.get(path))
-        .filter(|file| !file.ts.fatal_parse_error)
-        .and_then(|file| file.lint_suppressions.as_deref())
-        .and_then(|payload| payload.downcast_ref::<Vec<Suppression>>())
-    else {
-        return Some((1, "the file's lint directives could not be established"));
-    };
-    comments
-        .iter()
-        .find(|comment| directives::may_disable(config, comment, id))
-        .map(|comment| {
-            (
-                comment.line,
-                "a lint directive may suppress or override the rule",
-            )
-        })
+    directives::shortfall(config, id, path, facts)
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

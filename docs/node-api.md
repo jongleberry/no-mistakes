@@ -5,6 +5,13 @@ expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify
 uncertain callers with a `computed-import` diagnostic.
 
+`importers()`, `exportsOf()`, `deadExports()` and `callSites()` resolve callers
+with the nested project's `baseUrl` and effective `paths`. Mapped files can
+lie outside that directory. When only an inapplicable root alias reached the
+export, `deadExports()` can now return `anyDead: true`.
+A tracked JSON module in a fixtures folder can appear in `dependencies()`
+when an import selects it, just as `dependents()` can find its readers.
+
 The async `resolveCheck()` reports an import as `unknown` when an exported
 TypeScript alias might require runtime code and only a declaration is available.
 This row leaves `resolved` absent and does not add a missing import.

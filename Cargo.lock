@@ -2206,6 +2206,8 @@ dependencies = [
  "serde",
  "serde_json",
  "serde_yaml",
+ "tree-sitter",
+ "tree-sitter-bash",
 ]
 
 [[package]]
@@ -2261,6 +2263,7 @@ dependencies = [
  "anyhow",
  "globset",
  "ignore",
+ "memchr",
  "no-mistakes-invocation",
  "oxc_allocator",
  "oxc_ast",

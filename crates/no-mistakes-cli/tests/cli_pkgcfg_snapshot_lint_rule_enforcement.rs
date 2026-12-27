@@ -122,3 +122,27 @@ fn lint_rule_enforcement_check_json_snapshot() {
         ]
     );
 }
+
+#[test]
+fn oxlint_override_exclusions_leave_unrelated_rules_proven() {
+    let root = rules_path("lint-rule-enforcement", "exclude-files", ".");
+    let glob = rules_path("lint-rule-enforcement", "unsupported-glob", ".");
+    let report = assert_saved_fixture_report(
+        "oxlint_override_exclusions",
+        &[
+            ("unrelated", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "unsupported_glob",
+                glob.clone(),
+                glob.join(".no-mistakes.yml"),
+            ),
+            ("affected", root.clone(), root.join("affected.yml")),
+        ],
+        &[],
+        &[],
+    );
+    assert_eq!(report["unrelated"]["exitCode"], 0);
+    let findings = report["affected"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "no-eval");
+}

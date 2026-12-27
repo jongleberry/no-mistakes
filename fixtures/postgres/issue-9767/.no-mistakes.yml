@@ -1,0 +1,7 @@
+rules:
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ['*.mts']
+    options:
+      importSpecifier: 'db'
+      bannedStatements: [ALTER SYSTEM]

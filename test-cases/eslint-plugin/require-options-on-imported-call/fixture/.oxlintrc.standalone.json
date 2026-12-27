@@ -1,0 +1,29 @@
+{
+  "jsPlugins": [
+    {
+      "name": "no-mistakes",
+      "specifier": "../../../../packages/eslint-plugin-no-mistakes/src/index.js"
+    }
+  ],
+  "categories": { "correctness": "off" },
+  "rules": {
+    "no-mistakes/require-options-on-imported-call": [
+      "error",
+      {
+        "checkedPathPatterns": ["**/standalone*.ts"],
+        "allowedPathPatterns": ["**/standalone-skip.ts"],
+        "forbiddenSiblingOptions": [
+          { "whenProperty": "mode", "whenValue": "quiet", "forbidProperty": "delay" }
+        ],
+        "targets": [
+          {
+            "receiverPatterns": ["**.items"],
+            "calleeNamePatterns": ["add"],
+            "optionsPosition": 1,
+            "requiredProperties": ["token"]
+          }
+        ]
+      }
+    ]
+  }
+}

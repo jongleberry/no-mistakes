@@ -139,6 +139,8 @@ mod dml_kind_tests;
 mod exact_origins_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod executor_obligations_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod finite_queries_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod head_demand_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

@@ -68,6 +68,7 @@ pub(in crate::embedded::walk) struct Domains {
     stable_locals: FxHashSet<u32>,
     filtered: FxHashMap<String, Vec<String>>,
     deferred: deferred::Deferred,
+    pub(in crate::embedded::walk) copy_streams: FxHashSet<String>,
     import_names: FxHashSet<String>,
     record_lists: FxHashMap<String, Vec<records::Record>>,
     arrays: FxHashMap<String, Arc<Rows>>,

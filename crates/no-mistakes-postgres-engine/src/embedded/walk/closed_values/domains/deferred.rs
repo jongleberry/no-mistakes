@@ -10,6 +10,8 @@ pub(in crate::embedded::walk) struct List {
     pub name: String,
     pub kind: ImportKind,
     pub find: Option<super::pending_find::Find>,
+    pub lookup_binding: Option<u32>,
+    pub lookup_guards: Vec<(String, super::DomainGuard)>,
     pub guards: Vec<super::DomainGuard>,
     pub predicates: Vec<super::filters::Predicate>,
     /// The rows of a local list of imported records; `name` is then local.
@@ -23,6 +25,8 @@ impl List {
             name: name.to_owned(),
             kind,
             find: None,
+            lookup_binding: None,
+            lookup_guards: Vec::new(),
             guards: Vec::new(),
             predicates: vec![],
             records: vec![],
@@ -35,7 +39,11 @@ impl List {
     ) -> Option<Vec<String>> {
         if let Some(find) = &self.find {
             if self.records.is_empty() {
-                return find.resolve(imports.finds.get(&self.name)?, &self.guards);
+                let rows = imports.finds.get(&self.name)?;
+                if self.kind == ImportKind::Lookup {
+                    return super::keyed::project(rows, find, self, imports);
+                }
+                return find.resolve(rows, &self.guards);
             }
             // A guard on an unknown value must not drop its row.
             let hidden = |key: &str| self.records.iter().any(|r| r.hides(key, imports));
@@ -67,6 +75,8 @@ impl List {
 
 #[derive(Default)]
 pub(super) struct Deferred {
+    /// Destructured binding position to key domain and imported function.
+    pub lookup_sources: FxHashMap<u32, (u32, String)>,
     pub filtered: FxHashMap<String, List>,
     pub aliases: Vec<FxHashMap<String, Option<List>>>,
     pub bindings: Vec<FxHashMap<String, (u32, List)>>,
@@ -155,9 +165,13 @@ impl ScopeVisitor<'_> {
         &mut self,
         params: &oxc_ast::ast::FormalParameters<'_>,
         writes: &crate::embedded::walk::stable_binds::Writes,
+        body: Option<&oxc_ast::ast::FunctionBody<'_>>,
     ) {
         if self.domains().import_names.is_empty() {
             return;
+        }
+        if let Some(body) = body {
+            self.bind_selectors(params, body);
         }
         let stable = writes.parameters(params, |_| true);
         for p in &params.items {

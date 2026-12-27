@@ -60,7 +60,7 @@ fn postgres_sql_closed_values_check_json_snapshot() {
         ("issue-8565/unguarded.mts", (0, 1)),
         ("issue-8565/widened-import.mts", (0, 1)),
         ("issue-8565/written.mts", (0, 1)),
-        ("issue-8568/annotated.mts", (0, 1)),
+        ("issue-8568/annotated.mts", (1, 0)),
         ("issue-8568/computed.mts", (0, 1)),
         ("issue-8568/exporter-write.mts", (0, 1)),
         ("issue-8568/field-guarded.mts", (0, 1)),

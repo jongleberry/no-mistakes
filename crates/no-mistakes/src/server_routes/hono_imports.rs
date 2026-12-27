@@ -3,7 +3,7 @@ use super::mounts::ResolvedMount;
 use super::normalize::join_paths_for_matching;
 use super::types::{Diagnostic, Severity};
 use crate::codebase::ts_resolver::ImportResolution;
-use no_mistakes_ts_analysis::server_routes_extract::model::HonoExport;
+use no_mistakes_ts_analysis::server_routes_extract::model::{HonoArgument, HonoExport};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
@@ -51,20 +51,23 @@ pub(super) fn imported_routes<'a>(
     let mut routes = Vec::new();
     let mut paths: Vec<Option<&str>> = Vec::new();
     for group in &file.hono_imports {
+        let member = group.member.as_deref();
         let value = imports
             .get(path, file, &group.local)
-            .and_then(|import| resolve_export(path, import, facts, imports, resolver))
+            .and_then(|import| resolve_export(path, import, member, facts, imports, resolver))
             .and_then(|(_, target, name)| target.hono_exports.get(name));
         let previous = group
             .previous
             .map_or(group.fallback.as_deref(), |i| paths[i]);
-        let (current, skip_selector) = match (group.called, value) {
-            (true, Some(HonoExport::PathBuilder)) => (None, false),
-            (true, _) | (false, Some(HonoExport::Handler | HonoExport::PathBuilder)) => {
-                (previous, false)
+        use HonoArgument::{UseCall, Value, VerbCall};
+        use HonoExport::{Handler, Path, PathBuilder};
+        let (current, skip_selector) = match (group.argument, value) {
+            (UseCall, Some(PathBuilder(Some(path)))) | (Value, Some(Path(path))) => {
+                (Some(path.as_str()), group.select_only)
             }
-            (false, Some(HonoExport::Path(value))) => (Some(value.as_str()), group.select_only),
-            (false, None) => {
+            // Verb calls already warned during extraction, even for literal builders.
+            (VerbCall, Some(PathBuilder(_))) => (None, false),
+            (UseCall, Some(PathBuilder(None))) | (Value, None) => {
                 diagnostics.push(Diagnostic {
                     severity: Severity::Warning,
                     file: super::source::relative_string(root, path),
@@ -73,6 +76,7 @@ pub(super) fn imported_routes<'a>(
                 });
                 (None, false)
             }
+            (VerbCall | UseCall, _) | (Value, Some(Handler | PathBuilder(_))) => (previous, false),
         };
         paths.push(current);
         if let Some(current) = current {
@@ -92,12 +96,13 @@ pub(super) fn imported_routes<'a>(
 fn resolve_export<'a>(
     path: &Path,
     import: &'a ImportBinding,
+    member: Option<&'a str>,
     facts: &'a HashMap<PathBuf, FileFacts>,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<(&'a PathBuf, &'a FileFacts, &'a str)> {
     let mut target = resolver.resolve(&import.source, path)?;
-    let mut name = import.imported.as_str();
+    let mut name = member.unwrap_or(&import.imported);
     let mut seen = std::collections::HashSet::new();
     loop {
         let (path, file) = facts.get_key_value(&target)?;
@@ -129,7 +134,7 @@ fn resolve_child<'a>(
 ) -> Option<(&'a PathBuf, String)> {
     let (path, file) = facts.get_key_value(path)?;
     if let Some(import) = imports.get(path, file, local) {
-        let (target, file, name) = resolve_export(path, import, facts, imports, resolver)?;
+        let (target, file, name) = resolve_export(path, import, None, facts, imports, resolver)?;
         let binding = file.exports.get(name)?;
         is_app(file, binding).then(|| (target, binding.clone()))
     } else {

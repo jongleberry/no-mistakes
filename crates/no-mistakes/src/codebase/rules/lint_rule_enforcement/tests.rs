@@ -118,7 +118,10 @@ fn options_leave_only_their_own_rule_unproven() {
     let detail = config
         .level("configs/validation/clean.js", "no-var")
         .shortfall();
-    assert!(detail.unwrap().contains("set with options"), "{detail:?}");
+    assert!(detail
+        .unwrap()
+        .message("no-var", "unsupported-options.json")
+        .contains("set with options"));
 }
 
 #[test]
@@ -238,4 +241,44 @@ fn symlinked_oxlint_configs_stay_unproven() {
             ("indirect-extends.json", "unsupported symlink"),
         ],
     );
+}
+
+#[test]
+fn oxlint_override_exclusions_preserve_the_previous_level() {
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&[])));
+    let config = config::load(
+        &root(),
+        &options(Linter::Oxlint, "exclusions.json"),
+        &sources,
+    )
+    .unwrap();
+    let proven = |file: &str, id: &str| {
+        config
+            .level(&format!("configs/validation/{file}"), id)
+            .shortfall()
+            .is_none()
+    };
+    for file in [
+        "vendor/deep/a.ts",
+        "deep/a.made.ts",
+        "task.ts",
+        "src/a.ts",
+        "a.js",
+    ] {
+        assert!(proven(file, "no-var"), "{file}");
+    }
+    for file in ["vendor/manual.ts", "deep/task.ts", "src/deep/a.ts", "a.ts"] {
+        assert!(!proven(file, "no-var"), "{file}");
+    }
+    assert!(proven("deep/a.js", "no-proto"));
+    assert!(!proven("vendor/a.js", "no-proto"));
+    for id in ["no-eval", "no-with"] {
+        let reason = config
+            .level("configs/validation/a.ts", id)
+            .shortfall()
+            .unwrap();
+        assert!(reason
+            .message(id, "exclusions.json")
+            .contains("unsupported file glob"));
+    }
 }

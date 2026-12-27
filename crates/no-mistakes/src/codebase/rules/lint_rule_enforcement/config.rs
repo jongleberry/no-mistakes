@@ -3,10 +3,13 @@ use serde_json::{Map, Value};
 use std::collections::BTreeMap;
 
 mod additional;
+mod files;
 mod flat;
 pub(super) use additional::supported_rules;
+use files::Scope;
 mod level;
 use level::Level;
+pub(super) use level::Shortfall;
 mod load;
 pub(super) use load::load;
 
@@ -19,27 +22,9 @@ pub(super) struct StaticConfig {
 }
 
 struct Layer {
-    files: Option<Vec<FilePattern>>,
+    files: Scope,
     directory: String,
     rules: BTreeMap<String, Level>,
-}
-
-struct FilePattern {
-    matcher: globset::GlobMatcher,
-    selects_extensions: bool,
-}
-
-impl Layer {
-    fn matches(&self, file: &str, select_extension: bool) -> bool {
-        self.files.as_ref().map_or(!select_extension, |patterns| {
-            file.strip_prefix(&self.directory).is_some_and(|relative| {
-                patterns.iter().any(|pattern| {
-                    (!select_extension || pattern.selects_extensions)
-                        && pattern.matcher.is_match(relative)
-                })
-            })
-        })
-    }
 }
 
 pub(super) const SUPPORTED_RULES: &[&str] = &[
@@ -99,12 +84,18 @@ impl StaticConfig {
         {
             return Level::Lower;
         }
-        if self
+        let mut relevant = self
             .levels
             .iter()
-            .any(|layer| !file.starts_with(&layer.directory) && layer.rules.contains_key(rule))
+            .filter(|layer| layer.rules.contains_key(rule));
+        if relevant
+            .clone()
+            .any(|layer| !file.starts_with(&layer.directory))
         {
             return Level::Lower;
+        }
+        if relevant.any(|layer| matches!(layer.files, Scope::Unknown)) {
+            return Level::UnsupportedGlob;
         }
         self.effective(file, rule)
     }
@@ -119,41 +110,7 @@ fn allowed_keys(object: &Object, keys: &[&str]) -> Result<()> {
 }
 
 fn layer(object: &Object, flat: bool) -> Result<Layer> {
-    let files = object
-        .get("files")
-        .map(|value| -> Result<_> {
-            let patterns = value.as_array().context("expected files array")?;
-            ensure!(!patterns.is_empty(), "empty files array");
-            patterns
-                .iter()
-                .map(|value| {
-                    let pattern = value.as_str().context("expected literal file pattern")?;
-                    ensure!(
-                        pattern.contains('/')
-                            && !pattern.starts_with('/')
-                            && !pattern.contains("..")
-                            && !pattern.contains("//")
-                            && pattern
-                                .bytes()
-                                .all(|ch| ch.is_ascii_alphanumeric() || b"_./-*".contains(&ch)),
-                        "unsupported lint file glob"
-                    );
-                    ensure!(
-                        !flat || !pattern.starts_with("./"),
-                        "unsupported ESLint file prefix"
-                    );
-                    let pattern = pattern.strip_prefix("./").unwrap_or(pattern);
-                    Ok(FilePattern {
-                        matcher: globset::GlobBuilder::new(pattern)
-                            .literal_separator(true)
-                            .build()?
-                            .compile_matcher(),
-                        selects_extensions: !pattern.ends_with("/*") && !pattern.ends_with("/**"),
-                    })
-                })
-                .collect()
-        })
-        .transpose()?;
+    let files = Scope::parse(object, flat)?;
     let mut rules = BTreeMap::new();
     if let Some(value) = object.get("rules") {
         for (id, value) in value.as_object().context("expected rule map")? {

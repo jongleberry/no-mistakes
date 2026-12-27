@@ -73,7 +73,14 @@ in a module of the repository, as the
 [imported project list cases](../../test-cases/rules/test-no-retries/fixture/imported-projects)
 show. The rule also follows imported project objects in the list. For example,
 an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
-reported at its definition under the default limit. An exported config wrapped
+reported at its definition under the default limit.
+
+In Playwright, a later layer can replace the retry count of a project with the
+same name. An imported list with counts within the limit stays clean. If a
+later layer could replace an excessive count, the rule reports the merge as
+unanalyzable because it cannot prove which count applies.
+
+An exported config wrapped
 in an imported function that only returns its single parameter is judged by
 the argument. A wrapper that changes the config or has multiple returns stays
 unanalyzable. If it cannot establish whether a receiver

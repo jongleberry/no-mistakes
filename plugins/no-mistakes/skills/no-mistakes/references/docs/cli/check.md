@@ -750,7 +750,7 @@ See [consistent action pins](../../rules/github-actions-consistent-action-pins.m
 The opt-in [coverage-producer-assertion-owner](../../rules/coverage-producer-assertion-owner.md) rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
 
 The opt-in [forbidden-lint-suppressions](../../rules/forbidden-lint-suppressions.md)
-check reports protected lint rule IDs disabled by real TS/JS comments in
+check reports protected lint rule IDs disabled by TS/JS, C#, Swift, Python or Go directives in
 configured files. It shares the invocation's AST facts and returns ordinary
 rule findings with the directive line and offending ID. Blanket lint disables
 and TypeScript suppression directives require explicit options.

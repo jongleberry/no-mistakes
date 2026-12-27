@@ -15,7 +15,12 @@ export type ForbiddenLintSuppressionDirective =
   | "swiftlint:disable"
   | "swiftlint:disable:this"
   | "swiftlint:disable:next"
-  | "swiftlint:disable:previous";
+  | "swiftlint:disable:previous"
+  | "noqa"
+  | "ruff: noqa"
+  | "type: ignore"
+  | "nolint"
+  | "lint:ignore";
 
 /** Options for the opt-in forbidden-lint-suppressions repository check. */
 export interface ForbiddenLintSuppressionsOptions {
@@ -25,7 +30,7 @@ export interface ForbiddenLintSuppressionsOptions {
   ruleIds?: string[];
   /** Literal forbidden lint rule identifier prefixes. Default: []. */
   rulePrefixes?: string[];
-  /** Defaults to all twelve eslint-disable/oxlint-disable, C#, and Swift directives; TypeScript directives are opt-in. */
+  /** Defaults to ESLint, oxlint, C#, Swift, Python and Go directives. TypeScript and Biome are opt-in. */
   directives?: ForbiddenLintSuppressionDirective[];
   /** Also reject selected lint directives with no rule identifiers. Default: false. */
   banBlanketDisable?: boolean;

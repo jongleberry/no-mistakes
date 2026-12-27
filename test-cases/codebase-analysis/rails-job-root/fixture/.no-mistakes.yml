@@ -1,0 +1,12 @@
+tests:
+  rails:
+    apps:
+      - .
+projects:
+  app:
+    type: server
+    root: .
+    queues:
+      cluster: orders
+      enqueues: ["**/*"]
+      workers: ["**/*"]

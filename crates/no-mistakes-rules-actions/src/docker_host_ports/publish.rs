@@ -62,17 +62,19 @@ fn command_hits(words: &[Word], workspace_user: bool) -> (Vec<Hit>, Vec<Unanalyz
         lead::PrefixResult::Unread { .. } => return (Vec::new(), Vec::new()),
         lead::PrefixResult::Command { index, .. } => index,
     };
-    // Workspace analysis already reports opaque shell operands.
-    if !workspace_user {
-        if let Some(hit) = wrappers::matrix_script(words, index) {
-            return (Vec::new(), vec![hit]);
-        }
-    }
-    if let Some(operand) = wrappers::shell_operand(words, index) {
+    if let Some(operand) = wrappers::raw_shell_operand(words, index) {
         let base = operand.line.saturating_sub(1);
-        let (mut hits, mut unknown) = scan(&operand.text, workspace_user);
+        let (mut hits, mut unknown) = if operand.dynamic {
+            (Vec::new(), Vec::new())
+        } else {
+            scan(&operand.text, workspace_user)
+        };
         hits.iter_mut().for_each(|h| h.line += base);
         unknown.iter_mut().for_each(|u| u.line += base);
+        // Workspace analysis already reports dynamic shell commands.
+        if !workspace_user {
+            unknown.extend(wrappers::matrix_script(words, index, operand));
+        }
         return (hits, unknown);
     }
     (docker_hits(words, index).unwrap_or_default(), Vec::new())

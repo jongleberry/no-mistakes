@@ -1,11 +1,17 @@
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
-use ruff_python_ast::ModModule;
+use ruff_python_ast::{token::TokenKind, ModModule};
+use ruff_text_size::{Ranged, TextRange};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Result<Arc<ModModule>, String>>>>;
+pub(super) type Slots = DashMap<PathBuf, Arc<OnceLock<Result<PythonFile, String>>>>;
+
+pub(super) struct PythonFile {
+    module: Arc<ModModule>,
+    comments: Arc<[TextRange]>,
+}
 
 /// What the Python analysis could not prove, for reports with a warnings field.
 #[derive(Default)]
@@ -169,9 +175,42 @@ impl SourceStore {
     }
 
     pub fn python_module(&self, path: &Path, source: &str) -> Result<Arc<ModModule>, String> {
+        self.with_python_file(path, source, |file| Arc::clone(&file.module))
+    }
+
+    pub(crate) fn python_comments(
+        &self,
+        path: &Path,
+        source: &str,
+    ) -> Result<Arc<[TextRange]>, String> {
+        self.with_python_file(path, source, |file| Arc::clone(&file.comments))
+    }
+
+    fn with_python_file<T>(
+        &self,
+        path: &Path,
+        source: &str,
+        select: impl FnOnce(&PythonFile) -> T,
+    ) -> Result<T, String> {
         let slot = once_lock_slot(self.python.get_or_init(DashMap::new), path.to_path_buf());
-        slot.get_or_init(|| parse_python(source).map(Arc::new))
-            .clone()
+        // Keep compact ranges before discarding Ruff's tokens, so a rule can
+        // request comments before or after a consumer of the same syntax tree.
+        slot.get_or_init(|| {
+            let parsed = ruff_python_parser::parse_module(source).map_err(|e| e.to_string())?;
+            let comments = parsed
+                .tokens()
+                .iter()
+                .filter(|token| token.kind() == TokenKind::Comment)
+                .map(Ranged::range)
+                .collect();
+            Ok(PythonFile {
+                module: Arc::new(parsed.into_syntax()),
+                comments,
+            })
+        })
+        .as_ref()
+        .map(select)
+        .map_err(Clone::clone)
     }
 }
 

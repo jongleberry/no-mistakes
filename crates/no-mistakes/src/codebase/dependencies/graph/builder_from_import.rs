@@ -36,6 +36,7 @@ impl DepGraph {
             playwright_owners: Default::default(),
             effective_edges: OnceLock::new(),
             test_runtime: OnceLock::new(),
+            language_symbols: None,
             implicit_initializers: Default::default(),
             go: Default::default(),
             swift_warnings: Vec::new(),

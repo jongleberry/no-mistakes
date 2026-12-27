@@ -29,9 +29,7 @@ impl Effects {
 
 impl Effects {
     pub(in super::super) fn destination(&mut self, tx: TxState) -> Option<(TxState, &mut Calls)> {
-        if self.stopped() {
-            None
-        } else if tx.is_active() {
+        if tx.is_active() {
             Some((tx, &mut self.direct))
         } else {
             let out = self.functions.entry(self.current?).or_default();

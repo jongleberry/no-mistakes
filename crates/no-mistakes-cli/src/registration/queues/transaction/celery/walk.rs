@@ -53,7 +53,7 @@ pub(super) struct Walker<'a, 'b> {
 impl Walker<'_, '_> {
     pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) -> bool {
         for stmt in body {
-            if self.effects.stopped() || !self.stmt(stmt, scope, in_tx) {
+            if !self.stmt(stmt, scope, in_tx) {
                 return false;
             }
         }

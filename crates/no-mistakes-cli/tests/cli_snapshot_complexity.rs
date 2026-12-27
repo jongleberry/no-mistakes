@@ -459,3 +459,6 @@ fn go_python_complexity_and_coverage() {
 
 #[path = "cli_snapshot_complexity/tree_metrics.rs"]
 mod tree_metrics;
+
+#[path = "cli_snapshot_complexity_jvm.rs"]
+mod cli_snapshot_complexity_jvm;

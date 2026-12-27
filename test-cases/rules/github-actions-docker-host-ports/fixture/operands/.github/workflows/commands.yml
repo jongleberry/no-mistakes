@@ -1,0 +1,182 @@
+name: Preview
+on:
+  workflow_dispatch:
+    inputs:
+      matrix:
+        required: true
+        type: string
+        default: '{"command":["docker run -p 8080:80 nginx"]}'
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - run: bash -c '${{ matrix.command }}'
+      - run: bash -c 'cd app && ${{ matrix.command }}'
+      - run: bash -c 'true; ${{ matrix.command }}'
+      - run: bash -c 'false || ${{ matrix.command }}'
+      - run: bash -c 'true | ${{ matrix.command }}'
+      - run: bash -c 'MODE=test ${{ matrix.command }}'
+      - run: bash -c "${{ matrix['command'] }}"
+      - run: bash -c "cd app && ${{ matrix['command'] }}"
+      - run: bash -c "true; ${{ matrix['command'] }}"
+      - run: bash -c "false || ${{ matrix['command'] }}"
+      - run: bash -c "true | ${{ matrix['command'] }}"
+      - run: bash -c "MODE=test ${{ matrix['command'] }}"
+      - run: bash -c '${{ matrix.tool }}/bin/start'
+      - run: bash -c 'cd app && ${{ matrix.tool }}/bin/start'
+      - run: bash -c 'true; ${{ matrix.tool }}/bin/start'
+      - run: bash -c 'false || ${{ matrix.tool }}/bin/start'
+      - run: bash -c 'true | ${{ matrix.tool }}/bin/start'
+      - run: bash -c 'MODE=test ${{ matrix.tool }}/bin/start'
+      - run: bash -c '${{ matrix.engine }}-compose up'
+      - run: bash -c 'cd app && ${{ matrix.engine }}-compose up'
+      - run: bash -c 'true; ${{ matrix.engine }}-compose up'
+      - run: bash -c 'false || ${{ matrix.engine }}-compose up'
+      - run: bash -c 'true | ${{ matrix.engine }}-compose up'
+      - run: bash -c 'MODE=test ${{ matrix.engine }}-compose up'
+      - run: bash -c 'start-${{ matrix.tool }}'
+      - run: bash -c 'cd app && start-${{ matrix.tool }}'
+      - run: bash -c 'true; start-${{ matrix.tool }}'
+      - run: bash -c 'false || start-${{ matrix.tool }}'
+      - run: bash -c 'true | start-${{ matrix.tool }}'
+      - run: bash -c 'MODE=test start-${{ matrix.tool }}'
+      - run: bash -c "pre-${{ matrix['tool'] }}-post"
+      - run: bash -c "cd app && pre-${{ matrix['tool'] }}-post"
+      - run: bash -c "true; pre-${{ matrix['tool'] }}-post"
+      - run: bash -c "false || pre-${{ matrix['tool'] }}-post"
+      - run: bash -c "true | pre-${{ matrix['tool'] }}-post"
+      - run: bash -c "MODE=test pre-${{ matrix['tool'] }}-post"
+      - run: bash -c '${{ matrix.command }}${{ matrix.args }}'
+      - run: bash -c 'cd app && ${{ matrix.command }}${{ matrix.args }}'
+      - run: bash -c 'true; ${{ matrix.command }}${{ matrix.args }}'
+      - run: bash -c 'false || ${{ matrix.command }}${{ matrix.args }}'
+      - run: bash -c 'true | ${{ matrix.command }}${{ matrix.args }}'
+      - run: bash -c 'MODE=test ${{ matrix.command }}${{ matrix.args }}'
+      - run: sh -c '${{ matrix.command }}'
+      - run: sh -c 'cd app && ${{ matrix.command }}'
+      - run: sh -c 'true; ${{ matrix.command }}'
+      - run: sh -c 'false || ${{ matrix.command }}'
+      - run: sh -c 'true | ${{ matrix.command }}'
+      - run: sh -c 'MODE=test ${{ matrix.command }}'
+      - run: sh -c "${{ matrix['command'] }}"
+      - run: sh -c "cd app && ${{ matrix['command'] }}"
+      - run: sh -c "true; ${{ matrix['command'] }}"
+      - run: sh -c "false || ${{ matrix['command'] }}"
+      - run: sh -c "true | ${{ matrix['command'] }}"
+      - run: sh -c "MODE=test ${{ matrix['command'] }}"
+      - run: sh -c '${{ matrix.tool }}/bin/start'
+      - run: sh -c 'cd app && ${{ matrix.tool }}/bin/start'
+      - run: sh -c 'true; ${{ matrix.tool }}/bin/start'
+      - run: sh -c 'false || ${{ matrix.tool }}/bin/start'
+      - run: sh -c 'true | ${{ matrix.tool }}/bin/start'
+      - run: sh -c 'MODE=test ${{ matrix.tool }}/bin/start'
+      - run: sh -c '${{ matrix.engine }}-compose up'
+      - run: sh -c 'cd app && ${{ matrix.engine }}-compose up'
+      - run: sh -c 'true; ${{ matrix.engine }}-compose up'
+      - run: sh -c 'false || ${{ matrix.engine }}-compose up'
+      - run: sh -c 'true | ${{ matrix.engine }}-compose up'
+      - run: sh -c 'MODE=test ${{ matrix.engine }}-compose up'
+      - run: sh -c 'start-${{ matrix.tool }}'
+      - run: sh -c 'cd app && start-${{ matrix.tool }}'
+      - run: sh -c 'true; start-${{ matrix.tool }}'
+      - run: sh -c 'false || start-${{ matrix.tool }}'
+      - run: sh -c 'true | start-${{ matrix.tool }}'
+      - run: sh -c 'MODE=test start-${{ matrix.tool }}'
+      - run: sh -c "pre-${{ matrix['tool'] }}-post"
+      - run: sh -c "cd app && pre-${{ matrix['tool'] }}-post"
+      - run: sh -c "true; pre-${{ matrix['tool'] }}-post"
+      - run: sh -c "false || pre-${{ matrix['tool'] }}-post"
+      - run: sh -c "true | pre-${{ matrix['tool'] }}-post"
+      - run: sh -c "MODE=test pre-${{ matrix['tool'] }}-post"
+      - run: sh -c '${{ matrix.command }}${{ matrix.args }}'
+      - run: sh -c 'cd app && ${{ matrix.command }}${{ matrix.args }}'
+      - run: sh -c 'true; ${{ matrix.command }}${{ matrix.args }}'
+      - run: sh -c 'false || ${{ matrix.command }}${{ matrix.args }}'
+      - run: sh -c 'true | ${{ matrix.command }}${{ matrix.args }}'
+      - run: sh -c 'MODE=test ${{ matrix.command }}${{ matrix.args }}'
+      - run: eval '${{ matrix.command }}'
+      - run: eval 'cd app && ${{ matrix.command }}'
+      - run: eval 'true; ${{ matrix.command }}'
+      - run: eval 'false || ${{ matrix.command }}'
+      - run: eval 'true | ${{ matrix.command }}'
+      - run: eval 'MODE=test ${{ matrix.command }}'
+      - run: eval "${{ matrix['command'] }}"
+      - run: eval "cd app && ${{ matrix['command'] }}"
+      - run: eval "true; ${{ matrix['command'] }}"
+      - run: eval "false || ${{ matrix['command'] }}"
+      - run: eval "true | ${{ matrix['command'] }}"
+      - run: eval "MODE=test ${{ matrix['command'] }}"
+      - run: eval '${{ matrix.tool }}/bin/start'
+      - run: eval 'cd app && ${{ matrix.tool }}/bin/start'
+      - run: eval 'true; ${{ matrix.tool }}/bin/start'
+      - run: eval 'false || ${{ matrix.tool }}/bin/start'
+      - run: eval 'true | ${{ matrix.tool }}/bin/start'
+      - run: eval 'MODE=test ${{ matrix.tool }}/bin/start'
+      - run: eval '${{ matrix.engine }}-compose up'
+      - run: eval 'cd app && ${{ matrix.engine }}-compose up'
+      - run: eval 'true; ${{ matrix.engine }}-compose up'
+      - run: eval 'false || ${{ matrix.engine }}-compose up'
+      - run: eval 'true | ${{ matrix.engine }}-compose up'
+      - run: eval 'MODE=test ${{ matrix.engine }}-compose up'
+      - run: eval 'start-${{ matrix.tool }}'
+      - run: eval 'cd app && start-${{ matrix.tool }}'
+      - run: eval 'true; start-${{ matrix.tool }}'
+      - run: eval 'false || start-${{ matrix.tool }}'
+      - run: eval 'true | start-${{ matrix.tool }}'
+      - run: eval 'MODE=test start-${{ matrix.tool }}'
+      - run: eval "pre-${{ matrix['tool'] }}-post"
+      - run: eval "cd app && pre-${{ matrix['tool'] }}-post"
+      - run: eval "true; pre-${{ matrix['tool'] }}-post"
+      - run: eval "false || pre-${{ matrix['tool'] }}-post"
+      - run: eval "true | pre-${{ matrix['tool'] }}-post"
+      - run: eval "MODE=test pre-${{ matrix['tool'] }}-post"
+      - run: eval '${{ matrix.command }}${{ matrix.args }}'
+      - run: eval 'cd app && ${{ matrix.command }}${{ matrix.args }}'
+      - run: eval 'true; ${{ matrix.command }}${{ matrix.args }}'
+      - run: eval 'false || ${{ matrix.command }}${{ matrix.args }}'
+      - run: eval 'true | ${{ matrix.command }}${{ matrix.args }}'
+      - run: eval 'MODE=test ${{ matrix.command }}${{ matrix.args }}'
+      - run: eval ${{ matrix.command }}
+      - run: eval cd app \&\& ${{ matrix.command }}
+      - run: eval true\; ${{ matrix.command }}
+      - run: eval false \|\| ${{ matrix.command }}
+      - run: eval true \| ${{ matrix.command }}
+      - run: eval MODE=test ${{ matrix.command }}
+      - run: eval ${{ matrix['command'] }}
+      - run: eval cd app \&\& ${{ matrix['command'] }}
+      - run: eval true\; ${{ matrix['command'] }}
+      - run: eval false \|\| ${{ matrix['command'] }}
+      - run: eval true \| ${{ matrix['command'] }}
+      - run: eval MODE=test ${{ matrix['command'] }}
+      - run: eval ${{ matrix.tool }}/bin/start
+      - run: eval cd app \&\& ${{ matrix.tool }}/bin/start
+      - run: eval true\; ${{ matrix.tool }}/bin/start
+      - run: eval false \|\| ${{ matrix.tool }}/bin/start
+      - run: eval true \| ${{ matrix.tool }}/bin/start
+      - run: eval MODE=test ${{ matrix.tool }}/bin/start
+      - run: eval ${{ matrix.engine }}-compose up
+      - run: eval cd app \&\& ${{ matrix.engine }}-compose up
+      - run: eval true\; ${{ matrix.engine }}-compose up
+      - run: eval false \|\| ${{ matrix.engine }}-compose up
+      - run: eval true \| ${{ matrix.engine }}-compose up
+      - run: eval MODE=test ${{ matrix.engine }}-compose up
+      - run: eval start-${{ matrix.tool }}
+      - run: eval cd app \&\& start-${{ matrix.tool }}
+      - run: eval true\; start-${{ matrix.tool }}
+      - run: eval false \|\| start-${{ matrix.tool }}
+      - run: eval true \| start-${{ matrix.tool }}
+      - run: eval MODE=test start-${{ matrix.tool }}
+      - run: eval pre-${{ matrix['tool'] }}-post
+      - run: eval cd app \&\& pre-${{ matrix['tool'] }}-post
+      - run: eval true\; pre-${{ matrix['tool'] }}-post
+      - run: eval false \|\| pre-${{ matrix['tool'] }}-post
+      - run: eval true \| pre-${{ matrix['tool'] }}-post
+      - run: eval MODE=test pre-${{ matrix['tool'] }}-post
+      - run: eval ${{ matrix.command }}${{ matrix.args }}
+      - run: eval cd app \&\& ${{ matrix.command }}${{ matrix.args }}
+      - run: eval true\; ${{ matrix.command }}${{ matrix.args }}
+      - run: eval false \|\| ${{ matrix.command }}${{ matrix.args }}
+      - run: eval true \| ${{ matrix.command }}${{ matrix.args }}
+      - run: eval MODE=test ${{ matrix.command }}${{ matrix.args }}

@@ -142,10 +142,12 @@ fn language_symbols_call_sites_and_dead_exports_match_cli() {
 }
 
 #[test]
-fn lowercase_python_calls_are_not_guessed_and_limits_stay_explicit() {
+fn lowercase_python_imports_are_references_and_limits_stay_explicit() {
     let root = fixture_root();
     let greet = call_value(&root, "python/greeter.py", "greet");
-    assert_eq!(greet["callSites"], json!([]));
+    assert_eq!(greet["callSites"][0]["file"], "python/caller.py");
+    assert_eq!(greet["callSites"][0]["line"], 1);
+    assert_eq!(greet["callSites"][0]["referenceOnly"], true);
     assert!(greet.get("referenceOnly").is_none());
 
     let filtered = symbols_value(&root, "python/greeter.py", vec![ExportKindArg::Function]);

@@ -5,10 +5,35 @@ use std::fmt::Write;
 
 mod explain;
 
-pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
+/// Only text formats need a prepared buffer. JSON is emitted directly after
+/// the deadline commits, so a timeout cannot leave half a document on stdout.
+pub(super) enum Output<'a> {
+    Json(&'a TestPlan),
+    Text(String),
+}
+
+impl Output<'_> {
+    pub(super) fn write(self, mut out: impl std::io::Write) -> Result<()> {
+        match self {
+            Self::Json(plan) => {
+                serde_json::to_writer(&mut out, plan)?;
+                writeln!(out)?;
+            }
+            Self::Text(text) => out.write_all(text.as_bytes())?,
+        }
+        out.flush()?;
+        Ok(())
+    }
+}
+
+pub(super) fn prepare<'a>(
+    plan: &'a TestPlan,
+    format: PlanFormat,
+    command_name: &str,
+) -> Result<Output<'a>> {
     let mut output = String::new();
     match format {
-        PlanFormat::Json => writeln!(output, "{}", serde_json::to_string(plan)?)?,
+        PlanFormat::Json => return Ok(Output::Json(plan)),
         PlanFormat::Paths => {
             for test in &plan.selected_tests {
                 writeln!(output, "{}", test.test_file)?;
@@ -25,5 +50,12 @@ pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) ->
             writeln!(output, "{}", render_markdown_plan(plan))?;
         }
     }
-    Ok(output)
+    Ok(Output::Text(output))
+}
+
+#[cfg(test)]
+pub(crate) fn render(plan: &TestPlan, format: PlanFormat, command_name: &str) -> Result<String> {
+    let mut out = Vec::new();
+    prepare(plan, format, command_name)?.write(&mut out)?;
+    Ok(String::from_utf8(out)?)
 }

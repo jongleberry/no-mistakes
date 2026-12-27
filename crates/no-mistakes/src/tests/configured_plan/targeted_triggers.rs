@@ -140,12 +140,12 @@ pub(super) fn targeted_dependency_candidates(
             .filter(|(_, targets)| targets.iter().any(|target| target_names.contains(&target)))
             .map(|(changed, _)| {
                 let changed_file = relative_path(root, changed);
-                ImpactReason {
-                    changed_file: changed_file.clone(),
-                    path: vec![changed_file, relative_path(root, test_path)],
-                    via: vec!["configured-trigger".to_string()],
-                    via_details: vec![None],
-                }
+                ImpactReason::new(
+                    changed_file.clone(),
+                    vec![changed_file, relative_path(root, test_path)],
+                    vec!["configured-trigger".to_string()],
+                    vec![None],
+                )
             })
             .collect();
         selected.push(SelectedTest {

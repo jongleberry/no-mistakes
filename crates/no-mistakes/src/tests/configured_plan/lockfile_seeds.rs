@@ -74,70 +74,35 @@ pub(super) fn lockfile_seed_candidates(
     let mut untraceable_dependencies = std::collections::BTreeSet::new();
     let subpaths = package_scope::PackageSubpaths::of(graph, prepared, lockfile_changed_packages);
 
-    for change in lockfile_changed_packages {
+    let starts: Vec<_> = lockfile_changed_packages
+        .iter()
+        .map(|change| subpaths.start_nodes(graph, change, workspace_map, true))
+        .collect();
+    let mut reasons = crate::tests::plan_types::PackageReasons::default();
+    let mut walks = walks::Walks::new(&starts);
+    for (change, start_nodes) in lockfile_changed_packages.iter().zip(&starts) {
         let pkg_name = &change.package_name;
         let lockfile_rel = &change.lockfile_rel;
-        let start_nodes = subpaths.start_nodes(graph, change, workspace_map, true);
         let mut seeded_any_test = false;
         for start_node in start_nodes {
-            let (reachable_tests, path_parents) = match &start_node {
-                package_scope::ScopedImporterStart::Direct(nodes) => {
-                    if let Some(test_path) = nodes[0]
-                        .as_file()
-                        .filter(|path| all_test_set.contains(*path))
-                    {
-                        seeded_any_test = true;
-                        let rel_test = relative_path(root, test_path);
-                        let path = vec![slash_node_name(&nodes[0], root)];
-                        insert_lockfile_candidate(
-                            &mut candidates_map,
-                            rel_test,
-                            lockfile_rel,
-                            path,
-                            Vec::new(),
-                        );
-                    }
-                    bfs_path_find_set_from(graph, nodes, all_test_set)
-                }
-                package_scope::ScopedImporterStart::Prefixed(prefixed) => {
-                    bfs_path_find_set_prefixed(graph, prefixed, all_test_set)
-                }
-            };
-            if let Some(discovered) = playwright {
-                let trace = crate::tests::setup_candidates::Trace::package(
-                    &start_node,
-                    &path_parents,
+            let hits = walks.trace(start_node, || {
+                trace_start(
+                    &mut reasons,
+                    root,
+                    graph,
+                    all_test_set,
+                    playwright,
+                    start_node,
                     lockfile_rel,
-                );
-                for test in trace.candidates(root, graph, Some(discovered), None) {
-                    seeded_any_test = true;
-                    candidates_map
-                        .entry(test.test_file.clone())
-                        .and_modify(|prior| merge::merge_seed(prior, &test))
-                        .or_insert(test);
-                }
-            }
-            for (test_node, edge_path) in reachable_tests {
-                let NodeId::File(test_path) = &test_node else {
-                    continue;
-                };
-                seeded_any_test = true;
-                let rel_test = relative_path(root, test_path);
-                let mut node_chain = Vec::new();
-                let mut curr = test_node.clone();
-                node_chain.push(slash_node_name(&curr, root));
-                while let Some((parent, _)) = path_parents.get(&curr) {
-                    node_chain.push(slash_node_name(parent, root));
-                    curr = parent.clone();
-                }
-                node_chain.reverse();
-                insert_lockfile_candidate(
-                    &mut candidates_map,
-                    rel_test,
-                    lockfile_rel,
-                    node_chain,
-                    edge_path,
-                );
+                )
+            });
+            seeded_any_test |= !hits.is_empty();
+            for (file, mut hit) in hits {
+                hit.retarget(lockfile_rel);
+                candidates_map
+                    .entry(file)
+                    .and_modify(|prior| merge::append_seed(prior, &mut hit))
+                    .or_insert(hit);
             }
         }
         if !seeded_any_test && change.warn_if_untraceable {
@@ -149,13 +114,17 @@ pub(super) fn lockfile_seed_candidates(
     }
 
     LockfileSeedResult {
-        candidates: candidates_map.into_values().collect(),
+        candidates: candidates_map
+            .into_values()
+            .map(SelectedTest::unique_reasons)
+            .collect(),
         untraceable_dependencies: untraceable_dependencies.into_iter().collect(),
     }
 }
 
 mod insert;
-use insert::insert_lockfile_candidate;
+pub(in crate::tests) mod walks;
+use insert::trace_start;
 
 #[path = "lockfile_seeds/dotnet.rs"]
 mod dotnet;

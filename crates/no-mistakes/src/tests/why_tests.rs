@@ -11,15 +11,15 @@ fn plan_backed_why_preserves_resource_edge_detail() {
             test_file: "src/load.test.ts".to_string(),
             confidence: Confidence::High,
             targets: Vec::new(),
-            reasons: vec![ImpactReason {
-                changed_file: "resources/schema.sql".to_string(),
-                path: vec![
+            reasons: vec![ImpactReason::new(
+                "resources/schema.sql".to_string(),
+                vec![
                     "resources/schema.sql".to_string(),
                     "src/load.ts".to_string(),
                     "src/load.test.ts".to_string(),
                 ],
-                via: vec!["resource".to_string(), "dependency".to_string()],
-                via_details: vec![
+                vec!["resource".to_string(), "dependency".to_string()],
+                vec![
                     Some(ImpactEdgeDetail::Resource {
                         consumer_file: "src/load.ts".to_string(),
                         call_sites: vec![ResourceCallSite {
@@ -29,7 +29,7 @@ fn plan_backed_why_preserves_resource_edge_detail() {
                     }),
                     None,
                 ],
-            }],
+            )],
         }],
         groups: Vec::new(),
         warnings: Vec::<Warning>::new(),

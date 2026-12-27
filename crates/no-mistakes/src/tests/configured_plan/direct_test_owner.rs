@@ -71,12 +71,12 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
                         test_file: changed_rel.clone(),
                         confidence: crate::tests::Confidence::High,
                         targets: Vec::new(),
-                        reasons: vec![crate::tests::ImpactReason {
-                            changed_file: changed_rel.clone(),
-                            path: vec![changed_rel.clone()],
-                            via: vec!["self".to_string()],
-                            via_details: Vec::new(),
-                        }],
+                        reasons: vec![crate::tests::ImpactReason::new(
+                            changed_rel.clone(),
+                            vec![changed_rel.clone()],
+                            vec!["self".to_string()],
+                            Vec::new(),
+                        )],
                     },
                 );
             }
@@ -103,18 +103,18 @@ pub(crate) fn generate_direct_test_owner_plan_with_prepared(
                         test_file: test_rel.clone(),
                         confidence: crate::tests::plan::path_confidence(&[*edge]),
                         targets: Vec::new(),
-                        reasons: vec![crate::tests::ImpactReason {
-                            changed_file: changed_rel.clone(),
-                            path: vec![changed_rel.clone(), test_rel],
-                            via: vec![crate::tests::plan::impact_reason_label(*edge).to_string()],
-                            via_details: vec![crate::tests::plan::resource_edge_detail(
+                        reasons: vec![crate::tests::ImpactReason::new(
+                            changed_rel.clone(),
+                            vec![changed_rel.clone(), test_rel],
+                            vec![crate::tests::plan::impact_reason_label(*edge).to_string()],
+                            vec![crate::tests::plan::resource_edge_detail(
                                 graph,
                                 dependent,
                                 &changed_node,
                                 *edge,
                                 root,
                             )],
-                        }],
+                        )],
                     },
                 );
             }

@@ -28,7 +28,10 @@ The callback belongs to `then`.
 
 Rust associated calls through a type alias and the original type lead to
 the same inherent implementation, including when the implementation itself
-names an alias. This keeps callers visible across module boundaries.
+names an alias. When feature configurations reverse which of two names is
+the alias, both names can still reach the shared implementation. Aliases of
+`Container<u8>` and `Container<String>` lead to separate implementations
+even when both provide a method called `open`.
 
 A Rust package can compile a file whose path cannot be read. When that file could
 hold another caller, the report is partial and names the code, so a short list is

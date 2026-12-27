@@ -104,17 +104,18 @@ impl Trace<'_> {
                     path.push(test_file.clone());
                     let mut via = via.clone();
                     via.push("playwright-setup".into());
+                    let details = vec![None; via.len()];
                     selected.push(SelectedTest {
                         kind: None,
                         native_scope: Default::default(),
                         test_file,
                         confidence: Confidence::Low,
-                        reasons: vec![ImpactReason {
-                            changed_file: self.changed.to_owned(),
+                        reasons: vec![ImpactReason::new(
+                            self.changed.to_owned(),
                             path,
-                            via_details: vec![None; via.len()],
                             via,
-                        }],
+                            details,
+                        )],
                         targets,
                     });
                 }

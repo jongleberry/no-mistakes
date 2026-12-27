@@ -174,12 +174,12 @@ fn emit_hint_reasons(
         if used.contains(&rel_test) {
             continue;
         }
-        let reason = ImpactReason {
-            changed_file: rel_changed.to_string(),
-            path: vec![rel_changed.to_string(), rel_test.clone()],
-            via: vec![via_label.to_string()],
-            via_details: Vec::new(),
-        };
+        let reason = ImpactReason::new(
+            rel_changed.to_string(),
+            vec![rel_changed.to_string(), rel_test.clone()],
+            vec![via_label.to_string()],
+            Vec::new(),
+        );
         let entry = selected
             .entry(rel_test.clone())
             .or_insert_with(|| SelectedTest {
@@ -193,8 +193,6 @@ fn emit_hint_reasons(
         if confidence > entry.confidence {
             entry.confidence = confidence;
         }
-        if !entry.reasons.contains(&reason) {
-            entry.reasons.push(reason);
-        }
+        entry.reasons.push(reason);
     }
 }

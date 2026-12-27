@@ -1,9 +1,15 @@
 use super::{BindingPattern, HashMap, HashSet, SymbolId};
 use oxc_ast::ast::FormalParameters;
 
+#[derive(Default, Clone)]
+pub(super) struct Slot {
+    sources: Vec<SymbolId>,
+    fields: super::fields::Selected,
+}
+
 #[derive(Default)]
 pub(super) struct Helpers {
-    pub(super) arrays: HashMap<SymbolId, Vec<Vec<SymbolId>>>,
+    pub(super) arrays: HashMap<SymbolId, Vec<Slot>>,
     rest: HashMap<SymbolId, (SymbolId, usize)>,
     writes: HashMap<SymbolId, HashSet<Option<usize>>>,
     pub(super) fields: super::fields::Fields,
@@ -111,7 +117,14 @@ impl super::Visitor<'_> {
         }
     }
 
-    fn spread_sources(&self, value: &super::Expression<'_>) -> Vec<Vec<SymbolId>> {
+    fn slot(&self, value: &super::Expression<'_>) -> Slot {
+        Slot {
+            sources: self.sources(value),
+            fields: self.argument_fields(value),
+        }
+    }
+
+    pub(super) fn spread_sources(&self, value: &super::Expression<'_>) -> Vec<Slot> {
         match value.get_inner_expression() {
             super::Expression::ArrayExpression(array) => self.array_sources(array),
             super::Expression::Identifier(id) => self
@@ -123,10 +136,7 @@ impl super::Visitor<'_> {
         }
     }
 
-    pub(super) fn array_sources(
-        &self,
-        array: &oxc_ast::ast::ArrayExpression<'_>,
-    ) -> Vec<Vec<SymbolId>> {
+    pub(super) fn array_sources(&self, array: &oxc_ast::ast::ArrayExpression<'_>) -> Vec<Slot> {
         let mut slots = Vec::new();
         for item in &array.elements {
             // Repeated tuple spreads can double the array at each alias.
@@ -142,7 +152,7 @@ impl super::Visitor<'_> {
             } else {
                 slots.push(
                     item.as_expression()
-                        .map(|value| self.sources(value))
+                        .map(|value| self.slot(value))
                         .unwrap_or_default(),
                 );
             }
@@ -160,12 +170,14 @@ impl super::Visitor<'_> {
             let slots = if let oxc_ast::ast::Argument::SpreadElement(spread) = arg {
                 self.spread_sources(&spread.argument)
             } else if let Some(value) = arg.as_expression() {
-                self.link_fields(callee, index, value);
-                vec![self.sources(value)]
+                vec![self.slot(value)]
             } else {
                 continue;
             };
-            for sources in slots {
+            for Slot { sources, fields } in slots {
+                if !fields.is_empty() {
+                    self.helpers.fields.calls.push((callee, index, fields));
+                }
                 self.helpers
                     .calls
                     .extend(sources.into_iter().map(|source| (callee, index, source)));

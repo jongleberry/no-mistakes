@@ -119,7 +119,13 @@ impl<'a> Visit<'a> for Visitor<'_> {
                         let slots = self.array_sources(array);
                         self.helpers.arrays.insert(alias, slots);
                     }
-                    _ => self.alias(alias, init),
+                    _ => {
+                        let slots = self.spread_sources(init);
+                        if !slots.is_empty() {
+                            self.helpers.arrays.insert(alias, slots);
+                        }
+                        self.alias(alias, init);
+                    }
                 }
             }
         }

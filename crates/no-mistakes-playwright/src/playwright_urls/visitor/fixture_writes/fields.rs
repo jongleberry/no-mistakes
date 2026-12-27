@@ -2,13 +2,13 @@ use super::{BindingPattern, Expression, HashMap, HashSet, SymbolId, Visitor};
 use oxc_ast::ast::ObjectPropertyKind;
 
 type Path = Vec<Option<String>>;
-type Selected = Vec<(Path, SymbolId)>;
+pub(super) type Selected = Vec<(Path, SymbolId)>;
 
 #[derive(Default)]
 pub(super) struct Fields {
     parameters: HashMap<(SymbolId, usize), Selected>,
     objects: HashMap<SymbolId, Selected>,
-    calls: Vec<(SymbolId, usize, Selected)>,
+    pub(super) calls: Vec<(SymbolId, usize, Selected)>,
 }
 
 impl Fields {
@@ -84,14 +84,7 @@ impl Visitor<'_> {
         }
     }
 
-    pub(super) fn link_fields(&mut self, id: SymbolId, index: usize, value: &Expression<'_>) {
-        let values = self.argument_fields(value);
-        if !values.is_empty() {
-            self.helpers.fields.calls.push((id, index, values));
-        }
-    }
-
-    fn argument_fields(&self, value: &Expression<'_>) -> Selected {
+    pub(super) fn argument_fields(&self, value: &Expression<'_>) -> Selected {
         let mut pending = vec![(value, Path::new(), false)];
         let mut fields = Selected::new();
         while let Some((value, path, copy)) = pending.pop() {

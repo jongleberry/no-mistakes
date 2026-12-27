@@ -158,3 +158,28 @@ fn expanded_steps_keep_source_locations_and_possible_exports() {
     );
     assert_eq!(lines(&environment.advisories), [16, 17]);
 }
+
+#[test]
+fn matrix_commands_preserve_comments_and_projected_arguments() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-run-command-policy/fixture/matrix-projection.yml"
+    ));
+    let value = serde_yaml::from_str(source).unwrap();
+    let path = ".github/workflows/projected.yml";
+    let docker = crate::docker_host_ports::check_parsed(path, source, &value, false);
+    let policy = compile_yaml("commands: [{command: [docker, run], requireArgs: [--rm]}]");
+    let flags = check_parsed(
+        path,
+        source,
+        false,
+        &value,
+        &policy,
+        Unanalyzable::Advise,
+        None,
+    );
+    assert!(flags.findings.is_empty(), "{:?}", flags.findings);
+    assert!(docker.is_empty(), "{docker:?}");
+    assert!(flags.advisories.iter().any(|hit| hit.line == 21));
+    assert!(flags.advisories.iter().any(|hit| hit.line == 33));
+}

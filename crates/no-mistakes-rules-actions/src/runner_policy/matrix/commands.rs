@@ -87,8 +87,8 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
     let paths: Vec<_> = parts
         .iter()
         .filter_map(|part| match part {
-            Segment::MatrixPath(path) => Some(path.as_slice()),
-            Segment::Literal(_) | Segment::Argument(..) | Segment::Break => None,
+            Segment::MatrixPath(path) | Segment::Argument(_, path) => Some(path.as_slice()),
+            Segment::Literal(_) | Segment::Break => None,
         })
         .collect();
     if paths.is_empty() {
@@ -104,14 +104,11 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
         let mut script = String::new();
         let mut labels = Vec::new();
         let mut inserted = Vec::new();
+        let mut breaks = Vec::new();
         let mut line = 0;
         for part in &parts {
             match part {
-                Segment::Break => {
-                    script.push('\n');
-                    line += 1;
-                    inserted.push(line);
-                }
+                Segment::Break => breaks.push((script.len(), line, labels.len())),
                 // Actions renders absent properties as empty. Defined arguments
                 // stay dynamic, even when the executable comes from the matrix.
                 Segment::Argument(_, path)
@@ -153,6 +150,7 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
             }
         }
         if !labels.is_empty() && seen.insert(script.clone()) {
+            segments::separate(&mut script, breaks, &mut labels, &mut inserted);
             out.push((
                 RunScript {
                     script,

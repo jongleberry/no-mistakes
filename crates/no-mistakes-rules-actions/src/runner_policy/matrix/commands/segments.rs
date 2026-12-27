@@ -26,11 +26,7 @@ pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
     if expressions.is_empty() {
         return None;
     }
-    let mut parser = tree_sitter::Parser::new();
-    parser
-        .set_language(&tree_sitter_bash::LANGUAGE.into())
-        .ok()?;
-    let tree = parser.parse(&masked, None)?;
+    let tree = parse(&masked)?;
     let mut edits = std::collections::BTreeMap::new();
 
     let mut command_end = 0;
@@ -73,4 +69,53 @@ pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
     }
     parts.push(Segment::Literal(&script[from..]));
     Some(parts)
+}
+
+fn parse(script: &[u8]) -> Option<tree_sitter::Tree> {
+    let mut parser = tree_sitter::Parser::new();
+    parser
+        .set_language(&tree_sitter_bash::LANGUAGE.into())
+        .ok()?;
+    parser.parse(script, None)
+}
+
+/// An expansion can turn a separator into part of a comment or quoted word.
+/// Only split at operators that still exist in the rendered shell syntax.
+pub(super) fn separate(
+    script: &mut String,
+    mut breaks: Vec<(usize, usize, usize)>,
+    labels: &mut [(std::ops::RangeInclusive<usize>, String)],
+    inserted: &mut Vec<usize>,
+) {
+    if breaks.is_empty() {
+        return;
+    }
+    let Some(tree) = parse(script.as_bytes()) else {
+        return;
+    };
+    breaks.retain(|&(at, _, _)| {
+        tree.root_node()
+            .descendant_for_byte_range(at - 1, at)
+            .is_some_and(|node| {
+                node.end_byte() == at && matches!(node.kind(), ";" | "&&" | "||" | "|" | "&")
+            })
+    });
+    for (index, (range, _)) in labels.iter_mut().enumerate() {
+        let offset = breaks.partition_point(|&(_, _, count)| count <= index);
+        *range = range.start() + offset..=range.end() + offset;
+    }
+    for line in inserted.iter_mut() {
+        *line += breaks.partition_point(|&(_, before, _)| before < *line);
+    }
+    let mut output = String::with_capacity(script.len() + breaks.len());
+    let mut from = 0;
+    for (index, (at, line, _)) in breaks.into_iter().enumerate() {
+        output.push_str(&script[from..at]);
+        output.push('\n');
+        inserted.push(line + index + 1);
+        from = at;
+    }
+    inserted.sort_unstable();
+    output.push_str(&script[from..]);
+    *script = output;
 }

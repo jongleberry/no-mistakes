@@ -259,7 +259,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-bounded-statements: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-bounded-statements: options.include [\"quiet/**\"] matches no supported source files. Check the paths and the languages supported by postgres-bounded-statements."
       ]
     }
   },

@@ -1,0 +1,35 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "go": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "pool.go",
+          "import": "http.Get",
+          "line": 24,
+          "message": "Release the pgxpool connection before external I/O",
+          "rule": "postgres-held-client-imported-calls",
+          "sourceLine": "http.Get(\"https://example.org\")",
+          "target": "external-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-held-client-imported-calls"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

@@ -11,7 +11,10 @@ fn analyze_project_preserves_executor_warning_parity_with_standalone_check() {
         ("exclude-unused.yml", Some("excludeExecutorNames")),
         ("exclude-unimported.yml", Some("excludeExecutorNames")),
         ("exclude-defaults.yml", None),
-        ("null-import.yml", None),
+        (
+            "null-import.yml",
+            Some("postgres-no-generated-column-writes: options.include"),
+        ),
     ] {
         let options = json!({ "root": root, "config": root.join(config) });
         let expected: Value = serde_json::from_str(

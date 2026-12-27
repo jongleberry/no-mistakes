@@ -80,7 +80,7 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                     &args.common.filters,
                 )
             })?;
-            render::print_unmatched_globs_stderr(&report);
+            render::print_graph_warnings(&report);
             let spellings = report.resolve_roots(&root, files)?;
             let depth = root_scoped_edge_depth(files, args.common.depth);
             let edges = report.edge_view(&spellings, depth);
@@ -96,7 +96,7 @@ pub(crate) fn run(args: QueuesArgs) -> Result<ExitCode> {
                     &args.common.filters,
                 )
             })?;
-            render::print_unmatched_globs_stderr(&report);
+            render::print_graph_warnings(&report);
             let spellings = report.resolve_roots(&root, files)?;
             let edges = report.related(&spellings, (*direction).into());
             render::print_related(files, &edges, format)?;

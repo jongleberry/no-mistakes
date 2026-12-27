@@ -6,7 +6,7 @@ const loaders = { item: load("@example/db").read };
 
 export async function createdRequire(ids, kind) {
   for (const id of ids) {
-    log[kind](id); // reported
+    log[kind](id); // External logger, like the ordinary require in loaded.js.
     await loaders[kind](id); // reported
   }
 }

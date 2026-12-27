@@ -2,6 +2,10 @@
 
 # `postgres-lock-reason`
 
+The rule checks lock reasons in SQL files selected by `sqlInclude` and in
+JavaScript and TypeScript. At maximum effort it also checks Rust calls
+through configured SQLx executors.
+
 ## Why and when
 
 Row, table, and advisory locks serialize concurrent writers and can stall

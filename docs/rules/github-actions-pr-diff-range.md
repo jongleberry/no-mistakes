@@ -8,6 +8,12 @@ two-dot or two-argument `git diff <base.sha> <head.sha>` also lists
 base-branch changes made after the pull request branched, so path filters and
 changed-file checks run on the wrong set.
 
+A step can save a printed command with a redirect or `tee` and then run it
+with Bash. The rule keeps checking revision pairs when a later command in
+the step runs or sources the script, including via `bash < run.sh`.
+Deleting the file or counting its bytes does not run it.
+Appending to the step summary twice does not run the printed command.
+
 Pairing the event's base SHA with `github.sha` is a second defect. The two
 values are computed at different times, and on other events (`push`,
 `merge_group`) they mean different things. Merge-queue runs must resolve their
@@ -47,6 +53,16 @@ take precedence over workflow entries. A step or job whose `if` mentions
 expression may join the corresponding pull-request and merge-group base SHAs,
 or the corresponding head SHAs, with `||`. The fallback covers the
 merge-group read. The rule still checks the diff form on pull-request runs.
+
+A shell step can handle an empty pull request field directly. For example,
+when `BASE` comes from `${{ github.event.pull_request.base.ref }}`, the body of
+`if [ -n "$BASE" ]` cannot run on a merge group. An `if [ -z "$BASE" ]`
+branch with an unconditional `exit` also protects reads after `fi`. Logging
+to stderr with `echo "no base" >&2` before the exit keeps that protection.
+Only shell operators join commands. A quoted `&` or a `|` in a comment
+cannot make an exit conditional, while `check.sh && exit 0` can. A read
+before the test still produces a finding, as does a later read when the
+empty branch can fall through. The variable must retain its original value.
 
 The rule also recognizes shell `if` / `elif` / `else` / `fi` event-name guards
 comparing a quoted event-name variable (or unquoted inside `[[ ... ]]`) to a

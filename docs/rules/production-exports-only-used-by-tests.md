@@ -24,7 +24,14 @@ and `internal` types), and Swift (top-level `open`, `public`, `package`, and
 `.csproj`, `Package.swift`) to establish crate, project, and target boundaries,
 tracks language visibility, re-exports, and entrypoints, and fails closed through
 the configured `unanalyzable` policy on syntax errors, missing manifests, or dynamic
-reflection/macro boundaries. A consumer counts only when it names the declaration:
+reflection/macro boundaries. Rust local enum globs such as `use self::Mode::*`
+can shadow outer declarations. A variant gated by `#[cfg(test)]` shadows only
+in test code. A conditional variant leaves a production use of the outer
+name possible and prevents proving a test-only use of that name. Other
+variants still shadow normally. A `cfg_attr` that only adds a lint or
+serialization attribute leaves the variant available.
+
+A consumer counts only when it names the declaration:
 a local, parameter or member that shares an export's name, an argument label, code
 in an inactive `#if` branch, and a test-runner function (`#[test]`) in a production
 file do not hide an export that only tests use. A configured test file that no

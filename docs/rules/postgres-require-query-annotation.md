@@ -9,6 +9,9 @@ write such as `String[key] = value` can replace `String.raw` even without
 configured tags. Keep application data on a separate object so the check
 can verify the intrinsic.
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Use this rule when query logs, slow-query reports, and `EXPLAIN ANALYZE` output

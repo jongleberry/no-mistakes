@@ -296,3 +296,97 @@ fn a_test_that_passes_a_queue_to_a_helper_stays_in_the_plan() {
     let selected: Vec<_> = tests.iter().map(|test| &test["test_file"]).collect();
     assert_eq!(selected, ["tests/e2e/welcome.spec.ts"]);
 }
+
+#[test]
+fn queue_processor_path_links_only_the_resolved_processor() {
+    let root = fixture("queue-processor-path");
+    for query in [
+        vec!["edges"],
+        vec!["related", "loom.ts", "--direction", "deps"],
+    ] {
+        let mut args = vec!["queues"];
+        args.extend(query);
+        args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(output.status.success());
+        let edges = json(&output);
+        let edges = edges.as_array().unwrap();
+        assert_eq!(edges.len(), 7);
+        assert_eq!(edges[0]["kind"], "queue-enqueue");
+        let workers: Vec<_> = edges
+            .iter()
+            .filter(|edge| edge["kind"] == "queue-worker")
+            .map(|edge| (edge["from"].as_str().unwrap(), edge["to"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            workers,
+            [
+                ("loom.ts#bleach", "finish.ts"),
+                ("loom.ts#bleach", "forward.ts"),
+                ("loom.ts#bleach", "join.ts"),
+                ("loom.ts#bleach", "mixed.ts"),
+                ("loom.ts#bleach", "namespace.ts"),
+                ("loom.ts#bleach", "vat.ts"),
+            ]
+        );
+        let warnings = String::from_utf8_lossy(&output.stderr);
+        assert!(warnings.contains("dye.ts:3 cannot resolve queue worker processor"));
+        for line in [4, 5, 16, 17, 19, 34] {
+            assert!(warnings.contains(&format!("dye.ts:{line} cannot determine job dispatch")));
+        }
+        for line in [7, 15, 26, 31] {
+            assert!(warnings.contains(&format!("dye.ts:{line} cannot determine queue processor")));
+        }
+        assert!(!warnings.contains("dynamic or unresolved queue producer"));
+        assert!(!warnings.contains("dye.ts:23 "));
+        assert!(!warnings.contains("dye.ts:25 "));
+        assert!(!warnings.contains("dye.ts:28 "));
+        assert!(warnings.contains("dye.ts:33 cannot resolve queue worker processor"));
+        assert!(!warnings.contains("dynamic or unresolved queue worker"));
+        assert!(!warnings.contains("spawn.ts:5 "));
+    }
+}
+
+#[test]
+fn queue_local_default_selects_only_the_exported_processor() {
+    let root = fixture("queue-local-default");
+    let options = ["--root", root.to_str().unwrap(), "--format", "json"];
+    for mut args in [
+        vec!["queues", "edges"],
+        vec!["queues", "related", "loom.ts", "--direction", "deps"],
+    ] {
+        args.extend(options);
+        let output = run(&args);
+        assert!(output.status.success());
+        let edges = json(&output);
+        let workers: Vec<_> = edges
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|edge| edge["kind"] == "queue-worker")
+            .map(|edge| (edge["from"].as_str().unwrap(), edge["to"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            workers,
+            [
+                ("loom.ts#bleach", "alias.ts"),
+                ("loom.ts#bleach", "late.ts"),
+                ("loom.ts#bleach", "processor.ts")
+            ]
+        );
+        let warnings = String::from_utf8_lossy(&output.stderr);
+        assert!(warnings.contains("worker.ts:5 cannot determine job dispatch"));
+        assert!(!warnings.contains("worker.ts:4 "));
+        assert!(!warnings.contains("worker.ts:7 "));
+    }
+    let mut args = vec!["queues", "check"];
+    args.extend(options);
+    let output = run(&args);
+    assert_eq!(output.status.code(), Some(1));
+    let findings = json(&output);
+    assert_eq!(findings.as_array().unwrap().len(), 2);
+    assert_eq!(findings[0]["kind"], "unmatched-producer");
+    assert_eq!(findings[0]["job"], "wash");
+    assert_eq!(findings[1]["kind"], "unmatched-worker");
+    assert_eq!(findings[1]["job"], "rinse");
+}

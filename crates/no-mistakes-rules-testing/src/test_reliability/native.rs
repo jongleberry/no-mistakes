@@ -148,7 +148,7 @@ fn first_attr_int(attr: Node<'_>, source: &str) -> Option<u64> {
         .ok()
 }
 
-fn make_location(shape: Shape, line: usize) -> Location {
+pub fn make_location(shape: Shape, line: usize) -> Location {
     Location {
         shape,
         line: line.max(1),

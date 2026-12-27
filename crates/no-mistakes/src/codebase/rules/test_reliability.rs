@@ -7,14 +7,15 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
+use no_mistakes_rules_testing::test_reliability::Allowlist;
 pub(crate) use no_mistakes_rules_testing::test_reliability::{
     ast, options, Location, Shape, SourceDemand,
 };
-use no_mistakes_rules_testing::test_reliability::Allowlist;
 pub use no_mistakes_rules_testing::test_reliability::{PLAYWRIGHT_NO_SERIAL, TEST_NO_RETRIES};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod bun;
 mod collectors;
 mod findings;
 mod imported_projects;
@@ -107,7 +108,10 @@ fn run_application(
         allowlist.selectors.iter().map(|selector| {
             // Only a path without glob syntax names a file that can be deleted.
             let file = Some(selector.path()).filter(|path| is_literal_file(path));
-            (selector.label(), file.map(str::to_owned).into_iter().collect())
+            (
+                selector.label(),
+                file.map(str::to_owned).into_iter().collect(),
+            )
         }),
     );
     let files = super::selected_rule_files_with_sources(
@@ -135,9 +139,20 @@ fn run_application(
     };
     let batches: Result<Vec<_>> = files
         .par_iter()
-        .map(|path| check_file(path, rule_id, rule, paths, inputs, &ctx, &factory_files, &test_commands))
+        .map(|path| {
+            check_file(
+                path,
+                rule_id,
+                rule,
+                paths,
+                inputs,
+                &ctx,
+                &factory_files,
+                &test_commands,
+            )
+        })
         .collect();
-    let mut output = AnalysisDiagnostics::default();
+    let mut output = bun::diagnostics(inputs, &files, &ctx);
     for batch in batches?.into_iter().flatten() {
         output.append(batch);
     }
@@ -155,8 +170,11 @@ fn run_application(
         || super::selected_files::coverage_scope(inputs.root, config, rule, inputs.sources),
         || inputs.snapshot.git_index_paths_for(inputs.root),
         |path| {
-            paths.source(inputs.root, path, rule, &factory_files).is_some()
-                || (rule_id == TEST_NO_RETRIES && (paths.workflow(path) || paths.native(path, rule)))
+            paths
+                .source(inputs.root, path, rule, &factory_files)
+                .is_some()
+                || (rule_id == TEST_NO_RETRIES
+                    && (paths.workflow(path) || paths.native(path, rule) || bun::is_config(path)))
         },
         |index, path| match &allowlist.selectors[index] {
             options::Selector::Path(pattern) => {

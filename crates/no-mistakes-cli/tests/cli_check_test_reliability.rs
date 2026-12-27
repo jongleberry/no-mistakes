@@ -444,3 +444,15 @@ fn test_reliability_exclusions_check_json_snapshot() {
         assert_saved_fixture(name, &cases);
     }
 }
+
+#[test]
+fn bun_retry_defaults_follow_selected_registrations() {
+    let cases = ["bun", "bun-advise", "bun-ignore", "bun-project"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "bun"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_no_retries_bun", &cases);
+}

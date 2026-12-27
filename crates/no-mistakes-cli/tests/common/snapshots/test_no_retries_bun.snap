@@ -1,0 +1,250 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "bun": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/broken/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because bunfig.toml is not a valid Bun configuration. Use a numeric retry count under [test] in valid TOML.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/fractional/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3.5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/high/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"x\", () => {}, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "packages/invalid/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because test.retry must be a number. Use a numeric retry count under [test] in valid TOML.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = \"three\"",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/mixed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/vitest/vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 6 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "packages/broken/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because bunfig.toml is not a valid Bun configuration. Use a numeric retry count under [test] in valid TOML.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = [",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "packages/invalid/bunfig.toml",
+          "line": 2,
+          "message": "Cannot determine Bun test.retry because test.retry must be a number. Use a numeric retry count under [test] in valid TOML.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = \"three\"",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/fractional/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3.5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/high/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"x\", () => {}, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "packages/mixed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/vitest/vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 6 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/fractional/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3.5",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/high/x.test.ts",
+          "line": 3,
+          "message": "Bun retry configures a retry count of 5. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "test(\"x\", () => {}, { retry: 5 });",
+          "target": "Bun retry"
+        },
+        {
+          "file": "packages/mixed/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 4. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 4",
+          "target": "Bun test.retry"
+        },
+        {
+          "file": "packages/vitest/vitest.config.ts",
+          "line": 1,
+          "message": "Vitest test.retry configures a retry count of 6. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "export default { test: { retry: 6 } };",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "bun-project": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/above/bunfig.toml",
+          "line": 2,
+          "message": "Bun test.retry configures a retry count of 3. Keep retries at or below 2 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "retry = 3",
+          "target": "Bun test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

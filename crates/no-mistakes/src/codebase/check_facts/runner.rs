@@ -1,3 +1,4 @@
+pub(super) mod bun;
 use super::{CheckFactPlan, CheckFileFacts, PlaywrightFactPlan};
 use crate::codebase::ts_source::FileIdMap;
 use std::path::{Path, PathBuf};

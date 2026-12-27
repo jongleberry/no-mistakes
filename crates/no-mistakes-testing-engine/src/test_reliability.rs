@@ -69,6 +69,8 @@ pub struct SettingsImport {
 
 #[derive(Clone, Copy)]
 pub enum Shape {
+    /// A Bun registration without a per-test retry override.
+    BunDefault,
     Retry(&'static str, Option<u64>),
     /// A count that another value of the configuration may replace. Only one
     /// above the cap needs a finding, and which one applies is not known.

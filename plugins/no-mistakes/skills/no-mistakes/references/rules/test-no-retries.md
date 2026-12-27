@@ -4,11 +4,18 @@
 
 Run `no-mistakes check --root <root> --format json` with this rule enabled.
 
-Check Bun test and it retry options, Vitest `test.retry` and suite or test `retry` options, Playwright
+Check Bun `test.retry` defaults and per-test retry options, Vitest `test.retry` and suite or test `retry` options, Playwright
 `retries` and `test.describe.configure()`, Jest `jest.retryTimes()`, GitHub
 Actions retry steps, and opt-in `include`-matched `.config/nextest.toml` /
 `*.nextest.toml` and NUnit `[Retry(N)]` C# files. The rule reports counts
 above the cap and settings whose count it cannot determine.
+
+For Bun, select both the test files and their nearest `bunfig.toml`. A
+`test` or `it` imported from `bun:test` inherits the `[test]` table’s `retry`
+unless the call specifies its own count, including zero. A missing setting
+defaults to zero. Malformed TOML and nonnumeric counts follow
+`options.unanalyzable`. The check models file settings, so it cannot see a
+`bun test --retry` command-line override.
 
 ## Configuration
 

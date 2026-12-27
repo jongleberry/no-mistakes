@@ -77,6 +77,7 @@ pub struct CheckFactMap {
         crate::codebase::testing_analysis::vitest_excludes::ResolvedSpreads,
     pub call_site_paths: Arc<std::collections::BTreeSet<PathBuf>>,
     pub graph_plan: crate::codebase::ts_source::facts::TsFactPlan,
+    pub(crate) bun_configs: Arc<super::runner::bun::PreparedBunConfigs>,
     pub(crate) integration_runner_configs:
         std::collections::BTreeMap<PathBuf, RunnerConfigFileFacts>,
     pub playwright_source_files: Arc<Vec<PathBuf>>,

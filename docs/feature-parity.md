@@ -1928,7 +1928,8 @@ and source suppressions apply to declaration diagnostics. Config is never execut
 and the rule does not discover repository files.
 
 Opt-in [`test-no-retries`](rules/test-no-retries.md) checks literal TypeScript
-and JavaScript retry settings for Vitest, Playwright, and Jest, plus supported
+and JavaScript retry settings for Bun, Vitest, Playwright, and Jest,
+inherited Bun defaults in `bunfig.toml`, and supported
 GitHub Actions YAML steps. [`playwright-no-serial`](rules/playwright-no-serial.md)
 checks Playwright serial settings in TypeScript and JavaScript. Rust, CLI
 `check`, async Node `check()`, and batched `analyzeProject()` share both rules.

@@ -6,6 +6,11 @@ Reports explicit test retries above a configured cap and retry settings whose
 count cannot be determined. Retries can hide the first failing result and let
 timing or shared-state bugs persist.
 
+With a cap of one, a package that sets `retry = 2` under `[test]` in
+`bunfig.toml` gets one finding at the setting when a Bun test inherits it.
+If every Bun test specifies `{ retry: 0 }`, the default has no effect.
+A Vitest test in the same package cannot activate the Bun default.
+
 ## Why and when
 
 A suite that passes on its second attempt can look healthy in CI even when
@@ -16,7 +21,7 @@ visible in review.
 
 | Runner | Settings and calls |
 | --- | --- |
-| Bun | Literal `retry` counts in options on `test` or `it` imported from `bun:test`. |
+| Bun | The nearest `bunfig.toml` supplies `test.retry` for selected `bun:test` registrations without their own `retry`. An explicit count on `test` or `it` overrides it. |
 | Vitest | `test.retry` in configuration, including `mergeConfig` layers, configuration callbacks and inline project configuration, and `retry` in the options of `test`, `it`, `describe` and `suite`, also through `each`, `for`, `skipIf`, `runIf` and `extend`. |
 | Playwright | `retries` in configuration, inline projects, selected config factories, and `test.describe.configure()` calls on Playwright's `test` or local fixtures extended from it. |
 | Jest | `jest.retryTimes()`. |

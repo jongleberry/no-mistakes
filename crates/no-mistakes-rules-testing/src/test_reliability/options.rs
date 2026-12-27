@@ -8,6 +8,7 @@ use std::{collections::BTreeSet, path::Path};
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default, deny_unknown_fields)]
 pub struct RetryOptions {
+    /// Maximum additional attempts, including inherited Bun test.retry defaults.
     pub max_retries: u64,
     pub allowlist: Vec<AllowEntry>,
     pub test_commands: Vec<Vec<String>>,

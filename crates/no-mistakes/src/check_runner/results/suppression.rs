@@ -47,6 +47,8 @@ pub(super) fn take_pre_suppressed(
     .collect()
 }
 
+#[cfg(feature = "test-support")]
+pub mod test_support;
 pub(super) struct Inputs<'a> {
     pub(super) pre_suppressed: Vec<SuppressedFinding>,
     pub(super) root: &'a std::path::Path,
@@ -63,7 +65,6 @@ pub(super) struct Inputs<'a> {
     pub(super) codebase: &'a mut Vec<PreparedUniqueExportFinding>,
     pub(super) advisories: &'a mut Vec<RuleFinding>,
 }
-
 pub(super) fn apply_if_requested(
     retain_accounting: bool,
     input: Inputs<'_>,
@@ -78,7 +79,6 @@ pub(super) fn apply_if_requested(
     }
     accounting
 }
-
 fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
     let Inputs {
         pre_suppressed,

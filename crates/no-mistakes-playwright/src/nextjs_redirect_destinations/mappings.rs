@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 mod candidates;
 mod capture;
 mod config;
+mod export;
 mod resolve;
 mod shadow;
 #[cfg(test)]
@@ -42,6 +43,7 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
             ..Default::default()
         };
     };
+    let mut links = BTreeMap::new();
     let mut mappings = BTreeMap::new();
     for (index, rule) in ordered.iter().enumerate() {
         let (Some(source), Some(destination)) = (&rule.source, &rule.destination) else {
@@ -53,15 +55,22 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
         let source = crate::matcher::reference_path(source);
         let destination = crate::matcher::reference_path(destination);
         let browser_target = format!("{mount}{destination}");
-        // An earlier rule can shadow the source. A second hop can change
-        // the destination, so exclude only the aliases involved in a chain.
         if ordered[..index]
             .iter()
             .any(|prior| prior.could_match(source))
-            || ordered
-                .iter()
-                .any(|next| next.follows(rule.phase, &browser_target))
         {
+            continue;
+        }
+        if ordered
+            .iter()
+            .any(|next| next.follows(rule.phase, &browser_target))
+        {
+            if rule.phase == Phase::Redirect {
+                links.insert(
+                    source.to_ascii_lowercase(),
+                    crate::matcher::reference_path(&browser_target).to_ascii_lowercase(),
+                );
+            }
             continue;
         }
         mappings.insert(
@@ -69,6 +78,7 @@ pub fn collect(path: &std::path::Path, program: Option<&Program<'_>>) -> Mapping
             (destination.to_owned(), rule.phase),
         );
     }
+    resolve_chains(&mut mappings, links);
     Mappings {
         path,
         incomplete: mappings.len() + ordered.iter().filter(|r| r.capture.is_some()).count()
@@ -141,4 +151,25 @@ fn literal_path(path: &str) -> bool {
     path.starts_with('/')
         && !path.contains("//")
         && path.bytes().all(|c| c == b'/' || literal_byte(c))
+}
+
+// A redirect restarts routing. Link only literal redirects that survived
+// precedence checks, then propagate terminal destinations back to their aliases.
+// A cycle or an uncertain hop has no terminal entry to propagate.
+fn resolve_chains(
+    entries: &mut BTreeMap<String, (String, Phase)>,
+    mut links: BTreeMap<String, String>,
+) {
+    while let Some((source, mut next)) = links.pop_first() {
+        let mut pending = vec![source];
+        while let Some(target) = links.remove(&next) {
+            pending.push(next);
+            next = target;
+        }
+        if let Some((target, Phase::Redirect)) = entries.get(&next).cloned() {
+            for key in pending {
+                entries.insert(key, (target.clone(), Phase::Redirect));
+            }
+        }
+    }
 }

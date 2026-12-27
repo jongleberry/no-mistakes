@@ -16,6 +16,7 @@ function caseFor(rule, file) {
 
 describe("untraceable Playwright bindings and attributes", () => {
   const cases = [
+    caseFor("playwright-no-browser-new-page", "timeout.test.ts"),
     caseFor("playwright-no-browser-new-page", "untraceable-import-equals.spec.ts"),
     caseFor("playwright-no-browser-new-page", "untraceable-reexport.spec.ts"),
     caseFor("playwright-no-browser-new-page", "untraceable-suppressed.spec.ts"),
@@ -35,6 +36,7 @@ describe("untraceable Playwright bindings and attributes", () => {
   }
 
   it("reports untraceable test bindings and hidden attributes", () => {
+    assert.deepEqual(ids("playwright-no-browser-new-page timeout.test.ts"), [[4, "unanalyzable"]]);
     assert.deepEqual(ids("playwright-no-browser-new-page untraceable-import-equals.spec.ts"), [
       [3, "unanalyzable"],
     ]);

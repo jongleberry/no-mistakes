@@ -61,7 +61,7 @@ const VALIDATORS: &[&[RuleValidator]] = &[
     no_options::VALIDATORS,
 ];
 
-pub(crate) fn validate_rule_options(
+pub fn validate_rule_options(
     root: &Path,
     config_path: &Path,
     config: &NoMistakesConfig,
@@ -190,5 +190,3 @@ pub(super) fn application_errors(
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod unknown_key_tests;

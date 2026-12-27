@@ -115,6 +115,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "/// Documentation only"
         },
         {
+          "file": "paired.d.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/// <reference types=\"widget\">Documentation</reference>"
+        },
+        {
           "file": "placeholder.d.ts",
           "line": 1,
           "message": "file contains only comments — add real content or remove it",
@@ -127,6 +134,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "file contains only comments — add real content or remove it",
           "rule": "no-empty-or-comments-only-files",
           "sourceLine": "// TODO"
+        },
+        {
+          "file": "unclosed.d.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/// <reference types=\"widget\""
         }
       ],
       "warnings": []

@@ -1,7 +1,7 @@
 //! Placeholder indexes that occupy SQL identifier positions.
 use no_mistakes_postgres_engine::{parse_postgres_sql, EmbeddedSqlCall};
 use no_mistakes_postgres_sql::erased_visit::VisitErased;
-use sqlparser::ast::{ObjectName, Statement, Visitor};
+use sqlparser::ast::{Expr, ForValues, ObjectName, PartitionBoundValue, Statement, Value, Visitor};
 use std::collections::BTreeSet;
 use std::ops::ControlFlow;
 
@@ -30,6 +30,13 @@ pub fn identifier_status(call: &EmbeddedSqlCall) -> Option<bool> {
 /// Identifier-position placeholder indexes and the highest placeholder index
 /// in the recovered text. `None` when a variant does not parse.
 pub(super) fn aligned(call: &EmbeddedSqlCall) -> Option<(BTreeSet<u32>, usize)> {
+    aligned_with_bounds(call, &mut BTreeSet::new())
+}
+
+pub(super) fn aligned_with_bounds(
+    call: &EmbeddedSqlCall,
+    bounds: &mut BTreeSet<u32>,
+) -> Option<(BTreeSet<u32>, usize)> {
     let texts = texts(call);
     if texts.is_empty() {
         return None;
@@ -39,6 +46,11 @@ pub(super) fn aligned(call: &EmbeddedSqlCall) -> Option<(BTreeSet<u32>, usize)> 
     for sql in &texts {
         max_index = max_index.max(max_in_text(sql));
         let statements = parse_postgres_sql(sql).ok()?;
+        // A hole can occupy different positions across variants. Only exclude
+        // a quoted range endpoint when there is one complete rendering.
+        if texts.len() == 1 && !call.variants_truncated() {
+            partition_bounds(&statements, bounds);
+        }
         let found = indexes(&statements);
         identifiers.extend(found.relations);
         identifiers.extend(found.columns);
@@ -47,6 +59,25 @@ pub(super) fn aligned(call: &EmbeddedSqlCall) -> Option<(BTreeSet<u32>, usize)> 
         return None;
     }
     Some((identifiers, max_index))
+}
+
+fn partition_bounds(statements: &[Statement], bounds: &mut BTreeSet<u32>) {
+    for statement in statements {
+        let Statement::CreateTable(table) = statement else {
+            continue;
+        };
+        let Some(ForValues::From { from, to }) = &table.for_values else {
+            continue;
+        };
+        for bound in from.iter().chain(to) {
+            let PartitionBoundValue::Expr(Expr::Value(value)) = bound else {
+                continue;
+            };
+            if let Value::SingleQuotedString(text) = &value.value {
+                walk::note_markers(text, bounds);
+            }
+        }
+    }
 }
 
 fn texts(call: &EmbeddedSqlCall) -> Vec<String> {

@@ -18,3 +18,27 @@ pub struct GraphRuleRequest<'a> {
     pub(in crate::codebase::rules::run::prepared::execution) prepared_playwright_projects:
         Option<&'a crate::codebase::rules::PreparedPlaywrightProjectCatalog>,
 }
+
+#[cfg(feature = "test-support")]
+impl<'a> GraphRuleRequest<'a> {
+    pub fn for_test(
+        root: &'a Path,
+        config: &'a crate::config::v2::NoMistakesConfig,
+        shared: &'a crate::codebase::check_facts::CheckFactMap,
+        config_path: Option<&'a Path>,
+    ) -> Self {
+        Self {
+            root,
+            config,
+            shared,
+            config_path,
+            prepared_graph: None,
+            dependency_graph: None,
+            inferred_roots: None,
+            sources: None,
+            tsconfig_catalog: None,
+            prepared_vitest_projects: None,
+            prepared_playwright_projects: None,
+        }
+    }
+}

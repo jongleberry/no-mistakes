@@ -83,3 +83,111 @@ fn deleted_setups_in_distinct_directories_keep_their_own_consumers() {
         );
     }
 }
+
+#[test]
+fn computed_dependency_follows_imported_helper() {
+    check_computed_dependency(&fixture("grebe-projects"), "title.ts");
+}
+
+#[test]
+fn computed_dependency_recovers_deleted_setup() {
+    let copy = crate::git_tracked_rule::materialize_tracked(&fixture("grebe-projects"));
+    let setup = "start/seed.spec.ts";
+    std::fs::remove_file(copy.path().join(setup)).unwrap();
+    check_computed_dependency(copy.path(), setup);
+}
+
+fn check_computed_dependency(root: &std::path::Path, changed: &str) {
+    for mut args in [
+        vec!["tests", "plan", "--changed-file", changed],
+        vec!["tests", "impact", changed],
+    ] {
+        args.extend([
+            "--root",
+            root.to_str().unwrap(),
+            "--config",
+            "possible.yml",
+            "--format",
+            "json",
+        ]);
+        let output = run(&args);
+        assert!(output.status.success(), "{output:?}");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let tests = report["selected_tests"].as_array().unwrap();
+        assert!(!tests
+            .iter()
+            .any(|t| t["test_file"] == "shore/island.spec.ts"));
+        let bay = tests
+            .iter()
+            .find(|t| t["test_file"] == "coast/bay.spec.ts")
+            .unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(bay["confidence"], "low", "{report}");
+        let reason = &bay["reasons"][0];
+        assert_eq!(reason["changed_file"], changed);
+        let possible = "possible-playwright-project-dependency";
+        if changed == "title.ts" {
+            assert_eq!(reason["via"], json!(["dependency", possible]));
+            assert_eq!(
+                reason["path"],
+                json!([changed, "start/seed.spec.ts", "coast/bay.spec.ts"])
+            );
+        } else {
+            assert_eq!(reason["via"], json!([possible]));
+        }
+        assert!(
+            report["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(
+                    |warning| warning["type"] == "playwright-project-dependency-unresolved"
+                        && warning["file"] == changed
+                ),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn possible_consumers_continue_across_configs_at_low_confidence() {
+    let root = fixture("tern-chain");
+    for args in [
+        &["plan", "--changed-file", "e2e/seed.spec.ts"][..],
+        &["impact", "e2e/seed.spec.ts"],
+    ] {
+        let mut command = vec!["tests"];
+        command.extend_from_slice(args);
+        command.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&command);
+        assert!(output.status.success(), "{output:?}");
+        let report: Value = serde_json::from_str(&stdout(&output)).unwrap();
+        let tests = report["selected_tests"]
+            .as_array()
+            .unwrap_or_else(|| panic!("{report}"));
+        assert_eq!(tests.len(), 3, "{report}");
+        assert_eq!(tests[1]["test_file"], "e2e/final.spec.ts");
+        assert_eq!(tests[1]["confidence"], "low");
+        assert_eq!(report["warnings"].as_array().unwrap().len(), 1);
+        assert_eq!(
+            report["warnings"][0]["type"],
+            "playwright-project-dependency-unresolved"
+        );
+    }
+}
+
+#[test]
+fn unowned_dependency_does_not_seed_project_consumers() {
+    let root = fixture("tern-chain");
+    let output = run(&[
+        "tests",
+        "plan",
+        "--root",
+        root.to_str().unwrap(),
+        "--changed-file",
+        "helper.ts",
+        "--format",
+        "paths",
+    ]);
+    assert!(output.status.success(), "{output:?}");
+    assert_eq!(stdout(&output).trim(), "unrelated.test.ts");
+}

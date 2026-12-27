@@ -1,6 +1,7 @@
 use super::parse_bindings::RustNs;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::follow_reexports_all;
+use super::resolve_vis::can_see;
 use std::collections::{HashMap, HashSet};
 
 #[derive(Clone, Default)]
@@ -179,5 +180,16 @@ fn strongconnect(v: &ModKey, idx: &ModIndex, st: &mut Tarjan) {
             if done { break; }
         }
         st.sccs.push(scc);
+    }
+}
+
+impl ModuleExports {
+    pub(super) fn shadows_module(&self, name: &str, consumer: &ModKey, idx: &ModIndex) -> bool {
+        self.external_names.get(name) == Some(&true)
+            || self.by_ns.get(&(name.to_owned(), RustNs::TYPE)).is_some_and(|items| {
+                items.iter().any(|(key, cfg)| {
+                    !cfg && idx.decls.get(key).is_some_and(|(_, d)| can_see(consumer, &key.module, &d.vis))
+                })
+            })
     }
 }

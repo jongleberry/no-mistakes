@@ -49,7 +49,8 @@ impl EffectiveConfig {
         dir: &Path,
     ) -> Result<(), String> {
         if let Some(conditions) = compiler.get("customConditions") {
-            self.custom_conditions = Some(parse_custom_conditions(conditions, path)?);
+            self.custom_conditions_shadowed = false;
+            self.custom_conditions = Some(parse_custom_conditions(conditions));
         }
         if let Some(paths) = compiler.get("paths") {
             self.paths = Some((parse_paths(paths, &self.config_dir)?, dir.to_path_buf()));
@@ -122,16 +123,5 @@ impl EffectiveConfig {
             self.verbatim_module_syntax = Some(parsed);
         }
         Ok(())
-    }
-}
-
-fn parse_custom_conditions(
-    conditions: &serde_json::Value,
-    path: &Path,
-) -> Result<Vec<String>, String> {
-    if conditions.is_null() {
-        Ok(Vec::new())
-    } else {
-        string_list(conditions, path, "compilerOptions.customConditions")
     }
 }

@@ -14,21 +14,45 @@ impl<'a> Visit<'a> for Collector {
     }
 }
 
-pub(super) fn collect(file: &str, content: &str) -> Vec<(usize, usize)> {
+#[derive(Default)]
+pub(super) struct SyntaxRanges {
+    pub(super) jsx: Vec<(usize, usize)>,
+    pub(super) comments: Vec<(usize, usize)>,
+}
+
+pub(super) fn collect(file: &str, content: &str) -> SyntaxRanges {
     if !matches!(
         Path::new(file).extension().and_then(|ext| ext.to_str()),
-        Some("tsx" | "jsx")
+        Some("tsx" | "jsx" | "ts" | "js" | "mts" | "mjs" | "cts" | "cjs")
     ) {
-        return Vec::new();
+        return SyntaxRanges::default();
     }
     no_mistakes_ts_facts::ast::with_recovered_program_status_observed(
         Path::new(file),
         Arc::from(content),
         || {},
-        |program, _, _, _| {
+        |program, source, _, _| {
             let mut collector = Collector::default();
-            collector.visit_program(program);
-            collector.ranges
+            if file.ends_with("sx") {
+                collector.visit_program(program);
+            }
+            // Raw URL and path fragments in text fixtures can also parse as
+            // labels followed by // (https://host or uses: a//b/c@v1).
+            let comments = program
+                .comments
+                .iter()
+                .filter_map(|comment| {
+                    let start = comment.span.start as usize;
+                    let end = comment.span.end as usize;
+                    let before = source[..start].chars().next_back();
+                    let joined = before.is_some_and(|c| c == ':' || c.is_alphanumeric());
+                    (!joined || comment.is_block()).then_some((start, end))
+                })
+                .collect();
+            SyntaxRanges {
+                jsx: collector.ranges,
+                comments,
+            }
         },
     )
     .unwrap_or_default()

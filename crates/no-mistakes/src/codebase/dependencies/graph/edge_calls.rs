@@ -13,6 +13,7 @@ struct CallableFileIndex {
     class_scopes: FxHashSet<String>,
     callable_bindings: ScopedNameMap<crate::codebase::dependencies::extract::CallableId>,
     callable_assignments: ScopedNameMap<IndexedCallableAssignment>,
+    awaited: ScopedNameMap<IndexedImportedBinding>,
     imported: FxHashMap<String, IndexedImportedBinding>,
     type_imported: FxHashMap<String, ImportedBinding>,
     exported: FxHashMap<String, crate::codebase::dependencies::extract::ExportedBinding>,
@@ -31,7 +32,6 @@ struct CallableFileIndex {
     stars: Vec<String>,
     namespaces: NamespaceTable,
 }
-
 include!("edge_calls/indexed_import.rs");
 
 #[derive(Clone)]
@@ -97,6 +97,7 @@ impl CallableFileIndex {
             exported_scopes: file.exported_functions.iter().cloned().collect(),
             class_scopes,
             callable_bindings,
+            awaited: index_awaited_imports(file),
             imported,
             type_imported,
             exported: index_export_bindings(file),

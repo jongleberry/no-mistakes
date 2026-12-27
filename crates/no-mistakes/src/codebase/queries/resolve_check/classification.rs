@@ -17,13 +17,6 @@ pub(super) fn kind_str(kind: ImportKind) -> &'static str {
     }
 }
 
-/// Declaration files only satisfy an import that is erased, because they do not
-/// emit a runtime module.
-fn is_declaration_file(path: &Path) -> bool {
-    let bytes = path.as_os_str().as_encoded_bytes();
-    bytes.ends_with(b".d.ts") || bytes.ends_with(b".d.mts") || bytes.ends_with(b".d.cts")
-}
-
 include!("importer.rs");
 
 /// Both standalone and prepared reports resolve the same collected facts.
@@ -97,12 +90,15 @@ pub(super) fn classify(
     } else if specifier.starts_with('.') {
         Status::Unresolved
     } else if workspace.recognizes_specifier_from(specifier, importer.file) {
-        if workspace.imports_external_package_with_conditions(
-            specifier,
-            importer.file,
-            operation.into(),
-            conditions,
-        ) {
+        let load = operation.into();
+        if resolver.with_conditions(conditions, |combined| {
+            workspace.imports_external_package_with_conditions(
+                specifier,
+                importer.file,
+                load,
+                combined,
+            )
+        }) {
             Status::External
         } else {
             Status::Unresolved

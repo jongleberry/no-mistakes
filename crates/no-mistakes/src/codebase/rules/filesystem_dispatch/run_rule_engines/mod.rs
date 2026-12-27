@@ -174,3 +174,6 @@ pub(super) fn run(request: RunRuleRequest<'_>) -> Result<Vec<RuleFinding>> {
     }
     fallback(root, config, files)
 }
+
+#[cfg(feature = "test-support")]
+pub use sourced::run as run_sourced;

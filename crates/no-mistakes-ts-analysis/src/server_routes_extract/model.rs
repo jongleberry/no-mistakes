@@ -86,6 +86,7 @@ pub enum HonoArgument {
 /// handler. Keep dependent calls together until the graph resolves the import.
 #[derive(Debug, Clone)]
 pub struct HonoImport {
+    pub member: Option<String>,
     pub local: String,
     pub prefix: String,
     pub previous: Option<usize>,

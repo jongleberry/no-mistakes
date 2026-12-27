@@ -114,6 +114,7 @@ struct CatalogConfig {
     config: TsConfig,
     matcher: ConfigMatcher,
     custom_conditions: Vec<String>,
+    possible_custom_conditions: Vec<String>,
     // Synthetic configs and unresolved defaults have no known mode.
     configured: bool,
     module_resolution: Option<String>,
@@ -133,13 +134,14 @@ impl CatalogConfig {
     fn forced(path: PathBuf, config: TsConfig, effective: Option<EffectiveConfig>) -> Self {
         let matcher = ConfigMatcher::all(config.dir.clone());
         let verbatim_module_syntax = effective.as_ref().is_some_and(EffectiveConfig::verbatim_module_syntax);
-        let custom_conditions = effective.as_ref().and_then(|c| c.custom_conditions.clone()).unwrap_or_default();
+        let custom_conditions = effective.as_ref().map(EffectiveConfig::effective_custom_conditions).unwrap_or_default();
+        let possible_custom_conditions = effective.as_ref().map(EffectiveConfig::possible_custom_conditions).unwrap_or_default();
         let module_resolution = effective.as_ref().and_then(|c| c.module_resolution.clone().flatten());
         let resolves_json = effective.as_ref().is_some_and(EffectiveConfig::resolves_json);
         let possible_bundler = effective.as_ref().and_then(EffectiveConfig::possible_bundler);
         let configured = effective.as_ref().is_some_and(EffectiveConfig::mode_is_known);
         let module = effective.and_then(|config| config.module.flatten());
-        Self { path, config, matcher, configured, possible_bundler, custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
+        Self { path, config, matcher, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity: Vec::new(), references: Vec::new(), ancestor_only: false, rooted: true }
     }
 
     fn automatic(path: PathBuf, effective: EffectiveConfig, ancestor_only: bool, rooted: bool) -> Self {
@@ -149,11 +151,13 @@ impl CatalogConfig {
         let resolves_json = effective.resolves_json();
         let module = effective.module.clone().flatten();
         let verbatim_module_syntax = effective.verbatim_module_syntax();
+        let custom_conditions = effective.effective_custom_conditions();
+        let possible_custom_conditions = effective.possible_custom_conditions();
         let possible_bundler = effective.possible_bundler();
         let configured = effective.mode_is_known();
         let identity = effective.identity.into_iter().collect();
         let references = effective.references.iter().map(|reference| normalize_path(reference)).collect();
-        Self { path, config, matcher, configured, possible_bundler, custom_conditions: effective.custom_conditions.unwrap_or_default(), module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
+        Self { path, config, matcher, configured, possible_bundler, custom_conditions, possible_custom_conditions, module_resolution, module, resolves_json, verbatim_module_syntax, identity, references, ancestor_only, rooted }
     }
 
     fn owns_source(&self, file: &Path) -> bool {

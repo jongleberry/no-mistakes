@@ -114,3 +114,30 @@ fn hono_use_distinguishes_reexported_paths_dynamic_paths_and_middleware() {
         assert_eq!(warning.message, "Cannot resolve Hono route path");
     }
 }
+
+#[test]
+fn hono_use_namespace_builders_and_reassigned_exports() {
+    let root = fixture("hono-use-builders");
+    for filters in [vec![], vec!["app.ts".into()]] {
+        let report = analyze_project(&root, None, &filters).unwrap();
+        let mut routes: Vec<_> = report
+            .routes
+            .iter()
+            .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
+            .collect();
+        routes.sort_unstable();
+        assert_eq!(routes, [(6, "all", "/grove"), (9, "all", "/*")]);
+        let warnings: Vec<_> = report
+            .diagnostics
+            .iter()
+            .map(|d| (d.line, d.message.as_str()))
+            .collect();
+        assert_eq!(
+            warnings,
+            [
+                (7, "Cannot resolve Hono route path"),
+                (8, "Cannot resolve Hono route path"),
+            ]
+        );
+    }
+}

@@ -59,6 +59,9 @@ pub fn collect_and_filter_entries_prepared(
         &entrypoints,
         has_callable_relationship(allowed.as_ref()),
     )?;
+    if matches!(direction, Direction::Dependents) && !has_callable_relationship(allowed.as_ref()) {
+        validate_native_roots(shared, &entrypoints, args.include_symbols)?;
+    }
     let deleted_diagnostics =
         shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 

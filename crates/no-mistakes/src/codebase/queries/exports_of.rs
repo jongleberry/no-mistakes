@@ -11,9 +11,7 @@ use crate::codebase::ts_symbols::ExportKind;
 use anyhow::Result;
 use is_terminal::IsTerminal;
 use serde::Serialize;
-use std::io;
-use std::path::PathBuf;
-use std::process::ExitCode;
+use std::{io, path::PathBuf, process::ExitCode};
 
 mod render;
 
@@ -71,6 +69,10 @@ fn compute_with_config(
     if let Some(language) = super::lang_refs::language_label(&args.file) {
         anyhow::bail!("exports-of supports JavaScript and TypeScript only. Use symbols for {language} declarations.");
     }
+    anyhow::ensure!(
+        oxc_span::SourceType::from_path(&args.file).is_ok(),
+        "exports-of supports JavaScript and TypeScript only."
+    );
     let target = resolve_target_with_config(
         &args.file,
         args.root.as_deref(),

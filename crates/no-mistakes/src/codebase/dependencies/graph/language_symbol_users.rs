@@ -35,3 +35,45 @@ impl DepGraph {
         }
     }
 }
+
+fn go_name_files(
+    facts: &LangFactMap,
+    target: &LangFileFacts,
+    name: &str,
+    linked: &BTreeSet<PathBuf>,
+) -> BTreeSet<PathBuf> {
+    let Some(declared) = target.go_names.as_ref() else {
+        return BTreeSet::new();
+    };
+    if !declared.declarations.contains(name) {
+        return BTreeSet::new();
+    }
+    linked
+        .iter()
+        .filter_map(|path| {
+            let file = facts.files.get(path)?;
+            let names = file.go_names.as_ref()?;
+            let bare = names.references.contains(name) && !names.declarations.contains(name);
+            if path.parent() == target.path.parent() && names.namespace == declared.namespace {
+                return bare.then(|| path.clone());
+            }
+            let module = target.module.as_deref()?;
+            let used = file.imports.iter().any(|import| {
+                let qualifier = names
+                    .go_import_aliases
+                    .get(import)
+                    .unwrap_or(&declared.namespace);
+                let matches = match qualifier.as_str() {
+                    "." => bare,
+                    "_" => false,
+                    _ => names
+                        .go_selectors
+                        .get(qualifier)
+                        .is_some_and(|uses| uses.contains(name)),
+                };
+                matches && facts.go_modules(path, import).contains(&module)
+            });
+            used.then(|| path.clone())
+        })
+        .collect()
+}

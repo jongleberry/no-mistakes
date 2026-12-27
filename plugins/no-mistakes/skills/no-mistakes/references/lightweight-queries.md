@@ -288,4 +288,6 @@ no-mistakes effects storage --entry src/server.ts --root . --format json
 For Python, check `dead-exports helpers/picking.py --format json` for
 `partial` and `uncertain` before removing a function. Inspect resolved
 callers with `dependents 'helpers/picking.py#pack'`. Use `symbols` for
-Python and Go declarations. `exports-of` requires a JavaScript or TypeScript file.
+Python and Go declarations. Omit `--symbols` with these roots. Go includes
+unexported package functions. For Python, use `--depth 1` to exclude transitive
+importers of a re-exporting file that may only use other names. `exports-of` requires a JavaScript or TypeScript file.

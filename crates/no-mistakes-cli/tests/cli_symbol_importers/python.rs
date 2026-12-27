@@ -45,3 +45,73 @@ fn native_symbol_queries_use_language_evidence_or_explain_the_limit() {
         assert!(String::from_utf8_lossy(&output.stderr).contains(reason));
     }
 }
+
+#[test]
+fn rails_job_root_reaches_the_producer() {
+    let producer = "app/controllers/users_controller.rb";
+    let report = query_in(
+        "rails-job-root",
+        &["dependents", &format!("{producer}#orders:WelcomeJob")],
+    );
+    assert_eq!(report["files"][0]["job"], "orders:WelcomeJob");
+    assert_eq!(report["files"][1]["path"], producer);
+    assert_eq!(report["files"][1]["via"][0], "queue-enqueue");
+}
+
+#[test]
+fn go_package_references_include_private_functions() {
+    let users = query_in(
+        "native-dependents",
+        &["dependents", "a/file.go#pack", "--depth", "1"],
+    );
+    assert_eq!(
+        super::files(&users["files"], "path"),
+        super::set(&["a/local.go"])
+    );
+}
+
+#[test]
+fn go_references_follow_the_import_qualifier() {
+    for (package, caller) in [("a", "client/uses.go"), ("b", "client/mixed.go")] {
+        let file = format!("{package}/file.go");
+        let users = query_in("native-dependents", &["dependents", &format!("{file}#New")]);
+        assert_eq!(super::files(&users["files"], "path"), super::set(&[caller]));
+        let sites = query_in("native-dependents", &["call-sites", &file, "New"]);
+        assert_eq!(
+            super::files(&sites["callSites"], "file"),
+            super::set(&[caller])
+        );
+    }
+}
+
+#[test]
+fn native_queries_explain_unsupported_modes() {
+    let root = crate::common::fixture("native-dependents");
+    for (command, file, option, message) in [
+        ("dependents", "a/file.go#New", "--symbols", "omit --symbols"),
+        (
+            "dependents",
+            "py/helpers.py#pack",
+            "--symbols",
+            "omit --symbols",
+        ),
+        (
+            "exports-of",
+            "file.c",
+            "--no-importers",
+            "JavaScript and TypeScript only",
+        ),
+    ] {
+        let output = crate::common::run(&[
+            "--lock-timeout",
+            "0",
+            command,
+            file,
+            option,
+            "--root",
+            root.to_str().unwrap(),
+        ]);
+        assert!(!output.status.success());
+        assert!(String::from_utf8_lossy(&output.stderr).contains(message));
+    }
+}

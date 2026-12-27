@@ -16,19 +16,6 @@ fn validate_direction(
     entrypoints: &[Entrypoint],
     allow_deps_symbols: bool,
 ) -> Result<()> {
-    if matches!(direction, Direction::Dependents) && !allow_deps_symbols {
-        for entry in entrypoints {
-            if entry.symbol.is_none() || matches!(entry.node, NodeId::Module(_)) {
-                continue;
-            }
-            match crate::codebase::queries::lang_refs::language_label(&entry.file) {
-                None | Some("rust" | "python" | "go") => {}
-                Some(language) => bail!(
-                    "Symbol dependents are unsupported for {language}. Use call-sites for references."
-                ),
-            }
-        }
-    }
     if matches!(direction, Direction::Deps) && !allow_deps_symbols {
         for entrypoint in entrypoints {
             if entrypoint.symbol.is_some() && !matches!(entrypoint.node, NodeId::Symbol { .. }) {
@@ -53,4 +40,35 @@ pub fn traversal_needs_symbol_facts(args: &TraverseArgs) -> bool {
                 .unwrap_or(false)
                 && parse_entrypoint(&file.display().to_string()).1.is_some()
         })
+}
+
+fn validate_native_roots(
+    shared: &SharedTraversalContext,
+    entries: &[Entrypoint],
+    include_symbols: bool,
+) -> Result<()> {
+    for entry in entries {
+        let Some(label) = entry.symbol.as_deref() else {
+            continue;
+        };
+        if matches!(entry.node, NodeId::Module(_)) {
+            continue;
+        }
+        let native = match crate::codebase::queries::lang_refs::language_label(&entry.file) {
+            None | Some("rust") => continue,
+            Some("python" | "go") if !include_symbols => continue,
+            Some(language) => language,
+        };
+        let graph = shared.graph_shared()?;
+        if graph.has_reverse_node(&NodeId::queue_job(&entry.file, label))
+            || !graph.named_queue_jobs(&entry.file, label).is_empty()
+        {
+            continue;
+        }
+        if matches!(native, "python" | "go") {
+            bail!("For {native} symbol dependents, omit --symbols to list referring files.");
+        }
+        bail!("Symbol dependents are unsupported for {native}. Use call-sites for references.");
+    }
+    Ok(())
 }

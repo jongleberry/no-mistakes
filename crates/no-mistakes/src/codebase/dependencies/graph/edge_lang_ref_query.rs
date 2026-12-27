@@ -89,15 +89,14 @@ fn lang_name_files(
     name: &str,
     linked: &BTreeSet<PathBuf>,
 ) -> BTreeSet<PathBuf> {
-    let mut sources = BTreeSet::new();
     let Some(target) = facts.files.get(declaration) else {
-        return sources;
+        return BTreeSet::new();
     };
-    if !facts
-        .declarations
-        .get(name)
-        .is_some_and(|paths| paths.contains(declaration))
-    {
+    if kind == EdgeKind::GoReference {
+        return go_name_files(facts, target, name, linked);
+    }
+    let mut sources = BTreeSet::new();
+    if !facts.declarations.get(name).is_some_and(|paths| paths.contains(declaration)) {
         return sources;
     }
     for file in linked.iter().filter_map(|path| facts.files.get(path)) {

@@ -1,6 +1,6 @@
-//! Arguments that a command runs as shell. Shell names stay visible at any
-//! position; other command-running words are read where a launcher form starts
-//! a command. Verified positions govern launcher recursion and containers.
+//! Arguments that a command runs as shell. Command-running words are visible
+//! at any position except one plainly passed as data. Verified positions
+//! govern container entrypoint and launcher recursion.
 
 use super::{Command, Text, Word};
 
@@ -24,11 +24,13 @@ mod positions;
 mod scan;
 
 pub use file_operand::shell_file_operand;
+pub(in crate::shell_commands) use file_operand::shell_reads_input;
 pub use mode::invoked_shell_mode;
 pub use positions::{
     container_command_with_stdin, container_shape_is_read, executable, launcher_command,
+    ContainerStdinCommand,
 };
-pub(super) use scan::command_start_positions;
+pub(in crate::shell_commands) use scan::plain_argument_positions;
 pub(super) use scan::{command_option, joined, shell_script, ssh_command};
 use scan::{scan_command_position, scan_executable};
 
@@ -42,9 +44,6 @@ pub(super) fn scripts(command: &Command) -> Vec<NestedScript> {
     if command.prints_arguments() {
         return out;
     }
-    // Shell names keep their established any-position reach. Other
-    // command-running words need a position a launcher form starts, so command
-    // arguments such as Python's are not mistaken for executed commands.
     let mut seen = std::collections::HashSet::new();
     let mut nested = Vec::new();
     let executable = positions::executable(&command.words, 0);
@@ -57,14 +56,14 @@ pub(super) fn scripts(command: &Command) -> Vec<NestedScript> {
             .get(*index)
             .is_some_and(|word| matches!(word.base_name(), "docker" | "podman"))
     });
-    let command_positions = command_start_positions(&command.words);
+    let plain_arguments = plain_argument_positions(&command.words);
     for index in 0..command.words.len() {
         scan_command_position(
             &command.words,
             index,
             container,
             &mut nested,
-            command_positions.contains(&index),
+            plain_arguments.contains(&index),
         );
     }
     for script in nested {

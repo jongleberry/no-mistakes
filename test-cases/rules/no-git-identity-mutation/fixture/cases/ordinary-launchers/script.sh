@@ -12,6 +12,13 @@ retry 3 script -q -c 'git config user.name bot' /dev/null
 retry 2 vagrant ssh -c 'git config user.email bot'
 sshpass -p x ssh host 'git config user.name bot'
 retry 3 git submodule foreach 'git config user.email bot'
+flock /tmp/nm-review.lock ssh host 'git config user.name bot'
+nice ssh host 'git config user.email bot'
+stdbuf -oL ssh host 'git config user.name bot'
+kubectl -n prod exec pod -- ssh host 'git config user.email bot'
+flock /tmp/nm-review.lock su -c 'git config user.name bot' builder
+nice eval 'git config user.email bot'
+stdbuf -oL git submodule foreach 'git config user.name bot'
 sshpass -p x ssh host <<'EOF'
 git config user.name bot
 EOF

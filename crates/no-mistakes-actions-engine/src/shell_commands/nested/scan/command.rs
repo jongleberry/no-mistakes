@@ -4,19 +4,22 @@ use super::super::{is_shell, positions, NestedScript};
 use super::git::submodule_index_after_git;
 use super::{command_option, joined, quoted, shell_script, ssh_command};
 
-/// Command-running words are read where a launcher starts a command. Shell
-/// names keep any-position reach; verified recursion scans executable positions.
+/// Command-running words keep their established any-position reach; verified
+/// recursion scans container entrypoints and executable positions.
 pub(in crate::shell_commands) fn scan_command_position(
     words: &[Word],
     index: usize,
     container: Option<usize>,
     out: &mut Vec<NestedScript>,
-    command_position: bool,
+    plain_argument: bool,
 ) {
     let Some(word) = words.get(index) else {
         return;
     };
     let rest = &words[index + 1..];
+    if plain_argument {
+        return;
+    }
     match word.base_name() {
         name if is_shell(name) => {
             if container.is_some_and(|docker| {
@@ -28,7 +31,6 @@ pub(in crate::shell_commands) fn scan_command_position(
                 out.extend(shell_script(rest).map(|(script, _)| quoted(script)));
             }
         }
-        _ if !command_position => {}
         "eval" => {
             let rest = match rest.first() {
                 Some(word) if word.text() == "--" => &rest[1..],
@@ -57,7 +59,7 @@ pub(in crate::shell_commands) fn scan_executable(
     index: usize,
     out: &mut Vec<NestedScript>,
 ) {
-    scan_command_position(words, index, None, out, true);
+    scan_command_position(words, index, None, out, false);
     let Some(word) = words.get(index) else {
         return;
     };
@@ -67,9 +69,12 @@ pub(in crate::shell_commands) fn scan_executable(
             Some(positions::ContainerNested::Executable { executable, .. }) => {
                 scan_executable(words, executable, out);
             }
-            Some(positions::ContainerNested::ShellArguments { start }) => {
+            Some(positions::ContainerNested::ShellArguments { start })
+                if !shell_noexec(&words[start..]) =>
+            {
                 out.extend(shell_script(&words[start..]).map(|(script, _)| quoted(script)));
             }
+            Some(positions::ContainerNested::ShellArguments { .. }) => {}
             None => {}
         },
         "timeout" | "gtimeout" | "xargs" => {

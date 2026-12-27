@@ -18,6 +18,22 @@ fn explicit_entrypoints_decide_whether_container_arguments_are_shell() {
 }
 
 #[test]
+fn noexec_flags_after_a_shell_entrypoint_only_check_syntax() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker run --entrypoint sh ghcr.io/acme/runner:1 -nc 'docker pull redis:noexec-entrypoint'\n",
+        "          docker run --entrypoint sh ghcr.io/acme/runner:1 -c 'docker pull redis:exec-entrypoint'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:exec-entrypoint")
+    );
+}
+
+#[test]
 fn empty_inline_and_unreadable_entrypoints_follow_their_docker_semantics() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",

@@ -1,6 +1,6 @@
 //! Shell-consuming commands found behind launchers their shape does not verify.
 
-use super::super::nested::command_start_positions;
+use super::super::nested::plain_argument_positions;
 use super::super::Word;
 use super::{command_option, ssh_reads_input, sudo_opens_shell};
 
@@ -10,9 +10,9 @@ pub(super) fn positional_command_feeds_input(
     executable: Option<usize>,
     depth: usize,
 ) -> bool {
-    let command_positions = command_start_positions(words);
+    let plain_arguments = plain_argument_positions(words);
     words.iter().enumerate().any(|(index, word)| {
-        if executable == Some(index) || !command_positions.contains(&index) {
+        if executable == Some(index) || plain_arguments.contains(&index) {
             return false;
         }
         let rest = &words[index + 1..];

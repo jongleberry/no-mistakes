@@ -10,6 +10,7 @@ mod docker_exec;
 pub use docker::{
     container_command_with_stdin, container_executable, container_nested, container_run_image,
     container_run_suppresses_shell_position, container_shape_is_read, ContainerNested,
+    ContainerStdinCommand,
 };
 
 /// The first word of the program reached through transparent command wrappers.

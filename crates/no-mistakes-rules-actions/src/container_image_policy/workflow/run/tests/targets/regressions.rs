@@ -176,7 +176,7 @@ fn isolated_or_deferred_noexec_does_not_silence_later_facts() {
         );
         assert_eq!(
             diagnostics.findings[0].target.as_deref(),
-            Some("unanalyzable"),
+            Some("redis:after-isolated-noexec"),
             "{write}"
         );
     }

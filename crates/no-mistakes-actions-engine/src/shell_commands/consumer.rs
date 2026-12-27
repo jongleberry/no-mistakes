@@ -6,16 +6,16 @@ mod shell_input;
 mod transparent;
 mod xargs;
 
+pub(super) use super::nested::shell_reads_input;
 use super::nested::{
     command_option, container_command_with_stdin, executable, is_shell, joined, launcher_command,
-    ssh_command,
+    ssh_command, ContainerStdinCommand,
 };
 use super::parse::tree;
 use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
 use positional::positional_command_feeds_input;
 use shell_input::positional_shell_feeds_input;
-pub(super) use shell_input::shell_reads_input;
 use tree_sitter::Node;
 pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
 
@@ -111,8 +111,13 @@ fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {
             ssh_reads_input(&rest[1..], depth)
         }
         "." | "source" => rest.first().is_some_and(|word| word.text() == "/dev/stdin"),
-        "docker" | "podman" => container_command_with_stdin(words, index)
-            .is_some_and(|command| executable_feeds_shell(words, command, depth)),
+        "docker" | "podman" => match container_command_with_stdin(words, index) {
+            Some(ContainerStdinCommand::Executable(command)) => {
+                executable_feeds_shell(words, command, depth)
+            }
+            Some(ContainerStdinCommand::ShellEntrypoint) => true,
+            None => false,
+        },
         "timeout" | "gtimeout" => launcher_command(words, index, word.base_name())
             .is_some_and(|command| executable_feeds_shell(words, command, depth)),
         _ => false,

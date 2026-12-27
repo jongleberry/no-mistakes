@@ -832,10 +832,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "script.sh",
+          "line": 15,
+          "message": "script.sh:15: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "flock /tmp/nm-review.lock ssh host 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
           "line": 16,
           "message": "script.sh:16: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
           "rule": "no-git-identity-mutation",
-          "sourceLine": "git config user.name bot"
+          "sourceLine": "nice ssh host 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 17,
+          "message": "script.sh:17: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "stdbuf -oL ssh host 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 18,
+          "message": "script.sh:18: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "kubectl -n prod exec pod -- ssh host 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 19,
+          "message": "script.sh:19: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "flock /tmp/nm-review.lock su -c 'git config user.name bot' builder"
         },
         {
           "file": "script.sh",
@@ -843,6 +871,27 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "script.sh:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
           "rule": "no-git-identity-mutation",
           "sourceLine": "find . -exec sh -c 'git config user.email bot' \\;"
+        },
+        {
+          "file": "script.sh",
+          "line": 20,
+          "message": "script.sh:20: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "nice eval 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 21,
+          "message": "script.sh:21: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "stdbuf -oL git submodule foreach 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 23,
+          "message": "script.sh:23: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
         },
         {
           "file": "script.sh",

@@ -176,6 +176,38 @@ fn container_run_and_kubectl_stdin_require_interactive_mode() {
 }
 
 #[test]
+fn shell_entrypoint_container_run_consumes_standard_input() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: |\n",
+        "          docker run -i --entrypoint sh ghcr.io/acme/runner:1 <<'EOF'\n",
+        "          docker pull redis:entrypoint-stdin\n",
+        "          EOF\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:entrypoint-stdin")
+    );
+
+    for args in [
+        "-c 'echo syntax-only'",
+        "-nc 'echo syntax-only'",
+        "script.sh",
+    ] {
+        let diagnostics = scan(&format!(
+            "on: push\njobs:\n  test:\n    steps:\n      - run: |\n          docker run -i --entrypoint sh ghcr.io/acme/runner:1 {args} <<'EOF'\n          docker pull redis:entrypoint-stdin-closed\n          EOF\n"
+        ));
+        assert!(
+            diagnostics.findings.is_empty(),
+            "{args}: {:?}",
+            diagnostics.findings
+        );
+    }
+}
+
+#[test]
 fn xargs_consumes_standard_input_as_arguments() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",

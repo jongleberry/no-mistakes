@@ -70,8 +70,8 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   that exact lowercase word is not tied to Docker image use.
   Standard input is treated as a script only when the verified executable
   consumes it; text merely printed by a command such as `printf` is not. Input
-  reaches a command inside `docker` or `podman exec` only in interactive
-  mode. Text that passes through an unverified intermediate pipeline
+  reaches a command inside `docker` or `podman exec` or `run` only in
+  interactive mode. Text that passes through an unverified intermediate pipeline
   transformation is uncertain; transparent `cat` and `tee` stages do not break
   the connection.
   Option values such as `--name cache` and `-v input:/data` are not images, an
@@ -86,11 +86,12 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   path still names the Docker CLI.
   A readable non-shell `--entrypoint` receives those words as arguments rather
   than shell commands. A shell entrypoint makes them shell arguments, so a
-  `-c` script is scanned; an empty entrypoint leaves the positional executable
-  in use. An entrypoint written through a shell expansion or workflow
-  expression is unreadable because it decides how the remaining words are
-  interpreted, so it follows `options.unanalyzable` rather than treating
-  argument data as shell code.
+  `-c` script is scanned unless a no-exec option makes it syntax-only, and a
+  shell with no script or command reads interactive standard input. An empty
+  entrypoint leaves the positional executable in use. An entrypoint written
+  through a shell expansion or workflow expression is unreadable because it
+  decides how the remaining words are interpreted, so it follows
+  `options.unanalyzable` rather than treating argument data as shell code.
   Simple `$NAME` and `${NAME}` references are resolved from literal step, job,
   and workflow `env` values and earlier unconditional literal shell assignments
   in the same script. `${{ env.NAME }}` and `${{ env['NAME'] }}` instead use
@@ -144,8 +145,11 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   than literal false), or a write whose failure the shell tolerates through
   `||`, a non-final `&&` operand, negation, or disabled `errexit`, makes the
   use `unanalyzable` when the image would otherwise violate the policy. A
-  nested shell proves only the failure options written in its own invocation.
-  A build inside a command substitution does not prove successful image creation.
+  readable `set -e` restores `errexit`; writes inside a subshell, child shell,
+  pipeline stage, substitution, or background command do not change the calling
+  shell. A nested shell proves only the failure options written in its own
+  invocation. A build inside a command substitution does not prove successful
+  image creation.
   A step whose `if` is absent or explicitly `success()` or
   `${{ success() }}` correlates shell failure with step success. A step that
   can run after a failure, such as one with `if: always()` or

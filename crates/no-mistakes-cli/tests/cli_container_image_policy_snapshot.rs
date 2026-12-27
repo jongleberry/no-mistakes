@@ -55,6 +55,26 @@ fn container_image_policy_check_json_snapshot() {
                 rules_path(RULE, "configs", "default.yml"),
             ),
             (
+                "shell_entrypoint",
+                rules_path(RULE, "fixture", "shell-entrypoint"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "shell_entrypoint_clean",
+                rules_path(RULE, "fixture", "shell-entrypoint-clean"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "shell_option_state",
+                rules_path(RULE, "fixture", "shell-option-state"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
+                "shell_option_state_clean",
+                rules_path(RULE, "fixture", "shell-option-state-clean"),
+                rules_path(RULE, "configs", "default.yml"),
+            ),
+            (
                 "dockerignore_companion",
                 rules_path(RULE, "fixture", "dockerignore-companion"),
                 rules_path(RULE, "configs", "default.yml"),

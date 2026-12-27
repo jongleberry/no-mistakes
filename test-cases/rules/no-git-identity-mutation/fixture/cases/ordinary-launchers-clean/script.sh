@@ -12,6 +12,17 @@ retry 3 script -q -c 'git config core.hooksPath .githooks' /dev/null
 retry 2 vagrant ssh -c 'git config core.hooksPath .githooks'
 sshpass -p x ssh host 'git config core.hooksPath .githooks'
 retry 3 git submodule foreach 'git config core.hooksPath .githooks'
+flock /tmp/nm-review.lock ssh host 'git config core.hooksPath .githooks'
+nice ssh host 'git config core.hooksPath .githooks'
+stdbuf -oL ssh host 'git config core.hooksPath .githooks'
+kubectl -n prod exec pod -- ssh host 'git config core.hooksPath .githooks'
+flock /tmp/nm-review.lock su -c 'git config core.hooksPath .githooks' builder
+nice eval 'git config core.hooksPath .githooks'
+stdbuf -oL git submodule foreach 'git config core.hooksPath .githooks'
+echo ssh host 'git config user.name bot'
+printf '%s\n' ssh host 'git config user.email bot'
+python3 -c 'import sys' ssh host 'git config user.name bot'
+sh -c ':' ssh host 'git config user.email bot'
 sshpass -p x ssh host <<'EOF'
 git config core.hooksPath .githooks
 EOF

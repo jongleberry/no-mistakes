@@ -1,5 +1,6 @@
 //! Verified command positions inside Docker and Podman containers.
 
+use super::super::noexec::shell_noexec;
 use super::docker_exec::container_exec_details;
 use super::executable;
 use crate::shell_commands::{docker_run, Word};
@@ -7,6 +8,11 @@ use crate::shell_commands::{docker_run, Word};
 pub enum ContainerNested {
     Executable { start: usize, executable: usize },
     ShellArguments { start: usize },
+}
+
+pub enum ContainerStdinCommand {
+    Executable(usize),
+    ShellEntrypoint,
 }
 
 /// The command inside `docker exec`/`podman exec` or `docker run`, if known.
@@ -99,18 +105,32 @@ pub fn container_exec_with_stdin(words: &[Word], docker: usize) -> Option<usize>
 }
 
 /// The command inside an interactive container execution or run.
-pub fn container_command_with_stdin(words: &[Word], docker: usize) -> Option<usize> {
+pub fn container_command_with_stdin(
+    words: &[Word],
+    docker: usize,
+) -> Option<ContainerStdinCommand> {
     if let Some(executable) = container_exec_with_stdin(words, docker) {
-        return Some(executable);
+        return Some(ContainerStdinCommand::Executable(executable));
     }
     let scan = scan_run(words, docker)?;
     if !scan.stdin {
         return None;
     }
     match container_run_nested(words, docker)? {
-        ContainerNested::Executable { executable, .. } => Some(executable),
+        ContainerNested::Executable { executable, .. } => {
+            Some(ContainerStdinCommand::Executable(executable))
+        }
+        ContainerNested::ShellArguments { start }
+            if shell_entrypoint_reads_stdin(&words[start..]) =>
+        {
+            Some(ContainerStdinCommand::ShellEntrypoint)
+        }
         ContainerNested::ShellArguments { .. } => None,
     }
+}
+
+fn shell_entrypoint_reads_stdin(args: &[Word]) -> bool {
+    !shell_noexec(args) && crate::shell_commands::nested::shell_reads_input(args)
 }
 
 /// Whether a `run` or `exec` command's option shape is read well enough for

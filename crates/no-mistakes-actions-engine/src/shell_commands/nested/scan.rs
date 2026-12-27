@@ -1,12 +1,11 @@
 use super::super::{Text, Word};
 use super::{nested_text, NestedScript};
 
+mod arguments;
 mod command;
 mod git;
-mod starts;
-
+pub(in crate::shell_commands) use arguments::plain_argument_positions;
 pub(super) use command::{scan_command_position, scan_executable};
-pub(in crate::shell_commands) use starts::command_start_positions;
 
 fn quoted(word: &Word) -> NestedScript {
     nested_text(word.value.clone(), std::slice::from_ref(word))

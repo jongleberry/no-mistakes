@@ -84,6 +84,9 @@ impl PythonVisitor {
             self.ordinary_call(call, &callee, line, awaited);
         }
         for (index, argument) in call.arguments.args.iter().enumerate() {
+            if self.visit_consumed_generator(&call.func, argument, index, shadowed) {
+                continue;
+            }
             if callback == Some(index) {
                 if !matches!(argument, Expr::NoneLiteral(_)) || callee != "filter" {
                     self.visit_callback(

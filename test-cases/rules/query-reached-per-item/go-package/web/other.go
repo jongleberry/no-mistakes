@@ -17,3 +17,5 @@ func excluded(ids []int) {
 		store.Query(id)
 	}
 }
+
+func value() {}

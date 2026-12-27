@@ -23,11 +23,16 @@ that only formats an item with `fmt.Sprint` stays clean. A shadowed name or
 a method on an unknown receiver can still need review. For an async Python
 helper, the rule follows `await fetch(item)` to a query. Collecting calls to
 `fetch(item)` in a list leaves execution unproven. The same applies when
-collecting generators. Sorting a known list can still run a query through its
+collecting generators. A direct consumer such as
+`sum(query(item) for item in items)` or a string's `join` runs the
+generator body immediately. Expanding a generator into positional
+arguments also runs it. Sorting a known list can still run a query through its
 `key` callback. Go bindings in sibling files can shadow built-ins across
 the selected package, even if the rule excludes the sibling from reports.
 Passing a package constant, variable or type as a call argument does not
-by itself indicate a callback. JSON encoding can dispatch to a custom method.
+by itself indicate a callback. A parameter or local variable that shares
+a package function's name takes precedence in its scope.
+JSON encoding can dispatch to a custom method.
 Go collection operations such as `sort.Sort` can call user code through
 an interface. Sorting primitive integers uses a known ordering.
 A comparator such as `store.Less` passed to
@@ -39,7 +44,10 @@ also hide a query. Unproven calls follow `options.unanalyzable`.
 The rule identifies ordinary built-ins and formatting functions from the
 callee. It does not infer runtime methods on every argument. A query hidden
 inside a custom Python `__str__` or Go `String` method can go undetected
-when called implicitly by `str(item)` or `fmt.Sprint(item)`. The same limit
+when called implicitly by `str(item)` or `fmt.Sprint(item)`. Go calls to
+`errors.Is` or `errors.As` can invoke custom `Is`, `As` or `Unwrap` methods.
+The string scanning functions in `fmt` can invoke a custom `Scan` method.
+The rule does not follow these implicit calls. The same limit
 applies to a local list's `extend(iterator)` when the iterator comes from
 elsewhere and runs a query during iteration. Sorting a list can also
 invoke custom comparisons through `__lt__` without an explicit callback.

@@ -71,3 +71,15 @@ def other_exports(items):
     from db import lookup as fetch_name
     for item in items:
         fetch_name(item)
+
+
+def eager(items):
+    sum(query(item) for item in items)
+    any(query(item) for item in items)
+    ",".join(query(item) for item in items)
+    gather(*(query(item) for item in items))
+
+
+def deferred_consumer(items, sum):
+    sum(query(item) for item in items)
+    return (query(item) for item in items)

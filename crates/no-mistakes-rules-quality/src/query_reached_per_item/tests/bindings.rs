@@ -188,6 +188,12 @@ fn class_members_and_deferred_calls_do_not_prove_imported_effects() {
             (60, "next", false),
             (61, "query", true),
             (67, "<callback>", false),
+            (77, "query", true),
+            (78, "query", true),
+            (79, "query", true),
+            (80, "query", true),
+            (84, "<callback>", false),
+            (85, "<callback>", false),
         ]
     );
     insta::assert_snapshot!(
@@ -236,6 +242,9 @@ fn go_shadowing_is_package_scoped() {
             ("bytes.ContainsFunc", false),
             ("rand.Shuffle", false),
             ("r2.Shuffle", false),
+            ("<callback>", false),
+            ("<callback>", false),
+            ("<callback>", false),
             ("<callback>", false)
         ]
     );

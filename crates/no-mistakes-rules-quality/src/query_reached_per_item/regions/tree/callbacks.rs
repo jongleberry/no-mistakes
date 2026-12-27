@@ -86,8 +86,11 @@ impl Walker<'_> {
     fn is_function_value(&self, node: Node<'_>) -> bool {
         syntax::closure(node)
             || matches!(node.kind(), "method_reference" | "block_argument")
-            || super::calls::chain(node, self.source)
-                .is_some_and(|name| self.function_values.contains(name.as_str()))
+            || super::calls::chain(node, self.source).is_some_and(|name| {
+                self.function_values.contains(name.as_str())
+                    && (self.extension != "go"
+                        || !super::scopes::go_local(node, self.source, &name))
+            })
     }
 
     fn walk_callback(&mut self, node: Node<'_>, callee: &str, context: Context) {

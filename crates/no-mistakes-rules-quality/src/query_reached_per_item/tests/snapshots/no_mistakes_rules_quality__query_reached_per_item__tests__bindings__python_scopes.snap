@@ -282,5 +282,69 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
         "detail": "the target is not a configured sink or a local function whose calls are proven"
       }
     ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 77,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via eager → query",
+    "import": "query",
+    "target": "database: eager → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 78,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via eager → query",
+    "import": "query",
+    "target": "database: eager → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 79,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via eager → query",
+    "import": "query",
+    "target": "database: eager → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 80,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via eager → query",
+    "import": "query",
+    "target": "database: eager → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 84,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 84,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 85,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 85,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
   }
 ]

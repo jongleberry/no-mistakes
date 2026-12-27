@@ -106,3 +106,67 @@ pub(super) fn declarations<'a>(
     types.retain(|name| !values.contains(name));
     (names, types)
 }
+
+// A function name in a callback position refers to the package declaration
+// only if no enclosing Go scope has introduced a nearer binding at that point.
+pub(super) fn go_local(mut node: Node<'_>, source: &str, name: &str) -> bool {
+    while let Some(parent) = node.parent() {
+        if parent.kind() == "source_file" {
+            break;
+        }
+        if parent.kind() == "type_switch_statement"
+            && matches!(node.kind(), "type_case" | "default_case")
+            && go_left(parent, "alias", source, name)
+        {
+            return true;
+        }
+        // Look only at earlier declarations in the current scope. In particular,
+        // a short declaration is still out of scope on its own right-hand side.
+        if children(parent)
+            .take_while(|child| *child != node)
+            .any(|child| go_declares(child, source, name))
+        {
+            return true;
+        }
+        node = parent;
+    }
+    false
+}
+
+fn go_declares(node: Node<'_>, source: &str, name: &str) -> bool {
+    match node.kind() {
+        "parameter_list"
+        | "type_parameter_list"
+        | "var_declaration"
+        | "var_spec_list"
+        | "const_declaration"
+        | "type_declaration"
+        | "labeled_statement" => children(node).any(|child| go_declares(child, source, name)),
+        "for_clause" => node
+            .child_by_field_name("initializer")
+            .is_some_and(|init| go_declares(init, source, name)),
+        "short_var_declaration" | "range_clause" | "receive_statement" => {
+            go_left(node, "left", source, name)
+        }
+        "parameter_declaration"
+        | "variadic_parameter_declaration"
+        | "type_parameter_declaration"
+        | "var_spec"
+        | "const_spec"
+        | "type_spec"
+        | "type_alias" => {
+            let mut cursor = node.walk();
+            let found = node
+                .children_by_field_name("name", &mut cursor)
+                .any(|id| super::text(id, source) == name);
+            found
+        }
+        _ => false,
+    }
+}
+
+fn go_left(node: Node<'_>, field: &str, source: &str, name: &str) -> bool {
+    node.child_by_field_name(field).is_some_and(|list| {
+        children(list).any(|id| id.kind() == "identifier" && super::text(id, source) == name)
+    })
+}

@@ -6,6 +6,7 @@ import (
 	"container/heap"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"math/rand"
 	r2 "math/rand/v2"
 	"strings"
@@ -92,3 +93,44 @@ func localValues(ctx context.Context, err error) {
 	_ = new(Local)
 	store.Visit(excluded)
 }
+
+func labels(items []int) {
+	store.Visit(value)
+	for _, value := range items {
+		fmt.Sprint(value)
+	}
+	store.Visit(value)
+	value := 7
+	fmt.Sprint(value)
+}
+
+func parameter(value int) { fmt.Sprint(value) }
+func (value Local) method() { fmt.Sprint(value) }
+
+func scopes(item any, jobs chan int) {
+	{
+		var value int
+		fmt.Sprint(value)
+	}
+	{
+		const value = 42
+		fmt.Sprint(value)
+	}
+	switch value := item.(type) {
+	case int:
+		fmt.Sprint(value)
+	}
+	select {
+	case value := <-jobs:
+		fmt.Sprint(value)
+	}
+	if value := 1; value > 0 {
+		fmt.Sprint(value)
+	}
+	for value := 0; value < 1; value++ {
+		fmt.Sprint(value)
+	}
+	store.Visit(value)
+}
+
+func sameFile(labels int) { fmt.Sprint(labels) }

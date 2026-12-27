@@ -743,7 +743,11 @@ containing only clean calls also stays clean.
   Python `map` and `filter`
   construct iterators. Their callbacks stay unproven until execution can be
   established. A generator expression evaluates its outer iterable at
-  construction, but defers its body. Explicit iterator advances (`next`,
+  construction, but defers its body. Direct synchronous consumers such as
+  `sum`, `any`, `all`, `list` or a known string's `join`, and positional
+  expansion such as `gather(*(query(i) for i in ids))`, run
+  the body immediately. A shadowed consumer stays unproven.
+  Explicit iterator advances (`next`,
   `anext`) can resume unknown generator code. These and dynamic `exec` and
   `eval` calls remain unproven. Lambda parameters and assignment
   expressions in the body can shadow imports within the lambda. Assignments
@@ -756,7 +760,9 @@ containing only clean calls also stays clean.
   or variable in another visible file of the same package can shadow a
   built-in, even if the rule excludes that file from reports. A package
   constant, variable or type passed as an argument alone does not imply
-  a callback. A test file does not shadow production code. Formatting
+  a callback. Local bindings such as parameters and range variables take
+  precedence over a package function of the same name in that scope.
+  A test file does not shadow production code. Formatting
   and string operations stay clean. Calls through I/O packages such as
   `database/sql` and `net/http`, and higher-order calls such as
   `sort.Slice(items, store.Less)`, `strings.ContainsFunc` and `rand.Shuffle`,
@@ -770,7 +776,10 @@ containing only clean calls also stays clean.
 These bindings do not identify implicit calls to user code through ordinary
 formatting or conversion. When debugging a missing query, inspect custom
 Python `__str__` or `__len__` methods and Go `String`, `Format` or `Error`
-methods. For a local list's `extend(iterator)`, inspect the source of the
+methods. For `errors.Is` and `errors.As`, inspect custom `Is`, `As` or
+`Unwrap` methods. For `fmt.Sscan`, `fmt.Sscanf` and `fmt.Sscanln`,
+inspect custom `Scan` methods. These implicit calls can hide queries.
+For a local list's `extend(iterator)`, inspect the source of the
 iterator. The rule can miss a query in a generator passed by name and
 consumed implicitly. For `values.sort()`, inspect the elements' `__lt__`
 methods. To make a database effect visible, call the configured target

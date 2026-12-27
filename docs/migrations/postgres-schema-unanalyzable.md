@@ -198,7 +198,10 @@ CREATE PUBLICATION app_changes FOR TABLE accounts;
 When several rules cannot analyze a statement, the human report lists the
 affected rules together. One shared directive covers these parser diagnostics
 on the next line. Other findings remain visible, including violations in a
-second statement on that line.
+second statement on that line. If the schema parser identifies a single
+unreadable statement on the line, raw SQL parse failures join that group.
+A rule that reports both failures appears once in the group. JSON keeps
+both records.
 
 ```sql
 -- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately

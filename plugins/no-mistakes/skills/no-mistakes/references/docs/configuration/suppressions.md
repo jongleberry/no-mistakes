@@ -480,6 +480,8 @@ CREATE PUBLICATION app_changes FOR TABLE accounts;
 
 The directive also accepts the line and file forms. It leaves other findings
 visible, even on the same line. A rule-specific directive takes precedence.
+When a schema parser diagnostic identifies one unreadable statement on a
+line, the same directive also covers raw SQL parse failures for that statement.
 With `--include-suppressed`, a shared directive produces one entry per
 suppressed result with `rule` set to `postgres-unparseable-sql`. The reason
 identifies the affected rule. This name is only for directives.

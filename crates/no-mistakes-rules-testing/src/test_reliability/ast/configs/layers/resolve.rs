@@ -1,5 +1,6 @@
 use super::super::super::Collector;
 use super::super::choices::{Choice, Choices};
+use super::super::unread::Place;
 use super::{Config, Layer, Setting, Source};
 use rustc_hash::FxHashMap;
 
@@ -46,8 +47,9 @@ impl<'ast> Collector<'_, 'ast> {
                     continue;
                 }
                 Source::Invalidates(_) | Source::GuardedInvalidates(..) => continue,
-                Source::Unread(_) => {
-                    may_replace |= matches!(name, "retry" | "retries");
+                Source::Unread(unread) => {
+                    may_replace |= !matches!(unread.place, Place::Write)
+                        && matches!(name, "retry" | "retries");
                     continue;
                 }
                 Source::Entries(_) => {}

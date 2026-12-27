@@ -92,8 +92,8 @@ as `retry: process.env.RETRY` still produces an unverified count. So does
 ignore the object's `count`. A later spread or computed key can replace a
 count, so the rule does not claim that number is proven. This also applies
 to Vitest and Bun test options and Playwright config and configure calls.
-An unreadable layer after a count can leave that count unverified even when
-the write only changes another setting.
+A write to a different setting leaves the count intact when the rule can
+identify which property changed.
 
 In `retry: process.env.CI ? (isSlow() ? 2 : 0) : 0`, only the nested call
 can select two retries. The rule cannot compare that condition safely, so

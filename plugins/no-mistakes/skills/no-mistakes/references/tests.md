@@ -1010,7 +1010,10 @@ layout. In a monorepo, list each service and library folder, such as
 Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
 `patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
 `importlib.import_module`. The longest matching project module supplies the
-dependency. For `patch.object`, import the object explicitly. Its attribute
+dependency. A project fixture named `monkeypatch` can supply a different object,
+so import its dependencies explicitly. Direct dictionary literals, names bound
+to them and `os.environ` are mapping arguments to `patch.dict`. Other computed
+arguments may be strings and can produce a warning. For `patch.object`, import the object explicitly. Its attribute
 name is not a module. For a computed target, run the package tests or replace
 the expression with a literal. Use a Flask or FastAPI app or router constructed
 from a framework import for HTTP decorators such as `@app.patch("/items/{id}")`.

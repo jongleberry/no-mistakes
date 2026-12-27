@@ -54,7 +54,13 @@ impl Reader<'_> {
             return;
         }
         let Expr::StringLiteral(literal) = arg else {
-            if dict && arg.is_dict_expr() {
+            if dict
+                && (arg.is_dict_expr()
+                    || matches!(
+                        self.qualified(arg).as_deref(),
+                        Some("os.environ" | "os.environb" | "<mapping>")
+                    ))
+            {
                 return;
             }
             let line = self
@@ -64,7 +70,7 @@ impl Reader<'_> {
                 + 1;
             let api = api.replace("<monkeypatch>", "monkeypatch");
             let message = format!("Cannot resolve computed {api} target on line {line}. Use a literal dotted name or run the package tests.");
-            let gap = self.string_dependency(&call.func, message);
+            let gap = self.string_dependency(&call.func, monkey, message);
             self.file.gaps.insert(gap);
             return;
         };
@@ -80,17 +86,21 @@ impl Reader<'_> {
             !part.is_empty() && part.chars().all(|ch| ch == '_' || ch.is_alphanumeric())
         }) {
             self.file.absolute.insert(target.to_owned());
-            let target = self.string_dependency(&call.func, target.to_owned());
+            let target = self.string_dependency(&call.func, monkey, target.to_owned());
             self.file.targets.insert(target);
         }
     }
 
-    fn string_dependency(&self, func: &Expr, value: String) -> super::StringTarget {
+    fn string_dependency(&self, func: &Expr, monkey: bool, value: String) -> super::StringTarget {
         let mut base = func;
         while let Expr::Attribute(attr) = base {
             base = &attr.value;
         }
-        let mut target = super::StringTarget { value, guard: None };
+        let mut target = super::StringTarget {
+            value,
+            monkey,
+            guard: None,
+        };
         if let Expr::Name(name) = base {
             let local = name.id.as_str();
             let start = self.file.bound.get(local).copied().unwrap_or_default();
@@ -108,7 +118,7 @@ impl Reader<'_> {
         target
     }
 
-    fn router_targets<'s>(&self, stmt: &'s Stmt) -> Option<&'s [Expr]> {
+    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<(&'s [Expr], &'static str)> {
         let (value, targets) = match stmt {
             Stmt::Assign(assign) => (assign.value.as_ref(), assign.targets.as_slice()),
             Stmt::AnnAssign(assign) => (
@@ -117,7 +127,10 @@ impl Reader<'_> {
             ),
             _ => return None,
         };
-        self.router(value).then_some(targets)
+        if value.is_dict_expr() {
+            return Some((targets, "<mapping>"));
+        }
+        self.router(value).then_some((targets, "<router>"))
     }
 
     fn router(&self, value: &Expr) -> bool {

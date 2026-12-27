@@ -60,6 +60,13 @@ impl Reader {
         for stmt in &class.body {
             self.member(stmt, true, &mut scope);
         }
+        if scope.definitions.contains_key("monkeypatch") {
+            for stmt in &class.body {
+                if let Stmt::FunctionDef(method) = stmt {
+                    scope.overridden.insert(method.name.range.start().to_u32());
+                }
+            }
+        }
         self.facts.classes.push(scope);
     }
 

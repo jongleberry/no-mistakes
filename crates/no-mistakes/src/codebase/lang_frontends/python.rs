@@ -72,6 +72,11 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
+    for mut entry in bindings.iter_mut().filter(|entry| entry.uses_monkeypatch()) {
+        if super::pytest::overrides_monkeypatch(entry.key(), &fixtures, &facts) {
+            entry.exclude_monkeypatch();
+        }
+    }
     let bindings = bindings.into_iter().collect();
     let (modules, mut gaps) = roots::resolve(
         root, all_files, &roots, packages, &absolute, &bindings, &mut facts,

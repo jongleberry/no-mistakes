@@ -3,6 +3,7 @@ pub(super) struct StringTarget {
     pub(super) value: String,
     // Lexical binding and star imports visible at this call. Branch joins can
     // truncate the module list before linking.
+    monkey: bool,
     guard: Option<(String, String, Vec<String>)>,
 }
 
@@ -21,5 +22,19 @@ impl StringTarget {
             Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
             None => false,
         }
+    }
+}
+
+impl Names {
+    pub(super) fn uses_monkeypatch(&self) -> bool {
+        self.targets
+            .iter()
+            .chain(&self.gaps)
+            .any(|target| target.monkey)
+    }
+
+    pub(super) fn exclude_monkeypatch(&mut self) {
+        self.targets.retain(|target| !target.monkey);
+        self.gaps.retain(|target| !target.monkey);
     }
 }

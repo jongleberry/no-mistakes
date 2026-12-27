@@ -72,7 +72,7 @@ impl Helpers {
         aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
         written: &mut super::Writes,
     ) {
-        self.fields.connect(aliases);
+        self.fields.connect(aliases, written);
         for (callee, index, source) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();

@@ -7,7 +7,7 @@ use oxc_span::GetSpan;
 mod rest;
 mod supplied;
 pub(super) use rest::{bind_rest, rest_changed};
-pub(super) use supplied::{maybe_undefined, possible_default, selected_value, supplied};
+pub(super) use supplied::{maybe_undefined, possible_default, supplied};
 
 /// A binding pattern selects a config in the same way as a member read.
 pub(super) fn collect<'a>(

@@ -27,7 +27,7 @@ pub(super) fn parameters<'a>(
     let mut seen = BTreeSet::new();
     loop {
         if callee.as_member_expression().is_some() {
-            let selected = super::patterns::selected_value(callee, bindings, Some(written))?;
+            let selected = super::patterns::supplied(callee, bindings, Some(written))?;
             if std::ptr::eq(callee, selected) {
                 return None;
             }
@@ -150,7 +150,7 @@ pub(super) fn bind_arguments<'a>(
     let values: Vec<_> = arguments
         .iter()
         .skip(params.items.len())
-        .map(|arg| arg.map(|value| super::patterns::resolve(value, &caller)))
+        .map(|arg| arg.and_then(|value| super::patterns::supplied(value, &caller, Some(written))))
         .collect();
     super::patterns::bind_rest(&rest.rest.argument, &values, bindings, Some(written));
 }

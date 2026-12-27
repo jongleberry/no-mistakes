@@ -7,6 +7,7 @@ pub(super) type Selected = Vec<(Path, SymbolId)>;
 #[derive(Default)]
 pub(super) struct Fields {
     parameters: HashMap<(SymbolId, usize), Selected>,
+    writes: HashMap<SymbolId, Vec<Path>>,
     objects: HashMap<SymbolId, Selected>,
     pub(super) calls: Vec<(SymbolId, usize, Selected)>,
 }
@@ -17,7 +18,7 @@ impl Fields {
         while let Some((pattern, path)) = pending.pop() {
             match pattern {
                 BindingPattern::BindingIdentifier(binding) => {
-                    if let Some(symbol) = binding.symbol_id.get().filter(|_| !path.is_empty()) {
+                    if let Some(symbol) = binding.symbol_id.get() {
                         self.parameters
                             .entry((id, index))
                             .or_default()
@@ -47,7 +48,11 @@ impl Fields {
         }
     }
 
-    pub(super) fn connect(self, aliases: &mut HashMap<SymbolId, Vec<SymbolId>>) {
+    pub(super) fn connect(
+        self,
+        aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
+        written: &mut super::Writes,
+    ) {
         for (callee, index, values) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();
@@ -58,13 +63,18 @@ impl Fields {
                 if let Some(fields) = self.parameters.get(&(id, index)) {
                     for (path, param) in fields {
                         for (actual, source) in &values {
-                            if actual.len() == path.len()
-                                && actual
-                                    .iter()
-                                    .zip(path)
-                                    .all(|(a, b)| a.is_none() || b.is_none() || a == b)
+                            if actual.len() < path.len()
+                                || !matches_path(path, &actual[..path.len()])
                             {
+                                continue;
+                            }
+                            let suffix = &actual[path.len()..];
+                            if suffix.is_empty() {
                                 aliases.entry(*param).or_default().push(*source);
+                            } else if self.writes.get(param).is_some_and(|paths| {
+                                paths.iter().any(|write| matches_path(write, suffix))
+                            }) {
+                                written.insert(*source);
                             }
                         }
                     }
@@ -76,7 +86,51 @@ impl Fields {
     }
 }
 
+fn matches_path(left: &[Option<String>], right: &[Option<String>]) -> bool {
+    left.len() == right.len()
+        && left
+            .iter()
+            .zip(right)
+            .all(|(a, b)| a.is_none() || b.is_none() || a == b)
+}
+
 impl Visitor<'_> {
+    pub(super) fn record_member_path(&mut self, value: &Expression<'_>) {
+        let mut inner = value.get_inner_expression();
+        let mut path = Path::new();
+        while let Some(member) = inner.as_member_expression() {
+            let key = match inner {
+                Expression::ComputedMemberExpression(index) => {
+                    match index.expression.get_inner_expression() {
+                        Expression::NumericLiteral(number) => Some(number.value.to_string()),
+                        _ => member
+                            .static_property_name()
+                            .and_then(|key| key.as_str())
+                            .map(str::to_owned),
+                    }
+                }
+                _ => member
+                    .static_property_name()
+                    .and_then(|key| key.as_str())
+                    .map(str::to_owned),
+            };
+            path.push(key);
+            inner = member.object().get_inner_expression();
+        }
+        if path.is_empty() {
+            return;
+        }
+        path.reverse();
+        for root in self.sources(inner) {
+            self.helpers
+                .fields
+                .writes
+                .entry(root)
+                .or_default()
+                .push(path.clone());
+        }
+    }
+
     pub(super) fn remember_fields(&mut self, id: SymbolId, value: &Expression<'_>) {
         let fields = self.argument_fields(value);
         if !fields.is_empty() {

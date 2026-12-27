@@ -8,14 +8,6 @@ pub(in super::super) fn supplied<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     written: Option<&crate::playwright_config::writes::MountWrites>,
 ) -> Option<&'a Expression<'a>> {
-    selected_value(value, bindings, written).map(|_| resolve(value, bindings))
-}
-
-pub(in super::super) fn selected_value<'a>(
-    value: &'a Expression<'a>,
-    bindings: &BTreeMap<String, &'a Expression<'a>>,
-    written: Option<&super::MountWrites>,
-) -> Option<&'a Expression<'a>> {
     let original = resolve(value, bindings);
     let mut inner = original;
     let mut keys = Vec::new();
@@ -101,7 +93,7 @@ pub(in super::super) fn maybe_undefined<'a>(
     let mut pending = vec![value];
     let mut seen = BTreeSet::new();
     while let Some(value) = pending.pop() {
-        let Some(inner) = selected_value(value, bindings, written) else {
+        let Some(inner) = supplied(value, bindings, written) else {
             return true;
         };
         if !seen.insert((inner.span().start, inner.span().end)) {

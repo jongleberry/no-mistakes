@@ -15,6 +15,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
+        TsConfigDiagnosticKind::UnconfiguredLanguage => "unconfigured-language",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::ComputedImport => "computed-import",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
@@ -69,6 +70,11 @@ pub(super) fn apply(
     plan: &mut TestPlan,
 ) -> Result<()> {
     jest::apply(args, prepared, plan);
+    plan.warnings.extend(package_warnings(
+        &prepared.root,
+        &prepared.config,
+        &plan.changed_files,
+    ));
     if args.direct_test_owner {
         return Ok(());
     }
@@ -143,4 +149,24 @@ impl PreparedTestPlanRequest {
             .map(|(file, line, message)| warning(file, line, message))
             .collect())
     }
+}
+
+pub(crate) fn package_warnings(
+    root: &std::path::Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    files: &[String],
+) -> Vec<Warning> {
+    files
+        .iter()
+        .filter_map(|file| {
+            let path = crate::config::resolve(root, std::path::Path::new(file));
+            let message = crate::codebase::lang_frontends::package_scope::gap(root, config, &path)?;
+            Some(Warning {
+                r#type: "unconfigured-language".into(),
+                file: file.clone(),
+                message,
+                line: None,
+            })
+        })
+        .collect()
 }

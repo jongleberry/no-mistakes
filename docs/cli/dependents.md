@@ -43,3 +43,11 @@ report, so its missing dependents are not mistaken for an unused target.
 
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.
+
+### Files outside language configuration
+
+An empty result cannot establish that a file has no users when the graph
+does not cover its language or directory. For languages enabled by package,
+module or app lists, `unconfigured-language` identifies the missing setting.
+Dependency queries include this diagnostic in the report. Test plans and
+impacted checks include it in their warnings.

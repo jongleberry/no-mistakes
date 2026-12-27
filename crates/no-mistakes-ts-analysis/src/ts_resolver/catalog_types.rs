@@ -24,6 +24,7 @@ pub enum TsConfigDiagnosticKind {
     UnanalyzableGoSource,
     UnreadableSource,
     UnreadRustInclude,
+    UnconfiguredLanguage,
     UnreadableLaunchFolder,
     ComputedImport,
     UnplacedRustName,

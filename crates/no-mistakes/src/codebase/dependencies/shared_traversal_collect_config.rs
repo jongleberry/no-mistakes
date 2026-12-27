@@ -2,8 +2,17 @@
 fn configuration_diagnostics(
     shared: &SharedTraversalContext,
     plan: graph::GraphBuildPlan,
+    roots: &[NodeId],
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     let mut diagnostics = Vec::new();
+    diagnostics.extend(roots.iter().filter_map(NodeId::as_file).filter_map(|file| {
+        use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+        let detail = crate::codebase::lang_frontends::package_scope::gap(&shared.root, &shared.config, file)?;
+        Some(TsConfigDiagnostic {
+            kind: TsConfigDiagnosticKind::UnconfiguredLanguage,
+            file: Some(file.to_owned()), config: None, line: None, detail, candidates: Vec::new(),
+        })
+    }));
     if plan.needs_dotnet_facts() {
         diagnostics.extend(dotnet_traversal_diagnostics(shared));
     }

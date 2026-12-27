@@ -5,6 +5,7 @@ mod dart;
 pub(crate) mod declaration_lines;
 mod elixir;
 mod facts;
+pub(crate) mod package_scope;
 mod go;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;

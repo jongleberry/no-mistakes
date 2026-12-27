@@ -13,7 +13,7 @@ use crate::codebase::{
     ts_source::SourceStore,
 };
 pub(super) use bases::Bases;
-use cases::Scope;
+use mixins::is_test_name;
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef, StmtImportFrom};
@@ -108,9 +108,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             Stmt::ClassDef(class) => {
                 let inherited = self.cases.inherits(class, self.may_supply);
                 let enclosing = std::mem::take(&mut self.cases);
-                if self.mixins.possible_case(class) {
-                    self.cases.scope = Scope::PossibleCase;
-                }
+                self.cases.scope = self.mixins.scope(class);
                 self.visit_body(&class.body);
                 self.cases = enclosing;
                 self.cases.shadow(class.name.as_str());

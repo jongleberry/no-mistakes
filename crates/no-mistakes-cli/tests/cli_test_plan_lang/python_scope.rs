@@ -4,6 +4,39 @@ use super::{layout, plan, selected, DEFAULT};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[test]
+fn python_run_test_only_marks_possible_unittest_methods() {
+    let root = fixture("python-run-test");
+    let commands = |file: &str| {
+        run(&["tests", "targets", "python", file, "--root", root.to_str().unwrap(), "--format", "commands"])
+    };
+    for file in [
+        "tests/defined.py",
+        "tests/imported.py",
+        "tests/assigned.py",
+        "tests/annotated.py",
+        "tests/unpacked.py",
+        "tests/plain.py",
+        "tests/restored.py",
+    ] {
+        let result = commands(file);
+        assert!(!result.status.success(), "{file}");
+        assert_eq!(stdout(&result), "", "{file}");
+        assert!(String::from_utf8_lossy(&result.stderr).contains("holds no tests"), "{file}");
+    }
+    for file in [
+        "tests/direct.py",
+        "tests/inherited.py",
+        "tests/cases.py",
+        "tests/decorated.py",
+        "tests/meta.py",
+    ] {
+        let result = commands(file);
+        assert!(result.status.success(), "{file}");
+        assert_eq!(stdout(&result), format!("pytest {file}\n"));
+    }
+}
+
 /// `include` and `exclude` choose the tests to run. A changed helper that they
 /// leave out can still serve one of those tests.
 #[test]
@@ -168,38 +201,5 @@ fn python_case_helpers_and_inherited_methods() {
         ])).unwrap();
         assert_eq!(report["tests"], json!([]));
         assert_eq!(report["warnings"][0]["type"], "unmatched-test");
-    }
-}
-
-#[test]
-fn python_run_test_only_marks_possible_unittest_methods() {
-    let root = fixture("python-run-test");
-    let commands = |file: &str| {
-        run(&["tests", "targets", "python", file, "--root", root.to_str().unwrap(), "--format", "commands"])
-    };
-    for file in [
-        "tests/defined.py",
-        "tests/imported.py",
-        "tests/assigned.py",
-        "tests/annotated.py",
-        "tests/unpacked.py",
-        "tests/plain.py",
-        "tests/restored.py",
-    ] {
-        let result = commands(file);
-        assert!(!result.status.success(), "{file}");
-        assert_eq!(stdout(&result), "", "{file}");
-        assert!(String::from_utf8_lossy(&result.stderr).contains("holds no tests"), "{file}");
-    }
-    for file in [
-        "tests/direct.py",
-        "tests/inherited.py",
-        "tests/cases.py",
-        "tests/decorated.py",
-        "tests/meta.py",
-    ] {
-        let result = commands(file);
-        assert!(result.status.success(), "{file}");
-        assert_eq!(stdout(&result), format!("pytest {file}\n"));
     }
 }

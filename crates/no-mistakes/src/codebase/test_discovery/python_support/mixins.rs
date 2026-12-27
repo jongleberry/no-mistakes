@@ -14,12 +14,17 @@ impl Mixins {
         mixins
     }
 
-    pub(super) fn possible_case(&self, class: &StmtClassDef) -> bool {
-        !class.bases().is_empty()
+    pub(super) fn scope(&self, class: &StmtClassDef) -> Scope {
+        if !class.bases().is_empty()
             || !class.decorator_list.is_empty()
             // Unpacking can supply a metaclass too.
             || !class.keywords().is_empty()
             || self.0.contains(class.name.as_str())
+        {
+            Scope::PossibleCase
+        } else {
+            Scope::Ordinary
+        }
     }
 
     fn record(&mut self, base: &Expr) {
@@ -44,4 +49,25 @@ impl<'a> StatementVisitor<'a> for Mixins {
             walk_stmt(self, stmt);
         }
     }
+}
+
+#[derive(Clone, Copy, Default)]
+pub(super) enum Scope {
+    #[default]
+    Ordinary,
+    PossibleCase,
+}
+
+impl Scope {
+    pub(super) fn is_test_name(self, name: &str) -> bool {
+        name.starts_with("test")
+            || name.starts_with("Test")
+            || name == "load_tests"
+            || (matches!(self, Self::PossibleCase) && name == "runTest")
+    }
+}
+
+/// A project base can supply runTest to a case in another module.
+pub(super) fn is_test_name(name: &str) -> bool {
+    Scope::PossibleCase.is_test_name(name)
 }

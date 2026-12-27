@@ -1,6 +1,34 @@
 use super::Tok;
 
 impl Tok<'_> {
+    // Actions interpolates before the shell reads quotes, spaces or operators.
+    pub(super) fn expression(&mut self, rest: &str) -> bool {
+        let Some(body) = rest.strip_prefix("${{") else {
+            return false;
+        };
+        let Some(end) = crate::script_expressions::interpolated_expression_end(body) else {
+            return false;
+        };
+        let expression = &rest[..3 + end + 2];
+        self.mark_open();
+        self.word.push_str(expression);
+        self.line += expression.bytes().filter(|&b| b == b'\n').count();
+        self.index += expression.chars().count();
+        true
+    }
+
+    pub(super) fn start_quote(&mut self) -> bool {
+        let ch = self.ch();
+        if ch == '\'' || ch == '"' {
+            self.mark_open();
+            self.word_quoted = true;
+            self.quote = Some(ch);
+            self.index += 1;
+            return true;
+        }
+        false
+    }
+
     pub(super) fn quoted_single(&mut self) -> bool {
         if self.quote != Some('\'') {
             return false;

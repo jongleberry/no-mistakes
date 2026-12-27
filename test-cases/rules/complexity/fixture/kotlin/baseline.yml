@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: [Pricing.kt]
+    options: { max: 1, baselineFile: baseline.json }

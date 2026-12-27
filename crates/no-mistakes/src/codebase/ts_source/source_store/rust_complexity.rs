@@ -45,7 +45,9 @@ impl SourceStore {
         let projections = slot
             .get_or_init(|| match path.extension().and_then(|e| e.to_str()) {
                 Some("py") => python_metrics::collect(self, path, source, file),
-                Some("go" | "rb" | "php") => tree_metrics::collect(self, path, source, file),
+                Some("go" | "kt" | "kts" | "java" | "rb" | "php") => {
+                    tree_metrics::collect(self, path, source, file)
+                }
                 _ => native::collect(source, file),
             })
             .as_ref()

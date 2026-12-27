@@ -1,6 +1,4 @@
-//! One saved file per way a symbol reaches an importer, each with a twin that
-//! takes another name. `importers.json` holds the direct importers of each
-//! symbol; the async Node API test reads the same file.
+//! CLI and Node share the direct importer expectations in `importers.json`.
 use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 use std::collections::BTreeSet;
@@ -498,3 +496,5 @@ fn a_relationship_narrows_the_importers_and_not_the_barrels() {
 }
 #[path = "cli_symbol_importers/awaited.rs"]
 mod awaited;
+#[path = "cli_symbol_importers/python.rs"]
+mod python;

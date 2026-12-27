@@ -37,3 +37,8 @@ path of that file cannot always be read. An export that such a file could use is
 `uncertain`. It is not reported as dead, because removing it could break a build.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/dead-exports.md)
+
+Python imports count even for lowercase functions. For example, importing
+`pack` from `helpers.picking` keeps it live. When the resolver reports a gap
+such as a conditional module binding, the report is partial and unconfirmed
+names are uncertain. They do not count toward `anyDead`.

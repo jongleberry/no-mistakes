@@ -7,7 +7,7 @@ pub(super) fn commands(script: &str, keep_substitutions: bool) -> Vec<Command> {
     let mut tokens = Tok::new(&chars);
     tokens.array_words = arrays::assignment_mask(script);
     tokens.keep_substitutions = keep_substitutions;
-    tokens.finish()
+    tokens.finish(script)
 }
 
 mod arrays;
@@ -56,9 +56,11 @@ impl<'a> Tok<'a> {
         }
     }
 
-    fn finish(mut self) -> Vec<Command> {
-        while self.index < self.chars.len() {
-            self.step();
+    fn finish(mut self, script: &str) -> Vec<Command> {
+        for (index, (byte, _)) in script.char_indices().enumerate() {
+            if self.index == index && !self.expression(&script[byte..]) {
+                self.step();
+            }
         }
         if self.quote.is_some() {
             self.command.dynamic = true;
@@ -103,18 +105,6 @@ impl<'a> Tok<'a> {
             self.word_quoted = true;
             self.word.push(self.chars[self.index + 1]);
             self.index += 2;
-            return true;
-        }
-        false
-    }
-
-    fn start_quote(&mut self) -> bool {
-        let ch = self.ch();
-        if ch == '\'' || ch == '"' {
-            self.mark_open();
-            self.word_quoted = true;
-            self.quote = Some(ch);
-            self.index += 1;
             return true;
         }
         false

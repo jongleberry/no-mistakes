@@ -9,6 +9,7 @@ pub(super) use additional::supported_rules;
 use files::Scope;
 mod level;
 use level::Level;
+pub(super) use level::Shortfall;
 mod load;
 pub(super) use load::load;
 
@@ -83,11 +84,18 @@ impl StaticConfig {
         {
             return Level::Lower;
         }
-        if self.levels.iter().any(|layer| {
-            layer.rules.contains_key(rule)
-                && (matches!(layer.files, Scope::Unknown) || !file.starts_with(&layer.directory))
-        }) {
+        let mut relevant = self
+            .levels
+            .iter()
+            .filter(|layer| layer.rules.contains_key(rule));
+        if relevant
+            .clone()
+            .any(|layer| !file.starts_with(&layer.directory))
+        {
             return Level::Lower;
+        }
+        if relevant.any(|layer| matches!(layer.files, Scope::Unknown)) {
+            return Level::UnsupportedGlob;
         }
         self.effective(file, rule)
     }

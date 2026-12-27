@@ -57,7 +57,7 @@ pub struct ImportBinding {
 #[derive(Debug, Clone)]
 pub struct CommonJsMount {
     pub parent: String,
-    pub prefix: String,
+    pub prefix: Option<String>,
     pub source: String,
     pub line: usize,
 }
@@ -110,6 +110,9 @@ pub struct FileFacts {
     pub express_mounts: HashMap<usize, ExpressMount>,
     pub express_factories: HashMap<String, ExpressFactory>,
     pub commonjs_export: Option<String>,
+    pub commonjs_middleware: bool,
+    /// A present but empty list means forwarding to a dynamic target.
+    pub commonjs_forwards: Option<Vec<String>>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,

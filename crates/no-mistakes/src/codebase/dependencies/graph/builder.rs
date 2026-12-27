@@ -24,8 +24,7 @@ pub struct DepGraph {
     class_declarations: Vec<ClassDeclaration>,
     class_ancestry: std::sync::Arc<crate::codebase::analysis_session::class_ancestry::ClassAncestry>,
     /// Ranges into the sorted `resolved_call_sites` vector, keyed by file.
-    /// Per-file membership and scans must use this instead of walking the
-    /// whole-repo site list.
+    /// Use these ranges for per-file scans to avoid walking every call site.
     call_sites_by_file: FxHashMap<PathBuf, std::ops::Range<usize>>,
     vitest_setup_projects: Vec<VitestSetupProject>,
     playwright_owners: OnceLock<playwright_ownership::NestedOwners>,

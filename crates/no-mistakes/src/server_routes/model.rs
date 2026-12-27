@@ -117,6 +117,8 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         plugin_assignments: routes.plugin_assignments.clone(),
         plugin_receiver: routes.plugin_receiver.clone(),
         plugin_prefixes: routes.plugin_prefixes.clone(),
+        commonjs_middleware: routes.commonjs_middleware,
+        commonjs_forwards: routes.commonjs_forwards.clone(),
         express_factories: routes.express_factories.clone(),
         express_mounts: routes.express_mounts.clone(),
         commonjs_mounts: routes.commonjs_mounts.clone(),

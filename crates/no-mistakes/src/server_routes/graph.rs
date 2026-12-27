@@ -131,6 +131,8 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.hono_mount_lines.is_empty()
                     || !routes.commonjs_mounts.is_empty()
                     || routes.commonjs_export.is_some()
+                    || routes.commonjs_middleware
+                    || routes.commonjs_forwards.is_some()
                 {
                     facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }
@@ -146,6 +148,13 @@ fn analyze_project_with_prepared_inner<T>(
     );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
     Ok(builder(prepared, &mut facts, &native_calls, &client_paths))
+}
+
+pub fn public_node(root: &Path, node: &RelationshipNode) -> String {
+    match node {
+        RelationshipNode::File(file) => relative_string(root, file),
+        RelationshipNode::Route(route) => route.clone(),
+    }
 }
 
 mod callbacks;
@@ -177,23 +186,15 @@ fn configure_route_filter(
     }
 }
 
-pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>> {
-    if filters.is_empty() {
-        return Ok(None);
-    }
-    let mut builder = GlobSetBuilder::new();
-    for filter in filters {
-        builder.add(GlobBuilder::new(filter).literal_separator(false).build()?);
-    }
-    Ok(Some(builder.build()?))
-}
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "graph_tests.rs"]
 mod graph_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod fastify_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod inline_commonjs_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

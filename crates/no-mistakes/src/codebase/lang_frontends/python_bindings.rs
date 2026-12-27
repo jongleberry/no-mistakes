@@ -10,12 +10,11 @@ include!("python_loops.rs");
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtImportFrom};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
-
 #[derive(Default)]
 struct Scope {
+    factories: BTreeSet<String>,
     fixture: Option<u32>,
     guards: BTreeMap<String, Vec<super::StarGuard>>,
-    // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
     global_writes: BTreeMap<String, Option<String>>,
     uncertain_globals: std::collections::BTreeSet<String>,
@@ -87,6 +86,7 @@ impl Names {
         reader.visit_body(&tree.body);
         reader.finish_scope();
         let module = reader.scopes.pop().expect("module scope");
+        reader.file.factories = module.factories;
         reader.file.alias_guards = module.guards;
         reader.file.aliases = module
             .modules

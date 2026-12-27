@@ -90,3 +90,8 @@ impl<'a> EntryMessages<'a> {
 
 #[cfg(test)]
 mod tests;
+
+#[cfg(feature = "test-support")]
+pub fn self_prefixed_rules() -> &'static [&'static str] {
+    self_prefixed::SELF_PREFIXED_RULES
+}

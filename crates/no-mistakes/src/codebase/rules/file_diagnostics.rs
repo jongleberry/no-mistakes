@@ -186,9 +186,6 @@ pub(crate) fn collect_prepared_applications<App: Send>(
     Ok(sorted(diagnostics))
 }
 
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;
-
 mod applications;
 pub(crate) use applications::{classified_applications, FileRuleInputs};
 pub(crate) use no_mistakes_rule_kernel::file_diagnostics::ClassifiedInputFindings;

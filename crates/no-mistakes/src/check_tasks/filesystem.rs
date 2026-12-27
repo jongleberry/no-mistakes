@@ -103,3 +103,9 @@ pub fn filesystem_rules_configured(config: &NoMistakesConfig) -> bool {
         || (rule_configured(config, rules::TEST_NO_LIVE_REPOSITORY_SCAN)
             && rules::test_no_live_repository_scan::has_native_application(config))
 }
+
+#[cfg(feature = "test-support")]
+pub use github_actions::run_topology;
+
+#[cfg(feature = "test-support")]
+pub use partial::run as run_partial;

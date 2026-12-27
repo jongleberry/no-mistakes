@@ -1,28 +1,5 @@
 use super::*;
 
-/// Cover the false branches of the `if rule_enabled(...)` guards for
-/// `RUST_MAX_LINES_PER_FILE` and `RUST_NO_INLINE_TESTS` by running with a
-/// config that omits those two rules, exercising the skip paths.
-#[test]
-fn dispatch_with_files_skips_disabled_rules() {
-    // Omit RUST_MAX_LINES_PER_FILE and RUST_NO_INLINE_TESTS from the config.
-    let rules_without_rust: Vec<&str> = FILESYSTEM_RULE_IDS
-        .iter()
-        .copied()
-        .filter(|&rule| rule != RUST_MAX_LINES_PER_FILE && rule != RUST_NO_INLINE_TESTS)
-        .collect();
-    let (fixture, config_path) = super::fixture_config::prepared_rules(&rules_without_rust);
-    let files = [
-        ".github/workflows/ci.yml",
-        "vitest.default-excludes.config.ts",
-        "vitest.default-excludes.config.test.ts",
-    ]
-    .map(|path| fixture.path().join(path));
-    let findings =
-        run_filesystem_rules_with_files(fixture.path(), Some(&config_path), &files).unwrap();
-    assert!(findings.is_empty());
-}
-
 #[test]
 fn standalone_entrypoint_returns_configuration_errors() {
     let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))

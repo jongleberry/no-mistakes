@@ -176,5 +176,16 @@ pub use execute::{
     PreparedFilesystemRuleInputs,
 };
 
+// Expand the fixture registry in the same scope as its rule constants.
+#[cfg(all(not(test), feature = "test-support"))]
+include!("filesystem_dispatch/tests/fixture_config.rs");
+#[cfg(feature = "test-support")]
+pub fn filesystem_rule_ids() -> &'static [&'static str] {
+    FILESYSTEM_RULE_IDS
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+#[cfg(feature = "test-support")]
+pub use run_rule_engines::run_sourced;

@@ -1,15 +1,18 @@
-use super::super::*;
+#[cfg(test)]
+use super::*;
 use crate::codebase::postgres::{PREPARED_EMBEDDED_SQL_RULE_IDS, SCHEMA_CATALOG_RULE_IDS};
 
 /// Copy the saved schema and option snippets. The rule list itself is rendered
 /// from the registry so a newly merged filesystem rule stays on the config.
-pub(super) fn all_rules_fixture() -> tempfile::TempDir {
+#[cfg(not(test))]
+fn all_rules_fixture() -> tempfile::TempDir {
     let source = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/rules/filesystem-dispatch/all-rules");
     crate::test_support::materialize_saved_fixture(&source)
 }
 
-pub(super) fn prepared_rules(rules: &[&str]) -> (tempfile::TempDir, std::path::PathBuf) {
+#[cfg(not(test))]
+pub fn prepared_rules(rules: &[&str]) -> (tempfile::TempDir, std::path::PathBuf) {
     let fixture = all_rules_fixture();
     let config_path = write_config(fixture.path(), rules);
     let loaded = crate::config::v2::load_v2_config(fixture.path(), Some(&config_path)).unwrap();
@@ -52,6 +55,7 @@ fn options_block(id: &str) -> String {
     options
 }
 
+#[cfg(not(test))]
 fn write_config(dir: &std::path::Path, rules: &[&str]) -> std::path::PathBuf {
     let mut yaml = String::from("rules:\n");
     for id in rules {

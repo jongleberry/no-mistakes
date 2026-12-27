@@ -73,6 +73,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "Worker::Run"
         },
         {
+          "file": "inline.py",
+          "line": 1,
+          "message": "function `inline` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def inline(flag): return flag and \"\"\"one",
+          "target": "inline"
+        },
+        {
           "file": "legacy.py",
           "line": 3,
           "message": "function `legacy` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",

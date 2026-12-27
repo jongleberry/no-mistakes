@@ -27,10 +27,17 @@ pub(super) fn collect(
             .collect(),
         scope: vec![],
         functions: vec![],
+        bodies: vec![],
         current: None,
     };
     walk.visit_body(&module.body);
-    Ok(native::standard(walk.functions))
+    let mut projection = native::standard(walk.functions);
+    for (index, line) in walk.bodies {
+        projection
+            .body_starts
+            .insert(projection.standard[index].name.clone(), line);
+    }
+    Ok(projection)
 }
 
 struct Walk<'a> {
@@ -38,6 +45,7 @@ struct Walk<'a> {
     source: &'a str,
     starts: Vec<usize>,
     scope: Vec<String>,
+    bodies: Vec<(usize, u32)>,
     functions: Vec<(FunctionComplexity, &'a str)>,
     current: Option<usize>,
 }
@@ -77,11 +85,23 @@ impl<'a> Visitor<'a> for Walk<'_> {
                     self.visit_decorator(decorator);
                 }
                 self.visit_parameters(&f.parameters);
+                if let Some(first) = f.body.first() {
+                    let pos = first.start().to_usize();
+                    let line = self.starts.partition_point(|start| *start <= pos) as u32;
+                    self.bodies.push((self.functions.len(), line));
+                }
                 return self.enter(
                     f.name.as_str(),
                     TextRange::new(f.name.start(), f.end()),
                     |w| w.visit_body(&f.body),
                 );
+            }
+            Stmt::AnnAssign(a) if self.current.is_some() => {
+                self.visit_expr(&a.target);
+                if let Some(value) = &a.value {
+                    self.visit_expr(value);
+                }
+                return;
             }
             Stmt::ClassDef(c) => {
                 for decorator in &c.decorator_list {

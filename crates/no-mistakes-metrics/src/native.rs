@@ -7,6 +7,8 @@ use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
 pub struct Projections {
+    /// First executable body lines keyed by the final, disambiguated symbol.
+    pub body_starts: std::collections::BTreeMap<String, u32>,
     pub standard: Vec<FunctionComplexity>,
     pub optional_chaining: Vec<FunctionComplexity>,
 }
@@ -169,6 +171,7 @@ pub fn standard(mut functions: Vec<(FunctionComplexity, &str)>) -> Projections {
         .map(|(function, _)| function)
         .collect::<Vec<_>>();
     Projections {
+        body_starts: Default::default(),
         optional_chaining: standard.clone(),
         standard,
     }

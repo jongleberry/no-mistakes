@@ -17,3 +17,7 @@ def fallback(value):
             return 1
         case other:
             return other
+
+def annotated(flag):
+    value: (int if flag else str) = 1
+    return value

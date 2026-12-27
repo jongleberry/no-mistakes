@@ -10,8 +10,8 @@ Run coverage before checking. Go counters apply to block start lines with
 statements. Import paths use the nearest `go.mod` for each selected source file,
 including nested modules. Python uses
 `executed_lines` and `missing_lines`. Both use the same score and baseline.
-For multiline Python and Ruby methods, the declaration line alone does not
-show that the body ran. Coverage starts on the following line.
+Python functions and Ruby methods use the first statement of the body as
+the start of the coverage span, even when it shares the declaration line.
 
 Run coverage before `check`. When no report supplies usable executable lines,
 the rule names the attempted `lcovFiles` paths once per rule application.

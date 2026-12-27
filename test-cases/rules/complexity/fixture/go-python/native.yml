@@ -11,7 +11,7 @@ rules:
           max: 1
   - rule: crap
     scope: repository
-    include: [fan.go, worker.py, services/payments/charge.go]
+    include: [fan.go, worker.py, inline.py, services/payments/charge.go]
     options:
       max: 2
       lcovFiles: [cover.out, coverage.json]

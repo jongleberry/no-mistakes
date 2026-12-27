@@ -19,6 +19,7 @@ use no_mistakes_rules_quality::crap::{
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod body_lines;
 mod go_profile;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
@@ -129,13 +130,14 @@ fn run_application(
         None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
     };
     let resolve_go = go_profile::resolver(root, &paths, sources);
-    let coverage = LineCoverage::from_lcov_inputs(
+    let mut coverage = LineCoverage::from_lcov_inputs(
         &no_mistakes_invocation::RepoPath::slash_os_display(root),
         options
             .lcov_files
             .iter()
             .map(|file| read_lcov(root, file, sources, &resolve_go)),
     );
+    body_lines::register(&mut coverage, root, &paths, sources);
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate_with_diagnostic_filter(
         EvaluateRequest {

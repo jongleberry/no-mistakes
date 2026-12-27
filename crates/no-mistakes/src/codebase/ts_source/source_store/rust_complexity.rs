@@ -20,6 +20,17 @@ pub(super) struct Slots {
 }
 
 impl SourceStore {
+    pub(crate) fn metric_body_starts(
+        &self,
+        path: &Path,
+        file: &str,
+    ) -> Option<std::collections::BTreeMap<String, u32>> {
+        let slots = self.rust_complexity.get()?;
+        let slot = slots.native.get(&(path.to_owned(), file.to_owned()))?;
+        let projection = slot.get()?.as_ref().ok()?;
+        Some(projection.body_starts.clone())
+    }
+
     pub(crate) fn native_complexity(
         &self,
         path: &Path,

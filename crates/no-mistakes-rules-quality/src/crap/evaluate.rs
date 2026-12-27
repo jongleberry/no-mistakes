@@ -129,11 +129,7 @@ fn score_function(
     saved: Option<u32>,
     output: &mut AnalysisDiagnostics,
 ) -> Option<f64> {
-    let declaration = function.start_line < function.end_line
-        && (function.file.ends_with(".py") || function.file.ends_with(".rb"))
-        && !function.name.contains("<closure>")
-        && !function.name.contains("<lambda>");
-    let start = function.start_line + u32::from(declaration);
+    let start = request.coverage.body_start(function);
     let known = request
         .coverage
         .line_hits(&function.file, start, function.end_line);

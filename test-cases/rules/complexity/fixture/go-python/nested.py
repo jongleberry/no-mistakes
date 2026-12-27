@@ -21,3 +21,8 @@ def fallback(value):
 def annotated(flag):
     value: (int if flag else str) = 1
     return value
+
+def class_annotation(flag):
+    class Record:
+        value: (int if flag else str)
+    return Record

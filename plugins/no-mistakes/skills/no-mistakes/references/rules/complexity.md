@@ -35,7 +35,10 @@ Go counts one per `if`, `for`, non-default switch or select case, `&&` and
 `||`. Methods include the receiver type in their names. Python counts
 `if` and `elif`, loops, conditional expressions, each `and` and `or`, each
 comprehension generator and filter, each `except`, each refutable
-`match` case and each guard. A capture or wildcard fallback adds no branch. Both start at one and score nested functions
+`match` case and each guard. A capture or wildcard fallback adds no branch.
+Python counts eager signature and class annotations, excluding local variable
+annotations and annotations postponed by `from __future__ import annotations`.
+Both start at one and score nested functions
 separately. A leading `// Code generated … DO NOT EDIT.` in Go or
 `# Code generated … DO NOT EDIT.` in Python excludes the generated file.
 

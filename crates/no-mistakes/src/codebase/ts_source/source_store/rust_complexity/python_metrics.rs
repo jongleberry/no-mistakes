@@ -29,6 +29,12 @@ pub(super) fn collect(
         functions: vec![],
         bodies: vec![],
         current: None,
+        in_class: false,
+        postponed: module.body.iter().any(|s| {
+            matches!(s, Stmt::ImportFrom(i) if i.level == 0
+            && i.module.as_ref().is_some_and(|m| m.as_str() == "__future__")
+            && i.names.iter().any(|n| n.name.as_str() == "annotations"))
+        }),
     };
     walk.visit_body(&module.body);
     let mut projection = native::standard(walk.functions);
@@ -48,6 +54,8 @@ struct Walk<'a> {
     bodies: Vec<(usize, u32)>,
     functions: Vec<(FunctionComplexity, &'a str)>,
     current: Option<usize>,
+    in_class: bool,
+    postponed: bool,
 }
 
 impl Walk<'_> {
@@ -71,7 +79,9 @@ impl Walk<'_> {
             },
             &self.source[range],
         ));
+        let class = std::mem::take(&mut self.in_class);
         body(self);
+        self.in_class = class;
         self.scope.pop();
         self.current = parent;
     }
@@ -85,6 +95,9 @@ impl<'a> Visitor<'a> for Walk<'_> {
                     self.visit_decorator(decorator);
                 }
                 self.visit_parameters(&f.parameters);
+                if let Some(annotation) = &f.returns {
+                    self.visit_annotation(annotation);
+                }
                 if let Some(first) = f.body.first() {
                     let pos = first.start().to_usize();
                     let line = self.starts.partition_point(|start| *start <= pos) as u32;
@@ -96,7 +109,7 @@ impl<'a> Visitor<'a> for Walk<'_> {
                     |w| w.visit_body(&f.body),
                 );
             }
-            Stmt::AnnAssign(a) if self.current.is_some() => {
+            Stmt::AnnAssign(a) if self.current.is_some() && !self.in_class => {
                 self.visit_expr(&a.target);
                 if let Some(value) = &a.value {
                     self.visit_expr(value);
@@ -111,7 +124,9 @@ impl<'a> Visitor<'a> for Walk<'_> {
                     self.visit_arguments(arguments);
                 }
                 self.scope.push(c.name.to_string());
+                let class = std::mem::replace(&mut self.in_class, true);
                 self.visit_body(&c.body);
+                self.in_class = class;
                 self.scope.pop();
                 return;
             }
@@ -127,6 +142,12 @@ impl<'a> Visitor<'a> for Walk<'_> {
         }
         visitor::walk_stmt(self, stmt);
     }
+    fn visit_annotation(&mut self, expr: &'a Expr) {
+        if !self.postponed {
+            self.visit_expr(expr);
+        }
+    }
+
     fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
             Expr::Lambda(lambda) => {

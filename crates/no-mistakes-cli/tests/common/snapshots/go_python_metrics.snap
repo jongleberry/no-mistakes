@@ -81,6 +81,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "inline"
         },
         {
+          "file": "lazy.py",
+          "line": 8,
+          "message": "function `with_default` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def with_default(flag):",
+          "target": "with_default"
+        },
+        {
           "file": "legacy.py",
           "line": 3,
           "message": "function `legacy` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
@@ -118,6 +126,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "complexity",
           "sourceLine": "def fallback(value):",
           "target": "fallback"
+        },
+        {
+          "file": "nested.py",
+          "line": 25,
+          "message": "function `class_annotation` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def class_annotation(flag):",
+          "target": "class_annotation"
         },
         {
           "file": "nested.py",

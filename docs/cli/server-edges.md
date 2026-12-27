@@ -14,6 +14,11 @@ Selecting only a child route file preserves the ancestor prefixes that
 determine its paths. The selected file can still receive a warning about
 an unresolved mount in a parent file.
 
+Python test and application clients can both reach a server route. For
+example, `httpx.get(f"/items/{item_id}?page={page}")` links to the FastAPI
+route `/items/{item_id}`. The query does not affect routing. A call to
+`https://other.example/items/42` creates no local edge.
+
 ### Sibling repositories
 
 A single inventory covers the analysis root. A repository outside that

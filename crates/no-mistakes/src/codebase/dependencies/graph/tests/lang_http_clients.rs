@@ -61,9 +61,9 @@ fn http_target_globs_apply_to_routes_but_not_to_clients() {
     };
     let interner = PathInterner::default();
     assert_eq!(
-        http_edges_for_client_files(&files, &interner, |path| {
+        match_http_clients(&files, &interner, |path| {
             route_file_allowed(&root, path, &options)
-        }),
+        }, std::iter::empty(), &mut Vec::new()),
         [(
             NodeId::file_in(&interner, &caller),
             NodeId::file_in(&interner, &included),

@@ -22,9 +22,11 @@ can still resolve a static local or imported helper omitted by the filter.
 Configured route roots and mounts continue to define server-route definitions.
 Configured Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and .NET client
 root-relative literals and literal HTTP(S) URLs on loopback hosts appear as
-`client-call` edges to the matching route pattern. Computed URLs and URLs
-on other hosts produce no edge. Test files are excluded the same way as
-other client sources.
+`client-call` edges to the matching route pattern. URLs on other hosts produce no edge.
+Python f-strings and calls on recognized Python client objects also appear
+in test files. Direct module literals keep the normal test exclusions.
+Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
+as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
 Client calls can omit a `:name?` segment in a route pattern. The edge
 points to the same normalized route node whether the parameter is supplied or
 omitted.

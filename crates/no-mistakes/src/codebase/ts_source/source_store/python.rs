@@ -15,6 +15,7 @@ pub(super) struct Diagnostics {
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
     unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
+    client_gaps: OnceLock<BTreeSet<(PathBuf, usize)>>,
     route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
 
@@ -48,6 +49,32 @@ impl SourceStore {
     #[doc(hidden)]
     pub fn report_python_import_gaps(&self) {
         self.python_diagnostics.in_report.get_or_init(|| ());
+    }
+
+    pub(crate) fn record_python_client_gaps(&self, root: &Path, gaps: BTreeSet<(PathBuf, usize)>) {
+        let _ = self.python_diagnostics.client_gaps.set(gaps);
+        if self.python_diagnostics.in_report.get().is_none() {
+            self.print_client_gaps(root);
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn python_client_gaps(&self) -> impl Iterator<Item = (&Path, usize, &'static str)> {
+        self.python_diagnostics.client_gaps.get().into_iter().flatten().map(|(path, line)| {
+            (path.as_path(), *line, "Cannot determine the local HTTP route from this Python URL. Use a literal path prefix in the f-string.")
+        })
+    }
+
+    fn print_client_gaps(&self, root: &Path) {
+        for (path, line, message) in self.python_client_gaps() {
+            let file = super::super::relative_slash_path(root, path);
+            eprintln!(
+                "{}",
+                serde_json::json!({
+                    "level": "warning", "kind": "python-http-unresolved", "file": file, "line": line, "message": message
+                })
+            );
+        }
     }
 
     pub(crate) fn record_django_route_gaps(
@@ -96,6 +123,7 @@ impl SourceStore {
     pub fn print_python_import_gaps(&self, root: &Path) {
         if self.python_diagnostics.in_report.get().is_some() {
             self.print_django_gaps(root);
+            self.print_client_gaps(root);
         }
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps

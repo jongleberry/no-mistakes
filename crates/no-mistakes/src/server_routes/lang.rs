@@ -10,10 +10,8 @@ use crate::server_routes::types::Framework;
 use globset::GlobSet;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-
 #[path = "lang_native.rs"]
 mod native;
-
 pub(crate) fn merge_language_route_facts_with_calls(
     prepared: &PreparedServerAnalysis,
     facts: &mut HashMap<PathBuf, FileFacts>,
@@ -62,6 +60,9 @@ fn merge_configured_lang_routes(
         .ok()
         .flatten();
     let test_filter = prepared.session.test_file_filter(&prepared.root, config);
+    for (path, calls) in &collected.python.python_clients {
+        merge_http_clients(&prepared.root, path, calls, &[], facts, None, cli_filter, None);
+    }
     let skipped = sources.skipped_sources();
     for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
         let gap = |path| skipped.get_key_value(path);

@@ -798,8 +798,12 @@ external hosts are rejected) and a compatible HTTP verb matching a route
 (`HEAD` matches `GET` on frameworks that auto-serve it such as Vapor; wrong
 verbs and external URLs produce no `client-call` or `http` edge)
 (Swift `Endpoint` and Dart `Uri.parse` / `http.*` literals are not merged into
-`server edges`; query them with `dependents --relationship http`). Computed,
-concatenated, and interpolated URLs stay non-edges.
+`server edges`; query them with `dependents --relationship http`). Python clients also match f-strings with a recognizable local path.
+For example, `requests.get(f"/users/{uid}/edit")` reaches a Django
+`users/<str:id>/edit` route. An opaque URL such as `f"{base}/{path}"` gives a
+`python-http-unresolved` warning. A fixed external host stays outside the graph.
+Python plans retain package fallback when only these additional calls reach
+tests. Explicit concatenation, percent formatting and `.format()` stay non-edges.
 
 **Lockfiles.** `lockfile diff` parses npm-family lockfiles and `poetry.lock`,
 `uv.lock`, `Pipfile.lock`, `go.mod`, `Cargo.lock`, `Gemfile.lock`,
@@ -933,7 +937,7 @@ are configured domain extractors on top of it.
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
 | Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
 | HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
-| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
+| HTTP clients     | `fetch` `http` edge       | `requests` / `httpx`, sessions, Django and Flask test clients with literal or f-string paths         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 

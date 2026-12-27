@@ -10,12 +10,16 @@ use ruff_python_ast::{
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+#[path = "python_clients.rs"]
+mod clients;
+
 pub(super) fn extract(
     file: &Path,
     tree: &ModModule,
     inventory: &FileInventory,
-) -> (Vec<PathBuf>, Vec<PathBuf>) {
+) -> (Vec<PathBuf>, Vec<PathBuf>, clients::Clients) {
     let mut reads = Reads {
+        clients: Default::default(),
         file,
         inventory,
         imports: BTreeMap::new(),
@@ -25,10 +29,11 @@ pub(super) fn extract(
         function_scope: false,
     };
     reads.scope(&tree.body);
-    (reads.files, reads.links)
+    (reads.files, reads.links, reads.clients)
 }
 
 struct Reads<'a, 'ast> {
+    clients: clients::Clients,
     deferred: Vec<&'ast StmtFunctionDef>,
     function_scope: bool,
     file: &'a Path,
@@ -48,6 +53,7 @@ impl<'a> Reads<'_, 'a> {
             for parameter in &func.parameters {
                 self.hide(parameter.name().as_str());
             }
+            self.bind_django_client(func);
             let outer_function = std::mem::replace(&mut self.function_scope, true);
             self.scope(&func.body);
             self.function_scope = outer_function;
@@ -59,6 +65,11 @@ impl<'a> Reads<'_, 'a> {
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
+            Stmt::Assign(a) => {
+                let factory = self.factory(&a.value);
+                walk_stmt(self, stmt);
+                self.bind_client(factory, &a.targets);
+            }
             Stmt::If(branch) => self.conditional(branch),
             // Annotation-only names in modules and classes keep their runtime
             // value. Inside a function the same syntax declares a local.
@@ -102,6 +113,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                 self.deferred.push(f);
             }
             Stmt::ClassDef(c) => {
+                self.django_methods(c);
                 self.hide(c.name.as_str());
                 let outer = self.imports.clone();
                 let outer_function = std::mem::replace(&mut self.function_scope, false);
@@ -110,6 +122,14 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
                 self.imports = outer;
             }
             _ => walk_stmt(self, stmt),
+        }
+    }
+
+    fn visit_with_item(&mut self, item: &'a ruff_python_ast::WithItem) {
+        let factory = self.factory(&item.context_expr);
+        ruff_python_ast::visitor::walk_with_item(self, item);
+        if let Some(target) = item.optional_vars.as_deref() {
+            self.bind_client(factory, std::slice::from_ref(target));
         }
     }
 
@@ -161,6 +181,7 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             }
         }
         if let Expr::Call(call) = expr {
+            self.client_call(call);
             let start = self.links.len();
             if let Some(path) = self.read(call) {
                 self.files.push(normalize_path(&path));

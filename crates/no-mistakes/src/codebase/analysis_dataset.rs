@@ -103,7 +103,7 @@ impl AnalysisDataset {
     ) -> anyhow::Result<LoadedConfig> {
         let record = |metric| {
             if observe {
-                self.increment(metric, 1)
+                self.increment(metric, 1);
             }
         };
         record("manifest.requests");

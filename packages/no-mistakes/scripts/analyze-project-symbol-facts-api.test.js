@@ -195,3 +195,16 @@ test("batch source settings follow each report's config", { skip: !compiled }, a
   assert.deepEqual(batch.reports[1].result.files, []);
   assert.deepEqual(batch.reports[2].result, limited);
 });
+
+test("route diagnostics identify skipped sources", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const report = await api.serverRoutes({ root: policyRoot });
+  const diagnostic = report.diagnostics.find(({ file }) => file === "large.ts");
+  assert.equal(diagnostic?.severity, "warning");
+  assert.match(diagnostic.message, /filesystem.maxFileSize/);
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ type: "serverRoutes" }],
+  });
+  assert.deepEqual(batch.reports[0].result.diagnostics, report.diagnostics);
+});

@@ -383,7 +383,8 @@ call during initialization, or when a file exceeds 1,024 nested helper calls
 or 24 levels of expansion. A possible bound task with an unresolved decorator
 or `bind` option also uses that policy. For example, a task declared on an
 imported app can call `self.retry()` even when the rule cannot prove that
-the app is a Celery instance.
+the app is a Celery instance. An imported decorator such as `@task(bind=True)`
+can also be a re-export of `shared_task`.
 
 Creating a generator expression evaluates its
 first iterable immediately. Iterating a generator expression or a same-file
@@ -393,8 +394,11 @@ tests and consumers such as `list`, `any`, `sum` and string `join`. Lazy adapter
 such as `map` and `zip` carry their inputs until iteration. When an input may
 run out first, a generator function may stop at an earlier `yield`, or an
 operator such as `+=` may consume its operand, the rule uses the
-`unanalyzable` policy. Unknown consumers use the same policy. To defer the
-publish, start iteration after commit.
+`unanalyzable` policy. The same policy applies when an imported adapter may
+return a lazy iterator or a previous read may have exhausted the generator.
+After a direct call such as `list(jobs)` drains a generator, another read of
+`jobs` or its alias stays clean. To defer the publish, start iteration after
+commit.
 
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are

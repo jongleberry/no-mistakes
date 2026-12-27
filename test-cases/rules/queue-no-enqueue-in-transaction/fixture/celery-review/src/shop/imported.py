@@ -44,3 +44,12 @@ def conditional_export(self):
 def unbound(argument):
     with transaction.atomic():
         argument.delay()
+
+
+def register():
+    from proj.celery import task
+
+    @task(bind=True)
+    def renamed(self):
+        with transaction.atomic():
+            self.delay()

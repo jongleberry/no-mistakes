@@ -101,13 +101,11 @@ impl Walker<'_, '_> {
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope, in_tx: TxState) -> bool {
-        self.iteration(
-            &node.iter,
-            scope,
-            in_tx,
-            super::consumers::loop_mode(&node.body),
-        );
+        let mode = super::consumers::loop_mode(&node.body);
+        self.iteration(&node.iter, scope, in_tx, mode);
         self.eval_expr(&node.iter, scope, in_tx, false);
+        // The body can read the same iterator before the loop finishes.
+        super::consumers::advance(&node.iter, scope, false);
         let non_empty = is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, in_tx, !non_empty);
         let mut target_scope = scope.clone();

@@ -42,6 +42,9 @@ fn task_decorator_binding(
             Expr::Name(n) => match scope.get(n.id.as_str()) {
                 Some(Binding::SharedTask) => return task(exp),
                 Some(Binding::ExternalSharedTask) => unanalyzable = true,
+                Some(binding) if bound != Some(false) && binding.is_external() => {
+                    unanalyzable = true;
+                }
                 Some(Binding::Uncertain(u)) if u.shared_task || u.external => uncertain = true,
                 _ => continue,
             },

@@ -17,6 +17,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/generators.py",
           "import": "delay",
+          "line": 100,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(pending)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/generators.py",
+          "import": "delay",
+          "line": 101,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(maybe)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/generators.py",
+          "import": "delay",
           "line": 26,
           "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
           "rule": "queue-no-enqueue-in-transaction",
@@ -123,6 +141,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/shop/generators.py",
+          "import": "delay",
+          "line": 85,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(pending)",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/shop/imported.py",
           "import": "apply_async",
           "line": 10,
@@ -144,6 +171,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/shop/imported.py",
           "import": "delay",
           "line": 34,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because the task decorator or its `bind` option is unresolved. Use a known Celery decorator with a literal boolean or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "self.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/imported.py",
+          "import": "delay",
+          "line": 55,
           "message": "Cannot verify Celery `.delay(...)` inside transaction because the task decorator or its `bind` option is unresolved. Use a known Celery decorator with a literal boolean or move the call after commit.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "self.delay()",
@@ -331,6 +367,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "src/shop/generators.py",
+          "import": "delay",
+          "line": 103,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "send_receipt"
+        },
         {
           "file": "src/shop/generators.py",
           "import": "delay",

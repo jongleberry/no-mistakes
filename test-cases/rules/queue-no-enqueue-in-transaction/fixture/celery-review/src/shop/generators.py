@@ -75,3 +75,30 @@ def partial(items):
         for value in step(items):
             break
         list(map(str, schedule(items)))
+
+
+def adapters(items):
+    import itertools
+
+    pending = itertools.islice((send_receipt.delay(i) for i in items), 1)
+    with transaction.atomic():
+        list(pending)
+
+
+def reread(items, flag):
+    jobs = (send_receipt.delay(i) for i in items)
+    alias = jobs
+    list(jobs)
+    pending = schedule(items)
+    next(pending)
+    maybe = schedule(items)
+    if flag:
+        list(maybe)
+    with transaction.atomic():
+        list(jobs)
+        list(alias)
+        list(pending)
+        list(maybe)
+        jobs = schedule(items)
+        list(jobs)
+        list(jobs)

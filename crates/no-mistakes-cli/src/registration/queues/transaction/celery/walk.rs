@@ -62,8 +62,14 @@ impl Walker<'_, '_> {
 
     pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
         if self.collect_only {
-            return apply_walrus(expr, scope, cond, b::resolve_expr);
+            apply_walrus(expr, scope, cond, b::resolve_expr);
+        } else {
+            self.inspect_expr(expr, scope, in_tx, cond);
         }
+        super::consumers::after_call(expr, scope, cond);
+    }
+
+    fn inspect_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
         let mut discard = super::helpers::Calls::default();
         let track_captures = self.in_function && !self.effects.nested.is_empty();
         if let Some((state, out)) = self

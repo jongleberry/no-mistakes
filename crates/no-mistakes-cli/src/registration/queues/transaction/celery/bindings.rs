@@ -159,7 +159,7 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
                 super::generators::defer(&Expr::Call(call.clone()), Some(h))
             }
             Some(Binding::Uncertain(u)) => resolve_uncertain_call(&u),
-            Some(b) if b.is_external() => Some(Binding::External),
+            Some(b) if b.is_external() => Some(super::consumers::external_result(call, scope)),
             _ => None,
         },
     }

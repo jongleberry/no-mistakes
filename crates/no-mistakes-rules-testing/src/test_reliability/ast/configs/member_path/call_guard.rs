@@ -144,12 +144,12 @@ impl<'ast> Collector<'_, 'ast> {
             {
                 (uncertain, child_span) = (true, parent.span());
             } else if let AstKind::BlockStatement(b) = parent {
-                if has_prior_exit(&b.body, child_span) {
+                if has_prior_exit(&self.read_constants, &b.body, child_span) {
                     uncertain = true;
                 }
                 child_span = b.span;
             } else if let AstKind::FunctionBody(b) = parent {
-                if has_prior_exit(&b.statements, child_span) {
+                if has_prior_exit(&self.read_constants, &b.statements, child_span) {
                     uncertain = true;
                 }
                 let Some(span) = self.enclosing_describe_call(&mut parents) else {
@@ -157,7 +157,7 @@ impl<'ast> Collector<'_, 'ast> {
                 };
                 (seen_expr_stmt, child_span) = (false, span);
             } else if let AstKind::Program(p) = parent {
-                if has_prior_exit(&p.body, child_span) {
+                if has_prior_exit(&self.read_constants, &p.body, child_span) {
                     uncertain = true;
                 }
                 break;

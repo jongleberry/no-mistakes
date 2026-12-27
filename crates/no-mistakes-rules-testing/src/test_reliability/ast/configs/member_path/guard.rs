@@ -83,11 +83,24 @@ pub(super) fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<
     ok.then_some(parent.span())
 }
 
-pub(super) fn has_prior_exit(stmts: &[Statement<'_>], child: Span) -> bool {
-    stmts
-        .iter()
-        .take_while(|s| s.span().start < child.start)
-        .any(|s| stmt_may_exit(s, false, false))
+pub(super) fn has_prior_exit(
+    rc: &super::super::constants::ReadConstants<'_>,
+    stmts: &[Statement<'_>],
+    child: Span,
+) -> bool {
+    if stmts.is_empty() {
+        return false;
+    }
+    let first = rc.cached_first_exit(stmts.as_ptr().addr(), || {
+        stmts
+            .iter()
+            .find(|s| {
+                rc.record_exit_stmt_visit();
+                stmt_may_exit(s, false, false)
+            })
+            .map(|s| s.span().start)
+    });
+    first.is_some_and(|start| start < child.start)
 }
 
 fn stmt_may_exit(stmt: &Statement<'_>, in_loop: bool, in_switch: bool) -> bool {

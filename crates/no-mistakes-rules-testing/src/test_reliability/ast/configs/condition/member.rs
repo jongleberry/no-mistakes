@@ -109,6 +109,11 @@ impl<'ast> Collector<'_, 'ast> {
                     }
                     return match parent {
                         AstKind::AssignmentExpression(set) if set.left.span() == span => true,
+                        AstKind::AssignmentExpression(assign)
+                            if path.depth() <= 1 && assign.right.span() == span =>
+                        {
+                            true
+                        }
                         AstKind::UpdateExpression(_) => true,
                         AstKind::UnaryExpression(u) => u.operator == UnaryOperator::Delete,
                         AstKind::CallExpression(call) if self.mutates_first_arg(call, span) => true,
@@ -116,7 +121,8 @@ impl<'ast> Collector<'_, 'ast> {
                             if path.depth() <= 1
                                 && decl.init.as_ref().is_some_and(|i| i.span() == span) =>
                         {
-                            !matches!(decl.id, BindingPattern::ObjectPattern(_))
+                            (path.depth() == 0
+                                || !matches!(decl.id, BindingPattern::ObjectPattern(_)))
                                 && decl
                                     .id
                                     .get_binding_identifiers()

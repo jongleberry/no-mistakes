@@ -46,7 +46,7 @@ fn serial_flags(body: &str) -> (bool, bool) {
     (s, u)
 }
 
-fn run_collector(src: &str, file: &str, demand: SourceDemand) -> (Vec<Location>, [usize; 3]) {
+fn run_collector(src: &str, file: &str, demand: SourceDemand) -> (Vec<Location>, [usize; 4]) {
     let path = Path::new(file);
     let alloc = Allocator::default();
     let st = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
@@ -70,6 +70,7 @@ fn run_collector(src: &str, file: &str, demand: SourceDemand) -> (Vec<Location>,
         rc.primitive_prop_visits.get(),
         rc.write_scans.get(),
         rc.destructured_prop_visits.get(),
+        rc.exit_stmt_visits.get(),
     ];
     (c.locations, s)
 }
@@ -79,7 +80,7 @@ fn primitive_member_properties_are_indexed_once_per_symbol() {
     let source = include_str!(
         "../../../../../test-cases/rules/test-no-retries/fixture/configure-and-exports/tests/configure-many-primitive-reads-clean.spec.ts"
     );
-    let (locs, [prop_visits, write_scans, _]) = run_collector(
+    let (locs, [prop_visits, write_scans, _, _]) = run_collector(
         source,
         "configure-many-primitive-reads-clean.spec.ts",
         pw_tests(),
@@ -157,6 +158,7 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
         ("const ci = Boolean(process.env.CI); test.describe(\"g\", () => { if (!ci) return; test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); });", (false, true)),
         ("process.env.CI = \"1\"; const ci = Boolean(process.env.CI); process.env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });", (false, true)),
         ("process.env.CI = \"1\"; const ci = Boolean(process.env.CI); process.env.CI = \"\"; if (ci) test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" });", (false, false)),
+        ("const { env } = process; const ci = Boolean(process.env.CI); env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });", (false, true)),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }
@@ -173,20 +175,21 @@ fn destructured_condition_properties_are_indexed_once_per_declaration() {
     let clean = include_str!(
         "../../../../../test-cases/rules/test-no-retries/fixture/configure-and-exports/tests/configure-destructured-env-clean.spec.ts"
     );
-    let (clean_locs, [_, _, clean_visits]) = run_collector(
+    let (clean_locs, [_, _, clean_visits, clean_exits]) = run_collector(
         clean,
         "configure-destructured-env-clean.spec.ts",
         pw_tests(),
     );
-    assert_eq!(clean_visits, 32);
+    assert_eq!((clean_visits, clean_exits), (32, 34));
     assert!(clean_locs.is_empty());
     let keys: String = (0..31).map(|i| format!("K{i}, ")).collect();
     let calls = "test.describe.configure({ mode: CI ? \"serial\" : \"parallel\" });\n".repeat(32);
     let serial_src = format!(
         "import {{ test }} from \"@playwright/test\";\nconst {{ {keys}CI }} = process.env;\n{calls}"
     );
-    let (serial_locs, [_, _, serial_visits]) = run_collector(&serial_src, "spec.ts", pw_tests());
-    assert_eq!(serial_visits, 32);
+    let (serial_locs, [_, _, serial_visits, serial_exits]) =
+        run_collector(&serial_src, "spec.ts", pw_tests());
+    assert_eq!((serial_visits, serial_exits), (32, 34));
     let count = serial_locs
         .iter()
         .filter(|l| matches!(l.shape, Shape::Serial(_)))

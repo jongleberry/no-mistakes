@@ -44,6 +44,7 @@ pub(in super::super::super) struct ReadConstants<'ast> {
     primitive_members: RefCell<FxHashMap<SymbolId, PrimitiveMembers>>,
     destructured_members: RefCell<FxHashMap<usize, FxHashMap<SymbolId, String>>>,
     unmutated_string_arrays: RefCell<FxHashMap<SymbolId, bool>>,
+    first_exit_in_body: RefCell<FxHashMap<usize, Option<u32>>>,
     pub(in super::super) include_post_writes: Cell<bool>,
     pub(in super::super) process_mutated: OnceCell<bool>,
     pub(in super::super) top_level_returns: OnceCell<Vec<u32>>,
@@ -54,6 +55,7 @@ pub(in super::super::super) struct ReadConstants<'ast> {
     pub(in super::super::super) write_effects_applied: Cell<usize>,
     pub(in super::super::super) primitive_prop_visits: Cell<usize>,
     pub(in super::super::super) destructured_prop_visits: Cell<usize>,
+    pub(in super::super::super) exit_stmt_visits: Cell<usize>,
 }
 
 impl<'ast> ReadConstants<'ast> {
@@ -164,5 +166,24 @@ impl<'ast> ReadConstants<'ast> {
 
     pub(in super::super) fn record_export_ref_scan(&self) {
         self.export_ref_scans.set(self.export_ref_scans.get() + 1);
+    }
+
+    pub(in super::super) fn cached_first_exit(
+        &self,
+        body_addr: usize,
+        compute: impl FnOnce() -> Option<u32>,
+    ) -> Option<u32> {
+        if let Some(&cached) = self.first_exit_in_body.borrow().get(&body_addr) {
+            return cached;
+        }
+        let value = compute();
+        self.first_exit_in_body
+            .borrow_mut()
+            .insert(body_addr, value);
+        value
+    }
+
+    pub(in super::super) fn record_exit_stmt_visit(&self) {
+        self.exit_stmt_visits.set(self.exit_stmt_visits.get() + 1);
     }
 }

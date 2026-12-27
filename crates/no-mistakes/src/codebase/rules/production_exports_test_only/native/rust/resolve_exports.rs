@@ -10,6 +10,8 @@ pub(super) struct ModuleExports {
     pub(super) by_ns: HashMap<(String, RustNs), Vec<(DeclKey, bool)>>,
     /// `(spelling, ns)` keys owned unconditionally by this module (non-cfg own decl or `pub use`).
     pub(super) direct_keys: HashSet<(String, RustNs)>,
+    /// Local enum variants shadow outer names without a standalone declaration key.
+    pub(super) variants: HashMap<String, RustNs>,
     /// Names bound by an external `pub use` in this module (`name -> has_unconditional`).
     pub(super) external_names: HashMap<String, bool>,
 }

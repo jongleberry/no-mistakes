@@ -66,7 +66,14 @@ fn express_controls_preserve_middleware_and_router_bindings() {
     routes.sort_unstable();
     assert_eq!(
         routes,
-        ["/api/goods", "/factory/item", "/one", "/two", "/users"]
+        [
+            "/api/goods",
+            "/factory/item",
+            "/one",
+            "/outer/api/detail",
+            "/two",
+            "/users"
+        ]
     );
 
     let path = root.join("routes/factory.ts");

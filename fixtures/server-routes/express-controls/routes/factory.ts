@@ -4,3 +4,11 @@ export function makeRouter() {
   router.get("/item", handler);
   return router;
 }
+
+export function makeApp() {
+  const app = Router();
+  const router = Router();
+  router.get("/detail", handler);
+  app.use("/api", router);
+  return app;
+}

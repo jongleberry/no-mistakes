@@ -1,7 +1,7 @@
 import express, { Router } from "express";
 import { auth } from "./auth";
 import goods from "./goods.js";
-import { makeRouter } from "./factory";
+import { makeApp, makeRouter } from "./factory";
 const app = express();
 const first = Router();
 const second = Router();
@@ -12,3 +12,4 @@ const endpoint = app.route("/users");
 endpoint.get(auth, handler);
 app.use("/api", auth, goods);
 app.use("/factory", makeRouter());
+app.use("/outer", makeApp());

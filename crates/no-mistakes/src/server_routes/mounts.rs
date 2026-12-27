@@ -83,14 +83,15 @@ pub(super) fn prefixes_for(
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[ResolvedMount],
 ) -> Vec<RoutePaths> {
-    let own_prefixes = facts
-        .get(&site.file)
+    let file = facts.get(&site.file);
+    let own_prefixes = file
         .and_then(|file| file.bindings.get(&site.binding))
         .map(|binding| binding.prefixes.clone())
         .filter(|prefixes| !prefixes.is_empty())
         .unwrap_or_else(|| vec![String::new()]);
     let mount_prefixes = mount_prefixes(&site.file, &site.binding, facts, mounts);
     let mount_prefixes = if mount_prefixes.is_empty()
+        && !file.is_some_and(|f| f.unresolved_routers.contains(&site.binding))
         && !mounts
             .iter()
             .any(|m| m.child_file == site.file && m.child == site.binding)
@@ -168,18 +169,10 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let exported_parent =
-                owner.and_then(|facts| facts.commonjs_export.as_ref()) == Some(&mount.parent);
-            let nested = exported_parent
-                || mount.hono
+            let nested = mount.hono
                 || koa.is_some()
                 || parent.is_some_and(|p| p.framework == super::Framework::Hono);
-            if !nested
-                || !self
-                    .mounts
-                    .iter()
-                    .any(|m| m.child_file == mount.parent_file && m.child == mount.parent)
-            {
+            if child::emits_prefix(owner, mount, self.mounts, nested) {
                 self.out.push(prefix.clone());
             }
             if let Some(parent) = parent.filter(|_| koa.is_none()) {

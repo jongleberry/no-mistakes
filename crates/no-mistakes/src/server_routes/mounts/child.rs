@@ -53,3 +53,25 @@ pub(in crate::server_routes) fn commonjs_export(module: &FileFacts) -> Option<St
             .any(|site| &site.parent == name);
     router.then(|| name.clone())
 }
+
+// A factory-local router may only be reachable through its parent's mount.
+// Never publish the intermediate path as an independent endpoint.
+pub(super) fn emits_prefix(
+    owner: Option<&FileFacts>,
+    mount: &super::ResolvedMount,
+    mounts: &[super::ResolvedMount],
+    nested: bool,
+) -> bool {
+    let parent = &mount.parent;
+    let requires_parent = owner.is_some_and(|file| file.unresolved_routers.contains(parent));
+    let nested = nested
+        || owner.is_some_and(|file| {
+            file.commonjs_export.as_ref() == Some(parent)
+                || file.express_factories.values().any(|name| name == parent)
+        });
+    !requires_parent
+        && (!nested
+            || !mounts
+                .iter()
+                .any(|m| m.child_file == mount.parent_file && &m.child == parent))
+}

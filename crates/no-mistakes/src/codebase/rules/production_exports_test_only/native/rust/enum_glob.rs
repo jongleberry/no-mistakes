@@ -6,9 +6,11 @@ use super::resolve_index::{DeclKey, ModIndex, ModKey};
 
 // Private enums also supply variants to local glob imports.
 pub(super) fn record(out: &mut ParsedRustFile, module: &[String], item: &syn::ItemEnum) {
+    // A partial list could incorrectly credit an outer declaration. Leave
+    // configuration-dependent globs to the unresolved import diagnostic.
+    if item.variants.iter().any(|v| has_non_test_cfg(&v.attrs)) { return; }
     let variants = item.variants.iter()
-        .filter(|v| !has_cfg_test(&v.attrs) && !has_non_test_cfg(&v.attrs))
-        .map(|v| (v.ident.to_string(), struct_ns(&v.fields))).collect();
+        .map(|v| (v.ident.to_string(), (struct_ns(&v.fields), has_cfg_test(&v.attrs)))).collect();
     out.enum_variants.insert((module.to_vec(), item.ident.to_string()), variants);
 }
 
@@ -27,4 +29,12 @@ pub(super) fn resolve(
         on_use(&owner);
     }
     Some(ModuleExports { variants: variants.clone(), ..ModuleExports::default() })
+}
+
+impl ModuleExports {
+    pub(super) fn variant_in(&self, name: &str, ns: RustNs, is_test: bool) -> bool {
+        self.variants.get(name).is_some_and(|(variant, test_only)| {
+            (!test_only || is_test) && variant.contains(ns)
+        })
+    }
 }

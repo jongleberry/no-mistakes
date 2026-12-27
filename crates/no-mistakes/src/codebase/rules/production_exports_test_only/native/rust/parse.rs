@@ -8,7 +8,7 @@ use crate::codebase::ts_source::SourceStore;
 use std::collections::HashMap;
 use std::path::Path;
 use syn::{Item, Visibility};
-type VariantNamespaces = HashMap<String, RustNs>;
+pub(super) type VariantNamespaces = HashMap<String, (RustNs, bool)>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RustVisibility {

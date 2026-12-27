@@ -749,7 +749,10 @@ tracks resolved public declarations without falling back to raw name-only hits:
 - **Rust**: module-level `pub`, `pub(crate)`, `pub(super)`, and `pub(in ...)` items
   (`fn`, `struct`, `enum`, `trait`, `type`, `const`, `static`), scoped by `Cargo.toml`
   crate and module trees. `#[cfg(test)]` items and modules are classified as test
-  consumers, never production consumers. `pub use` (named, renamed, and glob)
+  consumers, never production consumers. A local `use self::Mode::*` can import
+  variants from a private or public enum. A `#[cfg(test)]` variant shadows the
+  outer name only in tests. For other conditional variants, qualify each use
+  as `Mode::Variant` to avoid an unresolved glob. `pub use` (named, renamed, and glob)
   re-exports preserve declaring symbol ownership. Entrypoints (`fn main`, `#[no_mangle]`,
   `#[export_name]`, `#[proc_macro*]`, `#[napi]`, `#[wasm_bindgen]`) are exempt.
   Missing/broken `Cargo.toml`, syntax errors, unresolved `mod` declarations,

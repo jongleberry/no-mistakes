@@ -6,6 +6,9 @@ pub enum VitestSetupField {
     GlobalSetup,
     SetupFilesAfterEnv,
     GlobalTeardown,
+    Runner,
+    Environment,
+    SnapshotEnvironment,
 }
 
 impl VitestSetupField {
@@ -14,6 +17,9 @@ impl VitestSetupField {
             Self::SetupFiles => "setupFiles",
             Self::GlobalSetup => "globalSetup",
             Self::SetupFilesAfterEnv => "setupFilesAfterEnv",
+            Self::Runner => "runner",
+            Self::Environment => "environment",
+            Self::SnapshotEnvironment => "snapshotEnvironment",
             Self::GlobalTeardown => "globalTeardown",
         }
     }

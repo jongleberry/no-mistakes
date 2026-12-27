@@ -8,6 +8,7 @@ use std::path::PathBuf;
 pub(super) fn link(
     facts: &mut LangFactMap,
     resolved: &Modules,
+    calls: &Modules,
     packages: &[Package],
     inventory: &[PathBuf],
 ) {
@@ -15,18 +16,28 @@ pub(super) fn link(
         let file = &facts.files[path];
         let mut imports = BTreeSet::new();
         let mut direct = BTreeSet::new();
-        for name in &file.imports {
+        // Literal calls run the same package initializers as imports, but do
+        // not introduce bindings into the importing module.
+        let targets = calls.get(path);
+        for name in file
+            .imports
+            .iter()
+            .chain(targets.into_iter().flat_map(|m| m.keys()))
+        {
             // Relative imports in nested configured packages use the exact
             // module index, just as they do during graph construction.
-            let target = modules.get(name).or_else(|| {
-                let mut paths = facts
-                    .files_by_module
-                    .get(name)?
-                    .iter()
-                    .filter(|p| facts.files[*p].package == file.package);
-                let target = paths.next()?;
-                paths.next().is_none().then_some(target)
-            });
+            let target = modules
+                .get(name)
+                .or_else(|| targets?.get(name))
+                .or_else(|| {
+                    let mut paths = facts
+                        .files_by_module
+                        .get(name)?
+                        .iter()
+                        .filter(|p| facts.files[*p].package == file.package);
+                    let target = paths.next()?;
+                    paths.next().is_none().then_some(target)
+                });
             let Some(target) = target else {
                 if let Some(own) = packages
                     .iter()

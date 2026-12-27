@@ -91,7 +91,8 @@ impl PreparedDisableDirectives {
         let mut incomplete_unused_paths = BTreeSet::new();
         let mut findings: Vec<_> = self.comments.iter().filter_map(|comment| {
             if matches!(comment.status, DirectiveStatus::Enabled | DirectiveStatus::Disabled) && used.contains(&(comment.file.clone(), comment.rule.as_str(), comment.directive.clone())) { return None }
-            if matches!(comment.status, DirectiveStatus::Enabled) && gaps.contains(&comment.rule, &comment.file) {
+            if matches!(comment.status, DirectiveStatus::Enabled) && (gaps.contains(&comment.rule, &comment.file)
+                || comment.consumers.iter().any(|id| gaps.contains(id, &comment.file))) {
                 incomplete_unused_paths.insert(crate::config::resolve(&self.root, Path::new(&comment.file)));
                 return None;
             }

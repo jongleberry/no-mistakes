@@ -170,13 +170,25 @@ impl<'a> PreparedSql<'a> {
     fn located(&self) -> Result<&Vec<TokenWithSpan>, &PostgresParseError> {
         self.tokens
             .get_or_init(|| {
-                let separated = super::distinct_group::separate_distinct_grouping(&self.normalized);
+                let (separated, columns) =
+                    super::distinct_group::prepared_grouping(&self.normalized);
+                // Keep comment-sensitive consumers conservative even with aligned spans.
                 self.source_positions_preserved
                     .set(matches!(separated, Cow::Borrowed(_)));
-                super::operator_boundary::tokenize_with_location(&PostgreSqlDialect {}, &separated)
-                    .map_err(|error| PostgresParseError {
-                        message: error.to_string(),
-                    })
+                let mut tokens = super::operator_boundary::tokenize_with_location(
+                    &PostgreSqlDialect {},
+                    &separated,
+                )
+                .map_err(|error| PostgresParseError {
+                    message: error.to_string(),
+                })?;
+                if !columns.is_empty() {
+                    for token in &mut tokens {
+                        super::operator_boundary::remap(&mut token.span.start, &columns);
+                        super::operator_boundary::remap(&mut token.span.end, &columns);
+                    }
+                }
+                Ok(tokens)
             })
             .as_ref()
     }

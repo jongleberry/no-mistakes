@@ -15,12 +15,19 @@ known fields such as `job.data`, passing the name directly to `console.log`,
 or returning the name directly (including an arrow expression) does not
 filter jobs.
 
+A literal filter limits the graph to the names it matches. The analyzer
+does not infer that a `default` branch processes other jobs or that code
+after an `if` runs for every name. A fallback that saves the job and one
+that immediately returns can therefore produce the same edges. Other
+names can appear unmatched even when the fallback processes them.
+
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
 passing the name to another function. Using the whole job as a value also
 makes dispatch uncertain, including `dispatch(job)`, `run({ job })` and
-`const { name } = job`. A callback inside `wrap(callback)` cannot establish
-what the returned processor handles.
+`const { name } = job`. A wrapper call normally hides the
+processor. The analyzer recognizes a local synchronous function that simply
+returns its sole parameter unchanged when called with an inline function.
 
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local

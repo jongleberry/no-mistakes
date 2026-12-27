@@ -270,3 +270,49 @@ fn worker_dispatch_reads_distinguish_observations_from_escapes() {
     expected.sort_unstable();
     assert_eq!(warnings, expected);
 }
+
+#[test]
+fn nested_job_escapes_warn_without_erasing_literal_edges() {
+    let report = analyze_project(&fixture("nested-job-escape"), None, &[]).unwrap();
+    let mut edges = report
+        .edges
+        .iter()
+        .filter(|edge| edge.kind == EdgeKind::QueueWorker)
+        .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+        .collect::<Vec<_>>();
+    edges.sort_unstable();
+    let files = [
+        "arrow.ts",
+        "expression.ts",
+        "helper.ts",
+        "inline-arrow.ts",
+        "inline-expression.ts",
+        "inline-helper.ts",
+        "local-arrow.ts",
+        "local-expression.ts",
+        "local-helper.ts",
+    ];
+    assert_eq!(edges, files.map(|file| ("queues.ts#a", file)));
+
+    let mut warnings = report
+        .diagnostics
+        .iter()
+        .map(|note| (note.file.as_str(), note.message.as_str()))
+        .collect::<Vec<_>>();
+    warnings.sort_unstable();
+    let dispatch = "cannot determine job dispatch in queue worker processor";
+    let mut expected = files.map(|file| (file, dispatch)).to_vec();
+    expected[..3].fill(("imports.ts", dispatch));
+    expected.extend([("wrappers.ts", "cannot determine queue processor path"); 2]);
+    assert_eq!(warnings, expected);
+}
+
+#[test]
+fn identity_wrapper_preserves_the_returned_processors_literal_edge() {
+    let report = analyze_project(&fixture("factory-detectors"), None, &[]).unwrap();
+    assert!(report.edges.iter().any(|edge| {
+        edge.kind == EdgeKind::QueueWorker
+            && edge.from == "queues.mts#p3"
+            && edge.to == "workers/wrapped-processor.mts"
+    }));
+}

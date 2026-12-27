@@ -22,6 +22,7 @@ mod import_reference;
 mod owners;
 mod processor;
 pub(super) use owners::WorkerOwners;
+pub(crate) use processor::ProcessorBindings;
 mod queue_bindings;
 mod rate_limit;
 pub(super) use rate_limit::State as RateLimitState;
@@ -33,7 +34,7 @@ pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
     pub facts: FileData,
-    pub processor_consts: FxHashMap<SymbolId, &'a oxc_ast::ast::Expression<'a>>,
+    pub processor_consts: ProcessorBindings<'a>,
     pub const_strings: HashMap<String, String>,
     pub job_id_consts: FxHashMap<SymbolId, String>,
     pub job_id_flows: FxHashSet<SymbolId>,

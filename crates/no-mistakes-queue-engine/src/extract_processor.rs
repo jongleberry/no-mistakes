@@ -79,7 +79,7 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     if id.name == "arguments"
         && (visitor.active_processor.is_some() || !visitor.job_frames.is_empty())
     {
-        note_dynamic(visitor);
+        mark_uncertain(visitor);
     }
     if visitor.workers.observations.contains(&id.span.start) {
         return;
@@ -87,13 +87,18 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     // Any bare reference can expose the entire job, including shorthand
     // properties, destructuring initializers and arguments to constructors.
     if visitor.job_frames.iter().any(|frame| {
-        frame.object.as_deref() == Some(id.name.as_str())
-            || frame
-                .name_idents
-                .iter()
-                .any(|name| name == id.name.as_str())
+        frame
+            .name_idents
+            .iter()
+            .any(|name| name == id.name.as_str())
     }) {
         note_dynamic(visitor);
+    } else if visitor
+        .job_frames
+        .iter()
+        .any(|frame| frame.object.as_deref() == Some(id.name.as_str()))
+    {
+        mark_uncertain(visitor);
     }
 }
 
@@ -147,7 +152,7 @@ pub(super) fn check_input(visitor: &mut QueueVisitor<'_>, params: &FormalParamet
         _ => true,
     };
     if unknown {
-        note_dynamic(visitor);
+        mark_uncertain(visitor);
     }
 }
 
@@ -159,6 +164,12 @@ fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
 
 fn note_dynamic(visitor: &mut QueueVisitor<'_>) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
+    mark_uncertain(visitor);
+}
+
+// An escape can hide dispatch, but it does not establish a second dispatching
+// function that would invalidate literal cases in an imported processor.
+fn mark_uncertain(visitor: &mut QueueVisitor<'_>) {
     visitor.facts.referenced_jobs_dynamic = true;
     visitor.workers.note_dynamic();
 }

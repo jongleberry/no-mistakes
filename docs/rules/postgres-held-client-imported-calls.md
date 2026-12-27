@@ -412,6 +412,8 @@ In Go, `db.Conn(ctx)` on a `*sql.DB` checks out a connection. Calling `Conn()`
 on a `pgx.Tx`, `*pgxpool.Tx` or `*pgxpool.Conn` returns the connection already
 in use. For example, `tx.Conn().PgConn().CopyFrom(...)` streams data on the
 transaction's connection. A nested `tx.Begin(ctx)` uses a savepoint.
+The returned transaction shares that connection, so calling `Conn()` on
+it also leaves the checkout count unchanged.
 
 One-arm releases, wrong-pool releases, and releases through an ambiguous handle
 never clear a possible hold. A release that may not run, such as

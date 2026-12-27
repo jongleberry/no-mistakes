@@ -1,5 +1,5 @@
 use super::Driver;
-use ruff_python_ast::{Alias, Expr};
+use ruff_python_ast::{Alias, Expr, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
@@ -61,7 +61,30 @@ pub(super) fn retain_factories(names: &mut Scope) {
     });
 }
 
-pub(super) fn import(
+pub(super) fn import_statement(names: &mut Scope, stmt: &Stmt) {
+    match stmt {
+        Stmt::Import(import) => bind_imports(names, &import.names, false, None),
+        Stmt::ImportFrom(import) => bind_imports(
+            names,
+            &import.names,
+            true,
+            (import.level == 0)
+                .then(|| import.module.as_deref().and_then(module_driver))
+                .flatten(),
+        ),
+        _ => {}
+    }
+}
+
+pub(super) fn alias_name(alias: &Alias) -> &str {
+    let original = alias.name.as_str();
+    alias.asname.as_ref().map_or_else(
+        || original.split('.').next().unwrap_or(original),
+        |name| name.as_str(),
+    )
+}
+
+fn bind_imports(
     names: &mut Scope,
     aliases: &[Alias],
     from_import: bool,
@@ -73,10 +96,7 @@ pub(super) fn import(
             names.clear();
             continue;
         }
-        let local = alias.asname.as_ref().map_or_else(
-            || original.split('.').next().unwrap_or(original),
-            |name| name.as_str(),
-        );
+        let local = alias_name(alias);
         names.remove(local);
         let binding = match (from_import, from_driver, original) {
             (true, Some(Driver::Django), "connection") => Binding::Connection(Driver::Django),

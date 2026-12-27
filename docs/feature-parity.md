@@ -1000,7 +1000,9 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through a cursor obtained from the imported
+module, including a guarded import with no competing binding. A function-local
+declaration hides an outer name throughout the function. A receiver that can
+change on a previous loop iteration loses its proof. Django queries are checked through a cursor obtained from the imported
 `django.db.connection`. A method named `cursor` alone gives no database proof.
 
 Django settings, middleware, and model graphs are out of scope for the first

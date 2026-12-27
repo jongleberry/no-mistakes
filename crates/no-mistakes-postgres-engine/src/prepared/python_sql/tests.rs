@@ -93,3 +93,23 @@ fn unterminated_string_does_not_hide_an_earlier_parameterized_statement() {
     assert!(recovered[0].statement.to_string().contains("OFFSET 20"));
     assert!(recovered[1].recovery_failure.is_some());
 }
+
+#[test]
+fn python_receiver_binding_paths() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-no-offset/fixture/python-binding-paths");
+    for (file, expected) in [
+        ("app/main.py", &[16][..]),
+        ("app/guard.py", &[7, 13]),
+        ("app/captures.py", &[]),
+        ("controls/functions.py", &[6, 13, 27, 70]),
+        ("controls/mutations.py", &[]),
+        ("controls/loops.py", &[6, 8, 10, 25]),
+    ] {
+        let source = std::fs::read_to_string(fixture.join(file)).unwrap();
+        let (calls, _) = extract(&source, false).unwrap();
+        let mut lines: Vec<_> = calls.iter().map(|entry| entry.call.line).collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected, "{file}");
+    }
+}

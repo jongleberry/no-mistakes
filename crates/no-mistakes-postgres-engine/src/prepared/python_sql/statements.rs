@@ -1,7 +1,9 @@
 mod branches;
+mod writes;
 use super::{names, Collector, Scope};
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Pattern, Stmt, WithItem};
+use writes::Writes;
 
 type Deferred<'a> = Vec<(&'a ruff_python_ast::StmtFunctionDef, Scope)>;
 
@@ -16,16 +18,29 @@ struct BindingVisitor<'walk, 'source, 'ast> {
 
 impl Collector<'_> {
     pub(super) fn statements(&mut self, body: &[Stmt], names: &mut Scope) {
+        self.scope(body, names, None, &Writes::collect(body));
+    }
+
+    fn scope(
+        &mut self,
+        body: &[Stmt],
+        names: &mut Scope,
+        module: Option<&Scope>,
+        writes: &Writes<'_>,
+    ) {
         let mut deferred = Vec::new();
         self.block(body, names, None, &mut deferred);
-        // A function can run after its enclosing block has rebound an import.
-        // Keep only proofs that survive unchanged through the block.
         for (function, mut local) in deferred {
-            local.retain(|name, proof| names.get(name) == Some(proof));
+            let module_position = module.is_none().then(|| function.range.start().to_u32());
+            writes.inherit(&mut local, names, module_position);
+            let globals = module.unwrap_or(&local);
+            let mut inner = local.clone();
+            let nested = Writes::collect(&function.body);
+            nested.exclude_locals(&mut inner, globals);
             for param in function.parameters.as_ref() {
-                local.remove(param.name().as_str());
+                inner.remove(param.name().as_str());
             }
-            self.statements(&function.body, &mut local);
+            self.scope(&function.body, &mut inner, Some(globals), &nested);
         }
     }
 
@@ -78,9 +93,6 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
                     .block(body, self.names, self.class_outer, self.deferred);
             }
             _ => {
-                if let Stmt::For(loop_) = self.statement {
-                    names::hide_target(self.names, &loop_.target);
-                }
                 // A branch may never run. Its new bindings cannot escape, but
                 // a possible replacement invalidates the old proof.
                 let mut branch = self.names.clone();
@@ -133,15 +145,7 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
 impl BindingVisitor<'_, '_, '_> {
     fn finish(&mut self, statement: &Stmt) {
         match statement {
-            Stmt::Import(import) => names::import(self.names, &import.names, false, None),
-            Stmt::ImportFrom(import) => names::import(
-                self.names,
-                &import.names,
-                true,
-                (import.level == 0)
-                    .then(|| import.module.as_deref().and_then(names::module_driver))
-                    .flatten(),
-            ),
+            Stmt::Import(_) | Stmt::ImportFrom(_) => names::import_statement(self.names, statement),
             Stmt::Assign(assign) => {
                 let binding = names::resolve(&assign.value, self.names);
                 for target in &assign.targets {

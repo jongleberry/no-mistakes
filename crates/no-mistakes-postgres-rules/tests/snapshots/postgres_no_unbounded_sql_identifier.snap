@@ -2869,31 +2869,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     }
   },
   "pass_computed_member_return": {
-    "exitCode": 1,
+    "exitCode": 0,
     "report": {
       "advisories": [],
       "codebase": [],
       "integration": [],
       "queues": [],
       "react": [],
-      "rules": [
-        {
-          "file": "src/query.ts",
-          "line": 5,
-          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
-          "rule": "postgres-no-unbounded-sql-identifier",
-          "sourceLine": "return query(`SELECT id FROM ${getRelationTable(kind)} WHERE id = $1`);",
-          "target": "identifier-provenance"
-        }
-      ],
-      "skills": [
-        {
-          "name": "postgresql-rules",
-          "rules": [
-            "postgres-no-unbounded-sql-identifier"
-          ]
-        }
-      ],
+      "rules": [],
       "warnings": []
     }
   },

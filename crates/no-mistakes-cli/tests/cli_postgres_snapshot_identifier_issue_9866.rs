@@ -24,3 +24,16 @@ fn identifier_helper_returns_controls() {
         &[("controls", root.clone(), root.join("check.yml"))],
     );
 }
+
+#[test]
+fn identifier_helper_returns_closed_names() {
+    let root = rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "helper-closed-returns",
+    );
+    assert_saved_fixture(
+        "postgres_identifier_closed_returns",
+        &[("closed", root.clone(), root.join("check.yml"))],
+    );
+}

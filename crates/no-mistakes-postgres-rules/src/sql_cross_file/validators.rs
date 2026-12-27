@@ -5,6 +5,7 @@ use crate::sql_cross_file::prepared::Graph;
 use no_mistakes_ts_facts::extract::{CallableId, ValueExpression};
 use std::path::Path;
 
+mod finite;
 mod metadata;
 mod metadata_rows;
 pub use metadata::helper_call as metadata_helper_call;
@@ -34,6 +35,16 @@ pub(super) fn forwarded_argument(
         ResultKind::Argument(index) => Some(index),
         _ => None,
     }
+}
+
+pub(super) fn awaited_finite(
+    graph: &dyn Graph,
+    facts: &dyn Facts,
+    routes: &RegistryRoutes<'_>,
+    file: &Path,
+    callee: &ValueExpression,
+) -> bool {
+    summary(graph, facts, routes, file, callee) == ResultKind::AwaitedFinite
 }
 
 fn summary(
@@ -90,6 +101,7 @@ enum ResultKind {
     #[default]
     Opaque,
     Finite,
+    AwaitedFinite,
     Argument(usize),
 }
 
@@ -144,38 +156,13 @@ impl<'a> Returns<'a> {
                 }
             }
         }
-        let mut parameters = FxHashMap::default();
-        for param in &flow.parameters {
-            if param.projection.is_empty()
-                && !param.has_default
-                && param.invalidated_at.is_none()
-                && param.mutation_contexts.is_empty()
-            {
-                parameters.insert((param.owner, param.scope, param.name.as_str()), param.index);
-            }
-        }
-        for (id, value) in &flow.returns {
-            if flow.async_callables.contains(id)
-                || flow.generator_callables.contains(id)
-                || flow.opaque_identifier_returns.contains(id)
+        let values = finite::Values::new(flow);
+        for (position, (id, value)) in flow.returns.iter().enumerate() {
+            if flow.generator_callables.contains(id) || flow.opaque_identifier_returns.contains(id)
             {
                 continue;
             }
-            let kind = match value {
-                ValueExpression::Unknown | ValueExpression::Undefined | ValueExpression::Null => {
-                    ResultKind::Finite
-                }
-                ValueExpression::Named {
-                    name,
-                    scope: Some(scope),
-                    ..
-                } => parameters
-                    .get(&(*id, *scope, name.as_str()))
-                    .copied()
-                    .map(ResultKind::Argument)
-                    .unwrap_or_default(),
-                _ => ResultKind::Opaque,
-            };
+            let kind = values.return_kind(*id, position, value);
             index
                 .results
                 .entry(*id)

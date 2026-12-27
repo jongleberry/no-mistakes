@@ -148,8 +148,26 @@ impl ImportCollector {
         expression: Option<&Expression<'_>>,
         value: &ValueExpression,
     ) {
-        if self.collect_identifier_provenance
-            && matches!(value, ValueExpression::Unknown)
+        if !self.collect_identifier_provenance {
+            return;
+        }
+        if let Some(Expression::ComputedMemberExpression(member)) =
+            expression.map(crate::syntax_helpers::unwrap_ts_wrappers)
+        {
+            if let Expression::Identifier(root) =
+                crate::syntax_helpers::unwrap_ts_wrappers(&member.object)
+            {
+                let name = root.name.as_str();
+                if let Some(scope) = self.callee_binding_scope(name) {
+                    self.value_flow
+                        .identifiers
+                        .record_returns
+                        .insert(self.value_flow.returns.len(), (scope, name.to_owned()));
+                    return;
+                }
+            }
+        }
+        if matches!(value, ValueExpression::Unknown)
             && !expression.is_some_and(origins::scalar_literal)
         {
             self.value_flow.opaque_identifier_returns.insert(owner);

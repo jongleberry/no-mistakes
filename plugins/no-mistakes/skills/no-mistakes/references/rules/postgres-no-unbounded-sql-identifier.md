@@ -6,6 +6,10 @@ unchecked keyed record access, which can return inherited properties.
 
 At maximum effort, a helper in an identifier position can return a finite
 set of names. For example, a switch returning only `"id"` or `"email"` passes.
+An awaited async switch and a helper that returns a module constant such as
+`const USERS = "users"` also pass. A lookup such as `return tables[key]` passes
+when the rule can read an unchanged const object of literal strings. An
+unreadable or mutated record follows the `unanalyzable` policy.
 A helper that returns an input unchanged preserves the source of that input,
 so an unchecked request parameter still produces a finding. Wrapping the
 input in quotes leaves the result uncertain because the input can close the
@@ -717,14 +721,13 @@ the parameter unbounded. For a member of an object parameter, see the rule on
 closed members above: both direct reads (`${options.sort}`) and copies are
 bounded when the declared type closes the member.
 
-A helper that returns `record[key]` for a non-literal key is
-also quiet: value-flow records that computed member as unknown, and an unknown
-helper return is a finite validator. An `Object.hasOwn` throw in front of
-that return does not add a separate proof. It is what lets
-`postgres-no-test-state-mutation` and `postgres-bounded-statements` name each
-literal. A field read of that unknown return is not an open identifier.
-`postgres-no-test-state-mutation` and `postgres-bounded-statements` may still
-enumerate each literal of that union.
+For a helper returning `record[key]`, use a readable const object of literal
+strings, optionally wrapped in `Object.freeze`. If the record comes from a
+parameter, has computed values, or may have been mutated, the default
+`unanalyzable: report` policy fails the check. Rewrite the lookup as a switch
+returning literal names with a throwing default. An `Object.hasOwn` guard
+checks membership but does not establish the values of an unreadable record.
+Await async helpers before interpolating their result.
 
 ## Composed parameterized fragments
 

@@ -37,7 +37,8 @@ fn extend_identifier_cases_1(
             "pass-imported-literal",
         ],
     );
-    // One finding each, file src/query.ts, message contains
+    // One finding each in src/query.ts. The template validator reports
+    // "Cannot verify the helper's SQL identifier". Other messages contain
     // "finite-domain validator". Lines and targets:
     // fail-conditional-env line 3 process.env.SCHEMA;
     // fail-template-validator line 6 identifier-provenance;
@@ -96,11 +97,11 @@ fn extend_identifier_cases_1(
             "pass-process-namespace-shadow",
         ],
     );
-    // One finding, file src/query.ts. Lines and targets:
+    // One finding each in src/query.ts except the two at the interpolation barrier.
     // untouched-member 5 first; earlier-read 4 first; copied-member 6 schema;
     // env-write 5 first; conditional-write 6 first; alias-write-barrier 7 first;
     // call-barrier 7 first; object-write-barrier 6 first;
-    // interpolation-effect-barrier 6 first; shadow-scope 9 first.
+    // interpolation-effect-barrier 6 first and identifier-provenance; shadow-scope 9 first.
     push(
         owned,
         rule,

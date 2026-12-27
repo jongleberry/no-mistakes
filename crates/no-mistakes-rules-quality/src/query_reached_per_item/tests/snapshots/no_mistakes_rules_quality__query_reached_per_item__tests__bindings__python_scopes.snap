@@ -210,5 +210,61 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
         "detail": "the target is not a configured sink or a local function whose calls are proven"
       }
     ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 56,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 56,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 57,
+    "message": "per-item call is unanalyzable: for `query` has no proven target",
+    "import": "query",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 57,
+        "callee": "query",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 60,
+    "message": "per-item call is unanalyzable: for `next` has no proven target",
+    "import": "next",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 60,
+        "callee": "next",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 61,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via deferred → query",
+    "import": "query",
+    "target": "database: deferred → query"
   }
 ]

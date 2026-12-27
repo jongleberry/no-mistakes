@@ -14,8 +14,8 @@ impl PythonVisitor {
         resolved: Option<Target>,
         awaited: bool,
     ) {
-        // Constructing a map or filter iterator does not invoke its callback.
-        let (callee, resolved) = if self.lazy_callback {
+        // Building a generator, map or filter iterator does not execute its body.
+        let (callee, resolved) = if self.deferred_body {
             ("<callback>", None)
         } else {
             (callee, resolved)
@@ -128,25 +128,39 @@ impl PythonVisitor {
             }
         }
         if let Expr::Lambda(lambda) = argument {
-            if let Some(params) = &lambda.parameters {
-                self.visit_param_defaults(params);
-            }
-            let previous = self.temporary_shadows.len();
-            if let Some(params) = &lambda.parameters {
-                self.temporary_shadows
-                    .extend(params.iter().map(|param| param.name().to_string()));
-            }
-            self.loop_stack.push("each");
-            let outer = self.lazy_callback;
-            self.lazy_callback |= lazy;
-            self.visit_expr(&lambda.body);
-            self.lazy_callback = outer;
-            self.loop_stack.pop();
-            self.temporary_shadows.truncate(previous);
+            self.visit_lambda(lambda, Some(lazy));
         } else {
             self.opaque_callback(line);
             self.visit_expr(argument);
         }
+    }
+
+    pub(super) fn visit_lambda(
+        &mut self,
+        lambda: &ruff_python_ast::ExprLambda,
+        callback: Option<bool>,
+    ) {
+        let previous = self.temporary_shadows.len();
+        if let Some(params) = &lambda.parameters {
+            self.visit_param_defaults(params);
+            self.temporary_shadows
+                .extend(params.iter().map(|param| param.name().to_string()));
+        }
+        if let Some(lazy) = callback {
+            self.loop_stack.push("each");
+            let outer = self.deferred_body;
+            self.deferred_body |= lazy;
+            self.visit_expr(&lambda.body);
+            self.deferred_body = outer;
+            self.loop_stack.pop();
+        } else {
+            let saved_loops = std::mem::take(&mut self.loop_stack);
+            let saved_fns = std::mem::take(&mut self.fn_stack);
+            self.visit_expr(&lambda.body);
+            self.fn_stack = saved_fns;
+            self.loop_stack = saved_loops;
+        }
+        self.temporary_shadows.truncate(previous);
     }
 
     fn visit_unknown_argument(&mut self, argument: &Expr, line: u32) {

@@ -50,3 +50,12 @@ def pending(items, source):
         out.append(map(lambda value: query(value), [item]))
         exec(source)
         eval(source)
+
+
+def deferred(items):
+    stream_values = (query(item) for item in items)
+    convert = lambda query: [query(item) for item in items]
+    convert(str)
+    for _ in items:
+        next(stream_values)
+    return [query(item) for item in items]

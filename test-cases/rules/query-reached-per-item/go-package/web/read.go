@@ -1,6 +1,7 @@
 package web
 
 import (
+	"encoding/json"
 	"sort"
 	"store"
 )
@@ -18,5 +19,12 @@ func rank(groups [][]int) {
 	for _, items := range groups {
 		sort.Slice(items, store.Less)
 		sort.Ints(items)
+	}
+}
+
+func encode(items []any) {
+	for _, item := range items {
+		json.Marshal(item)
+		json.Valid([]byte("{}"))
 	}
 }

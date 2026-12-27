@@ -11,7 +11,10 @@ impl PythonVisitor {
         let [first, rest @ ..] = generators else {
             return;
         };
+        // Generator construction evaluates the outer iterable immediately.
         self.visit_expr(&first.iter);
+        let outer = self.deferred_body;
+        self.deferred_body |= deferred;
         let saved_fns = deferred.then(|| std::mem::take(&mut self.fn_stack));
         let saved_loops = deferred.then(|| std::mem::take(&mut self.loop_stack));
         let previous = self.temporary_shadows.len();
@@ -32,6 +35,7 @@ impl PythonVisitor {
             }
         }
         body(self);
+        self.deferred_body = outer;
         self.temporary_shadows.truncate(previous);
         self.loop_stack.pop();
         if let Some(loops) = saved_loops {

@@ -1,5 +1,5 @@
 //! Python built-ins and actual methods of supported literal types.
-// eval and exec can run arbitrary source, so their effects remain unknown.
+// eval/exec run arbitrary source and next/anext can enter a generator body.
 pub(super) fn function(name: &str) -> bool {
     matches!(
         name,
@@ -7,7 +7,6 @@ pub(super) fn function(name: &str) -> bool {
             | "aiter"
             | "all"
             | "any"
-            | "anext"
             | "ascii"
             | "bin"
             | "bool"
@@ -43,7 +42,6 @@ pub(super) fn function(name: &str) -> bool {
             | "list"
             | "locals"
             | "memoryview"
-            | "next"
             | "object"
             | "oct"
             | "open"

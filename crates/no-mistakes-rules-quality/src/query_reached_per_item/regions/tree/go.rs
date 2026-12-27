@@ -129,6 +129,9 @@ fn pure_package(path: &str, export: &str) -> bool {
     ) {
         return false;
     }
+    if path == "encoding/json" {
+        return matches!(export, "Compact" | "HTMLEscape" | "Indent" | "Valid");
+    }
     if path == "fmt" {
         return matches!(
             export,
@@ -160,7 +163,6 @@ fn pure_package(path: &str, export: &str) -> bool {
             | "encoding/base32"
             | "encoding/base64"
             | "encoding/hex"
-            | "encoding/json"
             | "errors"
             | "hash/crc32"
             | "hash/crc64"

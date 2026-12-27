@@ -26,7 +26,7 @@ pub(super) fn scan(source: &str) -> Scan {
         temporary_shadows: Vec::new(),
         module_bindings: bindings::shadows(parsed.suite(), true),
         direct_definition: true,
-        lazy_callback: false,
+        deferred_body: false,
         module_functions: parsed
             .suite()
             .iter()
@@ -59,7 +59,7 @@ struct PythonVisitor {
     temporary_shadows: Vec<String>,
     module_bindings: Vec<String>,
     direct_definition: bool,
-    lazy_callback: bool,
+    deferred_body: bool,
     module_functions: Vec<String>,
     known: Vec<known::Scope>,
     shadow_stack: Vec<Vec<String>>,
@@ -170,16 +170,7 @@ impl<'a> Visitor<'a> for PythonVisitor {
                 Expr::Call(call) => self.visit_call(call, true),
                 value => self.visit_expr(value),
             },
-            Expr::Lambda(lambda) => {
-                if let Some(params) = &lambda.parameters {
-                    self.visit_param_defaults(params);
-                }
-                let saved_loops = std::mem::take(&mut self.loop_stack);
-                let saved_fns = std::mem::take(&mut self.fn_stack);
-                self.visit_expr(&lambda.body);
-                self.fn_stack = saved_fns;
-                self.loop_stack = saved_loops;
-            }
+            Expr::Lambda(lambda) => self.visit_lambda(lambda, None),
             Expr::ListComp(c) => self.visit_comp(&c.generators, false, |v| v.visit_expr(&c.elt)),
             Expr::SetComp(c) => self.visit_comp(&c.generators, false, |v| v.visit_expr(&c.elt)),
             Expr::Generator(c) => self.visit_comp(&c.generators, true, |v| v.visit_expr(&c.elt)),

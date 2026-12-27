@@ -141,10 +141,12 @@ and predicate if it provides all the included columns. Two unique indexes
 are both retained because either may enforce a constraint or support a
 foreign key.
 
-In SQL-file mode the equal-key check uses migration replay to verify that
-both named indexes survive. It skips uncertain definitions after opaque SQL
-or a rollback. When a constraint is dropped on the table, the check avoids
-relying on implicit indexes whose constraint names are unknown.
+In SQL-file mode the equal-key check tracks each creation statement through
+transactions and savepoints, including implicit indexes created by constraints.
+A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
+on the same line. The check skips uncertain definitions after opaque SQL,
+renames affecting the original keys, and constraint drops that could have
+removed an unnamed index.
 
 ## Options and defaults
 

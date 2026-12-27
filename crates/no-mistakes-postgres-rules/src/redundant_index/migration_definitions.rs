@@ -15,36 +15,36 @@ use super::{
 use no_mistakes_postgres_sql::{
     idents::{relation_suffix_name, truncate_identifier},
     migration_order::sort_sql_files,
-    schema_state::{SqlSchemaEventKind, SqlSchemaTableMutation},
     types::SqlMigrationDefinition,
     SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
 use std::{collections::BTreeSet, path::Path};
 
+#[derive(PartialEq, Eq, PartialOrd, Ord)]
+enum Origin {
+    Named(String),
+    ConstraintOn(String),
+}
+
 #[derive(Default)]
 pub(super) struct Analysis {
     pub findings: Vec<RuleFinding>,
-    indexes: BTreeSet<(String, usize, String)>,
-    constraint_drops: BTreeSet<String>,
+    indexes: BTreeSet<(String, usize, Origin)>,
 }
 
 impl Analysis {
     pub(super) fn is_live(&self, candidate: &LiveIndex<'_>) -> bool {
         let index = candidate.index;
-        if let Some(name) = &index.name {
-            return self.indexes.contains(&(
-                candidate.rel.clone(),
-                index.line,
-                truncate_identifier(relation_suffix_name(name)),
-            ));
-        }
-        // Generated constraint names are absent from index facts. Avoid
-        // relying on implicit coverage after a constraint drop on this table.
-        index.unique
-            && !self
-                .constraint_drops
-                .contains(&relation_suffix_name(table_identity(index)))
+        let origin = match &index.name {
+            Some(name) => Origin::Named(truncate_identifier(relation_suffix_name(name))),
+            None if index.unique => Origin::ConstraintOn(truncate_identifier(
+                relation_suffix_name(table_identity(index)),
+            )),
+            None => return false,
+        };
+        self.indexes
+            .contains(&(candidate.rel.clone(), index.source_order, origin))
     }
 }
 
@@ -72,33 +72,21 @@ pub(super) fn scan(root: &Path, schema: &[&SqlSchemaFileFacts], opts: &Options) 
         .live
         .iter()
         .filter_map(|(definition, entry)| {
-            if definition.argument_types.is_some() {
-                return None;
-            }
             Some((
                 entry.file.to_owned(),
-                entry.line,
-                definition.name.last()?.clone(),
+                entry.source_order?,
+                Origin::Named(definition.name.last()?.clone()),
             ))
         })
+        .chain(session.implicit.iter().map(|((file, order), table)| {
+            (
+                (*file).to_owned(),
+                *order,
+                Origin::ConstraintOn(table[1].clone()),
+            )
+        }))
         .collect();
-    let constraint_drops = schema
-        .iter()
-        .flat_map(|file| &file.schema_events)
-        .filter_map(|event| match &event.kind {
-            SqlSchemaEventKind::AlterTable {
-                table,
-                mutation: SqlSchemaTableMutation::DropConstraint { .. },
-                ..
-            } => Some(table.name.clone()),
-            _ => None,
-        })
-        .collect();
-    Analysis {
-        findings,
-        indexes,
-        constraint_drops,
-    }
+    Analysis { findings, indexes }
 }
 
 fn repeated(

@@ -110,9 +110,6 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
         let line = position.line.max(1) as usize;
         let col = position.column.max(1) as usize;
         statements::record(line, statement, tokens, procedural_body, &mut facts);
-        if !procedural_body {
-            barriers.record(statement, position, &mut facts.definition_events);
-        }
         let order = table_positions.statement_order_at(line, col, ordinal);
         facts.record_operator(statement, tokens, &order, procedural_body);
         if creation_namespace.observe_record(statement, order, (line, col), &mut search_path_ops) {
@@ -175,6 +172,9 @@ pub(in crate::migration) fn extract_parsed_migration_facts(
                 constraints::collect_alter_table(line, ordinal, alter, &mut facts);
             }
             _ => {}
+        }
+        if !procedural_body {
+            barriers.record(statement, position, ordinal, &mut facts);
         }
     }
     if !procedural_body {

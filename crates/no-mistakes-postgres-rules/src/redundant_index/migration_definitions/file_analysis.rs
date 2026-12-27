@@ -1,7 +1,6 @@
 use super::{search_path::SearchPath, session::Session, table_parents::TableParents};
 use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
 use no_mistakes_postgres_sql::SqlSchemaFileFacts;
-use std::rc::Rc;
 
 pub(super) enum FileAnalysis {
     Complete,
@@ -13,7 +12,7 @@ impl FileAnalysis {
     pub(super) fn prepare(file: &SqlSchemaFileFacts, session: &mut Session<'_>) -> Self {
         let analysis = Self::classify(file);
         if let Some(invalidate_path) = analysis.path_barrier() {
-            session.live = Rc::default();
+            session.clear_definitions();
             session.parents = TableParents::unknown();
             session.invalidate_transactions();
             if invalidate_path {

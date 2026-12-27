@@ -8,7 +8,7 @@ pub(super) type LiveDefinitions<'a> = BTreeMap<&'a SqlMigrationDefinition, LiveD
 
 #[derive(Clone)]
 pub(super) struct LiveDefinition<'a> {
-    pub(super) line: usize,
+    pub(super) source_order: Option<usize>,
     pub(super) file: &'a str,
     owner: Option<IndexOwner<'a>>,
 }
@@ -20,14 +20,10 @@ struct IndexOwner<'a> {
 }
 
 impl<'a> LiveDefinition<'a> {
-    pub(super) fn new(
-        file: &'a str,
-        line: usize,
-        owner: Option<&'a SqlMigrationIndexOwner>,
-    ) -> Self {
+    pub(super) fn new(file: &'a str, owner: Option<&'a SqlMigrationIndexOwner>) -> Self {
         Self {
             file,
-            line,
+            source_order: owner.map(|owner| owner.source_order),
             owner: owner.map(|owner| IndexOwner {
                 table: &owner.table,
                 columns: owner.columns.iter().map(String::as_str).collect(),
@@ -137,12 +133,16 @@ pub(super) fn apply<'a>(
             }
             Effect::InvalidateName(name) => !same_table || definition.name[1] != *name,
             Effect::RenameTable(new) if same_table => {
+                entry.source_order = None;
                 owner.table = new;
                 true
             }
             Effect::RenameColumn { from, to } if owner.columns.contains(from.as_str()) => {
                 match parents.inherits(owner.table, table, false) {
                     Some(true) => {
+                        // Keep the name for repeated-definition checks, but
+                        // the original key and predicate text is now stale.
+                        entry.source_order = None;
                         owner.columns.remove(from.as_str());
                         owner.columns.insert(to);
                         true

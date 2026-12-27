@@ -20,7 +20,7 @@ pub(super) fn apply<'a>(
 ) -> Option<RuleFinding> {
     match event {
         Event::SearchPath { default, local, .. } => {
-            session.live().clear();
+            session.clear_definitions();
             if !analysis.permits(true) {
                 session.search_path.invalidate();
             } else {
@@ -39,7 +39,7 @@ pub(super) fn apply<'a>(
             }
         }
         Event::Reset => {
-            session.live().clear();
+            session.clear_definitions();
             session.parents = TableParents::unknown();
             session.temporaries.drop_unknown();
             session.search_path.barrier();
@@ -47,7 +47,7 @@ pub(super) fn apply<'a>(
         Event::OpaqueExecution {
             can_end_transaction,
         } => {
-            session.live().clear();
+            session.clear_definitions();
             session.parents = TableParents::unknown();
             session.temporaries.forget();
             if *can_end_transaction {
@@ -57,7 +57,7 @@ pub(super) fn apply<'a>(
                 session.search_path.set(false, false);
             }
         }
-        Event::ResetDefinitions => session.live().clear(),
+        Event::ResetDefinitions => session.clear_definitions(),
         Event::TemporaryTable {
             name,
             on_commit_drop,
@@ -78,12 +78,32 @@ pub(super) fn apply<'a>(
                 session.inherit([table, parent], *add, *partition, *qualified);
             }
         }
-        Event::DropTable { table, qualified } => session.drop_table(table, *qualified),
+        Event::ConstraintIndex {
+            table,
+            qualified,
+            source_order,
+        } => {
+            if analysis.permits_relation(*qualified, &session.search_path)
+                && session.resolve(table, *qualified) == Relation::Permanent
+            {
+                Rc::make_mut(&mut session.implicit).insert((rel, *source_order), table);
+            }
+        }
+        Event::DropTable { table, qualified } => {
+            Rc::make_mut(&mut session.implicit).retain(|_, owner| *owner != table);
+            session.drop_table(table, *qualified);
+        }
         Event::AlterIndexOwner {
             table,
             effect,
             qualified,
-        } => session.alter_table(table, effect, *qualified, analysis),
+        } => {
+            // Constraint names are generated, so after renames or drops we
+            // cannot prove an unnamed covering index still has its old keys.
+            Rc::make_mut(&mut session.implicit)
+                .retain(|_, owner| session.parents.inherits(owner, table, false) == Some(false));
+            session.alter_table(table, effect, *qualified, analysis);
+        }
         _ if !analysis.permits(session.search_path.known()) => {}
         Event::ResetFunctions => {
             session
@@ -91,6 +111,7 @@ pub(super) fn apply<'a>(
                 .retain(|definition, _| definition.argument_types.is_none());
         }
         Event::ResetIndexes => {
+            session.implicit = Rc::default();
             session
                 .live()
                 .retain(|definition, _| definition.argument_types.is_some());
@@ -143,6 +164,6 @@ fn create<'a>(
     let original = session
         .live()
         .entry(definition)
-        .or_insert_with(|| LiveDefinition::new(rel, line, index_owner));
+        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
     (original.file != rel).then(|| super::repeated(rel, line, definition, original.file))
 }

@@ -24,3 +24,18 @@ ALTER TABLE archived DROP CONSTRAINT archived_pkey;
 CREATE INDEX archived_plain ON archived (id);
 CREATE TABLE codes (key text);
 CREATE INDEX codes_by_key_with_a_name_long_enough_to_be_cut_at_the_sixty_third_byte_one ON codes (key); CREATE INDEX IF NOT EXISTS codes_by_key_with_a_name_long_enough_to_be_cut_at_the_sixty_third_byte_two ON codes (key);
+
+CREATE TABLE rolled_back (id bigint);
+BEGIN;
+ALTER TABLE rolled_back ADD UNIQUE (id);
+ROLLBACK;
+CREATE INDEX rolled_back_id ON rolled_back (id);
+
+CREATE TABLE skipped (x bigint, y bigint);
+CREATE INDEX skipped_a ON skipped (x); CREATE INDEX IF NOT EXISTS skipped_a ON skipped (y); CREATE INDEX skipped_z ON skipped (y);
+
+CREATE TABLE reused (x bigint);
+CREATE INDEX reused_a ON reused (x);
+ALTER TABLE reused RENAME COLUMN x TO old_x;
+ALTER TABLE reused ADD COLUMN x bigint;
+CREATE INDEX reused_z ON reused (x);

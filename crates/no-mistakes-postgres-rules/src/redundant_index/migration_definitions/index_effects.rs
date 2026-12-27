@@ -8,6 +8,7 @@ pub(super) type LiveDefinitions<'a> = BTreeMap<&'a SqlMigrationDefinition, LiveD
 
 #[derive(Clone)]
 pub(super) struct LiveDefinition<'a> {
+    pub(super) line: usize,
     pub(super) file: &'a str,
     owner: Option<IndexOwner<'a>>,
 }
@@ -19,9 +20,14 @@ struct IndexOwner<'a> {
 }
 
 impl<'a> LiveDefinition<'a> {
-    pub(super) fn new(file: &'a str, owner: Option<&'a SqlMigrationIndexOwner>) -> Self {
+    pub(super) fn new(
+        file: &'a str,
+        line: usize,
+        owner: Option<&'a SqlMigrationIndexOwner>,
+    ) -> Self {
         Self {
             file,
+            line,
             owner: owner.map(|owner| IndexOwner {
                 table: &owner.table,
                 columns: owner.columns.iter().map(String::as_str).collect(),

@@ -2,9 +2,8 @@
 
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
-Flags a live btree index whose key columns are a strict prefix of another
-btree index on the same table with the same `WHERE` predicate. The shorter
-index is extra write cost with no extra lookup power. Table, schema, column
+Flags duplicate btree indexes and strict prefixes on the same table with
+the same `WHERE` predicate and compatible included columns. Table, schema, column
 and index names compare the way PostgreSQL reads them: a quoted name as
 written, an unquoted name in lower case. `ON "Kept"` and `ON Kept` are
 different tables; `ON Folded` and `ON folded` are one, and the same reading
@@ -37,8 +36,8 @@ and indexes on materialized views. An unparseable index definition or partial
 predicate, or a materialized view without recorded index data, produces an
 `unanalyzable` finding. Catalog mode also reports local
 indexes on omitted partition leaves as unanalyzable. Indexes attached to a
-partitioned parent are excluded from drop candidates. The rule can report a non-unique single-column index covered by a
-same-key primary or unique constraint. The covering index must preserve
+partitioned parent are excluded from drop candidates. The rule can report a non-unique index covered
+by a same-key primary or unique constraint. The covering index must preserve
 NULL placement in its forward or backward scan and cover the smaller
 index's included columns. Catalog findings identify the index in
 `schema.json`. Use `allowedIndexes` for catalog findings, including
@@ -131,6 +130,21 @@ cost from indexes that add no lookup power.
 A live btree index is redundant when its keys are a strict prefix of another
 btree index on the same table with the same predicate and compatible includes.
 Unique shorter indexes remain meaningful and are not flagged.
+
+In SQL-file and catalog mode, the rule also compares equal btree keys on the
+same table. For non-unique indexes with matching operator classes, ordering,
+NULL placement, predicate and included columns, keep the first index by name.
+The finding names that index so a group of duplicates keeps one copy.
+
+A unique index or primary key also covers a plain index with matching keys
+and predicate if it provides all the included columns. Two unique indexes
+are both retained because either may enforce a constraint or support a
+foreign key.
+
+In SQL-file mode the equal-key check uses migration replay to verify that
+both named indexes survive. It skips uncertain definitions after opaque SQL
+or a rollback. When a constraint is dropped on the table, the check avoids
+relying on implicit indexes whose constraint names are unknown.
 
 ## Options and defaults
 
@@ -294,7 +308,7 @@ CREATE INDEX events_topic_created_idx ON events (topic_id, created_at);
 
 ## Fix
 
-Drop the strict-prefix index, or document why it is intentionally retained
+Drop the redundant index, or document why it is intentionally retained
 with the configured directive or allowlist.
 
 ## Analysis

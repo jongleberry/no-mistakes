@@ -21,3 +21,33 @@ fn postgres_redundant_index_names_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_identical_check_json_snapshot() {
+    let fixture = |name| rules_path(RULE, "fixture", name);
+    assert_saved_fixture(
+        "postgres_redundant_index_identical",
+        &[
+            (
+                "sql",
+                fixture("identical"),
+                fixture("identical").join(".no-mistakes.yml"),
+            ),
+            (
+                "catalog",
+                fixture("identical"),
+                fixture("identical").join("catalog.yml"),
+            ),
+            (
+                "sql_controls",
+                fixture("identical-controls"),
+                fixture("identical-controls").join(".no-mistakes.yml"),
+            ),
+            (
+                "catalog_controls",
+                fixture("identical-controls"),
+                fixture("identical-controls").join("catalog.yml"),
+            ),
+        ],
+    );
+}

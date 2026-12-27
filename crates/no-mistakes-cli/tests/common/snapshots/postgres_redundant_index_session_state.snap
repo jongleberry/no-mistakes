@@ -25,6 +25,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "migrations/0005.sql",
+          "line": 2,
+          "message": "child.child_rename_idx: redundant index — its keys and included columns match child_drop_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX child_rename_idx ON child (id);",
+          "target": "child.child_rename_idx"
+        },
+        {
+          "file": "migrations/0005.sql",
           "line": 3,
           "message": "index \"public\".\"fresh_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",
@@ -104,6 +112,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX IF NOT EXISTS gone_idx ON public.gone (id);",
           "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/0005.sql",
+          "line": 4,
+          "message": "public.audit.audit_missing_idx: redundant index — its keys and included columns match audit_id_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS audit_missing_idx ON public.audit (id);",
+          "target": "public.audit.audit_missing_idx"
         }
       ],
       "skills": [
@@ -290,6 +306,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "migrations/0004.sql",
+          "line": 2,
+          "message": "audit.audit_tracked_idx: redundant index — its keys and included columns match audit_suspended_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audit_tracked_idx ON audit (id);",
+          "target": "audit.audit_tracked_idx"
+        },
         {
           "file": "migrations/0005.sql",
           "line": 2,

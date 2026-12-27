@@ -143,6 +143,6 @@ fn create<'a>(
     let original = session
         .live()
         .entry(definition)
-        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
+        .or_insert_with(|| LiveDefinition::new(rel, line, index_owner));
     (original.file != rel).then(|| super::repeated(rel, line, definition, original.file))
 }

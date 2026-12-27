@@ -1,0 +1,26 @@
+CREATE TABLE events (tenant bigint, title text, body text, archived boolean);
+CREATE INDEX events_z ON events (tenant, title DESC) INCLUDE (body) WHERE NOT archived;
+CREATE INDEX events_b ON events (tenant, title DESC) INCLUDE (body) WHERE NOT archived;
+CREATE INDEX events_a ON events (tenant ASC, title DESC NULLS FIRST) INCLUDE (body) WHERE NOT archived;
+CREATE INDEX events_other_include ON events (tenant, title DESC) INCLUDE (archived) WHERE NOT archived;
+CREATE INDEX events_other_predicate ON events (tenant, title DESC) INCLUDE (body) WHERE archived;
+CREATE INDEX events_other_order ON events (tenant, title ASC) INCLUDE (body) WHERE NOT archived;
+CREATE INDEX events_other_nulls ON events (tenant, title DESC NULLS LAST) INCLUDE (body) WHERE NOT archived;
+CREATE INDEX events_other_class ON events (tenant, title text_pattern_ops DESC) INCLUDE (body) WHERE NOT archived;
+CREATE UNIQUE INDEX events_unique ON events (tenant, body);
+CREATE UNIQUE INDEX events_also_unique ON events (tenant, body);
+CREATE INDEX events_plain ON events (tenant, body);
+CREATE INDEX events_extra_payload ON events (tenant, body) INCLUDE (archived);
+CREATE INDEX events_removed ON events (tenant, body);
+DROP INDEX events_removed;
+CREATE INDEX events_allowed ON events (tenant, body); -- redundant-index-allow: retained for rollout
+CREATE INDEX events_once ON events (body);
+CREATE INDEX IF NOT EXISTS events_once ON events (body);
+BEGIN;
+CREATE INDEX events_rollback ON events (body);
+ROLLBACK;
+CREATE TABLE archived (id bigint PRIMARY KEY);
+ALTER TABLE archived DROP CONSTRAINT archived_pkey;
+CREATE INDEX archived_plain ON archived (id);
+CREATE TABLE codes (key text);
+CREATE INDEX codes_by_key_with_a_name_long_enough_to_be_cut_at_the_sixty_third_byte_one ON codes (key); CREATE INDEX IF NOT EXISTS codes_by_key_with_a_name_long_enough_to_be_cut_at_the_sixty_third_byte_two ON codes (key);

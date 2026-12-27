@@ -61,6 +61,9 @@ fn runtime_edges<'a>(
             .ok()
     };
     for file in consumers {
+        for link in file.runtime_links.iter().filter(|p| visible(p).is_some()) {
+            push_file_edges(edges, &file.path, [link], EdgeKind::Resource, interner);
+        }
         for path in file.runtime_files.iter().filter(|p| visible(p).is_some()) {
             push_file_edges(edges, &file.path, [path], EdgeKind::Resource, interner);
             if sources

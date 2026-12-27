@@ -35,3 +35,16 @@ def custom_reader():
         return path
 
     return open(Path(__file__).parent / "unused.txt")
+
+
+def captured_reader(data):
+    match data:
+        case {"reader": open} if open(Path(__file__).parent / "unused.txt"):
+            return open(Path(__file__).parent / "unused.txt")
+
+
+def exception_reader():
+    try:
+        raise ValueError()
+    except ValueError as open:
+        return open(Path(__file__).parent / "unused.txt")

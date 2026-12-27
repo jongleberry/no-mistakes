@@ -47,8 +47,20 @@ impl PreparedTestPlanRequest {
                 }
                 _ => false,
             });
+        // Manual inputs normally trace the canonical target. A reader can
+        // depend on the link itself, e.g. resolve().with_name("sibling").
+        let links = self.collected.inventory_files.iter().filter(|path| {
+            matches!(
+                framework,
+                None | Some(TestFramework::Python | TestFramework::Go)
+            ) && !self.collected.manual_aliases.is_empty()
+                && self.collected.manual_aliases.contains_key(
+                    &no_mistakes::codebase::ts_source::relative_slash_path(&self.root, path),
+                )
+        });
         self.changed_files
             .iter()
+            .chain(links)
             .chain(removed)
             .filter(|path| {
                 let swift_handled = matches!(framework, None | Some(TestFramework::Swift))

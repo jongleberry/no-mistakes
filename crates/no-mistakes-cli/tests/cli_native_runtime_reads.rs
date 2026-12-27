@@ -119,6 +119,16 @@ fn readers_respect_deferred_imports_and_local_bindings() {
     if root.join("tests/link.txt").is_symlink() {
         plan(
             "python",
+            "tests/link.txt",
+            &[
+                "tests/test_link.py",
+                "tests/test_resolved.py",
+                "tests/test_sibling.py",
+            ],
+        );
+        plan("python", "shared/sibling.txt", &["tests/test_sibling.py"]);
+        plan(
+            "python",
             "shared/linked.txt",
             &["tests/test_link.py", "tests/test_resolved.py"],
         );

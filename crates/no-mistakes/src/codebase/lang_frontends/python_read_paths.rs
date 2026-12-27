@@ -20,7 +20,7 @@ impl Reads<'_, '_> {
         }
     }
 
-    fn read(&self, call: &ExprCall) -> Option<PathBuf> {
+    fn read(&mut self, call: &ExprCall) -> Option<PathBuf> {
         let args = &call.arguments;
         if matches!(call.func.as_ref(), Expr::Name(n) if n.id.as_str() == "open" && !self.imports.contains_key("open"))
         {
@@ -42,7 +42,7 @@ impl Reads<'_, '_> {
             .then(|| self.path(&method.value))?
     }
 
-    fn path(&self, expr: &Expr) -> Option<PathBuf> {
+    fn path(&mut self, expr: &Expr) -> Option<PathBuf> {
         match expr {
             Expr::Attribute(a) if a.attr.as_str() == "parent" => {
                 self.path(&a.value)?.parent().map(Path::to_owned)
@@ -52,7 +52,7 @@ impl Reads<'_, '_> {
                 let args = call.arguments.args.as_ref();
                 if let Expr::Attribute(a) = call.func.as_ref() {
                     if a.attr.as_str() == "resolve" {
-                        let path = self.path(&a.value)?;
+                        let path = normalize_path(&self.path(&a.value)?);
                         // A following parent or with_name must see the target
                         // directory. Keep ordinary paths on the inventory fast path.
                         if self
@@ -60,9 +60,11 @@ impl Reads<'_, '_> {
                             .classification_for_path(&path)
                             .is_some_and(|kind| kind.is_lexical_symlink())
                         {
-                            return std::fs::canonicalize(path).ok();
+                            let target = std::fs::canonicalize(&path).ok()?;
+                            self.links.push(path);
+                            return Some(target);
                         }
-                        return Some(normalize_path(&path));
+                        return Some(path);
                     }
                     if a.attr.as_str() == "with_name" {
                         let [Expr::StringLiteral(name)] = args else {

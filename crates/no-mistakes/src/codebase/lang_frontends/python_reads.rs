@@ -2,23 +2,29 @@
 //! of the directory from which Python starts.
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::FileInventory;
-use ruff_python_ast::visitor::{walk_expr, walk_parameter, walk_stmt, Visitor};
+use ruff_python_ast::visitor::{walk_expr, walk_parameter, walk_pattern, walk_stmt, Visitor};
 use ruff_python_ast::{
-    Expr, ExprCall, ExprContext, ModModule, Operator, Parameter, Stmt, StmtFunctionDef,
+    ExceptHandler, Expr, ExprCall, ExprContext, ModModule, Operator, Parameter, Pattern, Stmt,
+    StmtFunctionDef,
 };
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
-pub(super) fn extract(file: &Path, tree: &ModModule, inventory: &FileInventory) -> Vec<PathBuf> {
+pub(super) fn extract(
+    file: &Path,
+    tree: &ModModule,
+    inventory: &FileInventory,
+) -> (Vec<PathBuf>, Vec<PathBuf>) {
     let mut reads = Reads {
         file,
         inventory,
         imports: BTreeMap::new(),
         files: Vec::new(),
+        links: Vec::new(),
         deferred: Vec::new(),
     };
     reads.scope(&tree.body);
-    reads.files
+    (reads.files, reads.links)
 }
 
 struct Reads<'a, 'ast> {
@@ -27,6 +33,7 @@ struct Reads<'a, 'ast> {
     inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
     files: Vec<PathBuf>,
+    links: Vec<PathBuf>,
 }
 
 impl<'a> Reads<'_, 'a> {
@@ -90,6 +97,24 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
         }
     }
 
+    fn visit_pattern(&mut self, pattern: &'a Pattern) {
+        walk_pattern(self, pattern);
+        if let Some(name) = pattern.capture_name() {
+            self.hide(name.as_str());
+        }
+    }
+
+    fn visit_except_handler(&mut self, handler: &'a ExceptHandler) {
+        let ExceptHandler::ExceptHandler(handler) = handler;
+        if let Some(expr) = &handler.type_ {
+            self.visit_expr(expr);
+        }
+        if let Some(name) = &handler.name {
+            self.hide(name.as_str());
+        }
+        self.visit_body(&handler.body);
+    }
+
     fn visit_parameter(&mut self, parameter: &'a Parameter) {
         walk_parameter(self, parameter);
         self.hide(parameter.name.as_str());
@@ -115,8 +140,12 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             }
         }
         if let Expr::Call(call) = expr {
+            let start = self.links.len();
             if let Some(path) = self.read(call) {
                 self.files.push(normalize_path(&path));
+            } else {
+                // Discard partial paths when an operand was dynamic.
+                self.links.truncate(start);
             }
         }
         walk_expr(self, expr);

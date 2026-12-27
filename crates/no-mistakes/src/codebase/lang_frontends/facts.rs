@@ -36,6 +36,8 @@ pub(crate) struct LangFileFacts {
     pub go_embeds: Vec<String>,
     /// Literal read targets, resolved against the visible inventory at graph projection.
     pub runtime_files: Vec<PathBuf>,
+    /// Links traversed by resolve(), independent of the final read target.
+    pub runtime_links: Vec<PathBuf>,
     pub runtime_dirs: Vec<PathBuf>,
 }
 pub(crate) use super::rust_members::RustMembers;

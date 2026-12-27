@@ -220,6 +220,9 @@ comments are redacted. `error` makes conflicting evidence fail the check.
 conflicted object. The default `sql` keeps judging proven migration facts.
 `skip` withholds disputed facts, `both` judges each source and tags its
 findings, and `database` uses the supplied database or catalog.
+See the [checks that follow this option](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks).
+Shape and naming checks always use proven migration values. With any treatment
+other than `sql`, their conflict messages say so.
 
 When database-only evidence is unavailable, affected checks skip that work and
 warn once with the input that enables it. Regenerate an incompatible saved catalog with
@@ -747,7 +750,7 @@ See [consistent action pins](../../rules/github-actions-consistent-action-pins.m
 The opt-in [coverage-producer-assertion-owner](../../rules/coverage-producer-assertion-owner.md) rule checks configured coverage producers for reachable assertions. Uncertain dispatch follows `unanalyzable`. An unmodeled module call does not erase a reached owner.
 
 The opt-in [forbidden-lint-suppressions](../../rules/forbidden-lint-suppressions.md)
-check reports protected lint rule IDs disabled by real TS/JS comments in
+check reports protected lint rule IDs disabled by TS/JS, C#, Swift, Python or Go directives in
 configured files. It shares the invocation's AST facts and returns ordinary
 rule findings with the directive line and offending ID. Blanket lint disables
 and TypeScript suppression directives require explicit options.

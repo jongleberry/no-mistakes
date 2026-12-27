@@ -7,6 +7,8 @@ use super::{chain, functions};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, Expression};
 
+mod addition;
+pub(super) use addition::composed_sql;
 mod builder;
 mod provenance;
 mod tagged;
@@ -68,22 +70,6 @@ pub(in crate::embedded::walk) fn classify_init(
         },
         _ => (None, EmbeddedSqlKind::Dynamic),
     }
-}
-
-pub(super) fn composed_sql(
-    expr: &Expression<'_>,
-    visitor: &ScopeVisitor<'_>,
-) -> Option<(String, EmbeddedSqlKind)> {
-    let Expression::BinaryExpression(binary) = unwrap_ts_wrappers(expr) else {
-        return None;
-    };
-    if binary.operator != BinaryOperator::Addition {
-        return None;
-    }
-    let left = static_fragment(&binary.left, visitor)?;
-    let right = static_fragment(&binary.right, visitor)?;
-    let right = renumber_placeholders(&right, count_placeholders(&left));
-    Some((format!("{left}{right}"), EmbeddedSqlKind::Composed))
 }
 
 pub(in crate::embedded::walk) fn static_fragment(

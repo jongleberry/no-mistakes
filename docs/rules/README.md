@@ -176,7 +176,7 @@ and `--skip group:<name>` selectors (see [`check`](../../plugins/no-mistakes/ski
 | [`postgres-required-comments`](postgres-required-comments.md)                     | Require COMMENT ON for tables and, when configured, columns and views.     |
 | [`postgres-conflict-ordering`](postgres-conflict-ordering.md)                     | Require catalog-canonical order for multi-row ON CONFLICT writers.          |
 | [`postgres-fk-index`](postgres-fk-index.md)                                       | Require a leading btree/hash index on each foreign key column.              |
-| [`postgres-redundant-index`](postgres-redundant-index.md)                         | Flag btree indexes whose keys are a strict prefix of another live index.    |
+| [`postgres-redundant-index`](postgres-redundant-index.md)                         | Flag duplicate btree indexes and strict prefixes of wider indexes.          |
 | [`postgres-no-generated-column-writes`](postgres-no-generated-column-writes.md) | Ban DML writes to PostgreSQL generated columns.                               |
 | [`postgres-grouping-not-aggregation`](postgres-grouping-not-aggregation.md) | Advise on grouping used for deduplication or existence when catalog-backed proof is available. |
 | [`postgres-held-client-imported-calls`](postgres-held-client-imported-calls.md) | Report pool queries and external calls while a node-postgres client is held, including branches, loops, try/finally, and helpers. |

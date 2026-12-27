@@ -17,15 +17,18 @@ use std::rc::Rc;
 pub(super) enum Relation {
     Permanent,
     Temporary,
-    /// The name is `public.<name>` unless an opaque statement created a temporary twin.
+    /// The name resolves to a permanent relation unless an opaque statement created a temporary twin.
     MaybeTemporary,
     /// The search path is unknown.
     Unresolved,
 }
 
+pub(super) type Origins<'a> = std::collections::BTreeMap<(&'a str, usize), bool>;
+
 /// One migration runner connection replayed in migration order.
 #[derive(Default)]
 pub(super) struct Session<'a> {
+    pub(super) origins: Rc<Origins<'a>>,
     pub(super) live: Rc<LiveDefinitions<'a>>,
     pub(super) parents: TableParents,
     pub(super) search_path: SearchPath,
@@ -34,6 +37,17 @@ pub(super) struct Session<'a> {
 }
 
 impl<'a> Session<'a> {
+    pub(super) fn clear_definitions(&mut self) {
+        // Only schema replay can prove that a definition reset dropped an index.
+        self.live = Rc::default();
+    }
+
+    pub(super) fn doubt_origins(&mut self) {
+        for proven in Rc::make_mut(&mut self.origins).values_mut() {
+            *proven = false;
+        }
+    }
+
     pub(super) fn live(&mut self) -> &mut LiveDefinitions<'a> {
         Rc::make_mut(&mut self.live)
     }

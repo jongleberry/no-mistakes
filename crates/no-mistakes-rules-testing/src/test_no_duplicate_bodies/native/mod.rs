@@ -15,10 +15,7 @@ pub use csharp_usings::CsharpUsings;
 pub use swift::{parse as parse_swift, JudgedBodies, SwiftBodies};
 
 pub fn is_native_test_source(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|ext| ext.to_str()),
-        Some("rs" | "cs" | "swift" | "go")
-    )
+    crate::test_no_skips::is_native_source(path)
 }
 
 pub fn judge_swift(
@@ -107,12 +104,7 @@ pub(super) fn collect_block_segments(
     segments
 }
 
-pub(super) fn push_block_body(
-    node: Node<'_>,
-    source: &str,
-    suite: Option<u32>,
-    out: &mut Vec<TestBody>,
-) {
+pub fn push_block_body(node: Node<'_>, source: &str, suite: Option<u32>, out: &mut Vec<TestBody>) {
     let Some(body) = node.child_by_field_name("body") else {
         return;
     };
@@ -132,4 +124,64 @@ pub(super) fn push_block_body(
         segments,
         expression: false,
     });
+}
+
+/// Tokens of a single parsed Python statement. Length prefixes distinguish
+/// adjacent names and literal text even after removing formatting trivia.
+pub struct Statement(Segment);
+
+impl Statement {
+    pub fn python<'a, K: Hash>(items: impl Iterator<Item = (K, &'a str)>) -> Self {
+        let mut tokens = Vec::new();
+        let mut syntax = Vec::new();
+        for (kind, text) in items {
+            syntax.push(hash_tag(("python", kind)));
+            tokens.extend_from_slice(&(text.len() as u32).to_le_bytes());
+            tokens.extend_from_slice(text.as_bytes());
+        }
+        Self(Segment { tokens, syntax })
+    }
+}
+
+pub fn statement_body(
+    line: usize,
+    column: usize,
+    title: String,
+    statements: Vec<Statement>,
+    suite: Option<u32>,
+) -> TestBody {
+    TestBody {
+        line,
+        column,
+        title: Some(title),
+        suite,
+        segments: statements
+            .into_iter()
+            .map(|statement| statement.0)
+            .collect(),
+        expression: false,
+    }
+}
+
+pub fn block_body(
+    body: Node<'_>,
+    source: &str,
+    line: usize,
+    title: String,
+    suite: Option<u32>,
+) -> Option<TestBody> {
+    let segments = if matches!(body.kind(), "body_statement" | "block_body" | "block") {
+        collect_block_segments(body, source, |_| false)
+    } else {
+        // A Kotlin expression body owns its operator as well as the operands.
+        vec![ts_statement_segment(body, source)]
+    };
+    (!segments.is_empty()).then_some(TestBody {
+        line,
+        column: 1,
+        title: Some(title),
+        suite,
+        segments,
+        expression: false,
+    })
 }

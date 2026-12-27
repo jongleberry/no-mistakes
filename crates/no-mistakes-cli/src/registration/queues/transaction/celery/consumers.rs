@@ -66,7 +66,8 @@ pub(super) fn consumption(call: &ExprCall, scope: &Scope) -> Option<Consumption>
 pub(super) fn wrapped(name: &str, call: &ExprCall, scope: &Scope) -> Option<Binding> {
     let args = &call.arguments.args;
     let inputs = match name {
-        "iter" | "enumerate" => args.get(..1)?,
+        "iter" => args.get(..1)?,
+        "enumerate" => std::slice::from_ref(call.arguments.find_argument_value("iterable", 0)?),
         "filter" | "map" => args.get(1..)?,
         "zip" => args.as_ref(),
         _ => return None,

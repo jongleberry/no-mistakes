@@ -1,4 +1,25 @@
 impl VisiblePathSnapshot {
+    pub(crate) fn policy_projection(&self) -> Self {
+        let view = &self.request_view;
+        Self {
+            request_root: self.request_root.clone(),
+            authoritative_tracked_paths: self.authoritative_tracked_paths,
+            request_view: Arc::new(SnapshotPathView {
+                sources: Arc::new(view.sources.projection()),
+                visible_paths: view.visible_paths.clone(),
+                extra_classifications: view.extra_classifications.clone(),
+                tracked_paths: view.tracked_paths.clone(),
+                git_index_paths: view.git_index_paths.clone(),
+                visited_dirs: view.visited_dirs.clone(),
+                git_index_available: view.git_index_available,
+            }),
+            scoped_views: Mutex::default(),
+            scope_roots: Mutex::default(),
+            projected_paths: Mutex::default(),
+            observer: self.observer.clone(),
+        }
+    }
+
     /// Supplied subsets may share a full source store without covering it.
     pub(crate) fn has_complete_request_inventory(&self) -> bool {
         self.request_view.visible_paths.is_none()

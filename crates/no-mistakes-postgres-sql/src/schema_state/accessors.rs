@@ -1,4 +1,4 @@
-use super::replay::replay_files;
+use super::replay::{replay_files, IndexSession};
 use super::{SchemaState, SqlSchemaFileFacts};
 
 impl SchemaState {
@@ -28,7 +28,23 @@ impl SchemaState {
 
     /// Replay migration files using explicit slash-normalized relative paths.
     pub fn from_named_files(files: &[(&str, &SqlSchemaFileFacts)]) -> Self {
-        replay_files(files)
+        replay_files(files, None)
+    }
+
+    /// Replay surviving index origins using the runner's connection and
+    /// transaction boundaries. General schema replay remains file-local.
+    pub fn for_index_comparison(
+        files: &[(&str, &SqlSchemaFileFacts)],
+        shared: bool,
+        wrap_each_file: bool,
+    ) -> Self {
+        replay_files(
+            files,
+            Some(IndexSession {
+                shared,
+                wrap_each_file,
+            }),
+        )
     }
 
     pub(crate) fn retarget_opaque_statements(

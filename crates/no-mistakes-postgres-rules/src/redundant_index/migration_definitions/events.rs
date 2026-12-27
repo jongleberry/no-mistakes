@@ -20,12 +20,7 @@ pub(super) fn apply<'a>(
 ) -> Option<RuleFinding> {
     match event {
         Event::SearchPath { default, local, .. } => {
-            session.live().clear();
-            if !analysis.permits(true) {
-                session.search_path.invalidate();
-            } else {
-                session.search_path.set(*default, *local);
-            }
+            change_search_path(session, analysis, *default, *local);
         }
         Event::TransactionStart => session.begin(),
         Event::TransactionEnd { chain, rolled_back } => session.end(*chain, *rolled_back),
@@ -39,25 +34,15 @@ pub(super) fn apply<'a>(
             }
         }
         Event::Reset => {
-            session.live().clear();
+            session.clear_definitions();
             session.parents = TableParents::unknown();
             session.temporaries.drop_unknown();
             session.search_path.barrier();
         }
         Event::OpaqueExecution {
             can_end_transaction,
-        } => {
-            session.live().clear();
-            session.parents = TableParents::unknown();
-            session.temporaries.forget();
-            if *can_end_transaction {
-                session.invalidate_transactions();
-                session.search_path.invalidate();
-            } else {
-                session.search_path.set(false, false);
-            }
-        }
-        Event::ResetDefinitions => session.live().clear(),
+        } => opaque_execution(session, *can_end_transaction),
+        Event::ResetDefinitions => session.clear_definitions(),
         Event::TemporaryTable {
             name,
             on_commit_drop,
@@ -78,12 +63,41 @@ pub(super) fn apply<'a>(
                 session.inherit([table, parent], *add, *partition, *qualified);
             }
         }
-        Event::DropTable { table, qualified } => session.drop_table(table, *qualified),
+        Event::ConstraintIndex {
+            table,
+            qualified,
+            source_order,
+        } => {
+            if matches!(analysis, FileAnalysis::Projected) {
+                record_origin(session, (rel, *source_order), table, *qualified);
+            }
+        }
+        Event::Create {
+            definition,
+            unqualified_index_table,
+            index_owner,
+            line,
+        } => {
+            return create(
+                session,
+                analysis,
+                rel,
+                definition,
+                index_owner.as_ref(),
+                *line,
+                unqualified_index_table.is_some(),
+            );
+        }
+        Event::DropTable { table, qualified } => {
+            session.drop_table(table, *qualified);
+        }
         Event::AlterIndexOwner {
             table,
             effect,
             qualified,
-        } => session.alter_table(table, effect, *qualified, analysis),
+        } => {
+            session.alter_table(table, effect, *qualified, analysis);
+        }
         _ if !analysis.permits(session.search_path.known()) => {}
         Event::ResetFunctions => {
             session
@@ -94,22 +108,6 @@ pub(super) fn apply<'a>(
             session
                 .live()
                 .retain(|definition, _| definition.argument_types.is_some());
-        }
-        Event::Create {
-            definition,
-            unqualified_index_table,
-            index_owner,
-            line,
-        } => {
-            let owner = index_owner.as_ref();
-            return create(
-                session,
-                rel,
-                definition,
-                owner,
-                *line,
-                unqualified_index_table,
-            );
         }
         Event::Drop(definition) => {
             session.live().remove(definition);
@@ -126,23 +124,77 @@ pub(super) fn apply<'a>(
     None
 }
 
+// Schema replay resolves each creation on its own path, preserving earlier indexes.
+fn change_search_path(
+    session: &mut Session<'_>,
+    analysis: &FileAnalysis,
+    default: bool,
+    local: bool,
+) {
+    if matches!(analysis, FileAnalysis::Projected) {
+        session.search_path.set(true, false);
+        return;
+    }
+    session.clear_definitions();
+    if analysis.permits(true) {
+        session.search_path.set(default, local);
+    } else {
+        session.search_path.invalidate();
+    }
+}
+
+fn record_origin<'a>(
+    session: &mut Session<'a>,
+    origin: (&'a str, usize),
+    table: &'a [String; 2],
+    qualified: bool,
+) {
+    // Replay can still place uncertain creations. Only a known temporary
+    // relation is outside the permanent schema being compared.
+    let relation = session.resolve(table, qualified);
+    if relation != Relation::Temporary {
+        Rc::make_mut(&mut session.origins).insert(origin, relation == Relation::Permanent);
+    }
+}
+
+fn opaque_execution(session: &mut Session<'_>, can_end_transaction: bool) {
+    session.clear_definitions();
+    session.parents = TableParents::unknown();
+    session.doubt_origins();
+    session.temporaries.forget();
+    if can_end_transaction {
+        session.invalidate_transactions();
+        session.search_path.invalidate();
+    } else {
+        session.search_path.set(false, false);
+    }
+}
+
 fn create<'a>(
     session: &mut Session<'a>,
+    analysis: &FileAnalysis,
     rel: &'a str,
     definition: &'a SqlMigrationDefinition,
-    index_owner: Option<&'a SqlMigrationIndexOwner>,
+    owner: Option<&'a SqlMigrationIndexOwner>,
     line: usize,
-    unqualified_index_table: &Option<String>,
+    unqualified: bool,
 ) -> Option<RuleFinding> {
-    if let Some(table) = unqualified_index_table {
-        let table = [definition.name[0].clone(), table.clone()];
-        if session.resolve(&table, false) != Relation::Permanent {
-            return None;
+    if matches!(analysis, FileAnalysis::Projected) {
+        if let Some(owner) = owner {
+            let origin = (rel, owner.source_order);
+            record_origin(session, origin, &owner.table, !unqualified);
         }
+        return None;
+    }
+    if !analysis.permits(session.search_path.known())
+        || unqualified
+            && owner.is_some_and(|o| session.resolve(&o.table, false) != Relation::Permanent)
+    {
+        return None;
     }
     let original = session
         .live()
         .entry(definition)
-        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
+        .or_insert_with(|| LiveDefinition::new(rel, owner));
     (original.file != rel).then(|| super::repeated(rel, line, definition, original.file))
 }

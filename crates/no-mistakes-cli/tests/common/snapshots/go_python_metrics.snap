@@ -1,0 +1,198 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "lcov": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "branch.go",
+          "line": 3,
+          "message": "function `Score` has CRAP score 12.00 (complexity 3, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        },
+        {
+          "file": "branch.go",
+          "line": 3,
+          "message": "function `Score` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "func Score(x int) int {",
+          "target": "Score"
+        },
+        {
+          "file": "branch.py",
+          "line": 1,
+          "message": "function `score` has CRAP score 12.00 (complexity 3, 0.0% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def score(x):",
+          "target": "score"
+        },
+        {
+          "file": "branch.py",
+          "line": 1,
+          "message": "function `score` has cyclomatic complexity 3 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def score(x):",
+          "target": "score"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "native": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "defaults.py",
+          "line": 3,
+          "message": "function `make` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def make(flag):",
+          "target": "make"
+        },
+        {
+          "file": "fan.go",
+          "line": 5,
+          "message": "function `Worker::Run` has CRAP score 8.12 (complexity 5, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func (w *Worker) Run(ch chan int) {",
+          "target": "Worker::Run"
+        },
+        {
+          "file": "inline.py",
+          "line": 1,
+          "message": "function `inline` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def inline(flag): return flag and \"\"\"one",
+          "target": "inline"
+        },
+        {
+          "file": "lazy.py",
+          "line": 8,
+          "message": "function `with_default` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def with_default(flag):",
+          "target": "with_default"
+        },
+        {
+          "file": "legacy.py",
+          "line": 3,
+          "message": "function `legacy` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "target": "legacy"
+        },
+        {
+          "file": "nested.go",
+          "line": 4,
+          "message": "function `Choose::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "return func(value int) bool {",
+          "target": "Choose::<closure>"
+        },
+        {
+          "file": "nested.py",
+          "line": 1,
+          "message": "function `<lambda>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def choose(items, transform=lambda x: x and x > 0):",
+          "target": "<lambda>"
+        },
+        {
+          "file": "nested.py",
+          "line": 1,
+          "message": "function `choose` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def choose(items, transform=lambda x: x and x > 0):",
+          "target": "choose"
+        },
+        {
+          "file": "nested.py",
+          "line": 14,
+          "message": "function `fallback` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def fallback(value):",
+          "target": "fallback"
+        },
+        {
+          "file": "nested.py",
+          "line": 25,
+          "message": "function `class_annotation` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def class_annotation(flag):",
+          "target": "class_annotation"
+        },
+        {
+          "file": "nested.py",
+          "line": 7,
+          "message": "function `choose::<lambda>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "return lambda x: x if x else 0",
+          "target": "choose::<lambda>"
+        },
+        {
+          "file": "nested.py",
+          "line": 9,
+          "message": "function `factory` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def factory(flag):",
+          "target": "factory"
+        },
+        {
+          "file": "services/payments/charge.go",
+          "line": 3,
+          "message": "function `Charge` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "func Charge(cents int) int {",
+          "target": "Charge"
+        },
+        {
+          "file": "worker.py",
+          "line": 2,
+          "message": "function `Worker::run` has CRAP score 8.12 (complexity 5, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def run(self, values):",
+          "target": "Worker::run"
+        },
+        {
+          "file": "worker.py",
+          "line": 2,
+          "message": "function `Worker::run` has cyclomatic complexity 5 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def run(self, values):",
+          "target": "Worker::run"
+        },
+        {
+          "file": "worker.py",
+          "line": 8,
+          "message": "function `route` has CRAP score 2.50 (complexity 2, 50.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def route(x):",
+          "target": "route"
+        },
+        {
+          "file": "worker.py",
+          "line": 8,
+          "message": "function `route` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def route(x):",
+          "target": "route"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

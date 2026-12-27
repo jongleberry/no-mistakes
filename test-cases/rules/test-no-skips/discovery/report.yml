@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["test_bases.py", "ExternalTest.php"]
+    options: {unanalyzable: report}

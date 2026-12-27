@@ -8,12 +8,15 @@ pub(crate) fn read_facts(
     plan: &CheckFactPlan,
     error: impl std::fmt::Display,
 ) -> super::CheckFileFacts {
-    failure_facts(
-        root,
-        path,
-        plan,
-        format!("failed to read {}: {error}", path.display()),
-    )
+    let detail = error.to_string();
+    // Both the batch and standalone projections carry the skipped path in the
+    // diagnostic's file field. Keep the reason identical across projections.
+    let message = if crate::codebase::ts_source::SourceStore::is_skip_reason(&detail) {
+        detail
+    } else {
+        format!("failed to read {}: {detail}", path.display())
+    };
+    failure_facts(root, path, plan, message)
 }
 
 pub(crate) fn failure_facts(

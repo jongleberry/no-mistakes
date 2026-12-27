@@ -19,6 +19,7 @@ pub(super) struct Hit {
     pub(super) line: usize,
     pub(super) command: String,
     pub(super) unanalyzable: bool,
+    pub(super) uncertain_stdout: bool,
     pub(super) indirect_command: bool,
     /// Commands nested past the depth limit, which were not read.
     pub(super) too_deep: bool,

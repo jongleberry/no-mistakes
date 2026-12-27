@@ -34,6 +34,7 @@ include!("context/scope_graph_reports.rs");
 include!("context/scope_project_reports.rs");
 include!("context/scope_cached_reports.rs");
 include!("context/command_reports.rs");
+include!("context/source_groups.rs");
 include!("context/api.rs");
 include!("context/batch_ignore_scope.rs");
 include!("context/api_reports.rs");

@@ -1,0 +1,9 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    options: {allow: [conditional]}
+    scope: repository
+    include: ["**/*"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["**/*"]

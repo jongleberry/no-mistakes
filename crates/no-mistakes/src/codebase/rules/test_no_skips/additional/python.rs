@@ -58,7 +58,7 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
             Stmt::FunctionDef(f) if calls::module_hook(f) => reader.visit_calls(f, &globals),
             Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
             Stmt::ClassDef(class) => {
-                reader.class(class, &mut classes, parametrized, &globals, None)
+                reader.class(class, &mut classes, parametrized, &globals, None);
             }
             _ => {}
         }

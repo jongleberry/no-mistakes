@@ -487,5 +487,3 @@ fn msbuild_evaluates_once_per_request_and_project_path() {
     );
     assert_eq!(calls.load(Ordering::Relaxed), 3);
 }
-
-mod samples;

@@ -1,4 +1,5 @@
-use super::{Arc, FileInventory, SourceStore};
+use super::{Arc, SourceStore};
+use crate::codebase::ts_source::FileInventory;
 use crate::config::v2::schema::FilesystemConfig;
 use std::path::Path;
 
@@ -35,7 +36,7 @@ fn projected_sample_defers_the_packed_payload_until_an_accepting_read() {
     assert_eq!(
         &*complete,
         include_str!(
-            "../../../../../../../test-cases/codebase-analysis/source-policy/sample/packed.js"
+            "../../../../../../test-cases/codebase-analysis/source-policy/sample/packed.js"
         )
     );
     assert_eq!(raw.physical_read_count(), 1);

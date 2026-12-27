@@ -11,8 +11,20 @@ impl<'a> QueueVisitor<'a> {
     pub(crate) fn processor_module(
         &mut self,
         arg: &Argument<'a>,
+        worker_start: u32,
     ) -> (Option<ProcessorModule>, bool) {
         let expr = arg.as_expression().map(Expression::get_inner_expression);
+        // Without semantic scope data, the pre-pass can still prove that
+        // this identifier names one local callable owned by this worker.
+        if self.scoping.is_none()
+            && matches!(expr, Some(Expression::Identifier(_)))
+            && self
+                .processor_spans
+                .iter()
+                .any(|span| span.2 == worker_start)
+        {
+            return (None, true);
+        }
         let expr = match expr {
             Some(Expression::Identifier(id)) => referenced_symbol(self, id)
                 .and_then(|symbol| self.processor_consts.get(&symbol).copied())

@@ -70,7 +70,7 @@ impl<'a> QueueVisitor<'a> {
             .unwrap_or((None, None));
         let (specifier, local_processor) = arguments
             .get(1)
-            .map(|arg| self.processor_module(arg))
+            .map(|arg| self.processor_module(arg, start))
             .unwrap_or((None, false));
         let index = self.push_worker(start, name, specifier, local_processor, class);
         if let Some(arg) = arguments.get(1) {

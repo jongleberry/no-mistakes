@@ -30,6 +30,7 @@ mod mutation_sources;
 mod receiver_histories;
 #[path = "extract_value_flow/reference_output.rs"]
 mod reference_output;
+include!("extract_value_flow/flow_fact_groups.rs");
 include!("extract_value_flow/value_flow_facts.rs");
 #[path = "extract_value_flow/adapters.rs"]
 mod adapters;
@@ -64,7 +65,6 @@ mod result_kind;
 mod templates;
 #[path = "extract_value_flow/value_descriptors.rs"]
 mod value_descriptors;
-
 #[path = "extract_value_flow/nested.rs"]
 mod nested;
 

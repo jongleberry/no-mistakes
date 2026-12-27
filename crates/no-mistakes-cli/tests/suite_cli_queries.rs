@@ -219,6 +219,8 @@ mod cli_go_context;
 mod cli_go_program_plans;
 #[path = "cli_native_program_plans.rs"]
 mod cli_native_program_plans;
+#[path = "cli_native_runtime_reads.rs"]
+mod cli_native_runtime_reads;
 #[path = "cli_rust_name_proof.rs"]
 mod cli_rust_name_proof;
 #[path = "cli_test_plan_cargo_deleted.rs"]

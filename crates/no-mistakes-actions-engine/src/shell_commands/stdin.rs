@@ -6,6 +6,8 @@ mod display_filters;
 mod format;
 mod pipeline;
 mod redirect;
+mod saved;
+pub(super) use saved::Reads;
 mod stage;
 
 use super::consumer::feeds_shell;

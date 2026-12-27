@@ -1,12 +1,14 @@
 use no_mistakes_ts_analysis::text::line_number;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Program, Statement, TSTypeAliasDeclaration, VariableDeclaration,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Program, Statement,
+    TSTypeAliasDeclaration, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
 
 mod bindings;
 mod members;
+mod property;
 mod returned;
 
 pub(crate) use no_mistakes_rules_quality::finite_set_consistency::{LiteralSet, Target};
@@ -35,10 +37,24 @@ pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
     for statement in &program.body {
         let declaration = match statement {
             Statement::ExportDeclaration(export) => Some(&export.declaration),
+            Statement::ExportDefaultDeclaration(export) => {
+                if let ExportDefaultDeclarationKind::TSInterfaceDeclaration(interface) =
+                    &export.declaration
+                {
+                    property::interface(&mut collector, interface);
+                }
+                continue;
+            }
             other => other.as_declaration(),
         };
         match declaration {
-            Some(Declaration::TSTypeAliasDeclaration(alias)) => collector.alias(alias),
+            Some(Declaration::TSTypeAliasDeclaration(alias)) => {
+                property::alias(&mut collector, alias);
+                collector.alias(alias);
+            }
+            Some(Declaration::TSInterfaceDeclaration(interface)) => {
+                property::interface(&mut collector, interface);
+            }
             Some(Declaration::VariableDeclaration(vars)) => collector.constants(vars),
             _ => {}
         }
@@ -107,7 +123,8 @@ impl Collector<'_, '_> {
         read: impl Fn(&str, &Target, &returned::Helpers, &bindings::ModuleBindings<'_>, &mut LiteralSet),
     ) {
         for target in &self.targets {
-            if target.name() != name
+            if matches!(target, Target::TypeProperty { .. })
+                || target.name() != name
                 || target.is_type() != is_type
                 || self.sets.contains_key(target)
             {

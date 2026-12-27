@@ -1,7 +1,7 @@
 //! Index processors and bindings; the queue pass records the workers they use.
 use crate::class_fields::ClassFields;
 use crate::class_worker::ClassImports;
-use crate::extract_helpers::{binding_name, export_name, is_queue_package};
+use crate::extract_helpers::{export_name, is_queue_package};
 use no_mistakes_ts_analysis::ts_queues::object_bindings::{
     Collector as ObjectBindingCollector, ObjectBindings,
 };
@@ -12,7 +12,7 @@ use no_mistakes_ts_facts::fx::FxHashMap;
 pub mod test_hook;
 use oxc_ast::ast::{
     AssignmentTarget, AssignmentTargetPropertyIdentifier, BindingIdentifier, CallExpression, Class,
-    Expression, Function, ImportDeclaration, ImportDeclarationSpecifier, NewExpression, Program,
+    Function, ImportDeclaration, ImportDeclarationSpecifier, NewExpression, Program,
     VariableDeclaration, VariableDeclarationKind, VariableDeclarator,
 };
 use oxc_ast::ast_kind::AstKind;
@@ -22,9 +22,10 @@ use std::cell::Cell;
 
 #[path = "extract_factory_index_model.rs"]
 mod model;
-use model::{Binding, Index};
+use model::{Binding, Index, ProcessorConsts};
 
 pub(crate) struct QueueIndex<'a> {
+    pub processor_consts: ProcessorConsts<'a>,
     pub processor_spans: Vec<(u32, u32, u32)>,
     pub object_bindings: ObjectBindings<'a>,
     pub class_fields: ClassFields<'a>,
@@ -36,6 +37,7 @@ pub(crate) fn queue_index<'a>(
 ) -> QueueIndex<'a> {
     let mut collector = Collector {
         index: Index::default(),
+        processor_consts: Default::default(),
         roles,
         object_bindings: ObjectBindingCollector::default(),
         class_fields: ClassFields::default(),
@@ -43,6 +45,7 @@ pub(crate) fn queue_index<'a>(
     };
     collector.visit_program(program);
     QueueIndex {
+        processor_consts: collector.processor_consts,
         processor_spans: collector.index.processor_spans(),
         object_bindings: collector.object_bindings.into_bindings(),
         class_fields: collector.class_fields,
@@ -51,6 +54,7 @@ pub(crate) fn queue_index<'a>(
 
 struct Collector<'a, 'r> {
     index: Index,
+    processor_consts: ProcessorConsts<'a>,
     roles: &'r no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
     object_bindings: ObjectBindingCollector<'a>,
     class_fields: ClassFields<'a>,
@@ -142,16 +146,8 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         if self.index.immutable {
-            if let (Some(name), Some(init)) = (binding_name(&decl.id), &decl.init) {
-                let span = match init.get_inner_expression() {
-                    Expression::ArrowFunctionExpression(func) => Some(func.span),
-                    Expression::FunctionExpression(func) => Some(func.span),
-                    _ => None,
-                };
-                if let Some(span) = span {
-                    self.index.insert(&name, Binding::Callable(span));
-                }
-            }
+            let decl = self.alloc(decl);
+            self.index.note_const(&mut self.processor_consts, decl);
         }
         walk::walk_variable_declarator(self, decl);
     }

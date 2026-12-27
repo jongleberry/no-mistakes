@@ -89,7 +89,9 @@ impl Machine<'_> {
             Expr::Ident(name) => {
                 let value = match path.lookup(name) {
                     Some(value) => value.clone(),
-                    // The import resolver decides which free names bind as values.
+                    // A constant the module proves plain binds like one of
+                    // the file's own; what it cannot resolve binds too, the
+                    // reading a helper template always had.
                     None if self.callees.scalar_constant(name) => Val::Scalar,
                     None => Val::Free,
                 };

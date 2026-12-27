@@ -27,8 +27,9 @@ pub(super) enum Val {
     /// A scalar the call site passed whose value is not known. Under
     /// `Machine::strict` it may be SQL.
     Unknown,
-    /// A value treated as scalar by its type or the import resolver.
-    /// It binds in either run.
+    /// An unknown value that a type annotation or module constant proves is
+    /// never SQL, or an import the module cannot resolve, which binds as the
+    /// template always did. It binds in either run.
     Scalar,
     /// Call-site non-builder or primitive of unknown value.
     Plain,

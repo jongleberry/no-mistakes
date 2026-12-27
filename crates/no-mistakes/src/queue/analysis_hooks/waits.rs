@@ -18,6 +18,13 @@ pub(super) fn semantic_demand(
     );
     let build_semantic = needs_semantic
         && (!context.queue_factory_roles.single_flight.is_empty()
+            || source.contains("__dirname")
+            || source.contains("Worker")
+            || context
+                .queue_factory_roles
+                .worker
+                .iter()
+                .any(|role| source.contains(role.callee.as_str()))
             || needs_job_id_scoping(source)
             || needs_enqueue_scoping(source, &context.queue_factory_roles)
             || needs_rate_limit_scoping(source)

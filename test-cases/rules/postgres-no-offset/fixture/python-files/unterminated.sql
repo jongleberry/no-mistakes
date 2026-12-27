@@ -1,0 +1,2 @@
+SELECT id FROM a WHERE id = %s OFFSET 20;
+SELECT 'bad

@@ -1,0 +1,49 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/**/*.{txt,rs}"]
+    options:
+      max: 1
+  - rule: duplication
+    scope: repository
+    include: ["src/**/*.{txt,php}"]
+  - rule: test-no-skips
+    scope: repository
+    include: ["src/**/*.{txt,rs}"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["src/**/*.{txt,ts}"]
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["src/**/*.{txt,ts}"]
+      banBlanketDisable: true
+  - rule: postgres-no-offset
+    name: python
+    scope: repository
+    options:
+      include: ["src/**/*.py"]
+      importSpecifier: psycopg
+      executorNames: [execute]
+  - rule: postgres-no-offset
+    name: native
+    scope: repository
+    include: ["src/**/*.sql"]
+    options:
+      sqlInclude: ["src/**/*.sql"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: postgres-no-offset
+    name: javascript
+    scope: repository
+    options:
+      include: ["src/**/*.{php,ts}"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: complexity
+    scope: repository
+    enabled: false
+    include: ["src/**/*.txt"]
+    options:
+      max: 1

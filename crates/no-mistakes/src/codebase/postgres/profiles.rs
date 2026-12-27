@@ -24,6 +24,16 @@ fn non_ts_effort(config: &NoMistakesConfig, rule: &RuleDef) -> Result<bool> {
     Ok(analysis.effort != crate::config::v2::Effort::Low)
 }
 
+fn reads_non_ts(
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+    profile: &EmbeddedSqlOptions,
+) -> Result<bool> {
+    Ok(non_ts_effort(config, rule)?
+        && (scans::supports_non_ts(&rule.rule)
+            || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(&rule.rule, profile)))
+}
+
 #[derive(Default, Deserialize)]
 #[serde(default, rename_all = "camelCase")]
 struct CatalogRuleOptions {
@@ -142,6 +152,7 @@ mod sql_include;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
 pub(super) use sql_include::has_query_input;
+pub(crate) use sql_include::source_matcher;
 use sql_include::sql_patterns;
 mod prepare;
 mod prepare_requests;

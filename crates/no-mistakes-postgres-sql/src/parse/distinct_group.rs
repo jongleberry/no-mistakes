@@ -157,3 +157,23 @@ fn skip_grouping_gap(sql: &str, mut index: usize) -> Option<(usize, Option<usize
     }
     (index > start).then_some((index, last_break))
 }
+
+/// sqlparser commits to a grouping set before checking for an opening
+/// parenthesis. Preserve the unquoted identifier and its span in qualified names.
+pub(super) fn qualified_names(tokens: &mut [sqlparser::tokenizer::TokenWithSpan]) {
+    use sqlparser::{keywords::Keyword, tokenizer::Token};
+
+    let mut period = false;
+    for item in tokens.iter_mut().rev() {
+        match &mut item.token {
+            Token::Whitespace(_) => continue,
+            Token::Word(word)
+                if period && matches!(word.keyword, Keyword::ROLLUP | Keyword::CUBE) =>
+            {
+                word.keyword = Keyword::NoKeyword;
+            }
+            _ => {}
+        }
+        period = item.token == Token::Period;
+    }
+}

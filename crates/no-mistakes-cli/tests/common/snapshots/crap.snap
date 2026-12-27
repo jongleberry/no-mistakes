@@ -77,12 +77,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
     "report": {
       "advisories": [
         {
-          "file": "src/delivery.ts",
-          "line": 1,
-          "message": "function `deliveryFee` has no usable LCOV line coverage in its source span",
+          "file": "missing.yml",
+          "line": 7,
+          "message": "no usable LCOV line coverage; run coverage before check and set lcovFiles (paths tried: missing.lcov)",
           "rule": "crap",
-          "sourceLine": "export function deliveryFee(express: boolean) {",
-          "target": "deliveryFee"
+          "sourceLine": "lcovFiles: [missing.lcov]",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/delivery.ts",
+          "line": 6,
+          "message": "directive for `crap` suppressed no findings in this invocation; remove or correct the comment so suppressions cannot hide stale rule intent",
+          "rule": "unused-disable-directive",
+          "sourceLine": "// no-mistakes-disable-next-line crap",
+          "target": "crap"
         }
       ],
       "codebase": [],

@@ -31,6 +31,7 @@ pub fn classify_content(content: &str, ext: &str) -> ContentKind {
             kind(has_content_outside_comments(
                 strip_shebang(content),
                 Some(("//", JS_LINE_TERMINATORS)),
+                matches!(ext, "ts" | "mts" | "cts" | "tsx"),
                 "/*",
                 "*/",
             ))
@@ -65,13 +66,31 @@ fn strip_shebang(content: &str) -> &str {
     }
 }
 
+/// TypeScript consumes triple-slash references even in otherwise empty declarations.
+fn is_reference_directive(line: &str) -> bool {
+    let Some(tag) = line.strip_prefix("///").map(str::trim_start) else {
+        return false;
+    };
+    if !tag.starts_with("<reference") {
+        return false;
+    }
+    roxmltree::Document::parse(tag).is_ok_and(|doc| {
+        let element = doc.root_element();
+        element.has_tag_name("reference")
+            && (["types", "path", "lib"]
+                .iter()
+                .any(|key| element.has_attribute(*key))
+                || element.attribute("no-default-lib") == Some("true"))
+    })
+}
+
 /// C-style (`/* */` with `//`, or SQL's `--`) comments.
 fn has_real_content_block(content: &str, line_cmt: &str) -> bool {
-    has_content_outside_comments(content, Some((line_cmt, &['\n'])), "/*", "*/")
+    has_content_outside_comments(content, Some((line_cmt, &['\n'])), false, "/*", "*/")
 }
 
 fn has_real_content_markdown(content: &str) -> bool {
-    has_content_outside_comments(content, None, "<!--", "-->")
+    has_content_outside_comments(content, None, false, "<!--", "-->")
 }
 
 /// Whether anything but whitespace and comments is in `rest`.
@@ -84,6 +103,7 @@ fn has_real_content_markdown(content: &str) -> bool {
 fn has_content_outside_comments(
     mut rest: &str,
     line_cmt: Option<(&str, &[char])>,
+    typescript: bool,
     open: &str,
     close: &str,
 ) -> bool {
@@ -93,7 +113,11 @@ fn has_content_outside_comments(
             return false;
         }
         if let Some((_, terminators)) = line_cmt.filter(|(prefix, _)| rest.starts_with(*prefix)) {
-            rest = rest.split_once(terminators).map_or("", |(_, next)| next);
+            let (line, next) = rest.split_once(terminators).unwrap_or((rest, ""));
+            if typescript && is_reference_directive(line) {
+                return true;
+            }
+            rest = next;
             continue;
         }
         if !rest.starts_with(open) {

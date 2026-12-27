@@ -91,6 +91,47 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "compiler_comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "blocked.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/* /// <reference types=\"widget/client\" /> */"
+        },
+        {
+          "file": "notes.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "/// Documentation only"
+        },
+        {
+          "file": "placeholder.d.ts",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "// <reference types=\"widget/client\" />"
+        },
+        {
+          "file": "placeholder.rs",
+          "line": 1,
+          "message": "file contains only comments — add real content or remove it",
+          "rule": "no-empty-or-comments-only-files",
+          "sourceLine": "// TODO"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "content_languages": {
     "exitCode": 0,
     "report": {

@@ -99,7 +99,7 @@ impl Walker<'_, '_> {
             let mut inner = if self.in_function {
                 scope.clone()
             } else {
-                self.module_scope.clone()
+                self.module_scope.as_ref().clone()
             };
             let parameter = if helper.is_some() && !self.in_function {
                 Binding::ModuleArgument

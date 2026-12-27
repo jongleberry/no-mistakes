@@ -124,6 +124,7 @@ pub(super) enum FindingKind {
     UnanalyzableReboundTx,
     UnanalyzableHelper,
     UnanalyzableArgument,
+    UnanalyzableInitialization,
     UnanalyzableCallable,
     UnanalyzableLimit,
 }

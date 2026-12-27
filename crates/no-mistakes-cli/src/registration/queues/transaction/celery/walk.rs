@@ -8,6 +8,7 @@ use no_mistakes_dynamodb_engine::python::scope_flow::{
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, ModModule, Stmt};
+use std::rc::Rc;
 
 pub(super) type Violation = (usize, &'static str, FindingKind);
 
@@ -21,7 +22,7 @@ pub(super) fn violations(
         source,
         file,
         targets,
-        module_scope: Scope::new(),
+        module_scope: Rc::default(),
         collect_only: true,
         in_function: false,
         loop_exits: None,
@@ -30,7 +31,7 @@ pub(super) fn violations(
     };
     let mut mod_scope = Scope::new();
     w.stmts(&mod_ast.body, &mut mod_scope, TxState::None);
-    w.module_scope = mod_scope;
+    w.module_scope = Rc::new(mod_scope);
     w.collect_only = false;
     w.stmts(&mod_ast.body, &mut Scope::new(), TxState::None);
     w.effects.finish()
@@ -40,7 +41,7 @@ pub(super) struct Walker<'a, 'b> {
     pub(super) source: &'a str,
     pub(super) file: &'a str,
     pub(super) targets: &'a Targets<'b>,
-    pub(super) module_scope: Scope,
+    pub(super) module_scope: Rc<Scope>,
     pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_exits: Option<LoopExits<b::Binding>>,
@@ -69,6 +70,7 @@ impl Walker<'_, '_> {
             .destination(in_tx)
             .or_else(|| track_captures.then_some((TxState::Definite, &mut discard)))
         {
+            out.initializing = (!self.in_function).then(|| Rc::clone(&self.module_scope));
             super::calls::inspect_calls(self.source, self.targets, expr, scope, state, out, cond);
             if !out.closures.is_empty() {
                 let mut calls = std::mem::take(&mut out.closures);

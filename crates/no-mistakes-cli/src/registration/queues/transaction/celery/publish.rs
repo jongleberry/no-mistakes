@@ -138,7 +138,7 @@ impl CallFinder<'_, '_, '_> {
         helper: super::bindings::Helper,
         uncertain: Option<FindingKind>,
     ) {
-        if !helper.nested && self.out.closures.is_empty() {
+        if !helper.nested && self.out.initializing.is_none() && self.out.closures.is_empty() {
             self.out.helpers.push((line, helper.id, uncertain));
             return;
         }
@@ -155,6 +155,18 @@ impl CallFinder<'_, '_, '_> {
                 false,
                 resolve_expr,
             );
+        }
+        // A module helper summary assumes imports and assignments have
+        // finished. During initialization verify that assumption at the call.
+        if !helper.nested {
+            if let Some(final_scope) = &self.out.initializing {
+                if final_scope.as_ref() != &scope {
+                    self.out
+                        .findings
+                        .push((line, "", FindingKind::UnanalyzableInitialization));
+                    return;
+                }
+            }
         }
         self.out.closures.push(super::helpers::ClosureCall {
             start: call.start().to_u32(),

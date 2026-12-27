@@ -38,6 +38,7 @@ pub(super) struct ClosureCall {
 
 #[derive(Default)]
 pub(super) struct Calls {
+    pub(super) initializing: Option<Rc<Scope>>,
     pub(super) summarizing: bool,
     pub(super) closures: Vec<ClosureCall>,
     pub(super) findings: Vec<Violation>,

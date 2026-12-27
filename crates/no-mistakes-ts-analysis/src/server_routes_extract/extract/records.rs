@@ -44,7 +44,7 @@ impl ServerRouteVisitor<'_> {
         let Some(binding) = object_identifier(object) else {
             return;
         };
-        let framework = self.framework_for(&binding);
+        let framework = self.framework_for(self.const_strings.receiver(&binding));
         if self.const_strings.is_search_params(&binding) {
             return;
         }

@@ -157,6 +157,7 @@ impl ServerRouteVisitor<'_> {
             return;
         };
         if !self.wrapper_candidate("default", &call.callee) {
+            self.facts.plugin_scope = crate::server_routes_extract::model::PluginScope::Unknown;
             return;
         }
         self.facts.plugin_scope = super::functions::scope(call);

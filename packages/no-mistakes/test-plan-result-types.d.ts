@@ -130,8 +130,8 @@ export interface TestPlanWarning {
    * `unreadable-launch-folder` means a changed file could be the one a process
    * launch names under a folder that cannot be read. The plan selects the tests
    * behind that launch by a guessed link, with `unreadable-launch` in `via`.
-   * `omitted-server-route` means the plan follows possible links from
-   * clients to a handler whose public path could not be resolved.
+   * `omitted-server-route` means a handler's public path could not be resolved.
+   * When candidate handlers are known, the plan follows possible client links.
    * `unplaced-rust-name` means a changed Rust file may declare a name that
    * another crate uses in a way that leads to no file. The plan follows it.
    * `unreadable-markdown` names a Markdown page whose links are unknown. The

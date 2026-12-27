@@ -12,7 +12,7 @@ enum LocalValue {
     Router,
     SavedCall(String),
     Hono(usize),
-    Function(Callable),
+    Function(Callable, Option<u32>),
     ReassignedBuilder,
     Unknown,
 }
@@ -63,28 +63,31 @@ impl ConstStringScopes {
         let constants = lookup(self.module_scope().then_some(&self.constants));
         if let Some(scope) = self.scopes.last_mut() {
             // Visiting a hoisted declaration does not execute another assignment.
-            scope
-                .entry(name.to_owned())
-                .or_insert_with(|| LocalValue::Function(Callable::function(function, &constants)));
+            scope.entry(name.to_owned()).or_insert_with(|| {
+                LocalValue::Function(
+                    Callable::function(function, &constants),
+                    Some(function.params.span.start),
+                )
+            });
         }
     }
 
     pub(super) fn callable_export(&self, name: &str) -> Option<&HonoExport> {
         match self.lookup(name)? {
             LocalValue::ReassignedBuilder => Some(&HonoExport::PathBuilder(None)),
-            LocalValue::Function(Callable::Direct(value)) => Some(value),
-            LocalValue::Function(Callable::Factory(_)) => Some(&HonoExport::Handler),
+            LocalValue::Function(Callable::Direct(value), _) => Some(value),
+            LocalValue::Function(Callable::Factory(_), _) => Some(&HonoExport::Handler),
             _ => None,
         }
     }
     pub(super) fn bind_handler(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
             let handler = Callable::Direct(HonoExport::Handler);
-            scope.insert(name.to_owned(), LocalValue::Function(handler));
+            scope.insert(name.to_owned(), LocalValue::Function(handler, None));
         }
     }
     pub(super) fn is_handler(&self, name: &str) -> bool {
-        matches!(self.lookup(name), Some(LocalValue::Function(_)))
+        matches!(self.lookup(name), Some(LocalValue::Function(_, _)))
     }
     pub(super) fn is_unbound(&self, name: &str) -> bool {
         self.lookup(name).is_none()
@@ -103,12 +106,30 @@ impl ConstStringScopes {
         }
     }
 
+    // A local binding masks both imports and top-level function declarations.
+    pub(super) fn shadows_module(&self, name: &str) -> bool {
+        self.scopes
+            .iter()
+            .skip(1)
+            .rev()
+            .any(|scope| scope.contains_key(name))
+    }
+
+    pub(super) fn local_function(&self, name: &str) -> Option<String> {
+        match self.lookup(name)? {
+            LocalValue::Function(_, Some(start)) => Some(format!("plugin@{start}")),
+            _ => None,
+        }
+    }
+
     pub(super) fn module_scope(&self) -> bool {
         self.scopes.len() == 1
     }
 
     pub(super) fn is_receiver(&self, name: &str) -> bool {
-        matches!(self.lookup(name), Some(LocalValue::Receiver(_)))
+        name.starts_with("plugin@")
+            || name.starts_with("callback@")
+            || matches!(self.lookup(name), Some(LocalValue::Receiver(_)))
     }
 
     pub(super) fn receiver<'a>(&'a self, name: &'a str) -> &'a str {

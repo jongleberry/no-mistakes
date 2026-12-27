@@ -101,7 +101,13 @@ impl<'a> ServerRouteVisitor<'a> {
                 }
                 _ => self.plugin_source(expr),
             });
-        if let Some((source, imported)) = source {
+        // Dynamic require already contributes module evidence to autoload's
+        // sibling warning. A factory call has no such import to follow.
+        let factory = matches!(call.arguments.first(), Some(Argument::CallExpression(w))
+            if !w.callee.is_specific_id("require"));
+        if source.is_some() || (!bound && factory) {
+            // Defer an untraceable registration until the caller is known to be Fastify.
+            let (source, imported) = source.unwrap_or_default();
             self.facts.plugin_mounts.push(PluginMount {
                 bound,
                 imported,

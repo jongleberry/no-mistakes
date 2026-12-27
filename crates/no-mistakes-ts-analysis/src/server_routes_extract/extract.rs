@@ -154,11 +154,11 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
-        self.visit_plugin(&func.params, |v| v.visit_factory_function(func, flags));
+        self.visit_factory_function(func, flags);
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        self.visit_plugin(&arrow.params, |v| v.visit_bun_arrow(arrow));
+        self.visit_bun_arrow(arrow);
     }
 
     fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {

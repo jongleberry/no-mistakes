@@ -13,12 +13,14 @@ impl ConstStringScopes {
         };
         let constants = lookup(self.module_scope().then_some(&self.constants));
         let value = match init.map(Expression::get_inner_expression) {
-            Some(Expression::FunctionExpression(function)) => {
-                LocalValue::Function(Callable::function(function, &constants))
-            }
-            Some(Expression::ArrowFunctionExpression(arrow)) => {
-                LocalValue::Function(Callable::arrow(arrow, &constants))
-            }
+            Some(Expression::FunctionExpression(function)) => LocalValue::Function(
+                Callable::function(function, &constants),
+                Some(function.params.span.start),
+            ),
+            Some(Expression::ArrowFunctionExpression(arrow)) => LocalValue::Function(
+                Callable::arrow(arrow, &constants),
+                Some(arrow.params.span.start),
+            ),
             Some(Expression::CallExpression(call)) => match call.callee.get_inner_expression() {
                 Expression::StaticMemberExpression(m) if m.property.name == "withTypeProvider" => {
                     super::super::helpers::object_identifier(&m.object)
@@ -26,10 +28,10 @@ impl ConstStringScopes {
                         .unwrap_or(LocalValue::Unknown)
                 }
                 Expression::Identifier(id) => match self.lookup(id.name.as_str()) {
-                    Some(LocalValue::Function(Callable::Factory(value))) => {
-                        LocalValue::Function(Callable::Direct(value.clone()))
+                    Some(LocalValue::Function(Callable::Factory(value), _)) => {
+                        LocalValue::Function(Callable::Direct(value.clone()), None)
                     }
-                    Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))) => {
+                    Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)), _)) => {
                         LocalValue::DynamicPath
                     }
                     _ => LocalValue::SavedCall(id.name.to_string()),

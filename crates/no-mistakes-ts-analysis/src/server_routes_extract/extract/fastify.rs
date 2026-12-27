@@ -93,15 +93,22 @@ impl<'a> ServerRouteVisitor<'a> {
                 false
             }
             "register" => {
-                let param = match call.arguments.first() {
-                    Some(Argument::ArrowFunctionExpression(f)) => f.params.items.first(),
-                    Some(Argument::FunctionExpression(f)) => f.params.items.first(),
+                let params = match call.arguments.first() {
+                    Some(Argument::ArrowFunctionExpression(f)) => Some(&f.params),
+                    Some(Argument::FunctionExpression(f)) => Some(&f.params),
                     _ => None,
                 };
-                let Some(name) = param.and_then(|p| binding_name(&p.pattern)) else {
+                let Some(params) = params.filter(|p| {
+                    p.items
+                        .first()
+                        .and_then(|p| binding_name(&p.pattern))
+                        .is_some()
+                }) else {
                     self.register_plugin(call, parent, binding.is_some());
                     return false;
                 };
+                let name = format!("callback@{}", params.span.start);
+                self.plugin_params.insert(params.span.start, name.clone());
                 let path = plugin_prefix(call).map(|prefix| {
                     join_paths_for_matching(
                         binding

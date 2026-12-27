@@ -11,9 +11,7 @@ impl<'a> ServerRouteVisitor<'a> {
         init: &Expression<'_>,
         commonjs_source: Option<&str>,
     ) {
-        if self.const_strings.module_scope() {
-            self.index_wrapped_plugin(name, init);
-        }
+        self.index_plugin_binding(name, init);
         if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
             self.client_http_names.insert(name.to_owned());
         }

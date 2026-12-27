@@ -37,6 +37,7 @@ impl<'a> ServerRouteVisitor<'a> {
             self.facts.plugin_name = self.facts.exports.get("default").cloned();
         }
         self.resolve_plugin_exports(program);
+        self.retain_registering_helpers();
         if let Some(key) = self
             .facts
             .plugin_name

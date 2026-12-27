@@ -10,11 +10,14 @@ impl ServerRouteVisitor<'_> {
             return false;
         };
         let loader = match plugin {
-            Expression::Identifier(id) => self
-                .facts
-                .imports
-                .iter()
-                .any(|i| i.source == "@fastify/autoload" && i.local == id.name.as_str()),
+            Expression::Identifier(id) => {
+                !self.const_strings.shadows_module(id.name.as_str())
+                    && self
+                        .facts
+                        .imports
+                        .iter()
+                        .any(|i| i.source == "@fastify/autoload" && i.local == id.name.as_str())
+            }
             _ => {
                 super::super::commonjs::server_module_from_require(plugin).as_deref()
                     == Some("@fastify/autoload")

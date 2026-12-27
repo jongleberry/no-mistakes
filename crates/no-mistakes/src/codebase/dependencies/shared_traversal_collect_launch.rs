@@ -27,9 +27,9 @@ fn answered_files<'a>(nodes: [&'a [NodeId]; 2], entries: &'a [graph::NodeEntry])
         .collect()
 }
 
-/// The unreadable launches and undecided Rust names that can change this answer.
-/// Each follows the relationship whose edge it stands in for: a launch
-/// `process`, a name `rust-use`.
+/// Unreadable launches, undecided Rust names and omitted server routes can
+/// change the answer. Each follows its missing edge kind (`process`,
+/// `rust-use`, or `route-ref` and `http-call` for routes).
 fn graph_gap_diagnostics(
     use_symbols: bool,
     shared: &SharedTraversalContext,

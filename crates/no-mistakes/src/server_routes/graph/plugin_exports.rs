@@ -71,6 +71,9 @@ fn select(
     source: &Path,
     mount: &PluginMount,
 ) -> Option<Selection> {
+    if mount.imported.is_empty() {
+        return None;
+    }
     let first = if mount.source.is_empty() {
         source.to_owned()
     } else {
@@ -88,7 +91,7 @@ fn select(
         let forward = forward(file, &name, local);
         if let Some((spec, imported)) = forward {
             if spec == "@fastify/autoload" && imported == "default" {
-                return Some(Selection::Loader);
+                return mount.wrapper.is_none().then_some(Selection::Loader);
             }
             if let Some(next) = resolver.resolve(spec, &path) {
                 pending.push((next, imported.clone()));
@@ -135,6 +138,14 @@ fn select(
             receiver,
             scope: mount.wrapper.unwrap_or(scope),
         });
+    }
+    // An opaque factory may take configuration from a module with unrelated routes.
+    if mount.wrapper == Some(PluginScope::Unknown)
+        && found
+            .as_ref()
+            .is_none_or(|target| target.receiver.is_none())
+    {
+        return None;
     }
     Some(Selection::Plugin(found.unwrap_or(Target {
         path: first,

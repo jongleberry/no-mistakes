@@ -7,6 +7,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 struct Snapshot<'a> {
     live: Rc<LiveDefinitions<'a>>,
+    origins: Rc<super::session::Origins<'a>>,
     parents: TableParents,
     temporaries: Temporaries,
     search_path: SearchPath,
@@ -29,6 +30,7 @@ impl<'a> Session<'a> {
     fn snapshot(&self) -> Snapshot<'a> {
         Snapshot {
             live: Rc::clone(&self.live),
+            origins: Rc::clone(&self.origins),
             parents: self.parents.clone(),
             temporaries: self.temporaries.clone(),
             search_path: self.search_path.clone(),
@@ -37,6 +39,7 @@ impl<'a> Session<'a> {
 
     fn restore(&mut self, snapshot: Snapshot<'a>, search_path: bool) {
         self.live = snapshot.live;
+        self.origins = snapshot.origins;
         self.parents = snapshot.parents;
         self.temporaries = snapshot.temporaries;
         if search_path {
@@ -45,13 +48,20 @@ impl<'a> Session<'a> {
     }
 
     fn forget_state(&mut self) {
-        self.live = Rc::default();
+        self.clear_definitions();
+        self.doubt_origins();
         self.parents = TableParents::unknown();
         self.temporaries.forget();
     }
 
     pub(super) fn in_transaction(&self) -> bool {
         self.transactions.open.is_some() || self.transactions.unknown
+    }
+
+    pub(super) fn disconnect(&mut self) {
+        if self.transactions.open.is_some() {
+            self.end(false, true);
+        }
     }
 
     pub(super) fn begin(&mut self) {

@@ -3,6 +3,9 @@ use super::*;
 // In `expected.json`:
 // - `imports`: the renamed self::mail::Welcome and its re-export share one source path.
 // - `edges`: the raw count repeats a Go use that both the package link and name match report.
+//   For Rails, only admin/users#index reaches Admin::UsersController. The
+//   six unqualified routes (one GET and five resources) reach UsersController.
+//   Four qualified reads also reach the explicit Admin namespace in services.
 // - `from . import models` names the users package as well as its member. Its
 //   initializer also appears through the resolved module path before deduplication.
 

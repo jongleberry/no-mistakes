@@ -39,6 +39,10 @@ fn finding(
         format!(
             "nests shell commands deeper than this rule reads at `{url}`, so downloads there are not checked. Move the download to a command directly in the script."
         )
+    } else if hit.uncertain_stdout {
+        format!(
+            "may save the curl response from `{url}` because an earlier command may redirect stdout. Use a literal command name or make the response destination explicit so the integrity check can determine whether the bytes are saved."
+        )
     } else if hit.indirect_command {
         format!(
             "downloader command is unanalyzable at effort low; call `{command}` directly with literal HTTP(S) URL arguments instead of a command alias."

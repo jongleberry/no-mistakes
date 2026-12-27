@@ -16,7 +16,7 @@ pub(super) use barriers::Barriers;
 use signature::function_identity;
 pub(crate) use signature::pg_catalog_type_alias;
 
-pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
+pub(super) fn record(statement: &Statement, line: usize, ordinal: usize, out: &mut Vec<Event>) {
     if session::record(statement, out) {
         return;
     }
@@ -41,7 +41,7 @@ pub(super) fn record(statement: &Statement, line: usize, out: &mut Vec<Event>) {
                         argument_types: None,
                     },
                     unqualified_index_table: (index.table_name.0.len() == 1).then(|| table.clone()),
-                    index_owner: Some(alter_table::index_owner(index, [schema, table])),
+                    index_owner: Some(alter_table::index_owner(index, [schema, table], ordinal)),
                     line,
                 });
             }

@@ -63,34 +63,17 @@ pub(super) fn collect_alter_table(
                 constraint,
                 not_valid,
             } => {
-                match constraint {
-                    TableConstraint::ForeignKey(fk) => {
-                        facts
-                            .foreign_keys
-                            .push(fk_metadata(&table_name, None, fk, line));
-                    }
-                    TableConstraint::Unique(unique) => {
-                        facts
-                            .indexes
-                            .push(super::indexes::covering_from_index_columns(
-                                &alter.name,
-                                &unique.columns,
-                                line,
-                                source_order,
-                            ));
-                    }
-                    TableConstraint::PrimaryKey(primary) => {
-                        facts
-                            .indexes
-                            .push(super::indexes::covering_from_index_columns(
-                                &alter.name,
-                                &primary.columns,
-                                line,
-                                source_order,
-                            ));
-                    }
-                    _ => {}
+                if let TableConstraint::ForeignKey(fk) = constraint {
+                    facts
+                        .foreign_keys
+                        .push(fk_metadata(&table_name, None, fk, line));
                 }
+                facts.indexes.extend(super::indexes::covering_constraint(
+                    &alter.name,
+                    constraint,
+                    line,
+                    source_order,
+                ));
                 if let Some(kind) = unnamed_fk_or_check_kind(constraint) {
                     facts.unnamed_constraints.push(SqlUnnamedConstraint {
                         table_name: table_name.clone(),

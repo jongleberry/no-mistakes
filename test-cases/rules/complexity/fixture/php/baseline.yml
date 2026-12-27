@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/branch.php", "src/names.php", "src/blocks.php"]
+    options:
+      max: 2
+      baselineFile: baseline.json

@@ -3,7 +3,7 @@ use crate::extract_model::FileData;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
     Declaration, ExportAllDeclaration, ExportDeclaration, ExportFromDeclaration,
-    ExportNamedDeclaration, Expression,
+    ExportNamedDeclaration, Expression, VariableDeclarationKind,
 };
 
 pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDeclaration<'_>) {
@@ -31,7 +31,28 @@ pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDecl
 }
 
 /// `export { local }` can appear before `const local = new Queue(...)`.
-pub(crate) fn publish_reexported_queues(facts: &mut FileData) {
+pub(crate) fn publish_reexported_queues(facts: &mut FileData, program: &oxc_ast::ast::Program<'_>) {
+    if facts.reexports.is_empty() {
+        return;
+    }
+    // Inspect only module declarations. The visitor's spelling map includes
+    // nested scopes and would also miss declarations after the export list.
+    for statement in &program.body {
+        let oxc_ast::ast::Statement::VariableDeclaration(vars) = statement else {
+            continue;
+        };
+        if vars.kind != VariableDeclarationKind::Const {
+            continue;
+        }
+        for decl in &vars.declarations {
+            if let (Some(name), Some(value)) = (
+                binding_name(&decl.id),
+                decl.init.as_ref().and_then(static_string),
+            ) {
+                facts.named_job_strings.insert(name, value);
+            }
+        }
+    }
     let copied = facts
         .reexports
         .iter()
@@ -92,6 +113,12 @@ pub(crate) fn note_exported_declaration(
                     continue;
                 };
                 visitor.facts.exported_values.insert(name.clone());
+                if matches!(
+                    var_decl.kind,
+                    VariableDeclarationKind::Let | VariableDeclarationKind::Var
+                ) {
+                    visitor.facts.mutable_exported_strings.insert(name.clone());
+                }
                 if let Some(Expression::Identifier(id)) = declarator
                     .init
                     .as_ref()

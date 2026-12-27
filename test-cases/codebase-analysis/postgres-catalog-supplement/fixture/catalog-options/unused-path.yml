@@ -1,0 +1,10 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    options: { schemaCatalogPath: nope.json }
+  - rule: postgres-fk-index
+    scope: repository
+    options: { schemaCatalogPath: nope.json }
+  - rule: postgres-no-offset
+    scope: repository
+    options: { executorNames: [], schemaCatalogPath: nope.json }

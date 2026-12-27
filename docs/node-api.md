@@ -68,7 +68,7 @@ Async `check()` and `analyzeProject()` apply configured `forbidden-calls` callba
 
 Configured `lint-rule-enforcement` and `forbidden-lint-suppressions` share Biome, legacy ESLint and TypeScript findings across asynchronous `check()` and `analyzeProject()` check reports.
 
-`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C# and Swift. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
+`complexity()` returns per-function McCabe scores for JavaScript, TypeScript, Rust, C#, Swift, PHP, Ruby, Go and Python. The CLI and async `check()` and `analyzeProject()` check reports use the same scores for `complexity` and coverage-based `crap` findings.
 
 `postgresLockInventory()` returns the same report as `postgres lock-inventory`.
 With reason tracking enabled, optional `reasonCounts` summarizes declared
@@ -182,6 +182,20 @@ Configured `entrypoint-effect-barrier` runs through asynchronous `check()`
 and `analyzeProject()` reports with the same findings as CLI `check`. The
 exported `EntrypointEffectBarrierOptions`, `EntrypointEffectBarrierBarrier`,
 and `EntrypointEffectBarrierAllowEntry` types describe its YAML options.
+
+The CLI and Node share [source selection](configuration/filesystem.md).
+`DeclaredFilesystemConfig` exposes `skipFiles`, `maxFileSize` and `skipMinified`.
+For example, `callSites()` returns `partial: true` and names omitted callers
+in `incompleteFiles`. Dependency reports retain edges to those paths.
+`effects()` and `rscCallers()` add `partial: true` and `incompleteFiles` when
+skipped sources could hide calls or callers, including in `analyzeProject()`.
+`sqlRelations()` keeps skipped files in `unresolved` with reason
+`unreadable-file` and a `message` naming the filesystem setting.
+`complexity()` names skipped files and their reasons in `unanalyzable`.
+`importUsages()` omits files it cannot read or extract from `files` and
+identifies them in `warnings`, including files listed in `skipFiles`.
+`changesDiff()` applies the head configuration to both trees, resolving
+patterns relative to each tree's root.
 
 The asynchronous `check()` API reads `valueFlowExclude` from the selected
 configuration. A skipped graph prerequisite appears in `CheckReport.incomplete`

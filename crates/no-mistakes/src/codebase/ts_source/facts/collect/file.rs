@@ -62,6 +62,9 @@ fn collect_file_facts_unchecked(
 ) -> Option<TsFileFacts> {
     let source = match sources.read_source_path(path) {
         Ok(source) => source,
+        Err(error) if sources.skipped_source(path) => {
+            return Some(failure_facts(error.to_string()))
+        }
         Err(error) => {
             return Some(failure_facts(format!(
                 "failed to read {}: {error}",

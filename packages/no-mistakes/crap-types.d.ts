@@ -24,7 +24,7 @@ export interface CrapRuleOptions extends Omit<
   thresholds?: ComplexityFolderThreshold[];
   /** Default score ceiling (30). */
   max?: number;
-  /** Repository-relative LCOV report paths. */
+  /** Repository-relative paths to LCOV, Go cover profiles or coverage.py JSON reports. */
   lcovFiles?: string[];
   /** Functions to score (defaults to project scope). */
   scope?: CrapScope;

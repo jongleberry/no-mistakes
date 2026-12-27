@@ -48,9 +48,12 @@ pub(super) fn decide<'a>(
             let Some(column) = fk.column_names.first() else {
                 continue;
             };
-            let has_declared_index = declared
-                .get(&fk.table_name)
-                .is_some_and(|indexes| indexes.iter().any(|index| covers_declared(index, column)));
+            let has_declared_index = declared.get(&fk.table_name).is_some_and(|indexes| {
+                // Only replay can establish that a conditional column was added.
+                indexes
+                    .iter()
+                    .any(|index| !index.conditional_column && covers_declared(index, column))
+            });
             let verdict = match live(&history, &file, facts, fk) {
                 Fate::Live(relation, key) => judge(&history, relation, &key),
                 Fate::Removed => IndexVerdict::Removed,

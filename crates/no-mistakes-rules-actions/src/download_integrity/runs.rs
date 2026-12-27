@@ -47,7 +47,7 @@ impl Policy<'_> {
     }
 
     fn record(&self, diagnostics: &mut AnalysisDiagnostics, hit: &Hit, finding: RuleFinding) {
-        let policy = if hit.too_deep {
+        let policy = if hit.too_deep || hit.uncertain_stdout {
             Some(self.unanalyzable)
         } else {
             self.low.filter(|_| hit.unanalyzable)

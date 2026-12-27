@@ -1,6 +1,6 @@
 use super::declaration_lines::DeclarationLines;
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
-use super::source_text::{collect_files_parallel, SourceLanguage};
+use super::source_text::{collect_with_details, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "ruby_http.rs"]
 mod http;
@@ -21,18 +21,27 @@ pub(crate) fn collect_ruby_facts(
 ) -> LangFactMap {
     let roots = configured_roots(root, apps);
     let files = files_under(all_files, &roots, "rb");
-    let mut facts = collect_files_parallel(files, SourceLanguage::Ruby, sources, |path, source| {
-        parse_ruby_file(path, &roots, apps, source)
-    });
-    zeitwerk::attach_zeitwerk_refs(&mut facts, &roots, all_files);
+    let (mut facts, reads) =
+        collect_with_details(files, SourceLanguage::Ruby, sources, |path, source| {
+            parse_ruby_file(path, &roots, apps, source)
+        });
+    zeitwerk::attach_zeitwerk_refs(&mut facts, reads);
     facts
 }
 
-fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str) -> LangFileFacts {
+fn parse_ruby_file(
+    path: &Path,
+    roots: &[PathBuf],
+    apps: &[String],
+    source: &str,
+) -> (LangFileFacts, (PathBuf, zeitwerk::Reads)) {
     let text = strip_comments_keep_strings(source);
-    let declaration_lines = extract_ruby_declarations(&super::syntax_mask::ruby(source));
+    let mut reads = zeitwerk::Reads::default();
+    let code = super::syntax_mask::ruby(source, |node| reads.record(source, node));
+
+    let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
-    LangFileFacts {
+    let facts = LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         // `files_under` already scoped this path to a configured root, so the
@@ -41,7 +50,7 @@ fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str
         imports: extract_requires(&text, path, roots),
         declarations,
         declaration_lines,
-        references: extract_static_consts(&text),
+        references: reads.names.keys().cloned().collect(),
         route_handlers: http::extract_routes(&text),
         routes: Vec::new(),
         http_calls: super::http_clients::extract_ruby(&text),
@@ -50,7 +59,8 @@ fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str
         queue_workers: queue::extract_workers(&text),
         mods: Vec::new(),
         ..Default::default()
-    }
+    };
+    (facts, (path.to_owned(), reads))
 }
 
 fn ruby_module_key(path: &Path, roots: &[PathBuf]) -> Option<String> {
@@ -81,25 +91,6 @@ fn extract_requires(source: &str, path: &Path, roots: &[PathBuf]) -> Vec<String>
     imports.sort();
     imports.dedup();
     imports
-}
-
-fn extract_static_consts(source: &str) -> Vec<String> {
-    let mut names = Vec::new();
-    for cap in ruby_const_re().captures_iter(source) {
-        let matched = cap.get(1).expect("ruby const capture includes group 1");
-        let before = &source[..matched.start()];
-        let after = &source[matched.end()..];
-        if after.trim_start().starts_with(".constantize")
-            || before.ends_with('"')
-            || before.ends_with('\'')
-        {
-            continue;
-        }
-        names.push(matched.as_str().to_string());
-    }
-    names.sort();
-    names.dedup();
-    names
 }
 
 fn extract_named(source: &str, re: &Regex) -> Vec<String> {
@@ -158,11 +149,4 @@ fn extract_ruby_declarations(source: &str) -> DeclarationLines {
 fn ruby_decl_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?m)^\s*(?:class|module)\s+([A-Z][\w:]*)").expect("decl"))
-}
-
-fn ruby_const_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\b([A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*)\b").expect("const")
-    })
 }

@@ -42,7 +42,7 @@ pub fn finalize_domain_checks(input: FinalizeInput<'_>) -> Result<CheckResults> 
     let warnings::CollectedWarnings {
         mut warnings,
         analysis_warning_count,
-    } = warnings::collect(root, facts, config, react_warning, &mut completed);
+    } = warnings::collect(root, facts, config, react_warning, &mut completed, sources);
     let task_advisories = advisories::take_from(&mut completed);
     let CompletedDomainChecks {
         mut react,

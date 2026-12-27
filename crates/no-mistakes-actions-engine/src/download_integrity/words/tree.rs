@@ -3,6 +3,7 @@ use crate::mask::mask_github_expressions;
 use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
+mod functions;
 mod heredoc;
 #[cfg(test)]
 mod parity_tests;
@@ -15,6 +16,7 @@ mod test_cmd;
 mod tests;
 mod walk;
 mod word;
+use word::{plain_word, plain_word_text, substitution_body};
 
 /// Parses a Bourne shell script with `tree-sitter-bash`, falling back to the
 /// hand scanner when GitHub expressions are unclosed or the tree has errors.
@@ -76,6 +78,8 @@ pub(super) struct Walker<'a> {
     unread_heredoc_substitution: Option<usize>,
     pub(super) unsupported: bool,
     scoped: bool,
+    shell_end: Option<usize>,
+    functions: Vec<functions::Function<'a>>,
 }
 
 impl<'a> Walker<'a> {
@@ -97,6 +101,8 @@ impl<'a> Walker<'a> {
             unread_heredoc_substitution: None,
             unsupported: false,
             scoped: false,
+            shell_end: None,
+            functions: Vec::new(),
         }
     }
 
@@ -104,6 +110,7 @@ impl<'a> Walker<'a> {
         if self.unsupported {
             return None;
         }
+        self.apply_functions();
         self.commands.sort_by_key(|command| command.anchor);
         self.heredoc_ranges.sort_by_key(|range| range.start);
         Some(Parse {
@@ -176,16 +183,17 @@ impl<'a> Walker<'a> {
         pipeline: bool,
         pipes_to_next: bool,
     ) {
-        self.commands.push(Command {
+        let mut command = Command {
             anchor: self.char_offset(node.start_byte()),
+            shell_end: self.shell_end,
+            conditional: functions::conditional(node),
             dynamic,
             pipeline,
             pipes_to_next,
-            redirected_output: walk::redirects_output(node, self.script),
             words,
             ..Command::default()
-        });
+        };
+        command.inspect_redirect(walk::redirects_output(node, self.script));
+        self.commands.push(command);
     }
 }
-
-use word::{plain_word, plain_word_text, substitution_body};

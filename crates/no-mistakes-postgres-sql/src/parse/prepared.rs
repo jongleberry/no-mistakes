@@ -30,6 +30,20 @@ impl<'a> PreparedSql<'a> {
         }
     }
 
+    /// Map rewritten token spans back before building any AST or source facts.
+    pub fn with_mapped_tokens(
+        source: &'a str,
+        rewritten: &str,
+        restore: impl FnMut(&mut TokenWithSpan),
+    ) -> Option<Self> {
+        let retry = PreparedSql::new(rewritten);
+        let mut tokens = retry.located().ok()?.clone();
+        tokens.iter_mut().for_each(restore);
+        let mut original = Self::new(source);
+        original.tokens = OnceCell::from(Ok(tokens));
+        Some(original)
+    }
+
     pub(crate) fn recover_statements(
         &self,
         sql: &str,

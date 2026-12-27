@@ -6,15 +6,8 @@ mod calls;
 mod expressions;
 mod markers;
 
-pub(super) fn file_parameters(source: &str) -> Option<String> {
-    if !source.contains("%s") && !source.contains("%(") && !source.contains("%%") {
-        return None;
-    }
-    let mut sql = super::literal_sql::LiteralSql::new();
-    sql.text = source.to_owned();
-    markers::translate(&mut sql, Driver::Psycopg2)?;
-    Some(sql.text)
-}
+mod files;
+pub(super) use files::file_parameters;
 mod names;
 mod statements;
 use names::Scope;

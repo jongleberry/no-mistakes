@@ -19,10 +19,21 @@ static MARKER: LazyLock<Regex> = LazyLock::new(|| {
 /// Turn markers into PostgreSQL parameters and `%%` into `%`.
 /// `None` when the driver would raise instead of sending the query.
 pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
+    sql.replace(&replacements(&sql.text, driver)?);
+    if driver == Driver::Psycopg2 {
+        parenthesize_in_parameters(sql);
+    }
+    Some(())
+}
+
+pub(super) fn replacements(
+    text: &str,
+    driver: Driver,
+) -> Option<Vec<(std::ops::Range<usize>, String)>> {
     let mut names: Vec<(&str, &str)> = Vec::new();
     let mut positional = 0;
     let mut edits = Vec::new();
-    for marker in MARKER.captures_iter(&sql.text) {
+    for marker in MARKER.captures_iter(text) {
         let name = marker.get(1).map(|name| name.as_str());
         let format = marker.get(2).map(|format| format.as_str());
         // Psycopg 3's pattern stops at a line break, so it sends such a `%`, and
@@ -63,11 +74,7 @@ pub(super) fn translate(sql: &mut LiteralSql, driver: Driver) -> Option<()> {
     if positional > 0 && !names.is_empty() {
         return None;
     }
-    sql.replace(&edits);
-    if driver == Driver::Psycopg2 {
-        parenthesize_in_parameters(sql);
-    }
-    Some(())
+    Some(edits)
 }
 
 /// Psycopg 2 writes a tuple as `(1, 2)`, so `IN %s` is ordinary code there.

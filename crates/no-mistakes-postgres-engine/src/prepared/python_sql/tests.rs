@@ -60,3 +60,20 @@ fn psycopg2_profiles_select_only_configured_driver_and_methods() {
     assert!(many_only.iter().all(|call| call.callee == "executemany"));
     assert_eq!(exec_only.len() + many_only.len(), both.len());
 }
+
+#[test]
+fn translated_files_retain_original_lock_locations() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/python-files/coordinates.sql"
+    ));
+    let prepared = super::file_parameters(source).unwrap();
+    assert_eq!(prepared.parse_policy().unwrap().len(), 2);
+    let positions = prepared
+        .tokens()
+        .iter()
+        .filter(|token| token.token.to_string() == "FOR")
+        .map(|token| (token.span.start.line, token.span.start.column))
+        .collect::<Vec<_>>();
+    assert_eq!(positions, [(1, 35), (2, 44)]);
+}

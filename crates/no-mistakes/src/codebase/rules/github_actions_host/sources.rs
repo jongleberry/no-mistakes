@@ -119,3 +119,13 @@ impl NoMistakesActionsHost<'_> {
             .collect()
     }
 }
+
+impl no_mistakes_actions_engine::host::ContainerHost for NoMistakesActionsHost<'_> {
+    fn dockerfile_document(
+        &self,
+        path: &Path,
+        source: Arc<str>,
+    ) -> Arc<crate::codebase::dockerfile_document::DockerfileDocument> {
+        self.sources.dockerfile_document(path, source)
+    }
+}

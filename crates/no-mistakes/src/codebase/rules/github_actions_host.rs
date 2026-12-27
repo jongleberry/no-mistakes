@@ -194,13 +194,3 @@ impl ActionsRuleHost for NoMistakesActionsHost<'_> {
         self.config.rule_application_origins(rule_id)
     }
 }
-
-impl no_mistakes_actions_engine::host::ContainerHost for NoMistakesActionsHost<'_> {
-    fn dockerfile_document(
-        &self,
-        path: &Path,
-        source: Arc<str>,
-    ) -> Arc<crate::codebase::dockerfile_document::DockerfileDocument> {
-        self.sources.dockerfile_document(path, source)
-    }
-}

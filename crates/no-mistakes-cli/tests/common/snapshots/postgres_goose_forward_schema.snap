@@ -37,5 +37,34 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [],
       "warnings": []
     }
+  },
+  "goose-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001_a.sql",
+          "line": 4,
+          "message": "m/001_a.sql:4: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE countries;",
+          "target": "TRUNCATE"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

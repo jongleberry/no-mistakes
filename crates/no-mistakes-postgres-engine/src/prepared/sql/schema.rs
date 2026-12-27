@@ -53,9 +53,33 @@ pub(super) fn project(
             errors.as_slice(),
         )
     };
-    let mut value = no_mistakes_postgres_sql::migration::extract_from_parsed_with_failures(
-        source, schema, &functions, gaps, sources, locations,
-    );
+    // Dynamic DDL is extracted from source spans. Blank rollback lines at
+    // their original byte offsets using the tokenizer's section boundaries.
+    let mut sql = std::borrow::Cow::Borrowed(source);
+    if !rollback.is_empty() {
+        let mut offset = 0;
+        for (index, line) in source.split_inclusive('\n').enumerate() {
+            if !forward(index + 1) {
+                let end = offset + line.trim_end_matches(['\r', '\n']).len();
+                sql.to_mut()
+                    .replace_range(offset..end, &" ".repeat(end - offset));
+            }
+            offset += line.len();
+        }
+    }
+    use no_mistakes_postgres_sql::migration::extract_from_parsed_with_failures as extract;
+    let mut value = extract(&sql, schema, &functions, gaps, sources, locations);
+    if !rollback.is_empty() {
+        // Rollbacks must still obey script policies. Reuse the full AST,
+        // including transaction boundaries, without changing the live schema.
+        let script = extract(source, statements, &[], failures, &tokens, locs);
+        value.statement_kinds = script.statement_kinds;
+        value.setting_uses = script.setting_uses;
+        value.clause_uses = script.clause_uses;
+        value.single_statement_transactions = script.single_statement_transactions;
+        value.trigger_row_lock_lines = script.trigger_row_lock_lines;
+        value.declared_identifiers = script.declared_identifiers;
+    }
     if plan.postgres_sql_failure_lines {
         value.unanalyzable_sql_lines = no_mistakes_postgres_sql::parse::statement_failure_lines(
             source,

@@ -1,4 +1,5 @@
 mod autoload;
+mod metadata;
 use super::{
     const_string,
     helpers::{binding_name, object_identifier},
@@ -78,30 +79,44 @@ impl<'a> ServerRouteVisitor<'a> {
                     self.warn_route(call.span.start, "Cannot resolve Fastify plugin receiver");
                     return false;
                 };
-                let Some(prefix) = plugin_prefix(call) else {
-                    self.warn_route(call.span.start, "Cannot resolve Fastify register prefix");
-                    return true;
-                };
-                let path = join_paths_for_matching(
-                    binding.prefixes.first().map_or("", String::as_str),
-                    &prefix,
-                );
+                let path = plugin_prefix(call).map(|prefix| {
+                    join_paths_for_matching(
+                        binding.prefixes.first().map_or("", String::as_str),
+                        &prefix,
+                    )
+                });
                 let old = self
                     .facts
                     .bindings
                     .insert(name.clone(), Binding::new(Framework::Fastify, None));
                 let start = self.facts.routes.len();
+                let first_load = self.facts.autoloads.len();
                 walk::walk_call_expression(self, call);
+                for load in &mut self.facts.autoloads[first_load..] {
+                    if load.parent == name {
+                        load.parent.clone_from(&parent);
+                        if let (Some(path), Some(opts)) = (&path, &mut load.options) {
+                            opts.outer = join_paths_for_matching(path, &opts.outer);
+                        } else {
+                            load.options = None;
+                        }
+                    }
+                }
+                self.facts.bindings.remove(&name);
+                if let Some(old) = old {
+                    self.facts.bindings.insert(name.clone(), old);
+                }
+                let Some(path) = path else {
+                    self.facts.routes.truncate(start);
+                    self.warn_route(call.span.start, "Cannot resolve Fastify register prefix");
+                    return true;
+                };
                 for site in &mut self.facts.routes[start..] {
                     if site.binding == name {
                         site.raw_path = join_paths_for_matching(&path, &site.raw_path);
                         site.path.clone_from(&site.raw_path);
                         site.binding.clone_from(&parent);
                     }
-                }
-                self.facts.bindings.remove(&name);
-                if let Some(old) = old {
-                    self.facts.bindings.insert(name, old);
                 }
                 true
             }

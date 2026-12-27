@@ -115,48 +115,9 @@ fn directory_options(obj: &ObjectExpression<'_>) -> Option<DirectoryOptions> {
     };
     Some(DirectoryOptions {
         prefix,
+        outer: String::new(),
+        append: boolean("appendAutoPrefix", false)?,
         directories: boolean("dirNameRoutePrefix", true)?,
         params: boolean("routeParams", false)?,
     })
-}
-
-impl ServerRouteVisitor<'_> {
-    pub(in crate::server_routes_extract::extract) fn plugin_option(
-        &mut self,
-        name: &str,
-        expr: &Expression<'_>,
-    ) {
-        let prefix = match (name, expr) {
-            ("prefixOverride" | "autoPrefix", _) => const_string(expr),
-            ("autoConfig", Expression::ObjectExpression(obj)) => match option(obj, "prefix") {
-                Ok(None) => return,
-                Ok(Some(value)) => const_string(value),
-                Err(()) => None,
-            },
-            ("autoConfig", _) => None,
-            _ => return,
-        };
-        self.facts.plugin_prefixes.insert(name.to_owned(), prefix);
-    }
-
-    pub(in crate::server_routes_extract::extract) fn plugin_assignment(
-        &mut self,
-        expr: &oxc_ast::ast::AssignmentExpression<'_>,
-    ) {
-        if let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(m) = &expr.left {
-            if m.property.name == "exports"
-                && matches!(&m.object, Expression::Identifier(id) if id.name == "module")
-            {
-                let params = match &expr.right {
-                    Expression::FunctionExpression(f) => Some(&f.params),
-                    Expression::ArrowFunctionExpression(f) => Some(&f.params),
-                    _ => None,
-                };
-                self.facts.plugin_receiver = params
-                    .and_then(|p| p.items.first())
-                    .and_then(|p| super::binding_name(&p.pattern));
-            }
-            self.plugin_option(m.property.name.as_str(), &expr.right);
-        }
-    }
 }

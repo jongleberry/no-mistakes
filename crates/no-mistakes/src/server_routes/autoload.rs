@@ -10,6 +10,14 @@ pub(super) fn resolve(
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
+    if !facts.values().any(|file| !file.autoloads.is_empty()) {
+        return;
+    }
+    let indexed: std::collections::HashSet<_> = facts
+        .keys()
+        .filter(|p| is_index(p))
+        .filter_map(|p| p.parent())
+        .collect();
     for (source, file) in facts {
         for load in &file.autoloads {
             let mut unknown = load.dir.is_none() || load.options.is_none();
@@ -32,12 +40,15 @@ pub(super) fn resolve(
                     None if child.plugin_receiver.is_some() => folder,
                     None => continue,
                 };
+                // An index excludes sibling modules. A mount without a path
+                // also prevents the graph's unmounted local-path fallback.
+                let skipped = indexed.contains(folder) && !is_index(path);
                 let prefix = load
                     .options
                     .as_ref()
-                    .filter(|_| load.dir.is_some())
+                    .filter(|_| load.dir.is_some() && !skipped)
                     .and_then(|opts| directory_prefix(relative, opts, child));
-                unknown |= prefix.is_none();
+                unknown |= !skipped && prefix.is_none();
                 for binding in &child.route_bindings {
                     if child
                         .plugin_receiver
@@ -71,8 +82,24 @@ pub(super) fn resolve(
     }
 }
 
+fn is_index(path: &Path) -> bool {
+    path.file_stem()
+        .is_some_and(|name| name.eq_ignore_ascii_case("index"))
+        && matches!(
+            path.extension().and_then(|ext| ext.to_str()),
+            Some("ts" | "js" | "mjs" | "cjs" | "mts" | "cts")
+        )
+}
+
 fn directory_prefix(relative: &Path, opts: &DirectoryOptions, child: &FileFacts) -> Option<String> {
-    let metadata = |name: &str| match child.plugin_prefixes.get(name) {
+    let assigned = child
+        .plugin_name
+        .as_ref()
+        .and_then(|name| child.plugin_assignments.get(name));
+    let metadata = |name: &str| match assigned
+        .and_then(|props| props.get(name))
+        .or_else(|| child.plugin_prefixes.get(name))
+    {
         Some(value) => value.clone().map(Some),
         None if child.exports.contains_key(name) => None,
         None => Some(None),
@@ -84,12 +111,14 @@ fn directory_prefix(relative: &Path, opts: &DirectoryOptions, child: &FileFacts)
             Some(value) => value.clone(),
             None => metadata("autoConfig")?.unwrap_or_default(),
         };
-        if let Some(value) = metadata("autoPrefix")? {
-            base = join_paths_for_matching(&base, &value);
-        } else if opts.directories {
+        let auto = metadata("autoPrefix")?;
+        if opts.directories && (opts.append || auto.is_none()) {
             for segment in relative {
                 base = join_paths_for_matching(&base, segment.to_str()?);
             }
+        }
+        if let Some(value) = auto {
+            base = join_paths_for_matching(&base, &value);
         }
         base
     };
@@ -100,5 +129,5 @@ fn directory_prefix(relative: &Path, opts: &DirectoryOptions, child: &FileFacts)
             prefix.replace("/_", "/:")
         };
     }
-    Some(prefix)
+    Some(join_paths_for_matching(&opts.outer, &prefix))
 }

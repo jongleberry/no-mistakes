@@ -10,7 +10,7 @@ impl<'a> ServerRouteVisitor<'a> {
             for decl in &var_decl.declarations {
                 if let Some(name) = binding_name(&decl.id) {
                     if let Some(value) = &decl.init {
-                        self.plugin_option(&name, value);
+                        self.plugin_option(None, &name, value);
                     }
                     self.facts.exports.insert(name.clone(), name);
                 }
@@ -27,6 +27,10 @@ impl<'a> ServerRouteVisitor<'a> {
             DefaultExport::FunctionDeclaration(f) => Some(&f.params),
             DefaultExport::ArrowFunctionExpression(f) => Some(&f.params),
             _ => None,
+        };
+        self.facts.plugin_name = match &export.declaration {
+            DefaultExport::FunctionDeclaration(f) => f.id.as_ref().map(|id| id.name.to_string()),
+            _ => default_export_name(&export.declaration),
         };
         self.facts.plugin_receiver = params
             .and_then(|p| p.items.first())

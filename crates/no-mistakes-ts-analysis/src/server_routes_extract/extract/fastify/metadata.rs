@@ -1,0 +1,66 @@
+use super::{const_string, option, ServerRouteVisitor};
+use oxc_ast::ast::Expression;
+
+impl ServerRouteVisitor<'_> {
+    pub(in crate::server_routes_extract::extract) fn plugin_option(
+        &mut self,
+        owner: Option<&str>,
+        name: &str,
+        expr: &Expression<'_>,
+    ) {
+        let prefix = match (name, expr) {
+            ("prefixOverride" | "autoPrefix", _) => const_string(expr),
+            ("autoConfig", Expression::ObjectExpression(obj)) => match option(obj, "prefix") {
+                Ok(None) => return,
+                Ok(Some(value)) => const_string(value),
+                Err(()) => None,
+            },
+            ("autoConfig", _) => None,
+            _ => return,
+        };
+        let target = match owner {
+            Some(name) => self
+                .facts
+                .plugin_assignments
+                .entry(name.to_owned())
+                .or_default(),
+            None => &mut self.facts.plugin_prefixes,
+        };
+        target.insert(name.to_owned(), prefix);
+    }
+
+    pub(in crate::server_routes_extract::extract) fn plugin_assignment(
+        &mut self,
+        expr: &oxc_ast::ast::AssignmentExpression<'_>,
+    ) {
+        if let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(m) = &expr.left {
+            if m.property.name == "exports"
+                && matches!(&m.object, Expression::Identifier(id) if id.name == "module")
+            {
+                if let Expression::Identifier(id) = &expr.right {
+                    self.facts.plugin_name = Some(id.name.to_string());
+                }
+                let params = match &expr.right {
+                    Expression::FunctionExpression(f) => Some(&f.params),
+                    Expression::ArrowFunctionExpression(f) => Some(&f.params),
+                    _ => None,
+                };
+                self.facts.plugin_receiver = params
+                    .and_then(|p| p.items.first())
+                    .and_then(|p| super::binding_name(&p.pattern));
+            }
+            let owner = match &m.object {
+                Expression::Identifier(id) if id.name == "exports" => None,
+                Expression::Identifier(id) => Some(id.name.as_str()),
+                Expression::StaticMemberExpression(member)
+                    if member.property.name == "exports"
+                        && matches!(&member.object, Expression::Identifier(id) if id.name == "module") =>
+                {
+                    None
+                }
+                _ => return,
+            };
+            self.plugin_option(owner, m.property.name.as_str(), &expr.right);
+        }
+    }
+}

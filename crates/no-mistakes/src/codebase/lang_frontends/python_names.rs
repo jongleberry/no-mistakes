@@ -63,9 +63,13 @@ pub(super) fn link(
             .values()
             .map(|(job, line)| {
                 let worker = match job.rsplit_once('.') {
-                    Some((module, name)) => imported_file(facts, modules, names, source, module)
-                        .and_then(|path| names.get(path))
-                        .and_then(|provider| provider.task_names.get(name)),
+                    Some((module, name)) => {
+                        let providers = [module.to_owned()];
+                        declaration(facts, names, modules, source, &providers, name, false)
+                            .and_then(|(path, original)| {
+                                names.get(&path)?.task_names.get(&original)
+                            })
+                    }
                     None => scope.task_names.get(job),
                 };
                 (worker.unwrap_or(job).clone(), *line)

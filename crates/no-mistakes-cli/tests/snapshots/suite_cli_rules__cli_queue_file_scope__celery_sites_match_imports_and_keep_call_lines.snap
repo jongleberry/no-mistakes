@@ -17,17 +17,22 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
   ],
   "qualified": [
     {
+      "from": "app/shop/reminder.py",
+      "to": "default#mail.send",
+      "kind": "queue-enqueue"
+    },
+    {
       "from": "app/shop/unmatched.py",
-      "to": "default#shop.tasks.send_email",
+      "to": "default#mail.send",
       "kind": "queue-enqueue"
     },
     {
       "from": "app/shop/views.py",
-      "to": "default#shop.tasks.send_email",
+      "to": "default#mail.send",
       "kind": "queue-enqueue"
     },
     {
-      "from": "default#shop.tasks.send_email",
+      "from": "default#mail.send",
       "to": "app/shop/tasks.py",
       "kind": "queue-worker"
     }

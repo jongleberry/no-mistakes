@@ -1,4 +1,4 @@
-use super::super::{calls, mount_bindings, Evidence, Expression};
+use super::super::{mount_bindings, Evidence, Expression};
 use crate::playwright_config::writes::exclude_config_writes;
 use crate::test_support::fixture_path;
 
@@ -30,13 +30,14 @@ fn argument_capture_preserves_caller_references_across_expression_forms() {
             ("sibling", 1),
         ] {
             let mut bindings = caller.clone();
-            calls::bind_arguments(&mut bindings, &pick.params, &[Some(caller[name])], &written);
+            super::capture(caller[name], &pick.params, &caller, &mut bindings, &written);
             let captures = bindings.iter().filter(|(key, _)| key.starts_with(':'));
             assert_eq!(captures.clone().count(), count, "{name}");
             for (_, source) in captures {
                 assert!(std::ptr::eq(*source, caller["config"]), "{name}");
             }
             if matches!(name, "nullish" | "logical") {
+                bindings.insert("config".to_owned(), caller[name]);
                 let evidence = Evidence::new(program, &bindings, &written);
                 assert!(
                     evidence

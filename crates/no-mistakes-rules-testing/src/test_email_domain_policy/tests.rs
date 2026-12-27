@@ -254,7 +254,8 @@ fn skips_only_credential_hosts_and_preserves_usernames() {
         [
             "contact@example.com",
             "same@example.com",
-            "encoded%40example.com"
+            "encoded%40example.com",
+            "contact@example.com",
         ]
     );
 }

@@ -115,15 +115,21 @@ fn url_hosts(line: &str) -> impl Iterator<Item = usize> + '_ {
             .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
             .next()?;
         let start = colon + 3;
-        let authority = line[start..]
-            .split(|c: char| {
-                c.is_whitespace()
-                    || matches!(c, '/' | '?' | '#' | '\\' | '"' | '\'' | '`' | '<' | '>')
-            })
+        // A single quote can occur inside credentials. Strip surrounding prose
+        // punctuation only at the end of the URL token, before parsing the URL.
+        let token = line[start..]
+            .split(|c: char| c.is_whitespace() || matches!(c, '"' | '`' | '<' | '>'))
+            .next()?
+            .trim_end_matches(['\'', ')', ']', ',', ';', '.']);
+        let candidate = &line[colon - scheme.len()..start + token.len()];
+        let url = url::Url::parse(candidate).ok()?;
+        let authority = token
+            .split(|c| matches!(c, '/' | '?' | '#') || (c == '\\' && url.is_special()))
             .next()?;
         let separator = authority.rfind('@')?;
-        let candidate = &line[colon - scheme.len()..start + authority.len()];
-        let url = url::Url::parse(candidate).ok()?;
-        (url.scheme() != "mailto" && url.has_host()).then_some(start + separator + 1)
+        (url.scheme() != "mailto"
+            && url.has_host()
+            && (!url.username().is_empty() || url.password().is_some()))
+        .then_some(start + separator + 1)
     })
 }

@@ -286,3 +286,8 @@ category filtering; no type or method names are inferred. The async Node APIs
 ```bash
 no-mistakes effects storage --entry src/server.ts --root . --format json
 ```
+
+For Python, check `dead-exports helpers/picking.py --format json` for
+`partial` and `uncertain` before removing a function. Inspect resolved
+callers with `dependents 'helpers/picking.py#pack'`. Use `symbols` for
+Python and Go declarations. `exports-of` requires a JavaScript or TypeScript file.

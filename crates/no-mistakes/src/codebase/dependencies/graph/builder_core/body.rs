@@ -131,7 +131,7 @@
             .or(owned_workspace.as_ref())
             .unwrap_or(&empty_workspace);
         let mut fact_diagnostics = graph_fact_diagnostics(fact_plan, files, facts);
-        record_go_diagnostics(&edge_inputs, &session, &mut fact_diagnostics);
+        record_language_symbols(&edge_inputs, &session, &mut fact_diagnostics);
         record_rust_name_gaps(&edge_inputs, &session, &mut fact_diagnostics);
         let owned_playwright_snapshot = (edge_inputs.visible_paths.is_none() && (plan.playwright_routes || plan.playwright_integration_routes || plan.playwright_selectors))
             .then(|| crate::codebase::ts_source::VisiblePathSnapshot::from_paths(root, graph_files.all()));

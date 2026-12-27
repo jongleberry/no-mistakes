@@ -68,6 +68,9 @@ fn compute_with_config(
     args: &ExportsOfArgs,
     config: Option<&std::path::Path>,
 ) -> Result<ExportsOfReport> {
+    if let Some(language) = super::lang_refs::language_label(&args.file) {
+        anyhow::bail!("exports-of supports JavaScript and TypeScript only. Use symbols for {language} declarations.");
+    }
     let target = resolve_target_with_config(
         &args.file,
         args.root.as_deref(),

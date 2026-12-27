@@ -39,7 +39,15 @@ impl<'a> UnreadUses<'a> {
         let entries = possible.iter();
         let entries = entries.map(|one| (one.file.clone(), one.line, one.message()));
         self.found.extend(entries);
-        !possible.is_empty()
+        !possible.is_empty() || !self.python_gaps().is_empty()
+    }
+
+    fn python_gaps(&self) -> &[(PathBuf, String)] {
+        if self.view.frontend() == super::kind::Frontend::Python {
+            self.view.sources.python_import_gaps()
+        } else {
+            &[]
+        }
     }
 
     pub(super) fn iter(&self) -> impl Iterator<Item = (&Path, &str)> {
@@ -64,6 +72,9 @@ impl<'a> UnreadUses<'a> {
                 reason,
                 gap.diagnostic_message().to_string(),
             );
+        }
+        for (file, message) in self.python_gaps() {
+            gaps.record_gap(file, &view.root, Reason::MissingFacts, message.clone());
         }
         for (file, message) in self.iter() {
             gaps.record_unread_include(file, &view.root, message.to_string());

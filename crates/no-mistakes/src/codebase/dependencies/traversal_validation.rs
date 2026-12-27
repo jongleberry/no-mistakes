@@ -16,6 +16,19 @@ fn validate_direction(
     entrypoints: &[Entrypoint],
     allow_deps_symbols: bool,
 ) -> Result<()> {
+    if matches!(direction, Direction::Dependents) && !allow_deps_symbols {
+        for entry in entrypoints {
+            if entry.symbol.is_none() || matches!(entry.node, NodeId::Module(_)) {
+                continue;
+            }
+            match crate::codebase::queries::lang_refs::language_label(&entry.file) {
+                None | Some("rust" | "python" | "go") => {}
+                Some(language) => bail!(
+                    "Symbol dependents are unsupported for {language}. Use call-sites for references."
+                ),
+            }
+        }
+    }
     if matches!(direction, Direction::Deps) && !allow_deps_symbols {
         for entrypoint in entrypoints {
             if entrypoint.symbol.is_some() && !matches!(entrypoint.node, NodeId::Symbol { .. }) {

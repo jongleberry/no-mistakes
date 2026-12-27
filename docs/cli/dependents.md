@@ -37,3 +37,7 @@ report, so its missing dependents are not mistaken for an unused target.
 
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.
+
+In configured Python packages and Go modules, a symbol root such as
+`helpers/picking.py#pack` follows references to that declaration. A file
+importing only another function from the same module is excluded.

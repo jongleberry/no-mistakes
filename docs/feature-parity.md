@@ -581,7 +581,9 @@ dependency artifacts participate in semantic native test planning. `symbols`,
 `call-sites`, and `dead-exports` answer from those language facts for Swift,
 .NET, Python, Go, Rust, Rails, PHP, Java, Kotlin, Elixir, and Dart across the
 CLI, standalone N-API, and batched `analyzeProject()`. Symbols use declaration
-locations, and call sites use one row per proven referencing file. For Rust,
+locations, and call sites use one row per proven referencing file. Python and Go
+symbol dependents use these same references, including lowercase Python functions.
+For Rust,
 Swift, and .NET, `symbols` reports accurate declaration kinds (supporting
 `--kind` filtering), masks string literals so literal text never creates false
 references, extracts lowercase function/method/call references (plus Rust

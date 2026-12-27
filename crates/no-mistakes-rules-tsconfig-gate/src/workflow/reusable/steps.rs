@@ -134,7 +134,10 @@ pub(super) fn scan_job_steps(
                 context,
                 condition,
                 continue_on_error,
-                checked_out: checkout.pristine,
+                checkout: super::super::scripts::Checkout {
+                    available: checkout.available(),
+                    pristine: checkout.pristine,
+                },
                 hosted_path,
                 credit_projects: !runner_changed && !condition_uncertain_from_step,
             },

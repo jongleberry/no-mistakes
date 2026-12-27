@@ -32,6 +32,16 @@ impl<'a> Script<'a> {
                 {
                     continue;
                 }
+                // A saved command can be one quoted argument. Its flags are
+                // not separate shell words until another command reads it.
+                if command.prints_arguments() {
+                    for word in &command.words {
+                        if word.text().contains(char::is_whitespace) {
+                            let line = breaks.partition_point(|&i| i < word.offset) + 1;
+                            unread.push((line, word.text().to_owned()));
+                        }
+                    }
+                }
                 let target = if command.range.is_some() {
                     &mut commands
                 } else {

@@ -231,6 +231,11 @@ In a workflow that also runs on `push` or `merge_group`, do not pair
 
 Invalid YAML in a selected workflow is reported at the parser location.
 A selected workflow that cannot be read is reported at line 1.
+A command printed to a file with a redirect or `tee` can run later. If the
+same step mentions that filename again, the rule keeps the revision-pair
+diagnostic. It cannot track renamed files, computed paths or execution in
+another step. Keep display-only output separate from executable scripts.
+
 Unreadable nested shell scripts or unmodeled shell-fed `echo`/`printf`
 formatting (such as dynamic `printf` formats with arguments, unmodeled escapes
 or directives, or `xargs` options that reshape arguments) that contain a

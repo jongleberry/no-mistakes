@@ -8,6 +8,10 @@ two-dot or two-argument `git diff <base.sha> <head.sha>` also lists
 base-branch changes made after the pull request branched, so path filters and
 changed-file checks run on the wrong set.
 
+A step can save a printed command with a redirect or `tee` and then run it
+with Bash. The rule keeps checking revision pairs when the step refers to
+the destination again.
+
 Pairing the event's base SHA with `github.sha` is a second defect. The two
 values are computed at different times, and on other events (`push`,
 `merge_group`) they mean different things. Merge-queue runs must resolve their

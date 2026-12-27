@@ -49,7 +49,11 @@ pub(super) fn is_display_filter_stage(
     };
     let name = head.base_name();
     if name == "tee" {
-        return !args.iter().any(|arg| touches_workflow_file(arg.text()));
+        return !args.iter().any(|arg| {
+            touches_workflow_file(arg.text())
+                || (!arg.text().starts_with('-')
+                    && super::redirect::reused_destination(source, command, arg))
+        });
     }
     if DISPLAY_FILTERS.contains(&name) {
         return true;

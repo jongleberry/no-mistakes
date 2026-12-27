@@ -41,8 +41,8 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
-        if kind.is_iteration_statement() && self.outer_loop.is_none() {
-            self.outer_loop = Some(kind.span());
+        if kind.is_iteration_statement() {
+            self.loops.enter(kind.span().start, self.scopes.len());
         }
         self.note_effect(kind);
         let position = match kind {
@@ -63,8 +63,8 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn leave_node(&mut self, kind: AstKind<'a>) {
-        if kind.is_iteration_statement() && self.outer_loop == Some(kind.span()) {
-            self.outer_loop = None;
+        if kind.is_iteration_statement() {
+            self.loops.leave();
         }
     }
 
@@ -93,6 +93,7 @@ impl<'a> Visit<'a> for Assigned {
         };
         for declarator in &declaration.declarations {
             self.bind(owner, &declarator.id);
+            self.fragments.declaration(owner, declarator);
             self.note_iterable_declaration(declarator);
             if var && declarator.init.is_some() {
                 self.write_pattern(&declarator.id);

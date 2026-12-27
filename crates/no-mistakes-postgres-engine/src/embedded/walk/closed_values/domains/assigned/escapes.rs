@@ -17,17 +17,8 @@ impl Assigned {
         roots
     }
 
-    /// A call may mutate the objects it reaches exactly as an explicit member
-    /// write does: a method call on the object itself, and the objects passed
-    /// into it. For a member callee like `Object.assign` no local proof either
-    /// way exists, so the escape is unconditional. A bare callee the file
-    /// itself declares is unproven exactly as far — its body may mutate what
-    /// it receives and no sharing edge connects its parameter to the argument
-    /// — so the escape records against the callee, resolved once every
-    /// declaration is known; an undeclared callee is an import, the helpers
-    /// the analysis proves pure, and stays out of it. A constructor is the
-    /// same kind of unproven bare callee: its body may mutate what it is
-    /// given exactly as a function's may.
+    /// Resolve bare callees after declarations. Member calls can mutate
+    /// both their receiver and their arguments.
     pub(super) fn note_call_escapes(
         &mut self,
         callee: &Expression<'_>,
@@ -36,7 +27,7 @@ impl Assigned {
     ) {
         let expressions: Vec<&Expression<'_>> =
             arguments.iter().filter_map(argument_expression).collect();
-        self.note_escapes(callee, &expressions, end);
+        self.note_escapes(callee, &expressions, end, 0);
     }
 
     /// A tagged-template invocation is the same kind of call: the tag may
@@ -48,22 +39,28 @@ impl Assigned {
         expressions: &[&Expression<'_>],
         end: u32,
     ) {
-        self.note_escapes(tag, expressions, end);
+        self.note_escapes(tag, expressions, end, 1);
     }
 
-    fn note_escapes(&mut self, callee: &Expression<'_>, expressions: &[&Expression<'_>], end: u32) {
-        // On a later iteration, even a read at the top of the outermost
-        // enclosing loop may observe this call. Reads before it stay ordered.
-        let end = self.outer_loop.map_or(end, |span| span.start);
+    fn note_escapes(
+        &mut self,
+        callee: &Expression<'_>,
+        expressions: &[&Expression<'_>],
+        end: u32,
+        offset: usize,
+    ) {
+        let timing = (self.loops.current, end);
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(callee) = callee {
-            for expression in expressions {
+            for (index, expression) in expressions.iter().enumerate() {
+                let argument = matches!(unwrap_ts_wrappers(expression), Expression::Identifier(_))
+                    .then_some(index + offset);
                 for root in Self::argument_roots(expression) {
                     self.pending_escapes.push((
                         self.current,
                         root,
-                        Some(callee.name.to_string()),
-                        end,
+                        Some((callee.name.to_string(), argument)),
+                        timing,
                     ));
                 }
             }
@@ -81,7 +78,8 @@ impl Assigned {
             let mut roots = Vec::new();
             super::root_names::write_root_names(object, &mut roots);
             for root in roots {
-                self.pending_escapes.push((self.current, root, None, end));
+                self.pending_escapes
+                    .push((self.current, root, None, timing));
             }
         }
         // Every other callee form — a function literal invoked in place, a
@@ -91,7 +89,8 @@ impl Assigned {
         // connects what the callee is to what it may mutate.
         for expression in expressions {
             for root in Self::argument_roots(expression) {
-                self.pending_escapes.push((self.current, root, None, end));
+                self.pending_escapes
+                    .push((self.current, root, None, timing));
             }
         }
     }
@@ -110,13 +109,28 @@ impl Assigned {
     /// Imports are checked by completion. Local functions need a read-only
     /// proof. Across a function boundary source order cannot prove that the
     /// read ran first, so treat the object as escaped from the start.
-    pub(super) fn resolve_escapes(&mut self) {
-        for (scope, root, callee, end) in std::mem::take(&mut self.pending_escapes) {
+    pub(super) fn resolve_escapes(
+        &mut self,
+        components: &super::components::Components,
+        tags: Option<&crate::embedded::tags::SqlTagNames>,
+    ) {
+        for (scope, root, callee, (enclosing, end)) in std::mem::take(&mut self.pending_escapes) {
             let owner = self.owner(scope, &root);
-            if let Some(callee) = callee {
+            let start = if self.scopes[owner].var == self.scopes[scope].var {
+                self.loops
+                    .start(enclosing, end, components.earliest_scope(owner, &root))
+            } else {
+                0
+            };
+            if let Some((callee, argument)) = callee {
                 let binding = self.owner(scope, &callee);
                 if !self.scopes[binding].names.contains(&callee) {
                     continue;
+                }
+                if let (Some(tags), Some(index)) = (tags, argument) {
+                    let object = components.object(owner, &root);
+                    self.fragments
+                        .note(tags, (binding, callee.as_str()), index, object, start);
                 }
                 // Keep the capture guard conservative for the object itself.
                 // Only a selected property can use the read-only proof.
@@ -125,11 +139,6 @@ impl Assigned {
                     continue;
                 }
             }
-            let start = if self.scopes[owner].var == self.scopes[scope].var {
-                end
-            } else {
-                0
-            };
             let target = &mut self.scopes[owner];
             target.mutated.insert(root.clone());
             let first = target.escaped.entry(root).or_insert(start);
@@ -157,3 +166,12 @@ impl Assigned {
         }
     }
 }
+
+pub(super) type Escape = (
+    usize,
+    String,
+    Option<(String, Option<usize>)>,
+    (Option<usize>, u32),
+);
+
+pub(super) use super::loops::Loops;

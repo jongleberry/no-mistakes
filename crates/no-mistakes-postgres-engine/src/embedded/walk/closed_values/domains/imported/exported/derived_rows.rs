@@ -25,6 +25,7 @@ pub(super) fn closed(
     });
     derived.then(|| {
         let mut domains = Domains::default();
+        domains.reassigned = super::super::super::assigned::Assigned::collect(program, None);
         close_module(program, source, &mut domains);
         domains
     })

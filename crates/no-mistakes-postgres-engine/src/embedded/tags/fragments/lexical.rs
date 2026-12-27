@@ -78,6 +78,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
     pub(super) related: FxHashSet<Binding>,
     pub(super) opaque: FxHashSet<Key>,
+    pub(super) parameter_writes: FxHashMap<Binding, FxHashSet<String>>,
     pub(super) written: FxHashMap<Key, FxHashSet<String>>,
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.
@@ -153,5 +154,13 @@ impl FragmentBindings {
     pub(in crate::embedded::tags) fn is_plain(&self, name: &IdentifierReference<'_>) -> bool {
         self.plain
             .contains(&self.binding(name.name.as_str(), name.span.start))
+    }
+}
+
+impl super::SqlTagNames {
+    pub(in crate::embedded) fn parameter_writes(&self, at: u32) -> Option<&FxHashSet<String>> {
+        self.fragments
+            .parameter_writes
+            .get(&self.fragments.declaration(at))
     }
 }

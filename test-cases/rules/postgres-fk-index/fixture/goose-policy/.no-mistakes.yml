@@ -4,3 +4,12 @@ rules:
     options:
       sqlInclude: ["m/*.sql"]
       bannedStatements: [TRUNCATE]
+  - rule: postgres-sql-shape-policy
+    scope: repository
+    include: ["m/*.sql"]
+    options:
+      bannedShapes: [banned-function-call]
+      shapeOptions:
+        bannedFunctionCall:
+          functions: [pg_sleep]
+      importSpecifier: "@example/db"

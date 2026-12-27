@@ -45,7 +45,7 @@ pub(super) fn project(
             }
         }
         errors.extend(failures.iter().filter(|error| forward(error.line)).cloned());
-        functions.retain(|call| forward(call.line));
+
         (
             kept.as_slice(),
             slices.as_slice(),
@@ -68,11 +68,18 @@ pub(super) fn project(
         }
     }
     use no_mistakes_postgres_sql::migration::extract_from_parsed_with_failures as extract;
-    let mut value = extract(&sql, schema, &functions, gaps, sources, locations);
+    let auxiliary = if rollback.is_empty() {
+        functions.as_slice()
+    } else {
+        &[]
+    };
+    let mut value = extract(&sql, schema, auxiliary, gaps, sources, locations);
     if !rollback.is_empty() {
         // Rollbacks must still obey script policies. Reuse the full AST,
         // including transaction boundaries, without changing the live schema.
-        let script = extract(source, statements, &[], failures, &tokens, locs);
+        let script = extract(source, statements, &functions, failures, &tokens, locs);
+        value.function_calls = script.function_calls;
+        functions.retain(|call| forward(call.line));
         value.statement_kinds = script.statement_kinds;
         value.setting_uses = script.setting_uses;
         value.clause_uses = script.clause_uses;

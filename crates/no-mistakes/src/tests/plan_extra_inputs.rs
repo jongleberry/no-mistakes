@@ -112,7 +112,7 @@ fn add_deleted_transitive(
             trace.merge(root, graph, test_filter, selected_map);
         }
         HookScope::Playwright(discovered, targeted, ..) => {
-            targeted.extend(trace.candidates(root, graph, Some(discovered), None))
+            targeted.extend(trace.candidates(root, graph, Some(discovered), None));
         }
         HookScope::Other => {}
     }

@@ -163,12 +163,16 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        self.note_call_escapes(&call.callee, &call.arguments);
+        self.note_call_escapes(&call.callee, &call.arguments, call.span.end);
         walk::walk_call_expression(self, call);
     }
 
     fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
-        self.note_call_escapes(&expression.callee, &expression.arguments);
+        self.note_call_escapes(
+            &expression.callee,
+            &expression.arguments,
+            expression.span.end,
+        );
         walk::walk_new_expression(self, expression);
     }
 
@@ -177,16 +181,14 @@ impl<'a> Visit<'a> for Assigned {
         template: &oxc_ast::ast::TaggedTemplateExpression<'a>,
     ) {
         let expressions: Vec<&Expression<'_>> = template.quasi.expressions.iter().collect();
-        self.note_tag_escapes(&template.tag, &expressions);
+        self.note_tag_escapes(&template.tag, &expressions, template.span.end);
         walk::walk_tagged_template_expression(self, template);
     }
 
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
         self.bind_function_name(function);
         walk::walk_function(self, function, flags);
-        // A walk that entered no scope consumes nothing — the name dies
-        // with the expression rather than leaking to whatever scope the
-        // walk enters next.
+        // Discard a pending name if the walk entered no scope.
         self.pending_self_name = None;
     }
 

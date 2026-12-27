@@ -230,6 +230,7 @@ fn exported_properties_keep_only_the_selected_fragment_subtree() {
         "fragment-properties",
         "fragment-arguments",
         "ordinary-helper-values",
+        "fragment-call-writes",
     ] {
         assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
     }

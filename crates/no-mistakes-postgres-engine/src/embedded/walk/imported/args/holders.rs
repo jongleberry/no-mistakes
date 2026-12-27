@@ -107,6 +107,15 @@ pub(super) fn member(
     expression: &Expression<'_>,
     member: &oxc_ast::ast::StaticMemberExpression<'_>,
 ) -> Option<SiteArg> {
+    // A call can replace even a known scalar, through any alias of the root.
+    let read = crate::embedded::tags::fragments::Read::of(expression);
+    if visitor.functions.imported_sql_tags().writes_fragments()
+        && read.as_ref().is_some_and(|read| {
+            visitor.call_may_write(read.root.name.as_str(), read.root.span.start)
+        })
+    {
+        return None;
+    }
     match super::value(visitor, &member.object, false) {
         Some(object) => match selected(object, member.property.name.as_str()) {
             Some(SiteArg::Hidden) => scalar(visitor, expression).or(Some(SiteArg::Hidden)),
@@ -116,7 +125,7 @@ pub(super) fn member(
         None => {
             // Only a lexical read can recover a plain sibling after the parent
             // failed. An unsupported inline expression has no binding to check.
-            let read = crate::embedded::tags::fragments::Read::of(expression)?;
+            let read = read?;
             // An earlier use can invalidate the whole holder even when the
             // selected sibling is unchanged. The lexical check below rejects
             // writes to the selected path through the holder or its aliases.
@@ -134,8 +143,8 @@ pub(super) fn member(
 }
 
 /// An identifier argument: a builder refuses the text, a recorded holder
-/// answers with what it holds, an import is its export to read, anything
-/// else binds as a scalar.
+/// answers with what it holds, an import is its export to read, and a remaining
+/// identifier binds as a scalar only if it cannot hold a SQL fragment.
 pub(super) fn identifier_arg(
     visitor: &ScopeVisitor<'_>,
     ident: &oxc_ast::ast::IdentifierReference<'_>,

@@ -14,6 +14,7 @@ pub(super) struct Components {
     /// bindings at least one share edge touches.
     ids: FxHashMap<usize, FxHashMap<String, usize>>,
     mutated: Vec<bool>,
+    escaped: Vec<u32>,
 }
 
 fn root(parent: &mut [usize], mut at: usize) -> usize {
@@ -25,7 +26,10 @@ fn root(parent: &mut [usize], mut at: usize) -> usize {
 }
 
 impl Components {
-    pub(super) fn build(shares: &[ShareEdge], is_mutated: impl Fn(usize, &str) -> bool) -> Self {
+    pub(super) fn build(
+        shares: &[ShareEdge],
+        effects: impl Fn(usize, &str) -> (bool, Option<u32>),
+    ) -> Self {
         let mut ids: FxHashMap<usize, FxHashMap<String, usize>> = FxHashMap::default();
         let mut parent: Vec<usize> = Vec::new();
         let mut edges = Vec::with_capacity(shares.len());
@@ -47,12 +51,15 @@ impl Components {
                 parent[a] = b;
             }
         }
+        let mut escaped = vec![u32::MAX; parent.len()];
         let mut mutated = vec![false; parent.len()];
         for (scope, names) in &ids {
             for (name, &node) in names {
-                if is_mutated(*scope, name) {
+                let (written, first) = effects(*scope, name);
+                if written {
                     let component = root(&mut parent, node);
                     mutated[component] = true;
+                    escaped[component] = escaped[component].min(first.unwrap_or(u32::MAX));
                 }
             }
         }
@@ -63,7 +70,18 @@ impl Components {
                 *node = root(&mut parent, *node);
             }
         }
-        Self { ids, mutated }
+        Self {
+            ids,
+            mutated,
+            escaped,
+        }
+    }
+
+    pub(super) fn first_escape(&self, scope: usize, name: &str) -> Option<u32> {
+        self.ids
+            .get(&scope)?
+            .get(name)
+            .map(|&component| self.escaped[component])
     }
 
     /// The precomputed answer for one binding, when a share edge touches it:

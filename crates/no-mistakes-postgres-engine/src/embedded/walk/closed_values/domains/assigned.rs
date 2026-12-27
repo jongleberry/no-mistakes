@@ -15,6 +15,7 @@ mod keyed_index;
 mod member_targets;
 mod object_targets;
 mod pattern_shares;
+mod readers;
 mod root_names;
 mod shares;
 mod target_defaults;
@@ -33,6 +34,8 @@ struct Scope {
     captured: FxHashSet<String>,
     /// Bindings whose object a member write targets in or under this scope.
     mutated: FxHashSet<String>,
+    readers: FxHashMap<String, Option<String>>,
+    escaped: FxHashMap<String, u32>,
 }
 
 #[derive(Default)]
@@ -42,8 +45,7 @@ pub(in crate::embedded::walk) struct Assigned {
     sites: FxHashMap<u32, usize>,
     current: usize,
     deferred_inits: usize,
-    /// A named function or class expression's own name, bound in the first
-    /// scope the walk enters after its visit — its own.
+    /// Expression names bind in their own scope on entry.
     pending_self_name: Option<String>,
     pending: Vec<(usize, String)>,
     /// Member-write roots with the write's scope, resolved at the end.
@@ -53,8 +55,8 @@ pub(in crate::embedded::walk) struct Assigned {
     /// Element sources a for-of head declaration shares, consumed by the
     /// first declaration inside the statement — the head itself.
     pub(super) iterable_shares: Option<Vec<String>>,
-    /// Arguments to bare callees, resolved at the end.
-    pub(super) pending_escapes: Vec<(usize, String, String)>,
+    /// Scope, root, optional bare callee and call end, resolved after declarations.
+    pub(super) pending_escapes: Vec<(usize, String, Option<String>, u32)>,
     /// Resolved share edges: the first binding's object is the second's,
     /// so a member write through either mutates both.
     shares: Vec<components::ShareEdge>,
@@ -77,10 +79,7 @@ impl Assigned {
         }
         assigned.resolve_escapes();
         for (scope, local, source) in std::mem::take(&mut assigned.pending_shares) {
-            // An undeclared name — an import above all — is completion-owned,
-            // never a local sharing participant. Edging to one would chain
-            // every holder of the shared fragment together across sibling
-            // scopes, so a write through one copy degraded them all.
+            // Linking through an import would join unrelated local holders.
             let source_scope = assigned.owner(scope, &source);
             if !assigned.scopes[source_scope].names.contains(&source) {
                 continue;
@@ -90,7 +89,11 @@ impl Assigned {
         }
         {
             let components = components::Components::build(&assigned.shares, |scope, name| {
-                assigned.scopes[scope].mutated.contains(name)
+                let scope = &assigned.scopes[scope];
+                (
+                    scope.mutated.contains(name),
+                    scope.escaped.get(name).copied(),
+                )
             });
             assigned.components = Some(components);
         }

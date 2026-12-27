@@ -66,7 +66,7 @@ impl Reader<'_> {
             }
             let target = self.string_dependency(&call.func, fixture, owner.to_owned(), origin);
             self.file.targets.insert(target);
-        } else if !(dict && self.mapping_argument(arg)) {
+        } else if literal.is_none() && !(dict && self.mapping_argument(arg)) {
             let line = self
                 .file
                 .newlines

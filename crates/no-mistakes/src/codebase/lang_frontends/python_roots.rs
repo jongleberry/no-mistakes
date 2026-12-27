@@ -53,6 +53,18 @@ pub(super) fn resolve<'a>(
         .collect();
     let in_repository =
         |name: &str| first_segments.contains(name.split('.').next().unwrap_or_default());
+    // Namespace packages need no initializer. Index their directories by
+    // owning package so an unrelated service cannot establish locality.
+    let mut folders = FxHashSet::default();
+    for file in facts.files.values() {
+        if let Some(package) = file.package.as_deref() {
+            for dir in file.path.ancestors().skip(1) {
+                if dir == root || !folders.insert((package, dir)) {
+                    break;
+                }
+            }
+        }
+    }
     let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
     let mut resolved = super::names::Modules::new();
@@ -115,18 +127,19 @@ pub(super) fn resolve<'a>(
                 }
                 let mut prefix = target.value.as_str();
                 let mut diagnostics = BTreeMap::new();
-                let mut resolved_path = None;
-                while let Ok(found) = resolve(prefix, &mut diagnostics) {
+                let result = loop {
+                    let Ok(found) = resolve(prefix, &mut diagnostics) else {
+                        break Err(());
+                    };
                     if let Some(path) = found {
-                        resolved_path = Some((prefix.to_owned(), path));
-                        break;
+                        break Ok(Some((prefix.to_owned(), path)));
                     }
                     let Some((parent, _)) = prefix.rsplit_once('.') else {
-                        break;
+                        break Ok(None);
                     };
                     prefix = parent;
-                }
-                strings.push((file.path.clone(), target, resolved_path, diagnostics));
+                };
+                strings.push((file.path.clone(), own, target, result, diagnostics));
             }
         }
         resolved.insert(file.path.clone(), targets);
@@ -135,18 +148,34 @@ pub(super) fn resolve<'a>(
     let mut calls = super::names::Modules::new();
     // Star providers can be in a later file. Validate the call only after
     // ordinary imports have resolved, without making its string a binding.
-    for (source, target, path, diagnostics) in strings {
+    for (source, own, target, result, mut diagnostics) in strings {
         if !target.visible(&resolved, bindings, &source, facts, &active) {
             continue;
         }
-        if diagnostics.is_empty() && target.missing_patch_module(path.as_ref(), bindings) {
-            gaps.entry(format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value))
-                .or_insert_with(|| source.clone());
+        if result
+            .as_ref()
+            .is_ok_and(|path| target.missing_patch_module(path.as_ref(), bindings))
+        {
+            // The repository-wide prefilter only identifies candidates.
+            // A missing patch needs a top-level name on this importer's path.
+            let top = target.value.split('.').next().unwrap_or_default();
+            let package = &packages[own];
+            let local = !package.find(facts, top, true).is_empty()
+                || package.roots.iter().any(|(dir, _)| {
+                    folders.contains(&(package.name.as_str(), dir.join(top).as_path()))
+                });
+            if !local {
+                // Unconfigured directories can also contain unrelated names.
+                diagnostics.clear();
+            } else if diagnostics.is_empty() {
+                gaps.entry(format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value))
+                    .or_insert_with(|| source.clone());
+            }
         }
         for (message, file) in diagnostics {
             gaps.entry(message).or_insert(file);
         }
-        if let Some((name, path)) = path {
+        if let Ok(Some((name, path))) = result {
             calls.entry(source).or_default().insert(name, path);
         }
     }

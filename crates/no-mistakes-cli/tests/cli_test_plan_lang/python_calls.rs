@@ -142,3 +142,25 @@ fn python_patch_transfers_follow_visible_helpers_and_contexts() {
     assert_eq!(warnings[0]["file"], "helpers.py");
     assert!(warnings[0]["message"].as_str().unwrap().contains("computed monkeypatch.delattr"));
 }
+
+#[test]
+fn python_patch_warnings_require_local_roots_and_distinguish_literals() {
+    let root = fixture("python-10073").with_file_name("locations");
+    let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), ["tests/test_anchor.py"]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{warnings:?}");
+    assert_eq!(warnings[0]["type"], "python-import-unresolved");
+    assert_eq!(warnings[0]["file"], "tests/test_targets.py");
+    assert!(warnings[0]["message"].as_str().unwrap().contains("module shop.missing."));
+}
+
+#[test]
+fn python_patch_ignores_modules_under_tests_and_in_another_service() {
+    let root = fixture("python-10073").with_file_name("services");
+    let report = plan(&root, DEFAULT, "app/shop/pricing.py", &[]);
+    assert_eq!(report["fallback_triggered"], false);
+    assert_eq!(selected(&report), ["app/tests/test_anchor.py"]);
+    assert!(report["warnings"].as_array().unwrap().is_empty(), "{report:?}");
+}

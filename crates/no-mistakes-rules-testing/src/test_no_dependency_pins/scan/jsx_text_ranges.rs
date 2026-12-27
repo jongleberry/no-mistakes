@@ -46,7 +46,10 @@ pub(super) fn collect(file: &str, content: &str) -> SyntaxRanges {
                     let end = comment.span.end as usize;
                     let before = source[..start].chars().next_back();
                     let joined = before.is_some_and(|c| c == ':' || c.is_alphanumeric());
-                    (!joined || comment.is_block()).then_some((start, end))
+                    // Whitespace after // separates a comment from a path component.
+                    let spaced =
+                        source[start..].starts_with("// ") || source[start..].starts_with("//\t");
+                    (!joined || spaced || comment.is_block()).then_some((start, end))
                 })
                 .collect();
             SyntaxRanges {

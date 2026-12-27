@@ -361,3 +361,21 @@ selected test has one Vitest owner.
 ## Invalid UTF-8
 
 Vitest and Playwright config text this rule reads is decoded lossily, so include patterns next to a stray byte are still applied. A config that cannot be read for any other reason fails the check as a read error.
+
+## Workspace entry selection
+
+A TypeScript path can point to source while the test runner loads a built
+package. Vitest applies `test.alias` before `resolve.alias` for imports.
+The first matching exact key or slash prefix wins. Within one object, a
+repeated key keeps its position and takes its last value. CommonJS
+`require("@thistle/sprig")` bypasses Vitest aliases.
+
+Jest uses `moduleNameMapper`. If the selected package entry loads
+`import("./pollen.js")`, mock that dependency even when the TypeScript
+source has no dynamic import.
+
+An uncertain mapping produces `unanalyzable` at the import with
+“Cannot determine whether the runner loads a workspace entry”. Replace a
+computed alias such as `alias: makeAliases()` with a literal mapping that
+matches the intended test target, for example
+`resolve: { alias: { "@thistle/sprig": "./packages/sprig/src/index.ts" } }`.

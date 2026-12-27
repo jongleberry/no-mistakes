@@ -15,6 +15,13 @@ so an unchecked request parameter still produces a finding. Wrapping the
 input in quotes leaves the result uncertain because the input can close the
 quote. Other unproven transformations also follow the `unanalyzable` policy.
 
+For parameterized tests, use a named import of `it`, `test`, or `describe`
+from `vitest`. Pass `.each` a literal array inline or in a module-level
+`const` used only by these calls. Use scalar literals, equal-width tuples,
+or objects with the same literal fields. Bind tuple positions directly or
+destructure object fields in the callback. Keep the parameters unchanged.
+An `as const` assertion alone cannot close a table containing runtime values.
+
 The Node declaration types the legacy `unanalyzableSql` option as
 `PostgresLegacyUnanalyzableSql` (`"fail"`, `"advise"`, or `"ignore"`).
 The current `unanalyzable` option spells the failing policy `"report"`.
@@ -237,16 +244,20 @@ A relation literally named like the internal placeholder
 A call with no interpolation produces no finding, including a static SQL
 string and a dynamic SQL argument that is not itself interpolated. A call
 whose interpolations are only binds produces no finding either.
-Outside an identifier position, a hole is dropped only when it is a bind value as
-defined above: a parameter, destructured or not, a member of one, or a local
-built only from those and from literals. This does not drop aliases used in
-identifier positions, environment-derived aliases, locals that also receive
-another source, or unknown call results (`fail-identifier-with-bind-alias`,
-`fail-outside-alias-sources`). Every other hole stays
-a source when the same call also interpolates an identifier: the parser
-cannot tell that placeholder from a bind. That includes an imported
-env-derived export, a namespace member of that export, and a field returned
-by a helper. An imported literal export is finite, so it is not a source.
+
+Outside identifier positions, the rule drops known bind values. When it can
+parse a single complete rendering of a `CREATE TABLE` statement, it also
+drops holes inside single-quoted `FROM` or `TO` partition bounds. In
+`FOR VALUES FROM ('2026-01-01') TO ('${next}')`, the date in `next` is a value.
+An unbounded schema name in the same statement still triggers a finding.
+
+An alias used as an identifier is still checked. Other holes in a call that
+interpolates an identifier remain possible sources, including imported
+environment values and their namespace members, locals with mixed sources,
+unknown call results and fields returned by helpers
+(`fail-identifier-with-bind-alias`, `fail-outside-alias-sources`). An imported
+literal export is finite, so it is not a source.
+
 The named source for a
 positional identifier is the expression in a relation, a `SELECT`,
 `ORDER BY`, or `GROUP BY` column, an `INSERT` column list, or an `UPDATE`

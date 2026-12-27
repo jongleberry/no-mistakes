@@ -170,7 +170,10 @@ impl ImportCollector {
         if matches!(value, ValueExpression::Unknown)
             && !expression.is_some_and(origins::scalar_literal)
         {
-            self.value_flow.opaque_identifier_returns.insert(owner);
+            self.value_flow
+                .identifiers
+                .opaque_identifier_returns
+                .insert(owner);
         }
     }
 }

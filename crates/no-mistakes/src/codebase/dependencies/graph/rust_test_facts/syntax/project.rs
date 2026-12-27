@@ -25,7 +25,10 @@ impl Parsed {
             syn::Item::Impl(syn::ItemImpl {
                 trait_: Some((path, _)),
                 ..
-            }) => self.record_path(path, None),
+            }) => {
+                self.has_trait_impl = true;
+                self.record_path(path, None);
+            }
             syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
             _ => {}
         }

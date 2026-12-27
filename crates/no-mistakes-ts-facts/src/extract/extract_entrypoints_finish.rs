@@ -9,6 +9,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     collector.finish_foreign_receiver_writes();
     collector.finish_bounded_value_flow();
     collector.finish_bounded_per_item_calls();
+    collector.finish_each_callbacks();
     collector.finish_identifier_locals();
     collector.callback_arguments.sort_unstable();
     collector.uncalled_closures.sort_unstable();
@@ -56,7 +57,7 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
     if collector.collect_value_flow {
         collector
             .value_flow
-            .opaque_identifier_returns
+            .identifiers.opaque_identifier_returns
             .extend(reassigned_callable_ids.iter().copied());
     }
     if collector.value_flow.held_client.enabled {

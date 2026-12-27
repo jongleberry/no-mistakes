@@ -70,7 +70,7 @@ fn expired_probes_survive_child_cleanup_only_for_this_invocation() {
         .unwrap()
         .as_mut()
         .unwrap()
-        .expires_at = clock::now();
+        .expires_at = clock::now().checked_sub(Duration::from_millis(1)).unwrap();
     finish_probe(2, true);
     let error = check_timeout().unwrap_err().to_string();
     assert!(
@@ -98,7 +98,7 @@ fn finish_probe_keeps_label_when_process_did_not_exit_before_expiry() {
         .unwrap()
         .as_mut()
         .unwrap()
-        .expires_at = clock::now();
+        .expires_at = clock::now().checked_sub(Duration::from_millis(1)).unwrap();
     let error = check_timeout().unwrap_err().to_string();
     assert!(
         error.ends_with("while running dotnet msbuild src/App/App.csproj"),

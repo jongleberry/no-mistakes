@@ -1,6 +1,9 @@
 //! One module for each issue of `postgres-no-unbounded-sql-identifier`.
 use super::check_json_snapshot;
 
+#[path = "cli_postgres_snapshot_identifier_vitest_each.rs"]
+mod vitest_each;
+
 #[path = "cli_postgres_snapshot_identifier_issue_3501.rs"]
 mod issue_3501;
 

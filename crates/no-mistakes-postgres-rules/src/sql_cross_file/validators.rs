@@ -158,7 +158,8 @@ impl<'a> Returns<'a> {
         }
         let values = finite::Values::new(flow);
         for (position, (id, value)) in flow.returns.iter().enumerate() {
-            if flow.generator_callables.contains(id) || flow.opaque_identifier_returns.contains(id)
+            if flow.generator_callables.contains(id)
+                || flow.identifiers.opaque_identifier_returns.contains(id)
             {
                 continue;
             }

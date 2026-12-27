@@ -35,7 +35,7 @@ scanned.
 
 ## Options and defaults
 
-`roots` is required; an empty list disables the rule. `requiredFile` defaults
+Omitting `roots` or setting it to `[]` disables the rule. `requiredFile` defaults
 to `README.md`; `codeExtensions` defaults to `ts`, `mts`, `cts`, `js`, `jsx`,
 `tsx`, `sql`, and `rs`; and `testExcludePatterns` defaults to `*.test.*`,
 `*.spec.*`, and `__tests__`. Config loading rejects malformed test exclusion

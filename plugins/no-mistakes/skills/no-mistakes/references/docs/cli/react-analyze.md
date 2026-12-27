@@ -25,9 +25,8 @@ stderr, its own components are missing, and a component that renders it lists it
 in `inheritedFromChildren.incompleteFiles`. Traits that are `false` there are
 then not proven.
 
-Barrel files (`export ... from`) are not followed by this command: a component
-imported through one is reported as the barrel file, with none of its traits or
-fetches.
+A child imported through a named re-export can list the barrel in
+`children[].file` while its fetch still sets `inheritedFromChildren.hasFetch`.
 
 Node API: `reactAnalyze(options)` returns the components. Set
 `includeDiagnostics: true` for `{ components, incompleteFiles }`.

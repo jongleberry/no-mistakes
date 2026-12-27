@@ -167,6 +167,7 @@ pub struct ValueFlowFacts {
     pub bindings: Vec<ValueBinding>,
     pub identifiers: closed_identifiers::IdentifierRuleFacts,
     /// Static CommonJS locals projected only into the canonical call index.
+    pub awaited_imports: Vec<(usize, ImportedBinding)>,
     pub commonjs_imported_bindings: Vec<ImportedBinding>,
     /// Iterable provenance for const loop bindings, never ordinary runtime values.
     pub iteration_bindings: Vec<ValueBinding>,
@@ -179,7 +180,6 @@ pub struct ValueFlowFacts {
     pub inline_accessor_calls: Vec<super::UnknownCall>,
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,
-    pub opaque_identifier_returns: FxHashSet<CallableId>,
     pub calls: Vec<std::sync::Arc<ValueCall>>,
     pub callbacks: CallbackFacts,
     pub scoped_handles: super::extract_scoped_handles::ScopedHandles,

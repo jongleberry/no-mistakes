@@ -1,5 +1,6 @@
 mod baseline;
 mod message;
+pub(crate) use message::rule_text::unparsed_sql;
 
 use no_mistakes::check_ratchet::advisories::SqlFingerprints;
 use no_mistakes::codebase::check_facts::CheckFactMap;

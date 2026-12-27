@@ -21,8 +21,7 @@ pub(in crate::integration_tests::test_config) struct Options {
     pub(in crate::integration_tests::test_config) exclude: Option<Vec<String>>,
     pub(in crate::integration_tests::test_config) setup_files: Option<Vec<VitestSetupDependency>>,
     pub(in crate::integration_tests::test_config) global_setup: Option<Vec<VitestSetupDependency>>,
-    /// Distinguishes an explicit empty setup list from an omitted field while
-    /// config-extends provenance is being attached.
+    pub(in crate::integration_tests::test_config) modules: super::modules::Modules,
     pub(in crate::integration_tests::test_config) setup_files_cleared: bool,
     pub(in crate::integration_tests::test_config) global_setup_cleared: bool,
     /// A nested `test` object owns setup fields, including when it arrives

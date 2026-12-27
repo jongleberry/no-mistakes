@@ -934,6 +934,16 @@ are configured domain extractors on top of it.
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
+Python plans follow literal module names in dynamic imports and mock targets.
+A change to a patched module can select tests that never import it directly.
+Computed targets produce a warning. Known mappings passed to `patch.dict`
+and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
+Flask and FastAPI decorators identify
+handlers in the file where they are defined. A path decorator on an
+unverified receiver, such as an application passed as a parameter, warns
+that HTTP callers may be missing. A mock patch on `setUp` cannot
+make unrelated test classes depend on each other through an HTTP route.
+
 Python test plans follow Jinja `FileSystemLoader` dependencies through
 `python-ref` edges. A file-relative search directory such as
 `Path(__file__).parent / "pages"` can match resources anywhere under that
@@ -1781,7 +1791,9 @@ canonical call paths and configured effect sinks, including transaction markers
 and batch exemptions. Python uses Ruff, Rust uses syn, and Go, Ruby, PHP,
 Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
-[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
+[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Python recognizes named imports and methods of known built-in containers
+and strings. Go resolves standard library calls from the file's imports.
+Both frontends check for names that shadow built-ins. Detected
 calls with unresolved dispatch and files rejected by a parser follow
 `options.unanalyzable`. Standalone `call-sites` answers from language reference
 facts (one reference-only row per referencing file) for Swift, .NET, Python,

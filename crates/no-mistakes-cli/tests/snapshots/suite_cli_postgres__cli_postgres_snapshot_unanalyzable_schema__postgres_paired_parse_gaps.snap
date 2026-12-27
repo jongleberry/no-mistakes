@@ -1,0 +1,5 @@
+---
+source: crates/no-mistakes-cli/tests/cli_postgres_snapshot_unanalyzable_schema.rs
+expression: diagnostic[0]
+---
+failures.sql:6 SQL statement `SELECT 1 FROM orders WHERE id::text` could not be analyzed (unsupported or unparseable SQL) for postgres-bounded-statements, postgres-explicit-columns, postgres-generated-column-predicates, postgres-idempotent-insert, postgres-no-transformed-uuid-predicates, postgres-required-predicates, postgres-sql-shape-policy. For an intentional statement, use `-- no-mistakes-disable-next-line postgres-unparseable-sql: reason`

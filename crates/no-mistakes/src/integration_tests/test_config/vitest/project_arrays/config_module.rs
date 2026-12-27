@@ -42,6 +42,7 @@ struct Scope<'a, 's> {
     program: Option<&'a Program<'a>>,
     /// Names the module or a callback can change before the runner reads them.
     unstable: &'s Unstable,
+    argument: Option<&'s oxc_ast::ast::ObjectExpression<'s>>,
     /// The config has a form that is only read when every value is certain: an
     /// unreadable or replaceable field makes it unread instead of failing the run.
     lenient: bool,
@@ -56,6 +57,7 @@ pub(super) fn exported_config(
     let scope = Scope {
         program: Some(program),
         unstable: &Unstable::default(),
+        argument: None,
         lenient: object.is_none(),
     };
     let config = imports::exported(program, "default", Want::ObjectOrCallback, scope, ctx)?;
@@ -181,6 +183,7 @@ fn read_call(
         }
     }
     let scope = Scope {
+        argument: callback::argument(call),
         lenient: true,
         ..scope
     };

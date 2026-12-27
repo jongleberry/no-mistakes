@@ -78,6 +78,7 @@ impl<'a> Reader<'a> {
             }
             Expr::Call(call) if self.immediate_lambda(call) => return,
             Expr::Call(call) if self.direct_call(call) => return,
+            Expr::Call(call) => self.enqueue(call),
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
@@ -165,6 +166,7 @@ impl<'a> Reader<'a> {
         self.declaration(class.name.as_str());
     }
     fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {
+        self.worker(function);
         // The parameter names only become local in the body.
         for decorator in &function.decorator_list {
             self.visit_decorator(decorator);

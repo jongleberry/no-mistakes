@@ -1,0 +1,16 @@
+on: push
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs: { m: "${{ steps.x.outputs.m }}" }
+    steps: [{ id: x, run: echo m }]
+  test:
+    needs: plan
+    strategy: { matrix: { include: "${{ fromJSON(needs.plan.outputs.m) }}" } }
+    runs-on: ubuntu-latest
+    steps: [{ run: echo hi }]
+  axis:
+    needs: plan
+    strategy: { matrix: { target: "${{ fromJSON(needs.plan.outputs.m) }}" } }
+    runs-on: ubuntu-latest
+    steps: [{ run: echo hi }]

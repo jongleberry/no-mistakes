@@ -1,0 +1,15 @@
+on: push
+jobs:
+  mixed:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        first: [docker run -p 8080:80 nginx]
+        second: ['${{ inputs.command }}']
+    steps:
+      - run: |
+          ${{ matrix.first }}
+          ${{ matrix.second }}
+      - run: |
+          ${{ matrix.second }}
+          ${{ matrix.first }}

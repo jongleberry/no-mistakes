@@ -11,6 +11,12 @@ Paged SELECTs can reuse module-local SQL fragments across queries. The inventory
 checks each finite combination of optional filters, cursor predicates and locking
 suffixes. A lock on one path counts even when the other pages take no lock.
 
+A search helper can add a fixed LIKE predicate per word and a CASE expression
+for ranking without obscuring the read. When a length guard bounds the loop,
+the inventory checks every possible repetition count. A lock in any version
+counts, including one appended after the helper. Unknown SQL text still leaves
+a gap in the inventory.
+
 With reason tracking enabled, the report also counts declared
 order-only and user-experience locks separately from SQL lock types. Order-only
 sites identify the upstream lock when named. Reason changes leave baseline

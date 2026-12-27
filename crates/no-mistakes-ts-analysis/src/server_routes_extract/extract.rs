@@ -42,7 +42,6 @@ pub fn extract_program(
     let mut visitor = ServerRouteVisitor::new(path, source);
     visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
-    visitor.record_commonjs(program);
     visitor.resolve_hono_aliases();
     visitor.apply_mounts(program);
     visitor.facts
@@ -52,6 +51,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
     pub(super) source: &'a str,
     pub(super) facts: FileFacts,
+    direct_statements: HashSet<oxc_span::Span>,
     const_strings: const_strings::ConstStringScopes,
     pub(super) express_names: HashSet<String>,
     pub(super) fastify_names: HashSet<String>,
@@ -156,6 +156,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_assignment_expression(&mut self, expr: &AssignmentExpression<'a>) {
+        self.record_commonjs_export(expr);
         self.const_strings.clear_assignment_target(&expr.left);
         walk::walk_assignment_expression(self, expr);
     }

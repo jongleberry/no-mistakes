@@ -37,9 +37,7 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
         for mount in &file.commonjs_mounts {
             let child = resolver.resolve(&mount.source, path).and_then(|target| {
                 let module = facts.get(&target)?;
-                let name = module.commonjs_export.as_ref()?;
-                (!module.evidence_only && module.routes.iter().any(|site| &site.binding == name))
-                    .then(|| (target, name.clone()))
+                child::commonjs_export(module).map(|name| (target, name))
             });
             let Some((child_file, child)) = child else {
                 warn(path, mount.line, "Cannot resolve CommonJS router export");
@@ -167,7 +165,13 @@ impl MountPrefixWalk<'_> {
                 Some(path) => prefix.prepend(path),
                 None => prefix,
             };
-            let nested = mount.hono
+            let exported_parent = self
+                .facts
+                .get(&mount.parent_file)
+                .and_then(|facts| facts.commonjs_export.as_ref())
+                == Some(&mount.parent);
+            let nested = exported_parent
+                || mount.hono
                 || koa.is_some()
                 || parent.is_some_and(|p| p.framework == super::Framework::Hono);
             if !nested

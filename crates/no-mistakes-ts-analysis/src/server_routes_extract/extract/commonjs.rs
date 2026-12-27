@@ -89,33 +89,27 @@ pub fn is_client_http_module(source: &str) -> bool {
 }
 
 impl super::ServerRouteVisitor<'_> {
-    pub(super) fn record_commonjs(&mut self, program: &oxc_ast::ast::Program<'_>) {
-        use oxc_ast::ast::{AssignmentTarget, Statement};
-        for statement in &program.body {
-            let Statement::ExpressionStatement(statement) = statement else {
-                continue;
-            };
-            match statement.expression.get_inner_expression() {
-                Expression::AssignmentExpression(assign) => {
-                    let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
-                        continue;
-                    };
-                    if member.object.is_specific_id("module") && member.property.name == "exports" {
-                        self.facts.commonjs_export = match assign.right.get_inner_expression() {
-                            Expression::Identifier(id) if assign.operator.is_assign() => {
-                                Some(id.name.to_string())
-                            }
-                            _ => None,
-                        };
-                    }
+    pub(super) fn record_commonjs_export(
+        &mut self,
+        assign: &oxc_ast::ast::AssignmentExpression<'_>,
+    ) {
+        let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
+            return;
+        };
+        if member.object.is_specific_id("module") && member.property.name == "exports" {
+            self.facts.commonjs_export = match assign.right.get_inner_expression() {
+                Expression::Identifier(id)
+                    if assign.operator.is_assign()
+                        && self.direct_statements.contains(&assign.span) =>
+                {
+                    Some(id.name.to_string())
                 }
-                Expression::CallExpression(call) => self.record_inline_require(call),
-                _ => {}
-            }
+                _ => None,
+            };
         }
     }
 
-    fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+    pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
         let Expression::StaticMemberExpression(member) = &call.callee else {
             return;
         };

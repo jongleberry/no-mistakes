@@ -151,3 +151,12 @@ fn inline_commonjs_router_uses_its_mount_path() {
     assert_eq!(report.diagnostics[0].file, "uncertain.js");
     assert_eq!(report.diagnostics[0].line, 3);
 }
+
+#[test]
+fn inline_commonjs_router_composes_at_registration_and_rejects_conditional_exports() {
+    let report = analyze_project(&fixture("inline-nested"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/car", "/fleet/water/ferry"]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 6);
+}

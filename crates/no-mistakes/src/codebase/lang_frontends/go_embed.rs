@@ -74,7 +74,7 @@ fn arguments(mut args: &str) -> Option<Vec<String>> {
 
 // Go quoted strings allow byte escapes in addition to Unicode escapes.
 // Decode bytes together so a multibyte file name survives a sequence of escapes.
-fn unquote(token: &str) -> Option<String> {
+pub(super) fn unquote(token: &str) -> Option<String> {
     if !token.starts_with('"') {
         return Some(token.trim_matches('\x60').to_owned());
     }

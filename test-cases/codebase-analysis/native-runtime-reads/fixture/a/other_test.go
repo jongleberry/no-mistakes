@@ -11,3 +11,7 @@ func TestOther(t *testing.T) {
 	name := "unknown.txt"
 	_, _ = files.ReadFile(name)
 }
+
+func shadowed(files interface{ ReadFile(string) }) {
+	files.ReadFile("unknown.txt")
+}

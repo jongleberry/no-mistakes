@@ -8,3 +8,17 @@ def test_open():
     assert (Path(__file__).resolve().parent / "raw.txt").read_bytes()
     name = "unused.txt"
     assert (Path(__file__).parent / name).read_text()
+
+
+def shadowed(Path):
+    return (Path(__file__).parent / "unused.txt").read_text()
+
+
+def only_write():
+    with open(Path(__file__).parent / "unused.txt", "w") as stream:
+        stream.write("example")
+
+
+def test_join():
+    with open(Path(__file__).parent.joinpath("other.txt"), mode="rb") as stream:
+        assert stream.read()

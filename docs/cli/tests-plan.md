@@ -1,5 +1,7 @@
 # `no-mistakes tests plan`
 
+<!-- cspell:ignore testdata -->
+
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 

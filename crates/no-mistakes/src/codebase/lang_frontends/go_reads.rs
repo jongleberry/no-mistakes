@@ -17,8 +17,12 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
     };
     let mut package = None;
     let mut cursor = tree.walk();
+    let mut shadow = None;
     loop {
         let node = cursor.node();
+        if shadow.is_some_and(|end| node.start_byte() >= end) {
+            shadow = None;
+        }
         match node.kind() {
             "import_spec" => {
                 if node
@@ -33,7 +37,27 @@ pub(super) fn extract(path: &Path, tree: Option<&Tree>, source: &str) -> Reads {
                     );
                 }
             }
-            "call_expression" => {
+            "short_var_declaration" | "var_spec" | "parameter_declaration" | "const_spec"
+                if shadow.is_none() && package.is_some() =>
+            {
+                let names = node.child_by_field_name("left").unwrap_or(node);
+                if names.named_children(&mut names.walk()).any(|child| {
+                    child.kind() == "identifier" && Some(&source[child.byte_range()]) == package
+                }) {
+                    shadow = std::iter::successors(node.parent(), |p| p.parent())
+                        .find(|p| {
+                            matches!(
+                                p.kind(),
+                                "block"
+                                    | "function_declaration"
+                                    | "method_declaration"
+                                    | "func_literal"
+                            )
+                        })
+                        .map(|p| p.end_byte());
+                }
+            }
+            "call_expression" if shadow.is_none() => {
                 if let Some((method, name)) = package.and_then(|pkg| read(node, source, pkg)) {
                     let target = normalize_path(&path.with_file_name(name));
                     if method == "ReadDir" {
@@ -75,7 +99,7 @@ fn read<'a>(node: Node<'_>, source: &'a str, package: &str) -> Option<(&'a str, 
 fn literal(node: Node<'_>, source: &str) -> Option<String> {
     let value = &source[node.byte_range()];
     match node.kind() {
-        "interpreted_string_literal" => serde_json::from_str(value).ok(),
+        "interpreted_string_literal" => super::embed::unquote(value),
         "raw_string_literal" => Some(
             value
                 .strip_prefix('`')?

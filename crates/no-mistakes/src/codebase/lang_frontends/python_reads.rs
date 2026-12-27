@@ -1,8 +1,8 @@
 //! Only paths anchored at the source file have a known base independently
 //! of the directory from which Python starts.
 use crate::codebase::ts_resolver::normalize_path;
-use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
-use ruff_python_ast::{Expr, ExprCall, ModModule, Operator, Stmt};
+use ruff_python_ast::visitor::{walk_expr, walk_parameter, walk_stmt, Visitor};
+use ruff_python_ast::{Expr, ExprCall, ExprContext, ModModule, Operator, Parameter, Stmt};
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
@@ -54,7 +54,17 @@ impl<'a> Visitor<'a> for Reads<'_> {
         }
     }
 
+    fn visit_parameter(&mut self, parameter: &'a Parameter) {
+        walk_parameter(self, parameter);
+        self.hide(parameter.name.as_str());
+    }
+
     fn visit_expr(&mut self, expr: &'a Expr) {
+        if let Expr::Name(name) = expr {
+            if matches!(name.ctx, ExprContext::Store | ExprContext::Del) {
+                self.hide(name.id.as_str());
+            }
+        }
         if let Expr::Call(call) = expr {
             if let Some(path) = self.read(call) {
                 self.files.push(normalize_path(&path));
@@ -65,6 +75,14 @@ impl<'a> Visitor<'a> for Reads<'_> {
 }
 
 impl Reads<'_> {
+    fn hide(&mut self, name: &str) {
+        if name == "open" || name == "__file__" {
+            self.imports.insert(name.into(), String::new());
+        } else {
+            self.imports.remove(name);
+        }
+    }
+
     fn named(&self, expr: &Expr, target: &str) -> bool {
         match expr {
             Expr::Name(n) => self
@@ -120,7 +138,8 @@ impl Reads<'_> {
                 if self.named(&call.func, "os.path.join") {
                     return rest.iter().try_fold(self.path(first)?, join);
                 }
-                if matches!(first, Expr::Name(n) if n.id.as_str() == "__file__") && rest.is_empty()
+                if matches!(first, Expr::Name(n) if n.id.as_str() == "__file__" && !self.imports.contains_key("__file__"))
+                    && rest.is_empty()
                 {
                     if self.named(&call.func, "pathlib.Path") {
                         return Some(self.file.to_owned());

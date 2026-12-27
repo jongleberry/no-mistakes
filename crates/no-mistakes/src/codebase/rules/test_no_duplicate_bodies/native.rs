@@ -83,7 +83,12 @@ pub(super) fn collect_files(
                 .as_ref()
                 .is_some_and(|index| index.matching(RULE_ID, line, true).is_some())
         };
-        let parsed = match swift.remove(path) {
+        let judged = swift.remove(path).or_else(|| {
+            additional::supports(path).then(|| {
+                additional::collect(&bases, path, sources).map(|cases| cases.judged(&file, RULE_ID))
+            })
+        });
+        let parsed = match judged {
             Some(judged) => judged.map(|judged| {
                 collected
                     .unknown
@@ -92,9 +97,6 @@ pub(super) fn collect_files(
                     }));
                 judged.bodies
             }),
-            None if additional::supports(path) => {
-                additional::collect(&bases, path, sources).map(|cases| cases.bodies)
-            }
             None => sources
                 .read_path(path)
                 .map_err(|err| err.to_string())

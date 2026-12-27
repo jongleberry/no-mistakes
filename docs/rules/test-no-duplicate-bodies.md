@@ -16,6 +16,14 @@ Ruby compares RSpec example blocks, including `example`, `xexample` and
 compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding
 repeated and parameterized cases.
 
+Nested pytest classes inherit outer parametrization. Each level must pass
+the same collection checks, so an excluded parent hides its descendants.
+When an unresolved Python or PHP base leaves comparable methods out, the
+rule reports one analysis gap per class even without a skip. This includes
+Django and Laravel test bases and imported pytest mixins. Selected PHPUnit
+traits used directly by a test class get one gap per trait with comparable
+bodies because method selection can change at the use site.
+
 Native test files (`.rs`, `.cs`, `.swift`, `.go`) are parsed with `syn`,
 `tree-sitter-c-sharp`, `tree-sitter-swift`, and `tree-sitter-go` respectively.
 Only recognized test functions (Rust `#[test]`, C# `[Fact]`/`[Test]`/`[TestMethod]`,

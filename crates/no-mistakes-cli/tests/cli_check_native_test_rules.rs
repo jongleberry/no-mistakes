@@ -233,3 +233,16 @@ fn multilingual_test_containers() {
         &[("default", root.clone(), root.join(".no-mistakes.yml"))],
     );
 }
+
+#[test]
+fn multilingual_discovery_and_analysis_gaps() {
+    let root = rules_path("test-no-skips", "discovery", "");
+    assert_saved_fixture(
+        "multilingual_discovery",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("conditional", root.clone(), root.join("allowed.yml")),
+            ("unresolved", root.clone(), root.join("report.yml")),
+        ],
+    );
+}

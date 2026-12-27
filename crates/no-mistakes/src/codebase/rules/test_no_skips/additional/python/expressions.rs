@@ -14,6 +14,10 @@ impl Reader<'_> {
                 {
                     let name = self.name(&call.func);
                     match name.as_str() {
+                        "pytest.importorskip" => {
+                            self.cases
+                                .skip(self.line(expr), super::AllowKind::Conditional, &name);
+                        }
                         "pytest.skip" => self.record(self.line(expr), &name),
                         "pytest.xfail" if self.in_function => self.record(self.line(expr), &name),
                         "self.skipTest" if self.unittest => self.record(self.line(expr), &name),

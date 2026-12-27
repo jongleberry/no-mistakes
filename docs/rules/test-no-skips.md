@@ -1,4 +1,4 @@
-<!-- cspell:ignore pytestmark xfail rstest Skipf subtests xdescribe xcontext -->
+<!-- cspell:ignore pytestmark xfail rstest Skipf subtests xdescribe xcontext importorskip -->
 
 # `test-no-skips`
 
@@ -41,8 +41,16 @@ recognized tests still produce findings.
 
 Python recognizes pytest and unittest skips on test functions, methods and
 classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`
-and calls to `pytest.skip()` or `pytest.xfail()`. Unittest lifecycle hooks are checked
-for skips separately from test bodies. The last direct assignment to
+and calls to `pytest.skip()` or `pytest.xfail()`. A missing dependency check with
+`pytest.importorskip()` counts as conditional. A raised `SkipTest` counts in
+pytest functions and plain test classes too. Unittest hooks are checked even
+on shared bases or subclasses with no local tests. This includes asynchronous
+setup and teardown on `IsolatedAsyncioTestCase`.
+
+Nested pytest classes inherit outer marks. A group skip appears once at its
+declaration. A same-file alias such as `offline = pytest.mark.skip` works
+as a decorator or in `pytestmark`. Conflicting mark bindings and dynamic
+`pytestmark` values produce an analysis gap. The last direct assignment to
 `pytestmark` wins in each module or class. For example, assigning `[]` clears
 a previous skip. The collector follows local subclasses of `unittest.TestCase`
 and `IsolatedAsyncioTestCase`. It does not trace skips re-exported through
@@ -54,9 +62,17 @@ the right side of a short-circuit expression in Python, Ruby and PHP.
 PHPUnit discovery follows base classes across selected files and accepts public
 `test*` methods and methods marked with `#[PHPUnit\Framework\Attributes\Test]`,
 including imported aliases. Legacy `@test` comments are outside this scope.
-These tests and their `setUp`,
-`setUpBeforeClass` and `tearDown` hooks can call `markTestSkipped` or
-`markTestIncomplete` through `$this`, `self`, `static` or `parent`. RSpec
+These tests and their `setUp`, `setUpBeforeClass`, `tearDown` and
+`tearDownAfterClass` hooks can call `markTestSkipped` or
+`markTestIncomplete` through `$this`, `self`, `static` or `parent`.
+A skip in a selected trait used directly by a PHPUnit class produces an
+analysis gap because the consuming class may replace that method.
+
+The check does not simulate pytest fixture selection, individual parameter
+marks, custom collection, unittest suite construction or PHPUnit requirement
+attributes, hook attributes and dependency outcomes.
+
+RSpec
 groups can use `xdescribe` or `xcontext`. Examples include `it`, `example`,
 `specify`, their `x` variants, `skip` and `pending`. Groups and examples accept
 bare `:skip` and `:pending` metadata. A literal `true` or string assigned to

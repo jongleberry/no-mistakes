@@ -97,6 +97,8 @@ fn resolve(raw: &str, namespace: &str, imports: &BTreeMap<String, String>) -> St
 
 #[derive(Default)]
 pub(crate) struct Classes {
+    pub(crate) traits: BTreeMap<usize, String>,
+    pub(crate) uses: Vec<(String, String)>,
     pub(crate) bases: BTreeMap<String, Option<String>>,
     pub(crate) names: BTreeMap<usize, String>,
     pub(crate) tests: BTreeSet<usize>,
@@ -113,7 +115,7 @@ pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
                 });
                 continue;
             }
-            if node.kind() != "class_declaration" {
+            if !matches!(node.kind(), "class_declaration" | "trait_declaration") {
                 continue;
             }
             let Some(name) = node.child_by_field_name("name") else {
@@ -124,8 +126,25 @@ pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
                 .find(|n| n.kind() == "base_clause")
                 .and_then(|n| children(n).next())
                 .map(|n| resolve(text(n, source), namespace, &imports));
-            classes.names.insert(node.start_byte(), name.clone());
-            classes.bases.insert(name, base);
+            if node.kind() == "trait_declaration" {
+                classes.traits.insert(node.start_byte(), name);
+            } else {
+                for part in node
+                    .child_by_field_name("body")
+                    .into_iter()
+                    .flat_map(children)
+                    .filter(|n| n.kind() == "use_declaration")
+                    .flat_map(children)
+                    .filter(|n| matches!(n.kind(), "name" | "qualified_name" | "relative_name"))
+                {
+                    classes.uses.push((
+                        name.clone(),
+                        resolve(text(part, source), namespace, &imports),
+                    ));
+                }
+                classes.names.insert(node.start_byte(), name.clone());
+                classes.bases.insert(name, base);
+            }
             for method in node
                 .child_by_field_name("body")
                 .into_iter()

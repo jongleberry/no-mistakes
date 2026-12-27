@@ -1,8 +1,10 @@
 use super::{native, AllowKind, Cases};
 use ruff_python_ast::visitor::Visitor;
 mod calls;
+mod classes;
 mod expressions;
 mod imports;
+mod marks;
 mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};
 use ruff_text_size::Ranged;
@@ -40,7 +42,7 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     let mut parametrized = false;
     for stmt in &module.body {
         if let Some((_, expr)) = mark.filter(|(s, _)| std::ptr::eq(*s, stmt)) {
-            parametrized = reader.mark(expr);
+            parametrized = reader.mark(expr, true);
         }
         reader.bind_global(stmt);
     }
@@ -50,45 +52,10 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
             Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
             Stmt::ClassDef(class) => {
                 let base = reader.base(class.bases());
-                let start = reader.cases.checkpoint();
-                reader.unittest = base != Some(false);
-                let pytest = class.name.starts_with("Test") && !class.body.iter().any(|stmt| {
-                    matches!(stmt, Stmt::FunctionDef(f) if matches!(f.name.as_str(), "__init__" | "__new__"))
-                });
-                if (reader.unittest || pytest) && !imports::excluded(&class.body) {
-                    let mut params = parametrized;
-                    for d in &class.decorator_list {
-                        params |= reader.mark(&d.expression);
-                    }
-                    if let Some((_, expr)) = imports::last_mark(&class.body) {
-                        params |= reader.mark(expr);
-                    }
-                    let hooks = reader.unittest && class.body.iter().any(|stmt| {
-                        matches!(stmt, Stmt::FunctionDef(f) if f.name.starts_with("test"))
-                    });
-                    for item in &class.body {
-                        if let Stmt::FunctionDef(f) = item {
-                            if hooks && calls::lifecycle(f) {
-                                reader.visit_calls(f, &globals);
-                            } else {
-                                reader.function(f, params, &globals, Some(class.start().to_u32()));
-                            }
-                        }
-                    }
-                }
-                if base.is_none() {
-                    reader.cases.uncertain(start);
-                }
-                reader.unittest = false;
-                reader.imports.insert(
-                    class.name.to_string(),
-                    match base {
-                        Some(true) => "unittest.TestCase",
-                        Some(false) => "<local>",
-                        None => "<unknown>",
-                    }
-                    .into(),
-                );
+                reader.class(class, base, parametrized, &globals, None);
+                reader
+                    .imports
+                    .insert(class.name.to_string(), base.unwrap_or("<unknown>").into());
                 continue;
             }
             Stmt::Try(_) | Stmt::If(_) => {
@@ -122,37 +89,6 @@ impl Reader<'_> {
         }
     }
 
-    fn mark(&mut self, expr: &Expr) -> bool {
-        let name = self.name(expr);
-        let kind = match name.as_str() {
-            "pytest.mark.parametrize" => return true,
-            "pytest.mark.skip" | "unittest.skip" => AllowKind::Skip,
-            "pytest.mark.skipif" | "unittest.skipIf" | "unittest.skipUnless" => {
-                AllowKind::Conditional
-            }
-            "pytest.mark.xfail"
-                if expr.as_call_expr().is_some_and(|c| {
-                    !c.arguments.args.is_empty() || c.arguments.find_keyword("condition").is_some()
-                }) =>
-            {
-                AllowKind::Conditional
-            }
-            "pytest.mark.xfail" => AllowKind::Skip,
-            _ => {
-                if let Expr::List(items) = expr {
-                    let mut params = false;
-                    for item in &items.elts {
-                        params |= self.mark(item);
-                    }
-                    return params;
-                }
-                return false;
-            }
-        };
-        self.cases.skip(self.line(expr), kind, &name);
-        false
-    }
-
     fn function(
         &mut self,
         f: &StmtFunctionDef,
@@ -168,7 +104,7 @@ impl Reader<'_> {
             return;
         }
         for d in &f.decorator_list {
-            params |= self.mark(&d.expression);
+            params |= self.mark(&d.expression, false);
         }
         self.visit_calls(f, globals);
         if params {

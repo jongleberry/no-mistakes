@@ -2,11 +2,11 @@ use super::{AllowKind, BTreeMap, Expr, Reader, Stmt, StmtFunctionDef, Visitor};
 use ruff_python_ast::visitor::walk_stmt;
 
 // Hooks execute for the suite but are not independent test bodies.
-pub(super) fn lifecycle(f: &StmtFunctionDef) -> bool {
+pub(super) fn lifecycle(f: &StmtFunctionDef, asynchronous: bool) -> bool {
     matches!(
         f.name.as_str(),
         "setUp" | "tearDown" | "setUpClass" | "tearDownClass"
-    )
+    ) || (asynchronous && matches!(f.name.as_str(), "asyncSetUp" | "asyncTearDown"))
 }
 
 impl Reader<'_> {
@@ -43,9 +43,14 @@ impl<'a> Visitor<'a> for Reader<'_> {
             Stmt::If(branch) => {
                 self.visit_expr(&branch.test);
                 self.guarded = true;
-                self.visit_body(&branch.body);
-                for clause in &branch.elif_else_clauses {
-                    self.visit_elif_else_clause(clause);
+                let condition = branch.test.as_boolean_literal_expr().map(|flag| flag.value);
+                if condition != Some(false) {
+                    self.visit_body(&branch.body);
+                }
+                if condition != Some(true) {
+                    for clause in &branch.elif_else_clauses {
+                        self.visit_elif_else_clause(clause);
+                    }
                 }
             }
             Stmt::While(branch) => {
@@ -69,7 +74,7 @@ impl<'a> Visitor<'a> for Reader<'_> {
             }
             _ => {
                 if let Stmt::Raise(raise) = stmt {
-                    if self.unittest
+                    if self.in_function
                         && raise
                             .exc
                             .as_deref()

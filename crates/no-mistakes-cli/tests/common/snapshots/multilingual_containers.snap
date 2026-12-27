@@ -24,6 +24,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "test_cases.py",
+          "line": 25,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class TestExternal(TestCase):",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_cases.py",
           "line": 26,
           "message": "Cannot determine whether this skip affects tests because the base class is unresolved. Check the base declaration and test framework.",
           "rule": "test-no-skips",
@@ -37,6 +45,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "self.skipTest(\"offline\")",
           "target": "skip"
+        },
+        {
+          "file": "tests/GroupedTest.php",
+          "line": 12,
+          "message": "Cannot resolve the base class. Test bodies in this class were not compared. Check the base declaration.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "class RemoteTest extends Tests\\TestCase {",
+          "target": "unanalyzable"
         },
         {
           "file": "tests/GroupedTest.php",

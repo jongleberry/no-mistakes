@@ -36,8 +36,16 @@ impl Reader<'_> {
                     }
                 }
             }
-            Stmt::Assign(a) => a.targets.iter().for_each(|e| self.unbind(e)),
-            Stmt::AnnAssign(a) if a.value.is_some() => self.unbind(&a.target),
+            Stmt::Assign(a) => {
+                let mark = self.alias(&a.value);
+                for target in &a.targets {
+                    self.assign(target, mark.as_deref());
+                }
+            }
+            Stmt::AnnAssign(a) if a.value.is_some() => {
+                let mark = a.value.as_deref().and_then(|value| self.alias(value));
+                self.assign(&a.target, mark.as_deref());
+            }
             Stmt::AugAssign(a) => self.unbind(&a.target),
             Stmt::For(f) => self.unbind(&f.target),
             Stmt::FunctionDef(f) => {
@@ -105,7 +113,7 @@ impl Reader<'_> {
             }
             let mut agreed = std::mem::replace(&mut self.imports, entry.clone());
             self.bind_all(branch);
-            agreed.retain(|key, path| self.imports.get(key) == Some(path));
+            super::marks::merge(&mut agreed, &self.imports);
             self.imports = agreed;
         }
         self.bind_all(finally);
@@ -128,18 +136,18 @@ pub(super) fn last_mark(body: &[Stmt]) -> Option<(&Stmt, &Expr)> {
 }
 
 impl Reader<'_> {
-    pub(super) fn base(&self, bases: &[Expr]) -> Option<bool> {
-        let mut result = Some(false);
+    pub(super) fn base(&self, bases: &[Expr]) -> Option<&'static str> {
+        let mut result = Some("<local>");
         for base in bases {
             match self.name(base).as_str() {
-                "unittest.TestCase" | "unittest.IsolatedAsyncioTestCase"
-                    if !base.is_call_expr() =>
-                {
-                    return Some(true);
+                "unittest.IsolatedAsyncioTestCase" if !base.is_call_expr() => {
+                    return Some("unittest.IsolatedAsyncioTestCase");
                 }
+                "unittest.TestCase" if !base.is_call_expr() => result = Some("unittest.TestCase"),
                 "<local>" => {}
                 "" if base.as_name_expr().is_some_and(|n| n.id == "object") => {}
-                _ => result = None,
+                _ if result != Some("unittest.TestCase") => result = None,
+                _ => {}
             }
         }
         result

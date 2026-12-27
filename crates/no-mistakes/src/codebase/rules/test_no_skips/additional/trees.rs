@@ -1,5 +1,5 @@
 use super::junit::junit;
-use super::php::php_method;
+use super::php::container;
 use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
 
@@ -34,29 +34,16 @@ pub(super) fn collect(
                 .trim_end_matches(';')
         })
         .collect::<Vec<_>>();
-    let mut stack = vec![(root, Some(false), None)];
-    while let Some((node, php, rspec)) = stack.pop() {
-        let mut php = php;
+    let mut stack = vec![(root, None)];
+    while let Some((node, rspec)) = stack.pop() {
         let mut rspec = rspec;
         match node.kind() {
-            "class_declaration" => {
-                php = file
-                    .and_then(|f| f.names.get(&node.start_byte()))
-                    .map_or(Some(false), |name| bases.is_test(name));
-                junit(node, source, &imports, &mut cases);
-            }
-            "method_declaration" if php != Some(false) => {
-                let start = cases.checkpoint();
-                php_method(
-                    node,
-                    source,
-                    &mut cases,
-                    file.is_some_and(|f| f.tests.contains(&node.start_byte())),
-                );
-                if php.is_none() {
-                    cases.uncertain(start);
+            "class_declaration" | "trait_declaration" => {
+                if let Some(file) = file {
+                    container(node, source, bases, file, &mut cases);
+                    continue;
                 }
-                continue;
+                junit(node, source, &imports, &mut cases);
             }
             "method_declaration" | "function_declaration" => {
                 junit(node, source, &imports, &mut cases);
@@ -132,7 +119,7 @@ pub(super) fn collect(
             }
             _ => {}
         }
-        stack.extend(children(node).map(|n| (n, php, rspec)));
+        stack.extend(children(node).map(|n| (n, rspec)));
     }
     cases
 }

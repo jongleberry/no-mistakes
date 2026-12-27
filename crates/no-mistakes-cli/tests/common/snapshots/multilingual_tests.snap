@@ -492,6 +492,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "test_lifecycle.py",
+          "line": 33,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"no tests\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
           "line": 45,
           "message": "test disabled by `pytest.xfail`",
           "rule": "test-no-skips",
@@ -915,6 +923,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `unittest.SkipTest`",
           "rule": "test-no-skips",
           "sourceLine": "raise Deferred(\"shutdown unavailable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 33,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"no tests\")",
           "target": "skip"
         },
         {

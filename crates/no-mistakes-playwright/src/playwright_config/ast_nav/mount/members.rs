@@ -44,20 +44,9 @@ pub(super) fn with_keys<'a>(
         match inner {
             Expression::AwaitExpression(wait) => value = &wait.argument,
             Expression::Identifier(id) => {
-                if bindings.contains_key(&format!("?{}", id.name))
-                    || written.contains(id.name.as_str())
-                    || written.overlaps(id.name.as_str(), &keys)
-                {
-                    *evidence = Some(id.span.start);
+                if let Some(start) = uncertain_binding(visitor, id, bindings, written, &keys) {
+                    *evidence = Some(start);
                     return None;
-                }
-                if let Some(default) = bindings.get(&format!("={}", id.name)) {
-                    if let Some(child) = visitor.branch(id.span.start) {
-                        if let Some(start) = child.at(default, &keys) {
-                            *evidence = Some(start);
-                            return None;
-                        }
-                    }
                 }
                 if let Some(key) = keys.last() {
                     let name = id.name.as_str();
@@ -130,6 +119,24 @@ pub(super) fn with_keys<'a>(
             }
         }
     }
+}
+
+fn uncertain_binding<'a>(
+    visitor: &super::Evidence<'_, 'a>,
+    id: &oxc_ast::ast::IdentifierReference<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
+    keys: &[Option<String>],
+) -> Option<u32> {
+    let name = id.name.as_str();
+    if bindings.contains_key(&format!("?{name}"))
+        || written.contains(name)
+        || written.overlaps(name, keys)
+    {
+        return Some(id.span.start);
+    }
+    let default = bindings.get(&format!("={name}"))?;
+    visitor.branch(id.span.start)?.at(default, keys)
 }
 
 fn member_key(value: &Expression<'_>) -> Option<String> {

@@ -6,6 +6,7 @@ use oxc_ast_visit::Visit;
 
 mod array_shares;
 mod assignment_shares;
+mod components;
 mod escapes;
 mod facade;
 mod iterable_shares;
@@ -50,7 +51,10 @@ pub(in crate::embedded::walk) struct Assigned {
     pub(super) pending_escapes: Vec<(usize, String, String)>,
     /// Resolved share edges: the first binding's object is the second's,
     /// so a member write through either mutates both.
-    shares: Vec<((usize, String), (usize, String))>,
+    shares: Vec<components::ShareEdge>,
+    /// Sharing components with precomputed mutation flags, built once the
+    /// edges resolve: capture checks look up instead of traversing.
+    components: Option<components::Components>,
 }
 
 impl Assigned {
@@ -77,6 +81,12 @@ impl Assigned {
             }
             let local = (assigned.owner(scope, &local), local);
             assigned.shares.push((local, (source_scope, source)));
+        }
+        {
+            let components = components::Components::build(&assigned.shares, |scope, name| {
+                assigned.scopes[scope].mutated.contains(name)
+            });
+            assigned.components = Some(components);
         }
         for scope in 0..assigned.scopes.len() {
             for name in std::mem::take(&mut assigned.scopes[scope].reads) {
@@ -144,23 +154,11 @@ impl Assigned {
     /// exactly as the one above.
     pub(in crate::embedded::walk) fn mutates_shared(&self, name: &str, position: u32) -> bool {
         self.sites.get(&position).is_none_or(|&site| {
-            let start = (self.owner(site, name), name.to_string());
-            let mut component = vec![start];
-            let mut at = 0;
-            while at < component.len() {
-                let current = component[at].clone();
-                at += 1;
-                for (copy, source) in &self.shares {
-                    for (from, to) in [(copy, source), (source, copy)] {
-                        if *from == current && !component.contains(to) {
-                            component.push(to.clone());
-                        }
-                    }
-                }
-            }
-            component
-                .iter()
-                .any(|(scope, name)| self.scopes[*scope].mutated.contains(name))
+            let owner = self.owner(site, name);
+            self.components
+                .as_ref()
+                .and_then(|components| components.mutated(owner, name))
+                .unwrap_or_else(|| self.scopes[owner].mutated.contains(name))
         })
     }
 

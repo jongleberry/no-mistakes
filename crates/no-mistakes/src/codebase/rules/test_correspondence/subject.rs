@@ -100,10 +100,11 @@ impl Application<'_> {
             ));
             return;
         }
+        let implicit = self.graph.implicit_initializers.get(file);
         let targets = self.graph.dependencies_of_node(node).into_iter().flatten()
             .filter(|(_, kind)| subject_edge(self.layout.options.language, **kind))
             .filter_map(|(node, _)| node.as_file())
-            .filter(|target| self.subject_candidate(target) && !self.graph.go.only_shares_folder(file, target));
+            .filter(|target| !implicit.is_some_and(|set| set.contains(*target)) && self.subject_candidate(target) && !self.graph.go.only_shares_folder(file, target));
         let (local, mut foreign): (Vec<_>, Vec<_>) = targets.partition(|path| self.same_subject_package(file, path));
         // The first target is a key in saved baselines, so it must not change
         // when more names resolve. The other links already prove the finding.
@@ -133,7 +134,6 @@ impl Application<'_> {
             ));
         }
     }
-
     fn has_local_rust_parent_subject(&self, file: &Path, node: &NodeId) -> bool {
         let (mut seen, mut stack) = (crate::fx::fx_set(), vec![node.clone()]);
         while let Some(curr) = stack.pop() {

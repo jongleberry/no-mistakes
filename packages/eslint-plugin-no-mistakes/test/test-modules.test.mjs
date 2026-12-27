@@ -1,5 +1,6 @@
+import { resolve } from "node:path";
 import { expect, it } from "vitest";
-import { fixture } from "./helpers.mjs";
+import { __dirname, fixture, lint } from "./helpers.mjs";
 import { pluginFindings } from "./diagnostic-snapshot.mjs";
 
 const rules = {
@@ -77,4 +78,18 @@ it("checks focus after an allowed Bun condition", () => {
     "suite.test.ts",
   );
   expect(findings.map((finding) => finding.column)).toEqual([18, 21]);
+});
+
+it("keeps Bun query fixes independent of neighboring Vitest setup", async () => {
+  const name = "test-no-unfailable-assertion/jest-dom-setup/bun.test.ts";
+  const filename = resolve(__dirname, "../../../test-cases/eslint-snippets/fixture", name);
+  const findings = lint(
+    fixture(name),
+    { "no-mistakes/test-no-unfailable-assertion": "error" },
+    filename,
+  );
+  expect(findings.map((finding) => finding.fix?.text)).toEqual(['screen.getByText("Save")']);
+  await expect(JSON.stringify(findings, null, 2)).toMatchFileSnapshot(
+    "./snapshots/bun-test/query-fix.snap",
+  );
 });

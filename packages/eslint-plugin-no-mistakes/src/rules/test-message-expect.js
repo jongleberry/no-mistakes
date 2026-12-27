@@ -107,7 +107,8 @@ function isExpectCallee(node, context, seen = new Set(), modules = null, mode = 
   }
   if (callee?.type !== "Identifier" || seen.has(callee.name)) return false;
   const variable = resolveVariable(callee, context);
-  if (!variable || variable.defs.length === 0) return callee.name === "expect";
+  if (!variable || variable.defs.length === 0)
+    return mode.allowGlobal !== false && callee.name === "expect";
   if (variable.defs.length !== 1) return false;
   const def = variable.defs[0];
   if (def.type === "Parameter") return false;

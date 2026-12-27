@@ -2,6 +2,8 @@
 
 ## Why
 
+For Bun assertions, a neighboring Vitest or Jest setup file cannot establish that a DOM matcher is available. The query fix relies on the current file or an explicit setting.
+
 An assertion that passes for every possible input gives false confidence: it
 cannot detect a defect in the code under test. Common shapes include checking
 `toBeDefined()` on a value whose TypeScript type excludes `undefined` (such as

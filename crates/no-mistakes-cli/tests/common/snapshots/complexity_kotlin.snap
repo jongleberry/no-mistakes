@@ -1,0 +1,107 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "both": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Pricing.kt",
+          "line": 2,
+          "message": "function `Pricing::fee` has CRAP score 8.74 (complexity 4, 33.3% line coverage), above limit 1; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "fun fee(size: Int, urgent: Boolean): Int {",
+          "target": "Pricing::fee"
+        },
+        {
+          "file": "Pricing.kt",
+          "line": 2,
+          "message": "function `Pricing::fee` has cyclomatic complexity 4 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fun fee(size: Int, urgent: Boolean): Int {",
+          "target": "Pricing::fee"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "decisions": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Case.kt",
+          "line": 15,
+          "message": "function `Case::price::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "items.map { if (it == null) 0 else it }",
+          "target": "Case::price::<closure>"
+        },
+        {
+          "file": "Case.kt",
+          "line": 21,
+          "message": "function `Price::init` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "init {",
+          "target": "Price::init"
+        },
+        {
+          "file": "Case.kt",
+          "line": 24,
+          "message": "function `Price::constructor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "constructor(value: String) : this(value.toInt()) {",
+          "target": "Price::constructor"
+        },
+        {
+          "file": "Case.kt",
+          "line": 28,
+          "message": "function `Price::getter` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "get() = if (size > 5) 10 else 0",
+          "target": "Price::getter"
+        },
+        {
+          "file": "Case.kt",
+          "line": 30,
+          "message": "function `Price::Companion::small` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fun small(value: Int) = value == 0 || value == 1",
+          "target": "Price::Companion::small"
+        },
+        {
+          "file": "Case.kt",
+          "line": 5,
+          "message": "function `Case::price` has cyclomatic complexity 5 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "fun price(items: List<Int?>): Int {",
+          "target": "Case::price"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

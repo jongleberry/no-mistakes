@@ -1,4 +1,5 @@
 mod java;
+mod kotlin;
 mod php;
 mod ruby;
 use super::{native, FunctionComplexity, Path, SourceStore};
@@ -33,6 +34,7 @@ pub(super) fn collect(
         Some("php") => php::event,
         Some("rb") => ruby::event,
         Some("java") => java::event,
+        Some("kt" | "kts") => kotlin::event,
         _ => event,
     };
     let mut scope = Vec::<String>::new();

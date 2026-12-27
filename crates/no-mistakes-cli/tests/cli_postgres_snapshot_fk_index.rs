@@ -43,7 +43,11 @@ fn postgres_fk_index_check_json_snapshot() {
         ),
         ("unapplied_search_path", "unapplied-search-path", migrations),
         ("unapplied_index_first", "unapplied-index-first", migrations),
-        ("rollback_deploy_revert", "rollback-deploy-revert", migrations),
+        (
+            "rollback_deploy_revert",
+            "rollback-deploy-revert",
+            migrations,
+        ),
         ("rollback_goose_column", "rollback-goose-column", migrations),
         ("rollback_down_folder", "rollback-down-folder", migrations),
         ("rollback_cascade", "rollback-cascade", migrations),
@@ -69,24 +73,64 @@ fn postgres_fk_index_check_json_snapshot() {
         ("dynamic_index_drop", "dynamic-index-drop", migrations),
         ("exclude_constraint", "exclude-constraint", migrations),
         ("dynamic_index_swap", "dynamic-index-swap", migrations),
-        ("dynamic_index_joined_rename", "dynamic-index-joined-rename", migrations),
+        (
+            "dynamic_index_joined_rename",
+            "dynamic-index-joined-rename",
+            migrations,
+        ),
         // A block that may also run another text.
-        ("dynamic_index_joined_drop", "dynamic-index-joined-drop", migrations),
+        (
+            "dynamic_index_joined_drop",
+            "dynamic-index-joined-drop",
+            migrations,
+        ),
         ("dynamic_index_unread", "dynamic-index-unread", migrations),
-        ("dynamic_index_unread_comment", "dynamic-index-unread-comment", migrations),
-        ("dynamic_index_branches", "dynamic-index-branches", migrations),
-        ("dynamic_index_branch_names", "dynamic-index-branch-names", migrations),
+        (
+            "dynamic_index_unread_comment",
+            "dynamic-index-unread-comment",
+            migrations,
+        ),
+        (
+            "dynamic_index_branches",
+            "dynamic-index-branches",
+            migrations,
+        ),
+        (
+            "dynamic_index_branch_names",
+            "dynamic-index-branch-names",
+            migrations,
+        ),
         // Indexes that no migration creates.
-        ("undeclared_index_rename", "undeclared-index-rename", migrations),
-        ("undeclared_index_attach", "undeclared-index-attach", migrations),
+        (
+            "undeclared_index_rename",
+            "undeclared-index-rename",
+            migrations,
+        ),
+        (
+            "undeclared_index_attach",
+            "undeclared-index-attach",
+            migrations,
+        ),
         (
             "allowed_found_index",
             "allowed-found-index",
             "allowed-found-index.yml",
         ),
-        ("history_unproven_report", "history-unproven", "history-report.yml"),
-        ("history_first_file_only", "history-reported", "first-file.yml"),
-        ("history_change_excluded", "history-reported", "exclude-change.yml"),
+        (
+            "history_unproven_report",
+            "history-unproven",
+            "history-report.yml",
+        ),
+        (
+            "history_first_file_only",
+            "history-reported",
+            "first-file.yml",
+        ),
+        (
+            "history_change_excluded",
+            "history-reported",
+            "exclude-change.yml",
+        ),
         ("history_stale_table", "history-clean", "history-stale.yml"),
     ]
     .map(|(label, fixture, config)| {
@@ -97,4 +141,14 @@ fn postgres_fk_index_check_json_snapshot() {
         )
     });
     assert_saved_fixture("postgres_fk_index", &cases);
+}
+
+#[test]
+fn postgres_goose_forward_schema() {
+    let cases = ["goose-drop", "goose-alter", "goose-catalog"].map(|name| {
+        let root = rules_path("postgres-fk-index", "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    assert_saved_fixture("postgres_goose_forward_schema", &cases);
 }

@@ -1,5 +1,9 @@
 # `postgres-fk-index`
 
+Migration replay skips SQL from `-- +goose Down` until the next
+`-- +goose Up` or the end of the file. A table dropped in Up stays dropped even if Down recreates it. A foreign key
+added only in Down needs no index in the deployed schema.
+
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 A foreign key that never had an index is a finding on its own column or clause in

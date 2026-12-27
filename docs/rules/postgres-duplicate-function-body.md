@@ -1,5 +1,9 @@
 # `postgres-duplicate-function-body`
 
+Migration replay skips SQL from `-- +goose Down` until the next
+`-- +goose Up` or the end of the file. A rollback that alters a table absent from the deployed schema does not make
+function comparison incomplete.
+
 ## Why and when
 
 Schemas grow near-identical functions that differ only by a table name, a

@@ -1,5 +1,9 @@
 # `postgres-duplicate-function-body`
 
+Migration replay skips SQL from `-- +goose Down` until the next
+`-- +goose Up` or the end of the file. A rollback that alters a table absent from the deployed schema does not make
+function comparison incomplete.
+
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 Functions whose bodies are the same once names and literals are normalized are

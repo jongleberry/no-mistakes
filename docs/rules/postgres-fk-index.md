@@ -1,5 +1,9 @@
 # `postgres-fk-index`
 
+Migration replay skips SQL from `-- +goose Down` until the next
+`-- +goose Up` or the end of the file. A table dropped in Up stays dropped even if Down recreates it. A foreign key
+added only in Down needs no index in the deployed schema.
+
 ## Why and when
 
 Use this rule when parent deletes or restrictive updates must not scan every

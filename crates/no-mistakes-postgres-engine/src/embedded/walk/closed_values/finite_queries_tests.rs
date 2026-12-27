@@ -134,7 +134,9 @@ fn finite_queries_filter_lookup_rows_before_projection() {
             .map(|(k, table)| [("".into(), k.into()), ("table".into(), table.into())].into())
             .collect(),
     );
-    assert_eq!(facts.calls.len(), 4);
+    assert_eq!(facts.calls.len(), 5);
+    facts.calls[4].resolve_imports(&imports);
+    assert!(facts.calls[4].variants.is_empty());
     assert!(facts.calls[3].variants.is_empty());
     for (call, expected) in facts.calls.iter_mut().zip([
         "SELECT r FROM red FOR UPDATE",

@@ -46,6 +46,9 @@ impl ScopeVisitor<'_> {
         {
             return None;
         }
-        Some(Local::Imported(start, self.imported_list(&list.name)?))
+        Some(Local::Imported(
+            start,
+            Box::new(self.imported_list(&list.name)?),
+        ))
     }
 }

@@ -18,3 +18,12 @@ export function shadowed(pos:number){
  if(!target)throw Error()
  return read(`SELECT * FROM ${target.table}`)
 }
+const pairs=[{left:'r',right:'b'},{left:'b',right:'r'}] as const
+export function columns(){
+ for(const pair of pairs){
+  const {left,right}=pair
+  const {table:x}=lookup(left)
+  const {table:y}=lookup(right)
+  if(x==='red')return read(`SELECT * FROM ${y}`)
+ }
+}

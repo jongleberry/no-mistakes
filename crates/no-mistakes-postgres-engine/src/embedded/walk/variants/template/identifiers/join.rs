@@ -21,7 +21,7 @@ pub(super) struct Join {
 pub(super) fn classify(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Option<Join> {
     let (list, callback, separator, start) = paster::mapped_join(expr)?;
     let (list, subset) = match visitor.local_value(list) {
-        Some(Local::Imported(start, source)) => (source.clone(), Some(*start)),
+        Some(Local::Imported(start, source)) => (source.as_ref().clone(), Some(*start)),
         _ => (visitor.imported_list(list)?, None),
     };
     let paster = match callback {

@@ -20,7 +20,7 @@ pub(in crate::embedded::walk) enum Local {
     Number,
     Array(Vec<no_mistakes_ts_facts::derived_arrays::Val>),
     OptionalString,
-    Imported(u32, super::deferred::List),
+    Imported(u32, Box<super::deferred::List>),
     /// `(item) => `..${item}..``.
     Paster(Paster),
 }

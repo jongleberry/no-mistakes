@@ -82,10 +82,21 @@ impl ScopeVisitor<'_> {
         {
             return;
         }
-        let Some(keys) = arg
-            .as_expression()
-            .and_then(|expr| self.domain_column(expr))
-        else {
+        let Some(expr) = arg.as_expression() else {
+            return;
+        };
+        // A row domain shares its identity across columns. Only a scalar
+        // key can translate a guard by key value alone.
+        let Some((domain, field)) = self.domain_entry(expr) else {
+            return;
+        };
+        if !field.is_empty()
+            || domain.field.is_some()
+            || !matches!(super::unwrap_ts_wrappers(expr), Expression::Identifier(_))
+        {
+            return;
+        }
+        let Some(keys) = self.domain_column(expr) else {
             return;
         };
         if keys.values.is_empty() || keys.values.len() != keys.count {

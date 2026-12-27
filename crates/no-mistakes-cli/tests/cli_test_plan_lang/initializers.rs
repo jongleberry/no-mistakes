@@ -100,3 +100,12 @@ fn python_initializers_preserve_explicit_test_subjects() {
         }
     }
 }
+
+#[test]
+fn pytest_plugins_use_the_last_assignment_and_later_additions() {
+    let root = fixture("issue-9922").with_file_name("plugins");
+    let deps = paths(&root, DEFAULT, "dependencies", "conftest.py");
+    assert!(deps.contains(&"shop/plugin.py".to_owned()), "{deps:?}");
+    assert!(deps.contains(&"shop/extra.py".to_owned()), "{deps:?}");
+    assert!(!deps.contains(&"shop/old.py".to_owned()), "{deps:?}");
+}

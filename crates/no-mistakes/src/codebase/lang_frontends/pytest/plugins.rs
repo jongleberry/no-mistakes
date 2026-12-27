@@ -10,6 +10,9 @@ pub(super) fn declared(module: &ModModule) -> BTreeSet<String> {
         let Some(value) = declaration(stmt) else {
             continue;
         };
+        if !matches!(stmt, Stmt::AugAssign(_)) {
+            names.clear();
+        }
         let items = match value {
             Expr::List(list) => list.elts.as_slice(),
             Expr::Tuple(tuple) => tuple.elts.as_slice(),

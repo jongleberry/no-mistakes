@@ -1,5 +1,6 @@
 use super::{const_string, option, ServerRouteVisitor};
-use oxc_ast::ast::Expression;
+use crate::server_routes_extract::model::PluginScope;
+use oxc_ast::ast::{Argument, Expression};
 
 impl ServerRouteVisitor<'_> {
     pub(in crate::server_routes_extract::extract) fn plugin_option(
@@ -58,6 +59,7 @@ impl ServerRouteVisitor<'_> {
                 self.facts.plugin_receiver = params
                     .and_then(|p| p.items.first())
                     .and_then(|p| super::binding_name(&p.pattern));
+                self.plugin_wrapper(&expr.right);
             }
             let owner = match &m.object {
                 Expression::Identifier(id) if id.name == "exports" => None,
@@ -82,7 +84,9 @@ impl ServerRouteVisitor<'_> {
     ) {
         // Only modules exporting autoload metadata need local binding resolution.
         let keys = ["autoload", "autoPrefix", "prefixOverride", "autoConfig"];
-        if !keys.iter().any(|key| self.facts.exports.contains_key(*key)) {
+        if self.facts.plugin_name.is_none()
+            && !keys.iter().any(|key| self.facts.exports.contains_key(*key))
+        {
             return;
         }
         for statement in &program.body {
@@ -93,6 +97,9 @@ impl ServerRouteVisitor<'_> {
                 let (Some(local), Some(value)) = (super::binding_name(&decl.id), &decl.init) else {
                     continue;
                 };
+                if self.facts.plugin_name.as_ref() == Some(&local) {
+                    self.plugin_wrapper(value);
+                }
                 for key in keys {
                     if self.facts.exports.get(key) == Some(&local) {
                         self.plugin_option(None, key, value);
@@ -103,5 +110,51 @@ impl ServerRouteVisitor<'_> {
         if self.facts.exports.contains_key("autoload") {
             self.facts.plugin_enabled.entry(None).or_insert(None);
         }
+    }
+}
+
+impl ServerRouteVisitor<'_> {
+    pub(in crate::server_routes_extract::extract) fn plugin_wrapper(
+        &mut self,
+        expr: &Expression<'_>,
+    ) {
+        let Expression::CallExpression(call) = expr else {
+            return;
+        };
+        let wrapper = match &call.callee {
+            Expression::Identifier(id) => self
+                .facts
+                .imports
+                .iter()
+                .any(|i| i.source == "fastify-plugin" && i.local == id.name.as_str()),
+            callee => {
+                super::super::commonjs::server_module_from_require(callee).as_deref()
+                    == Some("fastify-plugin")
+            }
+        };
+        if !wrapper {
+            return;
+        }
+        self.facts.plugin_scope = match call.arguments.get(1) {
+            None | Some(Argument::StringLiteral(_)) => PluginScope::Parent,
+            Some(Argument::ObjectExpression(obj)) => match option(obj, "encapsulate") {
+                Ok(Some(Expression::BooleanLiteral(b))) if b.value => PluginScope::Encapsulated,
+                Ok(None | Some(Expression::BooleanLiteral(_))) => PluginScope::Parent,
+                _ => PluginScope::Unknown,
+            },
+            _ => PluginScope::Unknown,
+        };
+        let params = match call.arguments.first() {
+            Some(Argument::ArrowFunctionExpression(f)) => Some(&f.params),
+            Some(Argument::FunctionExpression(f)) => Some(&f.params),
+            Some(Argument::Identifier(id)) => {
+                self.facts.plugin_name = Some(id.name.to_string());
+                None
+            }
+            _ => None,
+        };
+        self.facts.plugin_receiver = params
+            .and_then(|p| p.items.first())
+            .and_then(|p| super::binding_name(&p.pattern));
     }
 }

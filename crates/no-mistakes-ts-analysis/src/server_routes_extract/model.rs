@@ -60,6 +60,7 @@ pub struct CommonJsMount {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub plugin_scope: PluginScope,
     pub plugin_enabled: HashMap<Option<String>, Option<bool>>,
     pub plugin_name: Option<String>,
     pub plugin_assignments: HashMap<String, HashMap<String, Option<String>>>,
@@ -150,4 +151,12 @@ pub struct DirectoryOptions {
     pub append: bool,
     pub directories: bool,
     pub params: bool,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum PluginScope {
+    #[default]
+    Encapsulated,
+    Parent,
+    Unknown,
 }

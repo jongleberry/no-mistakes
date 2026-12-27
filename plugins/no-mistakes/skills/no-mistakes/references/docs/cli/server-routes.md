@@ -34,7 +34,8 @@ the plugin prefix. Autoload concatenates the base and plugin prefix literally.
 Include a leading slash in `autoPrefix` to separate them. An index file excludes
 sibling files. Default hook files never count as ordinary plugins. A plugin exporting
 `autoload = false` contributes no routes. With `encapsulate: false`, routes
-inherit the parent scope directly. A bare relative directory depends on the
+inherit the parent scope directly. The `fastify-plugin` wrapper also uses the
+parent scope unless its options set `encapsulate: true`. A bare relative directory depends on the
 runtime working directory, so use a module-relative path join. A computed prefix, options spread, custom file selection, or enabled `autoHooks`
 produces a warning at the registration. Check the runtime configuration for
 omitted endpoints before concluding a client has no matching server route.

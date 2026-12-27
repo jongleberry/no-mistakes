@@ -77,14 +77,14 @@ impl ServerRouteVisitor<'_> {
     }
 
     pub(super) fn record_commonjs_module(&mut self, local: &str, source: &str) {
-        if matches!(source, "@fastify/autoload" | "path" | "node:path") {
-            self.facts.imports.push(ImportBinding {
-                local: local.to_owned(),
-                imported: "default".into(),
-                source: source.to_owned(),
-            });
-        }
         match source {
+            "@fastify/autoload" | "fastify-plugin" | "path" | "node:path" => {
+                self.facts.imports.push(ImportBinding {
+                    local: local.to_owned(),
+                    imported: "default".into(),
+                    source: source.to_owned(),
+                })
+            }
             "bun" => {
                 self.bun.bun_module_names.insert(local.to_string());
             }

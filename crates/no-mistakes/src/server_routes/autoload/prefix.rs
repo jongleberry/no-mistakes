@@ -1,5 +1,5 @@
 use crate::server_routes::{model::FileFacts, normalize::join_paths_for_matching};
-use no_mistakes_ts_analysis::server_routes_extract::model::DirectoryOptions;
+use no_mistakes_ts_analysis::server_routes_extract::model::{DirectoryOptions, PluginScope};
 use std::path::Path;
 
 pub(super) fn is_hook(path: &Path) -> bool {
@@ -37,8 +37,11 @@ pub(super) fn directory_prefix(
     opts: &DirectoryOptions,
     child: &FileFacts,
 ) -> Option<String> {
-    if !opts.encapsulate {
+    if !opts.encapsulate || child.plugin_scope == PluginScope::Parent {
         return Some(opts.outer.clone());
+    }
+    if child.plugin_scope == PluginScope::Unknown {
+        return None;
     }
     let assigned = child
         .plugin_name

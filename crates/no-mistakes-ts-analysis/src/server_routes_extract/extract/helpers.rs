@@ -39,6 +39,7 @@ impl<'a> ServerRouteVisitor<'a> {
         let local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
         if let Some(expr) = export.declaration.as_expression() {
+            self.plugin_wrapper(expr);
             self.bind_hono_chain(&local, expr);
         }
         self.facts.exports.insert("default".to_string(), local);

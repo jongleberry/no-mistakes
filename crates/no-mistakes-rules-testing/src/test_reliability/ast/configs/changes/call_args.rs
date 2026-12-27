@@ -23,36 +23,6 @@ pub(in super::super) fn call_arg_position(
     })
 }
 
-fn is_value_wrapper(
-    parent: AstKind<'_>,
-    grandparent: Option<AstKind<'_>>,
-    span: Span,
-    is_unmutated_array: bool,
-) -> bool {
-    match parent {
-        AstKind::ConditionalExpression(c) => {
-            c.consequent.span() == span || c.alternate.span() == span
-        }
-        AstKind::LogicalExpression(l) => l.left.span() == span || l.right.span() == span,
-        AstKind::SequenceExpression(s) => s.expressions.last().is_some_and(|e| e.span() == span),
-        AstKind::ObjectProperty(p) => p.value.span() == span,
-        AstKind::SpreadElement(s) => {
-            s.argument.span() == span
-                && match grandparent {
-                    Some(AstKind::ObjectExpression(_)) => true,
-                    Some(AstKind::ArrayExpression(_)) => is_unmutated_array,
-                    _ => false,
-                }
-        }
-        AstKind::ObjectExpression(obj) => {
-            !matches!(grandparent, Some(AstKind::SpreadElement(_)))
-                || assign::is_plain_object_literal_obj(obj)
-        }
-        AstKind::ArrayExpression(_) => true,
-        _ => false,
-    }
-}
-
 fn is_container_wrapper(parent: AstKind<'_>) -> bool {
     matches!(
         parent,
@@ -64,6 +34,40 @@ fn is_container_wrapper(parent: AstKind<'_>) -> bool {
 }
 
 impl<'ast> Collector<'_, 'ast> {
+    fn is_value_wrapper(
+        &self,
+        parent: AstKind<'ast>,
+        grandparent: Option<AstKind<'ast>>,
+        span: Span,
+        is_unmutated_array: bool,
+    ) -> bool {
+        match parent {
+            AstKind::ConditionalExpression(c) => {
+                c.consequent.span() == span || c.alternate.span() == span
+            }
+            AstKind::LogicalExpression(l) => l.left.span() == span || l.right.span() == span,
+            AstKind::SequenceExpression(s) => {
+                s.expressions.last().is_some_and(|e| e.span() == span)
+            }
+            AstKind::ObjectProperty(p) => p.value.span() == span,
+            AstKind::SpreadElement(s) => {
+                s.argument.span() == span
+                    && match grandparent {
+                        Some(AstKind::ObjectExpression(_)) => {
+                            self.is_safe_object_spread(&s.argument)
+                        }
+                        Some(AstKind::ArrayExpression(_)) => is_unmutated_array,
+                        _ => false,
+                    }
+            }
+            AstKind::ObjectExpression(obj) => {
+                !matches!(grandparent, Some(AstKind::SpreadElement(_)))
+                    || assign::is_plain_object_literal_obj(obj)
+            }
+            AstKind::ArrayExpression(_) => true,
+            _ => false,
+        }
+    }
     fn is_passthrough_call(&self, parent: AstKind<'ast>, span: Span) -> bool {
         let AstKind::CallExpression(call) = parent else {
             return false;
@@ -83,7 +87,7 @@ impl<'ast> Collector<'_, 'ast> {
         span: Span,
         is_unmutated_array: bool,
     ) -> Option<bool> {
-        if is_value_wrapper(parent, grandparent, span, is_unmutated_array) {
+        if self.is_value_wrapper(parent, grandparent, span, is_unmutated_array) {
             Some(is_container_wrapper(parent))
         } else if self.is_passthrough_call(parent, span) {
             Some(true)

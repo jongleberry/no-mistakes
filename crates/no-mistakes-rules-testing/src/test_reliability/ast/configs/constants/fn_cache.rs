@@ -13,9 +13,11 @@ pub(in super::super) enum NamedFnBoundary {
 pub(in super::super::super) struct FnCache {
     external_callback_fns: RefCell<FxHashMap<NodeId, bool>>,
     named_fn_boundaries: RefCell<FxHashMap<SymbolId, NamedFnBoundary>>,
+    plain_object_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     pub(in super::super) plain_cjs_exports: OnceCell<bool>,
     pub(in super::super) import_meta_mutated: OnceCell<bool>,
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
+    pub(in super::super::super) assign_source_prop_visits: Cell<usize>,
 }
 
 impl FnCache {
@@ -35,6 +37,24 @@ impl FnCache {
     pub(in super::super) fn record_external_fn_ref_visit(&self) {
         self.external_fn_ref_visits
             .set(self.external_fn_ref_visits.get() + 1);
+    }
+
+    pub(in super::super) fn cached_plain_object_symbol(
+        &self,
+        sym: SymbolId,
+        compute: impl FnOnce() -> bool,
+    ) -> bool {
+        if let Some(&cached) = self.plain_object_symbols.borrow().get(&sym) {
+            return cached;
+        }
+        let value = compute();
+        self.plain_object_symbols.borrow_mut().insert(sym, value);
+        value
+    }
+
+    pub(in super::super) fn record_assign_source_prop_visit(&self) {
+        self.assign_source_prop_visits
+            .set(self.assign_source_prop_visits.get() + 1);
     }
 
     pub(in super::super) fn get_named_fn_boundary(&self, sym: SymbolId) -> Option<NamedFnBoundary> {

@@ -183,6 +183,7 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 break;
             } else {
+                uncertain = true;
                 break;
             }
         }

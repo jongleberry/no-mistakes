@@ -25,6 +25,12 @@ pub(super) fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
         AstKind::DoWhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
         AstKind::ForOfStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
         AstKind::ForInStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
+        AstKind::ForStatement(s)
+            if s.init.as_ref().is_some_and(|i| i.span() == child)
+                || s.test.as_ref().is_some_and(|t| t.span() == child) =>
+        {
+            ExprStep::Stmt(s.span)
+        }
         AstKind::SwitchStatement(s) if s.discriminant.span() == child => ExprStep::Stmt(s.span),
         AstKind::UnaryExpression(_)
         | AstKind::AwaitExpression(_)

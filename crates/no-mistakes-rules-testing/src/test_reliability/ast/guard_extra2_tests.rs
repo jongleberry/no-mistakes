@@ -6,7 +6,7 @@ fn collect_with_visits(
     source: &str,
     filename: &str,
     demand: SourceDemand,
-) -> (Vec<Location>, usize) {
+) -> (Vec<Location>, usize, usize) {
     let path = Path::new(filename);
     let allocator = Allocator::default();
     let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
@@ -27,9 +27,11 @@ fn collect_with_visits(
     if demand.playwright_tests {
         c.collect_calls();
     }
+    let fc = &c.read_constants.fn_cache;
     (
         c.locations,
-        c.read_constants.fn_cache.external_fn_ref_visits.get(),
+        fc.external_fn_ref_visits.get(),
+        fc.assign_source_prop_visits.get(),
     )
 }
 
@@ -42,7 +44,7 @@ fn pw_tests() -> SourceDemand {
 
 fn serial_flags(body: &str) -> (bool, bool) {
     let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
-    let (locs, _) = collect_with_visits(&src, "spec.ts", pw_tests());
+    let (locs, _, _) = collect_with_visits(&src, "spec.ts", pw_tests());
     let s = locs.iter().any(|l| matches!(l.shape, Shape::Serial(_)));
     let u = locs
         .iter()
@@ -52,7 +54,7 @@ fn serial_flags(body: &str) -> (bool, bool) {
 
 fn retry_flags(body: &str) -> (bool, bool) {
     let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
-    let (locs, _) = collect_with_visits(&src, "spec.ts", pw_tests());
+    let (locs, _, _) = collect_with_visits(&src, "spec.ts", pw_tests());
     let r = locs
         .iter()
         .any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
@@ -118,9 +120,35 @@ fn external_callback_param_classification_is_cached_per_function() {
     let src = format!(
         "import {{ test }} from \"@playwright/test\";\nfunction group(ci: boolean) {{\n{configures}}}\n{calls}export {{ group }};\n"
     );
-    let (locs, visits) = collect_with_visits(&src, "spec.ts", pw_tests());
+    let (locs, visits, _) = collect_with_visits(&src, "spec.ts", pw_tests());
     assert!(visits <= 33, "expected O(N) visits, got {visits}");
     assert!(locs.iter().any(|l| matches!(l.shape, Shape::Serial(_))));
+}
+
+#[test]
+fn assign_source_caching_ident_spread_and_for_init_guards() {
+    let extras: String = (0..32).map(|i| format!("extra{i}: 0, ")).collect();
+    let assigns: String = (0..32).map(|_| "Object.assign({}, source);\n").collect();
+    let src = format!("import {{ test }} from \"@playwright/test\";\nconst opts = {{ retries: 0 }};\nconst source = {{ opts, {extras} }};\n{assigns}test.describe.configure(opts);\n");
+    let (locs, _, prop_visits) = collect_with_visits(&src, "spec.ts", pw_tests());
+    assert!(
+        prop_visits <= 33,
+        "expected O(N) prop visits, got {prop_visits}"
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert_eq!(
+        retry_flags("const opts = { retries: 2 }; const source = { opts, get reset() { this.opts.retries = 0; return 0; } }; const copy = { ...source }; test.describe.configure(opts);"),
+        (false, true),
+    );
+    let for_init = "const ci = Boolean(process.env.CI); if (ci) { for (let unused = test.describe.configure({ mode: ci ? \"parallel\" : \"serial\", retries: ci ? 0 : 2 }); false;) {} }";
+    assert_eq!(serial_flags(for_init), (false, false));
+    assert_eq!(retry_flags(for_init), (false, false));
+    assert_eq!(
+        serial_flags("const ci = Boolean(process.env.CI); if (ci) { for (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); false;) {} }"),
+        (false, false),
+    );
 }
 
 #[test]

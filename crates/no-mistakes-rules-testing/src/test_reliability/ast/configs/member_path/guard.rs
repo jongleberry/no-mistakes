@@ -72,6 +72,7 @@ pub(super) fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<
         AstKind::SwitchStatement(_) => true,
         AstKind::DoWhileStatement(s) => s.body.span() == child,
         AstKind::ForOfStatement(s) => s.body.span() == child && is_non_empty_array(&s.right),
+        AstKind::ForStatement(s) => s.init.as_ref().is_some_and(|i| i.span() == child),
         AstKind::LabeledStatement(s) => s.body.span() == child,
         AstKind::TryStatement(s) => {
             s.block.span == child

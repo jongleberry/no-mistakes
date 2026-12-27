@@ -22,6 +22,7 @@ pub(super) fn extract(
         files: Vec::new(),
         links: Vec::new(),
         deferred: Vec::new(),
+        function_scope: false,
     };
     reads.scope(&tree.body);
     (reads.files, reads.links)
@@ -29,6 +30,7 @@ pub(super) fn extract(
 
 struct Reads<'a, 'ast> {
     deferred: Vec<&'ast StmtFunctionDef>,
+    function_scope: bool,
     file: &'a Path,
     inventory: &'a FileInventory,
     imports: BTreeMap<String, String>,
@@ -46,7 +48,9 @@ impl<'a> Reads<'_, 'a> {
             for parameter in &func.parameters {
                 self.hide(parameter.name().as_str());
             }
+            let outer_function = std::mem::replace(&mut self.function_scope, true);
             self.scope(&func.body);
+            self.function_scope = outer_function;
             self.imports = outer;
         }
     }
@@ -55,6 +59,15 @@ impl<'a> Reads<'_, 'a> {
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
+            // Annotation-only names in modules and classes keep their runtime
+            // value. Inside a function the same syntax declares a local.
+            Stmt::AnnAssign(a)
+                if !self.function_scope
+                    && a.value.is_none()
+                    && matches!(a.target.as_ref(), Expr::Name(_)) =>
+            {
+                self.visit_annotation(&a.annotation);
+            }
             Stmt::Import(import) => {
                 for alias in &import.names {
                     let name = alias.name.as_str();
@@ -90,7 +103,9 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
             Stmt::ClassDef(c) => {
                 self.hide(c.name.as_str());
                 let outer = self.imports.clone();
+                let outer_function = std::mem::replace(&mut self.function_scope, false);
                 walk_stmt(self, stmt);
+                self.function_scope = outer_function;
                 self.imports = outer;
             }
             _ => walk_stmt(self, stmt),

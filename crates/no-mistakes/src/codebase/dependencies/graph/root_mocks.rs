@@ -1,6 +1,7 @@
 #[derive(Default)]
 struct RootMockBoundaries {
     blocked: FxHashSet<PathBuf>,
+    specifiers: Vec<(PathBuf, String)>,
     modules: FxHashSet<MockedModule>,
     factories: Vec<NodeId>,
     suppressed: FxHashSet<(PathBuf, u32)>,
@@ -178,6 +179,9 @@ impl DepGraph {
                         inputs.graph_files,
                     )
                 });
+            if let Some(name) = &call.specifier {
+                boundaries.specifiers.push((target.to_path_buf(), name.to_string()));
+            }
             *candidates.entry(target.to_path_buf()).or_insert(true) &= full;
         }
         self.finish_file_mocks(FileMockDraft {

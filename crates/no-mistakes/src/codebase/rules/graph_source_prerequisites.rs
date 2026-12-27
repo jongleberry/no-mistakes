@@ -7,10 +7,23 @@ pub(crate) fn require_import_sources(
     roots: &[NodeId],
     max_depth: Option<usize>,
 ) -> Result<()> {
+    require_sources(consumer, graph, roots, max_depth, None)
+}
+
+pub(super) fn require_sources(
+    consumer: &str,
+    graph: &DepGraph,
+    roots: &[NodeId],
+    max_depth: Option<usize>,
+    runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>,
+) -> Result<()> {
     if graph.parse_errors().next().is_none() {
         return Ok(());
     }
-    let required = graph.runtime_import_sources_with_root_mocks(roots, max_depth);
+    let required = match runtime {
+        None => graph.runtime_import_sources_with_root_mocks(roots, max_depth),
+        Some(_) => graph.import_sources_with_projection(roots, max_depth, runtime),
+    };
     for file in required {
         if let Some(error) = graph.parse_error(&file) {
             return Err(crate::codebase::check_outcome::CheckInputFailure::source(

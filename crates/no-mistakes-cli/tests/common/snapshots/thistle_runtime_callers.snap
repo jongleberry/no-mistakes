@@ -1,0 +1,35 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "projects": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [
+        {
+          "file": "job.ts",
+          "import": "readdir",
+          "line": 2,
+          "message": "unresolved root: `readdir` enumerates a directory whose root is a parameter, but callers are unknowable because worker.test.ts:4 references `job` other than as a direct call. Fix: call the helper directly and pass an owned root from the caller. As a last option, add `no-mistakes-disable-next-line test-no-live-repository-scan` with a reason.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export function job(root: string) { return readdir(root); }",
+          "target": "unresolved root"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

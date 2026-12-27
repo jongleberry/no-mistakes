@@ -3,11 +3,19 @@ use oxc_ast::ast::{CallExpression, IdentifierReference};
 
 impl<'a> Evidence<'_, 'a> {
     pub(super) fn identifier<'v>(
-        &self,
+        &'v self,
         id: &'v IdentifierReference<'a>,
         seen: &mut BTreeSet<&'v str>,
         pending: &mut Vec<&'v Expression<'a>>,
     ) -> Option<u32> {
+        // A branch of an argument can reference the caller even when the
+        // factory parameter has the same name. Visit each capture once.
+        if let Some((key, source)) = self.bindings.get_key_value(&format!(":{}", id.span.start)) {
+            if seen.insert(key.as_str()) {
+                pending.push(source);
+            }
+            return None;
+        }
         let name = id.name.as_str();
         if let Some(start) = self.locals.get(name) {
             return *start;

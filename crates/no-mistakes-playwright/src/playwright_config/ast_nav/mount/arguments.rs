@@ -138,12 +138,15 @@ pub(super) fn capture<'a>(
                         .or_insert(*source);
                 }
             }
+            Expression::ConditionalExpression(choice) => {
+                pending.extend([&choice.consequent, &choice.alternate]);
+            }
             Expression::ObjectExpression(object) => {
                 for property in &object.properties {
                     match property {
                         ObjectPropertyKind::ObjectProperty(field) => pending.push(&field.value),
                         ObjectPropertyKind::SpreadProperty(spread) => {
-                            pending.push(&spread.argument)
+                            pending.push(&spread.argument);
                         }
                         ObjectPropertyKind::MethodProperty(_) => {}
                     }

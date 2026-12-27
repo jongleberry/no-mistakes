@@ -6,7 +6,7 @@ use std::sync::{Arc, OnceLock};
 
 type Tokens = Result<Arc<[SourceToken]>, String>;
 
-/// OXC facts belong to the caller's single parse. Tree-sitter projections
+/// OXC facts belong to the caller's single parse. Python and tree-sitter projections
 /// belong only to this group of duplication applications.
 pub(super) struct Pass<'a> {
     facts: Option<&'a CheckFactMap>,
@@ -26,18 +26,16 @@ impl<'a> Pass<'a> {
         sources: &SourceStore,
         path: &Path,
         language: DuplicationLanguage,
+        source: &str,
     ) -> Tokens {
         // Each normalized path has one language. Release the map guard before parsing.
         let slot = Arc::clone(self.slots.entry(path.to_owned()).or_default().value());
         slot.get_or_init(|| {
-            let source = sources
-                .read_source_path(path)
-                .map_err(|error| format!("failed to read source: {error}"))?;
             if language == DuplicationLanguage::Python {
-                let module = sources.python_module(path, &source)?;
-                return Ok(super::python_tokens::collect(&module, &source).into());
+                let module = sources.python_module(path, source)?;
+                return Ok(super::python_tokens::collect(&module, source).into());
             }
-            super::collect_tree_sitter_tokens(language, &source).map(Arc::from)
+            super::collect_tree_sitter_tokens(language, source).map(Arc::from)
         })
         .clone()
     }
@@ -80,11 +78,16 @@ pub(super) fn prepare_file<'a>(
     let Some(language) = DuplicationLanguage::from_path(path) else {
         return PreparedFile::Skipped;
     };
-    if !include_generated
-        && sources
-            .read_source_path(path)
-            .is_ok_and(|source| super::generated::generated(language, &source))
-    {
+    let source = match sources.read_source_path(path) {
+        Ok(source) => source,
+        Err(error) => {
+            return PreparedFile::Unanalyzable(
+                path.to_owned(),
+                format!("failed to read source: {error}"),
+            );
+        }
+    };
+    if !include_generated && super::generated::generated(language, &source) {
         return PreparedFile::Generated;
     }
     let suppressed = DirectiveRanges::for_file(sources, path);
@@ -97,7 +100,9 @@ pub(super) fn prepare_file<'a>(
             Some(tokens) => Ok(TokenSlice::Borrowed(tokens)),
             None => Err("prepared tokens are unavailable".to_owned()),
         },
-        _ => pass.tokens(sources, path, language).map(TokenSlice::Owned),
+        _ => pass
+            .tokens(sources, path, language, &source)
+            .map(TokenSlice::Owned),
     };
     match tokens {
         Ok(tokens) => PreparedFile::Ready(

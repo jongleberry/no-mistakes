@@ -156,11 +156,12 @@ fn duplication_shares_rust_tokens_across_applications_until_the_pass_ends() {
     let files = ["src/original.rs", "src/clone.rs"].map(|file| root.join(file));
     let sources = super::super::source_store_for_files(&files);
     let pass = Pass::new(None);
+    let source = sources.read_source_path(&files[0]).unwrap();
     let first = pass
-        .tokens(&sources, &files[0], DuplicationLanguage::Rust)
+        .tokens(&sources, &files[0], DuplicationLanguage::Rust, &source)
         .unwrap();
     let second = pass
-        .tokens(&sources, &files[0], DuplicationLanguage::Rust)
+        .tokens(&sources, &files[0], DuplicationLanguage::Rust, &source)
         .unwrap();
     assert!(Arc::ptr_eq(&first, &second));
     let retained = Arc::downgrade(&first);

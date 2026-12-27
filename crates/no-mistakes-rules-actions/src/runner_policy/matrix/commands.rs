@@ -87,7 +87,7 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
     let paths: Vec<_> = parts
         .iter()
         .filter_map(|part| match part {
-            Segment::MatrixPath(path) | Segment::Argument(_, path) => Some(path.as_slice()),
+            Segment::MatrixPath(_, path) | Segment::Argument(_, path) => Some(path.as_slice()),
             Segment::Literal(_) | Segment::Break => None,
         })
         .collect();
@@ -123,19 +123,25 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                     line += text.matches('\n').count();
                     script.push_str(text);
                 }
-                Segment::MatrixPath(path) => {
+                Segment::MatrixPath(original, path) => {
                     let value = match super::render::lookup_path(&row, path, &mut budget) {
                         Ok(Some(value)) => scalar_string(value),
                         Ok(None) => Some("".into()),
                         Err(_) => None,
                     };
-                    let Some(text) =
-                        value.filter(|s| budget.examine(s.len() + 1).is_ok() && !s.contains("${{"))
-                    else {
-                        complete = false;
-                        labels.clear();
-                        break;
+                    // Leave just this executable dynamic. Other commands in
+                    // the row can still yield definite findings.
+                    let Some(text) = value.filter(|s| !s.contains("${{")) else {
+                        if budget.examine(original.len()).is_err() {
+                            return false;
+                        }
+                        line += original.matches('\n').count();
+                        script.push_str(original);
+                        continue;
                     };
+                    if budget.examine(text.len() + 1).is_err() {
+                        return false;
+                    }
                     let first = line + 1;
                     for _ in text.matches('\n') {
                         line += 1;
@@ -149,7 +155,9 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                 }
             }
         }
-        if !labels.is_empty() && seen.insert(script.clone()) {
+        if labels.is_empty() {
+            complete = false;
+        } else if seen.insert(script.clone()) {
             segments::separate(&mut script, breaks, &mut labels, &mut inserted);
             out.push((
                 RunScript {

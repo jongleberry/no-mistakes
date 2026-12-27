@@ -132,4 +132,6 @@ mod flags_tests;
 #[cfg(test)]
 mod inherited_env_tests;
 #[cfg(test)]
+mod matrix_tests;
+#[cfg(test)]
 mod tests;

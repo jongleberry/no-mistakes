@@ -2,7 +2,7 @@ use super::{interpolated_expression_end, parse_matrix_path};
 
 pub(super) enum Segment<'a> {
     Literal(&'a str),
-    MatrixPath(Vec<&'a str>),
+    MatrixPath(&'a str, Vec<&'a str>),
     Argument(&'a str, Vec<&'a str>),
     Break,
 }
@@ -38,7 +38,10 @@ pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
             .parent()
             .is_some_and(|parent| parent.kind() == "command_name" && parent.byte_range() == range)
         {
-            edits.insert((range.start, true), (range.end, Segment::MatrixPath(path)));
+            edits.insert(
+                (range.start, true),
+                (range.end, Segment::MatrixPath(&script[range.clone()], path)),
+            );
             // Both scanners locate hits by line. Separate adjacent commands so
             // a literal beside a matrix command keeps its own attribution.
             if let Some(command) = node.parent().and_then(|name| name.parent()) {

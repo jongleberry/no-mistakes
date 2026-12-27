@@ -78,7 +78,11 @@ impl FileScopes {
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, conditional || *path_cfg, exports));
                 }
                 if targets.is_empty() {
-                    scopes.unresolved_glob(u, is_test, &cur_mod, ws, idx, file);
+                    if let Some(exports) = super::enum_glob::resolve(pf, u, &cur_mod, idx, |owner| on_use(owner, &cur_mod, is_test, idx)) {
+                        scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, conditional, exports));
+                    } else {
+                        scopes.unresolved_glob(u, is_test, &cur_mod, ws, idx, file);
+                    }
                 }
                 continue;
             }
@@ -139,10 +143,7 @@ impl FileScopes {
     }
 
     pub(super) fn resolve_ident(
-        &self,
-        iref: &RustIdentRef,
-        cur_mod: &ModKey,
-        is_test: bool,
+        &self, iref: &RustIdentRef, cur_mod: &ModKey, is_test: bool,
         idx: &ModIndex,
     ) -> Vec<IdentResolution> {
         if iref.is_pat_ident {
@@ -165,10 +166,7 @@ impl FileScopes {
     }
 
     fn resolve_ident_in_ns(
-        &self,
-        iref: &RustIdentRef,
-        cur_mod: &ModKey,
-        is_test: bool,
+        &self, iref: &RustIdentRef, cur_mod: &ModKey, is_test: bool,
         ns: RustNs,
         idx: &ModIndex,
     ) -> Vec<IdentResolution> {

@@ -31,9 +31,14 @@ impl CallSiteResolution<'_, '_> {
     /// target's re-exports to a namespace, and `Deep.X` is looked up in it. A
     /// namespace that lacks the member counts as escaped, and so does one the
     /// chain cannot reach, because the construction might build any class.
-    fn imported_namespace_member(&self, callee: &str) -> Option<ResolvedCallTarget> {
+    fn imported_namespace_member(
+        &self,
+        call: &FunctionCall,
+        callee: &str,
+    ) -> Option<ResolvedCallTarget> {
         let (head, rest) = callee.split_once('.')?;
-        let binding = self.index.imported.get(head)?;
+        let binding = awaited_binding(self.index, call, head)
+            .or_else(|| self.index.imported.get(head))?;
         let (export, member) = match binding.kind {
             ImportedBindingKind::Named => (binding.imported.as_str(), rest),
             ImportedBindingKind::Default => ("default", rest),
@@ -47,7 +52,7 @@ impl CallSiteResolution<'_, '_> {
                     self.escape(&file, &root);
                     return None;
                 };
-                module_export_target(self.index, callee, Some((file, scope.clone())), Some(*id))
+                bound_export_target(binding, Some(rest), Some((file, scope.clone())), Some(*id))
             }
             RootLookup::Unresolved => {
                 self.escape_closure(&target);

@@ -1,0 +1,17 @@
+on: push
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: [docker run --rm nginx, docker run -p 9000:80 nginx, docker run -p 9001:80 nginx]
+        exclude:
+          - command: docker run -p 9001:80 nginx
+    steps:
+      - run: ${{ matrix.command }}
+  computed:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - run: ${{ matrix.command }}

@@ -31,7 +31,9 @@ prefixes for sensitive or constrained runner fleets.
   verified labels when includes cannot change them. Dynamic includes preserve
   labels derived entirely from original matrix axes. When matrix membership is
   unresolved, the rule checks a literal runner label against the allowlist,
-  restrictions, and prohibited job assignments. Expected assignments require
+  restrictions, and prohibited job assignments. With only `allowedLabels`, a
+  dynamic axis or include cannot change a literal label, so the rule reports
+  only disallowed labels. Expected assignments such as `requiredJobs` require
   a verified surviving row. A proven-empty matrix contributes no labels.
   Restricted-action checks use workflow-wide work and finding limits across
   reused jobs and step lists. The separate limit on retained suppression records

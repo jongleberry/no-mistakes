@@ -1,0 +1,16 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: [echo hello, echo world]
+    steps:
+      - run: |
+          cat <<EOF && ${{ matrix.command }}; docker run -p 8080:80 nginx
+          text
+          EOF
+      - run: |
+          cat <<EOF; ${{ matrix.command }}; docker run -p 8080:80 nginx
+          text
+          EOF

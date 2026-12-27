@@ -92,9 +92,11 @@ function constantInitializer(identifier, sourceCode) {
 }
 
 // Logical operators return operands. Only ?? replaces nullish values while
-// preserving other falsy values, so retain all three possibilities until the
-// final truth test. An unknown input can yield any of the three.
-const NULLISH = 1;
+// preserving other falsy values. Keep null distinct from undefined because
+// only undefined is exempt as a forbidden option.
+const UNDEFINED = 1;
+const NULL_VALUE = 8;
+const NULLISH = UNDEFINED | NULL_VALUE;
 const FALSY = 2;
 const TRUTHY = 4;
 const UNKNOWN = NULLISH | FALSY | TRUTHY;
@@ -104,6 +106,13 @@ function guardTruth(expression, sourceCode) {
   const possible = guardValues(expression, sourceCode, new Map());
   if (possible === TRUTHY) return true;
   return possible & TRUTHY ? null : false;
+}
+
+function isUnsetOption(expression, sourceCode) {
+  return (
+    isDefinitelyUndefinedValue(expression, sourceCode) ||
+    guardValues(expression, sourceCode, new Map()) === UNDEFINED
+  );
 }
 
 function guardValues(expression, sourceCode, values) {
@@ -130,9 +139,9 @@ function guardValues(expression, sourceCode, values) {
         !def.parent?.declare &&
         !variable.references.some((ref) => ref.isWrite())
       )
-        return NULLISH;
+        return UNDEFINED;
       if (!variable?.defs.length) {
-        if (node.name === "undefined") return NULLISH;
+        if (node.name === "undefined") return UNDEFINED;
         if (node.name === "NaN") return FALSY;
         if (node.name === "Infinity") return TRUTHY;
       }
@@ -140,7 +149,7 @@ function guardValues(expression, sourceCode, values) {
     }
     case "Literal":
       if (node.regex) return TRUTHY;
-      if (node.value == null) return NULLISH;
+      if (node.value == null) return NULL_VALUE;
       return node.value ? TRUTHY : FALSY;
     case "ArrayExpression":
     case "ObjectExpression":
@@ -150,7 +159,7 @@ function guardValues(expression, sourceCode, values) {
     case "NewExpression":
       return TRUTHY;
     case "UnaryExpression":
-      if (node.operator === "void") return NULLISH;
+      if (node.operator === "void") return UNDEFINED;
       if (node.operator === "typeof") return TRUTHY;
       if (node.operator === "!") {
         const inner = evaluate(node.argument);
@@ -192,6 +201,7 @@ module.exports = {
   guardTruth,
   hasStableReads,
   isForbiddenPropertyPresent,
+  isUnsetOption,
   resolveStaticLiteral,
   staticKey,
 };

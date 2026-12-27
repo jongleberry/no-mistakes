@@ -311,7 +311,7 @@ describe("standalone sibling checks", () => {
     const found = check(options);
     assert.deepEqual(
       found.map((m) => m.line),
-      [1, 2, 3, 4, 5, 6, 7, 33, 34, 53, 54, 105, 106],
+      [1, 2, 3, 4, 5, 6, 7, 33, 34, 53, 54, 105, 106, 119],
     );
     await expect(
       found.map((m) => `${m.line}:${m.messageId}: ${m.message}`).join("\n") + "\n",
@@ -331,7 +331,7 @@ describe("standalone sibling checks", () => {
     assert.deepEqual(check(settings, "standalone-skip.ts"), []);
     assert.deepEqual(
       check(settings).map((m) => m.message),
-      Array(9).fill("Avoid delay"),
+      Array(10).fill("Avoid delay"),
     );
     assert.deepEqual(
       check({

@@ -1,10 +1,10 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const {
   guardTruth,
   hasStableReads,
+  isUnsetOption,
   resolveStaticLiteral,
   staticKey,
 } = require("./sibling-option-properties");
@@ -87,9 +87,7 @@ function hasStandaloneConflict(object, entry, sourceCode) {
 
   function propertyFact(property, key, value) {
     if (key === entry.forbidProperty) {
-      return property.kind !== "init" || !isDefinitelyUndefinedValue(value, sourceCode)
-        ? PRESENT
-        : 0;
+      return property.kind !== "init" || !isUnsetOption(value, sourceCode) ? PRESENT : 0;
     }
     const literal = resolveStaticLiteral(value, sourceCode);
     return property.kind === "init" && literal.known && literal.value === entry.whenValue

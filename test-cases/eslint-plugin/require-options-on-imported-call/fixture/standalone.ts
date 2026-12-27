@@ -108,3 +108,12 @@ const optionalTrace = { mode: "quiet", delay: 2, ...(opts.trace ? { trace: true 
 // Getters execute while the object is being copied.
 const removed = { mode: "quiet", ...{ get trace() { delete this.delay; return true; }, delay: 2 } };
 const emptyGetter = { mode: "quiet", ...{ get delay() {} } };
+function unsetOptions() {
+  let delay;
+  const alias = delay;
+  const direct = { mode: "quiet", delay };
+  const indirect = { mode: "quiet", delay: alias };
+  const fallback = { mode: "quiet", delay: delay ?? undefined };
+  return [direct, indirect, fallback];
+}
+const explicitNull = { mode: "quiet", delay: null };

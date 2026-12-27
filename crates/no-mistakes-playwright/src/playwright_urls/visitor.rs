@@ -65,7 +65,8 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         let registration = project_test(call, &self.test_bindings, self.scope)
             .then(|| playwright_tests::registration::Registration::bound(call))
             .flatten();
-        let suite = registration.as_ref().is_some_and(|reg| reg.suite());
+        let suite = registration.as_ref().is_some_and(|reg| reg.suite())
+            || project_base::imported_suite(call, &self.test_bindings, self.scope);
         if suite {
             self.suite_path.push(call.span.start);
         }

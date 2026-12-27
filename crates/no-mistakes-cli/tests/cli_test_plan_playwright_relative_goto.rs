@@ -73,6 +73,12 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/piper-space-clean.spec.ts",
                 "specs/quill-clean.spec.ts",
                 "specs/quill-rest-clean.spec.ts",
+                "specs/scope-extended.spec.ts",
+                "specs/scope-helper.spec.ts",
+                "specs/scope-named.spec.ts",
+                "specs/scope-only.spec.ts",
+                "specs/scope-opaque.spec.ts",
+                "specs/scope-renamed.spec.ts",
                 "specs/scope-siblings.spec.ts",
                 "specs/scope-untitled.spec.ts",
                 "specs/sprig-clean.spec.ts",
@@ -109,6 +115,12 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         actual.sort_unstable();
         assert_eq!(actual, expected, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
+        assert!(
+            !navigation_warnings(&plan).iter().any(|warning| {
+                warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6
+            }),
+            "{plan}"
+        );
         for spec in [
             "specs/override.spec.ts",
             "specs/computed-use.spec.ts",

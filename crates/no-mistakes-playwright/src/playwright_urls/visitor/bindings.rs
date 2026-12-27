@@ -32,7 +32,10 @@ impl Receivers {
         if self.safe_key(value, scope) {
             self.safe_keys.push(id);
         }
-        if self.imported_receiver(value, scope) {
+        // Local extensions of named fixtures retain the imported suite receiver.
+        if super::project_base::extension_base(value, |_| true)
+            .is_some_and(|base| self.imported_receiver(base, scope))
+        {
             self.option_receivers.push(id);
         }
         if self.has_options(value, scope) {

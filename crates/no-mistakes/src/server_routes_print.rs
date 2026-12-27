@@ -1,7 +1,10 @@
 fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Result<()> {
     let filters: std::collections::HashSet<_> = files.iter().map(String::as_str).collect();
     for diagnostic in &report.diagnostics {
-        if filters.is_empty() || filters.contains(diagnostic.file.as_str()) {
+        if filters.is_empty()
+            || filters.contains(diagnostic.file.as_str())
+            || diagnostic.affected_files.iter().any(|file| filters.contains(file.as_str()))
+        {
             eprintln!(
                 "warning: {}:{}: {}",
                 diagnostic.file, diagnostic.line, diagnostic.message

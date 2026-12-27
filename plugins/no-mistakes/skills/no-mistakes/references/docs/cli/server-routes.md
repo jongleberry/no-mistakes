@@ -29,7 +29,7 @@ adds no segment. Node path joins and resolves can also start at `__dirname`.
 Use literal `dirNameRoutePrefix: false` to drop folder names, `routeParams: true`
 for parameter folders such as `_id`, and `options.prefix` for a shared base.
 A plugin's `autoPrefix` replaces the folder part and `prefixOverride` replaces
-the whole prefix. Set `appendAutoPrefix: true` to keep the directory before
+the autoload prefix. Enclosing Fastify scopes still apply. Set `appendAutoPrefix: true` to keep the directory before
 the plugin prefix. Autoload concatenates the base and plugin prefix literally.
 Include a leading slash in `autoPrefix` to separate them. An index file excludes
 sibling files. Default hook files never count as ordinary plugins. A plugin exporting

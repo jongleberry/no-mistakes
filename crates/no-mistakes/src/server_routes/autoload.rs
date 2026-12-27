@@ -1,6 +1,8 @@
 use super::{relative_string, Diagnostic, FileFacts, Severity};
-use crate::server_routes::{mounts::ResolvedMount, normalize::join_paths_for_matching, Framework};
-use no_mistakes_ts_analysis::server_routes_extract::model::DirectoryOptions;
+use crate::server_routes::{mounts::ResolvedMount, Framework};
+#[path = "autoload/prefix.rs"]
+mod prefix;
+use prefix::{directory_prefix, is_hook, is_index, plugin_enabled};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
@@ -22,9 +24,14 @@ pub(super) fn resolve(
         registrations.iter().map(|(_, load)| load.dir.as_deref()),
     );
     for (source, load) in registrations {
-        let mut unknown = load.dir.is_none() || load.options.is_none();
+        let mut affected_files = std::collections::BTreeSet::new();
         for &(path, child, folder) in &candidates[&load.dir.as_deref()] {
-            if path == source {
+            // An opaque directory provides no ownership evidence across
+            // independent applications in sibling source trees.
+            if path == source
+                || (load.dir.is_none()
+                    && source.parent().is_some_and(|base| !path.starts_with(base)))
+            {
                 continue;
             }
             let relative = load
@@ -42,7 +49,7 @@ pub(super) fn resolve(
                 .as_ref()
                 .filter(|_| !skipped && enabled.is_some())
                 .and_then(|opts| directory_prefix(relative?, opts, child));
-            unknown |= !skipped && prefix.is_none();
+
             let bindings: std::collections::HashSet<_> = child
                 .route_bindings
                 .iter()
@@ -59,6 +66,9 @@ pub(super) fn resolve(
                 {
                     continue;
                 }
+                if !skipped && prefix.is_none() {
+                    affected_files.insert(relative_string(root, path));
+                }
                 mounts.push(ResolvedMount {
                     parent_file: source.clone(),
                     parent: load.parent.clone(),
@@ -69,9 +79,10 @@ pub(super) fn resolve(
                 });
             }
         }
-        if unknown {
+        if !affected_files.is_empty() || load.dir.is_none() || load.options.is_none() {
             diagnostics.push(Diagnostic {
                     severity: Severity::Warning,
+                    affected_files,
                     file: relative_string(root, source),
                     line: load.line,
                     message: "Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options."
@@ -111,88 +122,4 @@ fn group_candidates<'a>(
         }
     }
     (candidates, indexed)
-}
-
-fn is_hook(path: &Path) -> bool {
-    let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
-        return false;
-    };
-    let name = stem.strip_prefix(['_', '.']).unwrap_or(stem);
-    name.eq_ignore_ascii_case("autohooks") || name.eq_ignore_ascii_case("auto_hooks")
-}
-
-fn is_index(path: &Path) -> bool {
-    path.file_stem()
-        .is_some_and(|name| name.eq_ignore_ascii_case("index"))
-        && matches!(
-            path.extension().and_then(|ext| ext.to_str()),
-            Some("ts" | "js" | "mjs" | "cjs" | "mts" | "cts")
-        )
-}
-
-fn plugin_enabled(child: &FileFacts) -> Option<bool> {
-    let mut enabled = Some(true);
-    for (owner, value) in &child.plugin_enabled {
-        if owner.is_none() || owner == &child.plugin_name {
-            if *value == Some(false) {
-                return Some(false);
-            }
-            enabled = enabled.and(*value);
-        }
-    }
-    enabled
-}
-
-fn directory_prefix(relative: &Path, opts: &DirectoryOptions, child: &FileFacts) -> Option<String> {
-    if !opts.encapsulate {
-        return Some(opts.outer.clone());
-    }
-    let assigned = child
-        .plugin_name
-        .as_ref()
-        .and_then(|name| child.plugin_assignments.get(name));
-    let metadata = |name: &str| match assigned
-        .and_then(|props| props.get(name))
-        .or_else(|| child.plugin_prefixes.get(name))
-    {
-        Some(value) => value.clone().map(Some),
-        None if child.exports.contains_key(name) => None,
-        None => Some(None),
-    };
-    let mut prefix = if let Some(value) = metadata("prefixOverride")? {
-        value
-    } else {
-        let mut base = match &opts.prefix {
-            Some(value) => value.clone(),
-            None => metadata("autoConfig")?.unwrap_or_default(),
-        };
-        if base.ends_with('/') {
-            base.pop();
-        }
-        let auto = metadata("autoPrefix")?;
-        let mut suffix = String::new();
-        if opts.directories && (opts.append || auto.is_none()) {
-            for segment in relative {
-                suffix = join_paths_for_matching(&suffix, segment.to_str()?);
-            }
-        }
-        if let Some(value) = auto {
-            suffix = if suffix.is_empty() {
-                value
-            } else {
-                join_paths_for_matching(&suffix, &value)
-            };
-        }
-        // Autoload concatenates the configured prefix and the selected suffix.
-        base.push_str(&suffix);
-        base
-    };
-    if opts.params {
-        prefix = if prefix.contains("__") {
-            prefix.replace("__", ":")
-        } else {
-            prefix.replace("/_", "/:")
-        };
-    }
-    Some(join_paths_for_matching(&opts.outer, &prefix))
 }

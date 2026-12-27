@@ -138,6 +138,9 @@ pub struct Diagnostic {
     pub file: String,
     pub line: usize,
     pub message: String,
+    /// Retain the loader location when selecting an affected plugin file.
+    #[serde(skip)]
+    pub affected_files: std::collections::BTreeSet<String>,
 }
 
 #[derive(Debug, Clone, Default, Eq, PartialEq, Ord, PartialOrd, Serialize)]

@@ -485,3 +485,16 @@ fn server_routes_follow_a_mount_imported_through_a_package_alias() {
         );
     }
 }
+
+#[test]
+fn server_routes_scopes_autoload_warnings_to_affected_files() {
+    let root = server_fixture("fastify-options");
+    let root = root.to_str().unwrap();
+    let query = |file| run(&["server", "--root", root, "--json", "routes", file]);
+    let hidden = query("custom/private/index.ts");
+    assert!(hidden.status.success());
+    assert_eq!(stdout(&hidden).trim(), "[]");
+    assert!(String::from_utf8_lossy(&hidden.stderr).contains("app.ts:7: Cannot resolve Fastify"));
+    let visible = query("flat/harbor/index.ts");
+    assert!(!String::from_utf8_lossy(&visible.stderr).contains("Fastify"));
+}

@@ -86,6 +86,7 @@ fn build_report_and_relationships(
     let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {
         diagnostics.push(Diagnostic {
             severity: Severity::Warning,
+            affected_files: Default::default(),
             file: relative_string(root, path),
             line,
             message: message.into(),
@@ -99,6 +100,7 @@ fn build_report_and_relationships(
                 .iter()
                 .map(|(line, message)| Diagnostic {
                     severity: Severity::Warning,
+                    affected_files: Default::default(),
                     file: relative_string(root, path),
                     line: *line,
                     message: message.clone(),

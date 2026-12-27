@@ -70,6 +70,7 @@ pub(super) fn imported_routes<'a>(
             (UseCall, Some(PathBuilder(None))) | (Value, None) => {
                 diagnostics.push(Diagnostic {
                     severity: Severity::Warning,
+                    affected_files: Default::default(),
                     file: super::source::relative_string(root, path),
                     line: group.sites[0].line,
                     message: "Cannot resolve Hono route path".into(),

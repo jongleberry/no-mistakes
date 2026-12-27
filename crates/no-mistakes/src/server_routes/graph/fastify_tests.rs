@@ -61,8 +61,9 @@ fn fastify_autoload_unknown_directory_preserves_the_host() {
     let report = analyze_project(&fixture("fastify-dynamic"), None, &[]).unwrap();
     assert_eq!(report.diagnostics.len(), 2);
     assert_eq!(report.diagnostics[0].line, 4);
-    assert_eq!(report.routes.len(), 1);
-    assert_eq!(report.routes[0].route, "/health");
+    assert_eq!(report.routes.len(), 2);
+    assert!(report.routes.iter().any(|route| route.route == "/health"));
+    assert!(report.routes.iter().any(|route| route.route == "/ready"));
 }
 
 #[test]

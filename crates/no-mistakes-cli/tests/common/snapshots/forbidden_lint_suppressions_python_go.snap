@@ -377,10 +377,50 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/more.py",
+          "line": 38,
+          "message": "cases/more.py:38: `type: ignore` disables forbidden rule `assignment`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "x = \"hello\"  # type: int  # type: ignore[assignment]",
+          "target": "assignment"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 39,
+          "message": "cases/more.py:39: `type: ignore` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "y = \"hello\"  # type: list[str]  # type: ignore",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
           "line": 4,
           "message": "cases/more.py:4: `noqa` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "import os  # noqa",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 42,
+          "message": "cases/more.py:42: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff : noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 43,
+          "message": "cases/more.py:43: `flake8: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# flake8 : noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 44,
+          "message": "cases/more.py:44: `ruff: noqa` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff : noqa",
           "target": "*"
         },
         {
@@ -727,6 +767,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cases/more.py:36: `flake8: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "# flake8: noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 38,
+          "message": "cases/more.py:38: `type: ignore` disables forbidden rule `assignment`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "x = \"hello\"  # type: int  # type: ignore[assignment]",
+          "target": "assignment"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 42,
+          "message": "cases/more.py:42: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff : noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 43,
+          "message": "cases/more.py:43: `flake8: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# flake8 : noqa: F401",
           "target": "F401"
         },
         {

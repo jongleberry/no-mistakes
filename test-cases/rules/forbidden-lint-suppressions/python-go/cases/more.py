@@ -35,3 +35,11 @@ import bisect  # noqa: F403F401-extra
 # flake8: noqa
 # flake8: noqa: F401
 import pprint  # flake8: noqa
+x = "hello"  # type: int  # type: ignore[assignment]
+y = "hello"  # type: list[str]  # type: ignore
+z = "hello"  # ordinary prose  # type: ignore[assignment]
+w = "hello"  # type: some prose  # type: ignore
+# ruff : noqa: F401
+# flake8 : noqa: F401
+# ruff : noqa
+# RUFF : noqa: F401

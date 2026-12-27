@@ -4,7 +4,7 @@ use std::sync::LazyLock;
 
 // Only Ruff and tree-sitter comment tokens reach these anchored patterns.
 static NOQA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?:^#\s*((?:ruff|flake8):\s*)|#\s*)(?i:noqa)(?:\s*:(.*)|\s*(?:#.*)?|\s+[^:\s].*)$")
+    Regex::new(r"(?:^#\s*(ruff|flake8)\s*:\s*|#\s*)(?i:noqa)(?:\s*:(.*)|\s*(?:#.*)?|\s+[^:\s].*)$")
         .unwrap()
 });
 static NOQA_CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z]+[0-9]+").unwrap());
@@ -17,13 +17,25 @@ static TYPE_IGNORE: LazyLock<Regex> = LazyLock::new(|| {
 static IGNORE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^//(lint:(?:file-)?ignore)\s+(\S+)\s+\S").unwrap());
 
-// Mypy reads the leading marker. Ruff also accepts a later # noqa
-// after an inline note, including a Mypy suppression on the same line.
+// Ruff accepts a later # noqa after an inline note. Mypy also accepts
+// a trailing marker after an actual type comment, but not ordinary prose.
 pub(super) fn python(text: &str, line: usize, own_line: bool) -> impl Iterator<Item = Suppression> {
     let ignore = TYPE_IGNORE
         .captures(text)
+        .or_else(|| trailing_ignore(text, own_line))
         .map(|captures| item("type: ignore", captures.get(1).map(|m| m.as_str()), line));
     ignore.into_iter().chain(noqa(text, line, own_line))
+}
+
+fn trailing_ignore(text: &str, own_line: bool) -> Option<regex::Captures<'_>> {
+    if own_line {
+        return None;
+    }
+    let annotation = text.strip_prefix('#')?.trim_start().strip_prefix("type:")?;
+    let (hint, suffix) = annotation.split_at(annotation.find('#')?);
+    let captures = TYPE_IGNORE.captures(suffix)?;
+    ruff_python_parser::parse_expression(hint.trim()).ok()?;
+    Some(captures)
 }
 
 fn noqa(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
@@ -35,7 +47,7 @@ fn noqa(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
         if !own_line {
             return None;
         }
-        if marker.as_str().starts_with("flake8:") {
+        if marker.as_str() == "flake8" {
             "flake8: noqa"
         } else {
             "ruff: noqa"

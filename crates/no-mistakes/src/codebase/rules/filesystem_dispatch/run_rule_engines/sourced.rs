@@ -19,7 +19,7 @@ use std::path::{Path, PathBuf};
     clippy::too_many_arguments,
     reason = "internal dispatcher threading shared prepared inputs"
 )]
-pub(super) fn run(
+pub fn run(
     rule_id: &str,
     root: &Path,
     config: &NoMistakesConfig,
@@ -153,6 +153,3 @@ pub(super) fn run(
         _ => return None,
     })
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

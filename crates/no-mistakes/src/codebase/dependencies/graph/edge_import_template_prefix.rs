@@ -82,7 +82,8 @@ fn classify_template_prefix(
         }
         prefixes.extend(entry_slashes);
     }
-    let external_import = workspace.imports_external_package(&probe, importer, load);
+    let external_import =
+        workspace.imports_external_package_with_conditions(&probe, importer, load, conditions);
     let package_dir = if !external_import {
         workspace
             .target_package_for_specifier(&probe, importer, load, conditions)
@@ -106,10 +107,10 @@ fn classify_template_prefix(
         None
     };
     if !external_import || prefix.starts_with('#') {
-        for (path, is_dir, fallback_dir) in
+        for (path, kind, fallback_dir) in
             workspace.named_prefix_paths(prefix, importer, load, conditions)
         {
-            let slash = slash_prefix(&path, is_dir);
+            let slash = slash_prefix(&path, kind == NamedPrefixKind::Directory);
             if let Some(dir) = fallback_dir
                 .filter(|_| !template_index.has_visible_prefix(&slash, &importer_slash))
             {

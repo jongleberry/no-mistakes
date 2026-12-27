@@ -1,6 +1,6 @@
 pub(crate) mod actions;
 pub(crate) mod queues;
-mod tsconfig_gate;
+pub(crate) mod tsconfig_gate;
 
 use no_mistakes_core::codebase::rules::rule_set::{install, RuleSet};
 

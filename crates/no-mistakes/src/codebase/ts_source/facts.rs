@@ -162,6 +162,7 @@ pub struct TsFileFacts {
     pub trpc_procedures: crate::codebase::ts_trpc::router::RouterModule,
     pub trpc_calls: Vec<crate::codebase::ts_trpc::TrpcCallFact>,
     pub playwright_navigation: Option<Arc<no_mistakes_playwright::navigation::FileNavigation>>,
+    pub(crate) next_mount: no_mistakes_playwright::analysis::context::AppMount,
     pub next_mappings:
         Option<Box<no_mistakes_playwright::nextjs_redirect_destinations::mappings::Mappings>>,
 }
@@ -182,19 +183,6 @@ pub struct TsFactMap {
     pub(crate) playwright_routes_cache: PlaywrightRoutesCache,
     pub(crate) app_text_targets_cache: AppTextTargetsCache,
     pub(crate) route_reachable_files_cache: RouteReachableFilesCache,
-}
-
-impl TsFileFacts {
-    /// Resolution uses the loader-relative key. Reports quote the original literal.
-    pub(crate) fn imports_with_source(&self) -> impl Iterator<Item = (&ExtractedImport, &str)> {
-        let mut originals = self.namespaces.created_json_sources.iter().peekable();
-        self.imports.iter().enumerate().map(move |(index, import)| {
-            let source = originals
-                .next_if(|(i, _)| *i == index)
-                .map_or(import.specifier.as_str(), |(_, source)| source.as_str());
-            (import, source)
-        })
-    }
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

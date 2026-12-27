@@ -1,5 +1,8 @@
 # `postgres-explicit-columns`
 
+Embedded SQL is supported in JavaScript and TypeScript. At maximum effort,
+configured drivers also support Rust, Python, C# and Swift.
+
 ## Why and when
 
 `SELECT *` fetches every column, including large values the caller

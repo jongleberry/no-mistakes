@@ -108,7 +108,9 @@ pub struct Command {
     pub pipeline: Option<PipelinePosition>,
     /// Whether this command is `echo`/`printf` whose output is known to be
     /// only displayed (or was already modeled into its consumer).
-    pub prints_only: bool,
+    pub(crate) prints_only: bool,
+    /// Printed text saved to a literal file referenced by a later command.
+    pub saved_output: bool,
 }
 
 impl Command {

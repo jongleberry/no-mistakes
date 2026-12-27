@@ -1,5 +1,14 @@
 # `postgres-lock-inventory`
 
+The inventory covers SQL files selected by `sqlInclude` and lock sites in
+JavaScript and TypeScript. At maximum effort it also covers Rust calls
+through configured SQLx executors.
+
+For paged reads, keep shared SQL fragments in module-local constants and use
+them only as arguments to `.append()`. Build each page on a fresh SQL tag.
+Keep optional predicates and lock suffixes explicit. Check `unanalyzed` for
+dynamic SQL and for paths beyond the variant limit.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper
@@ -215,6 +224,14 @@ PL/pgSQL functions and procedures count at their definition, including trigger
 functions. A loop the parser cannot analyze leaves a gap alongside the resolved
 locks. Dynamic SQL and unsupported bodies can still leave gaps. Calling a
 routine does not duplicate its locks unless the call itself is a configured helper.
+
+For a search helper taking `words: string[]`, put a throwing guard such as
+`if (words.length > 8) throw new Error("Too many words")` before
+`for (const word of words)`. Append constant separators and tagged LIKE
+predicates with bound words. A tagged CASE ranking expression can follow.
+The inventory checks lengths zero through the numeric limit, so a limit of
+15 uses all 16 forms. Larger unknown-length inputs, raw fragments and dynamic
+identifiers stay unresolved. A lock in any form is reported.
 
 A query built with conditional appends is complete when the analyzer finds at
 most 16 alternatives; past that the site reports "executor SQL alternatives are
@@ -517,8 +534,8 @@ direct call (`lock_row(db)`, `ledger::lock_row(db)`) or a method call
 Reason markers are `//` or `/* */` comments; `///` doc comments never match.
 
 A selected file that cannot be analyzed is reported, never skipped. A whole-file
-failure, `Rust source could not be analyzed` (parse error or facts not prepared,
-e.g. `effort: low`), appears in both `unanalyzed` and `failedScans`. Dynamic SQL
+failure, `Rust source could not be analyzed` (parse error or missing facts),
+appears in both `unanalyzed` and `failedScans`. Dynamic SQL
 (`executor SQL could not be resolved`) appears in `unanalyzed` only, so a
 consumer must read `unanalyzed` to see every gap. Narrow `include`/`exclude` to
 silence a path.

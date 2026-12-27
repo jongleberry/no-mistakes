@@ -65,6 +65,7 @@ pub fn extract_program_with_scoping(
         scoping,
     )
     .facts
+    .into()
 }
 
 fn extract_queue_facts<'a>(
@@ -98,7 +99,8 @@ fn extract_queue_facts<'a>(
     let mut visitor = QueueVisitor {
         path,
         source,
-        facts: FileFacts::default(),
+        facts: Default::default(),
+        processor_consts: index.processor_consts,
         const_strings: HashMap::new(),
         job_id_consts: Default::default(),
         job_id_flows: Default::default(),
@@ -142,6 +144,7 @@ fn extract_queue_facts<'a>(
     };
     super::number_scope::seed_program(&mut visitor, program);
     visitor.visit_program(program);
+    super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(
         &mut visitor.facts,
         visitor.worker_rate_limit.worker_indices(),

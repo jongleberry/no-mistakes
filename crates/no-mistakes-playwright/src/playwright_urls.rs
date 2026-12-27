@@ -8,6 +8,14 @@ mod statics;
 mod visitor;
 pub mod visits;
 
+/// Both direct extraction and fixture evaluation need a proven project page.
+pub(crate) fn overrides_project_page(name: &str) -> bool {
+    matches!(
+        name,
+        "baseURL" | "page" | "context" | "contextOptions" | "browser"
+    )
+}
+
 #[cfg(test)]
 mod tests;
 

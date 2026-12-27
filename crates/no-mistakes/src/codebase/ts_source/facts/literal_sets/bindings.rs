@@ -1,30 +1,55 @@
-use super::members::{record, template_text, text, Member};
+use super::members::{template_text, text, Member};
 use super::{returned::Helpers, LiteralSet, Target};
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Expression, Program, Statement, TSLiteral, TSType, TSTypeName,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Expression, Program, Statement,
+    TSType,
 };
-use oxc_span::GetSpan;
 use std::collections::{btree_map::Entry, BTreeMap};
+
+mod types;
+pub(super) use types::from_type;
 
 /// Module-level `const` bindings and non-generic type aliases in one file.
 /// `None` marks an imported, mutable, generic or duplicate binding.
 #[derive(Default)]
 pub(super) struct ModuleBindings<'a> {
+    module: bool,
+    annotated: std::collections::BTreeSet<&'a str>,
     consts: BTreeMap<&'a str, Option<&'a Expression<'a>>>,
     aliases: BTreeMap<&'a str, Option<&'a TSType<'a>>>,
 }
 
 impl<'a> ModuleBindings<'a> {
     pub(super) fn in_module(program: &'a Program<'a>) -> Self {
-        let mut bindings = Self::default();
+        let mut bindings = Self {
+            module: true,
+            ..Self::default()
+        };
         for statement in &program.body {
             let declaration = match statement {
-                Statement::ImportDeclaration(import) if !import.import_kind.is_type() => {
+                Statement::ImportDeclaration(import) => {
                     for specifier in import.specifiers.iter().flatten() {
+                        let name = specifier.local().name.as_str();
+                        if matches!(name, "Extract" | "Exclude") {
+                            bindings.aliases.insert(name, None);
+                        }
                         // Only this name would otherwise look like a known non-string.
-                        if specifier.local().name == "undefined" {
+                        if !import.import_kind.is_type() && name == "undefined" {
                             insert_unique(&mut bindings.consts, "undefined", None);
                         }
+                    }
+                    continue;
+                }
+                Statement::ExportDefaultDeclaration(export) => {
+                    let id = match &export.declaration {
+                        ExportDefaultDeclarationKind::ClassDeclaration(class) => class.id.as_ref(),
+                        ExportDefaultDeclarationKind::TSInterfaceDeclaration(interface) => {
+                            Some(&interface.id)
+                        }
+                        _ => None,
+                    };
+                    if let Some(id) = id {
+                        bindings.aliases.insert(id.name.as_str(), None);
                     }
                     continue;
                 }
@@ -36,6 +61,9 @@ impl<'a> ModuleBindings<'a> {
                     let is_const = vars.kind.is_const();
                     for var in &vars.declarations {
                         if let BindingPattern::BindingIdentifier(id) = &var.id {
+                            if var.type_annotation.is_some() {
+                                bindings.annotated.insert(id.name.as_str());
+                            }
                             let init = if is_const { var.init.as_ref() } else { None };
                             insert_unique(&mut bindings.consts, id.name.as_str(), init);
                         }
@@ -48,6 +76,20 @@ impl<'a> ModuleBindings<'a> {
                         None
                     };
                     insert_unique(&mut bindings.aliases, alias.id.name.as_str(), ty);
+                }
+                Some(Declaration::TSInterfaceDeclaration(interface)) => {
+                    bindings.aliases.insert(interface.id.name.as_str(), None);
+                }
+                Some(Declaration::TSEnumDeclaration(enumeration)) => {
+                    bindings.aliases.insert(enumeration.id.name.as_str(), None);
+                }
+                Some(Declaration::ClassDeclaration(class)) => {
+                    if let Some(id) = &class.id {
+                        bindings.aliases.insert(id.name.as_str(), None);
+                    }
+                }
+                Some(Declaration::TSImportEqualsDeclaration(import)) => {
+                    bindings.aliases.insert(import.id.name.as_str(), None);
                 }
                 _ => {}
             }
@@ -85,106 +127,4 @@ fn insert_unique<'a, T>(map: &mut BTreeMap<&'a str, Option<T>>, name: &'a str, v
             entry.insert(None);
         }
     }
-}
-
-pub(super) fn from_type(
-    source: &str,
-    target: &Target,
-    bindings: &ModuleBindings<'_>,
-    ty: &TSType<'_>,
-    set: &mut LiteralSet,
-) {
-    let mut resolved = BTreeMap::new();
-    collect_type(source, target, bindings, ty, &mut resolved, set);
-}
-
-fn collect_type<'a>(
-    source: &str,
-    target: &Target,
-    bindings: &ModuleBindings<'a>,
-    ty: &TSType<'_>,
-    resolved: &mut BTreeMap<&'a str, bool>,
-    set: &mut LiteralSet,
-) {
-    let member = match ty {
-        TSType::TSUnionType(union) => {
-            for member in &union.types {
-                collect_type(source, target, bindings, member, resolved, set);
-            }
-            return;
-        }
-        TSType::TSParenthesizedType(group) => {
-            return collect_type(
-                source,
-                target,
-                bindings,
-                &group.type_annotation,
-                resolved,
-                set,
-            );
-        }
-        TSType::TSTypeReference(reference) => {
-            if resolve_alias(source, target, bindings, reference, resolved, set) {
-                return;
-            }
-            Member::Unknown
-        }
-        TSType::TSLiteralType(literal) => match &literal.literal {
-            TSLiteral::StringLiteral(value) => text(value.value.as_str()),
-            // `ts-literal-union` promises string literals only.
-            _ if matches!(target, Target::Alias(_)) => Member::Unknown,
-            TSLiteral::TemplateLiteral(template) => template_text(template),
-            _ => Member::NotText,
-        },
-        TSType::TSNullKeyword(_)
-        | TSType::TSUndefinedKeyword(_)
-        | TSType::TSVoidKeyword(_)
-        | TSType::TSNeverKeyword(_)
-        | TSType::TSBooleanKeyword(_)
-        | TSType::TSNumberKeyword(_)
-        | TSType::TSBigIntKeyword(_)
-            if matches!(target, Target::StringUnion(_)) =>
-        {
-            Member::NotText
-        }
-        _ => Member::Unknown,
-    };
-    record(source, ty.span(), member, set);
-}
-
-fn resolve_alias<'a>(
-    source: &str,
-    target: &Target,
-    bindings: &ModuleBindings<'a>,
-    reference: &oxc_ast::ast::TSTypeReference<'_>,
-    resolved: &mut BTreeMap<&'a str, bool>,
-    set: &mut LiteralSet,
-) -> bool {
-    if reference.type_arguments.is_some() {
-        return false;
-    }
-    let TSTypeName::IdentifierReference(id) = &reference.type_name else {
-        return false;
-    };
-    let name = id.name.as_str();
-    if name == target.name() {
-        return false;
-    }
-    let Some((key, Some(referenced))) = bindings.aliases.get_key_value(name) else {
-        return false;
-    };
-    let mut nested = LiteralSet::default();
-    if let Some(&complete) = resolved.get(name) {
-        return complete;
-    }
-    // Active references are cycles. Completed values already reached the parent set.
-    resolved.insert(key, false);
-    collect_type(source, target, bindings, referenced, resolved, &mut nested);
-
-    if nested.unsupported.is_empty() {
-        resolved.insert(key, true);
-        set.values.extend(nested.values);
-        return true;
-    }
-    false
 }

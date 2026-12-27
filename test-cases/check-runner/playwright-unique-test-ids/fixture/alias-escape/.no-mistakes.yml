@@ -1,0 +1,11 @@
+projects:
+  web:
+    type: nextjs
+    root: web
+rules:
+  - rule: playwright-unique-test-ids
+    projects: [web]
+    options: { unanalyzable: report }
+tests:
+  playwright:
+    selectorRoots: [web/app]

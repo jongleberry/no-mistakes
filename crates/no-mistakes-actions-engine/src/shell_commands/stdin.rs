@@ -7,9 +7,12 @@ mod format;
 mod input;
 mod pipeline;
 mod redirect;
+mod saved;
 mod shell_input;
+pub(super) use saved::Reads;
 mod stage;
 
+use super::consumer::feeds_shell;
 use super::nested::is_shell;
 use super::{word, Text, Word};
 use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};

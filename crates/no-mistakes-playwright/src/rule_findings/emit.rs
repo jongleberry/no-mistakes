@@ -10,6 +10,7 @@ use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::BTreeMap;
 
 mod low_effort;
+mod routes;
 mod uncertain;
 
 pub(super) use low_effort::{unanalyzable, unanalyzable_html_ids};
@@ -23,31 +24,7 @@ pub(super) fn coverage(
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     if options.routes {
-        for route in report.routes.iter().filter(|route| !route.covered) {
-            let mut finding = RuleFinding {
-                causes: Vec::new(),
-                uncovered_lines: Vec::new(),
-                rule: PLAYWRIGHT_COVERAGE.to_string(),
-                file: route.file.clone(),
-                line: 1,
-                message: if route.possible_tests.is_empty() {
-                    format!(
-                        "Next.js route `{}` is not covered by a Playwright navigation assertion",
-                        route.route
-                    )
-                } else {
-                    unconfirmed_tests(format!("route `{}`", route.route), &route.possible_tests)
-                },
-                import: None,
-                target: Some(route.route.clone()),
-            };
-            if crate::routes::intercepted(&route.file) {
-                finding.message = crate::routes::interception_warning(&route.route);
-                uncertainty.0.unanalyzable(uncertainty.1, finding);
-            } else {
-                findings.push(finding);
-            }
-        }
+        routes::coverage(report, uncertainty, &mut findings);
     }
     if !options.selectors {
         return findings;

@@ -985,6 +985,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "sql/001.sql",
           "line": 3,
+          "message": "sql/001.sql:3: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "sql/001.sql",
+          "line": 3,
           "message": "sql/001.sql:3: SQL could not be analyzed for bounded statements",
           "rule": "postgres-bounded-statements",
           "sourceLine": "EXECUTE 'INSERT INTO quiet_items (id, label) VALUES (''018f1234-5678-7000-8000-000000000001'', ''alpha'') ON CONFLICT (id) DO UPDATE SET id = EXCLUDED.id';",
@@ -1223,6 +1231,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
             "postgres-lock-written-rows-only",
             "postgres-no-add-column",
             "postgres-no-duplicate-keyed-lookups",
+            "postgres-no-offset",
             "postgres-no-transformed-uuid-predicates",
             "postgres-redundant-index",
             "postgres-require-fk-on-delete",
@@ -1525,7 +1534,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-idempotent-insert: options.include [\"sql/missing.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-idempotent-insert."
+      ]
     }
   },
   "inline_as_select_pass_no_catalog": {

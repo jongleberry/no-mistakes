@@ -16,9 +16,6 @@ pub(super) fn scan(
     ranges: &[(usize, usize)],
     found: &mut Vec<Found>,
 ) {
-    if !applies(file, pattern) {
-        return;
-    }
     let mut offset = 0;
     let mut line = 1;
     for &(start, end) in ranges {

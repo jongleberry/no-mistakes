@@ -1,4 +1,5 @@
-use super::parse::{ParsedRustFile, RustDecl};
+use super::parse::{ParsedRustFile, RustDecl, RustVisibility};
+use super::parse_bindings::RustNs;
 use super::resolve_exports::ModuleExports;
 use super::resolve_paths::extend_mod;
 use super::resolve_reexports::index_reexports;
@@ -25,6 +26,9 @@ pub(super) struct DeclKey {
 pub(super) struct ModIndex {
     /// One entry per Cargo target that compiles the file: `(mod_key, is_test_mod, is_cfg_mod)`.
     pub(super) file_mod: HashMap<PathBuf, Vec<(ModKey, bool, bool)>>,
+    pub(super) unconditional_types: HashSet<DeclKey>,
+    pub(super) module_vis: HashMap<ModKey, Vec<RustVisibility>>,
+    pub(super) conditional_modules: HashSet<ModKey>,
     pub(super) known_mods: HashSet<ModKey>,
     pub(super) decls: BTreeMap<DeclKey, (PathBuf, RustDecl)>,
     pub(super) decls_by_mod: HashMap<ModKey, Vec<DeclKey>>,
@@ -48,6 +52,9 @@ pub(super) fn build_index(
 ) -> ModIndex {
     let mut idx = ModIndex {
         file_mod: HashMap::new(),
+        unconditional_types: HashSet::new(),
+        module_vis: HashMap::new(),
+        conditional_modules: HashSet::new(),
         known_mods: HashSet::new(),
         decls: BTreeMap::new(),
         decls_by_mod: HashMap::new(),
@@ -116,23 +123,7 @@ pub(super) fn build_index(
             }
         }
     }
-    for (file, pf) in parsed {
-        for (base_mod, file_test, file_cfg) in idx.file_mod.get(file).cloned().unwrap_or_default() {
-            if file_test { continue; }
-            for decl in &pf.decls {
-                let m = extend_mod(&base_mod, &decl.mod_path);
-                idx.known_mods.insert(m.clone());
-                let dk = DeclKey { module: m.clone(), name: decl.name.clone() };
-                let mut d = decl.clone();
-                if file_cfg { d.is_cfg_gated = true; }
-                idx.decls.insert(dk.clone(), (file.clone(), d));
-                idx.decls_by_mod.entry(m).or_default().push(dk);
-            }
-            for u in &pf.uses {
-                idx.known_mods.insert(extend_mod(&base_mod, &u.mod_path));
-            }
-        }
-    }
+    index_declarations(&mut idx, parsed);
     index_reexports(ctx, ws, parsed, &mut idx);
     idx
 }
@@ -163,4 +154,42 @@ fn resolve_mod_file(
         .into_iter()
         .map(|p| normalize_path(&p))
         .find(|p| parsed.contains_key(p))
+}
+
+fn index_module_bindings(idx: &mut ModIndex, base_mod: &ModKey, pf: &ParsedRustFile, file_cfg: bool) {
+    for (path, vis) in &pf.module_vis {
+        let child = extend_mod(base_mod, path);
+        idx.known_mods.insert(child.clone());
+        idx.module_vis.entry(child).or_default().push(vis.clone());
+    }
+    for binding in &pf.item_bindings {
+        if binding.in_cfg_test || !binding.scope.is_empty() || !binding.ns.contains(RustNs::TYPE) { continue; }
+        let module = extend_mod(base_mod, &binding.mod_path);
+        if binding.is_cfg_gated || file_cfg {
+            idx.conditional_modules.insert(extend_mod(&module, std::slice::from_ref(&binding.name)));
+        } else {
+            idx.unconditional_types.insert(DeclKey { module, name: binding.name.clone() });
+        }
+    }
+}
+
+fn index_declarations(idx: &mut ModIndex, parsed: &BTreeMap<PathBuf, ParsedRustFile>) {
+    for (file, pf) in parsed {
+        for (base_mod, file_test, file_cfg) in idx.file_mod.get(file).cloned().unwrap_or_default() {
+            if file_test { continue; }
+            index_module_bindings(idx, &base_mod, pf, file_cfg);
+            for decl in &pf.decls {
+                let m = extend_mod(&base_mod, &decl.mod_path);
+                idx.known_mods.insert(m.clone());
+                let dk = DeclKey { module: m.clone(), name: decl.name.clone() };
+                let mut d = decl.clone();
+                if file_cfg { d.is_cfg_gated = true; }
+                idx.decls.insert(dk.clone(), (file.clone(), d));
+                idx.decls_by_mod.entry(m).or_default().push(dk);
+            }
+            for u in &pf.uses {
+                idx.known_mods.insert(extend_mod(&base_mod, &u.mod_path));
+            }
+        }
+    }
 }

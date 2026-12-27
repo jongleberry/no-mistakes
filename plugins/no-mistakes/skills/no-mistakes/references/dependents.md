@@ -42,7 +42,7 @@ no-mistakes dependents src/utils.mts --root /path/to/project --relationship impo
 # Find conservative Playwright route-module importers
 no-mistakes dependents web/components/dialog.tsx --root /path/to/project --relationship route-import
 
-# Find tests that would need to run after changing a file
+# Follow only test edges. Omit --relationship test to include ordinary imports.
 no-mistakes dependents src/utils.mts --root /path/to/project --test vitest --relationship test
 
 # Force one tsconfig (omit it to use the nearest covering visible config or ancestor fallback)
@@ -58,13 +58,17 @@ no-mistakes dependents src/utils.mts --root /path/to/project --tsconfig backend/
 | `--depth <N>`            | unlimited                    | Max traversal depth                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `--filter <GLOB>`        | none                         | Include only matching files (repeatable, OR)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `--target-module <GLOB>` | none                         | Include only matching external module nodes (repeatable, OR)                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
-| `--test <FRAMEWORK>`     | none                         | Expand to well-known test globs: `vitest`, `playwright`, `cargo`, `dotnet`, `swift` (repeatable)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
+| `--test <FRAMEWORK>`     | none                         | Expand to test globs for a framework such as `vitest`, `jest`, or `python` (repeatable)                                                                                                                                                                                                                                                                                                                                                                                                                                               |
 | `--relationship <KIND>`  | all                          | Follow only edges of this kind (repeatable, OR). Values: `call`, `assertion-owner`, `import`, `import-static`, `import-dynamic`, `import-type`, `import-require`, `route-import`, `workspace`, `package`, `test`, `route`, `queue`, `md`, `ci`, `workflow`, `workflow-job`, `workflow-step`, `workflow-needs`, `workflow-uses`, `workflow-run`, `workflow-artifact`, `http`, `process`, `asset`, `react`, `dotnet`, `swift`, `terraform`, `python`, `go`, `rust`, `ruby`, `php`, `java`, `kotlin`, `elixir`, `dart`, `resource`, `trpc`, `all` |
 | `--symbols`              | false                        | Walk symbol nodes in the dependency graph. Without it, `FILE#SYMBOL` still narrows through the export symbol index.                                                                                                                                                                                                                                                                                                                                                                                                                            |
 | `--format <FORMAT>`      | human (TTY) / json (pipe)    | Output format: `json`, `md`, `yml`, `paths`, `human`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
 | `--json`                 | false                        | Shorthand for `--format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `--timings`              | false                        | Emit phase timings on stderr                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `-j / --jobs <N>`        | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+
+`--test` uses discovered test paths when available. The built-in fallback
+globs cover `vitest`, `jest`, `playwright`, `cargo`, `dotnet`, `swift`, `python`,
+`go`, `rails`, `php`, `java`, `kotlin`, `elixir` and `dart`.
 
 `--candidate-include` / `--candidate-exclude` and `--projection paths` are invalid on `dependents` and `related`; they are import-only inputs or `dependencies`-only projections.
 
@@ -78,7 +82,7 @@ Append `#SYMBOL` to a file path to find only files that may use that export. Use
 no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 ```
 
-- Follows named, renamed and `export *` re-exports through any number of barrels. The barrels and the files that import the symbol from them are all at depth 1. `export *` does not carry `default`, or a name the barrel exports itself
+- Follows named, renamed and `export *` re-exports through any number of barrels. Direct re-exports keep callers at depth 1. Importing a binding and then exporting the local name can add hops. `export *` does not carry `default`, or a name the barrel exports itself
 - A file that takes only another name from the same barrel is left out, unless it depends on the symbol some other way
 - `import()`, `require()` and `import("x")` types count for the names the file reads from them, by member access, destructuring or `.then()`. `import * as ns` narrows only to members read as `ns.name`. A module that is passed on whole (including `const { a } = ns`), or read in a way that is not recognized, counts as using every symbol
 - React `lazy` and `next/dynamic` read `default` from `() => import("x")`. Any other function that receives the import counts as using every symbol
@@ -87,9 +91,20 @@ no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 - `--relationship` narrows the files that load a whole module, such as `import-dynamic` for `import()`. Barrels, both `export *` and named re-exports, and files that import the symbol by name in a static `import` are listed with every `--relationship`, including `test` and `route`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
 
+## Check language scope first
+
+An empty result with `unconfigured-language` proves nothing about usage.
+Check `diagnostics` in dependency queries and `warnings` in `tests plan` and
+`impacted-checks`. Add the directory to the setting named there, such as
+`tests.python.packages`, `tests.go.modules`, `tests.rails.apps` or
+`tests.php.apps`, then repeat the query.
+
+An explicit `tests plan cargo` can discover a root Cargo manifest. For
+`impacted-checks`, configure Rust packages or a Cargo test plan.
+
 ## Output
 
-JSON (`--format json` or `--json` or non-TTY):
+JSON excerpt (`--format json` or `--json` or non-TTY):
 
 ```json
 {
@@ -141,3 +156,9 @@ method on a value of an unwritten type, or a path that leads to no file.
 `file` is the possible user and `candidates` the declaring file. No edge is
 drawn: check the file before treating it as unaffected. `tests impact` follows
 it, and `dead-exports` and `call-sites` count it.
+
+For `dependents src/record.rs#len`, check each `.len()` receiver in the
+reported files. This warning includes private and trait methods and skips
+packages known to have no route to the target. Unknown package scope keeps
+the warning. Query an associated function at the file containing its
+`impl`, even if the implementation names a type alias.

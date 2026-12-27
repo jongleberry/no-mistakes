@@ -9,6 +9,13 @@ to preserve existing allowances. The check report format stays the same.
 
 Run configured repository checks from `.no-mistakes.yml`.
 
+Read `warnings` even when `check` exits successfully. If a selector matches
+no supported source files, check the rule's project, `include` and `exclude`
+against visible paths. For embedded PostgreSQL rules check `options.include`
+and the configured driver. For `forbidden-lint-suppressions` check
+`options.files`. Select at least one file in a supported language or remove
+the application if the repository no longer needs it.
+
 JSON and YAML check reports escape GitHub Actions and Azure Pipelines (`##vso[`)
 CI command delimiters and preserve the original values when parsed. YAML uses
 flow syntax when delimiters require escaping. Human and Markdown rule findings

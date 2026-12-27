@@ -9,6 +9,7 @@ use std::ops::Range;
 use tree_sitter::Node;
 
 pub(super) struct WalkCtx<'a> {
+    pub(super) reads: &'a stdin::Reads,
     pub(super) source: &'a Text,
     pub(super) root: Node<'a>,
     pub(super) consumed: &'a mut Vec<Range<usize>>,
@@ -50,8 +51,10 @@ pub(super) fn push(
         .consumed
         .iter()
         .any(|range| range.start <= node.start_byte() && node.end_byte() <= range.end);
+    let mut saved_output = false;
     let prints_only = match stdin::printed_command(&words) {
         Some((printer, args)) => {
+            saved_output = !already_consumed && ctx.reads.saved(ctx.source, ctx.root, node);
             already_consumed
                 || stdin::printer_is_harmless(
                     ctx.source,
@@ -110,6 +113,7 @@ pub(super) fn push(
         subshell_scope,
         pipeline,
         prints_only,
+        saved_output,
     };
     let inner = nested::scripts(&command);
     let proc_output = stdin::process_substitutions(

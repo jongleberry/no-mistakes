@@ -22,6 +22,11 @@ pub trait ImportResolverFacade: Sync {
         &[]
     }
 
+    /// Unconfirmed tsconfig conditions for test selection only.
+    fn possible_custom_conditions(&self, _importer: &Path) -> &[String] {
+        &[]
+    }
+
     fn workspace_target(
         &self,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
@@ -128,6 +133,10 @@ pub trait ImportResolverFacade: Sync {
 pub use ImportResolverFacade as ImportResolution;
 
 impl ImportResolverFacade for ImportResolver<'_> {
+    fn custom_conditions(&self, _importer: &Path) -> &[String] {
+        ImportResolver::custom_conditions(self)
+    }
+
     fn resolve(&self, specifier: &str, importing_file: &Path) -> Option<PathBuf> {
         ImportResolver::resolve(self, specifier, importing_file)
     }
@@ -181,9 +190,7 @@ impl ImportResolverFacade for ImportResolver<'_> {
 
 include!("scoped_facade/scoped_impl.rs");
 include!("scoped_facade/local_target.rs");
-
 include!("scoped_facade/workspace_fallback_impl.rs");
-
 #[cfg(test)]
 #[path = "scoped_facade/workspace_fallback_tests.rs"]
 mod workspace_fallback_tests;

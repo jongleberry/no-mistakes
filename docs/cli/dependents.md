@@ -27,9 +27,15 @@ A Markdown page that is locked, gone or broken cannot show its links, and any of
 them could lead to the queried file. The report names such a page, so that a
 short list is not taken for a complete one.
 
-Workspace imports use the importing project's TypeScript `customConditions`.
+Workspace imports use the importing project's TypeScript `customConditions` when
+its effective module resolution mode is `bundler`, `Node16`, or `NodeNext`
+(including TypeScript 6 defaults when `moduleResolution` is omitted).
 An export with a Bun branch can therefore have different dependents from
 its default branch. Package key order determines the first matching branch.
+Conditions inherited through `extends` are replaced by a child array or cleared
+with `null` or `[]`. A malformed `customConditions` value counts as unset while
+the rest of the config still applies. Legacy modes such as `node10` and
+`classic` ignore them.
 
 A source that is not UTF-8 keeps its edges when its own compiler accepts it, for
 example a Latin-1 Java or PHP file. A file that cannot be read is named in the
@@ -37,3 +43,15 @@ report, so its missing dependents are not mistaken for an unused target.
 
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.
+
+<!-- cspell:ignore unconfigured -->
+
+### Files outside language configuration
+
+An empty result cannot establish that a file has no users when the graph
+does not cover its language or directory. For languages enabled by package,
+module or app lists, `unconfigured-language` identifies the missing setting.
+Dependency queries report this diagnostic when the requested relationships
+use language configuration. Test plans and
+impacted checks include it in their warnings. A root Cargo manifest alone
+does not guarantee that the current command runs Rust test discovery.

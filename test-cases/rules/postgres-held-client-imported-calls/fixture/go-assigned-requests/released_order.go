@@ -204,7 +204,7 @@ func Hooked(ctx context.Context, pool *pgxpool.Pool) {
 // The name stands for a savepoint after it is assigned again.
 
 func savepoint(ctx context.Context, tx pgx.Tx) {
-	tx, err := tx.Begin(ctx) // unproven
+	tx, err := tx.Begin(ctx) // savepoint on the same connection
 	if err != nil {
 		return
 	}

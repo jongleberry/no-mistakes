@@ -54,6 +54,7 @@ pub(in crate::shell_commands) fn push_xargs(
         subshell_scope: place.subshell_scope,
         pipeline: place.pipeline,
         prints_only: false,
+        saved_output: false,
     };
     let inner = nested::scripts(&command);
     let index = script.commands.len();

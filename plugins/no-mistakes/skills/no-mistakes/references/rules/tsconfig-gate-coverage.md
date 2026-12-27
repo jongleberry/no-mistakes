@@ -159,9 +159,17 @@ Even the default hosted runner `PATH` can shadow a name without a file
 extension, such as `env`, including in nested scripts. Use `./env`
 to select the file directly. A tolerated unresolved source leaves its
 outcome uncertain and allows later enforcing steps to count.
+If a sourced script appends to `GITHUB_PATH` or `GITHUB_ENV`, including
+with `"${GITHUB_PATH}"` or `"${GITHUB_ENV}"`, later checks in that job
+can be unanalyzable even with `continue-on-error: true` and other
+unresolved commands. Move the check before setup or into a separate
+job. That job can declare `needs:` on the tolerated setup job.
 
 After an intervening action or command that
 could change the checkout, the original script contents are uncertain.
+The rule still checks the original file for possible runner writes after
+steps such as `actions/setup-node` or `npm ci`. It cannot use that file to
+prove a subsequent check runs.
 
 An implicit shell does not count for statically Windows-labeled runners
 (`windows-*` or a self-hosted `windows` label), because GitHub Actions defaults

@@ -50,8 +50,10 @@ fn collect_import_edges(
                 include_in_aggregate,
             );
         }
+        if !possible_edges.is_empty() {
+            pass.targets.entry(importer.clone()).or_default().possible_edges = possible_edges;
+        }
         if let Some(file) = pass.targets.get_mut(&importer) {
-            file.possible_edges = possible_edges;
             file.record_static_load(resolver, workspace, &importer);
         }
         record_file_template_prefixes(&mut pass.targets, importer, template_prefixes);
@@ -66,10 +68,8 @@ fn collect_import_edges(
     );
     pass
 }
-
 include!("edge_import_template_index.rs");
 include!("edge_import_template_prefix.rs");
-
 fn project_injected_paths(
     pass: &mut ImportPass,
     parsed: &ParsedImports<'_>,

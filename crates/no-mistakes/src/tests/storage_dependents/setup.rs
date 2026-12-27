@@ -12,9 +12,10 @@ pub(super) fn select(
     requested: &HashSet<PathBuf>,
 ) {
     let mut warned = BTreeSet::new();
+    let deleted: HashSet<_> = requested.iter().filter(|file| !file.is_file()).collect();
     let seeds = setup_seeds(root, requested, selected);
     for ((changed_file, file), prefix) in seeds {
-        for test in configured_plan::setup_consumers(index, &file, root) {
+        for test in configured_plan::setup_consumers(index, &file, root, deleted.contains(&file)) {
             if test == &file || !filter.is_match(root, test) {
                 continue;
             }

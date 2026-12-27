@@ -61,6 +61,11 @@ no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
 no-mistakes tests plan vitest --environment prePush --changed-file src/api.mts --format paths
 ```
 
+For Go modules configured in `tests.go.modules`, pass the embedded file to
+`tests plan go --changed-file store/queries/Get.sql`. To see which source
+or test files embed it, run
+`no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
 Playwright-owned tests. Configured Vitest/Playwright project globs are closed
@@ -113,10 +118,9 @@ Key flags:
 - `--diff <FILE>` / `--diff-stdin` / `--diff-command <CMD>` — supply a diff
   directly.
 - `--entrypoint <FILE>` — treat a file as the root regardless of changes.
-  An `--entrypoint` of `file#export` requires `--symbols`.
-- `--symbols` — required for a `file#export` entrypoint. A named framework
-  plan does not build symbol edges from this flag. Use `tests impact --symbols`
-  when the entrypoint itself must be a symbol node.
+- Generic plans require `--symbols` for `--entrypoint file#export`.
+  Named framework plans warn and skip symbol traversal with or without
+  `--symbols`. Use `tests impact --symbols` for a symbol node.
   `unsupported-entrypoint-symbol` means the framework plan skipped symbol
   traversal. It says nothing about whether the file exports that name.
 - `--environment <NAME>` — pick an env group from `testPlan.environments`.
@@ -231,6 +235,8 @@ When a Playwright setup spec changes, `tests plan` without a framework and
 name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
+A spec shared by two projects can pull in dependents of either project,
+even when only one project runs the changed prerequisite.
 
 For Playwright, a changed Next.js page selects specs that navigate to it — including
 specs whose navigation path interpolates an unresolvable value (e.g.
@@ -305,6 +311,11 @@ import or drops top-level code, and also when the component is new. With
 `--changed-file` and no diff, a plan sees only the current file, so it does not
 select those pages, although such a change can affect them. Use `--diff` or
 `--base` for it.
+
+For a test that needs the real module, use a literal path with
+`vi.importActual` or `jest.requireActual`. The graph recognizes the runner
+globals and named imports from `vitest` or `@jest/globals`, including renamed
+imports. Check the receiver for a shadowing local binding if a test is missing.
 
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
@@ -615,7 +626,15 @@ changed file is imported by a registry file (e.g. `auth-gated-code-splitting.mts
 
 Node API: `testsImpact(options)`.
 
-Literal runtime filesystem resources (`fs` reads/directories and supported
+For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
+`_test.go` files. Paths start in the package directory. A change under
+`testdata/` also selects the package tests with reason `go-testdata`.
+For Python, use a file-relative expression such as
+`(Path(__file__).parent / "data.json").read_bytes()` or
+`open(os.path.join(os.path.dirname(__file__), "data.json"))`.
+Check `unaccounted-change` warnings for inputs that may need a wider run.
+
+In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
 inside a `test()` or hook callback. A plan JSON reason with
 `via: ["resource"]` may carry edge-aligned `via_details` containing the
@@ -907,6 +926,12 @@ names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
+Custom conditions apply only when the effective module resolution mode is
+`bundler`, `Node16`, or `NodeNext` (including TypeScript 6 defaults when
+`moduleResolution` is omitted); legacy modes such as `node10` and `classic`
+ignore them. Conditions inherit through `extends`, are replaced by a child
+array, and are cleared by `null` or `[]`. A malformed `customConditions` value counts
+as unset while the rest of the config still applies.
 Use `dependents` on each target to verify ownership.
 
 ### Jinja template impact
@@ -1042,3 +1067,10 @@ package at the directory containing its `build.gradle.kts`. Direct
 name or multiple JVM targets leave the task unresolved. Check the build
 before running the retained `test` command when `kotlin-task-unresolved`
 appears in the report or on stderr.
+
+### Go test visibility
+
+Use `dependencies web/web.go --depth 1 --format json` to inspect direct
+Go edges. Production files cannot reach test declarations through
+`go-ref`, `go-import` or `go-implements`. Test helpers are visible to tests
+in their directory.

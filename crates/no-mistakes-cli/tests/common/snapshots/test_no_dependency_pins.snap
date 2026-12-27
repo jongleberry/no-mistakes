@@ -2,6 +2,54 @@
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
+  "comments": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "source.test.ts",
+          "import": "orchard/sample@v1.2.3",
+          "line": 3,
+          "message": "source.test.ts:3: tests must not pin exact dependency versions (exact action ref): `orchard/sample@v1.2.3`",
+          "rule": "test-no-dependency-pins",
+          "sourceLine": "expect(workflow).toContain(\"uses: orchard/sample@v1.2.3\"); // orchard/sample@v2.0.0",
+          "target": "exact action ref"
+        },
+        {
+          "file": "source.test.ts",
+          "import": "orchard/sample@v3.0.0",
+          "line": 4,
+          "message": "source.test.ts:4: tests must not pin exact dependency versions (exact action ref): `orchard/sample@v3.0.0`",
+          "rule": "test-no-dependency-pins",
+          "sourceLine": "expect(workflow).toContain(`// orchard/sample@v3.0.0`);",
+          "target": "exact action ref"
+        },
+        {
+          "file": "source.test.ts",
+          "import": "orchard/sample@v4.0.0",
+          "line": 5,
+          "message": "source.test.ts:5: tests must not pin exact dependency versions (exact action ref): `orchard/sample@v4.0.0`",
+          "rule": "test-no-dependency-pins",
+          "sourceLine": "if (ok) {} /[\"]/.test(value); expect(workflow).toContain(\"// orchard/sample@v4.0.0\");",
+          "target": "exact action ref"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-dependency-pins"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "fail": {
     "exitCode": 1,
     "report": {

@@ -135,6 +135,7 @@ impl ImportCollector {
         if !self.collect_value_flow {
             return;
         }
+        self.note_each_callback(call);
         self.note_sql_append_reads(call);
         self.record_replacement_call(call);
         self.note_escaped_call(call);

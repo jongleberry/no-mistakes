@@ -127,6 +127,7 @@ impl super::super::super::ImportCollector {
             return;
         }
         self.record_for_of_reference(identifier);
+        self.note_each_reference(identifier);
         self.note_metadata_row_identifier(identifier);
         self.note_literal_catalog_identifier(identifier);
         if !self.collect_value_flow || self.closed_registry_reads.contains(&identifier.span.start) {

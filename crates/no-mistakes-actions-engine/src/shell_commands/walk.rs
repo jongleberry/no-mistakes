@@ -25,6 +25,7 @@ pub(super) fn read(source: Text, place: Place, script: &mut Script) {
 }
 
 pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Script) {
+    let reads = stdin::Reads::default();
     let mut ifs_modified = place.ifs_modified;
     let mut consumed: Vec<Range<usize>> = Vec::new();
     let mut pending = vec![root];
@@ -81,6 +82,7 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 let mut ctx = walk_push::WalkCtx {
                     source,
                     root,
+                    reads: &reads,
                     consumed: &mut consumed,
                     script,
                 };
@@ -95,6 +97,7 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 let mut ctx = walk_push::WalkCtx {
                     source,
                     root,
+                    reads: &reads,
                     consumed: &mut consumed,
                     script,
                 };
@@ -113,6 +116,7 @@ pub(super) fn walk(source: &Text, root: Node<'_>, place: Place, script: &mut Scr
                 let mut ctx = walk_push::WalkCtx {
                     source,
                     root,
+                    reads: &reads,
                     consumed: &mut consumed,
                     script,
                 };

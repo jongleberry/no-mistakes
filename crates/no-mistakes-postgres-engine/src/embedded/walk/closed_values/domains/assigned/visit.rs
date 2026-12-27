@@ -2,8 +2,8 @@ use super::{unwrap_ts_wrappers, Assigned, Scope};
 use crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name;
 use oxc_ast::ast::{
     AccessorProperty, AssignmentExpression, Expression, ForInStatement, ForOfStatement,
-    ForStatementLeft, PropertyDefinition, SimpleAssignmentTarget, UpdateExpression,
-    VariableDeclaration, VariableDeclarationKind,
+    PropertyDefinition, SimpleAssignmentTarget, UpdateExpression, VariableDeclaration,
+    VariableDeclarationKind,
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
@@ -28,6 +28,10 @@ impl<'a> Visit<'a> for Assigned {
             deferred,
             ..Scope::default()
         });
+        // The first scope entered after a named expression's visit is its own.
+        if let Some(name) = self.pending_self_name.take() {
+            self.scopes[index].names.insert(name);
+        }
         self.current = index;
     }
 
@@ -37,8 +41,7 @@ impl<'a> Visit<'a> for Assigned {
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
         // Record completion, so a projection's own map call cannot invalidate
-        // its receiver. Static blocks and namespaces run at module evaluation;
-        // function bodies and instance field initializers are deferred.
+        // its receiver. Static blocks and namespaces run at module evaluation.
         if matches!(
             kind,
             AstKind::CallExpression(_)
@@ -53,14 +56,16 @@ impl<'a> Visit<'a> for Assigned {
         }
         let position = match kind {
             AstKind::CallExpression(call) => call.span.start,
+            AstKind::NewExpression(expression) => expression.span.start,
             AstKind::IfStatement(branch) => branch.span.start,
             AstKind::SwitchStatement(switch) => switch.span.start,
-            AstKind::FormalParameter(param) => return self.bind(self.current, &param.pattern),
-            AstKind::FormalParameterRest(param) => {
-                return self.bind(self.current, &param.rest.argument)
+            AstKind::FormalParameter(param) => return self.note_formal_parameter(param),
+            AstKind::FormalParameterRest(param) => return self.note_rest_parameter(param),
+            AstKind::IdentifierReference(ident) => {
+                self.sites.insert(ident.span.start, self.current);
+                return self.read(ident.name.as_str());
             }
-            AstKind::IdentifierReference(ident) => return self.read(ident.name.as_str()),
-            AstKind::CatchParameter(param) => return self.bind(self.current, &param.pattern),
+            AstKind::CatchParameter(param) => return self.note_catch_parameter(param),
             _ => return,
         };
         self.sites.insert(position, self.current);
@@ -68,6 +73,15 @@ impl<'a> Visit<'a> for Assigned {
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
         for_each_assigned_name(&assign.left, &mut |name| self.write(name));
+        self.note_assignment_share(assign);
+        if let Some(member) = assign
+            .left
+            .as_simple_assignment_target()
+            .and_then(super::targets::target_member)
+        {
+            self.note_member_write_root(member.object());
+        }
+        self.note_target_roots(&assign.left);
         walk::walk_assignment_expression(self, assign);
     }
 
@@ -82,9 +96,11 @@ impl<'a> Visit<'a> for Assigned {
         };
         for declarator in &declaration.declarations {
             self.bind(owner, &declarator.id);
+            self.note_iterable_declaration(declarator);
             if var && declarator.init.is_some() {
                 self.write_pattern(&declarator.id);
             }
+            self.note_declaration_shares(declarator);
         }
         walk::walk_variable_declaration(self, declaration);
     }
@@ -100,65 +116,83 @@ impl<'a> Visit<'a> for Assigned {
                 }
             }
         }
+        if let Some(member) = super::targets::target_member(&update.argument) {
+            self.note_member_write_root(member.object());
+        }
         walk::walk_update_expression(self, update);
     }
 
+    fn visit_unary_expression(&mut self, unary: &oxc_ast::ast::UnaryExpression<'a>) {
+        // A delete removes a property from its object exactly as writing one
+        // replaces it: the capture scan records the root the same way.
+        if unary.operator.is_delete() {
+            self.note_member_write_root(&unary.argument);
+        }
+        walk::walk_unary_expression(self, unary);
+    }
+
     fn visit_for_of_statement(&mut self, statement: &ForOfStatement<'a>) {
-        self.loop_target(&statement.left);
+        self.note_loop_target(&statement.left);
+        self.note_iterable_shares(&statement.left, &statement.right);
         walk::walk_for_of_statement(self, statement);
     }
 
     fn visit_property_definition(&mut self, prop: &PropertyDefinition<'a>) {
-        self.visit_decorators(&prop.decorators);
-        self.visit_property_key(&prop.key);
-        if let Some(annotation) = &prop.type_annotation {
-            self.visit_ts_type_annotation(annotation);
-        }
-        self.visit_field_init(prop.r#static, prop.value.as_ref());
+        self.visit_class_field(
+            &prop.decorators,
+            &prop.key,
+            prop.type_annotation.as_deref(),
+            prop.r#static,
+            prop.value.as_ref(),
+        );
     }
 
     fn visit_accessor_property(&mut self, prop: &AccessorProperty<'a>) {
-        self.visit_decorators(&prop.decorators);
-        self.visit_property_key(&prop.key);
-        if let Some(annotation) = &prop.type_annotation {
-            self.visit_ts_type_annotation(annotation);
-        }
-        self.visit_field_init(prop.r#static, prop.value.as_ref());
+        self.visit_class_field(
+            &prop.decorators,
+            &prop.key,
+            prop.type_annotation.as_deref(),
+            prop.r#static,
+            prop.value.as_ref(),
+        );
     }
 
     fn visit_for_in_statement(&mut self, statement: &ForInStatement<'a>) {
-        self.loop_target(&statement.left);
+        self.note_loop_target(&statement.left);
         walk::walk_for_in_statement(self, statement);
     }
-}
 
-impl Assigned {
-    /// A name of the scope itself is not captured, so it is not kept.
-    fn read(&mut self, name: &str) {
-        let scope = &mut self.scopes[self.current];
-        if scope.deferred && !scope.names.contains(name) && !scope.reads.contains(name) {
-            scope.reads.insert(name.to_owned());
-        }
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        self.note_call_escapes(&call.callee, &call.arguments);
+        walk::walk_call_expression(self, call);
     }
 
-    fn visit_field_init(&mut self, is_static: bool, value: Option<&Expression<'_>>) {
-        if let Some(value) = value {
-            self.deferred_inits += usize::from(!is_static);
-            self.visit_expression(value);
-            self.deferred_inits -= usize::from(!is_static);
-        }
+    fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
+        self.note_call_escapes(&expression.callee, &expression.arguments);
+        walk::walk_new_expression(self, expression);
     }
 
-    fn loop_target(&mut self, left: &ForStatementLeft<'_>) {
-        if let ForStatementLeft::VariableDeclaration(declaration) = left {
-            if declaration.kind == VariableDeclarationKind::Var {
-                for declarator in &declaration.declarations {
-                    self.write_pattern(&declarator.id);
-                }
-            }
-        }
-        if let Some(target) = left.as_assignment_target() {
-            for_each_assigned_name(target, &mut |name| self.write(name));
-        }
+    fn visit_tagged_template_expression(
+        &mut self,
+        template: &oxc_ast::ast::TaggedTemplateExpression<'a>,
+    ) {
+        let expressions: Vec<&Expression<'_>> = template.quasi.expressions.iter().collect();
+        self.note_tag_escapes(&template.tag, &expressions);
+        walk::walk_tagged_template_expression(self, template);
+    }
+
+    fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
+        self.bind_function_name(function);
+        walk::walk_function(self, function, flags);
+        // A walk that entered no scope consumes nothing — the name dies
+        // with the expression rather than leaking to whatever scope the
+        // walk enters next.
+        self.pending_self_name = None;
+    }
+
+    fn visit_class(&mut self, class: &oxc_ast::ast::Class<'a>) {
+        self.bind_class_name(class);
+        walk::walk_class(self, class);
+        self.pending_self_name = None;
     }
 }

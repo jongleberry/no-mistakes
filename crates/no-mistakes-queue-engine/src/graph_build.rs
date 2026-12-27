@@ -30,7 +30,7 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     test_scope: &S,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
     let producer_index = checks::index_producers(&producers);
-    let worker_index = checks::index_workers(&workers);
+    let worker_index = checks::index_workers(&workers, producer_index.keys(), facts);
     let wildcards = checks::wildcard_queues(&workers);
     let scoped_wildcards = checks::wildcard_queues(
         workers

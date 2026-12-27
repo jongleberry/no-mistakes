@@ -1,5 +1,14 @@
 # `postgres-fk-index`
 
+<!-- cspell:ignore dbmate -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+A table dropped in Up stays dropped even if Down recreates it. A foreign key
+added only in Down needs no index in the deployed schema. A foreign key in Up
+now reports a missing index if its only covering index is created in Down.
+
 ## Why and when
 
 Use this rule when parent deletes or restrictive updates must not scan every

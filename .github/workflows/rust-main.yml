@@ -73,48 +73,29 @@ jobs:
         run: |
           cargo test --locked -p no-mistakes-ts-facts
           cargo test --locked -p no-mistakes-ts-facts --features test-instrumentation
-      - name: Test the rule kernel crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rule-kernel
       - name: Test the invocation crate
         timeout-minutes: 7
         run: cargo test --locked -p no-mistakes-invocation --lib --test windows_job_object
-      - name: Test the coverage crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-coverage
-      - name: Test the lockfile crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-lockfile
-      - name: Test the metrics and quality crates
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
-      - name: Test the GitHub Actions rules crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-actions-engine -p no-mistakes-rules-actions
+      - name: Test the selected rule crates
+        timeout-minutes: 12
+        env:
+          GITHUB_EVENT_NAME: ${{ github.event_name }}
+          RULE_KERNEL_REQUIRED: "true"
+          COVERAGE_REQUIRED: "true"
+          LOCKFILE_REQUIRED: "true"
+          COMPLEXITY_REQUIRED: "true"
+          ACTIONS_RULES_REQUIRED: "true"
+          QUEUES_RULES_REQUIRED: "true"
+          PLAYWRIGHT_REQUIRED: "true"
+          IMPACTED_CHECKS_REQUIRED: "true"
+          WORKFLOW_TOPOLOGY_REQUIRED: "true"
+          TSCONFIG_GATE_REQUIRED: "true"
+          TESTING_RULES_REQUIRED: "true"
+          DYNAMODB_REQUIRED: "true"
+        run: node .github/scripts/rust-crate-tests.mts
       - name: Test the PostgreSQL and TS analysis crates
         timeout-minutes: 10
         run: cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules
-      - name: Test the queue rules crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-queue-engine -p no-mistakes-rules-queues
-      - name: Test the Playwright and Next.js rules crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-playwright
-      - name: Test the impacted-checks planning crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-impacted-checks
-      - name: Test the workflow topology crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-workflow-topology
-      - name: Test the tsconfig gate rules crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-tsconfig-gate
-      - name: Test the testing rules crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-testing-engine -p no-mistakes-rules-testing
-      - name: Test the DynamoDB engine crate
-        timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-dynamodb-engine
   napi-tests:
     runs-on: ubuntu-latest
     timeout-minutes: 30

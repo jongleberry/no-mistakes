@@ -24,6 +24,7 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    pub route_diagnostics: Vec<(usize, String)>,
     pub route_handlers: Vec<(String, String)>,
     pub routes: Vec<super::http_evidence::NativeRouteFact>,
     pub http_calls: Vec<String>,

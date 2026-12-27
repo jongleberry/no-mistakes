@@ -131,7 +131,8 @@ fn merge_file_routes(
     config_route_filter: Option<&GlobSet>,
     test_filter: Option<&TestFileFilter>,
 ) {
-    if file.route_handlers.is_empty() && file.routes.is_empty() {
+    if file.route_handlers.is_empty() && file.routes.is_empty() && file.route_diagnostics.is_empty()
+    {
         return;
     }
     let rel = file.path.strip_prefix(root).unwrap_or(&file.path);
@@ -145,7 +146,11 @@ fn merge_file_routes(
     if !(matches_config && matches_cli && !is_test) {
         return;
     }
-    let entry = &mut facts.entry(file.path.clone()).or_default().routes;
+    let merged = facts.entry(file.path.clone()).or_default();
+    merged
+        .diagnostics
+        .extend(file.route_diagnostics.iter().cloned());
+    let entry = &mut merged.routes;
     if !file.routes.is_empty() {
         entry.extend(file.routes.iter().map(|r| RouteSite {
             file: file.path.clone(),

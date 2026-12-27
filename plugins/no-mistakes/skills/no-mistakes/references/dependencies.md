@@ -154,3 +154,10 @@ leads to no file, as inside `println!`. `file` uses the name, `candidates`
 holds the declaring file, and no edge is drawn. It is also printed on stderr.
 Treat the two files as possibly related. Import the type (`use tally::Ledger;`)
 to get the edge.
+
+### Django URL patterns
+
+Run `server routes --format json` and check stderr for unresolved patterns.
+Use the line in the included URL configuration to inspect a mounted handler.
+For a REST framework router, publish `router.urls` through `urlpatterns`
+or `include(router.urls)`. Check the view set for supported methods.

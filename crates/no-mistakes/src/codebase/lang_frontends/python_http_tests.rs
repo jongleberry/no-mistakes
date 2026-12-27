@@ -15,7 +15,7 @@ def ping():
 async def create_item():
     return {}
 "#;
-    let routes = extract_http_routes(source);
+    let routes = decorators(source);
     assert!(routes.contains(&("/users".into(), "users".into())));
     assert!(routes.contains(&("/ping".into(), "ping".into())));
     assert!(routes.contains(&("/items".into(), "create_item".into())));
@@ -36,7 +36,7 @@ def example():
 def users():
     return []
 "#;
-    let routes = extract_http_routes(source);
+    let routes = decorators(source);
     assert_eq!(routes, vec![("/users".into(), "users".into())]);
     assert!(!routes
         .iter()
@@ -51,7 +51,7 @@ prefix = "/api"
 def users():
     return []
 "#;
-    assert!(extract_http_routes(source).is_empty());
+    assert!(decorators(source).is_empty());
 }
 
 #[test]
@@ -61,8 +61,8 @@ urlpatterns = [
     path("users/", views.user_list),
 ]
 "#;
-    assert_eq!(
-        extract_http_routes(source),
-        vec![("users/".into(), "views.user_list".into())]
-    );
+    let tree = crate::codebase::ts_source::parse_python(source).unwrap();
+    let parsed = read(&tree, source);
+    assert_eq!(parsed.routes[0].path, "users/");
+    assert_eq!(parsed.routes[0].handler, "views.user_list");
 }

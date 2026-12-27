@@ -31,6 +31,7 @@ pub(crate) fn collect_python_facts(
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
+    let urls = dashmap::DashMap::new();
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
     let parse_gaps = dashmap::DashMap::new();
@@ -42,6 +43,9 @@ pub(crate) fn collect_python_facts(
             super::pytest::extract(path, source, sources, &layout, tree.as_deref())
         {
             fixtures.insert(path.to_owned(), parsed);
+        }
+        if let Some(parsed) = tree.as_deref().filter(|_| source.contains("urlpatterns")) {
+            urls.insert(path.to_owned(), http::read(parsed, source));
         }
         let (file, names, scope) =
             parse_python_file(root, path, &roots, packages, source, tree.as_deref());
@@ -56,6 +60,7 @@ pub(crate) fn collect_python_facts(
     for (path, error) in sources.unread_sources(|_, unread| unread == language) {
         sources.record_python_error(&path, error);
     }
+    http::mount(&mut facts, urls.into_iter().collect(), &roots);
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,
@@ -107,7 +112,7 @@ fn parse_python_file(
         declarations,
         declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
-        route_handlers: http::extract_http_routes(&text),
+        route_handlers: http::decorators(&text),
         routes: Vec::new(),
         http_calls: super::http_clients::extract_python(&text, &symbols),
         http_call_facts: Vec::new(),
@@ -166,35 +171,4 @@ fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     values
 }
 
-fn python_decl_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)^\s*(?:async\s+)?(?:def|class)\s+([A-Za-z_]\w*)").expect("decl")
-    })
-}
-
-fn python_ref_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]+)\b").expect("ref"))
-}
-
-fn celery_enqueue_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Za-z_]\w*)\.(?:delay|apply_async)\s*\(").expect("enqueue"))
-}
-
-fn celery_named_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"@(?:shared_task|[\w.]+\.task)\([^)]*name\s*=\s*["']([^"']+)["']"#)
-            .expect("named")
-    })
-}
-
-fn celery_fn_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)@(?:shared_task|[\w.]+\.task)(?:\([^)]*\))?\s*\n\s*(?:async\s+)?def\s+([A-Za-z_]\w*)")
-            .expect("fn task")
-    })
-}
+include!("python_patterns.rs");

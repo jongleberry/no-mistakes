@@ -61,3 +61,15 @@ well would let a client appear to match an endpoint the app never serves.
 
 A locally re-exported constructor retains its prefix when the router is
 exported or its two middleware registrations share a chain.
+
+### Django URL configurations
+
+A static `include("shop.inner_urls")` mounts the child routes under the
+parent prefix. Each route points at its declaration in the child file.
+Literal `path` entries and simple anchored `re_path` patterns keep their
+source lines. Unresolved includes, dynamic paths and regular expressions
+that cannot be reduced to a literal generate diagnostics.
+
+A published REST framework `DefaultRouter` or `SimpleRouter` registration
+contributes collection and detail patterns. These patterns describe the
+registration. They do not establish which actions a view set implements.

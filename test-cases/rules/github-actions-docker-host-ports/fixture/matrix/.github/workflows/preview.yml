@@ -15,3 +15,6 @@ jobs:
       - run: bash -c '${{ matrix.command }}'
       - run: ${{ matrix.command }}
       - run: bash -c 'echo ${{ matrix.command }}'
+      - run: bash -c "${{ matrix['command'] }}"
+      - run: eval ${{ matrix.command }}
+      - run: bash -c 'cd app && ${{ matrix.command }}'

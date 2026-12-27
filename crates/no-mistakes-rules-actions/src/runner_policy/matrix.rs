@@ -3,6 +3,7 @@ use crate::script_expressions::interpolated_expression_end;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
 
+pub(crate) mod commands;
 mod render;
 
 pub use render::{lookup_value_path, scalar_string, LookupBudget, LookupError, MAX_LOOKUP_WORK};

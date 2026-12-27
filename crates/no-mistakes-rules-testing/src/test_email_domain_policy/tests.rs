@@ -222,3 +222,58 @@ fn empty_first_label_disables_the_domain_prefilter() {
     .unwrap();
     assert!(opts.domain_needles.is_empty());
 }
+
+#[test]
+fn skips_only_credential_hosts() {
+    let hits = findings("urls", "contact.test.txt");
+    let addresses: Vec<_> = hits
+        .iter()
+        .filter_map(|hit| hit.import.as_deref())
+        .collect();
+    assert_eq!(
+        addresses,
+        [
+            "plain@example.com",
+            "encoded%40example.com",
+            "contact@example.com",
+            "path@example.com",
+            "query@example.com"
+        ]
+    );
+}
+
+#[test]
+fn skips_only_credential_hosts_and_preserves_usernames() {
+    let hits = findings("credentials", "login.txt");
+    let addresses: Vec<_> = hits
+        .iter()
+        .filter_map(|hit| hit.import.as_deref())
+        .collect();
+    assert_eq!(
+        addresses,
+        [
+            "contact@example.com",
+            "same@example.com",
+            "encoded%40example.com",
+            "contact@example.com",
+            "encoded%40example.com",
+            "other%40example.com",
+            "plain@example.com",
+        ]
+    );
+}
+
+#[test]
+fn reports_addresses_next_to_urls() {
+    for (file, expected) in [
+        ("links.md", &[1, 2, 3, 4, 5, 6, 7][..]),
+        ("contacts.csv", &[1, 2, 3][..]),
+    ] {
+        let hits = findings("neighbours", file);
+        let lines: Vec<_> = hits.iter().map(|hit| hit.line).collect();
+        assert_eq!(lines, expected, "{file}");
+    }
+    let hits = findings("encoded", "login.txt");
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].import.as_deref(), Some("encoded%40example.com"));
+}

@@ -167,6 +167,10 @@ fn first_param_name(func: Node<'_>, source: &str) -> Option<String> {
 }
 
 fn handler_name(node: Node<'_>, source: &str) -> Option<String> {
+    // A function literal has a registration site but no named declaration.
+    if node.kind() == "func_literal" {
+        return Some(String::new());
+    }
     matches!(
         node.kind(),
         "identifier" | "selector_expression" | "call_expression"

@@ -324,6 +324,6 @@ alternatives containing them.
 `unanalyzableSql` decides what a gap costs, as it does for TypeScript: `fail`
 (default) reports it as an error, `advise` records an advisory and `ignore`
 drops it. A gap is dynamic SQL (an `unanalyzable` finding on the statement) or a
-whole file that cannot be analyzed: a parse error or unprepared facts
-(`effort: low`), reported once on line 1 as `unanalyzable`. Ordering across
-awaited helper calls is not judged: each statement stands alone.
+whole file that cannot be analyzed: a Rust parse error or missing SQL facts.
+With `fail`, the rule reports the file once on line 1 as `unanalyzable`.
+Ordering across awaited helper calls is not judged: each statement stands alone.

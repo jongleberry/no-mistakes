@@ -1,15 +1,26 @@
 use super::expressions::UNREADABLE_PART;
-use super::{Arguments, Evaluator, Site, Value};
+use super::{Arguments, Evaluator, Site, Value, Values};
 use crate::navigation::ir::entries;
 use crate::playwright_urls::callee::is_candidate_url;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
+
+// Computed field writes can also contribute strings to a page slot, but a
+// string cannot answer goto. An opaque helper-created page can.
+pub(super) fn uses_project_page(values: &Values) -> bool {
+    values.contains(Value::Page)
+        && values
+            .iter()
+            .all(|value| matches!(value, Value::Page | Value::Text(_)))
+}
 
 /// What the code reachable from one spec opens.
 #[derive(Debug, Default, PartialEq, Eq)]
 pub struct Navigations {
     /// Values passed to `goto` that are a path or an absolute URL.
     pub urls: BTreeSet<String>,
+    /// Relative destinations need the discovering project's base before matching.
+    pub relative: BTreeSet<(String, PathBuf, u32)>,
     /// The file and line of each `goto` with an argument that is not readable.
     pub unreadable: BTreeSet<(PathBuf, u32)>,
     /// Each of `urls` with an unknown part, with the file and line of its `goto`.
@@ -23,9 +34,16 @@ pub struct Navigations {
 impl Evaluator<'_> {
     /// Remember `receiver.goto(url)` when no project code answers the call, so the
     /// receiver is a browser page or can be one.
-    pub(super) fn record_navigation(&mut self, call: Site, open: bool, arguments: &Arguments) {
+    pub(super) fn record_navigation(
+        &mut self,
+        call: Site,
+        open: bool,
+        project_page: bool,
+        arguments: &Arguments,
+    ) {
         if open {
-            self.navigations.insert(call, arguments.get(0));
+            self.navigations
+                .insert(call, (arguments.get(0), project_page));
         } else {
             self.navigations.remove(&call);
         }
@@ -36,7 +54,7 @@ impl Evaluator<'_> {
             unparsed: std::mem::take(&mut self.unparsed),
             ..Navigations::default()
         };
-        for (&(file, call), urls) in &self.navigations {
+        for (&(file, call), (urls, project_page)) in &self.navigations {
             let origin = self.files[file as usize].origin;
             let path = &self.files[origin as usize].path;
             let lines = entries(&self.facts(file).lines, call);
@@ -58,12 +76,22 @@ impl Evaluator<'_> {
                     let calls = lines
                         .clone()
                         .map(|line| (text.to_owned(), path.clone(), line));
-                    if text.contains(UNREADABLE_PART) {
+                    if text.contains(UNREADABLE_PART) || self.modules.unresolved_mount() {
                         found.partial.extend(calls.clone());
                     }
                     if !text.starts_with('/') {
                         found.absolute.extend(calls);
                     }
+                } else if *project_page
+                    && !self.has_base_override
+                    && !text.contains(UNREADABLE_PART)
+                    && crate::url::relative_goto(text)
+                {
+                    found.relative.extend(
+                        lines
+                            .clone()
+                            .map(|line| (text.to_owned(), path.clone(), line)),
+                    );
                 } else if !has_scheme(text) {
                     // A relative URL depends on a base the analysis may not know.
                     readable = false;

@@ -95,8 +95,6 @@ fn parse_python_file(
         Some(scope) => scope.imports(),
         None => extract_python_imports(&text, path, package.as_deref(), dir),
     };
-    let queue_enqueues = extract_celery_enqueues(&text, &imports);
-    let queue_workers = extract_celery_workers(&text, module.as_deref());
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let file = LangFileFacts {
@@ -111,49 +109,10 @@ fn parse_python_file(
         routes: Vec::new(),
         http_calls: super::http_clients::extract_python(&text, &symbols),
         http_call_facts: Vec::new(),
-        queue_enqueues,
-        queue_workers,
         mods: Vec::new(),
         ..Default::default()
     };
     (file, absolute, scope)
-}
-
-fn extract_celery_workers(source: &str, module: Option<&str>) -> Vec<String> {
-    let mut names = extract_named(source, celery_named_task_re());
-    for name in extract_named(source, celery_fn_task_re()) {
-        names.push(match module {
-            Some(module) => format!("{module}.{name}"),
-            None => name,
-        });
-    }
-    names.sort();
-    names.dedup();
-    names
-}
-
-fn extract_celery_enqueues(source: &str, imports: &[String]) -> Vec<String> {
-    let mut names = extract_named(source, celery_enqueue_re());
-    let extras: Vec<String> = names
-        .iter()
-        .flat_map(|name| {
-            imports.iter().filter_map(move |import| {
-                let target = import
-                    .split_once('=')
-                    .map(|(_, target)| target)
-                    .unwrap_or(import);
-                if target == name || target.ends_with(&format!(".{name}")) {
-                    Some(target.to_string())
-                } else {
-                    None
-                }
-            })
-        })
-        .collect();
-    names.extend(extras);
-    names.sort();
-    names.dedup();
-    names
 }
 
 fn extract_named(source: &str, re: &Regex) -> Vec<String> {
@@ -176,25 +135,4 @@ fn python_decl_re() -> &'static Regex {
 fn python_ref_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]+)\b").expect("ref"))
-}
-
-fn celery_enqueue_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Za-z_]\w*)\.(?:delay|apply_async)\s*\(").expect("enqueue"))
-}
-
-fn celery_named_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"@(?:shared_task|[\w.]+\.task)\([^)]*name\s*=\s*["']([^"']+)["']"#)
-            .expect("named")
-    })
-}
-
-fn celery_fn_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)@(?:shared_task|[\w.]+\.task)(?:\([^)]*\))?\s*\n\s*(?:async\s+)?def\s+([A-Za-z_]\w*)")
-            .expect("fn task")
-    })
 }

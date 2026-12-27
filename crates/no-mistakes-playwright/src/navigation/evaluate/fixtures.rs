@@ -15,6 +15,11 @@ impl Evaluator<'_> {
                 return values;
             };
             let mut declared = Values::default();
+            if &*evaluator.texts[key.name as usize] == "page"
+                && !evaluator.cell(Cell::PageOverride(level)).is_empty()
+            {
+                values.insert(Value::Unknown);
+            }
             if !key.overridden || options.is_known() {
                 for definition in evaluator.definitions(level).iter() {
                     if let Value::Object(object) = definition {
@@ -161,6 +166,8 @@ impl Evaluator<'_> {
                     }
                 }
                 for parent in evaluator.cell(Cell::Parents(current)).iter() {
+                    // An opaque parent can override the inherited base.
+                    evaluator.has_base_override |= matches!(parent, Value::Unknown);
                     if let Value::Test(_, Some(parent)) = parent {
                         if !tests.contains(&parent) {
                             tests.push(parent);
@@ -171,27 +178,7 @@ impl Evaluator<'_> {
             Values::default()
         });
     }
-
-    fn is_automatic(&mut self, value: Site) -> bool {
-        if matches!(
-            self.expression(value.0, value.1),
-            Expr::Function(_) | Expr::Text(_) | Expr::Undefined | Expr::Object(_)
-        ) {
-            return false;
-        }
-        self.eval(value.0, value.1).iter().any(|fixture| {
-            let Value::Array(array) = fixture else {
-                return false;
-            };
-            let Some(options) = self.fixture_options(array) else {
-                return false;
-            };
-            let auto = self.intern("auto");
-            self.member(&options, auto).iter().any(|value| match value {
-                Value::Undefined | Value::Falsy => false,
-                Value::Text(text) => self.texts[text as usize] != "false",
-                _ => true,
-            })
-        })
-    }
 }
+
+#[path = "automatic_fixtures.rs"]
+mod automatic;

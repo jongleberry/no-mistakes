@@ -43,6 +43,9 @@ The supported static subset is:
   any depth and `./*.ts` matches only at the config root. Unsupported globs
   leave only the rules set by that override unproven. Split brace patterns
   such as `*.{js,ts}` into separate globs such as `["*.js", "*.ts"]`.
+  The finding names the rejected pattern. For literal route folders such as
+  `app/(marketing)` or `app/[id]`, move the rule outside the override or use a
+  supported pattern that covers the intended files.
   An overridden rule remains unproven for files
   outside that directory. Inheritance is unproven after 128 config visits,
   including repeated paths.

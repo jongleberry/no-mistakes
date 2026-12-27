@@ -8,6 +8,13 @@ Use a runtime membership check for input names. A literal union helps statement
 checks enumerate possible SQL, but cannot validate external input. Avoid
 unchecked keyed record access, which can return inherited properties.
 
+For parameterized tests, use a named import of `it`, `test`, or `describe`
+from `vitest`. Pass `.each` a literal array inline or in a module-level
+`const` used only by these calls. Use scalar literals, equal-width tuples,
+or objects with the same literal fields. Bind tuple positions directly or
+destructure object fields in the callback. Keep the parameters unchanged.
+An `as const` assertion alone cannot close a table containing runtime values.
+
 The Node declaration types the legacy `unanalyzableSql` option as
 `PostgresLegacyUnanalyzableSql` (`"fail"`, `"advise"`, or `"ignore"`).
 The current `unanalyzable` option spells the failing policy `"report"`.

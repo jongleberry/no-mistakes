@@ -1,53 +1,66 @@
+use crate::extract_helpers::static_string;
 use crate::extract_visitor::QueueVisitor;
-use oxc_ast::ast::{Expression, IfStatement, Statement};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{Expression, FunctionBody, Statement};
 use oxc_syntax::operator::BinaryOperator;
 
-pub(crate) fn visit_if<'a>(visitor: &mut QueueVisitor<'a>, stmt: &IfStatement<'a>) {
-    let spans = guarded_inequality_spans(visitor, stmt);
-    visitor.guarded_inequalities.extend(spans.iter().copied());
-    visitor.visit_expression(&stmt.test);
-    for span in spans {
-        visitor.guarded_inequalities.remove(&span);
+/// Only the processor's entry statement dominates all its work. An imported
+/// processor has no registration span here, so consider top-level functions too.
+pub(crate) fn entry_guard(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> Option<u32> {
+    if visitor.function_stack.len() != 1
+        && visitor.active_processor != visitor.function_stack.last().copied()
+    {
+        return None;
     }
-    visitor.visit_statement(&stmt.consequent);
-    if let Some(alternate) = &stmt.alternate {
-        visitor.visit_statement(alternate);
+    let (first, rest) = body.statements.split_first()?;
+    let (start, mismatch) = inequality(first)?;
+    // Consecutive filters do not describe a union of handled names.
+    if rest.first().and_then(inequality).is_some() || !exits_without_work(visitor, mismatch) {
+        return None;
     }
+    Some(start)
 }
 
-pub(super) fn guarded_inequality_spans(
-    visitor: &QueueVisitor<'_>,
-    stmt: &IfStatement<'_>,
-) -> Vec<u32> {
-    if !exits_without_work(&stmt.consequent) {
-        return Vec::new();
-    }
-    let Expression::BinaryExpression(binary) = stmt.test.get_inner_expression() else {
-        return Vec::new();
+fn inequality<'a, 'ast>(stmt: &'a Statement<'ast>) -> Option<(u32, &'a Statement<'ast>)> {
+    let Statement::IfStatement(branch) = stmt else {
+        return None;
     };
-    if !matches!(
-        binary.operator,
+    let Expression::BinaryExpression(test) = branch.test.get_inner_expression() else {
+        return None;
+    };
+    matches!(
+        test.operator,
         BinaryOperator::Inequality | BinaryOperator::StrictInequality
-    ) {
-        return Vec::new();
-    }
-    super::compares_tracked_job(visitor, binary)
-        .then_some(binary.span.start)
-        .into_iter()
-        .collect()
+    )
+    .then_some((test.span.start, &branch.consequent))
 }
 
-fn exits_without_work(stmt: &Statement<'_>) -> bool {
+fn exits_without_work(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> bool {
     match stmt {
         Statement::ReturnStatement(ret) => ret.argument.is_none(),
-        Statement::ThrowStatement(_) => true,
+        Statement::ThrowStatement(throw) => match throw.argument.get_inner_expression() {
+            Expression::NewExpression(new) => {
+                global_error(visitor, &new.callee)
+                    && new
+                        .arguments
+                        .iter()
+                        .all(|arg| arg.as_expression().and_then(static_string).is_some())
+            }
+            other => static_string(other).is_some(),
+        },
         Statement::BlockStatement(block) => {
-            let [only] = block.body.as_slice() else {
-                return false;
-            };
-            exits_without_work(only)
+            matches!(block.body.as_slice(), [only] if exits_without_work(visitor, only))
         }
         _ => false,
     }
+}
+
+fn global_error(visitor: &QueueVisitor<'_>, callee: &Expression<'_>) -> bool {
+    let Expression::Identifier(id) = callee else {
+        return false;
+    };
+    id.name == "Error"
+        && visitor
+            .scoping
+            .zip(id.reference_id.get())
+            .is_some_and(|(scope, reference)| scope.get_reference(reference).symbol_id().is_none())
 }

@@ -189,10 +189,15 @@ the same job binding as inline callbacks. A local copy such as
 `jobId: id`. A defaulted binding does not.
 
 Worker job names come from dispatches on the processor's job name, such as
-`task.name === "send"`, `task.name !== "send"`, or `switch (task.name)`. The
-compared name may be a string literal or an imported string constant, including a renamed
-import through a barrel. Unrelated objects such as `{ name: "metadata" }` do not
-declare jobs. An imported constant whose export does not resolve stays dynamic.
+`task.name === "send"` or `switch (task.name)`. Names can be literals,
+same-file constants or imported strings, including renamed imports through a
+barrel and constants published with `export { SEND as JOB }`.
+A leading `if (task.name !== NAME) return;` (also `!=`) narrows the
+processor only as its first direct statement. The mismatch branch must contain
+only a bare return, a thrown string literal, or `throw new Error("skip")` with
+the global constructor and literal string arguments. Nested guards, consecutive
+filters, earlier work and throws that call a handler keep wildcard coverage.
+Shadowed imports, unresolved values and mutable exports stay dynamic.
 A processor with dynamic dispatch stays a wildcard, so its literal branches do
 not exclude other job names.
 Imported processor summaries stay open when a module has multiple top-level

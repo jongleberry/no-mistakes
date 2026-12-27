@@ -60,7 +60,7 @@ pub(super) struct QueueVisitor<'a> {
     pub scoping: Option<&'a oxc_semantic::Scoping>,
     pub wait_aliases: FxHashMap<SymbolId, u32>,
     pub current_case: Option<String>,
-    pub guarded_inequalities: HashSet<u32>,
+    pub entry_guard: Option<u32>,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,
@@ -189,7 +189,6 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
             Statement::ForStatement(it) => super::extract_factory::visit_for(self, it),
             Statement::ForInStatement(it) => super::extract_factory::visit_for_in(self, it),
             Statement::ForOfStatement(it) => super::extract_factory::visit_for_of(self, it),
-            Statement::IfStatement(it) => super::extract_processor::visit_if(self, it),
             _ => walk::walk_statement(self, stmt),
         }
     }

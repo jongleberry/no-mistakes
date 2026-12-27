@@ -140,7 +140,9 @@ fn origin_of<R: ImportResolverFacade>(
     let target = resolver
         .resolve(specifier, path)
         .and_then(|next| remapper.remap(&next))?;
-    let kind = if export::stable_query(want) {
+    let kind = if matches!(want, Want::JobName) {
+        FollowKind::JobName
+    } else if export::stable_query(want) {
         FollowKind::Stable
     } else {
         FollowKind::Value
@@ -184,7 +186,8 @@ fn binding_queue_name(file: &FileFacts, binding: &str, want: Want<'_>) -> Option
         Want::Queue | Want::Either | Want::Definition | Want::StableName => {
             file.queue_bindings.get(binding).cloned()
         }
-        Want::Property(_) | Want::StableString | Want::JobName => None,
+        Want::JobName => file.named_job_strings.get(binding).cloned(),
+        Want::Property(_) | Want::StableString => None,
     }
 }
 

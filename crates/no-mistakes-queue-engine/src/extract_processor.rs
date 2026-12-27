@@ -1,5 +1,5 @@
 //! Collect dispatch facts in the existing queue AST pass, never from source text.
-use super::extract_helpers::{literal_expr, literal_or_import};
+use super::extract_helpers::{literal_expr, static_string};
 use super::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
     BinaryExpression, ComputedMemberExpression, Expression, IdentifierReference,
@@ -14,11 +14,10 @@ pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpr
         expr.operator,
         BinaryOperator::Equality | BinaryOperator::StrictEquality
     );
-    if equality || visitor.guarded_inequalities.contains(&expr.span.start) {
+    if equality || visitor.entry_guard == Some(expr.span.start) {
         for (name, value) in [(&expr.left, &expr.right), (&expr.right, &expr.left)] {
             if visitor.tracks_job_name(name) {
-                let (job, imported) =
-                    literal_or_import(value, &visitor.const_strings, &visitor.facts.string_imports);
+                let (job, imported) = dispatch_value(visitor, value);
                 if let Some(job) = job {
                     note_job(visitor, job);
                     // The recognized name operand must not also count as dynamic dispatch.
@@ -42,8 +41,7 @@ pub(super) fn note_switch(visitor: &mut QueueVisitor<'_>, stmt: &SwitchStatement
         return;
     }
     for test in stmt.cases.iter().filter_map(|case| case.test.as_ref()) {
-        let (job, imported) =
-            literal_or_import(test, &visitor.const_strings, &visitor.facts.string_imports);
+        let (job, imported) = dispatch_value(visitor, test);
         if let Some(job) = job {
             note_job(visitor, job);
         } else if let Some(local) = imported {
@@ -105,16 +103,25 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     }
 }
 
-fn compares_tracked_job(visitor: &QueueVisitor<'_>, expr: &BinaryExpression<'_>) -> bool {
-    [(&expr.left, &expr.right), (&expr.right, &expr.left)]
-        .into_iter()
-        .any(|(name, value)| {
-            visitor.tracks_job_name(name)
-                && matches!(
-                    literal_or_import(value, &visitor.const_strings, &visitor.facts.string_imports),
-                    (Some(_), _) | (_, Some(_))
-                )
-        })
+fn dispatch_value(
+    visitor: &QueueVisitor<'_>,
+    expr: &Expression<'_>,
+) -> (Option<String>, Option<String>) {
+    let value = expr.get_inner_expression();
+    let Expression::Identifier(id) = value else {
+        return (static_string(value), None);
+    };
+    let name = id.name.as_str();
+    if visitor.facts.string_imports.contains_key(name) {
+        return (
+            None,
+            crate::extract_job_id::is_imported_callee(visitor, value).then(|| name.to_owned()),
+        );
+    }
+    let job = crate::extract_job_id::referenced_symbol(visitor, id)
+        .and_then(|symbol| visitor.job_id_consts.get(&symbol))
+        .cloned();
+    (job, None)
 }
 
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
@@ -160,7 +167,7 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
 
 #[path = "extract_processor_if.rs"]
 mod if_guards;
-pub(super) use if_guards::visit_if;
+pub(super) use if_guards::entry_guard;
 
 #[cfg(test)]
 #[path = "extract_processor_tests.rs"]

@@ -27,14 +27,23 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
         let resolved_jobs = locals
             .into_iter()
             .map(|local| {
-                let job = follow::lookup(
-                    facts,
-                    resolver,
-                    remapper,
-                    path,
-                    &local,
-                    follow::Want::JobName,
-                );
+                // Local aliases can overwrite string_imports by spelling.
+                // Dispatch references were proven to bind to actual imports.
+                let job = file
+                    .imports
+                    .iter()
+                    .find(|import| import.local == local)
+                    .and_then(|import| {
+                        follow::lookup_export(
+                            facts,
+                            resolver,
+                            remapper,
+                            path,
+                            &import.source,
+                            &import.imported,
+                            follow::Want::JobName,
+                        )
+                    });
                 (local, job)
             })
             .collect();

@@ -165,3 +165,62 @@ fn an_inner_callback_keeps_literal_jobs_and_reports_an_unmatched_producer() {
         report.check
     );
 }
+
+#[test]
+fn only_unshadowed_constants_and_processor_entry_guards_narrow_dispatch() {
+    let report = analyze_project(&fixture("processor-bindings"), None, &[]).unwrap();
+    for name in [
+        "conditional",
+        "loop",
+        "caught",
+        "callback",
+        "earlier",
+        "successive",
+        "throwing",
+        "nested",
+        "equal",
+        "label",
+        "guard",
+        "mutable",
+        "alias-shadow",
+        "nested-filters",
+        "error-argument",
+    ] {
+        let worker = report
+            .workers
+            .iter()
+            .find(|w| w.queue_name.as_deref() == Some(name))
+            .unwrap();
+        assert!(worker.wildcard, "{worker:?}");
+        assert!(
+            !report
+                .check
+                .iter()
+                .any(|row| row.queue_name.as_deref() == Some(name)),
+            "{name}: {:?}",
+            report.check
+        );
+    }
+    for (name, job, kind) in [
+        ("named", "send", "unmatched-worker"),
+        ("renamed", "mail", "unmatched-worker-unresolved-producers"),
+    ] {
+        assert!(
+            report.check.iter().any(|row| row.kind == kind
+                && row.queue_name.as_deref() == Some(name)
+                && row.job.as_deref() == Some(job)),
+            "{:?}",
+            report.check
+        );
+        assert!(
+            report
+                .check
+                .iter()
+                .any(|row| row.kind == "unmatched-producer"
+                    && row.queue_name.as_deref() == Some(name)
+                    && row.job.as_deref() == Some("other")),
+            "{:?}",
+            report.check
+        );
+    }
+}

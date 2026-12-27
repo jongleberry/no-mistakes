@@ -128,7 +128,9 @@ pub struct FileData {
     pub debounce_ttl_abstentions: Vec<usize>,
     /// Exported `NAME = "value"` strings other files can import.
     pub exported_strings: HashMap<String, String>,
-    /// Exported string bindings declared with `let` or `var`.
+    /// Module constants published by a separate named export.
+    pub named_job_strings: HashMap<String, String>,
+    /// Exported bindings declared with `let` or `var`.
     pub mutable_exported_strings: HashSet<String>,
     /// Named imports that may be a string constant or a queue binding.
     pub string_imports: HashMap<String, (String, String)>,

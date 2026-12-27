@@ -101,7 +101,7 @@ fn unbounded_identifier_remaining_shapes_use_the_public_cli() {
     let rule = "postgres-no-unbounded-sql-identifier";
     for (scenario, line, target) in [
         ("fail-conditional-env", 3, "process.env.SCHEMA"),
-        ("fail-template-validator", 6, "process.env.SCHEMA"),
+        ("fail-template-validator", 6, "identifier-provenance"),
         ("fail-concat-env", 2, "process.env.SCHEMA"),
         ("fail-alias-chain", 4, "b"),
         ("fail-env-object-alias", 3, "process.env.SCHEMA"),
@@ -120,7 +120,6 @@ fn unbounded_identifier_remaining_shapes_use_the_public_cli() {
         ("fail-array-row-alias-write-barrier", 7, "first"),
         ("fail-array-row-call-barrier", 7, "first"),
         ("fail-array-row-object-write-barrier", 6, "first"),
-        ("fail-array-row-interpolation-effect-barrier", 6, "first"),
         ("fail-array-row-shadow-scope", 9, "first"),
         ("fail-iterated-rows", 4, "row"),
         ("fail-iterated-row-alias", 4, "row"),
@@ -135,6 +134,11 @@ fn unbounded_identifier_remaining_shapes_use_the_public_cli() {
     ] {
         exact_locations(rule, scenario, &[(line, target)]);
     }
+    exact_locations(
+        rule,
+        "fail-array-row-interpolation-effect-barrier",
+        &[(6, "identifier-provenance"), (6, "first")],
+    );
     exact_locations(
         rule,
         "fail-array-row-unmatched-overwrites",

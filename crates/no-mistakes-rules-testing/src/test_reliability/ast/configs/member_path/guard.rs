@@ -99,41 +99,42 @@ pub(super) fn has_prior_exit(rc: &ReadConstants<'_>, stmts: &[Statement<'_>], ch
 }
 
 pub(super) fn stmt_may_exit_cached(rc: &ReadConstants<'_>, stmt: &Statement<'_>) -> bool {
-    rc.cached_stmt_exit(std::ptr::from_ref(stmt).addr(), || {
-        stmt_may_exit(rc, stmt, false, false)
-    })
+    stmt_may_exit(rc, stmt, false, false)
 }
 
 fn stmt_may_exit(rc: &ReadConstants<'_>, stmt: &Statement<'_>, lp: bool, sw: bool) -> bool {
-    rc.record_exit_stmt_visit();
-    let any = |list: &[Statement<'_>], l, s| list.iter().any(|st| stmt_may_exit(rc, st, l, s));
-    match stmt {
-        Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
-        Statement::BreakStatement(b) => b.label.is_some() || (!lp && !sw),
-        Statement::ContinueStatement(c) => c.label.is_some() || !lp,
-        Statement::BlockStatement(b) => any(&b.body, lp, sw),
-        Statement::IfStatement(s) => {
-            stmt_may_exit(rc, &s.consequent, lp, sw)
-                || s.alternate
-                    .as_ref()
-                    .is_some_and(|a| stmt_may_exit(rc, a, lp, sw))
+    let tag = 1 + (u8::from(lp) << 1) + u8::from(sw);
+    rc.cached_stmt_exit(std::ptr::from_ref(stmt).addr(), tag, || {
+        rc.record_exit_stmt_visit();
+        let any = |list: &[Statement<'_>], l, s| list.iter().any(|st| stmt_may_exit(rc, st, l, s));
+        match stmt {
+            Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
+            Statement::BreakStatement(b) => b.label.is_some() || (!lp && !sw),
+            Statement::ContinueStatement(c) => c.label.is_some() || !lp,
+            Statement::BlockStatement(b) => any(&b.body, lp, sw),
+            Statement::IfStatement(s) => {
+                stmt_may_exit(rc, &s.consequent, lp, sw)
+                    || s.alternate
+                        .as_ref()
+                        .is_some_and(|a| stmt_may_exit(rc, a, lp, sw))
+            }
+            Statement::LabeledStatement(s) => stmt_may_exit(rc, &s.body, lp, sw),
+            Statement::SwitchStatement(s) => s.cases.iter().any(|c| any(&c.consequent, lp, true)),
+            Statement::TryStatement(s) => {
+                any(&s.block.body, lp, sw)
+                    || s.handler
+                        .as_ref()
+                        .is_some_and(|h| any(&h.body.body, lp, sw))
+                    || s.finalizer.as_ref().is_some_and(|f| any(&f.body, lp, sw))
+            }
+            Statement::WhileStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+            Statement::DoWhileStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+            Statement::ForStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+            Statement::ForInStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+            Statement::ForOfStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+            _ => false,
         }
-        Statement::LabeledStatement(s) => stmt_may_exit(rc, &s.body, lp, sw),
-        Statement::SwitchStatement(s) => s.cases.iter().any(|c| any(&c.consequent, lp, true)),
-        Statement::TryStatement(s) => {
-            any(&s.block.body, lp, sw)
-                || s.handler
-                    .as_ref()
-                    .is_some_and(|h| any(&h.body.body, lp, sw))
-                || s.finalizer.as_ref().is_some_and(|f| any(&f.body, lp, sw))
-        }
-        Statement::WhileStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
-        Statement::DoWhileStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
-        Statement::ForStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
-        Statement::ForInStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
-        Statement::ForOfStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
-        _ => false,
-    }
+    })
 }
 
 pub(in super::super) fn write_guard<'ast>(

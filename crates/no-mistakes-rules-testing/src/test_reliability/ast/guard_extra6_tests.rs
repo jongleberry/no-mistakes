@@ -1,4 +1,4 @@
-use super::guard_extra4_tests::{collect_locs, retry_flags};
+use super::guard_extra4_tests::{collect_locs, retry_flags, serial_flags};
 use super::{Location, Shape, SourceDemand};
 use oxc_allocator::Allocator;
 use std::path::Path;
@@ -125,4 +125,26 @@ fn destructuring_alias_targets_are_expanded_once_per_declaration() {
         .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
     let mutated = "const opts = { retries: 2 }; const { p0, p1 } = { p0: opts, p1: opts }; p1.retries = 0; test.describe.configure(opts);";
     assert_eq!(retry_flags(mutated), (false, true));
+}
+
+#[test]
+fn nested_block_exit_summaries_are_reused_across_ancestors() {
+    let open = "{ ".repeat(32);
+    let close = " }".repeat(32);
+    let src = format!(
+        "import {{ test }} from \"@playwright/test\";\n{open}test.describe.configure({{ retries: 0 }});{close}\n"
+    );
+    let (locs, [_, exit_visits, _]) = collect_stats(&src);
+    assert!(
+        exit_visits <= 40,
+        "expected O(N) exit stmt visits across nested blocks, got {exit_visits}"
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    let early = "function run() { { if (process.env.CI) { return; } } { test.describe.configure({ mode: 'serial' }); } }";
+    assert_eq!(serial_flags(early), (false, true));
 }

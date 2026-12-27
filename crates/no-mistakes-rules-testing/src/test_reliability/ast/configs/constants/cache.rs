@@ -16,7 +16,7 @@ pub(in super::super::super) struct ReadConstants<'ast> {
     nested_arrays: RefCell<FxHashMap<SymbolId, NestedArrays>>,
     destructured_members: RefCell<FxHashMap<usize, FxHashMap<SymbolId, String>>>,
     unmutated_string_arrays: RefCell<FxHashMap<SymbolId, bool>>,
-    first_exit_in_body: RefCell<FxHashMap<(usize, bool), Option<u32>>>,
+    first_exit_in_body: RefCell<FxHashMap<(usize, u8), Option<u32>>>,
     pub(in super::super) include_post_writes: Cell<bool>,
     pub(in super::super::super) fn_cache: super::fn_cache::FnCache<'ast>,
     pub(in super::super) process_mutated: OnceCell<bool>,
@@ -164,7 +164,7 @@ impl<'ast> ReadConstants<'ast> {
         body_addr: usize,
         compute: impl FnOnce() -> Option<u32>,
     ) -> Option<u32> {
-        let key = (body_addr, false);
+        let key = (body_addr, 0);
         if let Some(&cached) = self.first_exit_in_body.borrow().get(&key) {
             return cached;
         }
@@ -176,9 +176,10 @@ impl<'ast> ReadConstants<'ast> {
     pub(in super::super) fn cached_stmt_exit(
         &self,
         stmt_addr: usize,
+        tag: u8,
         compute: impl FnOnce() -> bool,
     ) -> bool {
-        let key = (stmt_addr, true);
+        let key = (stmt_addr, tag);
         if let Some(&cached) = self.first_exit_in_body.borrow().get(&key) {
             return cached.is_some();
         }

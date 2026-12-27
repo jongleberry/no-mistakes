@@ -134,6 +134,7 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
         "../../../../../test-cases/rules/test-no-retries/fixture/configure-and-exports/tests/configure-loop-guards-clean.spec.ts"
     );
     let locs = collect_demand(fixture, "configure-loop-guards-clean.spec.ts", pw_tests());
+    assert!(!locs.is_empty());
     assert!(
         locs.iter()
             .all(|loc| matches!(loc.shape, Shape::Retry(_, Some(0)))),
@@ -141,13 +142,13 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
     );
     for (body, want) in [
         ("let flag = Boolean(process.env.CI); while (flag) { test.describe.configure({ mode: flag ? \"parallel\" : \"serial\" }); flag = false; }", (false, true)),
-        ("for (let i = 0; i < 1; i++) { test.describe.configure({ mode: \"serial\" }); }", (false, true)),
+        ("for (let i = 0; i < 1; i++) { test.describe.configure({ mode: \"serial\" }); }", (true, false)),
         ("const ci = Boolean(process.env.CI); switch (ci) { case true: test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); break; }", (false, true)),
-        ("try { doWork(); } catch { test.describe.configure({ mode: \"serial\" }); }", (false, true)),
+        ("try { doWork(); } catch { test.describe.configure({ mode: \"serial\" }); }", (true, false)),
         ("const ci = Boolean(process.env.CI); while (ci) { test.describe.configure({ mode: ci ? \"serial\" : \"parallel\" }); break; }", (true, false)),
         ("for (const ci of [false]) { test.describe.configure({ mode: ci ? \"serial\" : \"parallel\" }); }", (false, true)),
         ("for (const k in { a: 1 }) { test.describe.configure({ mode: k ? \"parallel\" : \"serial\" }); }", (false, true)),
-        ("for (const x of []) { test.describe.configure({ mode: \"serial\" }); }", (false, true)),
+        ("for (const x of []) { test.describe.configure({ mode: \"serial\" }); }", (false, false)),
         ("for (const ci of [false]) { if (process.env.CI === ci) { test.describe.configure({ mode: \"serial\" }); } }", (false, true)),
         ("const ci = Boolean(process.env.CI); if (ci) { void test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }", (false, false)),
         ("const ci = Boolean(process.env.CI); async function f() { if (ci) { await test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); } }", (false, false)),
@@ -189,7 +190,7 @@ fn destructured_condition_properties_are_indexed_once_per_declaration() {
     );
     let (serial_locs, [_, _, serial_visits, serial_exits]) =
         run_collector(&serial_src, "spec.ts", pw_tests());
-    assert_eq!((serial_visits, serial_exits), (32, 34));
+    assert_eq!((serial_visits, serial_exits), (0, 34));
     let count = serial_locs
         .iter()
         .filter(|l| matches!(l.shape, Shape::Serial(_)))

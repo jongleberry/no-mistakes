@@ -1,10 +1,12 @@
 use super::super::super::super::Collector;
-use super::super::super::choices::Choices;
+use super::super::super::choices::{Choice, Choices};
+use super::super::guard::stmt_guard;
 use super::super::is_transparent_wrapper;
 use super::FnBoundary;
+use oxc_ast::ast::Expression;
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
-use oxc_span::GetSpan;
+use oxc_span::{GetSpan, Span};
 use rustc_hash::FxHashMap;
 
 pub(super) struct BoundarySearch<'ast> {
@@ -50,7 +52,39 @@ pub(super) fn uncertain_choices<'ast>() -> Choices<'ast> {
     c
 }
 
+pub(super) fn impossible_choices<'ast>() -> Choices<'ast> {
+    let mut c = Choices::default();
+    c.mark_impossible();
+    c
+}
+
 impl<'ast> Collector<'_, 'ast> {
+    fn is_loop_test_comparable(&self, test: &'ast Expression<'ast>) -> bool {
+        self.const_bool(test, 0).is_some() || self.is_supported_runtime_condition(test, 0)
+    }
+
+    pub(super) fn apply_stmt_guard(
+        &self,
+        parent: AstKind<'ast>,
+        child_span: Span,
+        found: &mut Vec<Choice<'ast>>,
+        uncertain: &mut bool,
+    ) -> Option<Span> {
+        let (choice, span) = stmt_guard(parent, child_span)?;
+        if let Some(c) = choice {
+            let is_loop = matches!(
+                parent,
+                AstKind::WhileStatement(_) | AstKind::ForStatement(_)
+            );
+            if is_loop && !self.is_loop_test_comparable(c.test) {
+                *uncertain = true;
+            } else {
+                found.push(c);
+            }
+        }
+        Some(span)
+    }
+
     pub(super) fn enclosing_describe_after_fn(
         &self,
         fn_id: NodeId,

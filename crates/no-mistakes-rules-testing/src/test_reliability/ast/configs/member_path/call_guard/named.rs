@@ -165,7 +165,7 @@ impl<'ast> Collector<'_, 'ast> {
             [Some(call_id)] => NamedFnBoundary::SingleCall(*call_id),
             _ if refs.iter().flatten().any(|&call_id| {
                 let c = self.call_enclosing_choices_inner(call_id, search);
-                c.is_empty() && !c.is_uncertain()
+                c.is_empty() && !c.is_uncertain() && !c.is_impossible()
             }) =>
             {
                 NamedFnBoundary::Stop

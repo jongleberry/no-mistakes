@@ -1,8 +1,7 @@
 use super::super::Collector;
 use super::choices::{Choice, Choices};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{CallExpression, Expression, IdentifierReference};
-use oxc_semantic::SymbolId;
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 
 mod binding;
@@ -10,6 +9,7 @@ mod constant;
 mod key;
 mod member;
 mod relation;
+mod top;
 use key::MAX_CONDITION_DEPTH;
 use relation::{compare_keys, is_independent_root, KeyRelation};
 
@@ -22,6 +22,7 @@ pub(super) enum BranchOutcome {
 pub(in super::super) enum ChoicesFeasibility {
     Feasible,
     Impossible,
+    UncertainContext,
     Uncomparable,
 }
 
@@ -30,10 +31,28 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         choices: &Choices<'ast>,
     ) -> ChoicesFeasibility {
+        self.choices_feasibility_inner(choices, false)
+    }
+
+    pub(super) fn choices_strictly_feasible(&self, choices: &Choices<'ast>) -> bool {
+        matches!(
+            self.choices_feasibility_inner(choices, true),
+            ChoicesFeasibility::Feasible
+        )
+    }
+
+    fn choices_feasibility_inner(
+        &self,
+        choices: &Choices<'ast>,
+        strict: bool,
+    ) -> ChoicesFeasibility {
+        if choices.is_impossible() {
+            return ChoicesFeasibility::Impossible;
+        }
         let mut seen = Choices::default();
-        let mut saw_uncomparable = choices.is_uncertain();
+        let mut saw_uncomparable = false;
         for choice in choices.iter() {
-            match self.compare_condition(choice.test, &seen) {
+            match self.compare_condition_inner(choice.test, &seen, strict) {
                 BranchOutcome::Forced(val) if val != choice.taken => {
                     return ChoicesFeasibility::Impossible;
                 }
@@ -42,8 +61,10 @@ impl<'ast> Collector<'_, 'ast> {
             }
             seen.push(*choice);
         }
-        if saw_uncomparable {
+        if saw_uncomparable || (choices.is_uncertain() && choices.is_conditional_config()) {
             ChoicesFeasibility::Uncomparable
+        } else if choices.is_uncertain() {
+            ChoicesFeasibility::UncertainContext
         } else {
             ChoicesFeasibility::Feasible
         }
@@ -54,11 +75,25 @@ impl<'ast> Collector<'_, 'ast> {
         test: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
     ) -> BranchOutcome {
+        self.compare_condition_inner(test, choices, false)
+    }
+
+    fn compare_condition_inner(
+        &self,
+        test: &'ast Expression<'ast>,
+        choices: &Choices<'ast>,
+        enclosing: bool,
+    ) -> BranchOutcome {
         if let Some(val) = self.const_bool(test, 0) {
             return BranchOutcome::Forced(val);
         }
         if choices.is_empty() {
-            return if self.is_supported_runtime_condition(test, 0) {
+            let ok = if enclosing {
+                self.is_supported_runtime_condition(test, 0)
+            } else {
+                !self.is_top_level_uncomparable(test, 0)
+            };
+            return if ok {
                 BranchOutcome::Both
             } else {
                 BranchOutcome::Uncomparable
@@ -87,7 +122,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn is_supported_runtime_condition(
+    pub(super) fn is_supported_runtime_condition(
         &self,
         expression: &'ast Expression<'ast>,
         depth: usize,
@@ -143,53 +178,16 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn is_env_vs_other_runtime(
-        &self,
-        left: &'ast Expression<'ast>,
-        right: &'ast Expression<'ast>,
-        depth: usize,
-    ) -> bool {
-        let is_env = |expr| {
-            self.comparable_member(expr, depth)
-                .is_some_and(|key| is_independent_root(&key))
-        };
-        let other = match (is_env(left), is_env(right)) {
-            (true, false) => right,
-            (false, true) => left,
-            _ => return false,
-        };
-        !self.is_known_boolean(other, depth + 1)
-            && (self.is_supported_runtime_condition(other, depth + 1)
-                || self.is_string_literal_iter_binding(other))
-    }
-
-    fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
-        self.read_constants.cached_immutable(symbol, || {
-            let scope = self.bindings.semantic.scoping();
-            !scope.get_resolved_references(symbol).any(|r| r.is_write())
-        })
-    }
-
-    fn immutable_const_init(
-        &self,
-        ident: &IdentifierReference<'ast>,
-    ) -> Option<&'ast Expression<'ast>> {
-        let symbol = self.bindings.symbol(ident)?;
-        self.is_immutable_symbol(symbol)
-            .then(|| self.bindings.constant_initializer(ident))
-            .flatten()
-    }
-
     fn boolean_call_arg(&self, call: &'ast CallExpression<'ast>) -> Option<&'ast Expression<'ast>> {
-        let Expression::Identifier(callee) = unwrap_ts_wrappers(&call.callee) else {
+        let Expression::Identifier(c) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
-        if callee.name != "Boolean" || self.bindings.symbol(callee).is_some() {
+        if c.name != "Boolean" || self.bindings.symbol(c).is_some() {
             return None;
         }
-        let [arg] = call.arguments.as_slice() else {
-            return None;
-        };
-        arg.as_expression()
+        match call.arguments.as_slice() {
+            [arg] => arg.as_expression(),
+            _ => None,
+        }
     }
 }

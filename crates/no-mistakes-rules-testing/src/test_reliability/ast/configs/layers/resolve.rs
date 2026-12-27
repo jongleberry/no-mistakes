@@ -1,6 +1,5 @@
 use super::super::super::Collector;
 use super::super::choices::{Choice, Choices};
-use super::super::condition::ChoicesFeasibility;
 use super::{Config, Layer, Setting, Source};
 use rustc_hash::FxHashMap;
 
@@ -40,10 +39,7 @@ impl<'ast> Collector<'_, 'ast> {
                         test: guard.test,
                         taken: !guard.taken,
                     });
-                    if !matches!(
-                        self.choices_feasibility(&survival),
-                        ChoicesFeasibility::Feasible
-                    ) {
+                    if !self.choices_strictly_feasible(&survival) {
                         break;
                     }
                     continue;
@@ -89,10 +85,7 @@ impl<'ast> Collector<'_, 'ast> {
                         let guards = obj_guards.entry(layer.object).or_default();
                         guards.push(guard);
                         let survival = survival_for(&config.choices, guards);
-                        if !matches!(
-                            self.choices_feasibility(&survival),
-                            ChoicesFeasibility::Feasible
-                        ) {
+                        if !self.choices_strictly_feasible(&survival) {
                             replaced.push(layer.object);
                         }
                     }

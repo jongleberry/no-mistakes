@@ -95,6 +95,22 @@ fn test_reliability_configure_and_exports_check_json_snapshot() {
 }
 
 #[test]
+fn test_reliability_top_level_and_loops_check_json_snapshot() {
+    assert_saved_fixture(
+        "test_reliability_top_level_and_loops",
+        &[(
+            "top-level-and-loops-advise",
+            rules_path("test-no-retries", "fixture", "top-level-and-loops"),
+            rules_path(
+                "test-no-retries",
+                "configs",
+                "top-level-and-loops-advise.yml",
+            ),
+        )],
+    );
+}
+
+#[test]
 fn test_no_retries_imported_projects_check_json_snapshot() {
     let cases = [
         ("indigo", "indigo"),

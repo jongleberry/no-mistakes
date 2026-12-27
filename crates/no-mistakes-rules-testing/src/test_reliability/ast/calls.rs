@@ -174,7 +174,7 @@ impl<'ast> Collector<'_, 'ast> {
                     call.callee.span(),
                     None,
                 ),
-                ChoicesFeasibility::Feasible => self.record(
+                ChoicesFeasibility::Feasible | ChoicesFeasibility::UncertainContext => self.record(
                     Shape::Serial("Playwright test.describe.serial"),
                     call.callee.span(),
                     None,

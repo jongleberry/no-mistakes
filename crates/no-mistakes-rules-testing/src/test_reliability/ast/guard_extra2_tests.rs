@@ -175,11 +175,11 @@ fn recursive_callbacks_import_meta_writes_and_inline_callbacks_are_safe() {
     );
     for (body, want) in [
         (
-            "function group() { test.describe.configure({ mode: \"serial\" }); group(); }",
+            "function group() { test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" }); group(); }",
             (false, true),
         ),
         (
-            "function a() { test.describe.configure({ mode: \"serial\" }); b(); } function b() { a(); }",
+            "function a() { test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" }); b(); } function b() { a(); }",
             (false, true),
         ),
         (

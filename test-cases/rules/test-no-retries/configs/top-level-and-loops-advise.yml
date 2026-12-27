@@ -1,0 +1,16 @@
+tests:
+  playwright:
+    configs:
+      - playwright.config.ts
+  vitest:
+    configs:
+      - vitest.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      unanalyzable: advise
+  - rule: playwright-no-serial
+    scope: repository
+    options:
+      unanalyzable: advise

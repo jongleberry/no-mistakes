@@ -63,6 +63,10 @@ pub(super) fn stmt_guard(parent: AstKind<'_>, child: Span) -> Option<(Option<Cho
     }
 }
 
+pub(super) fn is_empty_array(expr: &Expression<'_>) -> bool {
+    matches!(unwrap_ts_wrappers(expr), Expression::ArrayExpression(arr) if arr.elements.is_empty())
+}
+
 fn is_non_empty_array(expr: &Expression<'_>) -> bool {
     matches!(unwrap_ts_wrappers(expr), Expression::ArrayExpression(arr)
         if arr.elements.iter().any(|el| !matches!(el, ArrayExpressionElement::SpreadElement(_))))

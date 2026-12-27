@@ -175,6 +175,7 @@ fn commonjs_export_escape_classification_is_cached_once_per_file() {
     let (locs, [export_scans, _, _]) =
         collect_with_stats(&src, "playwright.config.cjs", cfg(false, true, false));
     assert_eq!(export_scans, 100);
+    assert_eq!(locs.len(), 1);
     assert!(locs
         .iter()
         .all(|l| matches!(l.shape, Shape::Retry("Playwright retries", Some(0)))));

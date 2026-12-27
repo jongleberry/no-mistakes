@@ -8,7 +8,7 @@ use oxc_semantic::NodeId;
 use oxc_span::GetSpan;
 
 impl Collector<'_, '_> {
-    pub(super) fn is_external_callback_param(&self, decl_id: NodeId) -> bool {
+    pub(in super::super) fn is_external_callback_param(&self, decl_id: NodeId) -> bool {
         let nodes = self.bindings.semantic.nodes();
         let scope = self.bindings.semantic.scoping();
         let Some(fn_id) = nodes.ancestor_ids(decl_id).find(|&id| {

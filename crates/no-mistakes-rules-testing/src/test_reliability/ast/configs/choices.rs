@@ -34,6 +34,8 @@ impl<'ast> Choice<'ast> {
 pub(in super::super) struct Choices<'ast> {
     items: Vec<Choice<'ast>>,
     uncertain: bool,
+    impossible: bool,
+    conditional_config: bool,
 }
 
 impl<'ast> Choices<'ast> {
@@ -47,6 +49,22 @@ impl<'ast> Choices<'ast> {
 
     pub(super) fn mark_uncertain(&mut self) {
         self.uncertain = true;
+    }
+
+    pub(super) fn is_impossible(&self) -> bool {
+        self.impossible
+    }
+
+    pub(super) fn mark_impossible(&mut self) {
+        self.impossible = true;
+    }
+
+    pub(super) fn is_conditional_config(&self) -> bool {
+        self.conditional_config
+    }
+
+    pub(super) fn mark_conditional_config(&mut self) {
+        self.conditional_config = true;
     }
 
     pub(super) fn iter(&self) -> std::slice::Iter<'_, Choice<'ast>> {
@@ -72,6 +90,8 @@ impl<'ast> Choices<'ast> {
     pub(super) fn and(&self, other: &Self) -> Self {
         let mut both = self.clone();
         both.uncertain |= other.uncertain;
+        both.impossible |= other.impossible;
+        both.conditional_config |= other.conditional_config;
         for choice in &other.items {
             both.push(*choice);
         }

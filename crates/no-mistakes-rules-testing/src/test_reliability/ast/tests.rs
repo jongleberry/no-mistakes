@@ -128,7 +128,7 @@ import { customA, customB } from \"./helpers\";
 declare const flag: boolean;
 declare function chooseMode(): boolean;
 const other = flag ? customA : customB;
-other.describe.configure({ mode: \"serial\" }); test.describe.configure({ mode: chooseMode() ? \"serial\" : \"parallel\" });
+other.describe.configure({ mode: \"serial\" }); if (flag) test.describe.configure({ mode: chooseMode() ? \"serial\" : \"parallel\" });
 ";
     let pw = SourceDemand {
         playwright_tests: true,
@@ -245,6 +245,10 @@ fn unary_plus_and_number_wrappers_preserve_branch_choices() {
         let source = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
         let locations = collect_demand(&source, "spec.ts", pw);
         assert!(
+            !locations.is_empty(),
+            "expected retry location for `{body}`"
+        );
+        assert!(
             locations
                 .iter()
                 .all(|loc| matches!(loc.shape, Shape::Retry(_, Some(0)))),
@@ -256,35 +260,30 @@ fn unary_plus_and_number_wrappers_preserve_branch_choices() {
         standard_tests: true,
         ..Default::default()
     };
-    let vitest_src = "\
-import { test } from \"vitest\";
-const ci = Boolean(process.env.CI);
-test(\"x\", { retry: +(ci ? 0 : (ci ? 2 : 0)) }, () => {});
-";
-    let vitest = collect_demand(vitest_src, "a.test.ts", std_demand);
+    let vitest = collect_demand("import { test } from \"vitest\";\nconst ci = Boolean(process.env.CI);\ntest(\"x\", { retry: +(ci ? 0 : (ci ? 2 : 0)) }, () => {});\n", "a.test.ts", std_demand);
+    assert_eq!(vitest.len(), 1);
     assert!(vitest
         .iter()
         .all(|loc| matches!(loc.shape, Shape::Retry(_, Some(0)))));
 
-    let jest_src = "\
-import { jest } from \"@jest/globals\";
-const ci = Boolean(process.env.CI);
-jest.retryTimes(+(ci ? 0 : (ci ? 2 : 0)));
-";
-    let jest = collect_demand(jest_src, "a.test.ts", std_demand);
+    let jest = collect_demand("import { jest } from \"@jest/globals\";\nconst ci = Boolean(process.env.CI);\njest.retryTimes(+(ci ? 0 : (ci ? 2 : 0)));\n", "a.test.ts", std_demand);
+    assert_eq!(jest.len(), 1);
     assert!(jest
         .iter()
         .all(|loc| matches!(loc.shape, Shape::Retry(_, Some(0)))));
 
-    let uncomp_src = "\
-import { test } from \"@playwright/test\";
-declare function choose(): boolean;
-const retries = +(choose() ? 1 : 0);
-test.describe.configure({ retries });
-";
-    let uncomp = collect_demand(uncomp_src, "spec.ts", pw);
+    let uncomp = collect_demand("import { test } from \"@playwright/test\";\ndeclare function choose(): boolean;\nconst retries = +(choose() ? 1 : 0);\ntest.describe.configure({ retries });\n", "spec.ts", pw);
     assert!(matches!(
         uncomp.as_slice(),
+        [Location {
+            shape: Shape::Retry("Playwright retries", Some(1)),
+            ..
+        }]
+    ));
+
+    let nested = collect_demand("import { test } from \"@playwright/test\";\ndeclare function choose(): boolean;\nif (choose()) { test.describe.configure({ retries: +(choose() ? 1 : 0) }); }\n", "spec.ts", pw);
+    assert!(matches!(
+        nested.as_slice(),
         [Location {
             shape: Shape::UnreadRetry(
                 "Playwright retries",
@@ -324,6 +323,7 @@ fn commonjs_preceding_writes_scan_top_level_returns_once() {
     };
     collector.collect_config(&parsed.program, demand);
     assert_eq!(collector.read_constants.return_scans.get(), 101);
+    assert_eq!(collector.locations.len(), 1);
     assert!(collector
         .locations
         .iter()
@@ -490,7 +490,7 @@ fn enclosing_call_guards_suppress_impossible_branches() {
         ("if (ci) { jest.retryTimes(ci ? 0 : 2); }", false, (false, false, false)),
         ("if (ci) { try { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); } finally {} }", true, (false, false, false)),
         ("if (ci) { (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", true, (false, false, false)),
-        ("declare function choose(): boolean; if (choose()) { test.describe.serial(\"maybe\", () => {}); }", true, (false, true, false)),
+        ("declare function choose(): boolean; if (choose()) { test.describe.serial(\"maybe\", () => {}); }", true, (true, false, false)),
         ("declare function wrap(fn: () => void): void; if (ci) { wrap(() => { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }); }", true, (false, true, false)),
     ] {
         assert_eq!(probe(body, is_pw), want, "{body}");

@@ -188,5 +188,5 @@ fn enclosing_choices_are_cached_across_single_call_helper_chains() {
     assert_eq!(serial_flags(&guarded), (false, false));
     let cycle = "function f1() { test.describe.configure({ mode: 'serial' }); f0(); } function f0() { f1(); test.describe.configure({ mode: 'serial' }); } f0();";
     assert_eq!(serial_flags(cycle), (true, false));
-    assert_eq!(serial_flags("function f0() { test.describe.configure({ mode: 'serial' }); f1(); } function f1() { f0(); }"), (false, true));
+    assert_eq!(serial_flags("function f0() { test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' }); f1(); } function f1() { f0(); }"), (false, true));
 }

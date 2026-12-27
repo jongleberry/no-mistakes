@@ -28,11 +28,12 @@ impl SerialMatch {
 }
 
 impl<'ast> Collector<'_, 'ast> {
-    fn enclosing_uncertainty(&self, choices: &Choices<'ast>) -> Option<bool> {
+    fn enclosing_uncertainty(&self, choices: &Choices<'ast>) -> Option<(bool, bool)> {
         match self.choices_feasibility(choices) {
             ChoicesFeasibility::Impossible => None,
-            ChoicesFeasibility::Uncomparable => Some(true),
-            ChoicesFeasibility::Feasible => Some(false),
+            ChoicesFeasibility::Uncomparable => Some((true, true)),
+            ChoicesFeasibility::UncertainContext => Some((false, true)),
+            ChoicesFeasibility::Feasible => Some((false, false)),
         }
     }
 
@@ -68,7 +69,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
-        uncertain: bool,
+        uncertain: (bool, bool),
         budget: &mut usize,
         bounds: &mut RetryBounds,
     ) {
@@ -87,7 +88,12 @@ impl<'ast> Collector<'_, 'ast> {
                             return;
                         }
                         *budget -= 1;
-                        let next = uncertain || matches!(outcome, BranchOutcome::Uncomparable);
+                        let next = (
+                            uncertain.0
+                                || uncertain.1
+                                || matches!(outcome, BranchOutcome::Uncomparable),
+                            uncertain.1,
+                        );
                         let then_c = choices.with(Choice::new(&choice.test, true));
                         self.retry_walk(&choice.consequent, &then_c, next, budget, bounds);
                         let else_c = choices.with(Choice::new(&choice.test, false));
@@ -112,9 +118,9 @@ impl<'ast> Collector<'_, 'ast> {
                     *budget -= 1;
                     self.retry_walk(arg, choices, uncertain, budget, bounds);
                 }
-                None => bounds.record(None, uncertain),
+                None => bounds.record(None, uncertain.0),
             },
-            leaf => bounds.record(literal_retry_count(leaf), uncertain),
+            leaf => bounds.record(literal_retry_count(leaf), uncertain.0),
         }
     }
 
@@ -138,7 +144,7 @@ impl<'ast> Collector<'_, 'ast> {
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
         predicate: &impl Fn(&Expression<'_>) -> bool,
-        uncertain: bool,
+        uncertain: (bool, bool),
         budget: &mut usize,
     ) -> SerialMatch {
         match unwrap_ts_wrappers(self.resolve_const(value)) {
@@ -155,7 +161,12 @@ impl<'ast> Collector<'_, 'ast> {
                             return SerialMatch::Unanalyzable;
                         }
                         *budget -= 1;
-                        let next = uncertain || matches!(outcome, BranchOutcome::Uncomparable);
+                        let next = (
+                            uncertain.0
+                                || uncertain.1
+                                || matches!(outcome, BranchOutcome::Uncomparable),
+                            uncertain.1,
+                        );
                         let then_c = choices.with(Choice::new(&branch.test, true));
                         let left =
                             self.serial_walk(&branch.consequent, &then_c, predicate, next, budget);
@@ -173,7 +184,7 @@ impl<'ast> Collector<'_, 'ast> {
                     }
                 }
             }
-            leaf if predicate(leaf) && uncertain => SerialMatch::Unanalyzable,
+            leaf if predicate(leaf) && uncertain.0 => SerialMatch::Unanalyzable,
             leaf if predicate(leaf) => SerialMatch::Serial,
             _ => SerialMatch::Clean,
         }

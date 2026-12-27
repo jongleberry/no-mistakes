@@ -89,6 +89,7 @@ impl<'ast> Collector<'_, 'ast> {
         let choice = Choice::new(test, taken);
         for config in &mut configs.0 {
             config.choices.push(choice);
+            config.choices.mark_conditional_config();
         }
         configs.0.retain(|c| self.choices_feasible(&c.choices));
         configs

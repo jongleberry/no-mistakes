@@ -146,8 +146,13 @@ fn nested_block_exit_summaries_are_reused_across_ancestors() {
     assert!(!locs
         .iter()
         .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
-    let early = "function run() { { if (process.env.CI) { return; } } { test.describe.configure({ mode: 'serial' }); } }";
+    let early = "function run() { { if (process.env.CI) { return; } } { test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' }); } }";
     assert_eq!(serial_flags(early), (false, true));
+    let lit = "const vs = [1]; for (const v of vs) { test.describe.configure({ mode: 'serial', retries: 2 }); }";
+    assert_eq!(
+        (serial_flags(lit), retry_flags(lit)),
+        ((true, false), (true, false))
+    );
 }
 
 #[test]
@@ -173,7 +178,7 @@ fn named_fn_boundary_summaries_are_reused_across_acyclic_chains() {
         .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
 
     let mut cycle =
-        String::from("function f0() { test.describe.configure({ mode: 'serial' }); f10(); }\n");
+        String::from("function f0() { test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' }); f10(); }\n");
     for i in 1..=10 {
         let prev = i - 1;
         cycle.push_str(&format!("function f{i}() {{ f{prev}(); f{prev}(); }}\n"));

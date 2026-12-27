@@ -1,6 +1,6 @@
 use super::super::super::Collector;
 use super::super::choices::Choices;
-use super::guard::{has_prior_exit, passthrough_stmt_span, stmt_guard};
+use super::guard::{has_prior_exit, is_empty_array, passthrough_stmt_span};
 use super::is_transparent_wrapper;
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
@@ -8,7 +8,7 @@ use oxc_span::{GetSpan, Span};
 
 mod named;
 mod search;
-use search::{uncertain_choices, BoundarySearch};
+use search::{impossible_choices, uncertain_choices, BoundarySearch};
 mod step;
 use step::{step_expr, ExprStep};
 
@@ -144,11 +144,15 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 continue;
             }
-            if let Some((choice, span)) = stmt_guard(parent, child_span) {
-                found.extend(choice);
+            if let Some(span) =
+                self.apply_stmt_guard(parent, child_span, &mut found, &mut uncertain)
+            {
                 child_span = span;
             } else if let Some(span) = passthrough_stmt_span(parent, child_span) {
                 child_span = span;
+            } else if matches!(parent, AstKind::ForOfStatement(s) if s.body.span() == child_span && is_empty_array(&s.right))
+            {
+                return impossible_choices();
             } else if matches!(parent, AstKind::SwitchCase(_) | AstKind::CatchClause(_))
                 || matches!(parent, AstKind::ForInStatement(s) if s.body.span() == child_span)
                 || matches!(parent, AstKind::ForOfStatement(s) if s.body.span() == child_span)

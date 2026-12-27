@@ -39,11 +39,13 @@ execFile("gh", ["api", "graphql", "-f", "query=query { viewer { login } }"]);
 The rule is opt-in. Use ordinary ESLint flat-config `files` or oxlint overrides
 for path scope. `endpointMessage` and `methodMessage` override the two messages.
 
-Set `checkStandaloneArrays: true` (default `false`) to check arrays such as
+Set `checkStandaloneArrays` to `true` (default `false`) to check arrays such as
 `const args = ["api", "repos/o/r/issues?q=x"]` and
 `launch(["api", "repos/o/r/issues", "-F", "page=1"])`. Use
 `["api", "repos/o/r/issues", "-X", "GET", "-F", "page=1"]` for a read.
 Recognized launchers keep their existing reports and suppressions.
+The standalone method check skips arrays used in a spread, changed through a
+member, or passed through an alias. A visible endpoint query is still checked.
 
 `wrappers` selects explicit helper calls. Each entry has `callee` (an exact dotted
 spelling), `argumentPosition` (one-based, 1–32), and optional `includesApi`

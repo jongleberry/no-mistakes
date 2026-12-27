@@ -166,6 +166,7 @@ describe(id, () => {
       [3, "endpointQuery"],
       [4, "missingMethod"],
       ...calls,
+      [28, "missingMethod"],
     ]);
   });
   for (const [file, config, options, snapshot] of [

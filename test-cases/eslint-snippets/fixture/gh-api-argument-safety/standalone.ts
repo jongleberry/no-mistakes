@@ -14,3 +14,18 @@ const known = ["api", "repos/o/r/issues?q=x", "-f", "x=y"];
 execFile("gh", known);
 gh(["api", "repos/o/r/issues?q=x", "-f", "x=y"]);
 launch(args);
+
+const appended = ["api", "repos/o/r/issues", "-F", "page=1"];
+appended.push("-X", "GET");
+execFile("gh", appended);
+const base = ["api", "repos/o/r/issues", "-F", "page=1"];
+launch([...base, "-X", "GET"]);
+launch([...["api", "repos/o/r/issues", "-F", "page=1"], "-X", "GET"]);
+launch(["api", "repos/o/r/issues", "-F", "page=1"].concat("-X", "GET"));
+const indexed = ["api", "repos/o/r/issues", "-F", "page=1"];
+indexed[4] = "-XGET";
+launch(indexed);
+const reusable = ["api", "repos/o/r/issues", "-F", "page=1"];
+launch(reusable);
+const [subcommand] = ["api", "repos/o/r/issues", "-F", "page=1"];
+launch(subcommand);

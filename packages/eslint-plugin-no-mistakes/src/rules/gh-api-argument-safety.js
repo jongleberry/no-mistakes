@@ -4,7 +4,12 @@ const { createWrapperResolver } = require("./gh-api-wrappers");
 const { ruleSuppression } = require("../rule-suppression");
 const { createFactoryResolver, factorySchema } = require("./gh-api-factory");
 const { inspectArgv, token } = require("./gh-api-argv");
-const { createPromisifyResolver, resolveArrayArg, unwrapToCallArg } = require("./gh-api-promisify");
+const {
+  createPromisifyResolver,
+  isWholeArgv,
+  resolveArrayArg,
+  unwrapToCallArg,
+} = require("./gh-api-promisify");
 
 module.exports = {
   meta: {
@@ -114,7 +119,7 @@ module.exports = {
               "Use structured -f/-F fields instead of an endpoint query string.",
           },
         });
-      if (result.missingMethod)
+      if (result.missingMethod && (node !== array || isWholeArgv(array, context)))
         context.report({
           node,
           messageId: "missingMethod",

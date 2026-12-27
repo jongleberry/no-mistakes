@@ -65,6 +65,17 @@
       "messageId": "endpointQuery",
       "ruleId": "no-mistakes/gh-api-argument-safety",
       "severity": 2
+    },
+    {
+      "column": 18,
+      "endColumn": 61,
+      "endLine": 28,
+      "file": "standalone.ts",
+      "line": 28,
+      "message": "Set an explicit -X/--method when gh api uses field flags (for example -X GET).",
+      "messageId": "missingMethod",
+      "ruleId": "no-mistakes/gh-api-argument-safety",
+      "severity": 2
     }
   ],
   "oxlint": [
@@ -109,6 +120,13 @@
       "file": "standalone.ts",
       "line": 15,
       "message": "Use structured -f/-F fields instead of an endpoint query string."
+    },
+    {
+      "code": "no-mistakes(gh-api-argument-safety)",
+      "column": 18,
+      "file": "standalone.ts",
+      "line": 28,
+      "message": "Set an explicit -X/--method when gh api uses field flags (for example -X GET)."
     }
   ]
 }

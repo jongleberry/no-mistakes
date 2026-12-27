@@ -380,6 +380,7 @@ fn parallel_run_step_alias_traversal_is_bounded() {
 }
 
 mod edge;
+mod split;
 
 #[test]
 fn action_tag_env_expressions_resolve_in_their_own_step_context() {

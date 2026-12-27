@@ -5,9 +5,12 @@ use crate::launchers::wrappers::{read_wrappers, WrapperOutcome, WrapperWord};
 use crate::launchers::{launcher, timeout, Step};
 
 mod docker;
+mod docker_exec;
 
-pub use docker::{container_exec_with_stdin, container_run_image};
-pub use docker::{container_executable, container_nested, ContainerNested};
+pub use docker::{
+    container_command_with_stdin, container_executable, container_nested, container_run_image,
+    container_run_suppresses_shell_position, container_shape_is_read, ContainerNested,
+};
 
 /// The first word of the program reached through transparent command wrappers.
 pub fn executable(words: &[Word], start: usize) -> Option<usize> {

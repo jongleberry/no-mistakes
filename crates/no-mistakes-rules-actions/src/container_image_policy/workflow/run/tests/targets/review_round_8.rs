@@ -33,3 +33,17 @@ fn docker_exporter_context_makes_later_use_unanalyzable() {
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn split_ssh_shell_commands_are_not_read_twice() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - run: ssh build-host sh -c 'docker pull redis:ssh-split-command'\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("redis:ssh-split-command")
+    );
+}

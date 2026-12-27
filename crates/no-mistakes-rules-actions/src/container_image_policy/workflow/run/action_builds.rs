@@ -4,6 +4,7 @@ use crate::yaml_document::Document;
 use no_mistakes_actions_engine::yaml_parallel::{scan_steps as scan_parallel_steps, ParallelStep};
 use no_mistakes_actions_engine::yaml_traversal::AliasTraversal as Traversal;
 
+mod output;
 mod tags;
 
 use tags::split_tags;
@@ -116,11 +117,19 @@ fn collect_step(
     parallel: ParallelStep,
     builds: &mut Vec<ActionBuild>,
 ) {
-    if !is_build_push(scan.document, step) || !loads(scan.document, step) {
+    if !is_build_push(scan.document, step) {
         return;
     }
-    let Some(output) = call_output(scan.document, step) else {
+    let Some(local) = output::local_output(scan.document, step) else {
         return;
+    };
+    let Some(call) = call_output(scan.document, step) else {
+        return;
+    };
+    let output = if local == ActionBuildOutput::Uncertain || call == ActionBuildOutput::Uncertain {
+        ActionBuildOutput::Uncertain
+    } else {
+        ActionBuildOutput::Build
     };
     let tags = scan
         .document
@@ -172,14 +181,6 @@ fn is_build_push(document: &Document, step: usize) -> bool {
                 .split_once('@')
                 .is_some_and(|(action, _)| action.eq_ignore_ascii_case("docker/build-push-action"))
         })
-}
-
-fn loads(document: &Document, step: usize) -> bool {
-    document
-        .field(step, "with")
-        .and_then(|with| document.field(with, "load"))
-        .and_then(|load| document.scalar_or_primitive(load))
-        .is_some_and(|load| load.trim().eq_ignore_ascii_case("true"))
 }
 
 fn key_name(document: &Document, key: usize) -> String {

@@ -37,11 +37,14 @@ pub(super) fn apply(
     let success_correlated = scan.success_correlated;
     let command = scan.command;
     let proofs = scan.proofs;
-    let written = image.reference.text;
-    let resolved = env::resolve_shell(&written, env);
+    let written = image.reference.text.as_str();
+    let resolved = match image.reference.identity.as_deref() {
+        Some(split) => Ok(split.to_owned()),
+        None => env::resolve_shell(written, env),
+    };
     let line = scan
         .lines
-        .source_line(scan.lines.script_line(image.reference.offset), &written);
+        .source_line(scan.lines.script_line(image.reference.offset), written);
     let context_name = format!("`run` step {}", image.kind);
     if scan.execution_unknown {
         let item = finding(
@@ -56,7 +59,8 @@ pub(super) fn apply(
         return false;
     }
     let target = &image.target;
-    let identity = super::super::identity::shell_identity(&written, env, expression_env).ok();
+    let identity =
+        super::super::identity::reference_identity(&image.reference, env, expression_env).ok();
     let mut local = local_presence(
         target,
         identity.as_deref(),

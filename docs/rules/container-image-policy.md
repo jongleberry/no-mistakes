@@ -39,6 +39,8 @@ container builds.
   Option values such as `--name cache` and `-v input:/data` are not images, an
   unknown option form follows `options.unanalyzable`, `docker compose`
   is not Docker Engine image use, and words after the image are its command.
+  A Docker executable hidden behind a variable or command substitution is not
+  read as a Docker invocation.
   A verified `timeout` or `gtimeout` launcher still reaches the Docker command
   it starts, while the timeout makes a wrapped build's completion uncertain.
   Help-only Docker invocations produce no image use, build, removal, or nested

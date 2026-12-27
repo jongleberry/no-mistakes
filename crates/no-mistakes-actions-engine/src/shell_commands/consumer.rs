@@ -1,16 +1,18 @@
 //! Whether a command reads its standard input as a shell script or forwards it
 //! as arguments via `xargs`.
 
+mod shell_input;
 mod transparent;
 mod xargs;
 
 use super::nested::{
-    command_option, container_exec_with_stdin, executable, is_shell, joined, launcher_command,
+    command_option, container_command_with_stdin, executable, is_shell, joined, launcher_command,
     ssh_command,
 };
 use super::parse::tree;
 use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
+use shell_input::{positional_shell_feeds_input, shell_reads_input};
 use tree_sitter::Node;
 pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
 
@@ -77,14 +79,18 @@ pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
 }
 
 fn command_feeds_shell(words: &[Word], depth: usize) -> bool {
+    if stdin::printed_command(words).is_some() {
+        return false;
+    }
     if words.first().is_some_and(|word| word.base_name() == "sudo") && sudo_opens_shell(&words[1..])
     {
         return true;
     }
-    let Some(index) = executable(words, 0) else {
-        return false;
-    };
-    executable_feeds_shell(words, index, depth)
+    let executable = executable(words, 0);
+    if executable.is_some_and(|index| executable_feeds_shell(words, index, depth)) {
+        return true;
+    }
+    positional_shell_feeds_input(words, executable)
 }
 
 fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {
@@ -101,46 +107,12 @@ fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {
             ssh_reads_input(&rest[1..], depth)
         }
         "." | "source" => rest.first().is_some_and(|word| word.text() == "/dev/stdin"),
-        "docker" | "podman" => container_exec_with_stdin(words, index)
+        "docker" | "podman" => container_command_with_stdin(words, index)
             .is_some_and(|command| executable_feeds_shell(words, command, depth)),
         "timeout" | "gtimeout" => launcher_command(words, index, word.base_name())
             .is_some_and(|command| executable_feeds_shell(words, command, depth)),
         _ => false,
     }
-}
-
-/// A shell reads its input without `-c` and without a script file to run.
-fn shell_reads_input(args: &[Word]) -> bool {
-    let mut from_input = false;
-    let mut args = args.iter();
-    while let Some(word) = args.next() {
-        let text = word.text();
-        if text == "-" || text == "--" {
-            return args
-                .next()
-                .is_none_or(|file| from_input || !names_file(file));
-        }
-        if !text.starts_with(['-', '+']) {
-            return from_input || !names_file(word);
-        }
-        if matches!(text, "--rcfile" | "--init-file") {
-            args.next();
-        } else if !text.starts_with("--") {
-            if text.starts_with('-') && text.contains('c') {
-                return false;
-            }
-            from_input |= text.contains('s');
-            if text.ends_with(['o', 'O']) {
-                args.next();
-            }
-        }
-    }
-    true
-}
-
-/// An operand that may expand to options is not known to be a file.
-fn names_file(word: &Word) -> bool {
-    word.text() != "/dev/stdin" && (word.literal || !word.text().starts_with('$'))
 }
 
 /// `sudo -i` and `sudo -s` without a command start a shell.

@@ -135,6 +135,47 @@ fn container_exec_stdin_requires_interactive_mode() {
 }
 
 #[test]
+fn container_run_and_kubectl_stdin_require_interactive_mode() {
+    for (consumer, image) in [
+        (
+            "docker run ghcr.io/acme/runner:1 sh",
+            "redis:run-closed-input",
+        ),
+        ("kubectl exec pod -- sh", "redis:kubectl-closed-input"),
+    ] {
+        let diagnostics = scan(&format!(
+            "on: push\njobs:\n  test:\n    steps:\n      - run: {consumer} <<< 'docker pull {image}'\n",
+        ));
+        assert!(
+            diagnostics.findings.is_empty(),
+            "{consumer}: {:?}",
+            diagnostics.findings
+        );
+    }
+    for (consumer, image) in [
+        (
+            "docker run -i ghcr.io/acme/runner:1 sh",
+            "redis:run-interactive-input",
+        ),
+        (
+            "kubectl exec -i pod -- sh",
+            "redis:kubectl-interactive-input",
+        ),
+    ] {
+        let diagnostics = scan(&format!(
+            "on: push\njobs:\n  test:\n    steps:\n      - run: {consumer} <<< 'docker pull {image}'\n",
+        ));
+        assert_eq!(
+            diagnostics.findings.len(),
+            1,
+            "{consumer}: {:?}",
+            diagnostics.findings
+        );
+        assert_eq!(diagnostics.findings[0].target.as_deref(), Some(image));
+    }
+}
+
+#[test]
 fn xargs_consumes_standard_input_as_arguments() {
     let source = concat!(
         "on: push\njobs:\n  test:\n    steps:\n",

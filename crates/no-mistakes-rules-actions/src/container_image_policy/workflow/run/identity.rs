@@ -149,6 +149,19 @@ fn direct_property(inner: &str, index: usize) -> Option<String> {
     }
 }
 
+/// Resolve a Docker operand reference, preferring the argv text captured when
+/// shell field splitting was read during command scanning.
+pub(super) fn reference_identity(
+    reference: &super::docker::Reference,
+    shell_env: &FxHashMap<String, String>,
+    expression_env: &FxHashMap<String, String>,
+) -> Result<String, ()> {
+    match reference.identity.as_deref() {
+        Some(split) => expression_identity(split, expression_env),
+        None => shell_identity(&reference.text, shell_env, expression_env),
+    }
+}
+
 /// Shell expansion followed by workflow-expression identity canonicalization.
 /// The runner evaluates `${{ env.NAME }}` before the script starts, so those
 /// expressions use an immutable workflow snapshot while `$NAME` uses shell state.

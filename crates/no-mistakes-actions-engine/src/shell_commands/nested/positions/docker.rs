@@ -1,17 +1,12 @@
 //! Verified command positions inside Docker and Podman containers.
 
+use super::docker_exec::container_exec_details;
 use super::executable;
 use crate::shell_commands::{docker_run, Word};
 
 pub enum ContainerNested {
     Executable { start: usize, executable: usize },
     ShellArguments { start: usize },
-}
-
-struct ContainerExec {
-    start: usize,
-    executable: usize,
-    stdin: bool,
 }
 
 /// The command inside `docker exec`/`podman exec` or `docker run`, if known.
@@ -56,8 +51,33 @@ pub fn container_run_image(words: &[Word], docker: usize) -> Option<usize> {
     scan_run(words, docker).map(|scan| scan.image)
 }
 
+/// Whether a positional shell word is only an argument of a `docker run`
+/// command whose entrypoint is not a shell, or whose shape cannot be read.
+pub fn container_run_suppresses_shell_position(
+    words: &[Word],
+    docker: usize,
+    shell: usize,
+) -> bool {
+    if subcommand(words, docker, "run").is_none() {
+        return false;
+    }
+    match scan_run_result(words, docker) {
+        Err(_) => true,
+        Ok(scan) => {
+            shell > scan.image
+                && scan.entrypoint.as_deref().is_some_and(|entrypoint| {
+                    !entrypoint.is_empty() && !entrypoint_is_shell(entrypoint)
+                })
+        }
+    }
+}
+
 fn scan_run(words: &[Word], docker: usize) -> Option<docker_run::RunOptions> {
-    let index = subcommand(words, docker, "run")?;
+    scan_run_result(words, docker).ok()
+}
+
+fn scan_run_result(words: &[Word], docker: usize) -> Result<docker_run::RunOptions, usize> {
+    let index = subcommand(words, docker, "run").ok_or(docker)?;
     let literal = |word: &Word| {
         if word.literal {
             Ok(Some(word.text().to_owned()))
@@ -65,9 +85,12 @@ fn scan_run(words: &[Word], docker: usize) -> Option<docker_run::RunOptions> {
             Err(())
         }
     };
-    docker_run::scan_options(words, index + 1, literal)
-        .ok()
-        .filter(|scan| !scan.help)
+    let scan = docker_run::scan_options(words, index + 1, literal)?;
+    if scan.help {
+        Err(index)
+    } else {
+        Ok(scan)
+    }
 }
 
 /// The command inside `docker exec -i`, which forwards standard input.
@@ -75,29 +98,28 @@ pub fn container_exec_with_stdin(words: &[Word], docker: usize) -> Option<usize>
     container_exec_details(words, docker).and_then(|exec| exec.stdin.then_some(exec.executable))
 }
 
-fn container_exec_details(words: &[Word], docker: usize) -> Option<ContainerExec> {
-    let mut index = subcommand(words, docker, "exec")? + 1;
-    let mut stdin = false;
-    while let Some(word) = words.get(index) {
-        let text = word.text();
-        if !text.starts_with('-') || text == "-" {
-            break;
-        }
-        if text == "--help" {
-            return None;
-        }
-        stdin |= exec_opens_stdin(text);
-        index += exec_option_width(text)?;
+/// The command inside an interactive container execution or run.
+pub fn container_command_with_stdin(words: &[Word], docker: usize) -> Option<usize> {
+    if let Some(executable) = container_exec_with_stdin(words, docker) {
+        return Some(executable);
     }
-    let start = index + 1;
-    executable(words, start).map(|executable| ContainerExec {
-        start,
-        executable,
-        stdin,
-    })
+    let scan = scan_run(words, docker)?;
+    if !scan.stdin {
+        return None;
+    }
+    match container_run_nested(words, docker)? {
+        ContainerNested::Executable { executable, .. } => Some(executable),
+        ContainerNested::ShellArguments { .. } => None,
+    }
 }
 
-fn subcommand(words: &[Word], docker: usize, name: &str) -> Option<usize> {
+/// Whether a `run` or `exec` command's option shape is read well enough for
+/// Docker's own execution and standard-input rules to decide positional words.
+pub fn container_shape_is_read(words: &[Word], docker: usize) -> bool {
+    container_exec_details(words, docker).is_some() || scan_run_result(words, docker).is_ok()
+}
+
+pub(super) fn subcommand(words: &[Word], docker: usize, name: &str) -> Option<usize> {
     let mut index = docker + 1;
     while words
         .get(index)
@@ -140,59 +162,4 @@ fn docker_global_width(text: &str) -> Option<usize> {
         return Some(if inline.is_some() { 1 } else { 2 });
     }
     None
-}
-
-fn exec_opens_stdin(text: &str) -> bool {
-    let (body, inline) = text
-        .split_once('=')
-        .map_or((text, None), |(name, value)| (name, Some(value)));
-    if body == "--interactive" {
-        return !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"));
-    }
-    let Some(cluster) = body.strip_prefix('-').filter(|rest| !rest.starts_with('-')) else {
-        return false;
-    };
-    for flag in cluster.chars() {
-        if flag == 'i' {
-            return true;
-        }
-        if matches!(flag, 'e' | 'u' | 'w') {
-            return false;
-        }
-    }
-    false
-}
-
-fn exec_option_width(text: &str) -> Option<usize> {
-    let (body, inline) = text
-        .split_once('=')
-        .map_or((text, None), |(name, value)| (name, Some(value)));
-    if matches!(
-        body,
-        "-d" | "--detach" | "-i" | "--interactive" | "--privileged" | "-t" | "--tty"
-    ) {
-        return Some(1);
-    }
-    if matches!(
-        body,
-        "--detach-keys" | "-e" | "--env" | "--env-file" | "-u" | "--user" | "-w" | "--workdir"
-    ) {
-        return Some(if inline.is_some() { 1 } else { 2 });
-    }
-    let cluster = body
-        .strip_prefix('-')
-        .filter(|rest| !rest.starts_with('-'))?;
-    let mut width = 1;
-    for (at, flag) in cluster.char_indices() {
-        if matches!(flag, 'd' | 'i' | 't') {
-            continue;
-        }
-        if matches!(flag, 'e' | 'u' | 'w') {
-            let attached = at + flag.len_utf8() < cluster.len();
-            width = if attached || inline.is_some() { 1 } else { 2 };
-            break;
-        }
-        return None;
-    }
-    Some(width)
 }

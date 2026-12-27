@@ -50,6 +50,7 @@ impl DockerTarget {
 
     pub(in crate::container_image_policy::workflow::run) fn unknown_execution(&mut self) {
         self.host = Selector::Unknown;
+        self.context = Selector::Unknown;
     }
 
     pub(super) fn unknown(&mut self, option: &str) {

@@ -87,6 +87,7 @@ pub(super) fn tag_fact(
     start: usize,
     script: &str,
     target: DockerTarget,
+    env: &FxHashMap<String, String>,
 ) -> Vec<Fact> {
     if words.get(start).is_some_and(|word| word.text() == "--help") {
         return Vec::new();
@@ -95,7 +96,7 @@ pub(super) fn tag_fact(
         return Vec::new();
     };
     vec![Fact::Built {
-        tags: vec![reference(script, word)],
+        tags: vec![reference(script, word, env)],
         target,
         uncertain_output: false,
     }]

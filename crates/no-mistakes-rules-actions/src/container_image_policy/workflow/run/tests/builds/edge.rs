@@ -77,10 +77,12 @@ fn ssh_builds_do_not_exempt_local_uses() {
         "      - run: |\n",
         "          ssh build-host 'docker build -t redis:9 .'\n",
         "          ssh build-host 'docker run redis:remote-use'\n",
+        "          ssh build-host 'docker --context remote build -t redis:ssh-context .'\n",
+        "          docker --context remote run redis:ssh-context\n",
         "          docker run redis:9\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert_eq!(diagnostics.findings.len(), 3, "{:?}", diagnostics.findings);
     assert!(diagnostics
         .findings
         .iter()
@@ -89,6 +91,10 @@ fn ssh_builds_do_not_exempt_local_uses() {
         .findings
         .iter()
         .any(|finding| finding.target.as_deref() == Some("redis:remote-use")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.target.as_deref() == Some("redis:ssh-context")));
 }
 
 #[test]
@@ -338,23 +344,46 @@ fn read_option_and_destination_forms_invalidate_conservatively() {
         "on: push\njobs:\n  test:\n    steps:\n",
         "      - run: |\n",
         "          read -r IMAGE <<< redis:7\n",
+        "          docker run \"$IMAGE\"\n",
         "          read <<< redis:7\n",
+        "          docker run \"$REPLY\"\n",
         "          read -a IMAGES <<< redis:7\n",
+        "          docker run \"$IMAGES\"\n",
         "          read -aINLINE <<< redis:7\n",
+        "          docker run \"$INLINE\"\n",
         "          read -- IMAGE2 <<< redis:7\n",
+        "          docker run \"$IMAGE2\"\n",
         "          read -p prompt -t 1 -n 1 IMAGE3 <<< redis:7\n",
-        "          read 'IMAGES[0]' <<< redis:7\n",
-        "          read \"$DYNAMIC\" <<< redis:7\n",
+        "          docker run \"$IMAGE3\"\n",
         "          mapfile MAPS <<< redis:7\n",
+        "          docker run \"$MAPS\"\n",
         "          mapfile -n 1 <<< redis:7\n",
+        "          docker run \"$MAPFILE\"\n",
+        "      - run: |\n",
+        "          read 'IMAGES[0]' <<< redis:7\n",
+        "          docker run \"$IMAGES\"\n",
+        "      - run: |\n",
+        "          read \"$DYNAMIC\" <<< redis:7\n",
         "          docker run \"$IMAGE\"\n",
     );
     let diagnostics = scan(source);
-    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
-    assert_eq!(
-        diagnostics.findings[0].target.as_deref(),
-        Some("unanalyzable")
-    );
+    assert_eq!(diagnostics.findings.len(), 10, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+    for name in [
+        "$IMAGE", "$REPLY", "$IMAGES", "$INLINE", "$IMAGE2", "$IMAGE3", "$MAPS", "$MAPFILE",
+    ] {
+        assert!(
+            diagnostics
+                .findings
+                .iter()
+                .any(|finding| finding.message.contains(name)),
+            "{name}: {:?}",
+            diagnostics.findings
+        );
+    }
 }
 
 #[test]
@@ -421,4 +450,34 @@ fn unresolved_call_methods_keep_loaded_builds_uncertain() {
         diagnostics.findings[0].target.as_deref(),
         Some("unanalyzable")
     );
+}
+
+#[test]
+fn unreadable_action_output_modes_make_later_uses_uncertain() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n          load: ${{ github.event_name == 'pull_request' }}\n          tags: redis:action-load-expression\n",
+        "      - run: docker run redis:action-load-expression\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n          outputs: ${{ matrix.outputs }}\n          tags: redis:action-outputs-expression\n",
+        "      - run: docker run redis:action-outputs-expression\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n          outputs: type=docker\n          tags: redis:action-docker-output\n",
+        "      - run: docker run redis:action-docker-output\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 2, "{:?}", diagnostics.findings);
+    assert!(diagnostics
+        .findings
+        .iter()
+        .all(|finding| finding.target.as_deref() == Some("unanalyzable")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.message.contains("redis:action-load-expression")));
+    assert!(diagnostics
+        .findings
+        .iter()
+        .any(|finding| finding.message.contains("redis:action-outputs-expression")));
 }

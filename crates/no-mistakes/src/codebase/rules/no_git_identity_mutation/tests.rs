@@ -235,3 +235,25 @@ fn allow_audit_is_silent_when_a_workflow_cannot_be_read() {
     let findings = check_with_files_and_sources(&root, &config, &files, &sources).unwrap();
     assert!(findings.is_empty(), "{findings:?}");
 }
+
+#[test]
+fn nested_scripts_behind_ordinary_launchers_still_report_identity_writes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("fixtures/no-git-identity-ordinary-launchers");
+    let path = root.join("script.sh");
+    let findings = check_file(
+        &path,
+        &root,
+        &empty_globset(),
+        &empty_globset(),
+        &patterns(),
+    );
+    assert_eq!(findings.len(), 5, "{findings:?}");
+    assert_eq!(
+        findings
+            .iter()
+            .map(|finding| finding.line)
+            .collect::<Vec<_>>(),
+        vec![1, 2, 3, 4, 5]
+    );
+}

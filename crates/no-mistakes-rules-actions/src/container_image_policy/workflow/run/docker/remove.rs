@@ -80,7 +80,7 @@ fn removal_references(
             continue;
         }
         if word.literal && !word.text().contains('$') {
-            references.push(reference(script, word));
+            references.push(reference(script, word, env));
             continue;
         }
         match expand_operand(word, script, env) {
@@ -88,6 +88,7 @@ fn removal_references(
                 for text in expanded {
                     references.push(Reference {
                         text,
+                        identity: None,
                         offset: word.offset,
                     });
                 }

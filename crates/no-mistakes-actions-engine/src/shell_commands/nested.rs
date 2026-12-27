@@ -1,5 +1,6 @@
-//! Arguments that a command runs as shell. Only a word in a verified command
-//! position, including one reached through a known launcher, can run them.
+//! Arguments that a command runs as shell. A launcher such as `sudo`, `retry`
+//! or `docker exec` can precede the shell word, so it is found at any position;
+//! verified positions govern launcher-specific recursion and container forms.
 
 use super::{Command, Text, Word};
 
@@ -20,12 +21,15 @@ mod file_operand;
 mod mode;
 mod noexec;
 mod positions;
-
-use noexec::shell_noexec;
+mod scan;
 
 pub use file_operand::shell_file_operand;
 pub use mode::invoked_shell_mode;
-pub use positions::{container_exec_with_stdin, executable, launcher_command};
+pub use positions::{
+    container_command_with_stdin, container_shape_is_read, executable, launcher_command,
+};
+pub(super) use scan::{command_option, joined, shell_script, ssh_command};
+use scan::{scan_executable, scan_shell_position};
 
 pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")
@@ -37,8 +41,34 @@ pub(super) fn scripts(command: &Command) -> Vec<NestedScript> {
     if command.prints_arguments() {
         return out;
     }
-    if let Some(index) = positions::executable(&command.words, 0) {
-        scan_executable(&command.words, index, &mut out);
+    // Launchers have no shared shape (`retry`, `find -exec`, `kubectl exec`
+    // and command-specific forms), so a shell word is accepted wherever it
+    // appears. Verified positions still decide launcher-specific recursion;
+    // this position scan preserves the reader's established reach.
+    let mut seen = std::collections::HashSet::new();
+    let mut nested = Vec::new();
+    let executable = positions::executable(&command.words, 0);
+    if let Some(executable) = executable {
+        scan_executable(&command.words, executable, &mut nested);
+    }
+    let container = executable.filter(|index| {
+        command
+            .words
+            .get(*index)
+            .is_some_and(|word| matches!(word.base_name(), "docker" | "podman"))
+    });
+    for index in 0..command.words.len() {
+        scan_shell_position(&command.words, index, container, &mut nested);
+    }
+    for script in nested {
+        let key = (
+            script.text.offset(0),
+            script.text.text.clone(),
+            script.expanded_in_caller,
+        );
+        if seen.insert(key) {
+            out.push(script);
+        }
     }
     out
 }
@@ -69,132 +99,4 @@ pub fn container_executable_position(command: &Command) -> Option<(usize, usize)
 /// Whether this command executes another command inside a container.
 pub fn container_command_boundary(command: &Command) -> bool {
     container_environment_position(command).is_some()
-}
-
-fn scan_executable(words: &[Word], index: usize, out: &mut Vec<NestedScript>) {
-    let Some(word) = words.get(index) else {
-        return;
-    };
-    let rest = &words[index + 1..];
-    match word.base_name() {
-        name if is_shell(name) => {
-            if !shell_noexec(rest) {
-                out.extend(shell_script(rest).map(|(script, _)| quoted(script)));
-            }
-        }
-        "eval" => {
-            let rest = match rest.first() {
-                Some(word) if word.text() == "--" => &rest[1..],
-                _ => rest,
-            };
-            out.extend(joined(rest));
-        }
-        "trap" => {
-            let action = rest.iter().find(|word| word.text() != "--");
-            let action = action.filter(|word| !word.text().starts_with('-'));
-            out.extend(action.map(quoted));
-        }
-        "su" | "runuser" | "flock" | "script" => out.extend(command_option(rest)),
-        // `vagrant ssh -c` takes a command; for `ssh`, `-c` is a cipher.
-        "vagrant" if rest.first().is_some_and(|word| word.base_name() == "ssh") => {
-            out.extend(command_option(&rest[1..]));
-        }
-        "ssh" => out.extend(joined(ssh_command(rest))),
-        "git" => git_foreach(rest, out),
-        "docker" | "podman" => match positions::container_nested(words, index) {
-            Some(positions::ContainerNested::Executable { executable, .. }) => {
-                scan_executable(words, executable, out);
-            }
-            Some(positions::ContainerNested::ShellArguments { start }) => {
-                out.extend(shell_script(&words[start..]).map(|(script, _)| quoted(script)));
-            }
-            None => {}
-        },
-        "timeout" | "gtimeout" | "xargs" => {
-            if let Some(command) = positions::launcher_command(words, index, word.base_name()) {
-                scan_executable(words, command, out);
-            }
-        }
-        _ => {}
-    }
-}
-
-fn git_foreach(args: &[Word], out: &mut Vec<NestedScript>) {
-    if args.first().is_none_or(|word| word.text() != "submodule") {
-        return;
-    }
-    let body = &args[1..];
-    if let Some(at) = body.iter().position(|word| word.text() == "foreach") {
-        let command = &body[at + 1..];
-        let flags = command
-            .iter()
-            .take_while(|word| word.text().starts_with('-'));
-        out.extend(joined(&command[flags.count()..]));
-    }
-}
-
-fn quoted(word: &Word) -> NestedScript {
-    nested_text(word.value.clone(), std::slice::from_ref(word))
-}
-
-pub(super) fn joined(words: &[Word]) -> Option<NestedScript> {
-    (!words.is_empty())
-        .then(|| nested_text(Text::join(words.iter().map(|word| &word.value)), words))
-}
-
-/// The operand of `-c` and whether positional arguments follow it, also in a
-/// cluster such as `-euo pipefail -c` or `-lc`.
-pub(super) fn shell_script(args: &[Word]) -> Option<(&Word, bool)> {
-    let mut reads_string = false;
-    let mut args = args.iter();
-    while let Some(word) = args.next() {
-        let text = word.text();
-        if text == "--" {
-            let script = args.next().filter(|_| reads_string)?;
-            return Some((script, args.next().is_some()));
-        }
-        if !text.starts_with(['-', '+']) || text.len() == 1 {
-            return reads_string.then(|| (word, args.next().is_some()));
-        }
-        if !text.starts_with("--") {
-            reads_string |= text.starts_with('-') && text.contains('c');
-            if text.ends_with(['o', 'O']) {
-                args.next();
-            }
-        }
-    }
-    None
-}
-
-pub(super) fn command_option(args: &[Word]) -> Option<NestedScript> {
-    const LONG: &str = "--command=";
-    for (index, word) in args.iter().enumerate() {
-        if word.text().starts_with(LONG) {
-            return Some(nested_text(
-                word.value.slice(LONG.len()..word.text().len()),
-                std::slice::from_ref(word),
-            ));
-        }
-        let short = word.text().starts_with('-') && !word.text().starts_with("--");
-        if word.text() == "--command" || (short && word.text().ends_with('c')) {
-            return args.get(index + 1).map(quoted);
-        }
-    }
-    None
-}
-
-/// The words after the `ssh` options and host.
-pub(super) fn ssh_command(args: &[Word]) -> &[Word] {
-    let mut index = 0;
-    while let Some(word) = args.get(index) {
-        let Some(flags) = word.text().strip_prefix('-') else {
-            break;
-        };
-        // In a cluster such as `-qi` the first letter that needs a value takes
-        // the rest of the word, or the next word when it is the last letter.
-        let value = flags.find(|flag| "BbcDEeFIiJLlmOoPpQRSWw".contains(flag));
-        let takes_value = value.is_some_and(|at| at + 1 == flags.len());
-        index += 1 + usize::from(takes_value);
-    }
-    args.get(index + 1..).unwrap_or(&[])
 }

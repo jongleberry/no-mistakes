@@ -19,7 +19,7 @@ pub(super) fn remove_built(
     }
     for reference in references {
         let Ok(resolved) =
-            super::super::identity::shell_identity(&reference.text, env, expression_env)
+            super::super::identity::reference_identity(reference, env, expression_env)
         else {
             unreadable = true;
             continue;
@@ -40,9 +40,7 @@ pub(super) fn built_keys(
     expression_env: &FxHashMap<String, String>,
 ) -> Vec<String> {
     tags.iter()
-        .filter_map(|tag| {
-            super::super::identity::shell_identity(&tag.text, env, expression_env).ok()
-        })
+        .filter_map(|tag| super::super::identity::reference_identity(tag, env, expression_env).ok())
         .filter_map(|resolved| docker::built_image_key(target, &resolved))
         .collect()
 }

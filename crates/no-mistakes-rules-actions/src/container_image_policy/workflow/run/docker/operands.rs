@@ -24,7 +24,7 @@ pub(super) fn run_fact(
     };
     vec![Fact::Use(ImageUse {
         kind: "docker run/create",
-        reference: reference(script, word),
+        reference: reference(script, word, env),
         pull_always: parsed.pull_always,
         target,
     })]
@@ -83,7 +83,7 @@ pub(super) fn pull_fact(
     };
     vec![Fact::Use(ImageUse {
         kind: "docker pull",
-        reference: reference(script, word),
+        reference: reference(script, word, env),
         pull_always: true,
         target,
     })]

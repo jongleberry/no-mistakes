@@ -7,6 +7,7 @@ pub struct RunOptions {
     pub image: usize,
     pub pull_always: bool,
     pub entrypoint: Option<String>,
+    pub stdin: bool,
     pub help: bool,
 }
 
@@ -34,13 +35,14 @@ pub fn scan_options(
         index += if text.starts_with("--") {
             scan_long(words, index, word, text, &mut scan_word, &mut scan)?
         } else {
-            scan_short(words, index, text, &mut scan_word)?
+            scan_short(words, index, text, &mut scan_word, &mut scan)?
         };
     }
     Ok(RunOptions {
         image: index,
         pull_always: scan.pull_always,
         entrypoint: scan.entrypoint,
+        stdin: scan.stdin,
         help: scan.help,
     })
 }
@@ -49,6 +51,7 @@ pub fn scan_options(
 struct RunScan {
     pull_always: bool,
     entrypoint: Option<String>,
+    stdin: bool,
     help: bool,
 }
 
@@ -65,8 +68,12 @@ fn scan_long(
     let Some(takes_value) = long_arg(name) else {
         return Err(index);
     };
-    if name == "help" && !matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False")) {
+    let boolean_false = matches!(inline, Some("0" | "f" | "F" | "FALSE" | "false" | "False"));
+    if name == "help" && !boolean_false {
         scan.help = true;
+    }
+    if name == "interactive" {
+        scan.stdin = !boolean_false;
     }
     if matches!(name, "pull" | "entrypoint") {
         let value = option_value(words, index, inline, scan_word)?;
@@ -99,8 +106,9 @@ fn scan_short(
     index: usize,
     text: &str,
     scan_word: &mut impl FnMut(&Word) -> Result<Option<String>, ()>,
+    scan: &mut RunScan,
 ) -> Result<usize, usize> {
-    let width = short_width(&text[1..]).ok_or(index)?;
+    let width = short_width(&text[1..], scan).ok_or(index)?;
     if width == 2 {
         scanned_value(words, index + 1, index, scan_word)?;
     }
@@ -142,11 +150,11 @@ fn option_width(takes_value: bool, inline: bool) -> Option<usize> {
     }
 }
 
-fn short_width(cluster: &str) -> Option<usize> {
+fn short_width(cluster: &str, scan: &mut RunScan) -> Option<usize> {
     let chars: Vec<char> = cluster.chars().collect();
     for (index, &ch) in chars.iter().enumerate() {
         match short_kind(ch)? {
-            false => {}
+            false => scan.stdin |= ch == 'i',
             true if index + 1 == chars.len() => return Some(2),
             true => return Some(1),
         }

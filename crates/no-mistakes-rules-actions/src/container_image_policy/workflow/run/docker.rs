@@ -23,6 +23,7 @@ mod build;
 mod fact;
 mod globals;
 mod invocation;
+mod operand_reference;
 mod operands;
 mod remove;
 mod target;
@@ -30,6 +31,7 @@ mod target;
 pub(super) use fact::{Fact, ImageUse, Reference};
 pub(super) use invocation::context_use;
 use invocation::Invocation;
+use operand_reference::reference;
 pub(super) use target::DockerTarget;
 
 pub(super) fn target_from_environment(env: &FxHashMap<String, String>) -> DockerTarget {
@@ -75,7 +77,7 @@ pub(super) fn facts(
         Some("run" | "create") => operands::run_fact(words, index + 1, script, env, target),
         Some("pull") => operands::pull_fact(words, index + 1, script, env, target),
         Some("build") => build::docker_build(words, index + 1, script, target, env),
-        Some("tag") => build::tag_fact(words, index + 1, script, target),
+        Some("tag") => build::tag_fact(words, index + 1, script, target, env),
         Some("rm" | "rmi" | "remove") if image_keyword => {
             remove::remove_fact(words, index + 1, script, target, env)
         }
@@ -141,29 +143,6 @@ pub(super) fn fact_with_unknown_default_context(fact: Fact) -> Fact {
             Fact::Pruned { target }
         }
         unknown_fact => unknown_fact,
-    }
-}
-
-fn reference(script: &str, word: &Word) -> Reference {
-    let raw = script.get(word.span.clone()).unwrap_or(word.text());
-    let raw = strip_quotes(raw);
-    let text = if raw.contains("${{") {
-        raw
-    } else {
-        word.text()
-    };
-    Reference {
-        text: text.to_owned(),
-        offset: word.offset,
-    }
-}
-
-fn strip_quotes(raw: &str) -> &str {
-    let bytes = raw.as_bytes();
-    if bytes.len() >= 2 && matches!(bytes[0], b'\'' | b'"') && bytes.last() == bytes.first() {
-        &raw[1..raw.len() - 1]
-    } else {
-        raw
     }
 }
 

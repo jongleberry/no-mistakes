@@ -82,10 +82,11 @@ pub(super) fn long_width(
         if let Some(value) = inline {
             scan.tags.push(Reference {
                 text: value.to_owned(),
+                identity: None,
                 offset: words[index].offset,
             });
         } else if let Some(word) = words.get(index + 1) {
-            scan.tags.push(reference(script, word));
+            scan.tags.push(reference(script, word, env));
             if separate_value(words, index, script, env).is_err() {
                 scan.exporters.uncertain();
             }
@@ -137,7 +138,7 @@ pub(super) fn short_width(
         if ch == 't' {
             if inline.is_empty() {
                 if let Some(word) = words.get(index + 1) {
-                    scan.tags.push(reference(script, word));
+                    scan.tags.push(reference(script, word, env));
                     if separate_value(words, index, script, env).is_err() {
                         scan.exporters.uncertain();
                     }
@@ -147,6 +148,7 @@ pub(super) fn short_width(
             } else {
                 scan.tags.push(Reference {
                     text: inline.trim_start_matches('=').to_owned(),
+                    identity: None,
                     offset: words[index].offset,
                 });
             }

@@ -4,6 +4,7 @@ use super::target::DockerTarget;
 
 pub(in crate::container_image_policy::workflow::run) struct Reference {
     pub(in crate::container_image_policy::workflow::run) text: String,
+    pub(in crate::container_image_policy::workflow::run) identity: Option<String>,
     pub(in crate::container_image_policy::workflow::run) offset: usize,
 }
 

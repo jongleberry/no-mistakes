@@ -31,14 +31,6 @@ pub use request::GraphRuleRequest;
 
 mod stages;
 pub(super) use stages::collect_stage;
-#[cfg(test)]
-pub(super) fn graph_rule_findings_with_session(
-    request: GraphRuleRequest<'_>,
-    session: Option<&crate::codebase::analysis_session::AnalysisSession>,
-) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-    collect_stage(super::GraphStage::All, request, session)
-}
-
 fn collect_application(
     request: &GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,

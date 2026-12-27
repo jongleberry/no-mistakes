@@ -42,7 +42,8 @@ fn failed_named_graph_prerequisite_skips_only_its_original_application() {
             message: "failed app graph projection".into(),
         }]),
     );
-    let output = graph_rule_findings_with_session(
+    let output = collect_stage(
+        crate::codebase::rules::GraphStage::All,
         GraphRuleRequest {
             root: &root,
             config: &config,

@@ -20,7 +20,6 @@ mod nextjs_raw_source_scope;
 mod parse_cache;
 mod playwright_discovery;
 mod postgres_projection_scope;
-mod postgres_stage;
 #[cfg(feature = "test-instrumentation")]
 mod prepared_parser_cache;
 mod prepared_tsconfig;

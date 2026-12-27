@@ -197,7 +197,8 @@ fn failed_application_retains_healthy_findings_for_the_same_rule() {
     let shared = crate::codebase::check_facts::CheckFactMap::default();
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
     session.enable_partial_checks();
-    let output = graph_rule_findings_with_session(
+    let output = collect_stage(
+        crate::codebase::rules::GraphStage::All,
         GraphRuleRequest {
             root: &root,
             config: &config,
@@ -224,7 +225,7 @@ fn failed_application_retains_healthy_findings_for_the_same_rule() {
 fn graph_rule_findings(
     request: GraphRuleRequest<'_>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-    graph_rule_findings_with_session(request, None)
+    collect_stage(crate::codebase::rules::GraphStage::All, request, None)
 }
 
 #[test]
@@ -254,7 +255,8 @@ fn failed_consumers_do_not_dispatch_without_their_canonical_graph() {
             property: None,
             message: "canonical graph input could not be parsed".into(),
         });
-        let output = graph_rule_findings_with_session(
+        let output = collect_stage(
+            crate::codebase::rules::GraphStage::All,
             GraphRuleRequest {
                 root: &root,
                 config: &config,

@@ -60,7 +60,8 @@ fn sqlx_input_failures_are_recorded_before_the_identifier_rule_runs() {
         HashMap::new(),
     );
     let session = crate::codebase::analysis_session::AnalysisSession::disabled();
-    let output = graph_rule_findings_with_session(
+    let output = collect_stage(
+        crate::codebase::rules::GraphStage::All,
         GraphRuleRequest {
             root,
             config: &config,

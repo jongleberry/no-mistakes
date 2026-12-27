@@ -140,7 +140,12 @@ fn serial_and_parallel_graph_dispatch_preserve_order_and_application_gates() {
     let run = |expected_pairs| {
         let observer = InvocationObserver::new(true);
         let output = with_observer(Some(observer.clone()), || {
-            super::super::graph_rule_findings_with_session(request, Some(&session)).unwrap()
+            super::super::collect_stage(
+                crate::codebase::rules::GraphStage::All,
+                request,
+                Some(&session),
+            )
+            .unwrap()
         });
         let work = observer.snapshot().work;
         assert_eq!(

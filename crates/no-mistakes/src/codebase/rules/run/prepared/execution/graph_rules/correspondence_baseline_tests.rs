@@ -54,7 +54,8 @@ fn run_config(
             }]),
         );
     }
-    graph_rule_findings_with_session(
+    collect_stage(
+        crate::codebase::rules::GraphStage::All,
         GraphRuleRequest {
             root: &root,
             config,

@@ -147,13 +147,20 @@ fn graph_absent_with_partial_checks_off_reports_prerequisite_failure_and_skips_r
         prepared_vitest_projects: None,
         prepared_playwright_projects: None,
     };
-    let skipped =
-        super::super::graph_rules::graph_rule_findings_with_session(request, Some(&session))
-            .expect("skipped consumer does not re-fail");
+    let skipped = super::super::graph_rules::collect_stage(
+        crate::codebase::rules::GraphStage::All,
+        request,
+        Some(&session),
+    )
+    .expect("skipped consumer does not re-fail");
     assert!(skipped.findings.is_empty());
-    let err = super::super::graph_rules::graph_rule_findings_with_session(request, None)
-        .err()
-        .expect("none session must propagate gaps rather than dropping them");
+    let err = super::super::graph_rules::collect_stage(
+        crate::codebase::rules::GraphStage::All,
+        request,
+        None,
+    )
+    .err()
+    .expect("none session must propagate gaps rather than dropping them");
     assert!(err.to_string().contains("no recorded specifier"), "{err:#}");
 }
 

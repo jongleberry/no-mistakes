@@ -21,15 +21,14 @@ fn dispatch_with_files_covers_all_rule_branches() {
 }
 
 /// Cover all dispatch branches via `run_filesystem_rules`.
-/// Each rule's own `check()` fn is called; with an empty/non-git directory
-/// discover_files returns nothing, so no findings are emitted.
+/// Each rule checks a committed Git copy of the saved all-rules fixture.
 #[test]
 fn dispatch_standalone_covers_all_rule_branches() {
     let (fixture, config_path) = prepared_rules(filesystem_rule_ids());
     let findings = run_filesystem_rules(fixture.path(), Some(&config_path)).unwrap();
     assert!(
         findings.is_empty(),
-        "empty directory should produce no findings: {findings:?}"
+        "committed all-rules fixture should produce no findings: {findings:?}"
     );
 }
 

@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/builtins.rs
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
 expression: "serde_json::to_string_pretty(&cases).unwrap()"
 ---
 [

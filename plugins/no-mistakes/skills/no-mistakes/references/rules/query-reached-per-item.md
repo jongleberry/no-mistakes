@@ -719,7 +719,7 @@ stay on the TypeScript path.
   per-item calls in that file; selector-narrowed entries (`callee`, `function`,
   `line`) apply only to matching calls.
 
-For Go and Python, an unshadowed built-in call stays clean. Its arguments
+In Go and Python a built-in call stays clean unless another name shadows it. Its arguments
 are still checked, as are calls inside supported callbacks. A one-hop helper
 containing only clean calls also stays clean.
 
@@ -728,7 +728,10 @@ containing only clean calls also stays clean.
   `allow.callee` keep the spelling `fetch`. Calls on a list, dict, set or
   string literal and on a local name bound once to such a value can be
   recognized as built-in methods. A parameter named `out` alone does not
-  establish that `out.append` is a list method.
+  establish that `out.append` is a list method. Class members can shadow
+  imported names in the class body. Methods look up bare names outside that
+  namespace. Calling an async helper constructs a coroutine, so a query
+  inside the helper stays unproven unless the caller directly awaits it.
 - In Go, import paths identify supported standard library functions, including
   aliases such as `import f "fmt"` followed by `f.Sprint(item)`. Formatting
   and string operations stay clean. Calls through I/O packages such as

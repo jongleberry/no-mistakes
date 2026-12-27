@@ -4,7 +4,7 @@ mod calls;
 mod comprehensions;
 mod known;
 
-use super::{LoopCall, Scan};
+use super::Scan;
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
 use ruff_python_ast::{Expr, Parameters, PySourceType, Stmt};
 use ruff_python_parser::parse_unchecked_source;
@@ -68,32 +68,6 @@ impl PythonVisitor {
     fn line_of(&self, offset: usize) -> u32 {
         self.line_starts.partition_point(|&start| start <= offset) as u32
     }
-
-    fn record_call(&mut self, callee: &str, line: u32, resolved: Option<super::Target>) {
-        if let Some(function) = self.fn_stack.last() {
-            self.scan.body_calls.push((
-                function.clone(),
-                resolved
-                    .clone()
-                    .unwrap_or_else(|| super::Target::named(callee)),
-            ));
-        }
-        if let Some(construct) = self.loop_stack.last() {
-            self.scan.loops.push(LoopCall {
-                resolved,
-                awaited: false,
-                line,
-                callee: callee.to_string(),
-                construct,
-                shadowed: self.temporary_shadows.iter().any(|name| name == callee),
-                function: self
-                    .fn_stack
-                    .last()
-                    .cloned()
-                    .unwrap_or_else(|| "<module>".to_string()),
-            });
-        }
-    }
 }
 
 impl<'a> Visitor<'a> for PythonVisitor {
@@ -126,16 +100,37 @@ impl<'a> Visitor<'a> for PythonVisitor {
                         .iter()
                         .cloned(),
                 );
+                if def.is_async {
+                    self.scan.async_functions.insert(name.clone());
+                }
                 self.scan.functions.push(name.clone());
                 self.scan.shadows.push((name.clone(), shadows.clone()));
                 let saved = std::mem::take(&mut self.loop_stack);
+                // Methods do not close over the enclosing class namespace.
+                let temporary = std::mem::take(&mut self.temporary_shadows);
                 self.fn_stack.push(name);
                 self.shadow_stack.push(shadows);
                 self.visit_body(&def.body);
                 self.shadow_stack.pop();
                 self.known.pop();
                 self.fn_stack.pop();
+                self.temporary_shadows = temporary;
                 self.loop_stack = saved;
+            }
+            Stmt::ClassDef(def) => {
+                for decorator in &def.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                if let Some(params) = &def.type_params {
+                    self.visit_type_params(params);
+                }
+                if let Some(args) = &def.arguments {
+                    self.visit_arguments(args);
+                }
+                let names = bindings::shadows(&def.body, false);
+                let outer = std::mem::replace(&mut self.temporary_shadows, names);
+                self.visit_body(&def.body);
+                self.temporary_shadows = outer;
             }
             Stmt::AnnAssign(assign) => {
                 if self.fn_stack.is_empty() {
@@ -168,7 +163,11 @@ impl<'a> Visitor<'a> for PythonVisitor {
 
     fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
-            Expr::Call(call) => self.visit_call(call),
+            Expr::Call(call) => self.visit_call(call, false),
+            Expr::Await(expr) => match &*expr.value {
+                Expr::Call(call) => self.visit_call(call, true),
+                value => self.visit_expr(value),
+            },
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_param_defaults(params);

@@ -1,0 +1,86 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&findings).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 7,
+    "message": "per-item call is unanalyzable: for `query` has no proven target",
+    "import": "query",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 7,
+        "callee": "query",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 11,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via read → query",
+    "import": "query",
+    "target": "database: read → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 21,
+    "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+    "import": "fetch",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 21,
+        "callee": "fetch",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 22,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `database` via load → fetch → query",
+    "import": "fetch",
+    "target": "database: load → fetch → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 23,
+    "message": "per-item call is unanalyzable: for `wrap` has no proven target",
+    "import": "wrap",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 23,
+        "callee": "wrap",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 23,
+    "message": "per-item call is unanalyzable: for `fetch` has no proven target",
+    "import": "fetch",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 23,
+        "callee": "fetch",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  }
+]

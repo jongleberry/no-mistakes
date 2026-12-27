@@ -96,7 +96,13 @@ impl PythonVisitor {
             .find_map(|scope| scope.get("*").or_else(|| scope.get(name)))
     }
 
-    pub(super) fn ordinary_call(&mut self, call: &ExprCall, callee: &str, line: u32) {
+    pub(super) fn ordinary_call(
+        &mut self,
+        call: &ExprCall,
+        callee: &str,
+        line: u32,
+        awaited: bool,
+    ) {
         let mut resolved = None;
         match &*call.func {
             Expr::Name(name) => match self.binding(name.id.as_str()) {
@@ -122,6 +128,6 @@ impl PythonVisitor {
             }
             _ => {}
         }
-        self.record_call(callee, line, resolved);
+        self.record_call(callee, line, resolved, awaited);
     }
 }

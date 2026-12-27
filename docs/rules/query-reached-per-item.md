@@ -20,7 +20,9 @@ For Python, a loop that appends `str(item)` to a local list stays clean.
 An imported database call such as `from db import query` followed by
 `query(item)` reaches the configured `db.query` target. In Go, a helper
 that only formats an item with `fmt.Sprint` stays clean. A shadowed name or
-a method on an unknown receiver can still need review.
+a method on an unknown receiver can still need review. For an async Python
+helper, the rule follows `await fetch(item)` to a query. Collecting calls to
+`fetch(item)` in a list leaves execution unproven.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

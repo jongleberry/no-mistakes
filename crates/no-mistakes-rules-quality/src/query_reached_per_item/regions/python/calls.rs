@@ -1,7 +1,37 @@
+use super::super::{LoopCall, Target};
 use super::{Expr, Parameters, PythonVisitor, Visitor};
 use ruff_python_ast::ExprCall;
 
 impl PythonVisitor {
+    pub(super) fn record_call(
+        &mut self,
+        callee: &str,
+        line: u32,
+        resolved: Option<Target>,
+        awaited: bool,
+    ) {
+        if let Some(function) = self.fn_stack.last() {
+            self.scan.body_calls.push((
+                function.clone(),
+                resolved.clone().unwrap_or_else(|| Target::named(callee)),
+            ));
+        }
+        if let Some(construct) = self.loop_stack.last() {
+            self.scan.loops.push(LoopCall {
+                resolved,
+                awaited,
+                line,
+                callee: callee.to_string(),
+                construct,
+                shadowed: self.temporary_shadows.iter().any(|name| name == callee),
+                function: self
+                    .fn_stack
+                    .last()
+                    .cloned()
+                    .unwrap_or_else(|| "<module>".to_string()),
+            });
+        }
+    }
     pub(super) fn visit_param_defaults(&mut self, params: &Parameters) {
         for param in params.iter_non_variadic_params() {
             if let Some(default) = &param.default {
@@ -10,7 +40,7 @@ impl PythonVisitor {
         }
     }
 
-    pub(super) fn visit_call(&mut self, call: &ExprCall) {
+    pub(super) fn visit_call(&mut self, call: &ExprCall, awaited: bool) {
         let line = self.line_of(call.range_start.to_usize());
         let callee = name_chain(&call.func).unwrap_or_else(|| {
             if let Expr::Attribute(attr) = &*call.func {
@@ -38,7 +68,7 @@ impl PythonVisitor {
         .filter(|_| !shadowed);
         let keyword_callback = !shadowed && matches!(callee.as_str(), "sorted" | "min" | "max");
         if callback.is_none() && !keyword_callback {
-            self.ordinary_call(call, &callee, line);
+            self.ordinary_call(call, &callee, line, awaited);
         }
         for (index, argument) in call.arguments.args.iter().enumerate() {
             if callback == Some(index) {
@@ -101,7 +131,7 @@ impl PythonVisitor {
 
     fn opaque_callback(&mut self, line: u32) {
         self.loop_stack.push("each");
-        self.record_call("<callback>", line, None);
+        self.record_call("<callback>", line, None, false);
         self.loop_stack.pop();
     }
 }

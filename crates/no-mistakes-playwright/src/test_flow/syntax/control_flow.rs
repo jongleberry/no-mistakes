@@ -18,8 +18,14 @@ impl Syntax<'_, '_> {
             Statement::TryStatement(stmt) => self.try_statement(stmt),
             Statement::ThrowStatement(stmt) => Ok(Event::Throw(
                 self.line(stmt.span.start),
-                self.value(&stmt.argument)
-                    .unwrap_or(crate::test_flow::Value::Other),
+                self.value(&stmt.argument).unwrap_or_else(|_| {
+                    // Throwing an opaque value still evaluates the whole expression.
+                    crate::test_flow::Value::Container(Box::new(containers::collect(
+                        self,
+                        &stmt.argument,
+                        Trial::Absent,
+                    )))
+                }),
             )),
             _ => Err(self.err(
                 statement_span_start(statement),
@@ -66,7 +72,7 @@ impl Syntax<'_, '_> {
                 } else {
                     super::patterns::collect_for_of_symbols(&stmt.left, self.semantic)
                 };
-                let mut header = containers::collect(self, &stmt.right, Trial::Absent).references;
+                let mut header = containers::implicit::loop_source(self, &stmt.right);
                 super::patterns::collect_for_of_defaults(self, &stmt.left, &mut header);
                 (
                     stmt.span.start,

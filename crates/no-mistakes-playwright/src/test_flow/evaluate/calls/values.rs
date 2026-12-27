@@ -47,6 +47,8 @@ pub(in crate::test_flow::evaluate) fn is_opaque(binding: &Runtime<'_>) -> bool {
 pub(super) fn expect_value<'a>(arg: Option<&Runtime<'a>>) -> Runtime<'a> {
     if matches!(arg, Some(Runtime::OpaqueFixture)) {
         Runtime::OpaqueAssertion
+    } else if arg.is_some_and(super::callbacks::is_pending_or_awaited_callback) {
+        Runtime::PendingAssertion
     } else {
         Runtime::Assertion(arg.and_then(assertion_subject))
     }
@@ -94,34 +96,26 @@ pub(super) fn record_user_action(
     }
 }
 
+pub(super) fn is_fixture_container(value: &Runtime<'_>) -> bool {
+    matches!(value, Runtime::ContainerWithFixture { .. })
+        || matches!(value, Runtime::Sequence(items) if items.iter().any(carries_fixture))
+        || matches!(value, Runtime::Record(record) if record.any(carries_fixture))
+}
+
 pub(super) fn is_tracked(value: &Runtime<'_>) -> bool {
     !matches!(
         value,
         Runtime::Other
-            | Runtime::Options(_)
+            | Runtime::Options { .. }
             | Runtime::Text(_)
             | Runtime::Number(_)
             | Runtime::Boolean(_)
             | Runtime::Absent
             | Runtime::Registrar
-            | Runtime::Callback
+            | Runtime::Callback(_)
+            | Runtime::PendingCallback
             | Runtime::OpaqueFixture
     )
-}
-
-pub(super) fn page_listener_callback(
-    receiver: &Runtime<'_>,
-    method: &str,
-    args: &[Runtime<'_>],
-) -> bool {
-    use crate::test_flow::evaluate::handles::is_page_listener;
-    use crate::test_flow::evaluate::helpers::HelperValue;
-    let event = match args.first() {
-        Some(Runtime::Text(text)) => Some(text.as_ref()),
-        _ => None,
-    };
-    matches!(args.get(1), Some(Runtime::Callback))
-        && is_page_listener(receiver.handle(), method, event)
 }
 
 pub(in crate::test_flow::evaluate) fn unknown<'a>(

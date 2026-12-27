@@ -1,4 +1,4 @@
-use super::calls::carries_fixture;
+use super::calls::{callback_kind, carries_fixture, is_pending_or_awaited_callback};
 use super::helpers::{
     self, bind, impl_helper_value, ExpandedArgs, MAX_DEPTH, OPAQUE_SPREAD, UNAWAITED,
 };
@@ -8,7 +8,7 @@ use std::{path::Path, sync::Arc};
 
 mod paths;
 
-impl_helper_value!(Runtime<'_>, carries_fixture, Boolean);
+impl_helper_value!(Runtime<'_>, carries_fixture, callback_kind, Boolean);
 
 impl<'a> Frame<'a> {
     /// A call of a plain identifier or import that was handed a fixture.
@@ -66,6 +66,9 @@ impl<'a> Frame<'a> {
         let result = frame
             .run_helper(&function.body, modules, effects)
             .inspect_err(|_| effects.note_call(Some(&name)))?;
+        if args.awaited && is_pending_or_awaited_callback(&result) {
+            return Err(super::handles::INLINE_CALLBACK);
+        }
         if !args.awaited && before != effects.snapshot() {
             return Err(UNAWAITED);
         }

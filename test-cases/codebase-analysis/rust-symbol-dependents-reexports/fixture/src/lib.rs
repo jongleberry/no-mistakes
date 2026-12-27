@@ -1,9 +1,11 @@
 pub mod alpha;
 pub mod beta;
+pub mod calls_dual;
 pub mod calls_fmt;
 pub mod calls_mixed;
 pub mod calls_trait;
 pub mod downstream;
+pub mod dual_alias;
 pub mod fmt_reexport;
 pub mod mixed;
 pub mod other_record;

@@ -179,9 +179,11 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
     assert_eq!(
         run_query("src/alpha.rs#spark"),
         vec![
+            "src/calls_dual.rs",
             "src/calls_fmt.rs",
             "src/calls_mixed.rs",
             "src/downstream.rs",
+            "src/dual_alias.rs",
             "src/fmt_reexport.rs",
             "src/lib.rs",
             "src/mixed.rs",

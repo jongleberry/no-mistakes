@@ -137,15 +137,13 @@ fn pure_reexports<'a>(
     rust_members: &BTreeMap<PathBuf, RustMembers>,
 ) -> Vec<(PathBuf, String, String)> {
     let opaque = rust_members.get(file);
+    let mut used_targets: BTreeSet<(PathBuf, String)> = BTreeSet::new();
     let mut out: BTreeSet<(PathBuf, String, String)> = BTreeSet::new();
     for binding in &parsed.bindings {
-        if matches!(binding.visible, Visible::Up(0)) {
-            continue;
-        }
         let key = (binding.path.scope.clone(), binding.name.clone());
-        if parsed.used_bindings.contains(&key)
-            || opaque.is_some_and(|m| m.has_opaque_ref(&binding.name))
-        {
+        let is_used = parsed.used_bindings.contains(&key)
+            || opaque.is_some_and(|m| m.has_opaque_ref(&binding.name));
+        if !is_used && matches!(binding.visible, Visible::Up(0)) {
             continue;
         }
         let Some(nodes) = mounts.get(&binding.path.scope) else {
@@ -157,22 +155,25 @@ fn pure_reexports<'a>(
                 .resolve(node, file, &binding.path, Kind::Any)
                 .unwrap_or_default();
             found.dedup();
-            if let [Found::Item(target, orig)] = found.as_slice() {
-                if *target != file && !direct_used.contains(&(*target, (*orig).to_owned())) {
-                    out.insert((
-                        (*target).to_owned(),
-                        (*orig).to_owned(),
-                        binding.name.clone(),
-                    ));
+            let mut record = |target: &'a Path, orig: String| {
+                if target == file {
+                    return;
                 }
+                if is_used {
+                    used_targets.insert((target.to_owned(), orig));
+                } else if !direct_used.contains(&(target, orig.clone())) {
+                    out.insert((target.to_owned(), orig, binding.name.clone()));
+                }
+            };
+            if let [Found::Item(target, orig)] = found.as_slice() {
+                record(target, (*orig).to_owned());
             }
             for (hop_file, hop_name) in trace.hops.drain(..) {
-                if hop_file != file && !direct_used.contains(&(hop_file, hop_name.clone())) {
-                    out.insert((hop_file.to_owned(), hop_name, binding.name.clone()));
-                }
+                record(hop_file, hop_name);
             }
             trace.files.clear();
         }
     }
+    out.retain(|(target, orig, _)| !used_targets.contains(&(target.clone(), orig.clone())));
     out.into_iter().collect()
 }

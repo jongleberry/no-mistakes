@@ -22,8 +22,16 @@ pub(super) fn value(visitor: &ScopeVisitor<'_>, call: &CallExpression<'_>) -> Op
         return None;
     }
     let args = match super::classify(visitor, call) {
-        Some((args, _)) => args,
-        None => vec![SiteArg::Hidden; call.arguments.len()],
+        // A namespace property has no standalone import binding to settle.
+        // Preserve that uncertainty instead of forwarding a scalar marker.
+        Some((args, _))
+            if !super::super::imported_arg::passes_import(call, &|name| {
+                visitor.constant_namespaces.contains(name) && !visitor.shadowed_locally(name)
+            }) =>
+        {
+            args
+        }
+        _ => vec![SiteArg::Hidden; call.arguments.len()],
     };
     Some(SiteArg::ImportedCall {
         local: local.to_string(),

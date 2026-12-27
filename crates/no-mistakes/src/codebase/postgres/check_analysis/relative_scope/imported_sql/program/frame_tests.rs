@@ -28,3 +28,88 @@ fn a_cached_failure_answers_like_the_first_one() {
         assert_eq!(frame.shared.cache.len(), cached);
     }
 }
+
+#[test]
+fn fixed_text_with_a_placeholder_requires_settled_arguments() {
+    use crate::codebase::postgres::check_analysis::relative_scope::imported_sql::tests::resolver;
+    use crate::codebase::postgres::TrustedSqlTag;
+
+    let root = variant_root("../../postgres-lock-inventory/fixture/delegated-returns");
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]).with_trusted_sql_tags(&[
+        TrustedSqlTag {
+            module: "@example/db".into(),
+            name: "sql".into(),
+        },
+    ]);
+    let files = prepared_in(&root, &["mts"], options.clone());
+    let calls = Default::default();
+    let mut shared = Shared::new(&files, Locator::new(&files, resolver(&files, &calls)));
+    let path = root.join("src/uses.mts");
+    let mut frame = Frame::new(&mut shared, 0, &options, &path);
+    let wrap = |arg| SiteArg::ImportedCall {
+        local: "wrap".into(),
+        args: vec![arg],
+    };
+    for arg in [
+        SiteArg::Imported("ACTIVE_LOCKED".into()),
+        SiteArg::Imported("barrelLock".into()),
+        SiteArg::ImportedCall {
+            local: "remoteCall".into(),
+            args: vec![],
+        },
+        SiteArg::Hidden,
+        SiteArg::Builder,
+    ] {
+        assert_eq!(frame.resolve_imported(&wrap(arg)), SiteArg::Hidden);
+    }
+    assert!(matches!(
+        frame.resolve_imported(&wrap(SiteArg::Imported("DEFAULT_ID".into()))),
+        SiteArg::Fragment(_)
+    ));
+}
+
+#[test]
+fn formerly_unresolved_scalar_queries_have_recovered_sql() {
+    use crate::codebase::postgres::check_analysis::relative_scope::imported_sql::{
+        project, tests::resolver,
+    };
+    use crate::codebase::postgres::TrustedSqlTag;
+    let options = EmbeddedSqlOptions::configured("@example/db", &[]).with_trusted_sql_tags(&[
+        TrustedSqlTag {
+            module: "@example/db".into(),
+            name: "sql".into(),
+        },
+    ]);
+    for (fixture, lines, prefix) in [
+        (
+            "helper-argument-matrix",
+            &[245, 246][..],
+            "SELECT id FROM members WHERE ",
+        ),
+        (
+            "delegated-returns",
+            &[92, 93, 94][..],
+            "SELECT id FROM members WHERE a = ",
+        ),
+    ] {
+        let root = variant_root(&format!("../../postgres-lock-inventory/fixture/{fixture}"));
+        let mut files = prepared_in(&root, &["mts"], options.clone());
+        let calls = Default::default();
+        let resolve = resolver(&files, &calls);
+        project(&mut files, resolve);
+        let file = files.get(&root.join("src/uses.mts")).unwrap();
+        let queries = &file.postgres().embedded_sql[0].1.calls;
+        for line in lines {
+            let query = queries.iter().find(|call| call.line == *line).unwrap();
+            assert!(!query.is_unanalyzable(), "{query:?}");
+            let value = query
+                .sql_text
+                .as_deref()
+                .and_then(|sql| sql.strip_prefix(prefix));
+            assert!(
+                matches!(value, Some("$1" | "sql_placeholder_1")),
+                "{query:?}"
+            );
+        }
+    }
+}

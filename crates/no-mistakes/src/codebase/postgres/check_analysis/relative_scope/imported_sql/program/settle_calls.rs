@@ -19,21 +19,35 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             return SiteArg::Hidden;
         };
         if let Some(HelperSummary::Static(sql)) = embedded.exported_helpers.get(&local) {
+            // A placeholder stands for a bind only after its argument is
+            // settled. A spliced fragment could change the lock inventory.
+            if sql
+                .sql
+                .contains(crate::codebase::postgres::embedded::INTERNAL_PLACEHOLDER)
+                && self.may_forward_fragment(args)
+            {
+                return SiteArg::Hidden;
+            }
             let sql = with_origin_entry(sql.clone()).with_source_file(&origin);
             return SiteArg::Fragment(FragmentArg(Box::new(sql)));
         }
-        if embedded.function_return_fragments.get(&local) != Some(&false) {
-            return SiteArg::Hidden;
+        if embedded.function_return_fragments.get(&local) == Some(&false)
+            && !self.may_forward_fragment(args)
+        {
+            SiteArg::ProvenScalar
+        } else {
+            SiteArg::Hidden
         }
-        // A return can forward a parameter, including a fragment inside
-        // an object. Preserve unavailable argument evidence on loose retries.
-        for arg in args {
+    }
+
+    fn may_forward_fragment(&mut self, args: &[SiteArg]) -> bool {
+        args.iter().any(|arg| {
             let value = self.resolve_imported(arg);
-            if value.holds_fragment() || value.holds_hidden() {
-                return SiteArg::Hidden;
-            }
-        }
-        SiteArg::ProvenScalar
+            value.holds_fragment()
+                || value.holds_hidden()
+                || matches!(value, SiteArg::Builder)
+                || (arg.holds_imported() && !super::settle::data(&value))
+        })
     }
 
     pub(super) fn external_call(&mut self, file: &Path, name: &str) -> SiteArg {

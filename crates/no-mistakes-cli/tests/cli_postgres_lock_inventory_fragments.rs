@@ -287,3 +287,17 @@ fn multiline_workspace_fragments_keep_locks_and_open_arguments_stay_unanalyzed()
         &["packages/app/direct.mts"],
     );
 }
+
+#[test]
+fn delegated_returns_and_fixed_helpers_preserve_fragment_arguments() {
+    let root = fixture("delegated-returns");
+    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    assert_saved_fixture(
+        "delegated_returns",
+        &[(
+            "delegated-returns",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}

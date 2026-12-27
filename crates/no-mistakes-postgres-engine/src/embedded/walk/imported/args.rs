@@ -78,11 +78,12 @@ pub(super) fn classify<'a>(
                 static_fragment(expression, visitor)?;
                 fragment(visitor, expression).unwrap_or(SiteArg::Builder)
             }
-            // A sum is primitive. Keep the fixed same-file helper's bind
+            // Arithmetic and comparisons yield primitives. Keep the fixed same-file helper's bind
             // when another argument needs cross-module settlement.
-            Expression::BinaryExpression(binary)
-                if binary.operator == BinaryOperator::Addition
-                    && matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
+            Expression::BinaryExpression(_)
+            | Expression::UnaryExpression(_)
+            | Expression::UpdateExpression(_)
+                if matches!(unwrap_ts_wrappers(&call.callee), Expression::Identifier(id)
                         if visitor.functions.has_static_helper(id.name.as_str())) =>
             {
                 SiteArg::ProvenScalar

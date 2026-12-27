@@ -10,10 +10,11 @@ use super::{
     REQUIRED_ENTRYPOINT_REACHABILITY, REQUIRE_STORYBOOK_STORIES, SERVER_ROUTE_CLIENT_BOUNDARY,
     TEST_NO_UNMOCKED_DYNAMIC_IMPORTS, UNCONSTRUCTED_ERROR_CLASS,
 };
-use crate::codebase::check_outcome::Prerequisite;
+use crate::codebase::{check_outcome::Prerequisite, rules::GraphStage};
 use crate::diagnostics::{measure_if_enabled, TimingKind};
 
 mod graph_rules;
+mod stage;
 pub use graph_rules::GraphRuleRequest;
 mod helpers;
 mod independent;
@@ -29,6 +30,7 @@ pub(super) fn run(
     dependency_graph: Option<&DepGraph>,
     aggregate_sources: Option<&crate::codebase::ts_source::SourceStore>,
     defer_suppression: bool,
+    stage: GraphStage,
 ) -> Result<PreparedRuleFindings> {
     let provided_sources = aggregate_sources.or(inputs.sources);
     let fallback_sources = provided_sources
@@ -155,6 +157,7 @@ pub(super) fn run(
         suppressed,
     } = measure_if_enabled("rules.execute", TimingKind::Parallel, || {
         independent::collect(independent::IndependentRuleRequest {
+            stage,
             session: &session,
             root,
             config_path,

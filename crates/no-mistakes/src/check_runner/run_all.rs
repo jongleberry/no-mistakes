@@ -157,7 +157,7 @@ fn run(
     );
     set_timeout_phase("check.analysis");
     check_timeout()?;
-    let completed_checks = execute::run_domain_checks(execute::ExecuteInputs {
+    let inputs = execute::ExecuteInputs {
         session: &session,
         root: &root,
         config_path: &config_path,
@@ -165,14 +165,14 @@ fn run(
         prepared: &prepared,
         check_plan: &check_plan,
         fs_files: &fs_files,
-        facts: &facts,
         dependency_graph: dependency_graph.clone(),
         sources: &sources,
         defer_suppression: include_suppressed
             || config.audits_disable_directives()
             || baseline.is_some(),
         options: &options,
-    })?;
+    };
+    let completed_checks = execute::run_domain_checks(&mut facts, baseline.is_none(), inputs)?;
     check_timeout()?;
     baseline::finalize(
         &root,

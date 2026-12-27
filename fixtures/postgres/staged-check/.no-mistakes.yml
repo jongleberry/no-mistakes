@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    options:
+      transactionHelpers:
+        - module: src/tx.ts
+          export: withTransaction
+          poolArgument: 0
+          callbackArgument: 1
+  - rule: react-no-nested-buttons-and-links
+    scope: repository
+    include: ['src/**/*.tsx']

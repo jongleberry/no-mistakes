@@ -1,15 +1,32 @@
 use crate::check_tasks::{
     run_codebase_check_with_catalog, run_filesystem_rules_check_with_facts, run_integration_check,
-    run_queue_check, run_rules_check, CodebaseCheckInputs,
+    run_queue_check, CodebaseCheckInputs,
 };
 mod catalog;
+mod stages;
+pub(crate) use catalog::begin;
 pub use catalog::{catalog_checks_requested, run_domain_checks_with_catalogs};
+use no_mistakes::codebase::rules::GraphStage;
+pub(crate) use stages::Pending;
 mod inputs;
 mod react_dispatch;
 mod rust_live_scan;
 pub use inputs::{DomainCheckInputs, DomainResults};
 
 fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> DomainResults {
+    run_batch(inputs, audit_queues, None)
+}
+
+fn run_batch(
+    inputs: DomainCheckInputs<'_>,
+    audit_queues: bool,
+    mut pending: Option<&mut Pending>,
+) -> DomainResults {
+    let stage = if pending.is_some() {
+        GraphStage::BeforePostgres
+    } else {
+        GraphStage::All
+    };
     let observer = no_mistakes::diagnostics::current();
     let manifests = inputs.manifest_catalog();
     let i = &inputs;
@@ -62,27 +79,7 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
             rayon::join(
                 || {
                     no_mistakes::diagnostics::with_observer(observer.clone(), || {
-                        run_rules_check(
-                            no_mistakes::codebase::rules::PreparedRulesCheck {
-                                session: i.session.clone(),
-                                root: i.root,
-                                config_path: i.config_path.as_deref(),
-                                tsconfig_path: i.tsconfig_path.as_deref(),
-                                shared: i.facts,
-                                prepared_playwright: i.prepared_playwright,
-                                config: i.config,
-                                prepared_graph: i.prepared_graph,
-                                prepared_tsconfig: i.prepared_tsconfig,
-                                prepared_tsconfig_catalog: i.prepared_tsconfig_catalog,
-                                prepared_vitest_projects: i.vitest_projects,
-                                prepared_playwright_projects: i.playwright_projects,
-                                inferred_roots: Some(i.inferred_roots),
-                                sources: Some(i.sources.as_ref()),
-                            },
-                            i.dependency_graph.as_deref(),
-                            i.sources.as_ref(),
-                            i.defer_suppression,
-                        )
+                        stages::rules(i, stage)
                     })
                 },
                 || {
@@ -158,7 +155,11 @@ fn run_selected_domains(inputs: DomainCheckInputs<'_>, audit_queues: bool) -> Do
         filesystem_rules
     };
     let queues = queues.map(|(task, audit)| {
-        if audit_queues && i.session.check_failures().is_empty() {
+        if let Some(stage) = pending.take() {
+            if audit_queues {
+                stage.audit = Some(audit);
+            }
+        } else if audit_queues && i.session.check_failures().is_empty() {
             if let Ok(output) = &mut rules {
                 let audit = audit.complete(i.config);
                 output

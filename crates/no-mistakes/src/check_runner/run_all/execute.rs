@@ -1,5 +1,5 @@
 use super::{prepared::PreparedCheckInputs, setup::CheckPlan, AnalysisOptions};
-use crate::check_parallel::{run_domain_checks_with_catalogs, DomainCheckInputs, DomainResults};
+use crate::check_parallel::{DomainCheckInputs, DomainResults};
 use anyhow::Result;
 use no_mistakes::codebase::{
     analysis_session::AnalysisSession, check_facts::CheckFactMap, dependencies::graph::DepGraph,
@@ -16,16 +16,41 @@ pub(super) struct ExecuteInputs<'a> {
     pub(super) prepared: &'a PreparedCheckInputs,
     pub(super) check_plan: &'a CheckPlan,
     pub(super) fs_files: &'a [PathBuf],
-    pub(super) facts: &'a CheckFactMap,
     pub(super) dependency_graph: Option<Arc<DepGraph>>,
     pub(super) sources: &'a Arc<SourceStore>,
     pub(super) defer_suppression: bool,
     pub(super) options: &'a AnalysisOptions,
 }
 
-pub(super) fn run_domain_checks(input: ExecuteInputs<'_>) -> Result<DomainResults> {
+pub(super) fn run_domain_checks(
+    facts: &mut CheckFactMap,
+    allow_release: bool,
+    input: ExecuteInputs<'_>,
+) -> Result<DomainResults> {
+    no_mistakes::perf_trace::trace("check.analysis", || {
+        let mut pending = None;
+        let mut checks = crate::check_parallel::begin(
+            domains(&input, facts),
+            input.options,
+            allow_release.then_some(&mut pending),
+        )?;
+        if let Some(stage) = pending {
+            crate::invocation::check_timeout()?;
+            if let Some(observer) =
+                crate::diagnostics::current().filter(|observer| observer.detailed())
+            {
+                observer.increment("check.postgres_graph_stages", 1);
+            }
+            facts.release_before_postgres();
+            stage.finish(&domains(&input, facts), &mut checks)?;
+        }
+        Ok(checks)
+    })
+}
+
+fn domains<'a>(input: &'a ExecuteInputs<'_>, facts: &'a CheckFactMap) -> DomainCheckInputs<'a> {
     let prepared = input.prepared;
-    let inputs = DomainCheckInputs {
+    DomainCheckInputs {
         session: input.session.clone(),
         root: input.root,
         config_path: input.config_path,
@@ -36,11 +61,11 @@ pub(super) fn run_domain_checks(input: ExecuteInputs<'_>) -> Result<DomainResult
         unique_exports_enabled: input.check_plan.unique_exports_enabled,
         filesystem_rules_enabled: input.check_plan.filesystem_rules_enabled,
         discovered_files: input.fs_files,
-        facts: input.facts,
+        facts,
         prepared_playwright: prepared.playwright.as_ref(),
         prepared_react: &prepared.react,
         prepared_graph: input.check_plan.prepared_graph.as_ref(),
-        dependency_graph: input.dependency_graph,
+        dependency_graph: input.dependency_graph.clone(),
         prepared_tsconfig: &prepared.tsconfig,
         prepared_tsconfig_catalog: &prepared.tsconfig_catalog,
         visible_paths: prepared.visible_paths.as_ref(),
@@ -53,8 +78,5 @@ pub(super) fn run_domain_checks(input: ExecuteInputs<'_>) -> Result<DomainResult
         workflow_documents: prepared.workflow_documents.as_deref(),
         tsconfig_gate_project_inputs: prepared.tsconfig_gate_project_inputs.as_ref(),
         defer_suppression: input.defer_suppression,
-    };
-    no_mistakes::perf_trace::trace("check.analysis", || {
-        run_domain_checks_with_catalogs(inputs, input.options)
-    })
+    }
 }

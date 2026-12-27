@@ -1,4 +1,3 @@
-use super::graph_rules::graph_rule_findings_with_session;
 use super::helpers::{storybook_findings, StorybookFindingsRequest};
 use super::independent::{IndependentRuleRequest, RuleChunk};
 use super::{
@@ -125,7 +124,8 @@ mod tests;
 
 pub(super) fn graph_rules(req: &IndependentRuleRequest<'_>) -> Result<RuleChunk> {
     let collect = || {
-        graph_rule_findings_with_session(
+        graph_rules::collect_stage(
+            req.stage,
             graph_rules::GraphRuleRequest {
                 root: req.root,
                 config: req.config,

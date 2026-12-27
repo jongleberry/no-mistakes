@@ -123,6 +123,7 @@ fn run_gap(
         None,
         None,
         false,
+        super::GraphStage::All,
     )
     .expect("fragment escape runs when one file exhausts value flow")
     .findings;

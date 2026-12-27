@@ -176,7 +176,8 @@ pub fn run_check_with_config_facts_playwright_and_graph(
     inputs: PreparedRulesCheck<'_>,
     dependency_graph: Option<&DepGraph>,
 ) -> Result<Vec<RuleFinding>> {
-    Ok(execution::run(inputs, dependency_graph, None, false)?.findings)
+    let stage = super::GraphStage::All;
+    Ok(execution::run(inputs, dependency_graph, None, false, stage)?.findings)
 }
 
 #[doc(hidden)]
@@ -186,7 +187,12 @@ pub fn run_check_with_config_facts_playwright_and_graph_with_suppression(
     sources: &crate::codebase::ts_source::SourceStore,
     defer_suppression: bool,
 ) -> Result<PreparedRuleFindings> {
-    execution::run(inputs, dependency_graph, Some(sources), defer_suppression)
+    inputs.run_stage(
+        dependency_graph,
+        sources,
+        defer_suppression,
+        super::GraphStage::All,
+    )
 }
 
 #[cfg(feature = "test-support")]

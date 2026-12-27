@@ -35,6 +35,7 @@ fn missing_aggregate_playwright_prerequisite_is_incomplete_without_standalone_re
         sources: &sources,
         dependency_graph: None,
         defer_suppression: false,
+        stage: crate::codebase::rules::GraphStage::All,
     })
     .unwrap();
     assert!(output.findings.is_empty());

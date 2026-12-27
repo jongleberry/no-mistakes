@@ -27,6 +27,11 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
     "no-single-enqueue-in-loop",
     "queue-rate-limit-error-delay",
     queue_no_enqueue_in_transaction::RULE_ID,
+];
+
+/// Only these consumers run after exclusive TS indexes can be released.
+/// Keep the two owners of the held-client projection together at the front.
+pub(super) const POSTGRES_GRAPH_CONSUMERS: &[&str] = &[
     crate::codebase::rules::postgres_held_client::RULE_ID,
     crate::codebase::rules::postgres_explain_write_rollback::RULE_ID,
     "postgres-no-mutable-sql-registry",
@@ -37,17 +42,25 @@ pub(super) const GRAPH_CONSUMERS: &[&str] = &[
 fn configured_graph_consumers(
     config: &crate::config::v2::NoMistakesConfig,
 ) -> impl Iterator<Item = &'static str> + '_ {
-    GRAPH_CONSUMERS.iter().copied().filter(move |consumer| {
-        if *consumer == postgres_sql_fragment_escape::RULE_ID {
-            postgres_sql_fragment_escape::demands_analysis(config)
-        } else if *consumer == crate::codebase::rules::test_no_live_repository_scan::RULE_ID {
-            crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(config)
-        } else if *consumer == crate::codebase::rules::postgres_explain_write_rollback::RULE_ID {
-            crate::codebase::rules::postgres_explain_write_rollback::graph_plan(config).is_some()
-        } else {
-            config.rule_configured(consumer)
-        }
-    })
+    GRAPH_CONSUMERS
+        .iter()
+        .chain(POSTGRES_GRAPH_CONSUMERS)
+        .copied()
+        .filter(move |consumer| {
+            if *consumer == postgres_sql_fragment_escape::RULE_ID {
+                postgres_sql_fragment_escape::demands_analysis(config)
+            } else if *consumer == crate::codebase::rules::test_no_live_repository_scan::RULE_ID {
+                crate::codebase::rules::test_no_live_repository_scan::has_typescript_application(
+                    config,
+                )
+            } else if *consumer == crate::codebase::rules::postgres_explain_write_rollback::RULE_ID
+            {
+                crate::codebase::rules::postgres_explain_write_rollback::graph_plan(config)
+                    .is_some()
+            } else {
+                config.rule_configured(consumer)
+            }
+        })
 }
 
 // Value-flow failures leave correspondence and import-only checks runnable.

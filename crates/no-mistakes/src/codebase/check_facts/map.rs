@@ -1,4 +1,5 @@
 mod access;
+mod postgres_stage;
 mod types;
 #[path = "map_views.rs"]
 mod views;

@@ -13,6 +13,12 @@ use anyhow::Result;
 use std::path::Path;
 
 mod prepared;
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum GraphStage {
+    All,
+    BeforePostgres,
+    Postgres,
+}
 pub use prepared::GraphRuleRequest;
 mod standalone;
 

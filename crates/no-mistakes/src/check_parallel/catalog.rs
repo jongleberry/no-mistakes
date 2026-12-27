@@ -20,6 +20,14 @@ pub fn run_domain_checks_with_catalogs(
     inputs: DomainCheckInputs<'_>,
     options: &AnalysisOptions,
 ) -> Result<DomainResults> {
+    begin(inputs, options, None)
+}
+
+pub(crate) fn begin(
+    inputs: DomainCheckInputs<'_>,
+    options: &AnalysisOptions,
+    pending: Option<&mut Option<super::Pending>>,
+) -> Result<DomainResults> {
     let full_run = options.only.is_empty() && options.skip.is_empty();
     let run_domain_checks = |inputs| run_selected_domains(inputs, full_run);
     let Some(projection) = catalog_checks(CatalogCheckInputs {
@@ -35,6 +43,17 @@ pub fn run_domain_checks_with_catalogs(
         },
     })?
     else {
+        if let Some(slot) = pending.filter(|_| {
+            inputs.dependency_graph.is_some()
+                && inputs.session.partial_checks_enabled()
+                && super::GraphStage::can_stage(inputs.config)
+        }) {
+            return Ok(super::run_batch(
+                inputs,
+                full_run,
+                Some(slot.insert(super::Pending::default())),
+            ));
+        }
         return Ok(run_domain_checks(inputs));
     };
     record_skipped_application_gaps(&inputs, &projection)?;

@@ -81,6 +81,7 @@ fn incomplete_value_flow_keeps_fragment_escape_without_sibling_findings() {
         None,
         None,
         false,
+        super::GraphStage::All,
     )
     .expect("sibling rules keep the full call plan")
     .findings;

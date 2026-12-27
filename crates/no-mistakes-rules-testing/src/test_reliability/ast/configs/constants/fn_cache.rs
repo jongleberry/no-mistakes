@@ -14,6 +14,7 @@ pub(in super::super::super) struct FnCache {
     external_callback_fns: RefCell<FxHashMap<NodeId, bool>>,
     named_fn_boundaries: RefCell<FxHashMap<SymbolId, NamedFnBoundary>>,
     pub(in super::super) plain_cjs_exports: OnceCell<bool>,
+    pub(in super::super) import_meta_mutated: OnceCell<bool>,
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
 }
 

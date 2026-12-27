@@ -122,3 +122,35 @@ fn external_callback_param_classification_is_cached_per_function() {
     assert!(visits <= 33, "expected O(N) visits, got {visits}");
     assert!(locs.iter().any(|l| matches!(l.shape, Shape::Serial(_))));
 }
+
+#[test]
+fn recursive_callbacks_import_meta_writes_and_inline_callbacks_are_safe() {
+    assert_eq!(
+        retry_flags("function group() { test.describe.configure({ retries: 0 }); group(); }"),
+        (false, false),
+    );
+    for (body, want) in [
+        (
+            "function group() { test.describe.configure({ mode: \"serial\" }); group(); }",
+            (false, true),
+        ),
+        (
+            "function a() { test.describe.configure({ mode: \"serial\" }); b(); } function b() { a(); }",
+            (false, true),
+        ),
+        (
+            "import.meta.env = { CI: \"1\" }; const ci = Boolean(import.meta.env.CI); import.meta.env.CI = \"\"; if (ci) test.describe.configure({ mode: import.meta.env.CI ? \"parallel\" : \"serial\" });",
+            (false, true),
+        ),
+        (
+            "const ci = Boolean(import.meta.env.CI); if (ci) test.describe.configure({ mode: import.meta.env.CI ? \"parallel\" : \"serial\" });",
+            (false, false),
+        ),
+        (
+            "const ci = Boolean(process.env.CI); if (ci) [0].forEach(() => test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }));",
+            (false, true),
+        ),
+    ] {
+        assert_eq!(serial_flags(body), want, "{body}");
+    }
+}

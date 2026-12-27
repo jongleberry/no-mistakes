@@ -491,7 +491,7 @@ fn enclosing_call_guards_suppress_impossible_branches() {
         ("if (ci) { try { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); } finally {} }", true, (false, false, false)),
         ("if (ci) { (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", true, (false, false, false)),
         ("declare function choose(): boolean; if (choose()) { test.describe.serial(\"maybe\", () => {}); }", true, (false, true, false)),
-        ("declare function wrap(fn: () => void): void; if (ci) { wrap(() => { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }); }", true, (true, false, false)),
+        ("declare function wrap(fn: () => void): void; if (ci) { wrap(() => { test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); }); }", true, (false, true, false)),
     ] {
         assert_eq!(probe(body, is_pw), want, "{body}");
     }

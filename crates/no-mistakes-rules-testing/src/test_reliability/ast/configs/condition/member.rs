@@ -76,10 +76,12 @@ impl<'ast> Collector<'_, 'ast> {
             current = unwrap_ts_wrappers(member.object());
         }
         match current {
-            Expression::ImportMeta(_) => (!props.is_empty()).then(|| {
-                props.reverse();
-                ConditionKey::Member(MemberRoot::ImportMeta, props)
-            }),
+            Expression::ImportMeta(_) => {
+                (!props.is_empty() && !self.has_import_meta_write()).then(|| {
+                    props.reverse();
+                    ConditionKey::Member(MemberRoot::ImportMeta, props)
+                })
+            }
             Expression::Identifier(ident) => self.resolve_symbol_root(ident, props, depth),
             _ => None,
         }

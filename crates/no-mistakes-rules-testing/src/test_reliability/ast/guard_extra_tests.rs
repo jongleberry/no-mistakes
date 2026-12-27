@@ -79,7 +79,7 @@ fn computed_process_keys_and_iifes_preserve_safety() {
         ),
         (
             "const ci = Boolean(process.env.CI); declare function run(fn: () => void): void; if (ci) run(() => test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }));",
-            (true, false),
+            (false, true),
         ),
         ("test.describe.configure({ mode: process.env.CI === true ? \"serial\" : \"parallel\" });", (false, true)),
         ("test.describe.configure({ mode: process.env.CI === 1 ? \"serial\" : \"parallel\" });", (false, true)),

@@ -104,12 +104,13 @@ impl Collector<'_, '_> {
         if !immutable {
             return FnBoundary::Uncertain;
         }
+        if visited.contains(&sym) {
+            return FnBoundary::Uncertain;
+        }
         if let Some(cached) = self.read_constants.fn_cache.get_named_fn_boundary(sym) {
             return map_named_boundary(cached);
         }
-        if !visited.insert(sym) {
-            return FnBoundary::Uncertain;
-        }
+        visited.insert(sym);
         let boundary = self.compute_named_fn_boundary(sym, visited);
         visited.remove(&sym);
         if visited.is_empty() {

@@ -40,10 +40,8 @@ impl<'ast> Collector<'_, 'ast> {
                         || self.is_test_call(call)
                     {
                         FnBoundary::Continue(call.span)
-                    } else if call.optional && call.callee.span() == span {
-                        FnBoundary::Uncertain
                     } else {
-                        FnBoundary::Stop
+                        FnBoundary::Uncertain
                     }
                 }
                 _ => self.named_fn_boundary(fn_id, visited),
@@ -88,6 +86,8 @@ impl<'ast> Collector<'_, 'ast> {
         let mut child_span = nodes.kind(call_node).span();
         let (mut seen_expr_stmt, mut uncertain) = (false, false);
         let mut found = Vec::new();
+        let mut jumped = FxHashSet::default();
+        jumped.insert(call_node);
         let mut parents = nodes.ancestor_ids(call_node);
         while let Some(parent_id) = parents.next() {
             let parent = nodes.kind(parent_id);
@@ -113,6 +113,10 @@ impl<'ast> Collector<'_, 'ast> {
                     match b {
                         FnBoundary::Continue(span) => child_span = span,
                         FnBoundary::Jump(next) => {
+                            if !jumped.insert(next) {
+                                uncertain = true;
+                                break;
+                            }
                             (seen_expr_stmt, child_span) = (false, nodes.kind(next).span());
                             parents = nodes.ancestor_ids(next);
                         }
@@ -160,6 +164,10 @@ impl<'ast> Collector<'_, 'ast> {
                 match self.enclosing_describe_call(&mut parents, visited) {
                     FnBoundary::Continue(span) => (seen_expr_stmt, child_span) = (false, span),
                     FnBoundary::Jump(next) => {
+                        if !jumped.insert(next) {
+                            uncertain = true;
+                            break;
+                        }
                         (seen_expr_stmt, child_span) = (false, nodes.kind(next).span());
                         parents = nodes.ancestor_ids(next);
                     }

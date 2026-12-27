@@ -5,6 +5,10 @@
 Mocking an internal module can make a test exercise a dependency graph that
 production never uses. This rule limits those mocks to a declared boundary.
 
+The boundary also covers `mock.module("./dep", factory)`, `vi.mock` and `vi.doMock` from
+`bun:test`. Calling `mock(fn)` only creates a function double and leaves the module
+boundary intact.
+
 ## Disallowed
 
 ```ts

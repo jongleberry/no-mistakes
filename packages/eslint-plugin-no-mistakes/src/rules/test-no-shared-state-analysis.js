@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES } = require("./test-modules");
 
 const { unwrapExpression } = require("./async-ast");
 const { resolveVariable } = require("./async-target-bindings");
@@ -121,7 +122,7 @@ function createViMockTracker(context, mutableTopLevel) {
       if (!isFunctionNode(factory)) return;
       const object = unwrapExpression(callee.object);
       if (
-        frameworkBindingModule(object, context) !== "vitest" ||
+        !VI_MODULES.has(frameworkBindingModule(object, context)) ||
         defaultVitestReceiver(object, context)
       ) {
         return;

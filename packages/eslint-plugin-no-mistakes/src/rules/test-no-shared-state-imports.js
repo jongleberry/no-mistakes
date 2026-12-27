@@ -1,5 +1,6 @@
 "use strict";
 
+const { RUNNER_MODULES, VI_MODULES } = require("./test-modules");
 const { unwrapExpression } = require("./async-ast");
 const { isReassigned, memberPropertyName } = require("./async-target-bindings");
 const { requireResolution, requireSource } = require("./async-target-sources");
@@ -25,11 +26,11 @@ function patternNames(pattern) {
 }
 
 function recordModuleBinding(source, id, testCalleeNames, namespaces, testAliases, context) {
-  if ((source !== "vitest" && source !== "@playwright/test") || !id) return;
+  if (!RUNNER_MODULES.has(source) || !id) return;
   if (id.type === "Identifier") {
     if (context && isReassigned(id, context)) return;
-    (source === "vitest" ? namespaces : testCalleeNames).add(id.name);
-    testAliases.add(id, source === "vitest" ? "namespace" : "test");
+    (VI_MODULES.has(source) ? namespaces : testCalleeNames).add(id.name);
+    testAliases.add(id, VI_MODULES.has(source) ? "namespace" : "test");
     return;
   }
   for (const { key, local } of patternNames(id)) {
@@ -45,7 +46,7 @@ function recordMemberRequire(declaration, testCalleeNames, testAliases, context)
   if (declaration?.id?.type !== "Identifier") return false;
   const source = requireSource(init.object, context);
   const key = memberPropertyName(init);
-  if ((source !== "vitest" && source !== "@playwright/test") || !TEST_NAMES.has(key)) return false;
+  if (!RUNNER_MODULES.has(source) || !TEST_NAMES.has(key)) return false;
   if (!isReassigned(declaration.id, context)) {
     testCalleeNames.add(declaration.id.name);
     testAliases.add(declaration.id, key);

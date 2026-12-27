@@ -3,7 +3,9 @@
 const { existsSync, readFileSync, statSync } = require("node:fs");
 const { dirname, join, resolve } = require("node:path");
 const { findContainingFunction } = require("./async-ast");
-const { unwrap } = require("./test-message-expect");
+const { BUN } = require("./test-modules");
+const { moduleMember } = require("./test-no-wall-time-assertions-bindings");
+const { isExpectCallee, unwrap } = require("./test-message-expect");
 const { hasAssertionCountCheck } = require("./test-no-unfailable-assertion-count");
 const { immutableConstDef } = require("./test-no-unfailable-assertion-assertions");
 
@@ -122,6 +124,21 @@ function isAwaitedQueryVar(node, context) {
   return init.type === "AwaitExpression" || isAwaitedQueryVar(init, context);
 }
 
+const BUN_MODULES = new Set([BUN]);
+
+function jestDomAvailable(callee, context, cache) {
+  // A neighboring Jest or Vitest setup cannot establish matchers for Bun.
+  if (
+    isExpectCallee(callee, context, new Set(), BUN_MODULES, { allowGlobal: false }) ||
+    moduleMember(unwrap(callee), context)?.source === BUN
+  ) {
+    return context.options[0]?.jestDomSetup ?? hasJestDomInFile(context.sourceCode);
+  }
+  cache.fileOrSetup ??=
+    hasJestDomInFile(context.sourceCode) || hasJestDomInSetupFiles(context.filename);
+  return cache.fileOrSetup;
+}
+
 function createThrowingQueryFix(node, assertion, query, context, cache) {
   const isMulti = MULTI_QUERY_RE.test(query);
   const isFind = FIND_QUERY_RE.test(query);
@@ -138,11 +155,7 @@ function createThrowingQueryFix(node, assertion, query, context, cache) {
   const ownerFn = findContainingFunction(node);
   const inAsync = Boolean(ownerFn?.async && node.range[0] >= ownerFn.body.range[0]);
 
-  if (cache.fileOrSetup === null) {
-    cache.fileOrSetup =
-      hasJestDomInFile(context.sourceCode) || hasJestDomInSetupFiles(context.filename);
-  }
-  const hasJestDom = !isMulti && cache.fileOrSetup;
+  const hasJestDom = !isMulti && jestDomAvailable(assertion.expectCall.callee, context, cache);
   const { sourceCode } = context;
   const actualText = sourceCode.getText(assertion.actual);
   const awaitedActual =

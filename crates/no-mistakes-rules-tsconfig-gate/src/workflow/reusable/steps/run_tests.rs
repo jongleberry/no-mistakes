@@ -64,6 +64,7 @@ fn invoke(
         &mut run::RunStepState {
             projects: &mut projects,
             pristine: &mut false,
+            runner_changed: &mut false,
             step_outcomes: &mut step_outcomes,
             success: &mut success,
             failed: &mut failed,

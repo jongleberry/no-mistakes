@@ -28,6 +28,7 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
 
 pub(super) struct RunStepState<'a> {
     pub(super) projects: &'a mut BTreeSet<String>,
+    pub(super) runner_changed: &'a mut bool,
     pub(super) pristine: &'a mut bool,
     pub(super) step_outcomes: &'a mut StepOutcomes,
     pub(super) success: &'a mut StaticBool,
@@ -143,8 +144,7 @@ pub(super) fn run_step_stops_job(
     );
     // Tolerating failure cannot undo writes consumed by the next step.
     if configuration.continue_on_error && matches!(uncertainty, Some(Uncertainty::RunnerFile)) {
-        *state.indeterminate = true;
-        return true;
+        *state.runner_changed = true;
     }
     if !command_scan::shell_body_has_safe_static_shape(&run) {
         return unresolved_step_stops_job(configuration, state);

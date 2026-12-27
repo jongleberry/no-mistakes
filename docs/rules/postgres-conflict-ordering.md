@@ -38,6 +38,15 @@ verdict ledger, that targetless clause stays a violation when a trailing
 interpolation leaves an opaque tail. An order finding in the same situation
 still abstains. See [SQL verdicts](../postgres-sql-verdicts.md).
 
+A plain `SELECT *` (or matching `alias.*`) over a single `unnest(...)` of
+one-dimensional scalar arrays expands to those argument positions, with or
+without a column alias list, so `ORDER BY 1, 2, 3` is checked against the
+catalog key order like explicit columns. Wrong or missing orders and mismatched
+target column counts remain ordinary findings. Any other wildcard (joins,
+additional sources, plain tables, multi-dimensional, untyped, or custom-type
+arrays, extra ordinal-number columns, or alias mismatches) cannot be mapped and is
+reported through `unanalyzableSql` instead of as an ordinary violation.
+
 ## Valid example
 
 ```jsonc

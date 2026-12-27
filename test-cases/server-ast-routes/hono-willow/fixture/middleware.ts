@@ -1,0 +1,12 @@
+import { Hono } from "hono";
+const app = new Hono();
+const pass = async (_, next) => next();
+const make = () => pass;
+const auth = { make, pass };
+app.use(pass);
+app.use(make());
+app.use(auth.make());
+app.use(async (_, next) => next());
+app.use(function (_, next) { return next(); });
+app.use(auth["pass"]);
+app.use(auth.pass, pass);

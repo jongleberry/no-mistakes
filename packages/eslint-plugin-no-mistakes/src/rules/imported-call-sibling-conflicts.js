@@ -1,8 +1,12 @@
 "use strict";
 
 const { unwrapExpression } = require("./async-ast");
-const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
-const { literalString, propertyName } = require("./module-mock-helpers");
+const {
+  isForbiddenPropertyPresent,
+  resolveStaticLiteral,
+  staticKey,
+} = require("./sibling-option-properties");
+const { hasStandaloneConflict } = require("./standalone-sibling-conflicts");
 
 const MAX_OBJECT_PATH_SEGMENTS = 16;
 
@@ -71,12 +75,6 @@ function compileForbiddenSiblingOptions(entries) {
   return compiled.length > 0 ? compiled : undefined;
 }
 
-function staticKey(property) {
-  if (property.type !== "Property") return null;
-  if (property.computed) return literalString(unwrapExpression(property.key));
-  return propertyName(property.key);
-}
-
 // Left-to-right walk. A later spread or dynamic computed key clears earlier
 // entries because it could overwrite them; keys written after it remain proven.
 function effectiveProperties(objectExpr) {
@@ -109,65 +107,21 @@ function resolveNestedObject(rootObject, objectPath) {
   return current;
 }
 
-function findVariable(sourceCode, identifier) {
-  if (!sourceCode?.getScope) return null;
-  let scope = sourceCode.getScope(identifier);
-  while (scope) {
-    const variable = scope.variables.find((candidate) => candidate.name === identifier.name);
-    if (variable) return variable;
-    scope = scope.upper;
-  }
-  return null;
+function matchesWhen(property, entry, sourceCode) {
+  if (property?.kind !== "init") return false;
+  const resolved = resolveStaticLiteral(property.value, sourceCode);
+  return resolved.known && resolved.value === entry.whenValue;
 }
 
-function hasLaterWrite(variable) {
-  return variable.references.some((reference) => reference.isWrite() && !reference.init);
-}
-
-function resolveStaticLiteral(node, sourceCode, seen = new Set()) {
-  const current = unwrapExpression(node);
-  if (!current) return { known: false };
-  if (current.type === "Literal") {
-    if (current.regex || typeof current.value === "bigint") return { known: false };
-    return { known: true, value: current.value };
+function hasConflict(object, entry, sourceCode, standalone) {
+  if (standalone) {
+    return hasStandaloneConflict(object, entry, sourceCode);
   }
-  if (current.type === "TemplateLiteral" && current.expressions.length === 0) {
-    const cooked = current.quasis[0]?.value?.cooked;
-    return cooked == null ? { known: false } : { known: true, value: cooked };
-  }
-  if (
-    current.type === "UnaryExpression" &&
-    (current.operator === "+" || current.operator === "-")
-  ) {
-    const inner = unwrapExpression(current.argument);
-    if (inner?.type === "Literal" && typeof inner.value === "number") {
-      return { known: true, value: current.operator === "-" ? -inner.value : +inner.value };
-    }
-    return { known: false };
-  }
-  if (current.type === "Identifier") {
-    const variable = findVariable(sourceCode, current);
-    if (!variable || seen.has(variable) || variable.defs.length !== 1) return { known: false };
-    const def = variable.defs[0];
-    if (
-      def.type !== "Variable" ||
-      def.parent?.kind !== "const" ||
-      def.node?.id?.type !== "Identifier" ||
-      !def.node.init ||
-      hasLaterWrite(variable)
-    ) {
-      return { known: false };
-    }
-    seen.add(variable);
-    return resolveStaticLiteral(def.node.init, sourceCode, seen);
-  }
-  return { known: false };
-}
-
-function isForbiddenPropertyPresent(property, sourceCode) {
-  if (!property) return false;
-  if (property.kind !== "init") return true;
-  return !isDefinitelyUndefinedValue(property.value, sourceCode);
+  const props = effectiveProperties(object);
+  return (
+    matchesWhen(props.get(entry.whenProperty), entry, sourceCode) &&
+    isForbiddenPropertyPresent(props.get(entry.forbidProperty), sourceCode)
+  );
 }
 
 function findSiblingOptionConflicts(optionsArg, target, sourceCode) {
@@ -178,13 +132,8 @@ function findSiblingOptionConflicts(optionsArg, target, sourceCode) {
   for (const entry of target.forbiddenSiblingOptions) {
     const targetObject = resolveNestedObject(rootObject, entry.objectPath);
     if (!targetObject) continue;
-    const props = effectiveProperties(targetObject);
-    const whenProp = props.get(entry.whenProperty);
-    if (!whenProp || whenProp.kind !== "init") continue;
-    const resolved = resolveStaticLiteral(whenProp.value, sourceCode);
-    if (!resolved.known || resolved.value !== entry.whenValue) continue;
-    const forbidProp = props.get(entry.forbidProperty);
-    if (!isForbiddenPropertyPresent(forbidProp, sourceCode)) continue;
+    if (!hasConflict(targetObject, entry, sourceCode, target.optionsPosition === undefined))
+      continue;
     const prefix = entry.objectPath.length > 0 ? `${entry.objectPath.join(".")}.` : "";
     conflicts.push({
       entry,

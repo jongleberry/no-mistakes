@@ -29,12 +29,14 @@ crate-type = ["rlib"]
 globset = "0.4"
 jsonc-parser = { version = "0.34", features = ["serde", "serde_json"] }
 no-mistakes-rule-kernel.workspace = true
-no-mistakes-rules-actions.workspace = true
+no-mistakes-actions-engine.workspace = true
 no-mistakes-workflow-topology.workspace = true
 rayon = "1.10"
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 serde_yaml = "0.9"
+tree-sitter = "=0.27.3"
+tree-sitter-bash = "=0.25.1"
 
 [dev-dependencies]
 ignore = "0.4"

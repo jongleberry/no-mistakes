@@ -1,0 +1,12 @@
+tests:
+  vitest:
+    configs: controls.config.ts
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: mocked.test.ts
+        - function:
+            file: barrel.ts
+            symbol: sweep

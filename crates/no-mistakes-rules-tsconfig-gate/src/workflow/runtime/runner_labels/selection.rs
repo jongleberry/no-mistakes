@@ -10,6 +10,15 @@ pub(super) struct StaticRunnerSelection {
     pub(super) labels: Vec<String>,
 }
 
+pub(in crate::workflow) fn hosted_path(job: &Value, inputs: &InputState) -> bool {
+    job.get("container").is_none()
+        && static_runner_selection(job.as_mapping(), inputs).is_some_and(|runner| {
+            runner.group.is_none()
+                && matches!(runner.labels.as_slice(), [label] if
+                    super::github_hosted_runner_platform(label) != super::RunnerPlatform::Unknown)
+        })
+}
+
 pub(super) fn static_runner_selection(
     job: Option<&Mapping>,
     inputs: &InputState,

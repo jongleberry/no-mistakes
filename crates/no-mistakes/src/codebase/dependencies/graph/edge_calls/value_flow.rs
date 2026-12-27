@@ -85,6 +85,7 @@ mod returned;
 #[path = "value_flow/values.rs"]
 mod values;
 pub(super) use refine::refine_value_calls;
+include!("value_flow/runtime_callbacks.rs");
 #[path = "value_flow/exports.rs"]
 mod exports;
 #[path = "value_flow/factory_bindings.rs"]

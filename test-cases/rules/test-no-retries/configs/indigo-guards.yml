@@ -1,0 +1,19 @@
+tests:
+  vitest:
+    configs:
+      - flock.config.ts
+      - mirror.config.ts
+      - mirror-positive.config.ts
+  playwright:
+    configs:
+      - echo.config.ts
+      - aviary.config.ts
+      - overlay.config.ts
+      - positive.config.ts
+      - inspect-positive.config.ts
+      - amend.config.ts
+      - choose.config.ts
+      - alter.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository

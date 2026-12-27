@@ -177,6 +177,17 @@ rule:
         kind: string_literal
         pattern: $VAL
 ---
+id: actions-rule-id
+language: rust
+files:
+  - crates/no-mistakes-actions-engine/src/ids.rs
+rule:
+  kind: const_item
+  has:
+    field: value
+    kind: string_literal
+    pattern: $VAL
+---
 id: fixture-string
 language: rust
 rule:
@@ -532,6 +543,8 @@ function needlesForPaths(targetPaths) {
   if (!Array.isArray(targetPaths) || targetPaths.length === 0) return null;
   const needles = new Set();
   for (const filePath of targetPaths) {
+    // A parent #[path] names the entry file, never its nested module basenames.
+    if (filePath.endsWith(".rs")) needles.add("#[path");
     const base = path.posix.basename(filePath);
     if (base) needles.add(base.endsWith(".snap") ? base.slice(0, -5) : base);
     if (filePath.startsWith("fixtures/") || filePath.startsWith("test-cases/")) {
@@ -803,6 +816,116 @@ function resolveBareFixtureRoots(ctx) {
   }
 }
 
+const MODULE_RULES = `id: module
+language: rust
+rule:
+  kind: mod_item
+  has:
+    field: name
+    pattern: $NAME
+  any:
+    - follows:
+        kind: attribute_item
+        has:
+          kind: attribute
+          all:
+            - has:
+                kind: identifier
+                regex: "^path$"
+            - has:
+                kind: string_literal
+                pattern: $VAL
+        stopBy:
+          not:
+            kind: attribute_item
+    - kind: mod_item
+---
+id: conditional-path
+language: rust
+rule:
+  kind: string_literal
+  follows:
+    regex: '^=$'
+    follows:
+      kind: identifier
+      regex: '^path$'
+  inside:
+    kind: attribute_item
+    stopBy: end
+    has:
+      kind: attribute
+      has:
+        kind: identifier
+        regex: '^cfg_attr$'
+    precedes:
+      kind: mod_item
+      pattern: $MOD
+      stopBy:
+        not:
+          kind: attribute_item`;
+
+// Parse only files reached by a cross-crate #[path], in batches by depth.
+// Explicit paths reset the module directory. Ordinary foo.rs and foo/mod.rs
+// both resolve their children under foo/.
+function recordNestedModules(ctx) {
+  const seen = new Set();
+  while (ctx.modules.length) {
+    const batch = ctx.modules.splice(0).filter(({ file, dir, owner }) => {
+      const key = JSON.stringify([file, dir, owner]);
+      if (seen.has(key) || !fs.existsSync(path.join(ctx.repoRoot, file))) return false;
+      seen.add(key);
+      return true;
+    });
+    if (!batch.length) break;
+    const files = [...new Set(batch.map(({ file }) => file))];
+    const stdout = execFileSync(
+      "ast-grep",
+      ["scan", "--inline-rules", MODULE_RULES, "--json=compact", ...files],
+      { cwd: ctx.repoRoot, encoding: "utf8", maxBuffer: 64 * 1024 * 1024, timeout: 30_000 },
+    );
+    const matches = Map.groupBy(JSON.parse(stdout || "[]"), (m) => m.file.replaceAll("\\", "/"));
+    for (const entry of batch) {
+      enqueueChildren(ctx, entry, matches.get(entry.file) ?? []);
+    }
+  }
+}
+
+function enqueueChildren(ctx, entry, items) {
+  const parents = [];
+  // CI must cover both outcomes of cfg_attr, including multiple alternatives.
+  const conditional = Map.groupBy(
+    items.filter((m) => m.ruleId === "conditional-path"),
+    (m) => m.metaVariables.single.MOD.range.byteOffset.start,
+  );
+  items.sort((a, b) => a.range.byteOffset.start - b.range.byteOffset.start);
+  for (const item of items) {
+    if (item.ruleId !== "module") continue;
+    while (parents.length && !isWithinRange(item, parents.at(-1).item)) parents.pop();
+    const { NAME, VAL } = item.metaVariables.single;
+    const name = NAME.text.replace(/^r#/, "");
+    const overrides = conditional.get(item.range.byteOffset.start) ?? [];
+    const dirs = new Set();
+    for (const attr of [VAL, ...overrides]) {
+      // Outside inline modules, explicit paths are relative to the source file,
+      // whereas ordinary children of foo.rs live under foo/.
+      const roots = parents.at(-1)?.dirs ?? [attr ? path.posix.dirname(entry.file) : entry.dir];
+      for (const dir of roots) {
+        const base = resolveRepoRelative(dir, attr ? unquoteRustString(attr.text) : name);
+        if (!base) continue;
+        if (!item.text.endsWith(";")) {
+          dirs.add(base);
+          continue;
+        }
+        for (const file of attr ? [base] : [`${base}.rs`, `${base}/mod.rs`]) {
+          recordOwnerPath(ctx, file, entry.owner, { compile: true });
+          ctx.modules.push({ file, dir: attr ? path.posix.dirname(file) : base, owner: entry.owner });
+        }
+      }
+    }
+    if (dirs.size) parents.push({ item, dirs });
+  }
+}
+
 function handleAstMatch(ctx, match) {
   const file = match.file.replace(/\\/g, "/");
   const member = memberForFile(file, ctx.members);
@@ -813,6 +936,9 @@ function handleAstMatch(ctx, match) {
     const resolved = resolveRepoRelative(path.posix.dirname(file), unquoteRustString(raw));
     if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
+      if (match.ruleId === "path-attr" && isOutsideMember(resolved, member)) {
+        ctx.modules.push({ file: resolved, dir: path.posix.dirname(resolved), owner: member.name });
+      }
     }
   } else if (match.ruleId === "include-manifest-concat") {
     const lit = unquoteRustString(match.metaVariables?.single?.LIT?.text);
@@ -820,10 +946,12 @@ function handleAstMatch(ctx, match) {
     if (resolved) {
       recordOwnerPath(ctx, resolved, member.name, { compile: true });
     }
-  } else if (match.ruleId === "rule-id-const") {
+  } else if (match.ruleId === "rule-id-const" || match.ruleId === "actions-rule-id") {
     const val = unquoteRustString(match.metaVariables?.single?.VAL?.text);
     if (val && /^[a-z0-9-]+$/.test(val)) {
-      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, member.name);
+      // The engine declares these IDs, but the rule crate runs their fixtures.
+      const owner = match.ruleId === "actions-rule-id" ? "no-mistakes-rules-actions" : member.name;
+      addOwner(ctx.prefixOwners, `test-cases/rules/${val}/`, owner);
     }
   } else if (match.ruleId === "fixture-string") {
     recordFixtureString(ctx, file, member, match.text);
@@ -862,12 +990,14 @@ function derivePathOwners(repoRoot, graph, expandReverseDeps, { targetPaths } = 
     members: graph.members,
     exactOwners,
     prefixOwners,
+    modules: [],
     bareRootFiles: new Map(),
     candidateFiles,
     targetPaths,
     deferredBareOwners: new Map(),
   };
   for (const match of matches) handleAstMatch(ctx, match);
+  recordNestedModules(ctx);
   resolveBareFixtureRoots(ctx);
   collectInstaSnapshots(matches, graph.members, snapshotOwners);
   pruneSharedContainers(exactOwners, prefixOwners, dynamicBases, graph, expandReverseDeps);
@@ -924,9 +1054,4 @@ function extraOwnersFromIndex(index, filePath) {
   return [...owners].sort();
 }
 
-export {
-  derivePathOwners,
-  extraOwnersFromIndex,
-  isWorkspaceWide,
-  snapshotOwnersFromIndex,
-};
+export { derivePathOwners, extraOwnersFromIndex, isWorkspaceWide, snapshotOwnersFromIndex };

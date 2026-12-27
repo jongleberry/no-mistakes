@@ -52,6 +52,11 @@ pub struct ImportBinding {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub evidence_only: bool,
+    pub reexports: HashMap<String, (String, String)>,
+    pub route_bindings: std::collections::HashSet<String>,
+    pub route_mounts: HashMap<String, Vec<(usize, usize)>>,
+    pub hono_mount_lines: HashMap<usize, usize>,
     pub hono_exports: HashMap<String, HonoExport>,
     pub hono_imports: Vec<HonoImport>,
     pub bindings: HashMap<String, Binding>,
@@ -65,8 +70,16 @@ pub struct FileFacts {
 
 #[derive(Debug, Clone)]
 pub enum HonoExport {
+    PathBuilder(Option<String>),
     Handler,
     Path(String),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum HonoArgument {
+    Value,
+    VerbCall,
+    UseCall,
 }
 
 /// A first argument from another module may select a path or register a
@@ -78,5 +91,28 @@ pub struct HonoImport {
     pub previous: Option<usize>,
     pub fallback: Option<String>,
     pub select_only: bool,
+    pub argument: HonoArgument,
     pub sites: Vec<RouteSite>,
+}
+
+impl FileFacts {
+    pub(super) fn record_mount(
+        &mut self,
+        parent: &str,
+        child: String,
+        prefix: &str,
+        route_line: Option<usize>,
+    ) {
+        if let Some(line) = route_line {
+            self.route_mounts
+                .entry(parent.to_owned())
+                .or_default()
+                .push((self.mounts.len(), line));
+        }
+        self.mounts.push(MountSite {
+            parent: parent.to_owned(),
+            child,
+            prefix: Some(prefix.to_owned()),
+        });
+    }
 }

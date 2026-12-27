@@ -11,6 +11,7 @@ const optionsSchema = {
     inferNullableFromTopLevelEntityPath: { type: "boolean" },
     topLevelEntityPathPatterns: { type: "array", items: { type: "string" } },
     getterPathPatterns: { type: "array", items: { type: "string", minLength: 1 } },
+    getterPathPatternsOnlyForInferred: { type: "boolean" },
     unanalyzable: { enum: ["finding", "ignore"] },
   },
   required: ["getterCalleePatterns", "requiredWrapperCallee"],

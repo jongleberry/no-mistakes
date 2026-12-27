@@ -6,7 +6,7 @@ pub mod source_lines;
 pub use scan::{check_parsed, check_source};
 pub use source_lines::{mapping_key_line, yaml_parse_line};
 
-pub const RULE_ID: &str = "github-actions-composite-step-schema";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_COMPOSITE_STEP_SCHEMA as RULE_ID;
 
 pub const DEFAULT_INCLUDE: &[&str] = &[
     ".github/actions/**/action.yml",

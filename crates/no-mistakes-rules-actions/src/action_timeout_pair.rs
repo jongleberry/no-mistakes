@@ -13,7 +13,7 @@ pub mod yaml;
 pub use scan::check_parsed;
 pub use yaml::wrapper_rel;
 
-pub const RULE_ID: &str = "github-actions-action-timeout-pair";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_ACTION_TIMEOUT_PAIR as RULE_ID;
 
 pub const DEFAULT_INCLUDE: &[&str] = &[
     ".github/workflows/**/*.yml",

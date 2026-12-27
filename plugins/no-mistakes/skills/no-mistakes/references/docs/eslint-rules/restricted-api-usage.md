@@ -123,6 +123,24 @@ client.send(new ListEntriesCommand({ cursor }));
   the same declaration are not reported separately. Later uses of an imported
   binding, `require()` and `import()` report as they do without this option. The
   target still needs `importedNamePattern`; use `".*"` to restrict every name.
+- `allowDynamicImports` defaults to `false` and requires `source` or `sourcePattern`.
+  Set it on a target to allow all matching `import()` expressions, including
+  ordinary runtime loads. Limit the configuration to test files if only tests
+  need this exception. With `includeTypeImports: true`, the following target
+  rejects static namespace and type-only imports while allowing
+  `vi.mock(import("pkg"), () => ({}))`.
+
+  ```json
+  {
+    "source": "pkg",
+    "importedNamePattern": "^$",
+    "allImportDeclarations": true,
+    "allowDynamicImports": true
+  }
+  ```
+
+  Other matching targets, `require()`, re-exports and the independent
+  `reportComputedSpecifiers` check remain active.
 - `includeSubpaths`: optional boolean, default `false`. Requires `source` or
   `sourcePattern`. The target also matches `name/...` for every check, for the
   `source` or for each name the pattern matches: `"pkg"` covers `"pkg/resource"`
@@ -141,8 +159,8 @@ client.send(new ListEntriesCommand({ cursor }));
   re-exports match the original name. Matching namespace member reads and
   destructured keys report the access itself; direct imported calls also report.
 - Wildcard and namespace re-exports, dynamic imports, and global `require`
-  loads report any configured source, because their export contents cannot be
-  name-matched.
+  loads report any configured source by default because their export contents
+  cannot be name-matched.
 - `callNamePattern`: optional JavaScript regular expression for a direct callee
   name or static member property. This explicitly asserts a lexical restriction:
   it also reports unrelated imports, local functions, shadowed bindings, and

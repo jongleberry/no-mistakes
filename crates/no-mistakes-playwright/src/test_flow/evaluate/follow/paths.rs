@@ -1,6 +1,6 @@
 use super::{Effects, Frame, Modules, Runtime};
 use crate::test_flow::evaluate::calls::{
-    check_thrown, has_opaque, is_opaque, tracked_container_fixture,
+    check_thrown, has_opaque, is_opaque, is_pending_or_awaited_callback, tracked_container_fixture,
 };
 use crate::test_flow::evaluate::helpers;
 use crate::test_flow::{
@@ -67,7 +67,7 @@ impl<'a> Frame<'a> {
                     helpers::bind_target(&mut self.bindings, target, value)?;
                 }
                 Statement::Call(_, value) => {
-                    self.value(value, self.call_line, modules, effects)?;
+                    self.discard(value, self.call_line, modules, effects)?;
                 }
                 Statement::Throw(_, value) => {
                     let val = self.value(value, self.call_line, modules, effects)?;
@@ -129,11 +129,10 @@ impl<'a> Frame<'a> {
         returned_opaque: &mut bool,
     ) -> Result<(), &'static str> {
         let value = self.value(value, self.call_line, modules, effects)?;
-        if tracked_container_fixture(&value) {
+        if tracked_container_fixture(&value) || is_pending_or_awaited_callback(&value) {
             return Err("could not establish which value the helper returns");
         }
-        // The branches' values are dropped, so an unresolved event
-        // would no longer be reported where the caller uses it.
+        // Dropped branch values must still report an unresolved event.
         if matches!(value, Runtime::UnknownEvent) {
             return Err("could not resolve the Playwright event name");
         }

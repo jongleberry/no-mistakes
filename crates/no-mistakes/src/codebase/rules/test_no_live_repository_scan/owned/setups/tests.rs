@@ -8,6 +8,7 @@ impl ConfiguredSetups {
         Self {
             root: root.to_path_buf(),
             projects: Vec::new(),
+            runtime: None,
             known: false,
             configs_known: false,
             gap: None,

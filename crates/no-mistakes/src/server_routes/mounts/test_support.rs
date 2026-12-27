@@ -4,6 +4,13 @@ use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
 pub(crate) fn resolve_mounts(facts: &HashMap<PathBuf, FileFacts>) -> Vec<ResolvedMount> {
+    resolve_with_index(facts, &mut Default::default())
+}
+
+pub(crate) fn resolve_with_index<'a>(
+    facts: &'a HashMap<PathBuf, FileFacts>,
+    imports: &mut crate::server_routes::hono_imports::ImportIndex<'a>,
+) -> Vec<ResolvedMount> {
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     let root = facts
         .keys()
@@ -17,5 +24,5 @@ pub(crate) fn resolve_mounts(facts: &HashMap<PathBuf, FileFacts>) -> Vec<Resolve
         base_url: None,
     };
     let resolver = ImportResolver::new(&tsconfig).with_visible(&visible);
-    resolve_mounts_with_resolver(facts, &resolver)
+    resolve_mounts_with_resolver(facts, imports, &resolver, |_, _| {})
 }

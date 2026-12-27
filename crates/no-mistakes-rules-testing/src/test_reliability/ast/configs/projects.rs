@@ -1,6 +1,6 @@
 use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
-use super::layers::{Config, Layer};
+use super::layers::{Config, Layer, Source};
 use super::project_list::ProjectList;
 use super::unread::Unread;
 use crate::test_reliability::Position;
@@ -24,8 +24,12 @@ impl<'ast> Collector<'_, 'ast> {
         runner: Runner,
     ) -> Vec<(Option<String>, Configs<'ast>)> {
         let mut merged = Vec::new();
-        for layer in config.parts("projects") {
-            let projects = self.layer_projects(config, &layer, runner);
+        let mut layers = config.parts("projects").into_iter().peekable();
+        while let Some(layer) = layers.next() {
+            let mut projects = self.layer_projects(config, &layer, runner);
+            if layers.peek().is_some() {
+                defer_overridable_imports(&mut projects);
+            }
             merge_layer_projects(&mut merged, projects, layer.certain);
         }
         merged
@@ -50,6 +54,20 @@ impl<'ast> Collector<'_, 'ast> {
         };
         let found = found.into_iter();
         found.map(|project| project.within(config)).collect()
+    }
+}
+
+/// Keep the import intact. Only after resolution can the rule tell whether
+/// a same-name override could change the verdict at the configured limit.
+fn defer_overridable_imports(projects: &mut [Configs<'_>]) {
+    for config in projects.iter_mut().flat_map(|project| &mut project.0) {
+        for layer in &mut config.layers {
+            if let Source::Unread(unread) = &mut layer.source {
+                if matches!(unread.position, Position::Project | Position::Projects) {
+                    unread.may_be_overridden = true;
+                }
+            }
+        }
     }
 }
 

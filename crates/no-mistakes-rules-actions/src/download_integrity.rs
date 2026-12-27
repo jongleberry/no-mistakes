@@ -8,9 +8,9 @@ mod judge;
 mod runs;
 mod url;
 mod verify;
-pub mod words;
+pub use no_mistakes_actions_engine::download_integrity::words;
 
-pub const RULE_ID: &str = "github-actions-download-integrity";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_DOWNLOAD_INTEGRITY as RULE_ID;
 
 pub(super) const DEFAULT_TRUSTED_HOSTS: &[&str] = &[
     "localhost",

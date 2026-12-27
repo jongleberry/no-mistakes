@@ -31,3 +31,17 @@ declare const env: any;
 env[a].users[b];
 env.stores[a][b];
 env[a].users.clear;
+
+// Only the conservative items.remove chain reports uncertain keys.
+declare const registry: any;
+declare function factory(): any;
+registry.items[k];
+registry[k].add;
+const { [k]: dynamicItem } = registry.items;
+factory().items.add();
+registry[k].items["add"]();
+const { add: addItem } = registry.items;
+
+// A middle wildcard accepts any key, but the named suffix must match.
+registry.groups[k][a] = b;
+registry.groups[k].save = b;

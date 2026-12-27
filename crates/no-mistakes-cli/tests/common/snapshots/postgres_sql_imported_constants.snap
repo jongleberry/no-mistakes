@@ -451,14 +451,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable-sql"
         },
         {
-          "file": "issue-8583/forms.mts",
-          "line": 9,
-          "message": "issue-8583/forms.mts:9: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
-          "rule": "postgres-sql-statement-policy",
-          "sourceLine": "export const indexUnproven = () => read(`SELECT * FROM (${names.map((t, i) => `SELECT id FROM ${t}`).join(' UNION ALL ')}) u`, [])",
-          "target": "unanalyzable-sql"
-        },
-        {
           "file": "issue-8583/origins.mts",
           "line": 15,
           "message": "issue-8583/origins.mts:15: executed SQL is not statically recoverable for statement policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
@@ -1051,6 +1043,36 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "span": [
             225,
             94
+          ],
+          "status": "proven-clear",
+          "subcheck": "statement:ALTER SYSTEM"
+        },
+        {
+          "advisory": false,
+          "application": {
+            "index": 0,
+            "name": "imported-constants"
+          },
+          "evidence": "exhaustive-union",
+          "file": "issue-8583/forms.mts",
+          "profile": {
+            "executorFactoryNames": [],
+            "executorNames": [
+              "query",
+              "read",
+              "write"
+            ],
+            "executorTypeNames": [
+              "QueryExecutor",
+              "TransactionQuery"
+            ],
+            "importSpecifier": "db",
+            "trustedSqlTags": []
+          },
+          "rule": "postgres-sql-statement-policy",
+          "span": [
+            730,
+            825
           ],
           "status": "proven-clear",
           "subcheck": "statement:ALTER SYSTEM"
@@ -2020,39 +2042,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "span": [
             591,
             694
-          ],
-          "status": "abstain",
-          "subcheck": "statement:ALTER SYSTEM"
-        },
-        {
-          "advisory": false,
-          "application": {
-            "index": 0,
-            "name": "imported-constants"
-          },
-          "file": "issue-8583/forms.mts",
-          "knownPrefix": "SELECT * FROM (sql_placeholder_1) u",
-          "profile": {
-            "executorFactoryNames": [],
-            "executorNames": [
-              "query",
-              "read",
-              "write"
-            ],
-            "executorTypeNames": [
-              "QueryExecutor",
-              "TransactionQuery"
-            ],
-            "importSpecifier": "db",
-            "trustedSqlTags": []
-          },
-          "residualReasons": [
-            "opaque-sql-tail"
-          ],
-          "rule": "postgres-sql-statement-policy",
-          "span": [
-            730,
-            825
           ],
           "status": "abstain",
           "subcheck": "statement:ALTER SYSTEM"

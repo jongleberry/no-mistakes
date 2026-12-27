@@ -16,6 +16,7 @@ impl ImportResolver<'_> {
         );
         let resolver_target = local.or_else(|| self.type_declaration(specifier, file));
         ImportClassification {
+            possible_target: None,
             resolver_target,
             workspace_recognized: workspace.recognizes_specifier_from(specifier, file),
             workspace_target,
@@ -120,11 +121,7 @@ impl ScopedImportResolver<'_> {
         &self,
         importer: &Path,
         imports: impl IntoIterator<
-            Item = (
-                &'a str,
-                Option<&'a Path>,
-                no_mistakes_ts_facts::extract::ImportKind,
-            ),
+            Item = (&'a str, Option<&'a Path>, ImportKind),
         >,
         workspace: &crate::workspace_resolution::IndexedWorkspaceMap,
         visible_files: &dyn VisiblePathLookup,
@@ -162,7 +159,12 @@ impl ScopedImportResolver<'_> {
                 }
             }
         };
-        if let Some(resolver) = self.fixed_resolver_for(importer) {
+        if self.possible_bundler(importer).is_some_and(|mode| mode.suffix) {
+            // Deleted-file recovery visits candidates without caching a resolution.
+            let mut possible = self.resolver_for(importer);
+            possible.bundler = true;
+            visit_with(&possible);
+        } else if let Some(resolver) = self.fixed_resolver_for(importer) {
             visit_with(resolver);
         } else {
             visit_with(&self.resolver_for(importer));

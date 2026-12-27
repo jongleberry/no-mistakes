@@ -13,7 +13,7 @@ pub use options::{
 };
 pub use scan::{append_duplicate_allows, check_parsed, duplicate_allow};
 
-pub const RULE_ID: &str = "github-actions-step-timeouts";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_STEP_TIMEOUTS as RULE_ID;
 
 pub const DEFAULT_INCLUDE: &[&str] = &[".github/workflows/**/*.yml", ".github/workflows/**/*.yaml"];
 

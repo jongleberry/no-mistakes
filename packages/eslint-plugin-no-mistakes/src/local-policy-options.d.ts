@@ -78,6 +78,8 @@ export interface RestrictedApiTargetFields {
   includeTypeMembers?: boolean;
   /** Report every static import and `export ... from` declaration of the target's module. */
   allImportDeclarations?: boolean;
+  /** Allow import() for this target, including typed mock specifiers. */
+  allowDynamicImports?: boolean;
   /** Also match subpaths of the target's module, such as `pkg/sub` for `pkg`. */
   includeSubpaths?: boolean;
 }
@@ -107,6 +109,8 @@ export interface ServerRequireNullableFetchWrapperOptions {
   topLevelEntityPathPatterns?: string[];
   /** Globs or `/regex/` for the getter's first argument; template expressions read as `{}`. */
   getterPathPatterns?: string[];
+  /** Restrict path filtering to inferred fetches. Explicit nullable returns bypass it. */
+  getterPathPatternsOnlyForInferred?: boolean;
   unanalyzable?: "finding" | "ignore";
 }
 
@@ -126,6 +130,7 @@ export interface ForbiddenMemberChain {
   path: string | string[];
   receiver?: string;
   mode?: ForbiddenMemberChainMode;
+  staticOnly?: boolean;
   message: string;
 }
 
@@ -162,6 +167,7 @@ export interface RequireOptionsOnImportedCallTarget {
 
 export interface RequireOptionsOnImportedCallOptions {
   targets?: RequireOptionsOnImportedCallTarget[];
+  forbiddenSiblingOptions?: ForbiddenSiblingOption[];
   message?: string;
   checkedPathPatterns?: string[];
   allowedPathPatterns?: string[];

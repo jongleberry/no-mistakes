@@ -46,6 +46,7 @@ function syncNativePackageVersions(root, version) {
   for (const name of PACKAGE_NAMES) setVersion(join(packageRoot, name, "package.json"), version);
   const mainPath = join(packageRoot, "no-mistakes", "package.json");
   const main = manifest(mainPath);
+  main.version = version;
   for (const name of PACKAGE_NAMES) main.optionalDependencies[name] = version;
   writeManifest(mainPath, main);
   for (const file of PLUGIN_MANIFESTS) replaceVersion(join(root, file), version);

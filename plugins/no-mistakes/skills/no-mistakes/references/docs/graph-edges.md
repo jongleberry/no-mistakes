@@ -12,6 +12,14 @@ The graph retains the call site and distinguishes ambiguous candidates,
 imports without a repository declaration and unproven bindings or receivers.
 Ordinary dependency graphs and test plans omit this opt-in analysis.
 
+When an npm base in TypeScript `extends` is unavailable, `dependencies` and
+`dependents` show only confirmed edges. Test plans also retain possible readers.
+For example, bundler resolution could load `ray.css#blue.css.js` for
+`./ray.css#blue.css` even when ordinary resolution finds `ray.css`.
+An explicit child mode settles suffix lookup. The missing base could still
+enable a type-only import of `./glow.json`. An explicit `resolveJsonModule`
+in the child or a readable base after the missing one settles JSON support.
+
 A direct `import.meta.glob` creates a file edge to each matching visible
 file in the request inventory, excluding the caller. Literal `{ eager: true }`
 uses `import`, while lazy loading uses `conditional-dynamic-import`. A lazy

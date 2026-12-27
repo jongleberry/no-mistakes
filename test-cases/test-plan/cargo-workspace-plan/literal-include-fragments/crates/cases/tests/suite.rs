@@ -2,6 +2,7 @@
 fn covers_literal_fragments() {
     let rows = [
         include!("cases/view_cases.rs").as_slice(),
+        include!("cases/build.rs").as_slice(),
         include!("cases/predicate_cases.rs").as_slice(),
     ];
     for group in rows {

@@ -33,6 +33,7 @@ impl PreparedTargets {
             .cloned()
             .map(|project| {
                 Ok(super::ConfigSetupData {
+                    aliases: None,
                     workspace: false,
                     filter: super::TestFilter {
                         alternatives: Vec::new(),

@@ -8,6 +8,8 @@ use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use std::collections::BTreeSet;
 use std::sync::OnceLock;
+mod actions;
+pub use actions::*;
 
 /// A rule that reads the prepared dependency graph.
 pub struct GraphRule {
@@ -16,6 +18,7 @@ pub struct GraphRule {
 }
 
 pub struct RuleSet {
+    pub actions: &'static ActionsRules,
     pub tsconfig_gate_coverage: &'static dyn TsconfigGateHooks,
     pub queue_no_enqueue_in_transaction: GraphRule,
     pub queue_rate_limit_error_delay: GraphRule,
@@ -33,8 +36,30 @@ pub(crate) fn installed() -> &'static RuleSet {
         .expect("no rule set is installed: depend on no-mistakes instead of no-mistakes-core")
 }
 
+pub(crate) fn actions() -> &'static ActionsRules {
+    installed().actions
+}
+
 // Unit tests link the core directly. Compile the production adapter against
 // this test crate so it sees the same instrumented SourceStore as the tests.
 #[cfg(test)]
 #[path = "../../../../no-mistakes-cli/src/registration/mod.rs"]
 pub(crate) mod registration;
+
+/// Dispatch through the installed adapter with the caller's prepared sources.
+macro_rules! action_diagnostics {
+    ($field:ident) => {
+        pub fn diagnostics_with_files_and_sources(
+            root: &std::path::Path,
+            config: &crate::config::v2::NoMistakesConfig,
+            files: &[std::path::PathBuf],
+            sources: &crate::codebase::ts_source::SourceStore,
+            defer_suppression: bool,
+        ) -> anyhow::Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
+            use crate::codebase::rules::{github_actions_host::NoMistakesActionsHost, rule_set};
+            let host = NoMistakesActionsHost::new(root, config, sources);
+            (rule_set::actions().$field.diagnostics)(&host, files, defer_suppression)
+        }
+    };
+}
+pub(crate) use action_diagnostics;

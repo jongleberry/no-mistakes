@@ -104,6 +104,178 @@ a user action or confirm a navigation. When a test callback contains a
 statement or expression that cannot be lowered, the `incomplete` entry names it
 and its line.
 
+Logging ordinary values such as `console.log({ hasRows: rows.length > 0 })`
+or `console.log([user?.name])` stays clean. The rule checks nested expressions,
+including computed keys and spreads, for page operations and calls that could
+run a navigating callback. An operation it cannot follow makes the test
+`incomplete`.
+
+In synchronous and asynchronous callbacks, storing a parameter in a local
+array (`push` or `unshift`), Set (`add`) or Map (`set`) is safe on its own.
+This assumes the collection is used directly for recognized writes or
+logging. Installing an accessor can change what a later write does.
+If a method is replaced or the collection escapes through an alias, a call
+such as `tabs.push(p)` could navigate and the flow is `incomplete`.
+The rule tracks the whole collection after a write. For example,
+`tabs.push(p)` followed by `tabs[0].goto('/garden')` makes the test
+`incomplete`. The rule cannot distinguish individual slots or keys.
+
+An unused result can still hide an action. For example, if `act` clicks a
+button, `const result = { started: act(sessionPage) }` runs it immediately
+and makes the flow `incomplete`. The same applies inside array elements,
+computed keys, spreads, template substitutions, call arguments and class
+static initializers. The rule checks both possible branches when the value
+of a condition is unknown.
+
+Storing `{ start: () => act(sessionPage) }` does not run the function.
+Function bodies and parameter defaults wait for invocation. Class instance
+fields wait for construction, even though their computed keys run when the
+class is defined.
+
+A mapper can replace a page with an object whose methods have different
+effects. The rule reports `incomplete` when a callback constructs an object
+from a tracked value inside `map`, `flatMap`, `reduce` or `reduceRight`.
+For example, `[p].map(item => new Panel(item))[0].accept()` could click a
+button. An identity mapper alone does not introduce that uncertainty.
+
+Conditions can also run actions before a branch starts. If `act` clicks a
+button, `if (Boolean(act(sessionPage)))` reports `incomplete` even without
+`await`. Checking `Boolean(act)` only reads the function and stays clean.
+The same distinction applies to loop headers and switch expressions.
+
+Passing a callback to an unknown helper can run it. For example,
+`{ started: invoke(act) }` reports `incomplete` if `act` may click a button.
+A template tag receives its substitutions as arguments and can invoke them
+too. Plain string interpolation, storing `{ act }` and logging the function
+stay clean.
+
+A local alias of a known plain value remains safe. For example,
+`const text = label` still permits `text.trim()` when `label` is a string.
+Creating a nested function and leaving it unused does not run its body.
+`const ignored = pages.map(visit)` runs `visit` immediately.
+A possible page action there makes the flow `incomplete` even if the test
+never reads `ignored`.
+
+`Promise.all([act])` preserves the function. The check follows it through
+destructuring and checks a later call. In `Promise.all([act(sessionPage)])`
+the call has already run, even if the result is ignored.
+
+A getter runs on access, including through a local alias, destructuring
+or a spread. For example, `console.log({ ...source })` reads enumerable
+getters, while `console.log(source)` leaves them alone.
+A getter that calls `act(sessionPage)` makes the flow
+`incomplete` when read. Returning the function itself stays clean.
+
+An operation named `find` or `trim` on a page object can navigate, even
+when the test awaits its result later. The rule checks the receiver before
+treating such a method as synchronous. For example, `(s: string) => s.trim()`
+is an ordinary formatter. An array can contain page objects, so the rule
+also checks the element type before trusting `items[0].find()`.
+
+Serialization and conversion can call user code. For example,
+`JSON.stringify(report)` may call `report.toJSON()` and `String(report)`
+may call `report.toString()`. When a callback passes a tracked parameter
+to such a conversion without evidence of plain data, the flow is
+`incomplete`. Freezing an object preserves its methods, so the same rule
+applies to `JSON.stringify(Object.freeze(report))`. Serializing a
+frozen record of strings stays clean. The same check
+applies to conversions made by `items.map(String)`, `items.join()` and
+default sorting. A method named `bind` can also invoke its arguments.
+The rule treats binding as deferred only on a known function.
+
+The same distinction applies inside larger expressions. A call to
+`JSON.stringify({ toJSON: () => act(page) })` can run the helper even
+when the result is just one field of a record. A caught exception can
+also hide a call because JavaScript evaluates the thrown value first.
+Logging `{ open: () => page.reload() }` alone never runs the function.
+
+Operators and property keys can also run conversion hooks. For example,
+`+report` may call `report.valueOf()`, while `!report` does not.
+A callback that writes an unknown value through a property or alias
+can replace plain data with a page object. Subsequent method calls
+then need fresh evidence that their receivers are plain values.
+Likewise, the initial accumulator of `reduce` or `reduceRight` can
+carry a page object even when the array contains only strings.
+A route handler can read `route.request().method()` before continuing
+the route because the request came from that route.
+
+Writing a property can run a setter, and updating it can also run a
+conversion hook on its previous value. `Object.fromEntries` consumes
+an iterator and converts each entry key to a property name.
+Likewise, `Promise.all(values)` runs a custom iterator even though it
+does not invoke functions stored in an ordinary array. Predicates such
+as `Object.is` and `Number.isNaN` do not coerce their arguments.
+A container that holds a callback does not establish that every member
+has the built-in function method `bind`.
+
+An array spread consumes its iterator even in a log. Deep cloning
+can read nested getters. Calling a returned function also runs code,
+so an unresolved call target makes the flow incomplete. By contrast,
+mapping with a generator function and discarding the iterators does
+not run their bodies.
+
+A literal console format string can change what runs. For example,
+`console.log('%j', report)` can call `report.toJSON()`, while an
+escaped `%%j` does not consume an argument. JSON formatting skips
+custom inspection, which can still run for a trailing argument.
+Resolving an object with a
+`then` method in `Promise.all` can also run code without an explicit call.
+Freezing that object preserves its method. Even an unformatted log
+can run a custom inspection hook. A successful `console.assert` still
+evaluates its arguments but skips message formatting. `Array.from`
+uses an iterator when present. Its fallback reads length and in-range
+indexes. Numeric conversion of an array first converts its elements to
+strings. A write can reach an inherited setter unless an own property
+shadows it. The same lookup order applies to conversion methods.
+`Object.values` reads only own enumerable string keys. Object spread
+and `Object.assign` also read enumerable symbol keys. Extra arguments
+to `Number` are evaluated, but only its first argument is converted. Advancing a generator through `yield*` consumes the delegated
+iterator. A consumer reads `done` before deciding whether to read
+`value`. Storing the generator leaves both bodies deferred.
+Returning a callback from a simple synchronous factory leaves it
+deferred until a caller invokes it.
+A computed key can name `then`, and `String.raw` can read getters on
+its nested array of segments. The rule treats numeric array indexes
+as plain values even when the elements themselves are page objects.
+A sort comparator receives two elements and has no index parameter.
+Index formatting also stays clean for literal and unannotated arrays.
+Inherited `then` methods, rest-pattern defaults, and conversions of
+console timer or counter labels can all run user code.
+Primitive conversions can also use inherited hooks. Reading property
+names with `Object.getOwnPropertyNames` does not invoke those hooks.
+A call to `tools.read()` leaves a sibling `tools.reload` function
+deferred when the rule can follow the full path through a literal.
+A descriptor lookup converts the key without coercing its target.
+Shallow array reads leave element getters alone, and `console.dir`
+disables custom inspection by default. Numeric index inference requires
+an array because `Set.forEach` repeats the value and `Map.forEach`
+passes the key as its second argument.
+A `for…of` loop starts iteration even when its body is empty.
+`Object.fromEntries` reads both positions of each pair, and JSON
+serialization can run getters on the object returned by `toJSON`.
+Recursive reads also follow the results of getters. Saving a callback
+returned by a getter leaves it deferred until invocation. Primitive
+conversions ignore unrelated getters, and awaiting a thenable can
+invoke its `then` method even inside an unused object field.
+When `toJSON` replaces a value, JSON skips the original properties
+and still checks hooks on the replacement’s children. `Object.assign`
+reads source getters and writes the target, which can invoke setters.
+Only matching source keys trigger setters when the keys are known.
+Number conversion tries `valueOf` first, while string conversion tries
+`toString` first. A known primitive result skips the fallback hook.
+Generator parameter defaults run at creation, while the generator
+body waits for iteration.
+Consuming a custom iterator can call `next` on a separate object.
+A getter that supplies an entry key can trigger conversion of its
+return value. A nested property write can reach a setter through
+an ordinary field, an array element or a getter.
+
+A method name alone cannot identify a dialog, response, request or route.
+For example, `page.on('dialog', dialog => dialog.accept())` stays clean.
+Calling the same callback with a page object could click a button, so the
+rule reports `incomplete` unless the tracked page supplies the matching
+event or route.
+
 ### Helper functions
 
 A call that hands a page, context, locator, or page object to a plain

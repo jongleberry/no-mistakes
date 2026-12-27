@@ -1,0 +1,10 @@
+tests:
+  playwright:
+    configs:
+      - shared-limit.config.ts
+      - shared-over.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository
+    options:
+      maxRetries: 1

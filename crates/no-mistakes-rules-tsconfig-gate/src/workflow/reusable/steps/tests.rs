@@ -46,6 +46,7 @@ fn scan_with_cwd(
     let model = parse_workflow_value(&workflow, ".github/workflows/test.yml");
     let triggers = CompiledTriggers::for_event(&model, "push").unwrap();
     let context = ScanContext {
+        scripts: None,
         references: None,
         workflows: Default::default(),
         tracked: &tracked,

@@ -62,6 +62,7 @@ fn imported_helper_mock_is_scoped_to_each_test_even_with_shared_dependency_cache
     ] {
         let result = per_test::analyze(
             per_test::Request {
+                runtime: None,
                 audit: &Default::default(),
                 named_roots: &[],
                 root: &root,

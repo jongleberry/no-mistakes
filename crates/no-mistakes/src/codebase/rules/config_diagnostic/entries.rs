@@ -7,7 +7,7 @@ use no_mistakes_rule_kernel::config_entries::{ConfigEntries, Entry};
 use std::path::Path;
 
 /// The config lines of one rule application, for a rule crate that has no access to the config.
-pub(crate) fn config_entries(
+pub fn config_entries(
     root: &Path,
     config: &NoMistakesConfig,
     sources: &SourceStore,

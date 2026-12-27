@@ -7,7 +7,36 @@ User-visible changes and migration notes are on the
 release, each is in its pull request's description, and
 [the release step](change-classes.md#release) writes the release text from them.
 
-The manual `Release` workflow prepares one versioned commit and source archive.
+The manual `Release` workflow serializes both channels with the same concurrency
+group. Both use npm trusted publishing through `release.yml`.
+
+## ESLint plugin
+
+Choose `eslint` and a patch, minor or major bump. The first release continues
+from the last shared version, currently `v0.118.0`. Preparation compares the
+files npm would pack and runtime metadata, including peer dependencies, with
+the last tag. Test files and development dependency updates alone do not
+qualify. The workflow checks formatting, lint, plugin tests and packing,
+then checks shared disable syntax with the latest published CLI. It records
+that CLI version in the GitHub release. No native build runs.
+
+The plugin manifest and `.github/eslint-release.json` travel to `main` in
+one atomic push with `eslint-plugin-no-mistakes-v<version>`. If publication
+stops after that push, select `eslint` again and pass the number alone as
+`resume_version`. The job checks and publishes that exact tag, skips an
+existing npm version and keeps an existing GitHub release. A pre-split
+version uses its shared tag and leaves native assets alone. To recover both
+channels of a shared version, resume each separately.
+
+The versions can differ. For rules newer than the CLI registry, use
+`no-mistakes/future-plugin-rule` in disable comments. The CLI leaves
+names in that namespace to the plugin, including possible misspellings,
+except for known CLI-only rules. Bare unknown names remain errors. Older
+CLIs without this support may require an upgrade.
+
+## Rust and native packages
+
+With `rust` (the default), the workflow prepares one versioned commit and source archive.
 Validation and the four native CLI/addon builds start from that same source in
 parallel. Each platform npm publish starts after validation and that target's
 own build, so a finished Linux or Windows build does not wait for macOS. A
@@ -44,14 +73,9 @@ fifteen-minute job. Upload conflicts and other publish errors stop immediately.
 
 The root npm package waits until all four platform packages have been installed
 and have loaded their addons. That keeps `latest` off a version whose platform
-packages are unverified. ESLint plugin publication then waits for the root
-package's tarball verification on Linux and Windows. The macOS root verification
-still runs, and a failure still fails the release, but it does not gate the
-ESLint publish. A failed channel can still leave an earlier channel published;
-resume the same tagged version to complete the release instead of bumping again.
-The release is complete only when platform publication, the root package, the
-ESLint package, Cargo, the GitHub release, and the macOS root verification have
-all succeeded.
+packages are unverified. The release requires all four root
+verifications, Cargo and the GitHub release. If any channel fails after a
+partial publication, resume the same tagged version.
 
 ## Consumer check
 

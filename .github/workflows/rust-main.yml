@@ -87,7 +87,7 @@ jobs:
         run: cargo test --locked -p no-mistakes-metrics -p no-mistakes-rules-quality
       - name: Test the GitHub Actions rules crate
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-actions
+        run: cargo test --locked -p no-mistakes-actions-engine -p no-mistakes-rules-actions
       - name: Test the PostgreSQL and TS analysis crates
         timeout-minutes: 10
         run: cargo test --locked --no-fail-fast -p no-mistakes-ts-analysis -p no-mistakes-postgres-sql -p no-mistakes-postgres-engine -p no-mistakes-postgres-rules

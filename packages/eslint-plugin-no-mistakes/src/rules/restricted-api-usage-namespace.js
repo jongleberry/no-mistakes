@@ -45,6 +45,7 @@ function namespaceVisitors({
   }
   function sourceLoad(node, source) {
     for (const target of targets) {
+      if (node.type === "ImportExpression" && target.allowDynamicImports) continue;
       if (target.matchesSource?.(source)) {
         report(
           node,

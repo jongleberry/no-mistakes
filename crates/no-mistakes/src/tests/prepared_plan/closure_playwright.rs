@@ -68,13 +68,14 @@ pub(super) fn collect_playwright_closure(
             .cloned()
             .collect();
         if !to_parse.is_empty() {
-            precollected.extend(collect_wave_check_file_facts(
+            collect_wave_check_file_facts(
                 &request.root,
                 &to_parse,
                 &wave_plan,
                 &discovery_playwright,
                 &request.sources,
-            ));
+                &mut precollected,
+            );
         }
         frontier = advance_frontier(
             &frontier,

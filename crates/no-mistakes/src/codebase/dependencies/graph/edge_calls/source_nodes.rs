@@ -8,12 +8,21 @@ impl DepGraph {
         traversal: CallTraversal,
         max_depth: Option<usize>,
     ) -> FxHashSet<NodeId> {
+        self.call_source_nodes_with_edges(roots, traversal, max_depth, self.traversal_edges())
+    }
+
+    fn call_source_nodes_with_edges(
+        &self,
+        roots: &[NodeId],
+        traversal: CallTraversal,
+        max_depth: Option<usize>,
+        edges: crate::edge_index::TraversalEdges<'_, NodeId, EdgeKind>,
+    ) -> FxHashSet<NodeId> {
         let mut nodes: FxHashSet<NodeId> = roots.iter().cloned().collect();
         let cap = max_depth.unwrap_or(usize::MAX);
         if traversal != CallTraversal::Transitive || cap <= 1 || nodes.is_empty() {
             return nodes;
         }
-        let edges = self.traversal_edges();
         let mut queue = nodes
             .iter()
             .cloned()

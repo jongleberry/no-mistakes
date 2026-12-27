@@ -152,7 +152,8 @@ fn generate_plan_with_prepared_inner(
             &mut selected_map,
             args.include_symbols,
         )?;
-        super::storage_dependents::for_plan(prepared, args, &changed_files, &mut selected_map)
+        let output = (&mut selected_map, &mut warnings, Some(include_glob));
+        super::storage_dependents::for_plan(prepared, args, &changed_files, output)
     })?;
 
     let vitest_fallback_reason = crate::perf_trace::trace("tests_plan.fallback", || {

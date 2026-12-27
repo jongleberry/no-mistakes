@@ -61,9 +61,37 @@ impl ScopedImportResolver<'_> {
                 .importer_selection(importing_file)
                 .is_some_and(|i| self.catalog.configs[i].resolves_json)
         {
-            result.resolver_target = None;
+            let json = result.resolver_target.take();
+            if self.possible_bundler(importing_file).is_some_and(|mode| mode.json) {
+                result.possible_target = json;
+            }
+        } else if is_relative_specifier(specifier)
+            && (result.preferred_path().is_none()
+                || (specifier.contains('#') && !specifier.contains('?')))
+            && self.possible_bundler(importing_file).is_some_and(|mode| mode.suffix)
+        {
+            if let Some(confirmed) = result.preferred_path() {
+                // Bundler lookup tries the literal suffix before stripping '#'.
+                // Keep the ordinary target and avoid caching a speculative mode.
+                let mut possible = self.resolver_for(importing_file);
+                possible.bundler = true;
+                result.possible_target = possible.resolve_uncached(specifier, importing_file)
+                    .filter(|path| path != confirmed);
+                return result;
+            }
+            result.possible_target = resolve_specifier_forms(specifier, |literal| {
+                let path = importing_file.with_file_name(literal);
+                ImportResolver::suffix_candidate(&path, &mut |file, _| {
+                    visible_files.contains_visible(file)
+                })
+            });
         }
         result
+    }
+
+    fn possible_bundler(&self, importer: &ScopedPath) -> Option<PossibleBundler> {
+        self.importer_selection(importer)
+            .and_then(|i| self.catalog.configs[i].possible_bundler)
     }
 
     fn classify_target(
@@ -94,6 +122,7 @@ impl ScopedImportResolver<'_> {
                         .flatten()
                 });
                 return ImportClassification {
+                    possible_target: None,
                     resolver_target,
                     workspace_recognized: workspace_target.is_some()
                         || workspace.recognizes_specifier_from(specifier, importing_file),

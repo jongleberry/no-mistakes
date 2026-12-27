@@ -9,6 +9,8 @@ use oxc_span::GetSpan;
 
 #[path = "find_read.rs"]
 mod find_read;
+#[path = "lookup.rs"]
+pub(super) mod lookup;
 #[path = "records.rs"]
 mod records;
 
@@ -171,13 +173,14 @@ fn field_callback(semantic: &Semantic<'_>, member: NodeId, strings: bool) -> boo
     let Some(Expression::ArrowFunctionExpression(arrow)) = argument.as_expression() else {
         return false;
     };
-    let [param] = arrow.params.items.as_slice() else {
+    let [param, ..] = arrow.params.items.as_slice() else {
         return false;
     };
     let BindingPattern::BindingIdentifier(row) = &param.pattern else {
         return false;
     };
-    arrow.params.rest.is_none()
+    arrow.params.items.len() <= 2
+        && arrow.params.rest.is_none()
         && (strings
             || row.symbol_id.get().is_some_and(|symbol| {
                 references(semantic, symbol).all(|node| reads_field(semantic, node))

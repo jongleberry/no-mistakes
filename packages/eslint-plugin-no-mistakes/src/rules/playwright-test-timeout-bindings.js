@@ -13,7 +13,7 @@ function sameApiRoot(left, right) {
   return typeof left.source === "string" && left.source === right.source;
 }
 
-function createBindings(context, modules, exportRoles = {}, calls = []) {
+function createBindings(context, modules, exportRoles = {}, calls = [], testNames = new Set()) {
   const active = new Set();
   const name = createStaticName(context);
   function callback(node, seen = new Set(), allowPartial = false) {
@@ -137,6 +137,7 @@ function createBindings(context, modules, exportRoles = {}, calls = []) {
     }
     if (node.type !== "Identifier") return null;
     const variable = resolveVariable(node, context);
+    if (testNames.has(node.name)) return { kind: "test", root: variable ?? node.name, path: [] };
     if (!variable || active.has(variable)) return null;
     active.add(variable);
     try {

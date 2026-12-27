@@ -1,10 +1,10 @@
-use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId};
+use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, NodeId, TestRuntimeEdges};
 use anyhow::Result;
 use std::collections::{HashMap, HashSet, VecDeque};
 use std::path::{Path, PathBuf};
 
 pub(super) fn collect(
-    graph: &DepGraph,
+    (graph, runtime): (&DepGraph, Option<&TestRuntimeEdges>),
     setup: &Path,
     visible_files: &crate::fx::PathSet,
     initial_mocks: &HashSet<PathBuf>,
@@ -12,6 +12,7 @@ pub(super) fn collect(
     mut eager_requires: impl FnMut(&Path) -> HashSet<PathBuf>,
     on_active: impl FnMut(&Path),
 ) -> Result<HashSet<PathBuf>> {
+    let edges = runtime.map(|overlay| graph.test_runtime_edges(Some(overlay)));
     let mut requires = HashMap::new();
     let helper_files = |excluded: &HashSet<PathBuf>| {
         let mut seen = HashSet::from([setup.to_path_buf()]);
@@ -20,11 +21,12 @@ pub(super) fn collect(
             let eager = requires
                 .entry(file.clone())
                 .or_insert_with(|| eager_requires(&file));
-            for (node, kind) in graph
-                .dependencies_of_node(&NodeId::file(file))
-                .into_iter()
-                .flatten()
-            {
+            let node = NodeId::file(file);
+            let neighbors = match &edges {
+                Some(edges) => edges.forward_neighbors(&node),
+                None => graph.dependencies_of_node(&node),
+            };
+            for (node, kind) in neighbors.into_iter().flatten() {
                 let Some(path) = node.as_file() else {
                     continue;
                 };

@@ -1,5 +1,5 @@
 //! Static Playwright file matchers shared by runner catalogs and selector discovery.
-use ::regex::Regex;
+pub use self::regex::FileRegex;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_span::GetSpan;
@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 #[derive(Clone, Debug, Default)]
 pub struct Patterns {
     pub globs: Vec<String>,
-    pub regexes: Vec<Regex>,
+    pub regexes: Vec<FileRegex>,
     pub warnings: Vec<PatternWarning>,
 }
 

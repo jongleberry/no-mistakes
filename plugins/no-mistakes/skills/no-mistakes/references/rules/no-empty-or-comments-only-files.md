@@ -8,7 +8,10 @@ real purpose instead of acting as a placeholder or hidden marker.
 ## What it catches
 
 It reports empty files and files whose selected language syntax contains only
-comments or whitespace.
+comments or whitespace. TypeScript triple-slash references and Rust doc comments
+count as content. Removing a declaration file containing only
+`/// <reference types="widget/client" />` can drop types from the project.
+Removing a module containing only `//! Usage` discards its generated documentation.
 
 ## Options and defaults
 

@@ -122,18 +122,20 @@ whatever it is bound to). Receiver-shaped
 targets set `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one
 dotted segment, `**` is any prefix; a `**` glob with a named suffix such as
 `**.responses` also matches when rooted at a call result, an awaited call,
-`this`, or a property of one of them). A pattern that starts with `/` is a
+`this`, a computed lookup, a logical expression, or a conditional expression). A pattern that starts with `/` is a
 wrapped regex
 and cannot contain an unescaped `/` (`/^@acme\/http$/` is valid;
 `/^@acme/http$/` and `/abs/**` are rejected). Optional
 `propertyMatch?: "any" | "all"` defaults to `"any"`. Optional
-`forbiddenSiblingOptions` forbids a sibling option when another sibling (optionally
+`forbiddenSiblingOptions` forbids `forbidProperty` when `whenProperty` (optionally
 under a nested `objectPath`) has an exact literal `whenValue` (`string | number |
-boolean | null`). Optional per-target
+boolean | null`). Set `forbiddenSiblingOptions` at the top level to check every
+object literal in scope, including conditional values and conditional object
+spreads, independently of call targets. Optional per-target
 `message` or top-level `message` replaces the report text.
 `checkedPathPatterns?: string[]` limits files (empty checks every
 file) and `allowedPathPatterns?: string[]` skips matches. Empty `targets`
-disables the rule. A required property whose statically visible value is
+disables call checks. A required property whose statically visible value is
 definitely `undefined` does not count. A later spread does not erase an
 earlier explicit key.
 
@@ -543,8 +545,12 @@ instead of passing silently. `require("react")` and
 `includePathPatterns?: string[]`, `excludePathPatterns?: string[]`,
 `getterCalleePatterns: string[]`, `requiredWrapperCallee: string`,
 `nullableReturnTypeNames?: string[]`, `inferNullableFromTopLevelEntityPath?: boolean`
-(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`, and
-`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Exported functions
+(default `false`), `topLevelEntityPathPatterns?: string[]`, `getterPathPatterns?: string[]`,
+`getterPathPatternsOnlyForInferred?: boolean` (default `false`), and
+`unanalyzable?: "finding" | "ignore"` (default `"finding"`). Set
+`getterPathPatternsOnlyForInferred` to `true` to apply URL patterns only when
+the file path implies nullability. A nullable return annotation then requires
+the wrapper even for a dynamic or unmatched URL. Exported functions
 passed to `cache` from `"react"` (including aliased, namespace, default, and
 CommonJS imports, plus transparent TypeScript wrappers and `.call`/`.apply`) are
 checked using the inner function's nullable return type.
@@ -736,7 +742,9 @@ with custom executor names.
 
 Opt-in bounded Playwright test deadline policy. Options: `max`, `fixtureMax`,
 `unknownValues`, `configUnknownValues`, `registrationPackages`, `exportRoles`,
-`configFiles`, and `banOverrides`.
+`configFiles`, `banOverrides`, and `overrideTestNames`.
+With `overrideTestNames`, the ban also covers injected or locally wrapped test objects
+that lack a recognizable import.
 `banOverrides` defaults to false. Set it to true to report every admitted test
 deadline override, including values within the cap and bare `setTimeout` or
 `slow` references, including escapes through test info. `describe.configure({ timeout })`
@@ -807,7 +815,9 @@ See [the rule reference](eslint-rules/vitest-timeout-cap.md) for limits and
 
 ### `gh-api-argument-safety`
 
-Opt-in literal GitHub CLI API argv checks. `wrappers` entries select `callee`,
+Set `checkStandaloneArrays: true` to check array literals starting with
+`"api"` even when the launcher is unknown. This option defaults to false.
+`wrappers` entries select `callee`,
 `argumentPosition`, and `includesApi`; `factoryWrappers` entries select a
 `factory`, `method`, `argumentPosition`, and `includesApi` on an immediate
 `factory(...).method([...])` receiver; `endpointMessage` and `methodMessage`
@@ -887,7 +897,9 @@ written. `message` supplies a local reason and safe rewrite. `includeTypeImports
 type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
 On a `source` or `sourcePattern` target, `allImportDeclarations` reports every static import and
 `export ... from` declaration of its modules, and `includeSubpaths` also matches their
-subpaths.
+subpaths. Set `allowDynamicImports: true` on a target to permit matching `import()`
+expressions, including typed mock specifiers. Static declarations, `require()`, other
+targets and `reportComputedSpecifiers` keep their existing checks.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).
 Imported aliases, namespace calls, and sequence callees (`(0, fn)()`) use lexical

@@ -15,6 +15,12 @@ pub(super) struct Positions {
 }
 
 impl Positions {
+    pub(super) fn extend(&mut self, batch: Self) {
+        self.sites.extend(batch.sites);
+        self.custom.extend(batch.custom);
+        self.invoked.extend(batch.invoked);
+    }
+
     pub(super) fn custom_callback(
         &mut self,
         file: &Path,
@@ -107,10 +113,6 @@ fn calls_at<'a>(
     file: &Path,
     offset: u32,
 ) -> impl Iterator<Item = &'a ResolvedCallSite> {
-    let sites = graph.call_sites_in_file(file);
-    let start = sites.partition_point(|call| call.offset < offset);
-    sites[start..]
-        .iter()
-        .take_while(move |call| call.offset == offset)
+    super::eager::at_offset(graph.call_sites_in_file(file), offset)
         .filter(|site| site.invocation == InvocationKind::Call)
 }

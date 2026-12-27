@@ -97,7 +97,14 @@ const ESLINT_PLUGIN_RULE_IDS: &[&str] = &[
 /// The plugin also accepts its own prefix, and a comma-separated list of names.
 pub(super) fn is_eslint_plugin_rule(name: &str) -> bool {
     let name = name.split(',').next().unwrap_or(name);
-    let name = name.strip_prefix("no-mistakes/").unwrap_or(name);
+    // An explicit namespace lets newer plugins own names absent from this
+    // CLI. Keep diagnosing a prefixed CLI-only rule such as complexity.
+    if let Some(id) = name.strip_prefix("no-mistakes/") {
+        return ESLINT_PLUGIN_RULE_IDS.binary_search(&id).is_ok()
+            || (!id.is_empty()
+                && id.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'-')
+                && !super::known_rules::known_rule(id));
+    }
     ESLINT_PLUGIN_RULE_IDS.binary_search(&name).is_ok()
 }
 

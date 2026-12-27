@@ -1,6 +1,6 @@
 use crate::codebase::check_facts::CheckFactMap;
 use crate::codebase::dependencies::graph::{DepGraph, GraphFiles};
-use crate::codebase::rules::test_no_unmocked_dynamic_imports::resolve_mock_specifiers;
+use crate::codebase::rules::test_no_unmocked_dynamic_imports::runtime::resolve_loads;
 use crate::codebase::ts_resolver::ScopedImportResolver;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -16,9 +16,14 @@ pub(in super::super) struct Request<'a> {
     pub(in super::super) excluded: &'a HashSet<PathBuf>,
 }
 
-pub(in super::super) fn collect(request: Request<'_>) -> anyhow::Result<HashSet<PathBuf>> {
-    super::super::super::setup_helper_graph::collect(
-        request.graph,
+pub(in super::super) fn collect(
+    request: Request<'_>,
+    projection: super::super::super::runtime::Runtime<'_>,
+) -> anyhow::Result<Option<HashSet<PathBuf>>> {
+    let runtime = projection.map_or_else(|| request.graph.test_runtime_overlay(), |r| r.0);
+    let mut reached = vec![request.test_file.to_path_buf()];
+    let mocks = super::super::super::setup_helper_graph::collect(
+        (request.graph, Some(runtime)),
         request.test_file,
         request.visible_files,
         request.excluded,
@@ -29,23 +34,50 @@ pub(in super::super) fn collect(request: Request<'_>) -> anyhow::Result<HashSet<
                 .get(file)
                 .and_then(|facts| facts.dynamic_imports.as_ref())
                 .map(|dynamic| {
-                    resolve_mock_specifiers(
+                    resolve_loads(
                         &dynamic.mock_specifiers,
                         file,
                         request.resolver,
-                        Some(request.graph_files),
+                        request.graph_files,
+                        runtime,
                     )
                 })
                 .unwrap_or_default())
         },
-        |file| eager_requires(&request, file),
-        |file| request.audit.record(request.shared, file),
-    )
+        |file| eager_requires(&request, file, runtime),
+        |file| {
+            request.audit.record(request.shared, file);
+            reached.push(file.to_path_buf());
+        },
+    )?;
+    let known = projection.is_none_or(|(edges, gaps)| registrations_known(edges, gaps, &reached));
+    Ok(known.then_some(mocks))
 }
 
-pub(in super::super) fn collect_strict(request: Request<'_>) -> anyhow::Result<HashSet<PathBuf>> {
+// Only active static loads can register mocks before the test runs. An uncertain
+// dynamic import has its own diagnostic and cannot invalidate unrelated checks.
+pub(in super::super) fn registrations_known(
+    edges: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+    gaps: &dashmap::DashSet<PathBuf>,
+    reached: &[PathBuf],
+) -> bool {
+    let mut known = true;
+    for path in reached {
+        if edges.uncertain_helpers.contains(path) {
+            gaps.insert(path.clone());
+            known = false;
+        }
+    }
+    known
+}
+
+pub(in super::super) fn collect_strict(
+    request: Request<'_>,
+    runtime: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+    reached: &mut Vec<PathBuf>,
+) -> anyhow::Result<HashSet<PathBuf>> {
     super::super::super::setup_helper_graph::collect(
-        request.graph,
+        (request.graph, Some(runtime)),
         request.test_file,
         request.visible_files,
         request.excluded,
@@ -68,29 +100,38 @@ pub(in super::super) fn collect_strict(request: Request<'_>) -> anyhow::Result<H
                     file.display()
                 );
             };
-            Ok(resolve_mock_specifiers(
+            Ok(resolve_loads(
                 &dynamic.mock_specifiers,
                 file,
                 request.resolver,
-                Some(request.graph_files),
+                request.graph_files,
+                runtime,
             ))
         },
-        |file| eager_requires(&request, file),
-        |file| request.audit.record(request.shared, file),
+        |file| eager_requires(&request, file, runtime),
+        |file| {
+            reached.push(file.to_path_buf());
+            request.audit.record(request.shared, file);
+        },
     )
 }
 
-fn eager_requires(request: &Request<'_>, file: &Path) -> HashSet<PathBuf> {
+fn eager_requires(
+    request: &Request<'_>,
+    file: &Path,
+    runtime: &crate::codebase::dependencies::graph::TestRuntimeEdges,
+) -> HashSet<PathBuf> {
     let specifiers = request
         .shared
         .ts
         .get(file)
         .map(|facts| facts.ts.eager_require_specifiers.clone())
         .unwrap_or_default();
-    resolve_mock_specifiers(
+    resolve_loads(
         &specifiers,
         file,
         request.resolver,
-        Some(request.graph_files),
+        request.graph_files,
+        runtime,
     )
 }

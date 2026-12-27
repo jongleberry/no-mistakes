@@ -24,6 +24,29 @@ pub(super) fn block(scope: &mut Scope<'_, '_>, statements: &[Statement<'_>]) -> 
     Some(lowered)
 }
 
+/// Only a direct upper bound with a throwing arm rules out longer arrays.
+fn length_guard(test: &oxc_ast::ast::Expression<'_>) -> Option<Stmt> {
+    use oxc_ast::ast::{BinaryOperator, Expression};
+    let Expression::BinaryExpression(binary) = test else {
+        return None;
+    };
+    let (Expression::StaticMemberExpression(member), Expression::NumericLiteral(limit)) =
+        (&binary.left, &binary.right)
+    else {
+        return None;
+    };
+    let Expression::Identifier(array) = &member.object else {
+        return None;
+    };
+    if member.property.name != "length" || binary.operator != BinaryOperator::GreaterThan {
+        return None;
+    }
+    Some(Stmt::LengthGuard(
+        array.name.to_string(),
+        limit.value as usize,
+    ))
+}
+
 fn one(scope: &mut Scope<'_, '_>, statement: &Statement<'_>) -> Option<Vec<Stmt>> {
     Some(match statement {
         Statement::EmptyStatement(_) => Vec::new(),
@@ -38,6 +61,11 @@ fn one(scope: &mut Scope<'_, '_>, statement: &Statement<'_>) -> Option<Vec<Stmt>
                 Some(alternate) => body(scope, alternate)?,
                 None => Vec::new(),
             };
+            if matches!(then.as_slice(), [Stmt::Throw]) && statement.alternate.is_none() {
+                if let Some(guard) = length_guard(&statement.test) {
+                    return Some(vec![guard]);
+                }
+            }
             vec![Stmt::If(test, then, otherwise)]
         }
         Statement::BlockStatement(inner) => {
@@ -159,6 +187,10 @@ pub(super) fn contributes_sql(statement: &Stmt) -> bool {
                 || arms.iter().any(|arm| expr::contributes_sql(&arm.value))
                 || default.as_ref().is_some_and(expr::contributes_sql)
         }
-        Stmt::Try(..) | Stmt::Destructure(..) | Stmt::Throw | Stmt::Opaque => false,
+        Stmt::Try(..)
+        | Stmt::Destructure(..)
+        | Stmt::LengthGuard(..)
+        | Stmt::Throw
+        | Stmt::Opaque => false,
     }
 }

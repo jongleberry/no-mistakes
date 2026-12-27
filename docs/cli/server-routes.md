@@ -67,6 +67,15 @@ well would let a client appear to match an endpoint the app never serves.
 A locally re-exported constructor retains its prefix when the router is
 exported or its two middleware registrations share a chain.
 
+### Go router registrations
+
+Gin registrations can use `gin.IRouter` or `gin.IRoutes` as well as a concrete
+engine or group. All supported Go routers report inline handlers, including
+Gin, Chi, Echo, Fiber and `net/http`. For example, an inline function passed
+to `http.HandleFunc` supplies a route and a registration line. A matching
+client request can link to the registration file even though the handler
+has no separate named declaration.
+
 ### Django URL configurations
 
 A static `include("shop.inner_urls")` mounts the child routes under the

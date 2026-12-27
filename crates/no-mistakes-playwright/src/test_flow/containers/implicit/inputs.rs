@@ -53,6 +53,16 @@ impl<'ast> References<'_, '_, 'ast> {
                         self.literal_member(entry.get_inner_expression(), Some(index), false);
                     }
                     for item in &pair.properties {
+                        if let ObjectPropertyKind::MethodProperty(method) = item {
+                            if method.kind == oxc_ast::ast::ObjectMethodKind::Get
+                                && method.key.static_name().is_none_or(|key| key == "0")
+                            {
+                                self.convert_returns(
+                                    method.value.body.as_deref(),
+                                    Conversion::StringHint,
+                                );
+                            }
+                        }
                         if let ObjectPropertyKind::ObjectProperty(field) = item {
                             if field.key.static_name().is_none_or(|key| key == "0") {
                                 self.string_hint(&field.value);
@@ -128,14 +138,19 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
+    pub(in crate::test_flow::containers) fn advance_returns(&mut self, body: &FunctionBody<'ast>) {
+        Returns(|value: &Expression<'ast>| self.selected_target(value, vec![Some("next")]))
+            .visit_function_body(body);
+    }
+
     pub(in crate::test_flow::containers) fn follow_returns(
         &mut self,
         getter: &Function<'ast>,
         path: &[Option<&str>],
-        called: bool,
+        access: super::super::members::Access,
     ) {
         if let Some(body) = &getter.body {
-            Returns(|value: &Expression<'ast>| self.descend(value, path, called))
+            Returns(|value: &Expression<'ast>| self.descend(value, path, access))
                 .visit_function_body(body);
         }
     }

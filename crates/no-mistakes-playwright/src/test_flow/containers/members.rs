@@ -1,3 +1,10 @@
+mod arrays;
+#[derive(Clone, Copy, PartialEq)]
+pub(super) enum Access {
+    Read,
+    Call,
+    Write,
+}
 mod getters;
 pub(super) use getters::getters;
 mod writes;
@@ -54,7 +61,11 @@ impl<'ast> References<'_, '_, 'ast> {
             path.push(member.static_property_name().and_then(|name| name.as_str()));
             base = member.object().get_inner_expression();
         }
-        self.member_path(base, &path, called);
+        self.member_path(
+            base,
+            &path,
+            if called { Access::Call } else { Access::Read },
+        );
     }
 
     // Selection walks from the outer call towards the literal. Consume keys
@@ -63,15 +74,19 @@ impl<'ast> References<'_, '_, 'ast> {
         &mut self,
         receiver: &Expression<'ast>,
         path: &[Option<&str>],
-        called: bool,
+        access: Access,
     ) {
+        if access == Access::Write && path.len() == 1 {
+            self.setter(receiver, path[0]);
+            return;
+        }
         match receiver {
             Expression::ObjectExpression(object) => {
-                self.object_member(&object.properties, path, called);
+                self.object_member(&object.properties, path, access);
             }
-            Expression::ClassExpression(class) => self.class_member(&class.body.body, path, called),
-            Expression::ArrayExpression(array) if called || path.len() > 1 => {
-                self.array_member(&array.elements, path, called);
+            Expression::ClassExpression(class) => self.class_member(&class.body.body, path, access),
+            Expression::ArrayExpression(array) if access != Access::Read || path.len() > 1 => {
+                self.array_member(&array.elements, path, access);
             }
             _ => {}
         }
@@ -81,7 +96,7 @@ impl<'ast> References<'_, '_, 'ast> {
         &mut self,
         properties: &[ObjectPropertyKind<'ast>],
         path: &[Option<&str>],
-        called: bool,
+        access: Access,
     ) {
         let (key, rest) = selection(path);
         for item in properties {
@@ -89,11 +104,14 @@ impl<'ast> References<'_, '_, 'ast> {
                 ObjectPropertyKind::MethodProperty(method)
                     if matches_key(&method.key, key)
                         && (method.kind == ObjectMethodKind::Get
-                            || (called && method.kind == ObjectMethodKind::Method)) =>
+                            || (access == Access::Call
+                                && method.kind == ObjectMethodKind::Method)) =>
                 {
                     self.method_target(&method.value);
-                    if (called || !rest.is_empty()) && method.kind == ObjectMethodKind::Get {
-                        self.follow_returns(&method.value, rest, called);
+                    if (access != Access::Read || !rest.is_empty())
+                        && method.kind == ObjectMethodKind::Get
+                    {
+                        self.follow_returns(&method.value, rest, access);
                     }
                 }
                 ObjectPropertyKind::ObjectProperty(field)
@@ -101,19 +119,18 @@ impl<'ast> References<'_, '_, 'ast> {
                         && !field.shorthand
                         && field.key.is_specific_static_name("__proto__") =>
                 {
-                    if called {
-                        self.selected_target(&field.value, path.to_vec());
-                    } else {
-                        self.member_path(field.value.get_inner_expression(), path, false);
-                    }
+                    self.descend(&field.value, path, access);
                 }
                 ObjectPropertyKind::ObjectProperty(field)
-                    if (called || !rest.is_empty()) && matches_key(&field.key, key) =>
+                    if (access != Access::Read || !rest.is_empty())
+                        && matches_key(&field.key, key) =>
                 {
-                    self.descend(&field.value, rest, called);
+                    self.descend(&field.value, rest, access);
                 }
-                ObjectPropertyKind::SpreadProperty(spread) if called || !rest.is_empty() => {
-                    self.descend(&spread.argument, path, called);
+                ObjectPropertyKind::SpreadProperty(spread)
+                    if access != Access::Read || !rest.is_empty() =>
+                {
+                    self.descend(&spread.argument, path, access);
                 }
                 _ => {}
             }
@@ -124,7 +141,7 @@ impl<'ast> References<'_, '_, 'ast> {
         &mut self,
         elements: &[ClassElement<'ast>],
         path: &[Option<&str>],
-        called: bool,
+        access: Access,
     ) {
         let (key, rest) = selection(path);
         for item in elements {
@@ -133,20 +150,23 @@ impl<'ast> References<'_, '_, 'ast> {
                     if method.r#static
                         && matches_key(&method.key, key)
                         && (method.kind == MethodDefinitionKind::Get
-                            || (called && method.kind == MethodDefinitionKind::Method)) =>
+                            || (access == Access::Call
+                                && method.kind == MethodDefinitionKind::Method)) =>
                 {
                     self.method_target(&method.value);
-                    if (called || !rest.is_empty()) && method.kind == MethodDefinitionKind::Get {
-                        self.follow_returns(&method.value, rest, called);
+                    if (access != Access::Read || !rest.is_empty())
+                        && method.kind == MethodDefinitionKind::Get
+                    {
+                        self.follow_returns(&method.value, rest, access);
                     }
                 }
                 ClassElement::PropertyDefinition(field)
-                    if (called || !rest.is_empty())
+                    if (access != Access::Read || !rest.is_empty())
                         && field.r#static
                         && matches_key(&field.key, key) =>
                 {
                     if let Some(value) = &field.value {
-                        self.descend(value, rest, called);
+                        self.descend(value, rest, access);
                     }
                 }
                 _ => {}
@@ -158,41 +178,12 @@ impl<'ast> References<'_, '_, 'ast> {
         &mut self,
         value: &Expression<'ast>,
         rest: &[Option<&str>],
-        called: bool,
+        access: Access,
     ) {
-        if called {
+        if access == Access::Call {
             self.selected_target(value, rest.to_vec());
         } else {
-            self.member_path(value.get_inner_expression(), rest, false);
-        }
-    }
-
-    fn array_member(
-        &mut self,
-        elements: &[ArrayExpressionElement<'ast>],
-        path: &[Option<&str>],
-        called: bool,
-    ) {
-        let (key, rest) = selection(path);
-        // A named array method does not invoke the stored elements.
-        let mut selected = match key {
-            None => None,
-            Some(name) => {
-                let Ok(index) = name.parse::<usize>() else {
-                    return;
-                };
-                Some(index)
-            }
-        };
-        for (index, item) in elements.iter().enumerate() {
-            if let ArrayExpressionElement::SpreadElement(spread) = item {
-                selected = None;
-                self.record_target(&spread.argument);
-            } else if selected.is_none_or(|wanted| wanted == index) {
-                if let Some(expr) = item.as_expression() {
-                    self.descend(expr, rest, called);
-                }
-            }
+            self.member_path(value.get_inner_expression(), rest, access);
         }
     }
 }

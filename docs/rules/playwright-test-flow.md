@@ -237,6 +237,10 @@ Number conversion tries `valueOf` first, while string conversion tries
 `toString` first. A known primitive result skips the fallback hook.
 Generator parameter defaults run at creation, while the generator
 body waits for iteration.
+Consuming a custom iterator can call `next` on a separate object.
+A getter that supplies an entry key can trigger conversion of its
+return value. A nested property write can reach a setter through
+an ordinary field, an array element or a getter.
 
 A method name alone cannot identify a dialog, response, request or route.
 For example, `page.on('dialog', dialog => dialog.accept())` stays clean.

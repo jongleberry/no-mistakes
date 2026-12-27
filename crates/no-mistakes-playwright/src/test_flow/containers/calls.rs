@@ -148,7 +148,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 Expression::ObjectExpression(_)
                 | Expression::ArrayExpression(_)
                 | Expression::ClassExpression(_) => {
-                    self.member_path(expr, &path, true);
+                    self.member_path(expr, &path, super::members::Access::Call);
                     return;
                 }
                 Expression::Identifier(id) => {

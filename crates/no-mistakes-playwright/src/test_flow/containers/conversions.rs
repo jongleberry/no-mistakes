@@ -1,3 +1,4 @@
+mod iteration;
 mod primitive;
 use super::{stored, CallExpression, Expression, References};
 use oxc_ast::ast::{Argument, ArrayExpressionElement, ObjectPropertyKind};
@@ -86,33 +87,6 @@ impl<'ast> References<'_, '_, 'ast> {
             }
         } else if let Some(expr) = target.get_expression() {
             self.coerce(expr);
-        }
-    }
-
-    pub(super) fn iterate(&mut self, value: &Expression<'ast>) {
-        match value.get_inner_expression() {
-            // The iterator yields array elements without calling them.
-            Expression::ArrayExpression(_) => {}
-            Expression::ObjectExpression(object) => {
-                self.literal_member(value.get_inner_expression(), Some("Symbol.iterator"), true);
-                for item in &object.properties {
-                    if let ObjectPropertyKind::SpreadProperty(spread) = item {
-                        self.iterate(&spread.argument);
-                    }
-                }
-            }
-            Expression::ConditionalExpression(choice) => {
-                self.iterate(&choice.consequent);
-                self.iterate(&choice.alternate);
-            }
-            Expression::LogicalExpression(choice) => {
-                self.iterate(&choice.left);
-                self.iterate(&choice.right);
-            }
-            Expression::CallExpression(call) if matches!(call.callee.get_inner_expression(), Expression::FunctionExpression(func) if func.generator) => {
-                self.record_target(&call.callee)
-            }
-            other => self.record_target(other),
         }
     }
 

@@ -47,7 +47,21 @@ impl<'ast> References<'_, '_, 'ast> {
         receiver: &Expression<'ast>,
         key: Option<&str>,
     ) {
-        match receiver.get_inner_expression() {
+        let mut base = receiver.get_inner_expression();
+        if base.is_member_expression() {
+            let mut path = vec![key];
+            while let Some(member) = base.as_member_expression() {
+                path.push(member.static_property_name().and_then(|name| name.as_str()));
+                base = member.object().get_inner_expression();
+            }
+            if matches!(base, Expression::Identifier(_)) {
+                self.record_target(base);
+            } else {
+                self.member_path(base, &path, super::Access::Write);
+            }
+            return;
+        }
+        match base {
             Expression::ObjectExpression(object) => {
                 for property in &object.properties {
                     if let ObjectPropertyKind::MethodProperty(method) = property {

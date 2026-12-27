@@ -26,6 +26,7 @@ fn invoke(
     let tracked = BTreeSet::new();
     let source_inputs = ProjectSourceInputs::new();
     let context = ScanContext {
+        scripts: None,
         references: None,
         workflows: Default::default(),
         tracked: &tracked,
@@ -56,10 +57,13 @@ fn invoke(
             context: &context,
             condition,
             continue_on_error,
+            checked_out: false,
+            hosted_path: false,
             credit_projects: true,
         },
         &mut run::RunStepState {
             projects: &mut projects,
+            pristine: &mut false,
             step_outcomes: &mut step_outcomes,
             success: &mut success,
             failed: &mut failed,

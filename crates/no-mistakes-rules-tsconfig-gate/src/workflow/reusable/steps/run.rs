@@ -20,11 +20,14 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
     pub(super) context: &'a ScanContext<'context>,
     pub(super) condition: StaticBool,
     pub(super) continue_on_error: bool,
+    pub(super) checked_out: bool,
+    pub(super) hosted_path: bool,
     pub(super) credit_projects: bool,
 }
 
 pub(super) struct RunStepState<'a> {
     pub(super) projects: &'a mut BTreeSet<String>,
+    pub(super) pristine: &'a mut bool,
     pub(super) step_outcomes: &'a mut StepOutcomes,
     pub(super) success: &'a mut StaticBool,
     pub(super) failed: &'a mut bool,
@@ -54,22 +57,30 @@ fn resolved_shell(step: &Value, configuration: &RunStepConfiguration<'_, '_>) ->
     }
 }
 
+fn unresolved_step_stops_job(
+    configuration: &RunStepConfiguration<'_, '_>,
+    state: &mut RunStepState<'_>,
+) -> bool {
+    if configuration.continue_on_error {
+        return false;
+    }
+    *state.indeterminate |= configuration.condition != StaticBool::False;
+    true
+}
+
 pub(super) fn run_step_stops_job(
     step: &Value,
     configuration: &RunStepConfiguration<'_, '_>,
     state: &mut RunStepState<'_>,
 ) -> bool {
+    *state.pristine = false;
     let Some(cwd) = working_directory::step_working_directory(
         step,
         configuration.inputs,
         configuration.environment,
         configuration.job_cwd,
     ) else {
-        if !configuration.continue_on_error {
-            *state.indeterminate |= configuration.condition != StaticBool::False;
-            return true;
-        }
-        return false;
+        return unresolved_step_stops_job(configuration, state);
     };
     if !working_directory::working_directory_exists(&cwd, &configuration.context.visible_paths) {
         if configuration.condition == StaticBool::True {
@@ -101,27 +112,12 @@ pub(super) fn run_step_stops_job(
         configuration.inputs,
         configuration.environment,
     ) else {
-        if !configuration.continue_on_error {
-            *state.indeterminate |= configuration.condition != StaticBool::False;
-            return true;
-        }
-        return false;
+        return unresolved_step_stops_job(configuration, state);
     };
     let shell = match resolved_shell(step, configuration) {
         ShellResolution::Resolved(shell) => shell,
-        ShellResolution::UnsupportedImplicit => {
-            if !configuration.continue_on_error {
-                *state.indeterminate |= configuration.condition != StaticBool::False;
-                return true;
-            }
-            return false;
-        }
-        ShellResolution::Unresolved => {
-            if !configuration.continue_on_error {
-                *state.indeterminate |= configuration.condition != StaticBool::False;
-                return true;
-            }
-            return false;
+        ShellResolution::UnsupportedImplicit | ShellResolution::Unresolved => {
+            return unresolved_step_stops_job(configuration, state);
         }
     };
     let Some(failure_enforced) = shell_failure_enforced(shell.as_deref()) else {
@@ -131,12 +127,21 @@ pub(super) fn run_step_stops_job(
         }
         return false;
     };
+    let (run, persistent) = configuration.context.scripts.map_or_else(
+        || (run.clone(), false),
+        |scripts| {
+            scripts.resolve(
+                &run,
+                &cwd,
+                shell.as_deref(),
+                configuration.checked_out,
+                !configuration.hosted_path || configuration.environment.value("PATH").is_some(),
+                &configuration.context.visible_paths,
+            )
+        },
+    );
     if !command_scan::shell_body_has_safe_static_shape(&run) {
-        if !configuration.continue_on_error {
-            *state.indeterminate |= configuration.condition != StaticBool::False;
-            return true;
-        }
-        return false;
+        return unresolved_step_stops_job(configuration, state);
     }
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =
@@ -150,6 +155,13 @@ pub(super) fn run_step_stops_job(
             configuration.context,
         ));
     }
+    // A tolerated unresolved source can continue, but its placeholder
+    // cannot prove a successful outcome or an unchanged checkout.
+    if persistent {
+        return unresolved_step_stops_job(configuration, state);
+    }
+    *state.pristine =
+        configuration.checked_out && super::super::super::scripts::preserves_checkout(&run);
     let pipeline_failure = pipefail_enforced
         && command_scan::shell_body_has_static_pipeline_failure(&run, failure_enforced);
     let static_failure = pipeline_failure

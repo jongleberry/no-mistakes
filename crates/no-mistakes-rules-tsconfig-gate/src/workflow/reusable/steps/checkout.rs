@@ -10,11 +10,14 @@ use serde_yaml::Value;
 mod tests;
 
 #[derive(Default)]
-pub(super) struct CheckoutState(bool);
+pub(super) struct CheckoutState {
+    available: bool,
+    pub(super) pristine: bool,
+}
 
 impl CheckoutState {
     pub(super) fn available(&self) -> bool {
-        self.0
+        self.available
     }
 
     pub(super) fn observe(
@@ -24,13 +27,18 @@ impl CheckoutState {
         inputs: &InputState,
         environment: &EnvironmentState,
     ) {
-        self.0 |= condition == StaticBool::True
+        let checked_out = condition == StaticBool::True
             && step
                 .get("uses")
                 .and_then(Value::as_str)
                 .and_then(|target| target.strip_prefix("actions/checkout@"))
                 .is_some_and(|reference| !reference.is_empty())
             && checkout_root_is_available(step.get("with"), inputs, environment);
+        self.available |= checked_out;
+        self.pristine = checked_out
+            && step
+                .get("with")
+                .is_none_or(|with| with.get("ref").is_none() && with.get("clean").is_none());
     }
 }
 

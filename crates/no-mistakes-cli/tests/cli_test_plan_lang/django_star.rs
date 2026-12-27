@@ -24,6 +24,7 @@ fn django_star_imports_keep_uncertainty_until_local_replacement() {
         ("extend", vec!["/extra"], true),
         ("missing", vec!["/extra"], true),
         ("two", vec!["/extra"], true),
+        ("prior", vec!["/extra", "/prior"], true),
         ("local", vec!["/extra", "/local"], false),
     ] {
         let file = format!("app/{module}.py");

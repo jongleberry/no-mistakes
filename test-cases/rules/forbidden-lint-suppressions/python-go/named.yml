@@ -4,5 +4,5 @@ rules:
     options:
       files: ["cases/more.*"]
       ruleIds: [F401, return-value, errcheck, SA1000]
-      rulePrefixes: [arg-, unused]
+      rulePrefixes: [arg-, unused, ST10]
       directives: [noqa, "ruff: noqa", "type: ignore", nolint, "lint:ignore"]

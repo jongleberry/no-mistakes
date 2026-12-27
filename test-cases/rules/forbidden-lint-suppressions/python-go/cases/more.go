@@ -27,3 +27,19 @@ var raw = `
 `
 
 /* //nolint:errcheck */
+
+//lint:ignore SA* legacy
+//lint:ignore * all checks
+//lint:ignore SA1000, trailing comma
+//lint:ignore ,SA1000,,SA*, list
+//lint:ignore SA1?0[0-2] range
+//lint:file-ignore SA1000 whole file
+//lint:file-ignore SA[^2]000 negated
+//lint:file-ignore ST* prefix
+//lint:ignore S?10?? prefix overlap
+//lint:ignore ST20* unrelated prefix
+//lint:ignore SA[ invalid
+//lint:ignore ,, empty
+//lint:ignore SA1000- extra
+//lint:file-ignore SA1000
+//lint:ignore SA\1000 escaped digit

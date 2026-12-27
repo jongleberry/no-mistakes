@@ -21,6 +21,7 @@ pub(crate) use comments::{collect_opaque, Suppression};
 pub const RULE_ID: &str = "forbidden-lint-suppressions";
 
 mod source_comments;
+mod staticcheck;
 pub(crate) use source_comments::{collect_non_ts_opaque, is_supported_source};
 
 /// Exact configured scope, shared by fact preparation and finding projection.
@@ -150,7 +151,13 @@ fn normalized_inputs(root: &Path, files: &[PathBuf]) -> (PathBuf, Vec<PathBuf>) 
     (root, files)
 }
 
-fn finding_targets<'a>(comment: &'a Suppression, options: &options::Options) -> Vec<&'a str> {
+fn finding_targets<'a>(comment: &'a Suppression, options: &'a options::Options) -> Vec<&'a str> {
+    if matches!(
+        comment.directive.as_str(),
+        "lint:ignore" | "lint:file-ignore"
+    ) {
+        return staticcheck::targets(&comment.rules, options);
+    }
     if comment.directive.starts_with('@') {
         return vec![&comment.directive];
     }

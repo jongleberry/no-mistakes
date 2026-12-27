@@ -129,6 +129,94 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/more.go",
+          "line": 31,
+          "message": "cases/more.go:31: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA* legacy",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 32,
+          "message": "cases/more.go:32: `lint:ignore` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore * all checks",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 33,
+          "message": "cases/more.go:33: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA1000, trailing comma",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 34,
+          "message": "cases/more.go:34: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore ,SA1000,,SA*, list",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 35,
+          "message": "cases/more.go:35: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA1?0[0-2] range",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 36,
+          "message": "cases/more.go:36: `lint:file-ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:file-ignore SA1000 whole file",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 37,
+          "message": "cases/more.go:37: `lint:file-ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:file-ignore SA[^2]000 negated",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 38,
+          "message": "cases/more.go:38: `lint:file-ignore` disables forbidden rule `ST*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:file-ignore ST* prefix",
+          "target": "ST*"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 39,
+          "message": "cases/more.go:39: `lint:ignore` disables forbidden rule `S?10??`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore S?10?? prefix overlap",
+          "target": "S?10??"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 39,
+          "message": "cases/more.go:39: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore S?10?? prefix overlap",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 45,
+          "message": "cases/more.go:45: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA\\1000 escaped digit",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
           "line": 5,
           "message": "cases/more.go:5: `nolint` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
@@ -270,6 +358,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "import ast  # noqa: F401F403",
           "target": "F403"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 35,
+          "message": "cases/more.py:35: `flake8: noqa` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# flake8: noqa",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 36,
+          "message": "cases/more.py:36: `flake8: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# flake8: noqa: F401",
+          "target": "F401"
         },
         {
           "file": "cases/more.py",
@@ -451,6 +555,86 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/more.go",
+          "line": 31,
+          "message": "cases/more.go:31: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA* legacy",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 33,
+          "message": "cases/more.go:33: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA1000, trailing comma",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 34,
+          "message": "cases/more.go:34: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore ,SA1000,,SA*, list",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 35,
+          "message": "cases/more.go:35: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA1?0[0-2] range",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 36,
+          "message": "cases/more.go:36: `lint:file-ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:file-ignore SA1000 whole file",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 37,
+          "message": "cases/more.go:37: `lint:file-ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:file-ignore SA[^2]000 negated",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 38,
+          "message": "cases/more.go:38: `lint:file-ignore` disables forbidden rule `ST*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:file-ignore ST* prefix",
+          "target": "ST*"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 39,
+          "message": "cases/more.go:39: `lint:ignore` disables forbidden rule `S?10??`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore S?10?? prefix overlap",
+          "target": "S?10??"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 39,
+          "message": "cases/more.go:39: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore S?10?? prefix overlap",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 45,
+          "message": "cases/more.go:45: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA\\1000 escaped digit",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
           "line": 7,
           "message": "cases/more.go:7: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
@@ -535,6 +719,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cases/more.py:33: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "import ast  # noqa: F401F403",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 36,
+          "message": "cases/more.py:36: `flake8: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# flake8: noqa: F401",
           "target": "F401"
         },
         {

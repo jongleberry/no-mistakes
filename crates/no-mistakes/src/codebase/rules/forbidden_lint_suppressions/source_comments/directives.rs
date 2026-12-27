@@ -4,7 +4,8 @@ use std::sync::LazyLock;
 
 // Only Ruff and tree-sitter comment tokens reach these anchored patterns.
 static NOQA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"(?:^#\s*(ruff:\s*)|#\s*)(?i:noqa)(?:\s*:(.*)|\s*(?:#.*)?|\s+[^:\s].*)$").unwrap()
+    Regex::new(r"(?:^#\s*((?:ruff|flake8):\s*)|#\s*)(?i:noqa)(?:\s*:(.*)|\s*(?:#.*)?|\s+[^:\s].*)$")
+        .unwrap()
 });
 static NOQA_CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z]+[0-9]+").unwrap());
 static TYPE_IGNORE: LazyLock<Regex> = LazyLock::new(|| {
@@ -14,7 +15,7 @@ static TYPE_IGNORE: LazyLock<Regex> = LazyLock::new(|| {
     .unwrap()
 });
 static IGNORE: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^//lint:ignore\s+([\w-]+(?:,[\w-]+)*)\s+\S").unwrap());
+    LazyLock::new(|| Regex::new(r"^//(lint:(?:file-)?ignore)\s+(\S+)\s+\S").unwrap());
 
 // Mypy reads the leading marker. Ruff also accepts a later # noqa
 // after an inline note, including a Mypy suppression on the same line.
@@ -30,11 +31,15 @@ fn noqa(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
     if own_line && captures.get(0)?.start() != 0 {
         return None;
     }
-    let directive = if captures.get(1).is_some() {
+    let directive = if let Some(marker) = captures.get(1) {
         if !own_line {
             return None;
         }
-        "ruff: noqa"
+        if marker.as_str().starts_with("flake8:") {
+            "flake8: noqa"
+        } else {
+            "ruff: noqa"
+        }
     } else {
         "noqa"
     };
@@ -50,11 +55,12 @@ pub(super) fn go(text: &str, line: usize) -> Option<Suppression> {
         return nolint(rest, line);
     }
     let captures = IGNORE.captures(text)?;
-    Some(item(
-        "lint:ignore",
-        captures.get(1).map(|m| m.as_str()),
+    let suppression = item(
+        captures.get(1)?.as_str(),
+        Some(captures.get(2)?.as_str()),
         line,
-    ))
+    );
+    (!suppression.rules.is_empty()).then_some(suppression)
 }
 
 // golangci-lint tolerates spaces after the slashes and normalizes each

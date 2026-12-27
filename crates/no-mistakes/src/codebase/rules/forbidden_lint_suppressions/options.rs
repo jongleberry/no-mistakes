@@ -131,6 +131,11 @@ impl Options {
         GlobMatcher::new(&self.files, RULE_ID)
     }
     pub(super) fn enabled(&self, directive: &str) -> bool {
+        let directive = match directive {
+            "lint:file-ignore" => "lint:ignore",
+            "flake8: noqa" => "ruff: noqa",
+            other => other,
+        };
         self.directives.as_ref().map_or_else(
             || DEFAULT_DIRECTIVES.contains(&directive),
             |values| values.iter().any(|v| v.name() == directive),

@@ -1,4 +1,4 @@
-<!-- cspell:ignore noqa nolint errcheck -->
+<!-- cspell:ignore noqa nolint errcheck Staticcheck -->
 
 # `forbidden-lint-suppressions`
 
@@ -55,11 +55,20 @@ For Python, Ruff identifies comment tokens in `.py` and `.pyi` files.
 also counts as a blanket disable. `# type: ignore[arg-type]` targets only
 `arg-type`. A string containing `"# noqa: F401"` leaves the check active.
 
-For Go, tree-sitter identifies line comments such as `//nolint:errcheck`,
-`//nolint` and `//lint:ignore SA1000 migration`. The last disables `SA1000`
-and gives a reason. The check accepts spaces after
-the slashes, lowercases linter names and skips empty entries in a list.
-Quoted strings and block comments do not count.
+The `ruff: noqa` option also selects `# flake8: noqa` on its own line.
+Both spellings accept a list of rule IDs to limit the file-wide exemption.
+
+For Go, tree-sitter identifies line comments such as `//nolint:errcheck`.
+The check accepts spaces after the slashes, lowercases linter names and
+skips empty entries in a list. The blanket ban includes `//nolint` and
+`//nolint:all`. Quoted strings and block comments do not count.
+
+The `lint:ignore` option covers both `//lint:ignore SA1000 migration`
+and the file-wide `//lint:file-ignore SA1000 migration`. Staticcheck
+matches each comma-separated pattern against check names. Empty entries
+are ignored. With `SA1000` protected, `SA*` reports `SA1000`. A glob that
+overlaps a protected prefix reports the pattern itself. A bare `*` counts
+as a blanket disable.
 
 An explicit include can select tests under normally skipped directories such
 as `build` and `fixtures`. That lets a team protect its own build scripts

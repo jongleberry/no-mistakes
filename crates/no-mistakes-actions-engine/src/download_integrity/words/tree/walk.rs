@@ -111,8 +111,7 @@ impl Walker<'_> {
             for command in &mut self.commands[first..] {
                 if command.anchor >= start {
                     command.redirected_output = true;
-                    if direct && super::functions::exec_only(&command.words)
-                    {
+                    if direct && super::functions::exec_only(&command.words) {
                         command.redirects_shell = true;
                     }
                 }

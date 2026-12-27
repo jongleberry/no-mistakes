@@ -1,9 +1,7 @@
 "use strict";
 
 const { options } = require("../helpers");
-const { unwrapExpression } = require("./async-ast");
 const { EXPECT_MODULES, isExpectCallee, memberName, unwrap } = require("./test-message-expect");
-const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { moduleLoad } = require("./module-load");
 const {
   canonicalPath,
@@ -17,28 +15,10 @@ const { repeatedExpression } = require("./test-no-unfailable-assertion-repeated"
 
 const ASSERTION_MODULES = new Set([...EXPECT_MODULES, "@playwright/test"]);
 const SAME_VALUE_MATCHERS = new Set(["toBe", "toEqual", "toStrictEqual"]);
-const CONSTANT_VALUE_MATCHERS = new Set([
-  "toBe",
-  "toEqual",
-  "toStrictEqual",
-  "toBeDefined",
-  "toBeUndefined",
-  "toBeTruthy",
-  "toBeFalsy",
-  "toBeNull",
-  "toBeNaN",
-  "toBeGreaterThan",
-  "toBeGreaterThanOrEqual",
-  "toBeLessThan",
-  "toBeLessThanOrEqual",
-  "toBeCloseTo",
-  "toContain",
-  "toContainEqual",
-  "toMatch",
-  "toHaveLength",
-  "toBeTypeOf",
-  "toBeInstanceOf",
-]);
+const {
+  isConstPrimitiveLiteral,
+  constantAssertionPasses,
+} = require("./test-no-unfailable-assertion-constants");
 
 // Configured `expectSources` extend the framework modules for this file only.
 // Keyed by the options array so files linted under different overrides never share a set.
@@ -130,42 +110,14 @@ function parseAssertion(node, context, allowUnresolvedExpect = false) {
   };
 }
 
-function isConstPrimitiveLiteral(node, context, allowUndefined = true) {
-  const current = unwrapExpression(node);
-  if (current.type === "Literal") return !current.regex;
-  if (current.type === "TemplateLiteral") return current.expressions.length === 0;
-  if (
-    current.type === "UnaryExpression" &&
-    (current.operator === "-" || current.operator === "+")
-  ) {
-    const arg = unwrapExpression(current.argument);
-    return (
-      arg.type === "Literal" && (typeof arg.value === "number" || typeof arg.value === "bigint")
-    );
-  }
-  if (current.type !== "Identifier") return false;
-  const variable = resolveVariable(current, context);
-  if (!variable?.defs.length) return allowUndefined && current.name === "undefined";
-  const decl = immutableConstDef(current, context);
-  return Boolean(
-    decl?.id.type === "Identifier" && isConstPrimitiveLiteral(decl.init, context, allowUndefined),
-  );
-}
-
 function isDefinedPrimitive(node, context) {
   return isConstPrimitiveLiteral(node, context, false);
 }
 
 function isSameValueAssertion(assertion, context) {
   if (assertion.asyncModifier) return false;
-  if (
-    CONSTANT_VALUE_MATCHERS.has(assertion.matcher) &&
-    isConstPrimitiveLiteral(assertion.actual, context)
-  ) {
-    return assertion.matcherArgs.every(
-      (arg) => arg.type !== "SpreadElement" && isConstPrimitiveLiteral(arg, context),
-    );
-  }
+  const result = constantAssertionPasses(assertion, context);
+  if (result !== null) return result;
   if (
     !assertion.negated &&
     SAME_VALUE_MATCHERS.has(assertion.matcher) &&

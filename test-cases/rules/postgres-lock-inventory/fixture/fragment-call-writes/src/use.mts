@@ -155,3 +155,54 @@ export async function scalarWrite() {
   setPage(config);
   await query(helper(config.page)); // CLEAN
 }
+
+export async function classic(n) {
+  for (const config = { order: sql`FOR UPDATE`, lock: 1 }; n > 0; n--) {
+    await query(helper(config.lock)); // GAP
+    replace(config);
+  }
+  for (let config = { lock: 1 }; n < 5; n++) {
+    await query(helper(config.lock)); // GAP
+    replace(config);
+  }
+  for (let i = 0; i < n; i++) {
+    const config = { lock: 1 };
+    await query(helper(config.lock)); // CLEAN
+    replace(config);
+  }
+}
+
+export async function heads(items) {
+  for (const item of [{ lock: 1 }, { lock: 2 }]) {
+    await query(helper(item.lock)); // CLEAN
+    replace(item);
+  }
+  for (const key in items) {
+    await query(helper(key.length)); // CLEAN
+    setLength(key);
+  }
+}
+function setLength(options) { if (typeof options === "object") options.length = sql`FOR UPDATE`; }
+
+export async function identity() {
+  const inner = { lock: 1 };
+  const outer = { inner, lock: 1 };
+  const alias = inner;
+  replace(alias);
+  await query(helper(outer.lock)); // CLEAN
+  await query(helper(inner.lock)); // GAP
+  await query(helper(outer.inner.lock)); // GAP
+
+  const base = { lock: 1 };
+  const copy = { ...base };
+  replace(copy);
+  await query(helper(base.lock)); // CLEAN
+  await query(helper(copy.lock)); // GAP
+}
+
+function set(options, value) { options.lock = value; }
+export async function inputs() {
+  const config = { lock: 1 };
+  set(config, 2);
+  await query(helper(config.lock)); // CLEAN
+}

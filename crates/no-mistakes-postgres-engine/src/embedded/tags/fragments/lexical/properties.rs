@@ -3,6 +3,14 @@
 use super::{Binding, Field, FragmentBindings, Key};
 
 impl FragmentBindings {
+    pub(super) fn receiver_field(&self, key: &Key, name: &str) -> Option<Key> {
+        Search {
+            facts: self,
+            remaining: 256,
+        }
+        .field(key, name, true)?
+    }
+
     // A write through an alias changes the same object. Resolve after collection
     // so closures can refer to aliases declared later. Spreads copy own fields
     // and are not themselves aliases of the source object.

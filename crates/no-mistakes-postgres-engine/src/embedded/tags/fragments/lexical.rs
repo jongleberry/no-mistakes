@@ -158,6 +158,32 @@ impl FragmentBindings {
 }
 
 impl super::SqlTagNames {
+    // Read paths run leaf first. Project the receiver before comparing it
+    // with the argument, so outer.inner.lock selects inner, not outer.
+    pub(in crate::embedded) fn object_id(
+        &self,
+        at: u32,
+        path: &[std::borrow::Cow<'_, str>],
+    ) -> Option<u32> {
+        let mut key = (false, Binding::Local(*self.fragments.offsets.get(&at)?));
+        for name in path.iter().rev() {
+            key = self.fragments.receiver_field(&key, name)?;
+        }
+        // A spread has its own literal. Only direct aliases name the same object.
+        for _ in 0..=self.fragments.aliases.len() {
+            match self.fragments.aliases.get(&key).map(Vec::as_slice) {
+                Some([source]) if !source.0 => key = source.clone(),
+                _ => {
+                    return match key.1 {
+                        Binding::Local(id) | Binding::Literal(id) => Some(id),
+                        _ => None,
+                    }
+                }
+            }
+        }
+        None // An alias cycle has no unique receiver.
+    }
+
     pub(in crate::embedded) fn parameter_writes(&self, at: u32) -> Option<&FxHashSet<String>> {
         self.fragments
             .parameter_writes

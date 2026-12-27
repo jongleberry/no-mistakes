@@ -4,16 +4,10 @@ use crate::embedded::tags::{fragments::Read, SqlTagNames};
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{BindingPattern, Expression, FormalParameters, VariableDeclarator};
 
-#[derive(Hash, PartialEq, Eq)]
-pub(super) enum Object {
-    Shared(usize),
-    Local(usize, String),
-}
-
 #[derive(Default)]
 pub(super) struct Writes {
     parameters: FxHashMap<(usize, String), Vec<Option<u32>>>,
-    fields: FxHashMap<Object, FxHashMap<String, u32>>,
+    fields: FxHashMap<u32, FxHashMap<String, u32>>,
 }
 
 impl Writes {
@@ -46,7 +40,7 @@ impl Writes {
         tags: &SqlTagNames,
         callee: (usize, &str),
         index: usize,
-        object: Object,
+        object: u32,
         start: u32,
     ) {
         let Some(Some(at)) = self
@@ -57,7 +51,10 @@ impl Writes {
             return;
         };
         if let Some(fields) = tags.parameter_writes(*at) {
-            let writes = self.fields.entry(object).or_default();
+            let Some(id) = tags.object_id(object, &[]) else {
+                return;
+            };
+            let writes = self.fields.entry(id).or_default();
             for field in fields {
                 let first = writes.entry(field.clone()).or_insert(start);
                 *first = (*first).min(start);
@@ -75,15 +72,18 @@ impl ScopeVisitor<'_> {
             return false;
         };
         let owner = assigned.owner(site, name);
-        let Some(components) = &assigned.components else {
+        let Some((field, path)) = read.path.split_first() else {
             return false;
         };
-        let object = components.object(owner, name);
+        let tags = self.functions.imported_sql_tags();
+        let Some(object) = tags.object_id(position, path) else {
+            return false;
+        };
         assigned
             .fragments
             .fields
             .get(&object)
-            .and_then(|fields| fields.get(read.path.last()?.as_ref()))
+            .and_then(|fields| fields.get(field.as_ref()))
             .is_some_and(|&first| {
                 first <= position || assigned.scopes[site].var != assigned.scopes[owner].var
             })

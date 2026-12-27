@@ -6,7 +6,13 @@ pub(super) struct Loops {
 }
 
 impl Loops {
-    pub(super) fn enter(&mut self, start: u32, first_scope: usize) {
+    pub(super) fn enter(&mut self, kind: oxc_ast::AstKind<'_>, next_scope: usize) {
+        use oxc_span::GetSpan;
+        // A classic initializer runs once. Even a copied let binding keeps
+        // the same object. For-of and for-in receive a new value each time.
+        let first_scope =
+            next_scope + usize::from(matches!(kind, oxc_ast::AstKind::ForStatement(_)));
+        let start = kind.span().start;
         self.entries.push((self.current, start, first_scope));
         self.current = Some(self.entries.len() - 1);
     }

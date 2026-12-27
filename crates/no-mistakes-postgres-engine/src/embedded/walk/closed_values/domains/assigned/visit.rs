@@ -7,7 +7,6 @@ use oxc_ast::ast::{
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 
@@ -42,7 +41,7 @@ impl<'a> Visit<'a> for Assigned {
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
         if kind.is_iteration_statement() {
-            self.loops.enter(kind.span().start, self.scopes.len());
+            self.loops.enter(kind, self.scopes.len());
         }
         self.note_effect(kind);
         let position = match kind {

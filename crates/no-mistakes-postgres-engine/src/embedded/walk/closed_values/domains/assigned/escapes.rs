@@ -53,8 +53,10 @@ impl Assigned {
         let callee = unwrap_ts_wrappers(callee);
         if let Expression::Identifier(callee) = callee {
             for (index, expression) in expressions.iter().enumerate() {
-                let argument = matches!(unwrap_ts_wrappers(expression), Expression::Identifier(_))
-                    .then_some(index + offset);
+                let argument = match unwrap_ts_wrappers(expression) {
+                    Expression::Identifier(id) => Some((index + offset, id.span.start)),
+                    _ => None,
+                };
                 for root in Self::argument_roots(expression) {
                     self.pending_escapes.push((
                         self.current,
@@ -127,8 +129,7 @@ impl Assigned {
                 if !self.scopes[binding].names.contains(&callee) {
                     continue;
                 }
-                if let (Some(tags), Some(index)) = (tags, argument) {
-                    let object = components.object(owner, &root);
+                if let (Some(tags), Some((index, object))) = (tags, argument) {
                     self.fragments
                         .note(tags, (binding, callee.as_str()), index, object, start);
                 }
@@ -170,7 +171,7 @@ impl Assigned {
 pub(super) type Escape = (
     usize,
     String,
-    Option<(String, Option<usize>)>,
+    Option<(String, Option<(usize, u32)>)>,
     (Option<usize>, u32),
 );
 

@@ -66,14 +66,6 @@ impl Components {
         }
     }
 
-    pub(super) fn object(&self, scope: usize, name: &str) -> super::fragment_writes::Object {
-        use super::fragment_writes::Object;
-        match self.ids.get(&scope).and_then(|names| names.get(name)) {
-            Some(&id) => Object::Shared(id),
-            None => Object::Local(scope, name.to_owned()),
-        }
-    }
-
     pub(super) fn earliest_scope(&self, scope: usize, name: &str) -> usize {
         self.ids
             .get(&scope)

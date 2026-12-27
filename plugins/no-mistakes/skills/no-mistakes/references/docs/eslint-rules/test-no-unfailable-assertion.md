@@ -245,6 +245,8 @@ expect(user!.name).toBe("Alice");
 import { expect } from "vitest";
 import { screen } from "@testing-library/react";
 
+expect(() => expect(1).toBe(2)).toThrow();
+
 let current = "init";
 const before = current;
 current = nextName();

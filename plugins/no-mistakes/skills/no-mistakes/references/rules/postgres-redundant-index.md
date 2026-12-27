@@ -148,7 +148,11 @@ transactions and savepoints, including implicit indexes created by constraints.
 Schema replay resolves the table after a search path change, including
 qualified tables in a `pg_dump` file. The equal-key check uses the schema
 where each creation ran, even when `postgresCatalog.schema` differs.
-It keeps indexes on same-named tables in different schemas separate.
+The check tracks each index by its creation statement. Reusing an index
+name in another schema or dropping that second index leaves the first
+schema’s index in place. A session-level `SET search_path` carries into
+the next migration file with `migrationRunner.session: shared`. With
+`session: perFile`, each new connection starts at `public`.
 It checks for name collisions and automatic partition attachments and only
 suggests a drop when replay confirms the table, the surviving indexes and
 whether the proposed drop is independent of its parent.

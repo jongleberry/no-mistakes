@@ -28,7 +28,13 @@ impl SchemaState {
 
     /// Replay migration files using explicit slash-normalized relative paths.
     pub fn from_named_files(files: &[(&str, &SqlSchemaFileFacts)]) -> Self {
-        replay_files(files)
+        replay_files(files, None)
+    }
+
+    /// Replay surviving index origins, carrying session search path changes
+    /// across files only for runners that reuse one connection.
+    pub fn for_index_comparison(files: &[(&str, &SqlSchemaFileFacts)], shared_path: bool) -> Self {
+        replay_files(files, Some(shared_path))
     }
 
     pub(crate) fn retarget_opaque_statements(

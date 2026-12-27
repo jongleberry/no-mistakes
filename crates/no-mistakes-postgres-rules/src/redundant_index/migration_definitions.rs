@@ -7,44 +7,23 @@ mod table_parents;
 mod temporaries;
 mod transactions;
 
-use super::{
-    findings::finding,
-    redundancy::{table_identity, LiveIndex},
-    Options,
-};
+use super::{findings::finding, redundancy::LiveIndex, Options};
 use no_mistakes_postgres_sql::{
-    idents::{relation_suffix_name, truncate_identifier},
-    migration_order::sort_sql_files,
-    types::SqlMigrationDefinition,
-    SqlSchemaFileFacts,
+    migration_order::sort_sql_files, types::SqlMigrationDefinition, SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::{finding::RuleFinding, paths::relative_slash_path};
 use std::{collections::BTreeSet, path::Path};
 
-#[derive(PartialEq, Eq, PartialOrd, Ord)]
-enum Origin {
-    Named(String),
-    ConstraintOn(String),
-}
-
 #[derive(Default)]
 pub(super) struct Analysis {
     pub findings: Vec<RuleFinding>,
-    indexes: BTreeSet<(String, usize, Origin)>,
+    indexes: BTreeSet<(String, usize)>,
 }
 
 impl Analysis {
     pub(super) fn is_live(&self, candidate: &LiveIndex<'_>) -> bool {
-        let index = candidate.index;
-        let origin = match &index.name {
-            Some(name) => Origin::Named(truncate_identifier(relation_suffix_name(name))),
-            None if index.unique => Origin::ConstraintOn(truncate_identifier(
-                relation_suffix_name(table_identity(index)),
-            )),
-            None => return false,
-        };
         self.indexes
-            .contains(&(candidate.rel.clone(), index.source_order, origin))
+            .contains(&(candidate.rel.clone(), candidate.index.source_order))
     }
 }
 
@@ -74,22 +53,9 @@ pub(super) fn scan(
         session.finish_file(opts.migration_runner);
     }
     let indexes = session
-        .live
+        .origins
         .iter()
-        .filter_map(|(definition, entry)| {
-            Some((
-                entry.file.to_owned(),
-                entry.source_order?,
-                Origin::Named(definition.name.last()?.clone()),
-            ))
-        })
-        .chain(session.implicit.iter().map(|((file, order), table)| {
-            (
-                (*file).to_owned(),
-                *order,
-                Origin::ConstraintOn(table[1].clone()),
-            )
-        }))
+        .map(|(file, order)| ((*file).to_owned(), *order))
         .collect();
     Analysis { findings, indexes }
 }

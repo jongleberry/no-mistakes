@@ -21,8 +21,8 @@ pub(super) fn live_indexes<'a>(
     index_drops: &[LiveDrop],
     table_drops: &[LiveDrop],
     default_schema: &str,
-) -> BTreeMap<String, Vec<LiveIndex<'a>>> {
-    let mut indexes = BTreeMap::<String, Vec<LiveIndex<'a>>>::new();
+) -> BTreeMap<String, Vec<(LiveIndex<'a>, bool)>> {
+    let mut indexes = BTreeMap::<String, Vec<(LiveIndex<'a>, bool)>>::new();
     for &file in schema {
         let rel = relative_slash_path(root, &file.path);
         for index in &file.indexes {
@@ -31,17 +31,19 @@ pub(super) fn live_indexes<'a>(
             }) || dropped_later(table_drops, &rel, index, |drop| {
                 qualified(drop, default_schema) == qualified(table_identity(index), default_schema)
             });
-            if dropped {
-                continue;
-            }
+            // The legacy prefix check uses conservative name matching.
+            // Equal-key comparisons instead verify schema-resolved drops.
             indexes
                 .entry(table_identity(index).to_string())
                 .or_default()
-                .push(LiveIndex {
-                    rel: rel.clone(),
-                    path: &file.path,
-                    index,
-                });
+                .push((
+                    LiveIndex {
+                        rel: rel.clone(),
+                        path: &file.path,
+                        index,
+                    },
+                    dropped,
+                ));
         }
     }
     indexes

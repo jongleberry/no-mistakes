@@ -79,8 +79,6 @@ pub(super) fn apply<'a>(
             source_order,
         } => create_constraint_index(session, analysis, (rel, *source_order), table, *qualified),
         Event::DropTable { table, qualified } => {
-            Rc::make_mut(&mut session.implicit)
-                .retain(|_, owner| session.parents.inherits(owner, table, true) == Some(false));
             session.drop_table(table, *qualified);
         }
         Event::AlterIndexOwner {
@@ -99,7 +97,7 @@ pub(super) fn apply<'a>(
                 .retain(|definition, _| definition.argument_types.is_none());
         }
         Event::ResetIndexes => {
-            session.implicit = Rc::default();
+            session.origins = Rc::default();
             session
                 .live()
                 .retain(|definition, _| definition.argument_types.is_some());
@@ -166,7 +164,7 @@ fn create_constraint_index<'a>(
     if analysis.permits_relation(qualified, &session.search_path)
         && session.resolve(table, qualified) == Relation::Permanent
     {
-        Rc::make_mut(&mut session.implicit).insert(origin, table);
+        Rc::make_mut(&mut session.origins).insert(origin);
     }
 }
 
@@ -183,6 +181,11 @@ fn create<'a>(
         if session.resolve(&table, false) != Relation::Permanent {
             return None;
         }
+    }
+    // The same name can be live in multiple schemas. Track each statement
+    // through transaction boundaries and let schema replay resolve drops.
+    if let Some(owner) = index_owner {
+        Rc::make_mut(&mut session.origins).insert((rel, owner.source_order));
     }
     let original = session
         .live()

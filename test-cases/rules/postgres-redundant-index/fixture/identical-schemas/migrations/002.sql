@@ -1,3 +1,4 @@
+RESET search_path;
 CREATE TABLE ordinary (id bigint PRIMARY KEY, ref int);
 CREATE INDEX ordinary_id ON ordinary (id);
 CREATE INDEX ordinary_a ON ordinary (ref);

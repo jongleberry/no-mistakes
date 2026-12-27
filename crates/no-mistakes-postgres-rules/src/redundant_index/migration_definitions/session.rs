@@ -23,12 +23,12 @@ pub(super) enum Relation {
     Unresolved,
 }
 
-pub(super) type Implicit<'a> = std::collections::BTreeMap<(&'a str, usize), &'a [String; 2]>;
+pub(super) type Origins<'a> = std::collections::BTreeSet<(&'a str, usize)>;
 
 /// One migration runner connection replayed in migration order.
 #[derive(Default)]
 pub(super) struct Session<'a> {
-    pub(super) implicit: Rc<Implicit<'a>>,
+    pub(super) origins: Rc<Origins<'a>>,
     pub(super) live: Rc<LiveDefinitions<'a>>,
     pub(super) parents: TableParents,
     pub(super) search_path: SearchPath,
@@ -38,7 +38,7 @@ pub(super) struct Session<'a> {
 
 impl<'a> Session<'a> {
     pub(super) fn clear_definitions(&mut self) {
-        self.implicit = Rc::default();
+        self.origins = Rc::default();
         self.live = Rc::default();
     }
 

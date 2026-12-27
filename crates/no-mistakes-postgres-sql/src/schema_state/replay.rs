@@ -1,5 +1,4 @@
 use super::{SchemaProvenance, SchemaState, SqlSchemaEvent, SqlSchemaEventKind as Kind};
-use crate::migration_order::sort_sql_files;
 use crate::types::SqlSchemaFileFacts;
 use steps::{invalidate_uncertain_temp_shadow, Step};
 mod alter;
@@ -22,36 +21,15 @@ mod scope_tests;
 mod steps;
 mod type_inventory;
 pub(super) use alter::AttachmentCoverage;
-pub(super) fn replay_files(files: &[(&str, &SqlSchemaFileFacts)]) -> SchemaState {
-    let mut ordered: Vec<_> = files.to_vec();
-    sort_sql_files(&mut ordered, |(path, _)| (*path).to_owned());
-    let mut state = steps::init_state(&ordered);
-    state.search_path_explicit = false;
-    state.rebuild_namespace_index();
-    let mut ctx = operators::replay_context(&ordered);
-    let mut next_step = 0;
-    for (file, facts) in ordered {
-        state.search_path = steps::default_search_path();
-        state.search_path_explicit = false;
-        next_step = replay_file(&mut state, &mut ctx, file, facts.ddl_facts(), next_step);
-        ctx.operators.record(facts.ddl_facts());
-        steps::discard_temporary(&mut state);
-        ctx.uncertain_temp_names.clear();
-    }
-    resolve::finish_comments(&mut state);
-    alter::partition::finish_index_coverage(&mut state);
-    state.routine_gap_index = Default::default();
-    state.possible_view_renames.clear();
-    state.fresh_type_schemas.clear();
-    state.type_lookup_step = None;
-    state
-}
+mod files;
+pub(super) use files::replay_files;
 fn replay_file(
     state: &mut SchemaState,
     ctx: &mut columns::ReplayContext,
     file: &str,
     facts: &SqlSchemaFileFacts,
     first_step: usize,
+    record_index_origins: bool,
 ) -> usize {
     let mut steps: Vec<Step<'_>> =
         Vec::with_capacity(facts.schema_events.len() + facts.unanalyzable_statements.len());
@@ -83,6 +61,9 @@ fn replay_file(
         let reversed = steps::inheritance_pair(state, step, steps.get(ordinal + 1));
         let mut provenance = SchemaProvenance::new(file, step.sort_key().1);
         provenance.replay_step = Some(first_step + ordinal);
+        if let (true, [statement]) = (record_index_origins, order) {
+            provenance.index_origin = Some(*statement);
+        }
         ctx.operators
             .bind(&mut provenance, state, facts, order, tx.unknown_path);
         match step {

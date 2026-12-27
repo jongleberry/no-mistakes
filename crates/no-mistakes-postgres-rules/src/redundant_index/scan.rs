@@ -40,7 +40,13 @@ pub fn evaluate(
         if !analysis().is_live(candidate) {
             return None;
         }
-        let state = state.get_or_init(|| equal::project(root, &facts));
+        let state = state.get_or_init(|| {
+            equal::project(
+                root,
+                &facts,
+                opts.migration_runner.session == super::RunnerSession::Shared,
+            )
+        });
         equal::resolve(state, candidate)
     };
     let mut redundant = Vec::new();
@@ -68,23 +74,25 @@ pub fn evaluate(
 
 fn scan_table<'s>(
     root: &Path,
-    table_indexes: &[LiveIndex<'_>],
+    table_indexes: &[(LiveIndex<'_>, bool)],
     opts: &Options,
     sources: &impl RuleSources,
     used: &mut BTreeSet<String>,
     resolve: &impl Fn(&LiveIndex<'_>) -> Option<equal::Resolved<'s>>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
-    for shorter in table_indexes {
+    for (shorter, dropped) in table_indexes {
         let Some(name) = shorter.index.name.as_deref() else {
             continue;
         };
         let Some((relation, longer)) = table_indexes
             .iter()
-            .filter_map(|candidate| {
+            .filter_map(|(candidate, candidate_dropped)| {
                 if candidate.index.columns.len() > shorter.index.columns.len() {
-                    return is_redundant_prefix(shorter, candidate)
-                        .then_some((Coverage::Prefix, candidate));
+                    return (!dropped
+                        && !candidate_dropped
+                        && is_redundant_prefix(shorter, candidate))
+                    .then_some((Coverage::Prefix, candidate));
                 }
                 equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))
             })

@@ -1,23 +1,23 @@
 use super::super::redundancy::{coverage, table_identity, Coverage, LiveIndex};
 use no_mistakes_postgres_sql::{
     idents::{relation_suffix_key, relation_suffix_name, truncate_identifier},
-    schema_state::{SchemaIndex, SchemaRelation, SchemaState},
+    schema_state::{SchemaIndex, SchemaState},
     SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use std::{
-    collections::{BTreeMap, BTreeSet},
-    path::Path,
-};
+use std::{collections::BTreeMap, path::Path};
 
 pub(super) struct Projection {
-    relations: BTreeMap<String, Vec<SchemaRelation>>,
-    // A column constraint is replayed at its own line. Index metadata
-    // identifies the containing statement by file and source order.
-    constraint_lines: BTreeSet<(String, usize, usize)>,
+    by_file: BTreeMap<String, BTreeMap<usize, Vec<Survivor>>>,
 }
 
-pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Projection {
+struct Survivor {
+    schema: String,
+    table: String,
+    index: SchemaIndex,
+}
+
+pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts], shared_path: bool) -> Projection {
     let files: Vec<_> = facts
         .iter()
         .map(|file| (relative_slash_path(root, &file.path), *file))
@@ -26,24 +26,28 @@ pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Projection 
         .iter()
         .map(|(file, facts)| (file.as_str(), *facts))
         .collect();
-    let mut constraint_lines = BTreeSet::new();
-    for (file, facts) in &files {
-        for event in &facts.schema_events {
-            if let [order] = event.source_order.as_slice() {
-                for line in event.constraint_lines() {
-                    constraint_lines.insert((file.clone(), *order, line));
-                }
+    let mut projection = Projection {
+        by_file: BTreeMap::new(),
+    };
+    let state = SchemaState::for_index_comparison(&refs, shared_path);
+    for ((schema, table), relation) in state.relations {
+        for index in relation.indexes.into_values() {
+            if let Some(order) = index.provenance.index_origin {
+                projection
+                    .by_file
+                    .entry(index.provenance.file.clone())
+                    .or_default()
+                    .entry(order)
+                    .or_default()
+                    .push(Survivor {
+                        schema: schema.clone(),
+                        table: table.clone(),
+                        index,
+                    });
             }
         }
     }
-    let mut relations = BTreeMap::<String, Vec<SchemaRelation>>::new();
-    for ((_, name), relation) in SchemaState::from_named_files(&refs).relations {
-        relations.entry(name).or_default().push(relation);
-    }
-    Projection {
-        relations,
-        constraint_lines,
-    }
+    projection
 }
 
 // The session determines which statement ran. The schema projection also
@@ -90,55 +94,42 @@ pub(super) fn resolve<'a>(
         .strip_suffix(relation_suffix_key(table))
         .and_then(|prefix| prefix.strip_suffix('.'))
         .map(relation_suffix_name);
-    let relations = projection.relations.get(&relation_suffix_name(table))?;
-    let mut matches = relations
+    let name = relation_suffix_name(table);
+    let creations = projection
+        .by_file
+        .get(&candidate.rel)?
+        .get(&candidate.index.source_order)?;
+    // A statement may declare several constraints or create partition copies.
+    creations
         .iter()
-        .filter(|relation| schema.as_ref().is_none_or(|name| name == &relation.schema))
-        .filter_map(|relation| {
+        .filter(|item| item.table == name && schema.as_ref().is_none_or(|s| s == &item.schema))
+        .find_map(|item| {
             Some(Resolved {
-                schema: &relation.schema,
-                protected: protected(projection, candidate, relation)?,
+                schema: &item.schema,
+                protected: protected(candidate, &item.index)?,
             })
-        });
-    let resolved = matches.next()?;
-    // Same-line declarations in multiple schemas can look identical.
-    matches.next().is_none().then_some(resolved)
+        })
 }
 
-fn protected(
-    projection: &Projection,
-    candidate: &LiveIndex<'_>,
-    relation: &SchemaRelation,
-) -> Option<bool> {
+fn protected(candidate: &LiveIndex<'_>, stored: &SchemaIndex) -> Option<bool> {
     let index = candidate.index;
-    let survives = |stored: &SchemaIndex| {
-        stored.proven
-            && stored.provenance.file == candidate.rel
-            && (stored.provenance.line == index.line
-                || (index.name.is_none()
-                    && projection.constraint_lines.contains(&(
-                        candidate.rel.clone(),
-                        index.source_order,
-                        stored.provenance.line,
-                    ))))
-            && stored.unique == index.unique
-            && stored.keys.len() == index.columns.len()
-            && stored
-                .keys
-                .iter()
-                .zip(&index.columns)
-                .all(|(a, b)| a.column == b.name)
-    };
-    if let Some(name) = &index.name {
-        let projected = relation.indexes.get(&relation_suffix_name(name))?;
-        if !survives(projected) || projected.include_columns != index.include_columns {
-            return None;
-        }
-        return Some(projected.constraint_backed || projected.attached_partition()?);
+    if !stored.proven
+        || stored.unique != index.unique
+        || stored.keys.len() != index.columns.len()
+        || !stored
+            .keys
+            .iter()
+            .zip(&index.columns)
+            .all(|(a, b)| a.column == b.name)
+    {
+        return None;
     }
-    relation
-        .indexes
-        .values()
-        .any(|stored| stored.constraint_backed && stored.unique && survives(stored))
-        .then_some(true)
+    let Some(name) = &index.name else {
+        return (stored.constraint_backed && stored.unique).then_some(true);
+    };
+    if stored.name != relation_suffix_name(name) || stored.include_columns != index.include_columns
+    {
+        return None;
+    }
+    Some(stored.constraint_backed || stored.attached_partition()?)
 }

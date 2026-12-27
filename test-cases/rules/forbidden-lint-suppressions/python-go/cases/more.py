@@ -30,3 +30,5 @@ read()  # type: ignore[]
 read()  # type: ignore[,,]
 read()  # type: ignore[arg-type invalid]
 import io  # a note about noqa: F401
+import ast  # noqa: F401F403
+import bisect  # noqa: F403F401-extra

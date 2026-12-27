@@ -2,7 +2,7 @@ rules:
   - rule: forbidden-lint-suppressions
     scope: repository
     options:
-      files: ["cases/more.*"]
-      ruleIds: [F401, return-value, errcheck, SA1000]
+      files: ["cases/more.*", "cases/newlines.py"]
+      ruleIds: [F401, F403, return-value, errcheck, SA1000]
       rulePrefixes: [arg-, unused]
       banBlanketDisable: true

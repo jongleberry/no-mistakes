@@ -42,10 +42,10 @@ fn noqa(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
         "noqa"
     };
     let codes = match captures.get(2) {
-        Some(list) => Some(noqa_codes(list.as_str())?),
-        None => None,
+        Some(list) => noqa_codes(list.as_str())?,
+        None => Vec::new(),
     };
-    Some(item(directive, codes, line))
+    Some(with_rules(directive, codes, line))
 }
 
 pub(super) fn go(text: &str, line: usize) -> Option<Suppression> {
@@ -64,30 +64,33 @@ fn separator(c: char) -> bool {
     c == ',' || c.is_whitespace()
 }
 
-// A reason ends the code list. A code joined to a nonseparator (F401-extra)
-// invalidates it. Neither an invalid nor an empty list bans every rule.
-fn noqa_codes(list: &str) -> Option<&str> {
-    let text = list.split('#').next()?;
-    let mut rest = text.trim_start_matches(separator);
-    let mut end = None;
+// Ruff recovers joined codes (F401E501), but a malformed suffix such as
+// F401-extra invalidates the directive. A separate reason ends the list.
+fn noqa_codes(list: &str) -> Option<Vec<String>> {
+    let mut rest = list.split('#').next()?.trim_start_matches(separator);
+    let mut codes = Vec::new();
     while let Some(code) = NOQA_CODE.find(rest) {
+        codes.push(code.as_str().to_owned());
         rest = &rest[code.end()..];
-        if !rest.is_empty() && !rest.starts_with(separator) {
+        if !rest.is_empty() && !rest.starts_with(separator) && !NOQA_CODE.is_match(rest) {
             return None;
         }
-        end = Some(text.len() - rest.len());
         rest = rest.trim_start_matches(separator);
     }
-    end.map(|i| &text[..i])
+    (!codes.is_empty()).then_some(codes)
 }
 
 fn item(directive: &str, ids: Option<&str>, line: usize) -> Suppression {
-    let mut rules: Vec<String> = ids
+    let rules = ids
         .into_iter()
         .flat_map(|ids| ids.split(separator))
         .filter(|id| !id.is_empty())
         .map(str::to_owned)
         .collect();
+    with_rules(directive, rules, line)
+}
+
+fn with_rules(directive: &str, mut rules: Vec<String>, line: usize) -> Suppression {
     rules.sort();
     rules.dedup();
     Suppression {

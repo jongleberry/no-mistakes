@@ -201,6 +201,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/more.py",
+          "line": 33,
+          "message": "cases/more.py:33: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import ast  # noqa: F401F403",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 33,
+          "message": "cases/more.py:33: `noqa` disables forbidden rule `F403`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import ast  # noqa: F401F403",
+          "target": "F403"
+        },
+        {
+          "file": "cases/more.py",
           "line": 4,
           "message": "cases/more.py:4: `noqa` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
@@ -238,6 +254,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "value = read()  # type: ignore",
           "target": "*"
+        },
+        {
+          "file": "cases/newlines.py",
+          "line": 2,
+          "message": "cases/newlines.py:2: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff: noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/newlines.py",
+          "line": 4,
+          "message": "cases/newlines.py:4: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import sys  # noqa: F401",
+          "target": "F401"
         }
       ],
       "warnings": []
@@ -391,6 +423,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "cases/more.py:3: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "# ruff: noqa: F401, E501",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 33,
+          "message": "cases/more.py:33: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import ast  # noqa: F401F403",
           "target": "F401"
         },
         {

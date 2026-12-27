@@ -3,6 +3,7 @@ package checks
 //lint:ignore SA1000 temporary migration
 func F() {
 	G() //nolint
+	G() //nolint:all
 	G() //nolint:errcheck,unused,errcheck // explanation
 	G() //nolint:unprotected
 	G() //nolint // documented

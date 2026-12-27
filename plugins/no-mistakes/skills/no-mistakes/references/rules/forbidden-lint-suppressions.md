@@ -73,7 +73,7 @@ also counts as a blanket disable. `# type: ignore[arg-type]` targets only
 For Go, tree-sitter identifies line comments such as `//nolint:errcheck`,
 `//nolint` and `//lint:ignore SA1000 migration`. The last disables `SA1000`
 and gives a reason. Quoted strings, block comments and `// nolint` with
-a space after the slashes do not count.
+a space after the slashes do not count. The blanket ban includes `//nolint:all`.
 
 Each finding reports the source file, the directive's line, and one forbidden
 rule ID in `target`. A directive that names multiple forbidden IDs produces one
@@ -108,7 +108,7 @@ The default directive names are `eslint-disable`, `eslint-disable-line`,
 `lint:ignore`. A configured `directives` list replaces that default; `[]` selects no directives.
 An unrelated allowed rule ID does not produce a finding. An empty lint rule
 list (such as `/* eslint-disable */`, `#pragma warning disable`, or
-`// swiftlint:disable`), or `swiftlint:disable all` when `"all"` is not matched
+`// swiftlint:disable`), or `swiftlint:disable all` or `//nolint:all` when `"all"` is not matched
 by `ruleIds`/`rulePrefixes`, produces a finding with target `*` only when
 `banBlanketDisable` is enabled.
 That option does not widen `files` or enable this check by itself.

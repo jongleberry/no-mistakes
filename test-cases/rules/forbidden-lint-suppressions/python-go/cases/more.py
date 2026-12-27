@@ -1,3 +1,4 @@
+﻿# ruff: noqa: F401
 # ruff: noqa
 # ruff: noqa: F401, E501
 import os  # noqa
@@ -17,3 +18,9 @@ text = """# noqa: F401
 # noqa:
 # ruff: noqa: E501
 example = 1  # ruff: noqa: F401
+# RUFF: noqa: F401
+import re  # noqa: F401 -- imported for side effects
+import json  # noqa: E501 F401
+import math  # noqa: F401-extra
+import pathlib  # noqa: F401 explanation E501
+import csv  # noqa: E501 -- F401

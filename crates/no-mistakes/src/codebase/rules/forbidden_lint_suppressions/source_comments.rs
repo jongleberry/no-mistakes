@@ -55,7 +55,8 @@ pub(crate) fn collect_non_ts_opaque(
 fn python(store: &SourceStore, path: &Path, source: &str) -> Result<Vec<Suppression>, String> {
     let comments = store.python_comments(path, source)?;
     let mut out = Vec::new();
-    let mut offset = 0;
+    // Ruff ranges refer to the original bytes, including a leading BOM.
+    let mut offset = source.len() - source.trim_start_matches('\u{feff}').len();
     let mut line = 1;
     for range in comments.iter().copied() {
         let start = usize::from(range.start());

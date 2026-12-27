@@ -20,8 +20,8 @@ mod swift;
 pub(crate) use comments::{collect_opaque, Suppression};
 pub const RULE_ID: &str = "forbidden-lint-suppressions";
 
-mod native;
-pub(crate) use native::{collect_non_ts_opaque, is_supported_source};
+mod source_comments;
+pub(crate) use source_comments::{collect_non_ts_opaque, is_supported_source};
 
 /// Exact configured scope, shared by fact preparation and finding projection.
 #[doc(hidden)]
@@ -167,7 +167,7 @@ fn finding_targets<'a>(comment: &'a Suppression, options: &options::Options) -> 
         .map(String::as_str)
         .collect();
     if options.ban_blanket_disable
-        && comment.directive.starts_with("swiftlint:disable")
+        && (comment.directive.starts_with("swiftlint:disable") || comment.directive == "nolint")
         && comment.rules.iter().any(|v| v == "all")
         && !targets.contains(&"all")
     {

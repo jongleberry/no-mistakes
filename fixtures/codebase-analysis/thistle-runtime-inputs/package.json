@@ -1,0 +1,7 @@
+{
+  "private": true,
+  "dependencies": {
+    "@thistle/relay": "workspace:*",
+    "@thistle/sprig": "workspace:*"
+  }
+}

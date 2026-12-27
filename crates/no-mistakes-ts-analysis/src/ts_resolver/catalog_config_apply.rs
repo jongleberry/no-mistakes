@@ -105,6 +105,7 @@ impl EffectiveConfig {
             };
         }
         if let Some(json) = compiler.get("resolveJsonModule") {
+            self.json_shadowed = false;
             self.resolve_json = Some(json.as_bool());
         }
         if let Some(verbatim) = compiler.get("verbatimModuleSyntax") {

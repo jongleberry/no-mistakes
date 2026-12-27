@@ -111,7 +111,14 @@ re-exports, to an unchanged `const` array in a module of the repository, and
 reports retries or unreadable entries at their lines in that module.
 The rule also follows imported project objects in the list. For example,
 an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
-reported at its definition under the default limit. An exported config wrapped
+reported at its definition under the default limit.
+
+A later Playwright layer may override an imported project by name. Counts at
+or below `maxRetries` in the import stay clean. If a higher count may be
+overridden, put the final count directly in the exported project to make
+the result verifiable.
+
+An exported config wrapped
 in an imported function that only returns its single parameter is judged by
 the argument. A wrapper that changes the config or has multiple returns stays
 unanalyzable.

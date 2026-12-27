@@ -52,6 +52,7 @@ pub(super) fn scan_job_steps(
     let mut failed = false;
     let mut indeterminate = false;
     let mut step_outcomes = StepOutcomes::default();
+    let hosted_path = super::super::runtime::hosted_path(job, inputs);
     let mut checkout = CheckoutState::default();
     for step in steps {
         let resolution = resolve_step_condition(step, inputs, environment, &step_outcomes, success);
@@ -117,6 +118,7 @@ pub(super) fn scan_job_steps(
             ) {
                 break;
             }
+            checkout.pristine &= !continue_on_error;
             continue;
         }
         if run::run_step_stops_job(
@@ -131,10 +133,13 @@ pub(super) fn scan_job_steps(
                 context,
                 condition,
                 continue_on_error,
+                checked_out: checkout.pristine,
+                hosted_path,
                 credit_projects: !condition_uncertain_from_step,
             },
             &mut run::RunStepState {
                 projects: &mut projects,
+                pristine: &mut checkout.pristine,
                 step_outcomes: &mut step_outcomes,
                 success: &mut success,
                 failed: &mut failed,

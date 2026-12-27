@@ -57,14 +57,14 @@ impl<'ast> Collector<'_, 'ast> {
     }
 }
 
-/// A later Playwright layer can replace retries by project name. An import
-/// has no name yet, so its isolated findings cannot decide the merged count.
+/// Keep the import intact. Only after resolution can the rule tell whether
+/// a same-name override could change the verdict at the configured limit.
 fn defer_overridable_imports(projects: &mut [Configs<'_>]) {
     for config in projects.iter_mut().flat_map(|project| &mut project.0) {
         for layer in &mut config.layers {
             if let Source::Unread(unread) = &mut layer.source {
                 if matches!(unread.position, Position::Project | Position::Projects) {
-                    *unread = Unread::at(unread.span);
+                    unread.may_be_overridden = true;
                 }
             }
         }

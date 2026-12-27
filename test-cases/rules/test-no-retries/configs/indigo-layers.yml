@@ -1,0 +1,8 @@
+tests:
+  playwright:
+    configs:
+      - shared-layer.config.ts
+      - shared-unread.config.ts
+rules:
+  - rule: test-no-retries
+    scope: repository

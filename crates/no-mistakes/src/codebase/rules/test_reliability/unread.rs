@@ -136,7 +136,7 @@ pub fn advisories(
                 if matches!(location.shape, Shape::UnreadRetry(..))
                     && !unread.judged_elsewhere(location)
                 {
-                    if let Some(entries) = &location.resolved_projects {
+                    if let Some(entries) = super::imported_projects::resolved(location) {
                         advisories.extend(super::imported_projects::advisories(
                             root,
                             &relative,

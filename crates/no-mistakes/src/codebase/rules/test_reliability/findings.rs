@@ -99,7 +99,7 @@ pub(super) fn source_findings(
     {
         if let Shape::UnreadRetry(..) = location.shape {
             if id == TEST_NO_RETRIES && !ctx.unread.judged_elsewhere(location) {
-                if let Some(entries) = &location.resolved_projects {
+                if let Some(entries) = super::imported_projects::resolved(location) {
                     findings.extend(super::imported_projects::findings(inputs.root, relative, entries, ctx, &mut complete));
                 } else {
                     complete = false;

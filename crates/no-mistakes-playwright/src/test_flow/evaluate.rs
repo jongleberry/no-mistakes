@@ -16,12 +16,42 @@ pub(in crate::test_flow) mod handles;
 mod helpers;
 mod locator;
 mod nav_pass;
+mod operations;
 mod policy;
 pub use policy::{DisallowedTargetPattern, FlowPolicy};
 mod runner;
 mod trial;
 
 pub const RULE_ID: &str = "playwright-test-flow";
+
+// A log does not read the properties of a supplied object. A spread or
+// explicit member read has already been checked when evaluating the argument.
+fn check_logged<T: helpers::HelperValue>(
+    args: &[T],
+    getter_only: fn(&T) -> bool,
+    check: fn(&[T]) -> Result<(), &'static str>,
+) -> Result<(), &'static str> {
+    for arg in args {
+        if let Some(items) = arg.as_sequence() {
+            check_logged(items, getter_only, check)?;
+        } else if !getter_only(arg) {
+            check(std::slice::from_ref(arg))?;
+        }
+    }
+    Ok(())
+}
+
+/// Logging a function does not call it. Only results of calls already made
+/// can be discarded, including those inside a logged array or object.
+fn contains_pending_callback<T: helpers::HelperValue>(value: &T) -> bool {
+    value.is_pending_callback()
+        || value
+            .as_sequence()
+            .is_some_and(|items| items.iter().any(contains_pending_callback))
+        || value
+            .as_record()
+            .is_some_and(|record| record.any(contains_pending_callback))
+}
 
 pub trait Modules<'a> {
     fn expect(&self, importer: &'a Path, import: &ImportRef) -> bool;
@@ -57,7 +87,9 @@ enum Runtime<'a> {
     Object(Rc<Object<'a>>),
     Expect,
     Registrar,
-    Callback,
+    Callback(crate::test_flow::CallbackKind),
+    PendingCallback,
+    PendingAssertion,
     OpaqueFixture,
     OpaqueAssertion,
     Assertion(Option<(u32, bool)>),
@@ -65,8 +97,14 @@ enum Runtime<'a> {
     Text(std::sync::Arc<str>),
     Number(f64),
     UnknownEvent,
-    Options(Option<bool>),
-    ContainerWithFixture { trial: Option<bool> },
+    Options {
+        trial: Option<bool>,
+        callback: crate::test_flow::CallbackKind,
+    },
+    ContainerWithFixture {
+        getter_only: bool,
+        trial: Option<bool>,
+    },
     Record(Rc<helpers::Record<Runtime<'a>>>),
     Sequence(Rc<[Runtime<'a>]>),
 }

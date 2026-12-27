@@ -17,6 +17,7 @@ pub(super) struct WorkflowDocument<'a> {
 }
 
 pub(super) struct ScanContext<'a> {
+    pub(super) scripts: Option<&'a super::super::scripts::Scripts<'a>>,
     pub(super) references: Option<&'a crate::no_check::References>,
     pub(super) workflows: BTreeMap<String, WorkflowDocument<'a>>,
     pub(super) tracked: &'a BTreeSet<String>,

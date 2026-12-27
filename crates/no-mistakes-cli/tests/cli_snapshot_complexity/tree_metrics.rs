@@ -41,3 +41,8 @@ fn check_language(language: &str, method: &str, complexity: u32) {
 fn php_decisions_and_coverage() {
     check_language("php", "Service::route", 16);
 }
+
+#[test]
+fn ruby_decisions_and_coverage() {
+    check_language("ruby", "Billing::Plan::self.route", 24);
+}

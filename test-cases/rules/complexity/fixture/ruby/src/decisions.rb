@@ -69,3 +69,8 @@ def install(flag, a, b)
     42
   end
 end
+
+choose_class = ->(flag, a, b) do
+  class Selected < (flag ? a : b)
+  end
+end

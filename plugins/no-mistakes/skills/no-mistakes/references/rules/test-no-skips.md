@@ -8,7 +8,7 @@ stay bound; `testModules` names Playwright fixture modules whose exported
 `test` should be checked. See
 [the plugin options reference](../docs/eslint-plugin.md#test-no-skips).
 
-For native test files (`.rs`, `.cs`, `.swift`, `.go`), enable the opt-in
+For native test files (`.rs`, `.cs`, `.swift`, `.go`, `.py`, `.php`, `.rb`, `.java`, `.kt`, `.kts`), enable the opt-in
 `test-no-skips` rule in `.no-mistakes.yml` and run
 `no-mistakes check --root <root> --format json`:
 
@@ -39,6 +39,13 @@ still reported; aliases depending on that child stay unresolved.
 `allow: [conditional]` permits NUnit `Assume.That` and skips guarded by
 `if` or `switch` in C#, Swift, and Go. Direct Go benchmark and fuzz skips
 require `skip`, including skips in the fuzz callback.
+
+Python recognizes pytest and unittest skips on test functions, methods and
+classes, including `pytestmark`, `xfail`, `skipTest` and `pytest.skip()`.
+Conditional decorators and guarded calls follow `allow: [conditional]`.
+PHPUnit methods can call `markTestSkipped` or `markTestIncomplete`. RSpec
+examples can use `xit`, `skip` or `pending`. Java and Kotlin JUnit classes
+and tests can carry `@Disabled` or `@Ignore`.
 
 ### Swift base classes
 

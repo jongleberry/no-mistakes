@@ -16,6 +16,7 @@ use no_mistakes_rules_testing::test_no_skips::{scan_rust_facts_partial, JudgedSk
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+pub(super) mod additional;
 mod mounts;
 mod swift;
 
@@ -139,6 +140,8 @@ pub fn diagnostics_prepared(
                                 &mut gap,
                             )
                         })
+                } else if additional::supports(path) {
+                    additional::collect(path, sources).map(|cases| cases.findings(&file, &options))
                 } else {
                     sources
                         .read_path(path)

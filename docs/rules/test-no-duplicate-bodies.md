@@ -1,7 +1,12 @@
 # `test-no-duplicate-bodies`
 
-Reports repeated JavaScript, TypeScript, Rust, C#, Swift, and Go test bodies
+Reports repeated JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test bodies
 within the configured scope.
+
+Python compares pytest functions and test methods in `Test*` or unittest
+classes, excluding parametrized tests. PHP compares PHPUnit `test*` methods
+without parameters. Ruby compares RSpec example blocks. Java and Kotlin
+compare JUnit `@Test` bodies, excluding repeated and parameterized cases.
 
 Native test files (`.rs`, `.cs`, `.swift`, `.go`) are parsed with `syn`,
 `tree-sitter-c-sharp`, `tree-sitter-swift`, and `tree-sitter-go` respectively.

@@ -15,10 +15,7 @@ pub use csharp_usings::CsharpUsings;
 pub use swift::{parse as parse_swift, JudgedBodies, SwiftBodies};
 
 pub fn is_native_test_source(path: &Path) -> bool {
-    matches!(
-        path.extension().and_then(|ext| ext.to_str()),
-        Some("rs" | "cs" | "swift" | "go")
-    )
+    crate::test_no_skips::is_native_source(path)
 }
 
 pub fn judge_swift(
@@ -107,12 +104,7 @@ pub(super) fn collect_block_segments(
     segments
 }
 
-pub(super) fn push_block_body(
-    node: Node<'_>,
-    source: &str,
-    suite: Option<u32>,
-    out: &mut Vec<TestBody>,
-) {
+pub fn push_block_body(node: Node<'_>, source: &str, suite: Option<u32>, out: &mut Vec<TestBody>) {
     let Some(body) = node.child_by_field_name("body") else {
         return;
     };
@@ -132,4 +124,44 @@ pub(super) fn push_block_body(
         segments,
         expression: false,
     });
+}
+
+/// Bodies for parsers that supply statement spans directly.
+pub fn statement_body(
+    line: usize,
+    column: usize,
+    title: String,
+    statements: Vec<&str>,
+) -> TestBody {
+    TestBody {
+        line,
+        column,
+        title: Some(title),
+        suite: None,
+        segments: statements
+            .into_iter()
+            .map(|text| Segment {
+                tokens: text.as_bytes().to_vec(),
+                syntax: vec![hash_tag("python")],
+            })
+            .collect(),
+        expression: false,
+    }
+}
+
+pub fn block_body(body: Node<'_>, source: &str, line: usize, title: String) -> Option<TestBody> {
+    let segments = if matches!(body.kind(), "body_statement" | "block_body" | "block") {
+        collect_block_segments(body, source, |_| false)
+    } else {
+        // A Kotlin expression body owns its operator as well as the operands.
+        vec![ts_statement_segment(body, source)]
+    };
+    (!segments.is_empty()).then_some(TestBody {
+        line,
+        column: 1,
+        title: Some(title),
+        suite: None,
+        segments,
+        expression: false,
+    })
 }

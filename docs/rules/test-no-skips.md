@@ -1,4 +1,4 @@
-<!-- cspell:ignore rstest Skipf subtests -->
+<!-- cspell:ignore pytestmark xfail rstest Skipf subtests -->
 
 # `test-no-skips`
 
@@ -14,7 +14,7 @@ removed rather than silently bypassed.
 For JavaScript and TypeScript (Vitest and Playwright), use the file-local
 ESLint/Oxlint plugin rule
 [`no-mistakes/test-no-skips`](../eslint-rules/test-no-skips.md). This Rust
-`check` rule covers Rust, C#, Swift, and Go using each language's real parser
+`check` rule covers Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin using each language's real parser
 and only reports skips in files matched by the rule's required `include` globs.
 
 For Rust, the declaring module determines where a selected file finds test
@@ -38,6 +38,13 @@ recognized tests still produce findings.
 | C# | `tree-sitter-c-sharp` | xUnit `[Fact(Skip = ...)]` / `[Theory(Skip = ...)]` / data-attribute `Skip` (a literal `Skip = null` leaves the test enabled), NUnit `[Ignore]` / `[Explicit]` / `TestCase` `Ignore`, MSTest `[Ignore]`, and `Assert.Ignore` / `Assume.That` / `Assert.Inconclusive`, respecting `using` directives and type aliases. |
 | Swift | `tree-sitter-swift` | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). The test class can inherit `XCTestCase` through another class or a type alias, and its methods can be in an `extension`. |
 | Go | `tree-sitter-go` | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional. |
+
+Python recognizes pytest and unittest skips on test functions, methods and
+classes, including `pytestmark`, `xfail`, `skipTest` and `pytest.skip()`.
+Conditional decorators and guarded calls follow `allow: [conditional]`.
+PHPUnit methods can call `markTestSkipped` or `markTestIncomplete`. RSpec
+examples can use `xit`, `skip` or `pending`. Java and Kotlin JUnit classes
+and tests can carry `@Disabled` or `@Ignore`.
 
 Non-test helper functions and unrelated attributes or method names with the
 same spelling are ignored. Unparseable files produce a structured `incomplete`

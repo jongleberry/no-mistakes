@@ -1,0 +1,158 @@
+use super::junit::junit;
+use super::{native, AllowKind, Cases};
+use tree_sitter::Node;
+
+pub(super) fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+    (0..node.named_child_count()).filter_map(move |i| node.named_child(i as u32))
+}
+
+pub(super) fn field<'s>(node: Node<'_>, key: &str, source: &'s str) -> &'s str {
+    node.child_by_field_name(key)
+        .map_or("", |n| &source[n.byte_range()])
+}
+
+pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
+    let mut cases = Cases::default();
+    let imports = children(root)
+        .filter(|n| matches!(n.kind(), "import" | "import_declaration"))
+        .map(|n| {
+            source[n.byte_range()]
+                .trim_start_matches("import")
+                .trim()
+                .trim_end_matches(';')
+        })
+        .collect::<Vec<_>>();
+    let phpunit = children(root).any(|n| {
+        n.kind() == "namespace_use_declaration"
+            && source[n.byte_range()].trim() == "use PHPUnit\\Framework\\TestCase;"
+    });
+    let mut stack = vec![(root, false, false)];
+    while let Some((node, php, rspec)) = stack.pop() {
+        let mut php = php;
+        let mut rspec = rspec;
+        match node.kind() {
+            "class_declaration" => {
+                php = children(node).any(|n| {
+                    n.kind() == "base_clause" && {
+                        let base = source[n.byte_range()].trim_start_matches("extends").trim();
+                        (base == "TestCase" && phpunit)
+                            || base.trim_start_matches('\\') == "PHPUnit\\Framework\\TestCase"
+                    }
+                });
+                junit(node, source, &imports, &mut cases);
+            }
+            "method_declaration" if php => {
+                let name = field(node, "name", source);
+                if name.starts_with("test")
+                    && !children(node).any(|n| {
+                        n.kind() == "visibility_modifier" && &source[n.byte_range()] != "public"
+                    })
+                {
+                    let params = node
+                        .child_by_field_name("parameters")
+                        .is_some_and(|n| n.named_child_count() > 0);
+                    if !params {
+                        native::push_block_body(node, source, None, &mut cases.bodies);
+                    }
+                    calls(node, source, true, &mut cases);
+                }
+                continue;
+            }
+            "method_declaration" | "function_declaration" => {
+                junit(node, source, &imports, &mut cases);
+                continue;
+            }
+            "call" => {
+                let method = field(node, "method", source);
+                let receiver = field(node, "receiver", source);
+                rspec |=
+                    matches!(method, "describe" | "context") && matches!(receiver, "RSpec" | "");
+                if rspec
+                    && receiver.is_empty()
+                    && matches!(method, "it" | "specify" | "xit" | "pending" | "skip")
+                {
+                    let line = node.start_position().row + 1;
+                    if matches!(method, "xit" | "pending" | "skip") {
+                        cases.skip(line, AllowKind::Skip, method);
+                    }
+                    if let Some(body) = node
+                        .child_by_field_name("block")
+                        .and_then(|n| n.child_by_field_name("body"))
+                    {
+                        let title = field(node, "arguments", source).to_owned();
+                        cases
+                            .bodies
+                            .extend(native::block_body(body, source, line, title));
+                        calls(body, source, false, &mut cases);
+                    }
+                    continue;
+                }
+            }
+            _ => {}
+        }
+        stack.extend(children(node).map(|n| (n, php, rspec)));
+    }
+    cases
+}
+
+fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {
+    let mut locals = std::collections::BTreeSet::new();
+    let mut stack = vec![(root, false)];
+    while let Some((node, guarded)) = stack.pop() {
+        let guarded = guarded
+            || matches!(
+                node.kind(),
+                "if_statement"
+                    | "if"
+                    | "unless"
+                    | "if_modifier"
+                    | "unless_modifier"
+                    | "switch_statement"
+                    | "case"
+            );
+        let method = match node.kind() {
+            "member_call_expression" if php && field(node, "object", source) == "$this" => {
+                field(node, "name", source)
+            }
+            "call" if !php && field(node, "receiver", source).is_empty() => {
+                field(node, "method", source)
+            }
+            "assignment" if !php => {
+                locals.insert(field(node, "left", source));
+                ""
+            }
+            "identifier"
+                if !php
+                    && !locals.contains(&source[node.byte_range()])
+                    && node.parent().is_some_and(|p| match p.kind() {
+                        "body_statement" | "block_body" | "then" | "else" => true,
+                        "if_modifier" | "unless_modifier" => {
+                            p.child_by_field_name("body") == Some(node)
+                        }
+                        _ => false,
+                    }) =>
+            {
+                &source[node.byte_range()]
+            }
+            "anonymous_function" | "lambda" | "method" => continue,
+            _ => "",
+        };
+        if matches!(
+            (php, method),
+            (true, "markTestSkipped" | "markTestIncomplete") | (false, "skip" | "pending")
+        ) {
+            cases.skip(
+                node.start_position().row + 1,
+                if guarded {
+                    AllowKind::Conditional
+                } else {
+                    AllowKind::Skip
+                },
+                method,
+            );
+        }
+        let start = stack.len();
+        stack.extend(children(node).map(|n| (n, guarded)));
+        stack[start..].reverse();
+    }
+}

@@ -39,9 +39,19 @@ impl Collector<'_, '_> {
                 .any(|imp| is_process_module(imp.specifier.as_ref()))
                 || self.has_dynamic_process_import()
                 || self.any_unresolved("process", |id| self.is_env_root_mutated(id))
-                || GLOBAL_PROCESS_ROOTS
-                    .into_iter()
-                    .any(|name| self.any_unresolved(name, |id| self.touches_global_process(id)))
+                || GLOBAL_PROCESS_ROOTS.into_iter().any(|name| {
+                    self.any_unresolved(name, |id| {
+                        self.touches_global_except(id, |p| {
+                            p != "process" && !GLOBAL_PROCESS_ROOTS.contains(&p)
+                        })
+                    })
+                })
+                || self.any_unresolved("module", |id| {
+                    self.touches_global_except(id, |p| {
+                        matches!(p, "exports" | "id" | "filename" | "path" | "loaded")
+                    })
+                })
+                || self.any_unresolved("eval", |_| true)
                 || self.any_unresolved("require", |id| self.is_process_require(id))
         })
     }
@@ -66,7 +76,7 @@ impl Collector<'_, '_> {
             })
     }
 
-    fn touches_global_process(&self, node_id: NodeId) -> bool {
+    fn touches_global_except(&self, node_id: NodeId, is_safe: impl Fn(&str) -> bool) -> bool {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(node_id).span();
         let mut path = MemberPath::new();
@@ -75,10 +85,7 @@ impl Collector<'_, '_> {
                 span = parent.span();
                 continue;
             }
-            return !(path.has_member()
-                && path
-                    .first_property()
-                    .is_some_and(|p| p != "process" && !GLOBAL_PROCESS_ROOTS.contains(&p)));
+            return !(path.has_member() && path.first_property().is_some_and(is_safe));
         }
         true
     }
@@ -97,7 +104,11 @@ impl Collector<'_, '_> {
                     .first()
                     .and_then(|arg| arg.as_expression())
                     .is_none_or(may_load_process_module),
-                AstKind::StaticMemberExpression(m) if m.object.span() == span => false,
+                AstKind::StaticMemberExpression(m)
+                    if m.object.span() == span && m.property.name == "resolve" =>
+                {
+                    false
+                }
                 _ => true,
             };
         }
@@ -110,8 +121,7 @@ impl Collector<'_, '_> {
             .fn_cache
             .import_meta_mutated
             .get_or_init(|| {
-                let nodes = self.bindings.semantic.nodes();
-                nodes.iter().any(|node| {
+                self.bindings.semantic.nodes().iter().any(|node| {
                     matches!(node.kind(), AstKind::ImportMeta(_))
                         && self.is_env_root_mutated(node.id())
                 })

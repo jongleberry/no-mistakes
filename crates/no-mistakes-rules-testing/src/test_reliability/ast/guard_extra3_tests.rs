@@ -129,6 +129,29 @@ fn process_load_env_file_and_unsafe_members_invalidate_correlation() {
 }
 
 #[test]
+fn require_methods_module_require_and_eval_invalidate_correlation() {
+    let repro = "const ci = Boolean(process.env.CI); require.call(null, \"node:process\").env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\", retries: process.env.CI ? 0 : 2 });";
+    assert_eq!(serial_flags(repro), (false, true));
+    assert_eq!(retry_flags(repro), (false, true));
+
+    for body in [
+        "const ci = Boolean(process.env.CI); require.apply(null, [\"node:process\"]).env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); require.bind(null)(\"node:process\").env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); module.require(\"node:process\").env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); eval(\"process.env.CI = ''\"); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+    ] {
+        assert_eq!(serial_flags(body), (false, true), "{body}");
+    }
+
+    for clean in [
+        "const p = require.resolve(\"./helper\"); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+        "const ci = Boolean(process.env.CI); module.exports = { ok: true }; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+    ] {
+        assert_eq!(serial_flags(clean), (false, false), "{clean}");
+    }
+}
+
+#[test]
 fn cjs_nested_arrays_are_cached_and_respect_last_duplicate_key() {
     let extras: String = (0..32).map(|i| format!("extra{i}: [], ")).collect();
     let pushes: String = (0..32)

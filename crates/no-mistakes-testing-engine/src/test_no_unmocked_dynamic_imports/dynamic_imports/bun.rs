@@ -103,35 +103,7 @@ pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
                 let Some(next) = parents.next() else { continue };
                 parent = next;
             }
-            if !matches!(name, "test" | "it" | "beforeEach") {
-                continue;
-            }
-            let AstKind::CallExpression(call) = parent.kind() else {
-                continue;
-            };
-            if call.callee.span().start != nodes.get_node(reference.node_id()).span().start {
-                continue;
-            }
-            let mut outer = call;
-            if let AstKind::CallExpression(next) = nodes.parent_kind(parent.id()) {
-                if next.callee.span().start == call.span.start {
-                    outer = next;
-                }
-            }
-            for arg in &outer.arguments {
-                if matches!(
-                    arg,
-                    oxc_ast::ast::Argument::ArrowFunctionExpression(_)
-                        | oxc_ast::ast::Argument::FunctionExpression(_)
-                ) {
-                    let span = arg.span();
-                    if name == "beforeEach" {
-                        bun.hooks.push(span.start..span.end);
-                    } else {
-                        bun.tests.push(span.start..span.end);
-                    }
-                }
-            }
+            bun.record_callbacks(semantic, name, parent.id(), reference.node_id());
         }
     }
     for m in &mut bun.registrations {
@@ -141,6 +113,45 @@ pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
 }
 
 impl Bun {
+    fn record_callbacks(
+        &mut self,
+        semantic: &Semantic<'_>,
+        name: &str,
+        parent: oxc_semantic::NodeId,
+        receiver: oxc_semantic::NodeId,
+    ) {
+        let nodes = semantic.nodes();
+        if !matches!(name, "test" | "it" | "beforeEach") {
+            return;
+        }
+        let AstKind::CallExpression(call) = nodes.kind(parent) else {
+            return;
+        };
+        if call.callee.span().start != nodes.get_node(receiver).span().start {
+            return;
+        }
+        let mut outer = call;
+        if let AstKind::CallExpression(next) = nodes.parent_kind(parent) {
+            if next.callee.span().start == call.span.start {
+                outer = next;
+            }
+        }
+        for arg in &outer.arguments {
+            if matches!(
+                arg,
+                oxc_ast::ast::Argument::ArrowFunctionExpression(_)
+                    | oxc_ast::ast::Argument::FunctionExpression(_)
+            ) {
+                let span = arg.span();
+                if name == "beforeEach" {
+                    self.hooks.push(span.start..span.end);
+                } else {
+                    self.tests.push(span.start..span.end);
+                }
+            }
+        }
+    }
+
     fn register(&mut self, source: &str, semantic: &Semantic<'_>, call: &CallExpression<'_>) {
         let scope = semantic
             .nodes()

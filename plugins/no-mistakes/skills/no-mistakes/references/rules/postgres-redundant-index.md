@@ -167,7 +167,7 @@ A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
 on the same line. Dropping an unrelated view or type leaves earlier indexes
 available for comparison. If an opaque operation leaves a possible match
 unverified or the search path prevents replay from placing an index, the
-check reports the comparison as `unanalyzable`. Renamed columns and dropped
+check routes the comparison through `options.unanalyzable`. Renamed columns and dropped
 constraints can prevent replay from matching an original key.
 
 ## Options and defaults

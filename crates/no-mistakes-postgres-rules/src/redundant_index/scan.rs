@@ -25,6 +25,26 @@ pub fn evaluate(
     opts: &Options,
     audit_stale_allowlist: bool,
 ) -> Vec<RuleFinding> {
+    evaluate_with_gaps(
+        root,
+        facts,
+        sources,
+        opts,
+        audit_stale_allowlist,
+        |gap, _| Some(gap),
+    )
+}
+
+/// Let the caller route uncertain comparisons while the source is available.
+/// Read failures and stale allowlist entries remain independent findings.
+pub fn evaluate_with_gaps(
+    root: &Path,
+    facts: &[&SqlSchemaFileFacts],
+    sources: &impl RuleSources,
+    opts: &Options,
+    audit_stale_allowlist: bool,
+    route_gap: impl Fn(RuleFinding, &str) -> Option<RuleFinding>,
+) -> Vec<RuleFinding> {
     let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
@@ -55,6 +75,7 @@ pub fn evaluate(
             opts,
             sources,
             &mut used,
+            &route_gap,
             &resolve,
         ));
     }
@@ -76,6 +97,7 @@ fn scan_table<'s>(
     opts: &Options,
     sources: &impl RuleSources,
     used: &mut BTreeSet<String>,
+    route_gap: &impl Fn(RuleFinding, &str) -> Option<RuleFinding>,
     resolve: &impl Fn(&LiveIndex<'_>) -> Option<equal::Resolved<'s>>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
@@ -120,12 +142,13 @@ fn scan_table<'s>(
             }
         };
         let Comparison::Known(relation) = relation else {
-            findings.push(finding(
+            let gap = finding(
                 &shorter.rel,
                 shorter.index.line.max(1),
                 format!("{key}: SQL replay cannot verify whether this index and {} survive on the same table", describe_index(longer.index)),
                 "unanalyzable",
-            ));
+            );
+            findings.extend(route_gap(gap, &source));
             continue;
         };
         let description = match relation {

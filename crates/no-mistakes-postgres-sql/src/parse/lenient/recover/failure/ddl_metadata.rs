@@ -53,6 +53,10 @@ pub(super) fn routine_drop(
     (cursor.0.peek_token().token == Token::EOF).then_some((schemas.scope, schemas.cascade))
 }
 
+pub(in crate::parse) fn column_storage(code: &[TokenWithSpan]) -> bool {
+    matches_grammar(code, regress_alter::storage::parse_column_storage)
+}
+
 pub(super) fn valid(tokens: &[TokenWithSpan]) -> bool {
     let code = strip_tokens(tokens);
     let parse = |f| matches_grammar(&code, f);

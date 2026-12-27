@@ -1,5 +1,13 @@
 # `postgres-materialized-view-shape`
 
+<!-- cspell:ignore dbmate -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+An index created only in Down no longer hides a missing index on a
+materialized view deployed by Up.
+
 <!-- cspell:ignore uuidv localtimestamp nonpartial refreshable -->
 
 ## Why and when

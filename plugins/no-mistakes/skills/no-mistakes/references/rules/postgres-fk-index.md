@@ -1,5 +1,14 @@
 # `postgres-fk-index`
 
+<!-- cspell:ignore dbmate backout -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+A table dropped in Up stays dropped even if Down recreates it. A foreign key
+added only in Down needs no index in the deployed schema. A foreign key in Up
+now reports a missing index if its only covering index is created in Down.
+
 A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/configuration/projects.md#postgresql-scope) when that block is set. Do not restate `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorTypeNames`, `trustedSqlTags`, `schemaCatalogPath`, or `unanalyzableSql` on the rule. `include`, `exclude`, and `sqlInclude` may only narrow the project scope.
 
 A foreign key that never had an index is a finding on its own column or clause in

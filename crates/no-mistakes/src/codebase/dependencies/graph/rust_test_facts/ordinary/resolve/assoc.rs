@@ -54,17 +54,14 @@ pub(super) fn import_path<'a>(
 
 pub(super) fn collect_assoc_member<'a>(
     trace: &mut Trace<'_, 'a>,
-    type_file: &'a Path,
+    owner: usize,
     type_name: &'a str,
     member_name: &str,
 ) {
-    let Some(impl_files) = trace
-        .impl_index
-        .and_then(|idx| idx.get(type_file)?.get(type_name)?.get(member_name))
-    else {
+    let Some(index) = trace.impl_index else {
         return;
     };
-    for &impl_file in impl_files {
+    for impl_file in index.members(owner, type_name, member_name) {
         trace.files.push(impl_file);
         trace.hops.push((impl_file, member_name.to_owned()));
     }
@@ -89,7 +86,7 @@ pub(super) fn file_targets<'a>(
         for &node in mounts.get(&path.scope).into_iter().flatten() {
             let mut found = trace.use_path(node, file, path);
             found.dedup();
-            if let [Found::Item(target, name)] = found.as_slice() {
+            if let [Found::Item(target, name, _)] = found.as_slice() {
                 if *target != file {
                     let entry = (*target, (*name).to_owned());
                     if !is_use {
@@ -153,9 +150,10 @@ fn pure_reexports<'a>(
             // A local binding can shadow a function of the same name.
             let pattern_use = pattern
                 && !matches!(found.as_slice(),
-                [Found::Item(owner, name)] if facts.files.get(*owner).is_some_and(|source| {
-                    source.declarations.iter().zip(&source.declaration_kinds)
-                        .any(|(decl, kind)| decl == *name && *kind == "function")
+                [Found::Item(owner, name, _)] if facts.files.get(*owner).is_some_and(|source| {
+                    let mut kinds = source.declarations.iter().zip(&source.declaration_kinds)
+                        .filter_map(|(decl, kind)| (decl == *name).then_some(*kind));
+                    kinds.clone().any(|kind| kind == "function") && !kinds.any(|kind| kind == "const")
                 }));
             let mut record = |target: &'a Path, orig: String| {
                 if target == file {
@@ -169,7 +167,7 @@ fn pure_reexports<'a>(
                     out.insert((target.to_owned(), orig, binding.name.clone()));
                 }
             };
-            if let [Found::Item(target, orig)] = found.as_slice() {
+            if let [Found::Item(target, orig, _)] = found.as_slice() {
                 record(target, (*orig).to_owned());
             }
             for (hop_file, hop_name) in trace.hops.drain(..) {

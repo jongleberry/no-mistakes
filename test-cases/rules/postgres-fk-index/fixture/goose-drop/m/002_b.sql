@@ -1,0 +1,5 @@
+-- +goose Up
+DROP TABLE c;
+
+-- +goose Down
+CREATE TABLE c (id BIGINT PRIMARY KEY, p_id BIGINT NOT NULL REFERENCES p (id) ON DELETE CASCADE);

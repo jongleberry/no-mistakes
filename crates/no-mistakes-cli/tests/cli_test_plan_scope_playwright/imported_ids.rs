@@ -51,6 +51,7 @@ fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute(
                     assert_eq!(edge["line"], 10);
                 }
                 "default write" | "escaped write" => assert_eq!(edge["line"], 9),
+                "duplicate import escape" => assert_eq!(edge["line"], 12),
                 _ => {}
             }
             (
@@ -64,6 +65,7 @@ fn imported_playwright_selector_uses_the_local_binding_and_configured_attribute(
         edges,
         [
             ("default write", "pw-direct"),
+            ("duplicate import escape", "pw-direct"),
             ("escaped write", "pw-direct"),
             ("member writes", "pw-direct"),
             ("member writes", "pw-direct"),

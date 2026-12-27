@@ -24,6 +24,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "malformed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/task.ts",
+          "import": "malformed.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: the selected lint configuration could not be proven statically. Enable it at error for this file in malformed.json and remove any suppression.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const ready = true",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "route_group": {
     "exitCode": 1,
     "report": {

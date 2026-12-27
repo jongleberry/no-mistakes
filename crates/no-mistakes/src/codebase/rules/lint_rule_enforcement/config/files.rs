@@ -45,16 +45,21 @@ impl Scope {
                 .map(Vec::as_slice)
                 .context("expected excludeFiles array")
         })?;
+        let mut unsupported = None;
         let mut include = Vec::new();
         let mut excluded = Vec::new();
         for (values, patterns) in [(files.as_slice(), &mut include), (exclude, &mut excluded)] {
             for value in values {
                 let pattern = value.as_str().context("expected literal file pattern")?;
                 let Some(compiled) = compile_pattern(pattern, flat)? else {
-                    return Ok(Self::Unknown(pattern.to_owned()));
+                    unsupported.get_or_insert(pattern);
+                    continue;
                 };
                 patterns.push(compiled);
             }
+        }
+        if let Some(pattern) = unsupported {
+            return Ok(Self::Unknown(pattern.to_owned()));
         }
         Ok(Self::Patterns {
             include,

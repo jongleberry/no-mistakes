@@ -14,8 +14,8 @@ can reach `redirect`, `permanentRedirect`, `notFound`, `forbidden` or
 The check follows rendered components and re-exported default components.
 Files under `_`-prefixed folders inside `app/` or `src/app/` can supply helpers
 but cannot start a route, even when named `page.tsx` or `layout.tsx`.
-For nested projects, the nearest app root determines which folders are
-private and which loading boundaries wrap the route.
+For nested projects, each app tests privacy relative to its own root.
+A page that both apps expose can inherit a loading boundary from either app.
 When the route has no call site for that transition, the finding points to
 line 1 of the route. A failed helper parse can leave the result incomplete.
 

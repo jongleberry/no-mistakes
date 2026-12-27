@@ -1,6 +1,6 @@
 //! A helper call's bounded view of its module and prepared imports.
 
-use super::settle::{collapse_choices, has_choice};
+use super::settle::collapse_choices;
 use super::Shared;
 use crate::codebase::postgres::{
     run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
@@ -48,14 +48,14 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
             return Callee::Unresolved;
         };
         let collapsed;
-        let mut args = if origin != self.file && args.iter().any(has_choice) {
+        let mut args = if origin != self.file && args.iter().any(SiteArg::holds_choice) {
             collapsed = args.iter().map(collapse_choices).collect::<Vec<_>>();
             &collapsed
         } else {
             args
         };
         let resolved;
-        if args.iter().any(has_imported) {
+        if args.iter().any(SiteArg::holds_imported) {
             resolved = args
                 .iter()
                 .map(|arg| self.resolve_imported(arg))
@@ -178,15 +178,3 @@ pub(super) fn embedded<'a, R>(
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "frame_tests.rs"]
 mod tests;
-
-/// Whether the argument names an import whose export the completion must read.
-pub(super) fn has_imported(arg: &SiteArg) -> bool {
-    match arg {
-        SiteArg::Imported(_) => true,
-        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
-            props.iter().any(|(_, value)| has_imported(value))
-        }
-        SiteArg::Array(items) | SiteArg::Choice(items) => items.iter().any(has_imported),
-        _ => false,
-    }
-}

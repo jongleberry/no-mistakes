@@ -6,18 +6,7 @@ use crate::embedded::helpers::SiteArg;
 use std::path::Path as FsPath;
 
 pub(super) fn present(args: &[SiteArg]) -> bool {
-    args.iter().any(present_in)
-}
-
-fn present_in(arg: &SiteArg) -> bool {
-    match arg {
-        SiteArg::Choice(_) => true,
-        SiteArg::Array(items) => items.iter().any(present_in),
-        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
-            props.iter().any(|(_, value)| present_in(value))
-        }
-        _ => false,
-    }
+    args.iter().any(SiteArg::holds_choice)
 }
 
 pub(super) fn run<'a>(

@@ -41,6 +41,18 @@ impl SiteArg {
 }
 
 impl SiteArg {
+    /// Whether the value is or holds a conditional arm choice.
+    pub fn holds_choice(&self) -> bool {
+        match self {
+            Self::Choice(_) => true,
+            Self::Array(items) => items.iter().any(Self::holds_choice),
+            Self::Object(props) | Self::OpenObject(props) => {
+                props.iter().any(|(_, value)| value.holds_choice())
+            }
+            _ => false,
+        }
+    }
+
     /// Whether the value is or holds an import the projection must settle.
     pub fn holds_imported(&self) -> bool {
         match self {

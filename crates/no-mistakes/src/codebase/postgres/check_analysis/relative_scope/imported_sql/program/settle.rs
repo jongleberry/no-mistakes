@@ -106,18 +106,6 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
     }
 }
 
-/// Whether a conditional arm choice remains in the argument.
-pub(super) fn has_choice(arg: &SiteArg) -> bool {
-    match arg {
-        SiteArg::Choice(_) => true,
-        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
-            props.iter().any(|(_, value)| has_choice(value))
-        }
-        SiteArg::Array(items) => items.iter().any(has_choice),
-        _ => false,
-    }
-}
-
 /// Conditional arm multiplication is the same-file helper case. A helper
 /// across a module boundary keeps the established unresolved reading instead
 /// of multiplying its call shapes here.

@@ -44,6 +44,9 @@ read that tree to connect producers and consumers.
 
 When third-party scripts share a directory with application code, a
 root-relative `filesystem.skipFiles` entry keeps the rest of the directory
-available. This also preserves references to the listed files. The default
+available. Imports from application code still point to the listed files.
+The listed files cannot supply their own imports. For example, `import-usages`
+omits them from `files` and records them in `warnings` without writing a
+warning to stderr. The default
 size limit leaves smaller bundles eligible, and optional minified detection
 can also exclude first-party JavaScript.

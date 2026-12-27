@@ -74,7 +74,10 @@ smaller value-flow analysis. Affected graph checks report incomplete analysis
 and a warning. Import checks can still report forbidden dependencies in the
 same file. With no exclusions, callers outside reporting filters still count.
 For [vendored files](../configuration/filesystem.md#vendored-files), excluding
-the folder or file can also avoid the cost of parsing it.
+the folder or file can also avoid the cost of parsing it. With the complexity
+rule enabled and default reporting, a JS or TS file over 1,000,000 bytes can
+change the exit code from 0 to 1 because the rule cannot verify it. A file
+explicitly listed in `filesystem.skipFiles` produces no complexity finding.
 The measured end-to-end cost and exact revision provenance are in the
 [valueFlowExclude performance comparison](../development/value-flow-exclude-performance.md).
 

@@ -135,7 +135,18 @@ Check these symptoms before reporting an analyzer bug.
 - Repeated “was not judged” or unreadable-source notices naming third-party files.
 
 Compare the same command before and after the exclusion. Inspect incomplete
-results for missing first-party evidence. The 1 MB JS/TS limit leaves small
+results for missing first-party evidence. In `import-usages`, check `warnings`
+for sources omitted from `files`. In `sql-relations`, check `unresolved` for
+the setting that caused a skip. Both commands warn on stderr for automatic
+skips and stay quiet for files listed in `skipFiles`. For `effects` and
+`rsc-callers`, inspect `incompleteFiles` when `partial` is true.
+
+With complexity enabled and default reporting, an oversized source can change
+the exit code of `check` from 0 to 1. List a vendored file in `skipFiles`
+to exclude it from that rule. For a first-party file, raise `maxFileSize`
+or set it to `0` to restore analysis.
+
+The 1 MB JS/TS limit leaves small
 bundles eligible. Enable `filesystem.skipMinified` only when the project can
 also omit minified first-party JavaScript. Use `valueFlowExclude` when a
 check still needs imports from an expensive file.

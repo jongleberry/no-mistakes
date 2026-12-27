@@ -13,6 +13,11 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
+When several PostgreSQL rules cannot read a migration statement, human
+output lists the statement once with the affected rules. If some rules
+advise and others block, the blocking entry also names the advisory rules.
+Counts and structured reports still reflect each rule's own decision.
+
 Human and Markdown output show a location once and keep text such as
 `127.0.0.1::5432` as written, so an agent can copy it. A file with a syntax
 error is named with its line and column, and a configuration error names the

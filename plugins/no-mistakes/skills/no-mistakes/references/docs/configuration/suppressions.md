@@ -467,3 +467,19 @@ directives in raw SQL and embedded source. Its five shape codes appear in adviso
 `target` fields for consumer filtering, not as additional disable-comment rule IDs.
 Retain a grouping optimization with a location-scoped directive and measured
 explain-analyze and benchmark evidence; see the [rule examples](../../rules/postgres-grouping-not-aggregation.md).
+
+## PostgreSQL migration statements
+
+Use `postgres-unparseable-sql` as the directive name to suppress parser
+diagnostics across all selected schema rules for a reviewed migration line.
+
+```sql
+-- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately
+CREATE PUBLICATION app_changes FOR TABLE accounts;
+```
+
+The directive also accepts the line and file forms. It leaves other findings
+visible, even on the same line. A rule-specific directive takes precedence.
+With `--include-suppressed`, a shared directive produces one entry per
+suppressed result with `rule` set to `postgres-unparseable-sql`. The reason
+identifies the affected rule. This name is only for directives.

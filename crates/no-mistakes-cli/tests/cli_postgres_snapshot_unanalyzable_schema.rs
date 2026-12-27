@@ -304,3 +304,47 @@ fn postgres_unanalyzable_schema_check_json_snapshot() {
         .collect();
     assert_saved_fixture("postgres_unanalyzable_schema", &cases);
 }
+
+#[test]
+fn postgres_grouped_parse_gaps() {
+    use std::process::Command;
+
+    let root = ddl_fixture("grouped");
+    let mut rendered = String::new();
+    for (config, exit) in [("report.yml", 1), ("advise.yml", 0), ("mixed.yml", 1)] {
+        let run = |args: &[&str]| {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .args(["check", "--root"])
+                .arg(&root)
+                .args(["--config", config, "--lock-timeout", "0"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(exit), "{output:?}");
+            String::from_utf8(output.stdout).unwrap()
+        };
+        let human = run(&[]);
+        assert_eq!(human.matches("could not be analyzed").count(), 4, "{human}");
+        assert!(!human.contains("FROBULATE invoices"), "{human}");
+        assert_eq!(human.contains("TRUNCATE"), exit == 1, "{human}");
+        rendered.push_str(&format!("{config}\n{human}"));
+
+        let json = run(&["--format", "json", "--include-suppressed"]);
+        let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let findings = ["rules", "advisories"]
+            .into_iter()
+            .flat_map(|key| report[key].as_array().unwrap());
+        let rules: std::collections::BTreeSet<_> = findings
+            .filter(|f| f["target"] == "FROBULATE orders")
+            .map(|f| f["rule"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            rules,
+            ["postgres-redundant-index", "postgres-sql-statement-policy"].into()
+        );
+        assert_eq!(report["suppressed"].as_array().unwrap().len(), 3);
+        assert!(!json.contains("invalid-disable-directive"));
+        assert!(!json.contains("unused-disable-directive"));
+    }
+    insta::assert_snapshot!("postgres_grouped_parse_gaps", rendered);
+}

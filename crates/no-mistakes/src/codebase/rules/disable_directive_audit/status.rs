@@ -3,7 +3,7 @@ use super::known_rules::known_rule;
 use super::scopes::FileCommentScope;
 use super::selector_exclusions::SelectorExclusions;
 use crate::codebase::rules::suppression::SuppressionDirective;
-use crate::codebase::rules::test_no_duplicate_bodies;
+use crate::codebase::rules::{postgres_unanalyzable_schema as schema, test_no_duplicate_bodies};
 use crate::codebase::ts_source::{project_directive, HostDirective, Misplacement};
 
 pub(super) struct PreparedComment {
@@ -40,7 +40,9 @@ impl RuleStatus {
             effective: None,
             report_placement: false,
         };
-        let enabled = scope.enabled.contains(rule);
+        let shared = rule == schema::PARSE_DIRECTIVE;
+        let enabled = scope.enabled.contains(rule)
+            || (shared && schema::RULE_IDS.iter().any(|id| scope.enabled.contains(id)));
         let omitted_integration =
             exclusions.omits_integration && rule == "integration-test-no-mocks" && !enabled;
         // A name that both tools own stays a `check` rule.
@@ -52,7 +54,12 @@ impl RuleStatus {
         {
             return silent;
         }
-        let selector_skipped = scope.selector_skipped.contains(rule);
+        let selector_skipped = scope.selector_skipped.contains(rule)
+            || (shared
+                && !enabled
+                && schema::RULE_IDS
+                    .iter()
+                    .any(|id| scope.selector_skipped.contains(id)));
         let report_placement =
             audit_hygiene && !scope.unknown_only && (enabled || !selector_skipped);
         let effective = if selector_skipped {

@@ -195,6 +195,16 @@ line with a reason:
 CREATE PUBLICATION app_changes FOR TABLE accounts;
 ```
 
+When several rules cannot analyze a statement, the human report lists the
+affected rules together. One shared directive covers these parser diagnostics
+on the next line. Other findings remain visible, including violations in a
+second statement on that line.
+
+```sql
+-- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately
+CREATE PUBLICATION app_changes FOR TABLE accounts;
+```
+
 Run a local `no-mistakes check --root . --format json` in your configured project
 and validate the changed findings and advisories before adopting the release.
 

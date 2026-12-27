@@ -1213,11 +1213,9 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
-A Go file has a `resource` edge to each visible file compiled into it by
-`//go:embed`, including in `_test.go`. Patterns start in the package directory
-and stop at nested modules. A matched directory includes its descendants,
-skipping names starting with a dot or underscore unless the pattern uses
-`all:`. A direct match such as `assets/*` can itself name a hidden file.
+Go production files cannot depend on test declarations. Only tests in the
+same directory can refer to another `_test.go` file. Tests still depend on
+production files in their own package and packages they import.
 
 A `go-ref` edge stays in the file's own package or leads to a package that an
 import path names. The import path of a configured folder is the module line of

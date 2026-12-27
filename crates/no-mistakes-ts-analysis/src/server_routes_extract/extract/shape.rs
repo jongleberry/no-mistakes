@@ -9,7 +9,7 @@ pub fn has_server_route_shape_from_program(
     source: &str,
     program: &Program<'_>,
 ) -> bool {
-    let mut visitor = ServerRouteVisitor::new(path, source);
+    let mut visitor = ServerRouteVisitor::new(path, source, program);
     visitor.hono.collect_factories(program);
     visitor.visit_program(program);
     let facts = visitor.facts;

@@ -88,6 +88,39 @@ impl ServerRouteVisitor<'_> {
 }
 
 impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn exported_factory(&self, function: &oxc_ast::ast::Function<'_>) -> Option<String> {
+        let name = function.id.as_ref()?.name.as_str();
+        self.facts
+            .express_factories
+            .contains_key(name)
+            .then(|| name.to_owned())
+    }
+
+    pub(super) fn visit_default_export(
+        &mut self,
+        export: &oxc_ast::ast::ExportDefaultDeclaration<'a>,
+    ) {
+        if !self.const_strings.module_scope() {
+            oxc_ast_visit::walk::walk_export_default_declaration(self, export);
+            return;
+        }
+        self.hono_default(&export.declaration);
+        let mut local = super::helpers::default_export_name(&export.declaration)
+            .unwrap_or_else(|| "default".to_string());
+        if let Some(expr) = export.declaration.as_expression() {
+            self.bind_hono_chain(&local, expr);
+        }
+        oxc_ast_visit::walk::walk_export_default_declaration(self, export);
+        if let oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) =
+            &export.declaration
+        {
+            if let Some(factory) = self.exported_factory(f) {
+                local = factory;
+            }
+        }
+        self.facts.exports.insert("default".to_string(), local);
+    }
+
     pub(super) fn visit_factory_function(
         &mut self,
         func: &oxc_ast::ast::Function<'a>,

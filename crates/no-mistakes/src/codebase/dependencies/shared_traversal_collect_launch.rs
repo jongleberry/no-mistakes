@@ -90,13 +90,14 @@ fn receiver_gaps(
         .lang_frontend_facts(&shared.root, &files, &config, &sources);
     let members = &facts.rust.rust_members;
     for (target, name) in methods {
-        if !members.get(target).is_some_and(|m| m.has_impl_method(name)) {
+        if !members.get(target).is_some_and(|m| m.has_impl_method(name) || m.hidden_receivers.contains(name)) {
             continue;
         }
         let mut sources: Vec<_> = members
             .iter()
             .filter_map(|(path, m)| {
-                (path != target && m.method_calls.contains(name) && !m.has_named_item(target, name))
+                (path != target && m.method_calls.contains(name) && !m.has_named_item(target, name)
+                    && graph::receiver_can_reach(&facts.rust, path, target))
                     .then_some(path)
             })
             .collect();
@@ -107,7 +108,7 @@ fn receiver_gaps(
                 config: None,
                 file: Some(source.clone()),
                 line: None,
-                detail: format!("Dependents may be incomplete. Rust receiver types for .{name}() calls could not be resolved."),
+                detail: format!("Dependents may be incomplete. Rust receiver types for .{name}() calls could not be resolved"),
                 candidates: vec![target.to_owned()],
             });
         }

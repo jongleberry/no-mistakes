@@ -24,7 +24,7 @@ pub(crate) use lost::LostNames;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Found<'a> {
     Module(usize),
-    Item(&'a Path, &'a str),
+    Item(&'a Path, &'a str, usize),
 }
 
 /// What the last name of a path can be. A macro and an item can share a name.

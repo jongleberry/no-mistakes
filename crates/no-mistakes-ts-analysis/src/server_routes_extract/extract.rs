@@ -40,7 +40,7 @@ pub fn extract_program(
     source: &str,
     program: &oxc_ast::ast::Program<'_>,
 ) -> FileFacts {
-    let mut visitor = ServerRouteVisitor::new(path, source);
+    let mut visitor = ServerRouteVisitor::new(path, source, program);
     visitor.pre_collect_named_handlers(program);
     visitor.visit_program(program);
     visitor.resolve_hono_aliases();
@@ -103,23 +103,12 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         }
         self.bun.note_pattern_excluding(&decl.id, &bun_bound);
         self.const_strings.record_declarator(&decl.id, init);
-        let Some(name) = name else {
+        if let (Some(name), Some(init)) = (name, init) {
+            self.record_initialized_binding(&name, init, commonjs_source.as_deref());
+            self.walk_factory_declarator(decl, &name);
+        } else {
             walk::walk_variable_declarator(self, decl);
-            return;
-        };
-        if let Some(init) = init {
-            if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
-                self.client_http_names.insert(name.clone());
-            }
-            if let Some(source) = commonjs_source.as_deref() {
-                self.record_commonjs_module(&name, source);
-            }
-            if let Some(binding) = self.binding_from_expr(init) {
-                self.facts.bindings.insert(name.clone(), binding);
-            }
-            self.bind_hono_chain(&name, init);
         }
-        self.walk_factory_declarator(decl, &name);
     }
 
     fn visit_ts_import_equals_declaration(&mut self, import: &TSImportEqualsDeclaration<'a>) {
@@ -130,7 +119,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
-        if !export.export_kind.is_type() {
+        if self.const_strings.module_scope() && !export.export_kind.is_type() {
             self.record_named_exports(&export.specifiers, None);
         }
         walk::walk_export_named_declaration(self, export);
@@ -138,7 +127,9 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
 
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
         walk::walk_export_declaration(self, export);
-        self.record_export_variables(export);
+        if self.const_strings.module_scope() {
+            self.record_export_variables(export);
+        }
     }
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
@@ -170,6 +161,14 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
 
     fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
         self.visit_bun_catch(clause);
+    }
+
+    fn visit_ts_module_block(&mut self, block: &oxc_ast::ast::TSModuleBlock<'a>) {
+        self.visit_bun_block(|this| walk::walk_ts_module_block(this, block));
+    }
+
+    fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
+        self.visit_bun_block(|this| walk::walk_function_body(this, body));
     }
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {

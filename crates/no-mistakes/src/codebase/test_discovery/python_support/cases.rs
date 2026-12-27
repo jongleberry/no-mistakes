@@ -73,8 +73,16 @@ impl Cases {
             return false;
         }
         if bases.iter().all(|base| self.standard(base)) {
+            // Class statements run at definition time. An arbitrary call can
+            // populate locals() with runnable methods under computed names.
+            if !class.decorator_list.is_empty()
+                || !class.keywords().is_empty()
+                || !class.body.iter().all(helper_statement)
+            {
+                return true;
+            }
             self.helpers.insert(class.name.to_string());
-            return !class.decorator_list.is_empty() || !class.keywords().is_empty();
+            return false;
         }
         class.name.starts_with("Test") || bases.iter().any(|base| self.may_supply(base))
     }
@@ -93,5 +101,16 @@ impl Cases {
             Expr::Subscript(sub) => self.may_supply(&sub.value),
             _ => true,
         }
+    }
+}
+
+fn helper_statement(stmt: &Stmt) -> bool {
+    match stmt {
+        // Test names on functions and assignments are checked by TestEvidence.
+        Stmt::Pass(_) | Stmt::FunctionDef(_) => true,
+        Stmt::Expr(expr) => expr.value.is_literal_expr(),
+        Stmt::Assign(assign) => assign.value.is_literal_expr(),
+        Stmt::AnnAssign(assign) => assign.value.as_deref().is_none_or(Expr::is_literal_expr),
+        _ => false,
     }
 }

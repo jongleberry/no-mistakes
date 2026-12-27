@@ -309,7 +309,7 @@ fn postgres_unanalyzable_schema_check_json_snapshot() {
 fn postgres_grouped_parse_gaps() {
     use std::process::Command;
 
-    let root = ddl_fixture("grouped");
+    let root = rules_path("postgres-ddl-unanalyzable", "grouped", "");
     let mut rendered = String::new();
     for (config, exit) in [("report.yml", 1), ("advise.yml", 0), ("mixed.yml", 1)] {
         let run = |args: &[&str]| {
@@ -353,7 +353,7 @@ fn postgres_grouped_parse_gaps() {
 fn postgres_grouped_parse_gaps_delegate_to_baseline_before_suppression() {
     let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
         .args(["check", "--root"])
-        .arg(ddl_fixture("grouped"))
+        .arg(rules_path("postgres-ddl-unanalyzable", "grouped", ""))
         .args([
             "--config",
             "baseline.yml",

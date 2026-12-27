@@ -162,7 +162,7 @@ pub(super) fn resolve<'a>(
     value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
 ) -> &'a Expression<'a> {
-    let mut inner = value.get_inner_expression();
+    let mut inner = super::arguments::captured(value, bindings).get_inner_expression();
     let mut seen = BTreeSet::new();
     while let Expression::Identifier(id) = inner {
         let Some(next) = bindings

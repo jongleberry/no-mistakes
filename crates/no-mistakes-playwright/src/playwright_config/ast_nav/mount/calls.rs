@@ -141,6 +141,9 @@ pub(super) fn bind_arguments<'a>(
     for (index, param) in params.items.iter().enumerate() {
         // Arguments use caller scope. Defaults can refer to earlier parameters.
         let argument = supplied(arguments, index, &caller, written);
+        if let Some(value) = argument {
+            super::arguments::capture(value, params, &caller, bindings);
+        }
         if let Some(default) = param.initializer.as_deref().filter(|_| {
             argument.is_some_and(|value| {
                 super::patterns::maybe_undefined(value, &caller, Some(written))

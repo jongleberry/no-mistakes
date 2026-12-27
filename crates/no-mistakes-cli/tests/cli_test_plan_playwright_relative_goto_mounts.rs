@@ -19,6 +19,10 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
         "orchard-member",
         "orchard-member-clean",
         "orchard-arm-clean",
+        "orchard-finch-array",
+        "orchard-finch-array-clean",
+        "orchard-finch",
+        "orchard-finch-clean",
         "orchard-plover-clean",
         "orchard-sumac-runtime-clean",
         "orchard-sumac-alias-clean",
@@ -154,8 +158,8 @@ fn ambiguous_guide_visits_warn_without_proving_an_edge() {
     ] {
         let clean = report_for(case, &args);
         assert_eq!(
-            clean["selected_tests"][0]["test_file"],
-            "specs/pear.spec.ts"
+            clean["selected_tests"][0]["test_file"], "specs/pear.spec.ts",
+            "{case}: {clean}"
         );
         assert!(navigation_warnings(&clean).is_empty(), "{case}: {clean}");
     }

@@ -101,18 +101,19 @@ pub fn mount_object<'a>(
                 return None;
             }
             Expression::StaticMemberExpression(_) | Expression::ComputedMemberExpression(_)
-                if !shadowed =>
+                if !shadowed || bindings.keys().any(|key| key.starts_with(':')) =>
             {
                 use oxc_span::GetSpan;
                 if !selections.insert(inner.span().end) {
                     return None;
                 }
-                members::selected(
+                members::returned(
                     &Evidence::new(program, bindings, written),
                     inner,
                     bindings,
                     written,
                     evidence,
+                    shadowed,
                 )?
             }
             Expression::AwaitExpression(wait) => &wait.argument,

@@ -24,7 +24,7 @@ pub(super) fn with_keys<'a>(
 ) -> Option<&'a Expression<'a>> {
     let mut seen = BTreeSet::new();
     loop {
-        let inner = value.get_inner_expression();
+        let inner = super::arguments::captured(value, bindings).get_inner_expression();
         if written.changed_initializer(inner.span().start, &keys) {
             *evidence = Some(inner.span().start);
             return None;
@@ -93,7 +93,7 @@ pub(super) fn with_keys<'a>(
             Expression::ArrayExpression(array) => {
                 value = element(visitor, array, &mut keys, evidence)?;
                 if keys.is_empty() {
-                    return Some(value);
+                    return Some(super::arguments::captured(value, bindings));
                 }
             }
             Expression::ObjectExpression(object) => {
@@ -110,7 +110,7 @@ pub(super) fn with_keys<'a>(
                     }
                 };
                 if keys.is_empty() {
-                    return Some(value);
+                    return Some(super::arguments::captured(value, bindings));
                 }
             }
             _ => {
@@ -172,4 +172,26 @@ fn element<'a>(
         return None;
     }
     array.elements.get(index)?.as_expression()
+}
+
+/// A parameterized factory normally provides evidence only. When it
+/// selects a captured caller object, its literal mount is safe to read.
+pub(super) fn returned<'a>(
+    visitor: &super::Evidence<'_, 'a>,
+    value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: &MountWrites,
+    evidence: &mut Option<u32>,
+    shadowed: bool,
+) -> Option<&'a Expression<'a>> {
+    let result = selected(visitor, value, bindings, written, evidence)?;
+    if shadowed
+        && !bindings
+            .iter()
+            .any(|(key, source)| key.starts_with(':') && std::ptr::eq(*source, result))
+    {
+        *evidence = visitor.result(result);
+        return None;
+    }
+    Some(result)
 }

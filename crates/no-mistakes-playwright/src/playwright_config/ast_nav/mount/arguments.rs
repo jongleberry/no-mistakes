@@ -103,3 +103,69 @@ fn expand<'a>(
         incomplete: cutoff != usize::MAX,
     }
 }
+
+// An identifier inside an argument literal belongs to the caller even when
+// the callee introduces a parameter with the same name. Keep its source span
+// distinct from references in the function body.
+pub(super) fn capture<'a>(
+    value: &'a Expression<'a>,
+    params: &oxc_ast::ast::FormalParameters<'_>,
+    caller: &BTreeMap<String, &'a Expression<'a>>,
+    bindings: &mut BTreeMap<String, &'a Expression<'a>>,
+) {
+    let names: std::collections::BTreeSet<_> = params
+        .items
+        .iter()
+        .flat_map(|param| param.pattern.get_binding_identifiers())
+        .map(|id| id.name.as_str())
+        .filter(|name| caller.contains_key(*name))
+        .collect();
+    if names.is_empty() {
+        return;
+    }
+    let mut pending = vec![value];
+    while let Some(value) = pending.pop() {
+        let inner = value.get_inner_expression();
+        if let Some(member) = inner.as_member_expression() {
+            pending.push(member.object());
+            continue;
+        }
+        match inner {
+            Expression::Identifier(id) if names.contains(id.name.as_str()) => {
+                if let Some(source) = caller.get(id.name.as_str()) {
+                    bindings
+                        .entry(format!(":{}", id.span.start))
+                        .or_insert(*source);
+                }
+            }
+            Expression::ObjectExpression(object) => {
+                for property in &object.properties {
+                    if let oxc_ast::ast::ObjectPropertyKind::ObjectProperty(field) = property {
+                        pending.push(&field.value);
+                    }
+                }
+            }
+            Expression::ArrayExpression(array) => {
+                pending.extend(
+                    array
+                        .elements
+                        .iter()
+                        .filter_map(|item| item.as_expression()),
+                );
+            }
+            _ => {}
+        }
+    }
+}
+
+pub(super) fn captured<'a>(
+    value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> &'a Expression<'a> {
+    if let Expression::Identifier(id) = value.get_inner_expression() {
+        if let Some(source) = bindings.get(&format!(":{}", id.span.start)) {
+            return source;
+        }
+    }
+    value
+}

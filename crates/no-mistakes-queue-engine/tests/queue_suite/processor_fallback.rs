@@ -109,11 +109,14 @@ fn fallback_payload_reads_rejection_and_uncertainty_agree_across_dispatch_forms(
             "conditional",
             "short-circuit",
             "deferred",
+            "union",
+            "finally",
+            "ternary",
         ] {
             let name = format!("{mode}-{shape}");
             let file = format!("{name}.ts");
-            let rejected = matches!(shape, "reject" | "metadata" | "stop" | "deferred");
-            let uncertain = matches!(shape, "conditional" | "short-circuit");
+            let rejected = matches!(shape, "reject" | "metadata" | "stop" | "deferred" | "union");
+            let uncertain = matches!(shape, "conditional" | "short-circuit" | "ternary");
             for job in ["send", "invoice"] {
                 let node = format!("{file}#{job}");
                 assert_eq!(

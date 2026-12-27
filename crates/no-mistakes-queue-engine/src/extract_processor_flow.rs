@@ -75,14 +75,28 @@ fn conditional_read(visitor: &QueueVisitor<'_>, value: &Expression<'_>) -> bool 
     }
 }
 
+fn name_filter(visitor: &QueueVisitor<'_>, test: &Expression<'_>) -> bool {
+    match test.get_inner_expression() {
+        Expression::LogicalExpression(expr)
+            if expr.operator == oxc_syntax::operator::LogicalOperator::Or =>
+        {
+            name_filter(visitor, &expr.left) && name_filter(visitor, &expr.right)
+        }
+        Expression::BinaryExpression(expr) => {
+            matches!(
+                expr.operator,
+                BinaryOperator::Equality | BinaryOperator::StrictEquality
+            ) && (visitor.tracks_job_name(&expr.left) || visitor.tracks_job_name(&expr.right))
+        }
+        _ => false,
+    }
+}
+
 fn step(visitor: &QueueVisitor<'_>, stmt: &Statement<'_>) -> Flow {
     match stmt {
         Statement::BlockStatement(block) => flow(visitor, &block.body),
         Statement::IfStatement(branch) => {
-            if matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
-                if matches!(test.operator, BinaryOperator::Equality | BinaryOperator::StrictEquality)
-                    && (visitor.tracks_job_name(&test.left) || visitor.tracks_job_name(&test.right)))
-            {
+            if name_filter(visitor, &branch.test) {
                 branch
                     .alternate
                     .as_ref()

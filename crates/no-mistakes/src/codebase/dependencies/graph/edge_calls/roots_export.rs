@@ -1,13 +1,4 @@
 impl DepGraph {
-    /// An ambiguous or incomplete export is distinct from an absent name.
-    pub fn has_unknown_callable_export(&self, file: &std::path::Path, name: &str) -> bool {
-        matches!(
-            self.callable_export_resolutions
-                .get(&(file.to_path_buf(), name.to_owned())),
-            Some(ExportedCallableResolution::Unknown)
-        )
-    }
-
     /// Resolve an exported root through the canonical export resolution built
     /// alongside call edges. This is populated for every exported spelling,
     /// including exports with no inbound call site.

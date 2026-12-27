@@ -12,21 +12,48 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
-          "file": "unknown.ts",
-          "import": "acorn",
-          "line": 5,
+          "file": "configured-conflict.ts",
+          "import": "atomic",
+          "line": 2,
           "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
           "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "acorn();",
+          "sourceLine": "atomic();",
           "target": "unanalyzable"
         },
         {
-          "file": "unknown.ts",
-          "import": "pebble",
-          "line": 6,
+          "file": "forms.ts",
+          "import": "begin",
+          "line": 23,
           "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
           "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "pebble();",
+          "sourceLine": "begin();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forms.ts",
+          "import": "forwarded",
+          "line": 24,
+          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "forwarded();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forms.ts",
+          "import": "loop",
+          "line": 25,
+          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "loop();",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "forms.ts",
+          "import": "lost",
+          "line": 26,
+          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "lost();",
           "target": "unanalyzable"
         },
         {

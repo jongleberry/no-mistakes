@@ -14,6 +14,7 @@ use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::path::Path;
 
 mod stars;
+
 const UNRESOLVED_TX_MSG: &str = "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly";
 
 pub(super) struct Boundaries<'a> {
@@ -99,10 +100,6 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
                 {
                     diagnostics
                         .unanalyzable(ctx.policy, unanalyzable(ctx, site, UNRESOLVED_TX_MSG));
-                } else if site.target_kind() == CallTargetKind::Unknown
-                    && stars::unknown_star_call(ctx, file, call, imports)
-                {
-                    deferred_unanalyzable.push(site);
                 }
             }
         }

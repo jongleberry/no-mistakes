@@ -197,8 +197,12 @@ by default, or `advise` / `ignore`):
 
 - Unresolved or ambiguous transaction or publish targets (including unresolved
   imports, dynamic callees, dynamic receivers, publisher-module factory returns,
-  nullish/alternative call targets, wildcard re-exports that reach a configured
-  module or a cycle, and unresolvable or cyclic local re-exports).
+  nullish/alternative call targets, and unresolvable or cyclic local re-exports).
+- Outside a transaction, an `export *` chain that reaches a configured
+  transaction module, a missing local file or a cycle can leave the transaction
+  target unresolved. A local function unrelated to transactions stays clean.
+  External packages and Node builtins follow the same rule as direct imports.
+  Conflicting local exports alone do not imply a transaction.
 - Unprovable, spread, or generator callbacks passed to built-in methods inside
   a transaction callback.
 - Callbacks selected by a dynamic member key, such as `callbacks[key]` passed

@@ -121,24 +121,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await enqueue({ receiptId });",
           "target": "@sample/jobs#enqueue"
-        },
-        {
-          "file": "src/local-helpers.ts",
-          "import": "enqueueViaBarrel",
-          "line": 56,
-          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "await enqueueViaBarrel({ id })",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/local-helpers.ts",
-          "import": "formatReceipt",
-          "line": 60,
-          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "return formatReceipt(id)",
-          "target": "unanalyzable"
         }
       ],
       "skills": [
@@ -413,24 +395,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await runUnknownExecutor(executor)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/local-helpers.ts",
-          "import": "enqueueViaBarrel",
-          "line": 56,
-          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "await enqueueViaBarrel({ id })",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/local-helpers.ts",
-          "import": "formatReceipt",
-          "line": 60,
-          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "return formatReceipt(id)",
           "target": "unanalyzable"
         },
         {
@@ -1106,24 +1070,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "call target or execution timing is unresolved inside the transaction handle scope; call a statically known publisher after commit",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "await runUnknownExecutor(executor)",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/local-helpers.ts",
-          "import": "enqueueViaBarrel",
-          "line": 56,
-          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "await enqueueViaBarrel({ id })",
-          "target": "unanalyzable"
-        },
-        {
-          "file": "src/local-helpers.ts",
-          "import": "formatReceipt",
-          "line": 60,
-          "message": "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "return formatReceipt(id)",
           "target": "unanalyzable"
         },
         {

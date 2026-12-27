@@ -361,9 +361,9 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
         .filter(|finding| finding["file"] == "src/local-helpers.ts")
         .map(|finding| (finding["line"].as_u64(), finding["target"].as_str()))
         .collect();
-    assert_eq!(helper_rows.len(), 18);
+    assert_eq!(helper_rows.len(), 16);
     for line in [
-        21, 22, 23, 24, 26, 31, 33, 34, 36, 38, 39, 40, 42, 56, 60, 64, 123, 141,
+        21, 22, 23, 24, 26, 31, 33, 34, 36, 38, 39, 40, 42, 64, 123, 141,
     ] {
         assert!(helper_rows.contains(&(Some(line), Some("unanalyzable"))));
     }
@@ -416,12 +416,13 @@ fn queue_no_enqueue_in_transaction_scoped_handles_json_matches_snapshot() {
     let callback_only = &reports["callback_only"];
     assert_eq!(callback_only["exitCode"], 1);
     let callbacks = callback_only["report"]["rules"].as_array().unwrap();
-    assert_eq!(callbacks.len(), 4);
-    let callbacks = callbacks
-        .iter()
-        .filter(|c| c["file"] == "src/callback.ts" && c["target"] == "@sample/jobs#enqueue");
+    assert_eq!(callbacks.len(), 2);
+    for callback in callbacks {
+        assert_eq!(callback["file"], "src/callback.ts");
+        assert_eq!(callback["target"], "@sample/jobs#enqueue");
+    }
     let mut callback_lines: Vec<_> = callbacks
-        .clone()
+        .iter()
         .map(|c| c["line"].as_u64().unwrap())
         .collect();
     callback_lines.sort_unstable();

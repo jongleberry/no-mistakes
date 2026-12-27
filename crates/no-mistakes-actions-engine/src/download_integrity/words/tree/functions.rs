@@ -15,7 +15,7 @@ pub(super) struct Function<'a> {
     calls: Vec<usize>,
 }
 
-impl<'a> Walker<'a> {
+impl Walker<'_> {
     pub(super) fn walk_function(
         &mut self,
         node: Node<'_>,

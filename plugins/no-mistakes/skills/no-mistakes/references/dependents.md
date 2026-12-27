@@ -66,6 +66,10 @@ no-mistakes dependents src/utils.mts --root /path/to/project --tsconfig backend/
 | `--timings`              | false                        | Emit phase timings on stderr                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `-j / --jobs <N>`        | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+`--test` uses discovered test paths when available. The built-in fallback
+globs cover `vitest`, `jest`, `playwright`, `cargo`, `dotnet`, `swift`, `python`,
+`go`, `rails`, `php`, `java`, `kotlin`, `elixir` and `dart`.
+
 `--candidate-include` / `--candidate-exclude` and `--projection paths` are invalid on `dependents` and `related`; they are import-only inputs or `dependencies`-only projections.
 
 Discovery is git-aware: tracked files plus untracked non-ignored files are considered, and `.gitignore`d files are skipped. Relationship filters also gate graph construction so unrelated edge producers are not run. Invalid relationship values fail at argument parsing.

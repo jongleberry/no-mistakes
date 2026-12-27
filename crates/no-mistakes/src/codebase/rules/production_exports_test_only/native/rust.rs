@@ -1,3 +1,4 @@
+mod enum_glob;
 mod parse;
 mod parse_attrs;
 mod parse_bindings;

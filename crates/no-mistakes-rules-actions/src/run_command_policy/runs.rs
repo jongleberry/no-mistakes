@@ -1,6 +1,7 @@
 use super::judge::{self, EnvState, Hit, HitKind};
 use super::options::CompiledOptions;
-use crate::run_scripts::{run_scripts, RunScript};
+use crate::run_scripts::RunScript;
+use crate::runner_policy::matrix::commands::command_scripts;
 use crate::script_expressions::{step_run_lines, StepRun};
 use message::build_finding;
 use no_mistakes_rule_kernel::file_diagnostics::{AnalysisDiagnostics, Unanalyzable};
@@ -21,20 +22,34 @@ pub fn check_parsed(
     let located = step_run_lines(source, action);
     let step_envs = env::workflow_steps(value, action);
     let mut diagnostics = AnalysisDiagnostics::default();
-    for body in run_scripts(action, value) {
+    let mut first_export = std::collections::BTreeMap::new();
+    let mut seen = std::collections::BTreeSet::new();
+    for (body, variant) in command_scripts(action, value) {
         let step_lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
-        let place = location_label(&body);
+        let expanded = variant.remap(step_lines, &body.script);
+        let step_lines = expanded.as_ref().or(step_lines);
+        // Variants of one step cannot export to one another, only to later steps.
+        if variant.expanded() && env::exports(&body.script) {
+            first_export.entry(body.job.clone()).or_insert(body.step);
+        }
+        let inherited = first_export
+            .get(&body.job)
+            .is_some_and(|step| *step < body.step);
         let step_env = step_envs.get(&(body.job.clone(), body.step));
         let state = step_env.map_or_else(EnvState::default, |env| {
-            EnvState::new(env.names.clone(), env.unknown)
+            EnvState::new(env.names.clone(), env.unknown || inherited)
                 .with_mapping_unknown(env.env_mapping_unknown)
         });
         let state = state.reading(!body.bourne);
         for hit in judge::scan_script_with_env(&body.script, compiled, &state) {
             let line = report_line(source, step_lines, &body.script, &hit);
+            let place = location_label(&body) + variant.label(hit.line);
             let finding = build_finding(rel, line, Some(&place), &hit, rule_message);
+            if variant.multiple && !seen.insert((finding.clone(), hit.is_unanalyzable())) {
+                continue;
+            }
             if hit.is_unanalyzable() {
                 diagnostics.unanalyzable(unanalyzable, finding);
             } else {
@@ -116,5 +131,7 @@ mod dynamic_gate_tests;
 mod flags_tests;
 #[cfg(test)]
 mod inherited_env_tests;
+#[cfg(test)]
+mod matrix_tests;
 #[cfg(test)]
 mod tests;

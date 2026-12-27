@@ -426,3 +426,18 @@ mod object_spread_regressions;
 mod static_block_regressions;
 #[path = "tests/this_member_regressions.rs"]
 mod this_member_regressions;
+
+#[test]
+fn wrapped_awaited_imports_keep_conservative_startup_classification() {
+    let source =
+        include_str!("../../../../test-cases/codebase-analysis/awaited-startup/fixture/startup.ts");
+    let allocator = oxc_allocator::Allocator::default();
+    let parsed = Parser::new(&allocator, source, SourceType::ts()).parse();
+    assert!(parsed.diagnostics.is_empty());
+    let program = &parsed.program;
+    assert!(!passive_startup(&program.body[0]));
+    assert!(!passive_startup(&program.body[1]));
+    let mut calls = Vec::new();
+    collect_startup_import_calls(program, &mut calls);
+    assert!(calls.is_empty());
+}

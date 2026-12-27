@@ -1,0 +1,4 @@
+rules:
+  - rule: github-actions-runner-policy
+    scope: repository
+    options: { allowedLabels: [windows-latest] }

@@ -135,11 +135,16 @@ pub(super) fn check_job(
             reason,
             membership_known,
         } => {
+            // An allowlist can judge a fixed label without proving a row survives.
+            let allowlist_only = opts.allowed_labels.is_some()
+                && opts.required_jobs.is_empty()
+                && opts.exact_label_jobs.is_empty()
+                && opts.restricted_labels.is_empty();
             out.fixed_unresolved_labels
                 .insert(wj.clone(), super::super::options::label_identity(&label));
             (
                 Some(BTreeSet::from([label])),
-                Some(reason),
+                (!allowlist_only).then_some(reason),
                 membership_known,
             )
         }

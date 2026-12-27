@@ -1,6 +1,23 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
 
 #[test]
+fn production_exports_local_enum_glob_snapshot() {
+    let enum_glob = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/enum-glob",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_local_enum_glob",
+        &[(
+            "rust",
+            enum_glob.clone(),
+            enum_glob.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn production_exports_native_check_json_snapshot() {
     let rust_root = rules_path(
         "production-exports-only-used-by-tests",

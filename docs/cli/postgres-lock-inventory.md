@@ -9,9 +9,11 @@ the baseline.
 
 A search helper can add a fixed LIKE predicate per word and a CASE expression
 for ranking without obscuring the read. When a length guard bounds the loop,
-the inventory checks every possible repetition count. A lock in any version
-counts, including one appended after the helper. Unknown SQL text still leaves
-a gap in the inventory.
+the inventory checks every repetition count consistent with earlier checks
+for an empty array parameter. For example, if the helper already returned on
+an empty array, a later empty branch cannot contribute a lock. A lock in any
+reachable version counts, including one appended after the helper. Unknown SQL
+text still leaves a gap in the inventory.
 
 With reason tracking enabled, the report also counts declared
 order-only and user-experience locks separately from SQL lock types. Order-only

@@ -220,9 +220,11 @@ For a search helper taking `words: string[]`, put a throwing guard such as
 `if (words.length > 8) throw new Error("Too many words")` before
 `for (const word of words)`. Append constant separators and tagged LIKE
 predicates with bound words. A tagged CASE ranking expression can follow.
-The inventory checks lengths zero through the numeric limit, so a limit of
-15 uses all 16 forms. Larger unknown-length inputs, raw fragments and dynamic
-identifiers stay unresolved. A lock in any form is reported.
+The inventory considers lengths zero through the numeric limit, so a limit of
+15 can use all 16 forms. An earlier `if (!words.length) return ...` excludes
+zero from the remaining path. An earlier `if (words.length) return ...` leaves
+only zero. Larger unknown-length inputs, raw fragments and dynamic identifiers
+stay unresolved. A lock in any reachable form is reported.
 
 A query built with conditional appends is complete when the analyzer finds at
 most 16 alternatives; past that the site reports "executor SQL alternatives are

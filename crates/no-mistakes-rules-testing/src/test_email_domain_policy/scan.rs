@@ -115,15 +115,12 @@ fn credential_separators(line: &str) -> impl Iterator<Item = usize> + '_ {
             .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
             .next()?;
         let start = colon + 3;
-        // A single quote can occur inside credentials. Strip surrounding prose
-        // punctuation only at the end of the URL token, before parsing the URL.
-        // Stop before the path so nested URLs never rescan the rest of the line.
+        // Keep internal apostrophes, but stop at Markdown and CSV boundaries
+        // even in ambiguous passwords so adjacent addresses stay visible.
         let token = line[start..]
-            .split(|c: char| {
-                c.is_whitespace() || matches!(c, '/' | '?' | '#' | '"' | '`' | '<' | '>')
-            })
+            .split(|c: char| c.is_whitespace() || r#"/?#"`<>,;|[]()"#.contains(c))
             .next()?
-            .trim_end_matches(['\'', ')', ']', ',', ';', '.']);
+            .trim_end_matches(['\'', '.']);
         let candidate = &line[colon - scheme.len()..start + token.len()];
         let url = url::Url::parse(candidate).ok()?;
         let authority = if url.is_special() {

@@ -150,3 +150,27 @@ fn assert_go_caller(file: &str, name: &str, caller: &str) {
     let declaration = rows.iter().find(|row| row["name"] == name).unwrap();
     assert_eq!(declaration["referenced"], true);
 }
+
+#[test]
+fn go_private_map_key_is_a_symbol_candidate_only() {
+    let users = |root: &str| {
+        let report = query_in("native-dependents", &["dependents", root]);
+        super::files(&report["files"], "path")
+    };
+    assert!(users("private/a.go").is_empty());
+    assert_eq!(users("private/a.go#key"), super::set(&["private/b.go"]));
+}
+
+#[test]
+fn go_keeps_both_explicit_import_aliases() {
+    for name in ["Send", "Other"] {
+        assert_go_caller("duplicates/send.go", name, "bindings/explicit.go");
+    }
+}
+
+#[test]
+fn go_keeps_default_package_name_alongside_an_alias() {
+    for name in ["Send", "Other"] {
+        assert_go_caller("paired/send.go", name, "bindings/default.go");
+    }
+}

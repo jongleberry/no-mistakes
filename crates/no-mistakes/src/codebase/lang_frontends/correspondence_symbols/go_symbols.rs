@@ -29,14 +29,16 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
         let Some(parent) = node.parent() else { return };
         match node.kind() {
             "import_spec" => {
-                if let (Some(path), Some(alias)) = (
-                    node.child_by_field_name("path"),
-                    node.child_by_field_name("name"),
-                ) {
-                    symbols.go_import_aliases.insert(
-                        text(path, source).trim_matches(['"', '`']).to_owned(),
-                        text(alias, source).to_owned(),
-                    );
+                if let Some(path) = node.child_by_field_name("path") {
+                    let path = text(path, source).trim_matches(['"', '`']);
+                    let alias = node
+                        .child_by_field_name("name")
+                        .map(|name| text(name, source).to_owned());
+                    symbols
+                        .go_import_aliases
+                        .entry(path.to_owned())
+                        .or_default()
+                        .insert(alias);
                 }
             }
             "selector_expression" | "qualified_type" => {

@@ -45,7 +45,8 @@ pub(crate) struct PhpClass {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
-    pub go_import_aliases: BTreeMap<String, String>,
+    /// Each import path can bind several names. None uses the declared package name.
+    pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>,
     pub go_methods: BTreeSet<String>,
     /// Named literals may be maps or structs. Keep possible keys out of test correspondence.
     pub go_possible_keys: BTreeSet<String>,

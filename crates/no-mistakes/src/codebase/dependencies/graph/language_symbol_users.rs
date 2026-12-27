@@ -21,13 +21,16 @@ impl DepGraph {
             return;
         }
         let reverse = self.traversal_edges().reverse_view();
-        let linked = reverse
+        let mut linked: BTreeSet<_> = reverse
             .reverse_neighbors(&NodeId::file(file))
             .into_iter()
             .flatten()
             .filter(|(_, edge)| **edge == kind)
             .filter_map(|(node, _)| node.as_file().map(Path::to_owned))
             .collect();
+        if kind == EdgeKind::GoReference {
+            add_possible_key_users(facts, file, symbol, &mut linked);
+        }
         for user in lang_name_files(facts, kind, file, symbol, &linked) {
             if !excluded.contains(&user) {
                 direct.users.insert(NodeId::file(&user), vec![kind]);
@@ -54,22 +57,50 @@ fn go_name_files(
                 return bare.then(|| path.clone());
             }
             let module = target.module.as_deref()?;
-            let used = file.imports.iter().any(|import| {
-                let qualifier = names
-                    .go_import_aliases
-                    .get(import)
-                    .map_or(namespace, String::as_str);
-                let matches = match qualifier {
-                    "." => bare,
-                    "_" => false,
-                    _ => names
-                        .go_selectors
-                        .get(qualifier)
-                        .is_some_and(|uses| uses.contains(name)),
-                };
-                matches && facts.go_modules(path, import).contains(&module)
+            let used = names.go_import_aliases.iter().any(|(import, aliases)| {
+                aliases
+                    .iter()
+                    .any(|alias| match alias.as_deref().unwrap_or(namespace) {
+                        "." => bare,
+                        "_" => false,
+                        qualifier => names
+                            .go_selectors
+                            .get(qualifier)
+                            .is_some_and(|uses| uses.contains(name)),
+                    })
+                    && facts.go_modules(path, import).contains(&module)
             });
             used.then(|| path.clone())
         })
         .collect()
+}
+
+/// A named literal may initialize a struct. Only symbol queries consider
+/// these keys, since they are insufficient evidence for a file edge.
+fn add_possible_key_users(
+    facts: &LangFactMap,
+    file: &Path,
+    symbol: &str,
+    linked: &mut BTreeSet<PathBuf>,
+) {
+    let Some(dir) = file.parent() else { return };
+    let Some(target) = facts.files.get(file).and_then(|f| f.go_names.as_ref()) else {
+        return;
+    };
+    if !target.declarations.contains(symbol) {
+        return;
+    }
+    let siblings = facts
+        .files
+        .range(dir.to_owned()..)
+        .take_while(|(path, _)| path.starts_with(dir));
+    for (path, candidate) in siblings {
+        if path.parent() == Some(dir)
+            && candidate.go_names.as_ref().is_some_and(|names| {
+                names.namespace == target.namespace && names.go_possible_keys.contains(symbol)
+            })
+        {
+            linked.insert(path.clone());
+        }
+    }
 }

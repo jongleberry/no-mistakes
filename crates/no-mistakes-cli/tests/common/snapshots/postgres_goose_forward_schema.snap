@@ -1,0 +1,262 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "goose-alter": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "goose-catalog": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "goose-drop": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "goose-policy": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001_a.sql",
+          "line": 4,
+          "message": "m/001_a.sql:4: SQL files matching this rule must not use TRUNCATE",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "TRUNCATE countries;",
+          "target": "TRUNCATE"
+        },
+        {
+          "file": "m/001_a.sql",
+          "line": 5,
+          "message": "m/001_a.sql:5: function call \"pg_sleep\" is banned by this SQL shape policy; remove the call or replace it with an allowed operation",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "SELECT pg_sleep(1);",
+          "target": "banned-function-call"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-sql-shape-policy",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001.sql",
+          "line": 4,
+          "message": "m/001.sql:4: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 4,
+          "message": "m/001.sql:4: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-identifier-length (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-identifier-length: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 4,
+          "message": "m/001.sql:4: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "insert"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: SQL statement `INSERT INTO jobs (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "INSERT INTO jobs (id) VALUES ("
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: SQL statement `INSERT INTO jobs (id) VALUES (` could not be analyzed for postgres-identifier-length (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-identifier-length: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "INSERT INTO jobs (id) VALUES ("
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: SQL statement `INSERT INTO jobs (id) VALUES (` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "INSERT INTO jobs (id) VALUES ("
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert",
+            "postgres-identifier-length",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001.sql",
+          "line": 3,
+          "message": "c.p_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE p_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE c (id BIGINT PRIMARY KEY, p_id BIGINT REFERENCES p (id));",
+          "target": "c.p_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001.sql",
+          "line": 8,
+          "message": "m/001.sql:8: identifier \"archived_customer_subscription_payment_notification_delivery_attempts\" is 69 bytes; PostgreSQL truncates identifiers longer than 63 bytes to \"archived_customer_subscription_payment_notification_delivery_at\"",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "CREATE TABLE archived_customer_subscription_payment_notification_delivery_attempts (id bigint);",
+          "target": "archived_customer_subscription_payment_notification_delivery_attempts"
+        },
+        {
+          "file": "m/002.sql",
+          "line": 9,
+          "message": "m/002.sql:9: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-identifier-length (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-identifier-length: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-settings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "index \"public\".\"jobs_state\" was already created in migrations/001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS jobs_state ON jobs (state);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "migrations/002.sql:4: SQL matching this rule must not change PostgreSQL setting `search_path`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET search_path TO public;",
+          "target": "setting:search_path"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

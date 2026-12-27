@@ -3,6 +3,11 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A Vitest plan keeps tests that reach a source module through a literal
+`vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
+test that uses a regular import can no longer hide those readers by
+providing the only trace to a changed module.
+
 When a missing npm base leaves TypeScript resolution undecided, a change
 to `shimmer.css.js` can still select tests through an import of `./shimmer.css`.
 The same applies to a possible type-only JSON import. The plan follows these

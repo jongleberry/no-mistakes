@@ -161,6 +161,7 @@ struct ImportCollector {
     commonjs_bindings: FxHashMap<usize, FxHashSet<String>>,
     predeclared_commonjs_bindings: FxHashMap<usize, FxHashSet<String>>,
     created_requires: CreatedRequireState,
+    actual_loaders: FxHashMap<String, ImportKind>,
     call_export_bindings: Vec<ExportedBinding>,
     callable_aliases: Vec<CallableAliasBinding>,
     callable_alias_index: Vec<FxHashMap<String, usize>>,

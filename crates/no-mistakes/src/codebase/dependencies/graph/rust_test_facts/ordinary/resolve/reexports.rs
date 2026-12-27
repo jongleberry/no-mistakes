@@ -87,7 +87,7 @@ fn resolve_parent<'a>(
     targets: &mut BTreeSet<&'a Path>,
 ) -> bool {
     match parent {
-        Found::Item(item_file, _) => {
+        Found::Item(item_file, _, _) => {
             if item_file != file {
                 targets.insert(item_file);
             }
@@ -142,7 +142,7 @@ fn collect_hits<'a>(
 ) {
     for &hit in hits {
         let target = match hit {
-            Found::Item(item_file, _) => item_file,
+            Found::Item(item_file, _, _) => item_file,
             Found::Module(mod_node) => names.nodes[mod_node].file,
         };
         if target != file {

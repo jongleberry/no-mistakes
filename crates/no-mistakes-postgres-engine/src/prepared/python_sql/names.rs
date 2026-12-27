@@ -17,6 +17,7 @@ pub(super) enum Binding {
 pub(super) fn module_driver(module: &str) -> Option<Driver> {
     match module {
         "psycopg" => Some(Driver::Psycopg),
+        "django.db" => Some(Driver::Django),
         "psycopg2" => Some(Driver::Psycopg2),
         _ => None,
     }
@@ -52,7 +53,12 @@ fn writes_tracked_object(mut target: &Expr, names: &Scope) -> bool {
 }
 
 pub(super) fn retain_factories(names: &mut Scope) {
-    names.retain(|_, (binding, _)| matches!(binding, Binding::Module(_) | Binding::Connect(_)));
+    names.retain(|_, (binding, _)| {
+        matches!(
+            binding,
+            Binding::Module(_) | Binding::Connect(_) | Binding::Connection(Driver::Django)
+        )
+    });
 }
 
 pub(super) fn import(
@@ -73,6 +79,9 @@ pub(super) fn import(
         );
         names.remove(local);
         let binding = match (from_import, from_driver, original) {
+            (true, Some(Driver::Django), "connection") => Binding::Connection(Driver::Django),
+            (true, Some(Driver::Django), _) => continue,
+            (false, _, "django.db") => continue,
             (false, _, _) => {
                 let driver = module_driver(original).or_else(|| {
                     alias

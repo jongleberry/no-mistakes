@@ -495,6 +495,3 @@ fn postgres_grouped_parse_gaps_keep_site_when_schema_rule_is_suppressed() {
         ]
     );
 }
-
-#[path = "postgres_parse_consumers.rs"]
-mod consumers;

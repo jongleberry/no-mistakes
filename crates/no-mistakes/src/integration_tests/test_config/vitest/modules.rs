@@ -49,10 +49,7 @@ pub(super) fn dependencies(modules: Modules) -> Vec<VitestSetupDependency> {
         .filter_map(|mut dependency| {
             if let Some(name) = &mut dependency.specifier {
                 match (dependency.field, name.as_str()) {
-                    (
-                        VitestSetupField::Runner,
-                        "vitest/runners" | "vitest" | "benchmark" | "test" | "default",
-                    )
+                    (VitestSetupField::Runner, "vitest/runners")
                     | (
                         VitestSetupField::Environment,
                         "node" | "jsdom" | "happy-dom" | "edge-runtime",

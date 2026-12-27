@@ -91,6 +91,30 @@ pub(super) fn follows_fields(
     })
 }
 
+/// An ordinary imported preset need not declare any module. Only inspect
+/// conditional spreads here, and let subsequent literal properties win.
+pub(super) fn conditional_modules(
+    options: &mut super::Options,
+    spread: &SpreadElement<'_>,
+    ctx: &Ctx<'_, '_>,
+) {
+    let value = shared::expression_value(&spread.argument, &ctx.bindings);
+    if !ctx.test_scope.is_nested()
+        || !matches!(
+            unwrap_ts_wrappers(value),
+            Expression::ConditionalExpression(_) | Expression::LogicalExpression(_)
+        )
+    {
+        return;
+    }
+    for field in super::modules::FIELDS {
+        let key = field.as_str();
+        if may_set(value, &[key], &ctx.bindings) {
+            super::unread_module(options, Some(key), spread.span.start, ctx);
+        }
+    }
+}
+
 /// Whether spreading this value can set one of the keys. A value that cannot be
 /// followed can set all of them.
 pub(in crate::integration_tests::test_config::vitest::project_arrays) fn may_set(

@@ -40,8 +40,11 @@ pub fn has_tagged_query(ts: TagFacts<'_>, tags: &[TrustedSqlTag]) -> bool {
 }
 
 fn trusted_tag_call(ts: TagFacts<'_>, tags: &[TrustedSqlTag], call: &ValueCall) -> bool {
-    let Some(ValueExpression::Named { scope, .. }) = tag_root(&call.callee, &call.source_callee)
-    else {
+    let path = match &call.callee {
+        ValueExpression::Named { name, .. } => name,
+        _ => &call.source_callee,
+    };
+    let Some(ValueExpression::Named { scope, .. }) = tag_root(&call.callee, path) else {
         return false;
     };
     scope.is_none_or(|scope| scope == 0)
@@ -49,7 +52,7 @@ fn trusted_tag_call(ts: TagFacts<'_>, tags: &[TrustedSqlTag], call: &ValueCall) 
             .value_flow
             .tagged_templates
             .contains_key(&(call.offset, call.end))
-        && binding_is_tag(ts, tags, &call.source_callee)
+        && binding_is_tag(ts, tags, path)
 }
 
 fn tag_matches(ts: TagFacts<'_>, local: &str, tag: &TrustedSqlTag) -> bool {

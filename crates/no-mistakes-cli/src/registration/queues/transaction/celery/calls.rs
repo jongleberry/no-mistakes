@@ -7,6 +7,7 @@ use no_mistakes_dynamodb_engine::python::scope_flow::{
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 
 use ruff_python_ast::{Comprehension, Expr};
+use ruff_text_size::Ranged;
 
 pub(super) fn find_calls(
     source: &str,
@@ -95,11 +96,20 @@ impl CallFinder<'_, '_, '_> {
                     self.check_call(call);
                 }
             }
-            ExprKind::Name
-            | ExprKind::Named
-            | ExprKind::BoolOp
-            | ExprKind::If
-            | ExprKind::Container => {}
+            ExprKind::Named => {
+                // The expression walker has already saved scopes after this
+                // assignment. Earlier side effects must stop at this point.
+                if let Expr::Named(named) = expr {
+                    if let Expr::Name(target) = named.target.as_ref() {
+                        self.out.closures.push(super::helpers::ClosureCall {
+                            offset: named.end().to_u32(),
+                            scope: Scope::new(),
+                            action: super::helpers::Action::Rebind(target.id.to_string()),
+                        });
+                    }
+                }
+            }
+            ExprKind::Name | ExprKind::BoolOp | ExprKind::If | ExprKind::Container => {}
             ExprKind::Leaf => {}
         }
     }

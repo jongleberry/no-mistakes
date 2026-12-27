@@ -13,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 mod frames;
+mod lexical;
 pub(super) enum Action {
     Invoke {
         line: usize,
@@ -20,6 +21,7 @@ pub(super) enum Action {
         uncertain: Option<FindingKind>,
     },
     Publish(Box<ExprCall>),
+    Rebind(String),
 }
 pub(super) struct ClosureCall {
     pub(super) offset: u32,
@@ -104,6 +106,7 @@ impl Walker<'_, '_> {
                     id,
                     uncertain,
                 } => (line, id, uncertain),
+                Action::Rebind(_) => continue,
                 Action::Publish(call) => {
                     if let Some((in_tx, out)) = self.effects.destination(tx) {
                         super::calls::CallFinder {

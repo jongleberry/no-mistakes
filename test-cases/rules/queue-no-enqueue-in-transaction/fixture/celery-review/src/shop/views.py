@@ -134,3 +134,50 @@ def parameter_dispatch(order):
     with transaction.atomic():
         dispatch(send_receipt)
         dispatch()
+
+
+def intervening_assignment(order):
+    task = send_receipt
+
+    def disable():
+        nonlocal task
+        task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        task = send_receipt
+
+    def dispatch():
+        task.delay(order)
+
+    with transaction.atomic():
+        (disable(), (task := send_receipt), dispatch())
+        (enable(), (task := DryRunTask()), dispatch())
+        dispatch()  # dry-run assignment persists
+
+
+def enclosing_frame(order):
+    task = send_receipt
+
+    def middle():
+        def disable():
+            nonlocal task
+            task = DryRunTask()
+
+        disable()
+
+    def shadowing():
+        task = DryRunTask()
+
+        def enable():
+            nonlocal task
+            task = send_receipt
+
+        enable()
+        task.delay(order)
+
+    middle()
+    with transaction.atomic():
+        task.delay(order)  # disabled in middle
+        shadowing()
+        task.delay(order)  # shadowing had its own local

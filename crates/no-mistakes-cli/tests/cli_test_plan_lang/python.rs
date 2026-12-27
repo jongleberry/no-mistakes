@@ -395,7 +395,6 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
     }
 }
 
-/// `tests/conftest.py` has a hook and calls the Go route over HTTP.
 #[test]
 fn go_test_declarations_stay_local() {
     let root = fixture("issue-9923");
@@ -415,6 +414,7 @@ fn go_test_declarations_stay_local() {
     assert_eq!(result["fallback_triggered"], false);
 }
 
+/// `tests/conftest.py` has a hook and calls the Go route over HTTP.
 #[test]
 fn an_unknown_conftest_does_not_widen_a_go_plan() {
     let root = fixture("python-test-helpers/mixed");

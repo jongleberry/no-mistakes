@@ -37,10 +37,30 @@ function wrapped(node) {
   return node;
 }
 
-// Follow references to this binding only. A computed key can hit any sibling.
-function memberPathWritten(variable, keys) {
+// A property write through any local alias also changes the imported object.
+function memberPathWritten(variable, keys, context) {
+  const pending = new Set([variable]);
+  for (const current of pending) {
+    if (writesThrough(current, keys, context, pending)) return true;
+  }
+  return false;
+}
+
+function writesThrough(variable, keys, context, pending) {
   return variable.references.some(({ identifier }) => {
     let object = wrapped(identifier);
+    const parent = object.parent;
+    if (
+      context &&
+      parent?.type === "VariableDeclarator" &&
+      parent.init === object &&
+      parent.id.type === "Identifier"
+    ) {
+      const { resolveVariable } = require("./postgres-query-text");
+      const alias = resolveVariable(parent.id, context);
+      if (!alias) return true;
+      pending.add(alias);
+    }
     for (const key of keys) {
       const member = object.parent;
       if (member?.type !== "MemberExpression" || member.object !== object) return false;
@@ -86,10 +106,17 @@ function typedPathWritten(root, suffix, checker, ts) {
           path.unshift(key);
           current = ts.skipOuterExpressions(current.expression);
         }
-        if (ts.isIdentifier(current)) {
+        const seen = new Set();
+        while (ts.isIdentifier(current)) {
           const symbol = checker.getSymbolAtLocation(current);
+          if (!symbol || seen.has(symbol)) break;
+          seen.add(symbol);
           if (!writes.has(symbol)) writes.set(symbol, []);
           writes.get(symbol).push(path);
+          const declaration = symbol.valueDeclaration;
+          if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer)
+            break;
+          current = ts.skipOuterExpressions(declaration.initializer);
         }
       }
       ts.forEachChild(node, visit);

@@ -46,7 +46,7 @@ function hasTrustedSqlTag(node, context, options) {
   if (root.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
   if (!variable || variable.references.some((reference) => reference.isWrite())) return false;
-  if (suffix && memberPathWritten(variable, suffix.slice(1).split("."))) return false;
+  if (suffix && memberPathWritten(variable, suffix.slice(1).split("."), context)) return false;
   return Boolean(
     variable?.defs.some(
       (def) =>

@@ -338,10 +338,12 @@ const suite = {
   invalid: [
     cursorCase(fixture(`${RULE}/member-tag.js`), "src/member-tag.js", {
       ...OPTIONS,
-      trustedSqlTags: ["sql.unsafe", "sql.tools.unsafe", "sql.replaced"].map((name) => ({
-        module: "@example/db",
-        name,
-      })),
+      trustedSqlTags: ["sql.unsafe", "sql.tools.unsafe", "sql.replaced", "sql.changed"].map(
+        (name) => ({
+          module: "@example/db",
+          name,
+        }),
+      ),
     }),
     // reports the configured cursor contract.
     ...invalid.map(({ file, code }) => cursorCase(code, file)),

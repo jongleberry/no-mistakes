@@ -84,7 +84,7 @@ function sqlTagBindingStatus(context, tag, helpers, config) {
     ) {
       if (
         named.status === "unresolved" ||
-        aliases.some((variable) => memberPathWritten(variable, keys))
+        aliases.some((variable) => memberPathWritten(variable, keys, context))
       )
         return "unresolved";
       return "trusted";

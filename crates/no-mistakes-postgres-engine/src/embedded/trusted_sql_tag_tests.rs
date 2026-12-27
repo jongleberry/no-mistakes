@@ -104,3 +104,59 @@ fn empty_module_or_name_matches_nothing() {
         EmbeddedSqlKind::Dynamic
     );
 }
+
+#[test]
+fn member_path_uses_the_unshadowed_import_only() {
+    use EmbeddedSqlKind::{Dynamic, Inline};
+    let kinds = |name| {
+        calls("trusted-member.ts", &tags("@example/db", name))
+            .into_iter()
+            .map(|call| call.kind)
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(kinds("sql.unsafe"), [Inline, Dynamic, Dynamic]);
+    assert_eq!(kinds("sql"), [Dynamic, Dynamic, Dynamic]);
+}
+
+#[test]
+fn member_replacement_and_intrinsic_shadowing() {
+    let calls = calls("member-replacement.ts", &tags("@example/db", "sql.unsafe"));
+    assert_eq!(calls.len(), 4);
+    assert_eq!(calls[0].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[1].kind, EmbeddedSqlKind::Inline);
+    assert_eq!(calls[2].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].kind, EmbeddedSqlKind::Dynamic);
+    assert_eq!(calls[3].variants[0].sql_text, "SELECT 1; DELETE FROM users");
+}
+
+#[test]
+fn member_replacement_invalidates_annotation_paths() {
+    let path = fixture("member-replacement.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    for (name, trusted) in [
+        ("unsafe", false),
+        ("tools.sql", false),
+        ("second", false),
+        ("nested.unsafe", false),
+        ("nested.stable", true),
+        ("changed", false),
+        ("nested.replaced", false),
+        ("dynamic.unsafe", false),
+        ("stable", true),
+    ] {
+        let options = tags("@example/db", &format!("sql.{name}"));
+        let facts = no_mistakes_ts_facts::ast::with_program(&path, &source, |program, _| {
+            crate::query_annotation::collect(program, &source, &options)
+        })
+        .unwrap();
+        assert_eq!(facts.trusts_loop_tag(&format!("tag.{name}")), trusted);
+    }
+}
+
+#[test]
+fn unlisted_siblings_can_splice_sql_without_becoming_trusted_tags() {
+    use EmbeddedSqlKind::{Dynamic, Inline};
+    let calls = calls("member-siblings.ts", &tags("@example/db", "sql.unsafe"));
+    let kinds: Vec<_> = calls.iter().map(|call| call.kind).collect();
+    assert_eq!(kinds, [Dynamic, Dynamic, Dynamic, Dynamic, Inline]);
+}

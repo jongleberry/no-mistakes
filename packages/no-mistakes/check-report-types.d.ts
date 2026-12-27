@@ -164,6 +164,7 @@ export interface SqlExecutorProfile {
   executorFactoryNames: string[];
   executorOptionProperties?: string[];
   executorTypeNames: string[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags: { module: string; name: string }[];
   sqlLiteralHelpers?: string[];
   sqlIdentifierAssertions?: PostgresSqlIdentifierAssertion[];

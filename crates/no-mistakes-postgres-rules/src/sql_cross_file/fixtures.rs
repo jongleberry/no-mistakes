@@ -121,9 +121,14 @@ pub fn collect_ts_facts(files: &[PathBuf]) -> HashMap<PathBuf, TsFileFacts> {
                 );
             };
             let ts = no_mistakes_ts_facts::ast::with_program(file, &source, |program, source| {
-                extract_import_facts_from_program_with_source_and_demands(
+                let mut facts = extract_import_facts_from_program_with_source_and_demands(
                     program, source, false, false, true,
-                )
+                );
+                no_mistakes_postgres_engine::query_annotation::mark_member_tags(
+                    program,
+                    &mut facts.value_flow,
+                );
+                facts
             })
             .unwrap();
             (

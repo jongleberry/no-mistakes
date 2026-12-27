@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_root_gaps.rs"]
 mod gaps;
+#[path = "python_initializers.rs"]
+mod initializers;
 use gaps::{ambiguous, missing_root, module_files, unconfigured, Holders};
 
 struct Package {
@@ -28,6 +30,7 @@ pub(super) fn resolve(
     names: &[String],
     absolute: &FxHashSet<String>,
     facts: &mut LangFactMap,
+    inventory: &[PathBuf],
 ) -> (super::names::Modules, Vec<(PathBuf, String)>) {
     let regular: FxHashSet<&Path> = all_files
         .iter()
@@ -92,11 +95,7 @@ pub(super) fn resolve(
         }
         resolved.insert(file.path.clone(), targets);
     }
-    for (path, targets) in &resolved {
-        if let Some(file) = facts.files.get_mut(path) {
-            file.resolved_imports = targets.values().filter(|p| *p != path).cloned().collect();
-        }
-    }
+    initializers::link(facts, &resolved, &packages, inventory);
     let gaps = gaps
         .into_iter()
         .map(|(message, file)| (file, message))

@@ -1,0 +1,9 @@
+effort: max
+rules:
+  - rule: postgres-require-query-annotation
+    scope: repository
+    options:
+      importSpecifier: pg
+      trustedSqlTags:
+        - { module: pg, name: sql.unsafe }
+      unanalyzableSql: report

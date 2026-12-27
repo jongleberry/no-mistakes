@@ -40,13 +40,17 @@ pub(crate) fn collect_python_facts(
     let absolute = dashmap::DashSet::new();
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
         let tree = super::pytest::parse(path, source, sources, &parse_gaps);
+        let (mut file, mut names, scope) =
+            parse_python_file(root, path, &roots, packages, source, tree.as_deref());
         if let Some(parsed) =
             super::pytest::extract(path, source, sources, &layout, tree.as_deref())
         {
+            // Pytest imports these absolute names through the same roots as
+            // explicit imports, including src layouts and namespace packages.
+            file.imports.extend(parsed.plugins.iter().cloned());
+            names.extend(parsed.plugins.iter().cloned());
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (mut file, names, scope) =
-            parse_python_file(root, path, &roots, packages, source, tree.as_deref());
         if let Some(tree) = tree.as_deref() {
             (file.runtime_files, file.runtime_links) =
                 reads::extract(path, tree, sources.inventory());
@@ -71,8 +75,15 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
-    let (modules, mut gaps) =
-        roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
+    let (modules, mut gaps) = roots::resolve(
+        root,
+        all_files,
+        &roots,
+        packages,
+        &absolute,
+        &mut facts,
+        &sources.inventory().paths(),
+    );
     let bindings = bindings.into_iter().collect();
     names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));

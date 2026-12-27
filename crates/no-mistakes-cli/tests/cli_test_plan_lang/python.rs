@@ -8,6 +8,8 @@ use std::path::Path;
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "initializers.rs"]
+mod initializers;
 #[path = "language_scope.rs"]
 mod language_scope;
 
@@ -220,7 +222,7 @@ fn src_layout_imports_resolve_for_every_package_list() {
         );
         assert_eq!(
             paths(&root, config, "dependencies", "tests/test_cart.py"),
-            ["src/shop/cart.py", pricing]
+            ["src/shop/__init__.py", "src/shop/cart.py", "src/shop/models.py", pricing]
         );
     }
 }
@@ -239,7 +241,7 @@ fn namespace_and_flat_packages_resolve() {
     assert_traced(&root, DEFAULT, "shop/cart.py", &["tests/test_cart.py"]);
     assert_eq!(
         paths(&root, DEFAULT, "dependencies", "tests/test_cart.py"),
-        ["shop/cart.py", "shop/pricing.py"]
+        ["shop/__init__.py", "shop/cart.py", "shop/pricing.py"]
     );
 }
 
@@ -265,7 +267,13 @@ fn services_resolve_their_own_modules_and_shared_libraries() {
     assert!(paths(&root, DEFAULT, "dependents", "services/worker/celery.py").is_empty());
     assert_eq!(
         paths(&root, DEFAULT, "dependencies", api_test),
-        [money, "services/api/app/views.py", "services/api/settings.py"]
+        [
+            "libs/core/acme_core/__init__.py",
+            money,
+            "services/api/app/__init__.py",
+            "services/api/app/views.py",
+            "services/api/settings.py",
+        ]
     );
 }
 
@@ -408,12 +416,12 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
         ]
     );
     // The advice works, and leaves nothing to report.
-    for (changed, test) in [
-        ("backend/app/__init__.py", "tests/test_app.py"),
-        (changed, "tests/test_db.py"),
-        ("services/billing/src/ledger/entries.py", "tests/test_ledger.py"),
+    for (changed, tests) in [
+        ("backend/app/__init__.py", &["tests/test_app.py", "tests/test_db.py"][..]),
+        (changed, &["tests/test_db.py"]),
+        ("services/billing/src/ledger/entries.py", &["tests/test_ledger.py"]),
     ] {
-        assert_traced(&root, "listed.yml", changed, &[test]);
+        assert_traced(&root, "listed.yml", changed, tests);
         let plan = plan(&root, "listed.yml", changed, &[]);
         assert_eq!(plan["warnings"], serde_json::json!([]));
     }

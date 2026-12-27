@@ -6,6 +6,8 @@ use super::*;
 //   For Rails, only admin/users#index reaches Admin::UsersController. The
 //   six unqualified routes (one GET and five resources) reach UsersController.
 //   Four qualified reads also reach the explicit Admin namespace in services.
+// - `from . import models` names the users package as well as its member. Its
+//   initializer also appears through the resolved module path before deduplication.
 
 #[test]
 fn language_frontend_adapters_drive_production_collectors() {

@@ -1006,8 +1006,10 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through a cursor obtained from the imported
-`django.db.connection`. A method named `cursor` alone gives no database proof.
+module. Django queries are checked through cursors obtained from
+`django.db.connection`, whether the code imports the connection or the database
+module directly or under an alias. A method named `cursor` alone gives no
+database proof.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.

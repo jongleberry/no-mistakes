@@ -357,6 +357,13 @@ in `test.projects` is likewise independent of its referencing config. A static
 inline `extends: './vite.config.js'` inherits the referenced config's setup
 fields before local values. Explicit values replace inherited fields and `[]`
 clears them.
+Use a literal path or package name for `test.runner` and
+`test.snapshotEnvironment`. For `test.environment`, use a relative path
+or the suffix of a `vitest-environment-*` package. These modules and their
+imports select the owning tests through `vitest-setup`. A project with
+`extends: true` inherits each option unless it supplies its own value.
+A built-in environment or runner replaces an inherited custom one.
+
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
 static-spread declaration order.
@@ -555,7 +562,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ## `tests why`
@@ -1021,6 +1028,18 @@ make such calls too. Write it at module level when every test depends on it.
 
 ### Python import roots
 
+For a change to package setup, run `tests plan python --changed-file shop/__init__.py`.
+Use `dependencies tests/test_calc.py --depth 1` to inspect the initializer
+edges for absolute and relative imports. Literal `pytest_plugins` names are
+imports too. Check import warnings for any missing first-party targets.
+Pytest can also load plugins through `addopts -p`. An unreadable option list
+can leave collection uncertain, so check the plan warnings.
+
+A change that reaches a package initializer above a collected test,
+`conftest.py` or an early plugin can run the configured package's fallback
+tests, including unrelated tests. This protects tests that execute the
+initializer during collection without importing it in their source.
+
 `import shop.pricing` is looked up from the repository root and from the import
 roots of each `tests.python.packages` entry, the importer's own entry first:
 
@@ -1031,6 +1050,22 @@ roots of each `tests.python.packages` entry, the importer's own entry first:
 So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
 layout. In a monorepo, list each service and library folder, such as
 `["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
+
+Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
+`patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
+`importlib.import_module`. For relative names, pass a literal package as in
+`import_module(".pricing", "shop")`. The longest matching project module supplies the
+dependency. A project fixture named `monkeypatch` can supply a different object,
+so import its dependencies explicitly. Direct dictionary literals, names bound
+to them and `os.environ` are mapping arguments to `patch.dict`. Other computed
+arguments may be strings and can produce a warning. For `patch.object`, import the object explicitly. Its attribute
+name is not a module. For a computed target, run the package tests or replace
+the expression with a literal. Use a Flask or FastAPI app or router constructed
+from a framework import for HTTP decorators such as `@app.patch("/items/{id}")`.
+The app can come from a resolved project import such as `from shop.app import app`.
+If a factory with setup steps or a passed-in app prevents proving the receiver,
+the planner warns instead of adding a speculative route. Run the package tests
+to cover callers that the graph could miss.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

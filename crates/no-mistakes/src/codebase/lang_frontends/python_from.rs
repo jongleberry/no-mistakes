@@ -15,7 +15,7 @@ impl Reader<'_> {
                 self.file.relative.insert(module.clone());
             }
         }
-        if import.module.is_some() {
+        if !module.is_empty() {
             self.file.import(module.clone(), None, import.level == 0);
         }
         for alias in &import.names {

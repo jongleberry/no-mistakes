@@ -122,11 +122,13 @@ impl Selection<'_> {
         }
         let reasons = via
             .into_iter()
-            .map(|cause| ImpactReason {
-                changed_file: self.input.file.clone(),
-                path: vec![self.input.file.clone(), test_file.clone()],
-                via: vec![cause],
-                via_details: Vec::new(),
+            .map(|cause| {
+                ImpactReason::new(
+                    self.input.file.clone(),
+                    vec![self.input.file.clone(), test_file.clone()],
+                    vec![cause],
+                    Vec::new(),
+                )
             })
             .collect();
         let next = SelectedTest {

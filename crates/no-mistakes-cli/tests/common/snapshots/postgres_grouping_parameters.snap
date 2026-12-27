@@ -1,0 +1,209 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "alone": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q/alone.sql",
+          "line": 1,
+          "message": "q/alone.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a LIMIT 10 OFFSET %s;",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "fail": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q/combined.sql",
+          "line": 1,
+          "message": "q/combined.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a GROUP BY DISTINCT ROLLUP (id) LIMIT %(limit)s OFFSET %(skip)s;",
+          "target": "offset"
+        },
+        {
+          "file": "q/combined.sql",
+          "line": 3,
+          "message": "q/combined.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "CUBE (id) OFFSET %s;",
+          "target": "offset#2"
+        },
+        {
+          "file": "q/control.sql",
+          "line": 1,
+          "message": "q/control.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a LIMIT 10 OFFSET 20;",
+          "target": "offset"
+        },
+        {
+          "file": "q/cube.sql",
+          "line": 1,
+          "message": "q/cube.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id, COUNT(*) FROM a GROUP BY DISTINCT CUBE (id); SELECT id FROM a LIMIT 10 OFFSET %s;",
+          "target": "offset"
+        },
+        {
+          "file": "q/fragment.sql",
+          "line": 1,
+          "message": "q/fragment.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a GROUP BY DISTINCT CUBE (id) OFFSET %s;",
+          "target": "offset"
+        },
+        {
+          "file": "q/fragment.sql",
+          "line": 2,
+          "message": "q/fragment.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a GROUP BY DISTINCT ROLLUP (id) OFFSET %s;",
+          "target": "offset#2"
+        },
+        {
+          "file": "q/fragment.sql",
+          "line": 3,
+          "message": "q/fragment.sql:3: SQL could not be analyzed for OFFSET; rewrite it as parseable SQL, or set unanalyzableSql: ignore",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT 'bad",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q/combined.sql",
+          "line": 1,
+          "message": "q/combined.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a GROUP BY DISTINCT ROLLUP (id) LIMIT %(limit)s OFFSET %(skip)s;",
+          "target": "offset"
+        },
+        {
+          "file": "q/combined.sql",
+          "line": 3,
+          "message": "q/combined.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "CUBE (id) OFFSET %s;",
+          "target": "offset#2"
+        },
+        {
+          "file": "q/control.sql",
+          "line": 1,
+          "message": "q/control.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a LIMIT 10 OFFSET 20;",
+          "target": "offset"
+        },
+        {
+          "file": "q/cube.sql",
+          "line": 1,
+          "message": "q/cube.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id, COUNT(*) FROM a GROUP BY DISTINCT CUBE (id); SELECT id FROM a LIMIT 10 OFFSET %s;",
+          "target": "offset"
+        },
+        {
+          "file": "q/fragment.sql",
+          "line": 1,
+          "message": "q/fragment.sql:1: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a GROUP BY DISTINCT CUBE (id) OFFSET %s;",
+          "target": "offset"
+        },
+        {
+          "file": "q/fragment.sql",
+          "line": 2,
+          "message": "q/fragment.sql:2: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a GROUP BY DISTINCT ROLLUP (id) OFFSET %s;",
+          "target": "offset#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sibling": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "q/rollup.sql",
+          "line": 3,
+          "message": "q/rollup.sql:3: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "SELECT id FROM a LIMIT 10 OFFSET %s;",
+          "target": "offset"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

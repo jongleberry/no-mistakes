@@ -84,11 +84,13 @@ pub(super) fn candidates<'a>(
         }
         let reasons = files
             .into_iter()
-            .map(|file| ImpactReason {
-                changed_file: file.clone(),
-                path: vec![file.clone(), test_file.clone()],
-                via: vec!["playwright-storage-state".into()],
-                via_details: vec![None],
+            .map(|file| {
+                ImpactReason::new(
+                    file.clone(),
+                    vec![file.clone(), test_file.clone()],
+                    vec!["playwright-storage-state".into()],
+                    vec![None],
+                )
             })
             .collect();
         selected.push(SelectedTest {
@@ -137,12 +139,12 @@ pub(super) fn directory_candidates(
                 project.runner_project.as_deref(),
                 &test_file,
             );
-            let reason = ImpactReason {
-                changed_file: changed_file.clone(),
-                path: vec![changed_file.clone(), test_file.clone()],
-                via: vec![via.into()],
-                via_details: vec![None],
-            };
+            let reason = ImpactReason::new(
+                changed_file.clone(),
+                vec![changed_file.clone(), test_file.clone()],
+                vec![via.into()],
+                vec![None],
+            );
             SelectedTest {
                 kind: None,
                 native_scope: Default::default(),

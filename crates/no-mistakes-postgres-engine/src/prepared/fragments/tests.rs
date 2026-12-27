@@ -477,10 +477,12 @@ fn imported_constant_fragment_text_publishes_placeholders() {
     assert!(call_pieces.all(|fragment| {
         no_marker(&fragment.sql) && fragment.context_sql.as_deref().is_none_or(no_marker)
     }));
-    assert!(embedded
+    let mut object_fragments = embedded
         .object_queries
         .values()
         .flat_map(|query| &query.arms)
         .flat_map(|arm| &arm.fragments)
-        .all(|fragment| no_marker(&fragment.sql)));
+        .peekable();
+    assert!(object_fragments.peek().is_some());
+    assert!(object_fragments.all(|fragment| no_marker(&fragment.sql)));
 }

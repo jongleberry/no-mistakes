@@ -127,6 +127,7 @@ impl StartEntry {
     }
 }
 
+#[derive(PartialEq, Eq, Hash)]
 pub(in crate::tests) enum ScopedImporterStart {
     Direct(Vec<NodeId>),
     Prefixed(Vec<(NodeId, NodeId, EdgeKind)>),

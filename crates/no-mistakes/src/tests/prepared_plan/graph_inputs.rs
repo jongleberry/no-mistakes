@@ -69,8 +69,7 @@ impl PreparedTestPlanInputs {
                 collected,
                 &excluded_configs,
             );
-            // Only generic plans opt into symbol edges.
-            let graph_plan = super::plan_inputs_guard::plan_graph_build_plan(args, config);
+            let graph_plan = self.graph_plan;
             if graph_plan.rust_test_plan {
                 super::plan_inputs_guard::include_cargo_fixtures(
                     root,
@@ -79,11 +78,8 @@ impl PreparedTestPlanInputs {
                     &mut discovery_files,
                 );
             }
-            let codebase_config = no_mistakes::codebase::config::config_from_loaded_v2(
-                root,
-                args.config.as_deref(),
-                config,
-            );
+            use no_mistakes::codebase::config::config_from_loaded_v2;
+            let codebase_config = config_from_loaded_v2(root, args.config.as_deref(), config);
             let preliminary_graph_config =
                 no_mistakes::codebase::dependencies::graph::prepare_graph_config_with_test_filter(
                     root,

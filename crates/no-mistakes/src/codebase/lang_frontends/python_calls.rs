@@ -129,13 +129,18 @@ impl<'a> Reader<'a> {
         for (name, binding) in scope.global_writes {
             let old = self.visible_global(&name, self.scopes.len());
             let new = Global::written(&binding, scope.global_imports.get(&name));
-            let changed = old != new;
+            let guards = scope.guards.remove(&name);
+            let changed = old != new || guards.as_ref() != self.scopes[0].guards.get(&name);
             let uncertain = scope.uncertain_globals.contains(&name)
                 || (decorated && old.ambiguous_provider(&new));
             if self.scopes.len() > 1 {
                 if changed || uncertain {
                     let parent = self.scopes.last_mut().expect("executing scope");
                     parent.global_writes.insert(name.clone(), binding);
+                    parent.guards.remove(&name);
+                    if let Some(paths) = guards {
+                        parent.guards.insert(name.clone(), paths);
+                    }
                     parent.global_imports.remove(&name);
                     if let Some(import) = scope.global_imports.remove(&name) {
                         parent.global_imports.insert(name.clone(), import);
@@ -153,6 +158,9 @@ impl<'a> Reader<'a> {
                 self.file.uncertain.insert(name);
             } else if changed {
                 self.bind(&name, binding);
+                if let Some(paths) = guards {
+                    self.scopes[0].guards.insert(name.clone(), paths);
+                }
                 if let Some(import) = scope.global_imports.remove(&name) {
                     self.file.bindings.insert(name, import);
                 }

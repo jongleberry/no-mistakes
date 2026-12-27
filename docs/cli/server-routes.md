@@ -8,6 +8,19 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
+Express paths and mount prefixes can come from imported string constants.
+A named re-export keeps the original router's mount, as does a factory that
+returns a local router directly. For example, mounting a factory at `/api`
+puts its `/users` route at `/api/users`. The analyzer also follows a saved
+factory result, an anonymous default factory and a direct return of an
+existing router. An unresolved route path or a known router with an
+unresolved prefix produces a warning at the registration.
+
+Express accepts middleware before a router in `app.use(middleware, router)`.
+Without evidence of a path, the inventory keeps that router at `/`. A
+computed value such as `config.apiPrefix` or `getPrefix()` can look identical
+to middleware. In that case the root path remains without a warning.
+
 A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds
@@ -89,3 +102,36 @@ Gin, Chi, Echo, Fiber and `net/http`. For example, an inline function passed
 to `http.HandleFunc` supplies a route and a registration line. A matching
 client request can link to the registration file even though the handler
 has no separate named declaration.
+
+### Django URL configurations
+
+A static `include("shop.inner_urls")` mounts the child routes under the
+parent prefix. Each route points at its declaration in the child file.
+HTTP dependency queries use the same mounted paths. A local list or tuple
+can supply patterns by name. Reassigning `urlpatterns` replaces earlier
+entries unless the new expression includes them.
+Literal `path` entries and simple anchored `re_path` patterns keep their
+source lines. Unresolved includes, dynamic paths and regular expressions
+that cannot be reduced to a literal generate diagnostics.
+
+A published REST framework `DefaultRouter` or `SimpleRouter` registration
+contributes collection and detail patterns. These patterns describe the
+registration. They do not establish which actions a view set implements.
+
+For example, a registration under `orders` produces `/orders` and
+`/orders/*`. A client request for `/orders/42` matches the detail pattern.
+Mounts in excluded test files do not change the production paths. The
+collector follows `append` and `extend` on `urlpatterns` and local lists
+and omits registrations inside `if`, `for`, `try` and other compound statements
+from both route reports and HTTP edges. These registrations produce a warning.
+The `routes`, `edges` and `related` server commands report these warnings on
+standard error. A helper that receives the pattern list, even through a dictionary,
+a nested call or an assignment, can warn even if it only reads the list. An included
+module without a readable `urlpatterns` assignment also triggers a warning.
+
+A resolved include also creates a route dependency from the parent URL
+module to the included file. Changes to the child can therefore affect
+tests of its parent. Format suffixes and language prefixes can add more
+URLs than the literal paths show. The report flags those variants and
+unanchored regular expressions as unresolved. HTTP dependency queries
+and test plans warn when route coverage is incomplete.

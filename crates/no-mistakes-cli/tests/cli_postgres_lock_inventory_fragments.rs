@@ -223,3 +223,15 @@ fn an_imported_fragment_reports_its_lock_strength_and_wait_policy() {
     let json = serde_json::to_string_pretty(&report).unwrap();
     insta::assert_snapshot!("imported_fragments", json);
 }
+
+#[test]
+fn exported_properties_keep_only_the_selected_fragment_subtree() {
+    for name in [
+        "fragment-properties",
+        "fragment-arguments",
+        "ordinary-helper-values",
+        "fragment-call-writes",
+    ] {
+        assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
+    }
+}

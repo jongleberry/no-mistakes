@@ -47,3 +47,17 @@ impl<'a> Reader<'a> {
         }
     }
 }
+
+impl<'a> Reader<'a> {
+    fn match_block(&mut self, block: &'a ruff_python_ast::StmtMatch) {
+        self.visit_expr(&block.subject);
+        let initial = Branch::save(self);
+        let mut joined = initial.clone();
+        for case in &block.cases {
+            initial.clone().restore(self);
+            self.visit_match_case(case);
+            joined.merge(Branch::save(self), self);
+        }
+        joined.restore(self);
+    }
+}

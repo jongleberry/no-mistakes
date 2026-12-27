@@ -3,6 +3,8 @@
 mod conftest;
 mod loose;
 pub(crate) mod names;
+mod parameters;
+mod plugins;
 mod reader;
 mod resolve;
 mod shared;
@@ -28,6 +30,9 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    /// Function offsets that can receive the monkeypatch fixture.
+    pub(super) monkeypatch: BTreeSet<u32>,
+    pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,
@@ -56,6 +61,8 @@ pub(super) struct Fixtures {
 
 #[derive(Debug, Default)]
 struct Scope {
+    direct_monkeypatch: bool,
+    overridden: BTreeSet<u32>,
     definitions: BTreeMap<String, Vec<String>>,
     autouse: BTreeSet<String>,
     requests: Vec<String>,
@@ -113,7 +120,7 @@ pub(super) fn extract(
     let planned = conftest || named || in_tests;
     let hooks = source.contains("def pytest_");
     let loader = source.contains("FileSystemLoader");
-    let pytest = planned || has_pytest_markers(source);
+    let pytest = planned || has_pytest_markers(source) || source.contains("pytest_plugins");
     if !pytest && !loader {
         return None;
     }
@@ -132,6 +139,9 @@ pub(super) fn extract(
     };
     let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
+    if source.contains("pytest_plugins") {
+        facts.plugins = plugins::declared(module);
+    }
     if loader {
         facts.templates = templates::directories(path, module);
     }
@@ -141,4 +151,25 @@ pub(super) fn extract(
         sources.record_python_error(path, "unresolved non-literal pytest fixture name".into());
     }
     Some(facts)
+}
+
+pub(super) fn overrides_monkeypatch(
+    path: &Path,
+    files: &resolve::Files,
+    facts: &LangFactMap,
+) -> bool {
+    let Some(test) = facts.files.get(path) else {
+        return false;
+    };
+    std::iter::once(path.to_owned())
+        .chain(path.ancestors().skip(1).map(|dir| dir.join("conftest.py")))
+        .any(|provider| {
+            files.get(&provider).is_some_and(|file| {
+                file.module.definitions.contains_key("monkeypatch")
+                    && facts
+                        .files
+                        .get(&provider)
+                        .is_some_and(|file| file.package == test.package)
+            })
+        })
 }

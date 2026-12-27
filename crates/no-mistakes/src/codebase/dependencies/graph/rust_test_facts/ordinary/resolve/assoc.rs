@@ -61,10 +61,7 @@ pub(super) fn collect_assoc_member<'a>(
     let Some(index) = trace.impl_index else {
         return;
     };
-    for impl_file in index.members(owner, type_name, member_name) {
-        trace.files.push(impl_file);
-        trace.hops.push((impl_file, member_name.to_owned()));
-    }
+    index.collect((owner, type_name), member_name, trace);
 }
 
 pub(super) fn file_targets<'a>(
@@ -110,6 +107,11 @@ pub(super) fn file_targets<'a>(
     let targets: BTreeSet<_> = trace.files.into_iter().filter(|f| *f != file).collect();
     Targets {
         mounted: true,
+        uncertain: trace
+            .uncertain
+            .into_iter()
+            .filter(|(f, _)| f != file)
+            .collect(),
         files: targets.into_iter().map(Path::to_owned).collect(),
         items: items.into_iter().map(|(p, n)| (p.to_owned(), n)).collect(),
         pure_reexports: pure,

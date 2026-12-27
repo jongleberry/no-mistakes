@@ -7,6 +7,7 @@ use oxc_ast::ast::{
 };
 use oxc_ast::AstKind;
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 
@@ -40,20 +41,10 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn enter_node(&mut self, kind: AstKind<'a>) {
-        // Record completion, so a projection's own map call cannot invalidate
-        // its receiver. Static blocks and namespaces run at module evaluation.
-        if matches!(
-            kind,
-            AstKind::CallExpression(_)
-                | AstKind::AwaitExpression(_)
-                | AstKind::NewExpression(_)
-                | AstKind::TaggedTemplateExpression(_)
-        ) && !self.scopes[self.current].deferred
-            && self.deferred_inits == 0
-        {
-            use oxc_span::GetSpan;
-            self.effects.insert(kind.span().end);
+        if kind.is_iteration_statement() && self.outer_loop.is_none() {
+            self.outer_loop = Some(kind.span());
         }
+        self.note_effect(kind);
         let position = match kind {
             AstKind::CallExpression(call) => call.span.start,
             AstKind::NewExpression(expression) => expression.span.start,
@@ -69,6 +60,12 @@ impl<'a> Visit<'a> for Assigned {
             _ => return,
         };
         self.sites.insert(position, self.current);
+    }
+
+    fn leave_node(&mut self, kind: AstKind<'a>) {
+        if kind.is_iteration_statement() && self.outer_loop == Some(kind.span()) {
+            self.outer_loop = None;
+        }
     }
 
     fn visit_assignment_expression(&mut self, assign: &AssignmentExpression<'a>) {
@@ -163,12 +160,16 @@ impl<'a> Visit<'a> for Assigned {
     }
 
     fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
-        self.note_call_escapes(&call.callee, &call.arguments);
+        self.note_call_escapes(&call.callee, &call.arguments, call.span.end);
         walk::walk_call_expression(self, call);
     }
 
     fn visit_new_expression(&mut self, expression: &oxc_ast::ast::NewExpression<'a>) {
-        self.note_call_escapes(&expression.callee, &expression.arguments);
+        self.note_call_escapes(
+            &expression.callee,
+            &expression.arguments,
+            expression.span.end,
+        );
         walk::walk_new_expression(self, expression);
     }
 
@@ -177,16 +178,14 @@ impl<'a> Visit<'a> for Assigned {
         template: &oxc_ast::ast::TaggedTemplateExpression<'a>,
     ) {
         let expressions: Vec<&Expression<'_>> = template.quasi.expressions.iter().collect();
-        self.note_tag_escapes(&template.tag, &expressions);
+        self.note_tag_escapes(&template.tag, &expressions, template.span.end);
         walk::walk_tagged_template_expression(self, template);
     }
 
     fn visit_function(&mut self, function: &oxc_ast::ast::Function<'a>, flags: ScopeFlags) {
         self.bind_function_name(function);
         walk::walk_function(self, function, flags);
-        // A walk that entered no scope consumes nothing — the name dies
-        // with the expression rather than leaking to whatever scope the
-        // walk enters next.
+        // Discard a pending name if the walk entered no scope.
         self.pending_self_name = None;
     }
 

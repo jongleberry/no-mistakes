@@ -3,6 +3,8 @@ use super::*;
 // In `expected.json`:
 // - `imports`: the renamed self::mail::Welcome and its re-export share one source path.
 // - `edges`: the raw count repeats a Go use that both the package link and name match report.
+// - `from . import models` names the users package as well as its member. Its
+//   initializer also appears through the resolved module path before deduplication.
 
 #[test]
 fn language_frontend_adapters_drive_production_collectors() {

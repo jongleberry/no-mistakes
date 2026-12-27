@@ -23,17 +23,20 @@ pub(crate) fn trace_entrypoints(
             || NodeId::file(normalized.clone()),
             |symbol| NodeId::symbol(normalized.clone(), symbol.clone()),
         );
-        let start_nodes = symbol_aware_start_nodes(graph, &normalized, symbol.as_ref(), include_symbols);
-        let rel_changed = symbol
-            .as_ref()
-            .filter(|_| include_symbols)
-            .map_or_else(|| relative_path(root, &normalized), |symbol| {
-                format!("{}#{}", relative_path(root, &normalized), symbol)
-            });
+        let start_nodes =
+            symbol_aware_start_nodes(graph, &normalized, symbol.as_ref(), include_symbols);
+        let rel_changed = symbol.as_ref().filter(|_| include_symbols).map_or_else(
+            || relative_path(root, &normalized),
+            |symbol| format!("{}#{}", relative_path(root, &normalized), symbol),
+        );
 
         if symbol.is_none() {
             crate::tests::storage_candidates::select_storage(
-                root, graph, test_filter, &normalized, selected_map,
+                root,
+                graph,
+                test_filter,
+                &normalized,
+                selected_map,
             );
         }
         if test_filter.is_match(root, &normalized) {
@@ -48,15 +51,13 @@ pub(crate) fn trace_entrypoints(
                     targets: Vec::new(),
                     reasons: Vec::new(),
                 });
-            let reason = ImpactReason {
-                changed_file: rel_changed.clone(),
-                path: vec![slash_node_name(&display_start_node, root)],
-                via: vec!["self".to_string()],
-                via_details: Vec::new(),
-            };
-            if !entry.reasons.contains(&reason) {
-                entry.reasons.push(reason);
-            }
+            let reason = ImpactReason::new(
+                rel_changed.clone(),
+                vec![slash_node_name(&display_start_node, root)],
+                vec!["self".to_string()],
+                Vec::new(),
+            );
+            entry.reasons.push(reason);
             if !test_filter.trace_test_consumers(root, &normalized)
                 && (symbol.is_some() || !graph.is_playwright_prerequisite(&normalized))
             {
@@ -67,8 +68,12 @@ pub(crate) fn trace_entrypoints(
         for start_node in start_nodes {
             let (reachable_tests, path_parents) =
                 bfs_path_find(graph, &start_node, test_filter, root);
-            crate::tests::setup_candidates::Trace::from_node(&start_node, &path_parents, &rel_changed)
-                .merge(root, graph, test_filter, selected_map);
+            crate::tests::setup_candidates::Trace::from_node(
+                &start_node,
+                &path_parents,
+                &rel_changed,
+            )
+            .merge(root, graph, test_filter, selected_map);
 
             for (test_node, edge_path) in reachable_tests {
                 let test_path = match &test_node {
@@ -89,12 +94,12 @@ pub(crate) fn trace_entrypoints(
                     .iter()
                     .map(|k| impact_reason_label(*k).to_string())
                     .collect();
-                let reason = ImpactReason {
-                    changed_file: rel_changed.clone(),
-                    path: node_chain,
-                    via: via_strings,
-                    via_details: via_details_from_edges(&edge_path),
-                };
+                let reason = ImpactReason::new(
+                    rel_changed.clone(),
+                    node_chain,
+                    via_strings,
+                    via_details_from_edges(&edge_path),
+                );
                 let entry = selected_map
                     .entry(test_path)
                     .or_insert_with(|| SelectedTest {
@@ -108,10 +113,13 @@ pub(crate) fn trace_entrypoints(
                 if path_conf > entry.confidence {
                     entry.confidence = path_conf;
                 }
-                if !entry.reasons.contains(&reason) {
-                    entry.reasons.push(reason);
-                }
+                entry.reasons.push(reason);
             }
+        }
+    }
+    if !entrypoints.is_empty() {
+        for test in selected_map.values_mut() {
+            test.dedup_reasons_from(0);
         }
     }
     Ok(())

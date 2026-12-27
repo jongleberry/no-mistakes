@@ -1,0 +1,6 @@
+version: 2
+projects:
+  backend:
+    type: server
+    root: .
+    routes: ["routes/**/*.ts"]

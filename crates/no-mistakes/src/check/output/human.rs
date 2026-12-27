@@ -10,6 +10,8 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
+mod parse_gaps;
+
 pub(super) fn print_check_human(results: &CheckResults) {
     let blocking = blocking_count(results);
     let advisories = results.advisories.len();
@@ -30,7 +32,12 @@ pub(super) fn print_check_human(results: &CheckResults) {
         react_traits::print_violations(&results.react);
     }
     print_queue_human(&results.queues);
-    print_rules_human(&results.rules);
+    let mut gaps = parse_gaps::Groups::new(results);
+    for finding in &results.rules {
+        if !gaps.render(finding) {
+            print_rule(finding, false);
+        }
+    }
     print_integration_human(&results.integration);
     print_codebase_human(&results.codebase);
     if let Some(report) = &results.baseline_ratchet {
@@ -38,9 +45,13 @@ pub(super) fn print_check_human(results: &CheckResults) {
     }
     if advisories > 0 {
         diagnostic_line!("advisories ({advisories}):");
+        if gaps.mixed > 0 {
+            diagnostic_line!("  {} shown with blocking SQL statements above", gaps.mixed);
+        }
     }
     print_advisories_human(
         &results.advisories,
+        &mut gaps,
         results.postgres_lock_inventory_configured_once,
     );
     print_skipped_rules_human(&results.skipped_rules);
@@ -83,12 +94,6 @@ fn print_queue_human(findings: &[CheckFinding]) {
             f.line,
             f.message
         );
-    }
-}
-
-fn print_rules_human(findings: &[RuleFinding]) {
-    for f in findings {
-        print_rule(f, false);
     }
 }
 
@@ -140,8 +145,16 @@ fn print_codebase_human(findings: &[UniqueExportFinding]) {
     }
 }
 
-fn print_advisories_human(findings: &[RuleFinding], postgres_lock_inventory_configured_once: bool) {
-    for group in group_by(findings, |f| (f.rule.as_str(), message_text(f))) {
+fn print_advisories_human<'a>(
+    findings: &'a [RuleFinding],
+    gaps: &mut parse_gaps::Groups<'a>,
+    postgres_lock_inventory_configured_once: bool,
+) {
+    for mut group in group_by(findings, |f| (f.rule.as_str(), message_text(f))) {
+        group.retain(|finding| !gaps.render(finding));
+        if group.is_empty() {
+            continue;
+        }
         if let [finding] = group.as_slice() {
             print_rule(finding, true);
         } else {

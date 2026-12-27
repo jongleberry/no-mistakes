@@ -4,7 +4,6 @@ use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
 #[path = "python_imports.rs"]
 mod imports;
-use imports::{extract_python_imports, python_module};
 use names::Names;
 #[path = "python_http.rs"]
 mod http;
@@ -14,7 +13,6 @@ mod names;
 mod reads;
 #[path = "python_roots.rs"]
 mod roots;
-
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "python_imports_tests.rs"]
 mod tests;
@@ -23,6 +21,20 @@ use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
+
+/// Walk from the resolved module toward its import root, excluding the
+/// module itself when it is a package.
+pub(crate) fn package_initializers<'a>(
+    target: &'a Path,
+    name: &str,
+) -> impl Iterator<Item = PathBuf> + 'a {
+    let skip = 1 + usize::from(target.ends_with("__init__.py"));
+    target
+        .ancestors()
+        .skip(skip)
+        .take(name.matches(['.', '/', '\\']).count())
+        .map(|dir| dir.join("__init__.py"))
+}
 
 pub(crate) fn collect_python_facts(
     root: &Path,
@@ -33,6 +45,7 @@ pub(crate) fn collect_python_facts(
     let roots = configured_roots(root, packages);
     let files = files_under(all_files, &roots, "py");
     let layout = PythonLayout::new(root, sources);
+    let urls = dashmap::DashMap::new();
     let fixtures = dashmap::DashMap::new();
     let language = SourceLanguage::Python;
     let parse_gaps = dashmap::DashMap::new();
@@ -40,13 +53,30 @@ pub(crate) fn collect_python_facts(
     let absolute = dashmap::DashSet::new();
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
         let tree = super::pytest::parse(path, source, sources, &parse_gaps);
-        if let Some(parsed) =
-            super::pytest::extract(path, source, sources, &layout, tree.as_deref())
-        {
+        let mut parsed = super::pytest::extract(path, source, sources, &layout, tree.as_deref());
+        let monkeypatch = parsed
+            .as_mut()
+            .map(|p| std::mem::take(&mut p.monkeypatch))
+            .unwrap_or_default();
+        let (mut file, mut names, scope) = parse_python_file(
+            root,
+            path,
+            &roots,
+            packages,
+            source,
+            tree.as_deref(),
+            monkeypatch,
+        );
+        if let Some(parsed) = parsed {
+            // Pytest imports these absolute names through the same roots as
+            // explicit imports, including src layouts and namespace packages.
+            file.imports.extend(parsed.plugins.iter().cloned());
+            names.extend(parsed.plugins.iter().cloned());
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (mut file, names, scope) =
-            parse_python_file(root, path, &roots, packages, source, tree.as_deref());
+        if let Some(parsed) = tree.as_deref().filter(|_| source.contains("urlpatterns")) {
+            urls.insert(path.to_owned(), http::read(parsed, source));
+        }
         if let Some(tree) = tree.as_deref() {
             (file.runtime_files, file.runtime_links) =
                 reads::extract(path, tree, sources.inventory());
@@ -69,11 +99,25 @@ pub(crate) fn collect_python_facts(
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
-    sources.record_unknown_fixture_users(unknown_users);
+
     let absolute = absolute.into_iter().collect();
-    let (modules, mut gaps) =
-        roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
+    for mut entry in bindings.iter_mut().filter(|entry| entry.uses_monkeypatch()) {
+        if super::pytest::overrides_monkeypatch(entry.key(), &fixtures, &facts) {
+            entry.exclude_monkeypatch();
+        }
+    }
     let bindings = bindings.into_iter().collect();
+    let (modules, mut gaps, packages) = roots::resolve(
+        root,
+        all_files,
+        (&roots, packages),
+        &absolute,
+        &bindings,
+        &mut facts,
+        &sources.inventory().paths(),
+    );
+    http::mount(&mut facts, urls.into_iter().collect(), &packages);
+    sources.record_unknown_fixture_users(unknown_users);
     names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
@@ -87,6 +131,7 @@ fn parse_python_file(
     packages: &[String],
     source: &str,
     tree: Option<&ruff_python_ast::ModModule>,
+    monkeypatch: std::collections::BTreeSet<u32>,
 ) -> (LangFileFacts, Vec<String>, Option<Names>) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
@@ -95,11 +140,12 @@ fn parse_python_file(
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
     });
     let dir = package_root.as_deref();
-    let mut scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
-    let module = python_module(package.as_deref(), package_root.as_deref(), path);
+    let mut scope =
+        tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source, monkeypatch));
+    let module = imports::python_module(package.as_deref(), package_root.as_deref(), path);
     let (imports, absolute) = match &mut scope {
         Some(scope) => scope.imports(),
-        None => extract_python_imports(&text, path, package.as_deref(), dir),
+        None => imports::extract_python_imports(&text, path, package.as_deref(), dir),
     };
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
@@ -111,8 +157,7 @@ fn parse_python_file(
         declarations,
         declaration_lines,
         references: extract_named(&symbols, python_ref_re()),
-        route_handlers: http::extract_http_routes(&text),
-        routes: Vec::new(),
+        routes: http::local_routes(scope.as_mut()),
         http_calls: super::http_clients::extract_python(&text, &symbols),
         http_call_facts: Vec::new(),
         mods: Vec::new(),

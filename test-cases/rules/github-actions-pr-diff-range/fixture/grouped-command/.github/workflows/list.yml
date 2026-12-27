@@ -1,0 +1,27 @@
+name: list ownership
+on: pull_request
+jobs:
+  displayed:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'affected --base A --head B' && echo ok > run.sh
+          bash run.sh
+      - run: |
+          echo 'affected --base A --head B' || echo ok > run.sh
+          bash run.sh
+      - run: |
+          echo 'affected --base A --head B' && echo 'affected --base C --head D' && echo ok > run.sh
+          bash run.sh
+  captured:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          { echo 'affected --base A --head B' && echo ok > x; } > run.sh
+          bash run.sh
+      - run: |
+          ( echo 'affected --base A --head B' || echo ok > x ) > run.sh
+          bash run.sh
+      - run: |
+          true && true && echo 'affected --base A --head B' > run.sh
+          bash run.sh

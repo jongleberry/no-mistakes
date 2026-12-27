@@ -54,3 +54,34 @@ impl Cases {
         }
     }
 }
+
+// Restrict local inheritance proofs to modules where no intervening or
+// subsequent statement can replace a helper or populate it dynamically.
+fn plain_chain(body: &[Stmt]) -> bool {
+    let mut classes = BTreeSet::new();
+    body.iter().all(|stmt| match stmt {
+        Stmt::Import(_) | Stmt::ImportFrom(_) => classes.is_empty(),
+        Stmt::Expr(expr) => expr.value.is_string_literal_expr(),
+        Stmt::ClassDef(class) => {
+            classes.insert(class.name.as_str())
+                && class.decorator_list.is_empty()
+                && class.keywords().is_empty()
+                && class.body.iter().all(|statement| match statement {
+                    Stmt::Pass(_) => true,
+                    Stmt::Expr(expr) => expr.value.is_literal_expr(),
+                    Stmt::FunctionDef(f) => {
+                        f.name.as_str() != "__init_subclass__"
+                            && f.decorator_list.is_empty()
+                            && f.returns.is_none()
+                            && f.parameters.vararg.is_none()
+                            && f.parameters.kwarg.is_none()
+                            && f.parameters
+                                .iter_non_variadic_params()
+                                .all(|p| p.default.is_none() && p.parameter.annotation.is_none())
+                    }
+                    _ => false,
+                })
+        }
+        _ => false,
+    })
+}

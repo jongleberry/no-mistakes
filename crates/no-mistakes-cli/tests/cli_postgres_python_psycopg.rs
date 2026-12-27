@@ -345,3 +345,32 @@ fn python_sql_files_check_json_snapshot() {
         &cases.map(|(label, file)| (label, root.clone(), root.join(file))),
     );
 }
+
+#[test]
+fn django_module_cursors_respect_sql_policy_and_receiver_identity() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-django");
+    let report = assert_saved_fixture_report(
+        "python_django_modules",
+        &[
+            ("fail", root.clone(), root.join(".no-mistakes.yml")),
+            ("ignore", root.clone(), root.join("ignore.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (policy, expected) in [("fail", &[5, 6, 12, 18][..]), ("ignore", &[5, 12, 18][..])] {
+        let rows = report[policy]["report"]["rules"].as_array().unwrap();
+        let mut lines: Vec<_> = rows
+            .iter()
+            .filter(|row| row["file"] == "app/siblings.py")
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected);
+        assert!(rows.iter().all(|row| match row["file"].as_str().unwrap() {
+            "app/views.py" => row["line"].as_u64().unwrap() < 17,
+            "app/siblings.py" => true,
+            _ => false,
+        }));
+    }
+}

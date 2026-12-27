@@ -7,9 +7,11 @@ leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swi
 
 Go and Python accept LCOV as well as Go cover profiles and coverage.py JSON.
 Run coverage before checking. Go counters apply to block start lines with
-statements. Import paths use the nearest `go.mod` for each selected source file,
-including nested modules. A profile record matching multiple selected files
-makes coverage unusable for those files, even with `unknownCoverage: complexity`.
+statements. Go import paths use the nearest `go.mod`, including nested modules.
+Any Go file in the repository inventory can make a profile record ambiguous,
+even if `include` or the rule's scope excludes it. If a record matches multiple
+files, coverage is unusable for the selected matches, even with
+`unknownCoverage: complexity`.
 Keep the module manifest inside the checked root or supply local paths.
 Python uses
 `executed_lines` and `missing_lines`. Both use the same score and baseline.

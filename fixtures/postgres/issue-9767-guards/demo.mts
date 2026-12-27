@@ -42,3 +42,14 @@ export function guardedLength(name?:string){
  if(selected.length!==1)return
  return read(`SELECT * FROM ${selected.map(n=>`${n}`).join(',')}`)
 }
+export function guardedTemplate(name?:string){
+ const selected=names.filter(n=>!name||n===name)
+ if(`${selected.map(n=>`${n}`).join(',')}`!=='red')return
+ return read(`SELECT * FROM ${selected.map(n=>`${n}`).join(',')}`)
+}
+export function guardedAlias(name?:string){
+ const selected=names.filter(n=>!name||n===name)
+ const joined=`${selected.map(n=>`${n}`).join(',')}`
+ if(joined!=='red')return
+ return read(`SELECT * FROM ${selected.map(n=>`${n}`).join(',')}`)
+}

@@ -49,13 +49,13 @@ fn filter(call: &CallExpression<'_>) -> Option<(String, String)> {
 
 // Any additional use can constrain which subsets reach the query, including
 // early returns, switch cases, tests on aliases, or compound conditions.
-#[derive(Default)]
-struct OtherReads {
+struct OtherReads<'s, 'v> {
+    scope: &'s ScopeVisitor<'v>,
     names: crate::fx::FxHashSet<String>,
     filters: Vec<(String, String)>,
 }
 
-impl<'a> Visit<'a> for OtherReads {
+impl<'a> Visit<'a> for OtherReads<'_, '_> {
     fn visit_variable_declarator(&mut self, d: &VariableDeclarator<'a>) {
         if let Some(Expression::CallExpression(call)) = d.init.as_ref().map(unwrap_ts_wrappers) {
             if let (Some((list, selector)), super::BindingPattern::BindingIdentifier(id)) =
@@ -69,9 +69,19 @@ impl<'a> Visit<'a> for OtherReads {
         }
         walk::walk_variable_declarator(self, d);
     }
-    // Only the receiver in a joined interpolation is consumed by the
-    // expansion. Reads in the callback still count as other uses.
-    fn visit_template_literal(&mut self, template: &oxc_ast::ast::TemplateLiteral<'a>) {
+    // Only a join directly interpolated into the executor's SQL argument
+    // consumes a subset. Guard templates and callback reads still constrain it.
+    fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
+        let [Argument::TemplateLiteral(template), rest @ ..] = call.arguments.as_slice() else {
+            return walk::walk_call_expression(self, call);
+        };
+        if call.optional || !self.scope.proven_executor(&call.callee) {
+            return walk::walk_call_expression(self, call);
+        }
+        self.visit_expression(&call.callee);
+        for arg in rest {
+            self.visit_argument(arg);
+        }
         for expr in &template.expressions {
             if let Some((_, callback, _, _)) = crate::embedded::walk::variants::mapped_join(expr) {
                 self.visit_argument(callback);
@@ -107,7 +117,11 @@ impl ScopeVisitor<'_> {
                 continue;
             }
             let other = reads.get_or_insert_with(|| {
-                let mut visitor = OtherReads::default();
+                let mut visitor = OtherReads {
+                    scope: self,
+                    names: Default::default(),
+                    filters: Vec::new(),
+                };
                 visitor.visit_function_body(body);
                 // A guard on any copy can constrain all copies of that selector.
                 for (selector, result) in &visitor.filters {
@@ -115,9 +129,9 @@ impl ScopeVisitor<'_> {
                         visitor.names.insert(selector.clone());
                     }
                 }
-                visitor
+                visitor.names
             });
-            if !other.names.contains(id.name.as_str()) {
+            if !other.contains(id.name.as_str()) {
                 self.note_local_value(id, Local::OptionalString(id.span.start));
             }
         }

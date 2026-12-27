@@ -134,7 +134,7 @@ fn finite_queries_filter_lookup_rows_before_projection() {
             .map(|(k, table)| [("".into(), k.into()), ("table".into(), table.into())].into())
             .collect(),
     );
-    assert_eq!(facts.calls.len(), 8);
+    assert_eq!(facts.calls.len(), 10);
     imports.insert(
         &ImportRequest {
             specifier: "../issue-9767/data.mts".into(),

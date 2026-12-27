@@ -15,7 +15,13 @@ struct Summary {
     failed: bool,
 }
 
-type Summaries = BTreeMap<(String, String, bool), Option<Summary>>;
+#[derive(Clone, Copy, Eq, Ord, PartialEq, PartialOrd)]
+struct Lookup {
+    bash: bool,
+    bare: bool,
+}
+
+type Summaries = BTreeMap<(String, String, Lookup), Option<Summary>>;
 
 pub(super) struct Scripts<'a> {
     root: &'a Path,
@@ -49,6 +55,7 @@ impl<'a> Scripts<'a> {
         cwd: &str,
         shell: Option<&str>,
         checked_out: bool,
+        custom_path: bool,
         visible: &BTreeSet<String>,
     ) -> (String, bool) {
         if !run.contains("source") && !run.contains(". ") && !run.contains(".\t") {
@@ -58,6 +65,10 @@ impl<'a> Scripts<'a> {
             return (run.to_owned(), false);
         };
         let bash = shell.is_none_or(|s| s.split_whitespace().next() == Some("bash"));
+        let lookup = Lookup {
+            bash,
+            bare: bash && !custom_path,
+        };
         let mut result = String::new();
         let mut offset = 0;
         let mut persistent = false;
@@ -73,7 +84,7 @@ impl<'a> Scripts<'a> {
             let summary = path
                 .as_deref()
                 .filter(|_| known_cwd && (bash || raw.starts_with('.')))
-                .and_then(|path| self.summary(path, cwd, bash, visible, 0));
+                .and_then(|path| self.summary(path, cwd, lookup, visible, 0));
             let later = index + 1 < nodes.len();
             if summary.is_none() || summary.is_some_and(|s| s.runner_file || (s.options && later)) {
                 self.uncertain.set(true);
@@ -103,11 +114,11 @@ impl<'a> Scripts<'a> {
         &self,
         path: &str,
         cwd: &str,
-        bash: bool,
+        lookup: Lookup,
         visible: &BTreeSet<String>,
         depth: usize,
     ) -> Option<Summary> {
-        if depth >= 32 || (!bash && !path.contains('/')) || path.ends_with('/') {
+        if depth >= 32 || (!lookup.bare && !path.contains('/')) || path.ends_with('/') {
             return None;
         }
         let relative = normalize_repo_relative(path)?;
@@ -116,7 +127,7 @@ impl<'a> Scripts<'a> {
             return None;
         }
         // Nested source paths resolve from the shell's cwd, not the parent file.
-        let key = (file.clone(), cwd.to_owned(), bash);
+        let key = (file.clone(), cwd.to_owned(), lookup);
         if let Some(summary) = self.summaries.borrow().get(&key) {
             return *summary;
         }
@@ -136,8 +147,8 @@ impl<'a> Scripts<'a> {
                 Effect::Print => {}
                 Effect::Options => summary.options = true,
                 Effect::RunnerFile => summary.runner_file = true,
-                Effect::Source(Some(path)) if bash || text[node.span].starts_with('.') => {
-                    let nested = self.summary(&path, cwd, bash, visible, depth + 1)?;
+                Effect::Source(Some(path)) if lookup.bash || text[node.span].starts_with('.') => {
+                    let nested = self.summary(&path, cwd, lookup, visible, depth + 1)?;
                     summary.options |= nested.options;
                     summary.runner_file |= nested.runner_file;
                     summary.exit = nested.exit;
@@ -158,4 +169,17 @@ impl<'a> Scripts<'a> {
         self.summaries.borrow_mut().insert(key, Some(summary));
         Some(summary)
     }
+}
+
+// Unknown commands can replace any file, including a nested script. Only
+// carry checkout contents across steps whose commands cannot write files.
+pub(super) fn preserves_checkout(run: &str) -> bool {
+    commands(run, false).is_some_and(|nodes| {
+        nodes.iter().all(|node| {
+            matches!(
+                node.effect,
+                Effect::Print | Effect::Exit(_) | Effect::Return(_) | Effect::False
+            )
+        })
+    })
 }

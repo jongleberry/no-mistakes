@@ -100,6 +100,22 @@ checks:
       command: [tsc, --noEmit, -p, trailing/tsconfig.json]
       always: true
       fileArgs: none
+    - name: shadow
+      command: [tsc, --noEmit, -p, shadow/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: explicit
+      command: [tsc, --noEmit, -p, explicit/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: replaced
+      command: [tsc, --noEmit, -p, replaced/tsconfig.json]
+      always: true
+      fileArgs: none
+    - name: intact
+      command: [tsc, --noEmit, -p, intact/tsconfig.json]
+      always: true
+      fileArgs: none
 rules:
   - rule: tsconfig-gate-coverage
     scope: repository

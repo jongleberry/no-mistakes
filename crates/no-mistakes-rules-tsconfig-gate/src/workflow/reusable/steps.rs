@@ -117,6 +117,7 @@ pub(super) fn scan_job_steps(
             ) {
                 break;
             }
+            checkout.pristine &= !continue_on_error;
             continue;
         }
         if run::run_step_stops_job(
@@ -131,11 +132,12 @@ pub(super) fn scan_job_steps(
                 context,
                 condition,
                 continue_on_error,
-                checked_out: checkout.available(),
+                checked_out: checkout.pristine,
                 credit_projects: !condition_uncertain_from_step,
             },
             &mut run::RunStepState {
                 projects: &mut projects,
+                pristine: &mut checkout.pristine,
                 step_outcomes: &mut step_outcomes,
                 success: &mut success,
                 failed: &mut failed,

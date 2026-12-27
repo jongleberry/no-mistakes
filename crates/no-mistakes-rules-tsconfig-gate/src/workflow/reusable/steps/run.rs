@@ -26,6 +26,7 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
 
 pub(super) struct RunStepState<'a> {
     pub(super) projects: &'a mut BTreeSet<String>,
+    pub(super) pristine: &'a mut bool,
     pub(super) step_outcomes: &'a mut StepOutcomes,
     pub(super) success: &'a mut StaticBool,
     pub(super) failed: &'a mut bool,
@@ -71,6 +72,7 @@ pub(super) fn run_step_stops_job(
     configuration: &RunStepConfiguration<'_, '_>,
     state: &mut RunStepState<'_>,
 ) -> bool {
+    *state.pristine = false;
     let Some(cwd) = working_directory::step_working_directory(
         step,
         configuration.inputs,
@@ -132,6 +134,7 @@ pub(super) fn run_step_stops_job(
                 &cwd,
                 shell.as_deref(),
                 configuration.checked_out,
+                configuration.environment.value("PATH").is_some(),
                 &configuration.context.visible_paths,
             )
         },
@@ -143,6 +146,8 @@ pub(super) fn run_step_stops_job(
         }
         return unresolved_step_stops_job(configuration, state);
     }
+    *state.pristine =
+        configuration.checked_out && super::super::super::scripts::preserves_checkout(&run);
     let pipefail_enforced = shell_pipefail_enforced(shell.as_deref());
     let reachable_run =
         command_scan::shell_body_before_static_failure(&run, failure_enforced, pipefail_enforced);

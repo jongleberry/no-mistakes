@@ -153,3 +153,37 @@ jobs:
         run: |
           tsc --noEmit -p trailing/tsconfig.json && source chime.sh
           echo done
+  shadow:
+    runs-on: ubuntu-latest
+    env:
+      PATH: ./bin:/usr/bin:/bin
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source chime.sh
+          tsc --noEmit -p shadow/tsconfig.json
+  explicit:
+    runs-on: ubuntu-latest
+    env:
+      PATH: ./bin:/usr/bin:/bin
+    steps:
+      - uses: actions/checkout@v7
+      - run: |
+          source ./chime.sh
+          tsc --noEmit -p explicit/tsconfig.json
+  replaced:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: cp mute.sh chime.sh
+      - run: |
+          source ./chime.sh
+          tsc --noEmit -p replaced/tsconfig.json
+  intact:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: echo hello
+      - run: |
+          source ./chime.sh
+          tsc --noEmit -p intact/tsconfig.json

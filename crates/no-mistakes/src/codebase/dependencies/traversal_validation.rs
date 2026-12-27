@@ -42,6 +42,37 @@ pub fn traversal_needs_symbol_facts(args: &TraverseArgs) -> bool {
         })
 }
 
+fn validate_native_roots(
+    shared: &SharedTraversalContext,
+    entries: &[Entrypoint],
+    include_symbols: bool,
+) -> Result<()> {
+    for entry in entries {
+        let Some(label) = entry.symbol.as_deref() else {
+            continue;
+        };
+        if matches!(entry.node, NodeId::Module(_)) {
+            continue;
+        }
+        let native = match crate::codebase::queries::lang_refs::language_label(&entry.file) {
+            None | Some("rust") => continue,
+            Some("python" | "go") if !include_symbols => continue,
+            Some(language) => language,
+        };
+        let graph = shared.graph_shared()?;
+        if graph.has_reverse_node(&NodeId::queue_job(&entry.file, label))
+            || !graph.named_queue_jobs(&entry.file, label).is_empty()
+        {
+            continue;
+        }
+        if matches!(native, "python" | "go") {
+            bail!("For {native} symbol dependents, omit --symbols to list referring files.");
+        }
+        bail!("Symbol dependents are unsupported for {native}. Use call-sites for references.");
+    }
+    Ok(())
+}
+
 fn validate_entrypoint_roots(root: &Path, entries: &[Entrypoint], args: &TraverseArgs) -> Result<()> {
     for (entry, raw) in entries.iter().zip(&args.files) {
         if !matches!(entry.node, NodeId::Module(_)) {

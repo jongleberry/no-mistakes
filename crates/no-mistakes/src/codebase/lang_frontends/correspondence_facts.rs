@@ -3,12 +3,13 @@ use super::CollectedLangFacts;
 use crate::codebase::ts_source::SourceStore;
 use no_mistakes_rule_kernel::source_access::reread_source;
 use rayon::prelude::*;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 #[derive(Default)]
 pub(crate) struct CorrespondenceFacts {
     subjects: BTreeMap<PathBuf, SubjectSymbols>,
+    php_declarations: BTreeMap<Option<String>, BTreeSet<String>>,
     kotlin: BTreeMap<PathBuf, KotlinSymbols>,
 }
 
@@ -60,6 +61,11 @@ impl CorrespondenceFacts {
         let mut result = Self::default();
         for (path, file) in &facts.php.files {
             if let Some(names) = file.php_names.as_deref() {
+                result
+                    .php_declarations
+                    .entry(file.package.clone())
+                    .or_default()
+                    .extend(names.declarations.iter().cloned());
                 result.subjects.insert(path.clone(), names.clone());
             }
         }
@@ -102,6 +108,12 @@ impl CorrespondenceFacts {
                 }
             }
         }
+    }
+
+    pub(crate) fn php_declares(&self, package: &Option<String>, name: &str) -> bool {
+        self.php_declarations
+            .get(package)
+            .is_some_and(|names| names.contains(name))
     }
 
     pub(crate) fn subject(&self, path: &Path) -> Option<&SubjectSymbols> {

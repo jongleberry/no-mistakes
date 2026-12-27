@@ -154,7 +154,11 @@ Use `dependents src/Feeds/OrderMap.php --relationship php --format json` to
 inspect `php-ref` alongside `php-use`. A class can refer to a neighbor in
 its namespace without a file-level import. Fully qualified names and names
 under a namespace alias also resolve to the declaring file.
-A directly imported class, including a simple alias, uses `php-use` alone.
+An import gives `php-use`. Using the imported short name or its alias adds
+no `php-ref`. The same file can show both edges to one declaration when it
+also uses a fully qualified name. For example, the Laravel routes import
+`App\Http\Controllers\UserController` and separately refer to
+`\App\Http\Controllers\UserController::class`.
 
 ## Unplaced Rust names
 

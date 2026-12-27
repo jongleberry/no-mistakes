@@ -53,6 +53,19 @@ report, so its missing dependents are not mistaken for an unused target.
 Changes to tracked JSON modules in a `fixtures` folder reach their importing
 files. Nested TypeScript callers use their own covering configuration.
 
+In configured Python packages and Go modules, a symbol root such as
+`helpers/picking.py#pack` follows references to that declaration. A file
+importing only another function from the same module is excluded. Go uses
+package-local names and every binding of each import path, including a
+default package name used alongside an alias. When
+a receiver method and a package function share a name in one file, either
+can keep the name live. A key in a named literal can be a map key or a
+struct field. Symbol queries include possible same-package key references
+even for unexported names. These candidates add no file-level edges.
+
+Python re-exports count as direct uses. Transitive results include all
+importers of the re-exporting file, even those that import only another name.
+
 <!-- cspell:ignore unconfigured -->
 
 ### Files outside language configuration

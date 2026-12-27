@@ -54,12 +54,12 @@ pub fn collect_and_filter_entries_prepared(
         interner: shared.session.interner(),
     });
     let allowed = relationship_filter(&args.relationships);
-    validate_direction(
-        &direction,
-        &entrypoints,
-        has_callable_relationship(allowed.as_ref()),
-    )?;
+    let callable = has_callable_relationship(allowed.as_ref());
+    validate_direction(&direction, &entrypoints, callable)?;
     validate_entrypoint_roots(&shared.root, &entrypoints, args)?;
+    if matches!(direction, Direction::Dependents) && !callable {
+        validate_native_roots(shared, &entrypoints, args.include_symbols)?;
+    }
     let deleted_diagnostics =
         shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 

@@ -4,6 +4,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
 struct GraphFactDiagnostics {
+    language_symbols: Option<Arc<crate::codebase::lang_frontends::CollectedLangFacts>>,
     implicit_initializers: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
     go: go_graph_facts::GoGraphFacts,
     launch_gaps: Vec<LaunchGap>,
@@ -75,14 +76,14 @@ fn record_rust_name_gaps(
     }
 }
 
-fn record_go_diagnostics(
+fn record_language_symbols(
     inputs: &GraphEdgeBuildInputs<'_>,
     session: &AnalysisSession,
     fact_diagnostics: &mut GraphFactDiagnostics,
 ) {
     if let Some(options) = inputs
         .config_options
-        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || (inputs.plan.correspondence_frontends && !o.python_packages.is_empty())))
+        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || !o.python_packages.is_empty()))
     {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(
@@ -91,9 +92,14 @@ fn record_go_diagnostics(
             &lang_config_from_options(options),
             &sources,
         );
+        fact_diagnostics.language_symbols = Some(Arc::clone(&native));
         if inputs.plan.correspondence_frontends {
             fact_diagnostics.implicit_initializers = native.python.implicit_initializers.clone();
-            if options.go_modules.is_empty() { return; }
+        }
+        if options.go_modules.is_empty() {
+            return;
+        }
+        if inputs.plan.correspondence_frontends {
             let symbols = native.correspondence(&sources);
             let go = &mut fact_diagnostics.go;
             go.record_subjects(&native.go, symbols, &inputs.interner);

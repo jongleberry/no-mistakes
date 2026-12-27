@@ -1,0 +1,85 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "query.ts",
+          "line": 12,
+          "message": "query.ts:12: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${mixed(name)} FROM users`);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 13,
+          "message": "query.ts:13: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${computed(name)} FROM users`);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 14,
+          "message": "query.ts:14: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${transform(name)}, ${name} FROM users`);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 19,
+          "message": "query.ts:19: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${bound(\"id\")} FROM users`);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "query.ts",
+          "line": 23,
+          "message": "query.ts:23: Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${choose(\"id\", process.env.SCHEMA)} FROM users`);",
+          "target": "identifier-provenance"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "query.ts",
+          "import": "name",
+          "line": 11,
+          "message": "Unbounded identifier source `name` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${second(\"id\", name)} FROM users`);",
+          "target": "name"
+        },
+        {
+          "file": "query.ts",
+          "import": "name",
+          "line": 14,
+          "message": "Unbounded identifier source `name` reaches SQL relation interpolation in this executor call without a runtime finite-domain validator. Map accepted values to literal schemas with a switch whose default throws; a type assertion is not validation. Bound values remain allowed.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "query(`SELECT ${transform(name)}, ${name} FROM users`);",
+          "target": "name"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-unbounded-sql-identifier"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

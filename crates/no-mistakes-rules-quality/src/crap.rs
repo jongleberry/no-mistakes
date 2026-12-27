@@ -6,6 +6,7 @@ mod coverage;
 mod evaluate;
 mod finding;
 mod options;
+pub mod profiles;
 
 pub use baseline::{parse_crap_baseline_json, CrapBaseline};
 pub use coverage::LineCoverage;

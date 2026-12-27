@@ -55,6 +55,7 @@ impl<'ast> Visit<'ast> for PlaywrightTextLocatorVisitor<'_> {
     fn visit_call_expression(&mut self, call: &CallExpression<'ast>) {
         if let Some(locator) = extract_text_locator_call(call, self.source) {
             self.locators.push(playwright_tests::TestOccurrence {
+                suite_path: Vec::new(),
                 value: locator,
                 status: self.status.merge(self.annotation_status),
                 scope: self.current_scope,

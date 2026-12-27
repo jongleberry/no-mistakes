@@ -1,14 +1,15 @@
-use super::super::{bindings::Runner, retry_count, Collector};
+use super::super::{bindings::Runner, Collector};
 use super::combinations::Configs;
+use super::unread::Unread;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
-use rustc_hash::FxHashMap;
-use std::cell::RefCell;
 
-/// The configurations of values that were read before, by their address. A
-/// constant that names another one twice would double the work at each step.
-#[derive(Default)]
-pub(in super::super) struct ReadConstants<'ast>(RefCell<FxHashMap<(usize, bool), Configs<'ast>>>);
+mod cache;
+mod fn_cache;
+mod types;
+pub(in super::super) use cache::ReadConstants;
+pub(super) use fn_cache::NamedFnBoundary;
+pub(super) use types::{ConstWrites, NestedArrays, PrimitiveMembers, SymbolWrites};
 
 impl<'ast> Collector<'_, 'ast> {
     /// Every configuration that `expression` can evaluate to.
@@ -35,11 +36,21 @@ impl<'ast> Collector<'_, 'ast> {
         let configs = self.once(value, runner, Configs::unread(value), || {
             self.configs(value, runner)
         });
-        Some(if self.is_changed(name) {
-            configs.changed(name.span)
-        } else {
-            configs
+        Some(match self.const_writes(name) {
+            ConstWrites::None => configs,
+            ConstWrites::Direct {
+                invalidated,
+                guarded,
+            } => configs.changed(name.span, &invalidated, &guarded),
+            ConstWrites::OpaqueMutation => Configs::unread_part(Unread::at(name.span)),
         })
+    }
+
+    pub(super) fn with_post_writes<R>(&self, f: impl FnOnce() -> R) -> R {
+        let prev = self.read_constants.include_post_writes.replace(true);
+        let result = f();
+        self.read_constants.include_post_writes.set(prev);
+        result
     }
 
     /// Reads `source` once. `circle` stands for it where it is made from itself.
@@ -50,8 +61,12 @@ impl<'ast> Collector<'_, 'ast> {
         circle: Configs<'ast>,
         read: impl FnOnce() -> Configs<'ast>,
     ) -> Configs<'ast> {
-        let known = &self.read_constants.0;
-        let key = (std::ptr::from_ref(source).addr(), runner == Runner::Vitest);
+        let known = &self.read_constants.configs;
+        let key = (
+            std::ptr::from_ref(source).addr(),
+            runner == Runner::Vitest,
+            self.read_constants.include_post_writes.get(),
+        );
         if let Some(known) = known.borrow().get(&key) {
             return known.clone();
         }
@@ -75,16 +90,5 @@ impl<'ast> Collector<'_, 'ast> {
             value = initializer;
         }
         value
-    }
-
-    /// The highest retry count that `value` can have.
-    pub(super) fn count(&self, value: &'ast Expression<'ast>) -> Option<u64> {
-        match unwrap_ts_wrappers(self.resolve_const(value)) {
-            Expression::ConditionalExpression(choice) => {
-                let highest = self.count(&choice.consequent)?;
-                Some(highest.max(self.count(&choice.alternate)?))
-            }
-            value => retry_count(value),
-        }
     }
 }

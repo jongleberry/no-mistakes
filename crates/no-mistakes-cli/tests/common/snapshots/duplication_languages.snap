@@ -14,18 +14,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.sh",
           "line": 2,
-          "message": "duplicated code also appears at src/original.sh:2–10 (60 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.sh:2–10, src/original.sh:2–10, src/renamed.sh:2–10; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "send_order() {",
-          "target": "src/original.sh#72f274c4143a3764:72f274c4143a3764"
-        },
-        {
-          "file": "src/clone.sh",
-          "line": 2,
-          "message": "duplicated code also appears at src/renamed.sh:2–10 (60 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "send_order() {",
-          "target": "src/renamed.sh#72f274c4143a3764:4341a1a9daf03f39"
+          "target": "group:[[\"src/clone.sh\",\"72f274c4143a3764\",1],[\"src/original.sh\",\"72f274c4143a3764\",1],[\"src/renamed.sh\",\"4341a1a9daf03f39\",1]]"
         }
       ],
       "warnings": []
@@ -43,18 +35,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/Clone.cs",
           "line": 1,
-          "message": "duplicated code also appears at src/Original.cs:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/Clone.cs:1–10, src/Original.cs:1–10, src/Renamed.cs:1–10; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "class Original {",
-          "target": "src/Original.cs#f75f1e2a352b5529:f75f1e2a352b5529"
-        },
-        {
-          "file": "src/Clone.cs",
-          "line": 1,
-          "message": "duplicated code also appears at src/Renamed.cs:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "class Original {",
-          "target": "src/Renamed.cs#f75f1e2a352b5529:54f609dccc91a1c8"
+          "target": "group:[[\"src/Clone.cs\",\"f75f1e2a352b5529\",1],[\"src/Original.cs\",\"f75f1e2a352b5529\",1],[\"src/Renamed.cs\",\"54f609dccc91a1c8\",1]]"
         }
       ],
       "warnings": []
@@ -101,18 +85,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.ex",
           "line": 1,
-          "message": "duplicated code also appears at src/original.ex:1–10 (38 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.ex:1–10, src/original.ex:1–10, src/renamed.ex:1–10; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "defmodule Original do",
-          "target": "src/original.ex#527e9b45b8f34cae:527e9b45b8f34cae"
-        },
-        {
-          "file": "src/clone.ex",
-          "line": 1,
-          "message": "duplicated code also appears at src/renamed.ex:1–10 (38 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "defmodule Original do",
-          "target": "src/renamed.ex#527e9b45b8f34cae:947f7b0b4ddb88de"
+          "target": "group:[[\"src/clone.ex\",\"527e9b45b8f34cae\",1],[\"src/original.ex\",\"527e9b45b8f34cae\",1],[\"src/renamed.ex\",\"947f7b0b4ddb88de\",1]]"
         }
       ],
       "warnings": []
@@ -130,18 +106,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.go",
           "line": 1,
-          "message": "duplicated code also appears at src/original.go:1–10 (47 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.go:1–10, src/original.go:1–10, src/renamed.go:1–10; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "package billing",
-          "target": "src/original.go#536932ffd34e5e10:536932ffd34e5e10"
-        },
-        {
-          "file": "src/clone.go",
-          "line": 1,
-          "message": "duplicated code also appears at src/renamed.go:1–10 (47 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "package billing",
-          "target": "src/renamed.go#536932ffd34e5e10:44872750a299d946"
+          "target": "group:[[\"src/clone.go\",\"536932ffd34e5e10\",1],[\"src/original.go\",\"536932ffd34e5e10\",1],[\"src/renamed.go\",\"44872750a299d946\",1]]"
         }
       ],
       "warnings": []
@@ -159,18 +127,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/Clone.java",
           "line": 1,
-          "message": "duplicated code also appears at src/Original.java:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/Clone.java:1–10, src/Original.java:1–10, src/Renamed.java:1–10; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "class Original {",
-          "target": "src/Original.java#f2d9262342a86114:f2d9262342a86114"
-        },
-        {
-          "file": "src/Clone.java",
-          "line": 1,
-          "message": "duplicated code also appears at src/Renamed.java:1–10 (51 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "class Original {",
-          "target": "src/Renamed.java#f2d9262342a86114:021ce9a875648bd8"
+          "target": "group:[[\"src/Clone.java\",\"f2d9262342a86114\",1],[\"src/Original.java\",\"f2d9262342a86114\",1],[\"src/Renamed.java\",\"021ce9a875648bd8\",1]]"
         }
       ],
       "warnings": []
@@ -188,18 +148,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.kt",
           "line": 1,
-          "message": "duplicated code also appears at src/original.kt:1–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.kt:1–8, src/original.kt:1–8, src/renamed.kt:1–8; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "fun sendOrder(order: Order): Int {",
-          "target": "src/original.kt#1bf2fc5ae41f6143:1bf2fc5ae41f6143"
-        },
-        {
-          "file": "src/clone.kt",
-          "line": 1,
-          "message": "duplicated code also appears at src/renamed.kt:1–8 (44 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "fun sendOrder(order: Order): Int {",
-          "target": "src/renamed.kt#1bf2fc5ae41f6143:0db3ca017c2352b4"
+          "target": "group:[[\"src/clone.kt\",\"1bf2fc5ae41f6143\",1],[\"src/original.kt\",\"1bf2fc5ae41f6143\",1],[\"src/renamed.kt\",\"0db3ca017c2352b4\",1]]"
         }
       ],
       "warnings": []
@@ -229,18 +181,31 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.php",
           "line": 1,
-          "message": "duplicated code also appears at src/original.php:1–9 (52 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.php:1–9, src/original.php:1–9, src/renamed.php:1–9; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "<?php",
-          "target": "src/original.php#bd9a40b385a118a6:bd9a40b385a118a6"
-        },
+          "target": "group:[[\"src/clone.php\",\"bd9a40b385a118a6\",1],[\"src/original.php\",\"bd9a40b385a118a6\",1],[\"src/renamed.php\",\"868674956da48fd8\",1]]"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "python": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
         {
-          "file": "src/clone.php",
+          "file": "clone.py",
           "line": 1,
-          "message": "duplicated code also appears at src/renamed.php:1–9 (52 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at clone.py:1–6, original.py:1–6, renamed.py:1–6; extract a shared helper",
           "rule": "duplication",
-          "sourceLine": "<?php",
-          "target": "src/renamed.php#bd9a40b385a118a6:868674956da48fd8"
+          "sourceLine": "def total(prices, discount):",
+          "target": "group:[[\"clone.py\",\"cebbca49c0b8479f\",1],[\"original.py\",\"cebbca49c0b8479f\",1],[\"renamed.py\",\"a8ea664d7e0e2a09\",1]]"
         }
       ],
       "warnings": []
@@ -258,18 +223,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.rb",
           "line": 1,
-          "message": "duplicated code also appears at src/original.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.rb:1–8, src/original.rb:1–8, src/renamed.rb:1–8; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "def send_order(order)",
-          "target": "src/original.rb#2ea383e7ba1db4a1:2ea383e7ba1db4a1"
-        },
-        {
-          "file": "src/clone.rb",
-          "line": 1,
-          "message": "duplicated code also appears at src/renamed.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "def send_order(order)",
-          "target": "src/renamed.rb#2ea383e7ba1db4a1:d7549f84be5a8770"
+          "target": "group:[[\"src/clone.rb\",\"2ea383e7ba1db4a1\",1],[\"src/original.rb\",\"2ea383e7ba1db4a1\",1],[\"src/renamed.rb\",\"d7549f84be5a8770\",1]]"
         }
       ],
       "warnings": []
@@ -295,18 +252,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.rb",
           "line": 1,
-          "message": "duplicated code also appears at src/original.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.rb:1–8, src/original.rb:1–8, src/renamed.rb:1–8; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "def send_order(order)",
-          "target": "src/original.rb#2ea383e7ba1db4a1:2ea383e7ba1db4a1"
-        },
-        {
-          "file": "src/clone.rb",
-          "line": 1,
-          "message": "duplicated code also appears at src/renamed.rb:1–8 (32 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "def send_order(order)",
-          "target": "src/renamed.rb#2ea383e7ba1db4a1:d7549f84be5a8770"
+          "target": "group:[[\"src/clone.rb\",\"2ea383e7ba1db4a1\",1],[\"src/original.rb\",\"2ea383e7ba1db4a1\",1],[\"src/renamed.rb\",\"d7549f84be5a8770\",1]]"
         }
       ],
       "warnings": []
@@ -390,18 +339,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/clone.swift",
           "line": 1,
-          "message": "duplicated code also appears at src/original.swift:1–8 (41 matching tokens, 100.0% similarity); extract a shared helper",
+          "message": "duplicated code at src/clone.swift:1–8, src/original.swift:1–8, src/renamed.swift:1–8; extract a shared helper",
           "rule": "duplication",
           "sourceLine": "func sendOrder(order: Order) -> Int {",
-          "target": "src/original.swift#f5dfcb08c23d3e8c:f5dfcb08c23d3e8c"
-        },
-        {
-          "file": "src/clone.swift",
-          "line": 1,
-          "message": "duplicated code also appears at src/renamed.swift:1–8 (41 matching tokens, 100.0% similarity); extract a shared helper",
-          "rule": "duplication",
-          "sourceLine": "func sendOrder(order: Order) -> Int {",
-          "target": "src/renamed.swift#f5dfcb08c23d3e8c:7a484b9acc328a55"
+          "target": "group:[[\"src/clone.swift\",\"f5dfcb08c23d3e8c\",1],[\"src/original.swift\",\"f5dfcb08c23d3e8c\",1],[\"src/renamed.swift\",\"7a484b9acc328a55\",1]]"
         }
       ],
       "warnings": []

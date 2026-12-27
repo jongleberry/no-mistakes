@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "inactive-path": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "postgres-json-relation-ids ignores options.schemaCatalogPath nope.json because neither idKeyPattern nor fingerprintNamePattern is configured. Remove the path or enable a catalog check.",
+        "postgres-lock-written-rows-only ignores options.schemaCatalogPath nope.json because no embedded lock checks apply to the selected files. Remove the path or enable a catalog check.",
+        "postgres-required-predicates ignores options.schemaCatalogPath nope.json because no relations or required partition keys are configured. Remove the path or enable a catalog check.",
+        "postgres-sql-shape-policy ignores options.schemaCatalogPath nope.json because none of the selected shapes use a catalog. Remove the path or enable a catalog check."
+      ]
+    }
+  },
+  "inherited-path": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "unused-path": {
+    "exitCode": 2,
+    "stderr": "error: unused-path.yml:10: invalid options for rule `postgres-no-offset` at options.schemaCatalogPath: unknown field `schemaCatalogPath`, expected one of `include`, `exclude`, `sqlInclude`, `importSpecifier`, `executorNames`, `extraExecutorNames`, `excludeExecutorNames`, `executorFactoryNames`, `executorSyntax`, `executorTypeNames`, `trustedSqlTags`, `unanalyzableSql`\nunused-path.yml:4: invalid options for rule `postgres-redundant-index` at options.schemaCatalogPath: schemaCatalogPath requires useSchemaCatalog: true. Remove the path to scan SQL files only\nunused-path.yml:7: invalid options for rule `postgres-fk-index` at options.schemaCatalogPath: unknown field `schemaCatalogPath`, expected one of `sqlInclude`, `sqlIncludeLocked`, `allowDirective`, `allowedColumns`, `allowedTables`\n"
+  }
+}

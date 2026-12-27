@@ -3,6 +3,7 @@ use std::collections::BTreeMap;
 use tree_sitter::Node;
 
 mod phpunit;
+pub(crate) use phpunit::phpunit_classes;
 
 pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
     parsed(tree_sitter_php::LANGUAGE_PHP.into(), source, |root| {
@@ -12,6 +13,13 @@ pub(crate) fn php(source: &str) -> Option<SubjectSymbols> {
 
 fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     let mut symbols = SubjectSymbols::default();
+    each_namespace(root, source, |nodes, namespace| {
+        collect_namespace(nodes, namespace, source, &mut symbols);
+    });
+    symbols
+}
+
+fn each_namespace(root: Node<'_>, source: &str, mut visit: impl FnMut(&[Node<'_>], &str)) {
     let mut namespace = String::new();
     let mut statements = Vec::new();
     for node in children(root) {
@@ -19,26 +27,20 @@ fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
             statements.push(node);
             continue;
         }
-        collect_namespace(&statements, &namespace, source, &mut symbols);
+        visit(&statements, &namespace);
         statements.clear();
         let name = node
             .child_by_field_name("name")
             .map_or("", |name| text(name, source))
             .replace('\\', ".");
         if let Some(body) = node.child_by_field_name("body") {
-            collect_namespace(
-                &children(body).collect::<Vec<_>>(),
-                &name,
-                source,
-                &mut symbols,
-            );
+            visit(&children(body).collect::<Vec<_>>(), &name);
             namespace.clear();
         } else {
             namespace = name;
         }
     }
-    collect_namespace(&statements, &namespace, source, &mut symbols);
-    symbols
+    visit(&statements, &namespace);
 }
 
 fn collect_namespace(
@@ -50,30 +52,9 @@ fn collect_namespace(
     let mut imported = BTreeMap::new();
     for &node in nodes {
         if node.kind() == "namespace_use_declaration" {
-            if node.child_by_field_name("type").is_some() {
-                continue;
-            }
-            let declaration = node;
-            walk(declaration, |node| {
-                if node.kind() != "namespace_use_clause"
-                    || node.child_by_field_name("type").is_some()
-                {
-                    return;
-                }
-                let Some(target) = children(node).next() else {
-                    return;
-                };
-                let path = text(target, source).trim_start_matches('\\');
-                let alias = node.child_by_field_name("alias").map_or_else(
-                    || path.rsplit('\\').next().unwrap_or(path),
-                    |alias| text(alias, source),
-                );
-                let prefix = children(declaration)
-                    .find(|part| part.kind() == "namespace_name")
-                    .map_or("", |part| text(part, source).trim_start_matches('\\'));
-                let full = qualified(prefix, path);
+            imports(node, source, |alias, full| {
                 symbols.php_imports.insert(full.clone());
-                imported.insert(alias.to_ascii_lowercase(), full);
+                imported.insert(alias, full);
             });
             continue;
         }
@@ -167,4 +148,29 @@ fn qualified(namespace: &str, name: &str) -> String {
     } else {
         format!("{namespace}.{name}").to_ascii_lowercase()
     }
+}
+
+fn imports(node: Node<'_>, source: &str, mut visit: impl FnMut(String, String)) {
+    if node.child_by_field_name("type").is_some() {
+        return;
+    }
+    let declaration = node;
+    walk(declaration, |node| {
+        if node.kind() != "namespace_use_clause" || node.child_by_field_name("type").is_some() {
+            return;
+        }
+        let Some(target) = children(node).next() else {
+            return;
+        };
+        let path = text(target, source).trim_start_matches('\\');
+        let alias = node.child_by_field_name("alias").map_or_else(
+            || path.rsplit('\\').next().unwrap_or(path),
+            |alias| text(alias, source),
+        );
+        let prefix = children(declaration)
+            .find(|part| part.kind() == "namespace_name")
+            .map_or("", |part| text(part, source).trim_start_matches('\\'));
+        let full = qualified(prefix, path);
+        visit(alias.to_ascii_lowercase(), full);
+    });
 }

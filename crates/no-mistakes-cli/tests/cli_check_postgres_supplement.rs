@@ -7,6 +7,61 @@ fn fixture() -> PathBuf {
 }
 
 #[test]
+fn postgres_catalog_options_distinguish_local_and_inherited_paths() {
+    let root = fixture().join("catalog-options");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_catalog_options",
+        &["unused-path", "inherited-path", "inactive-path"]
+            .map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
+        &[],
+        &[],
+    );
+    assert_eq!(reports["unused-path"]["exitCode"], 2);
+    assert_eq!(reports["inherited-path"]["exitCode"], 0);
+    let inactive = &reports["inactive-path"];
+    assert_eq!(inactive["exitCode"], 0);
+    assert_eq!(inactive["report"]["warnings"].as_array().unwrap().len(), 4);
+}
+
+#[test]
+fn postgres_catalog_options_reject_local_lock_reason_path() {
+    let root = fixture().join("catalog-options");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("lock-reason-local.yml"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("postgres-lock-reason"), "{stderr}");
+    assert!(stderr.contains("options.schemaCatalogPath"), "{stderr}");
+}
+
+#[test]
+fn postgres_catalog_options_explain_shape_conflicts_once() {
+    let root = fixture().join("catalog-options");
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_catalog_shape_conflicts",
+        &["shape-conflict", "mixed"]
+            .map(|name| (name, root.clone(), root.join(format!("{name}.yml")))),
+        &[],
+        &["--catalog-conflict-treatment", "database"],
+    );
+    for name in ["shape-conflict", "mixed"] {
+        let report = &reports[name]["report"];
+        assert_eq!(report["rules"][0]["target"], "column:t.tags");
+        let warnings = report["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 2);
+        assert!(warnings.iter().all(|warning| warning
+            .as_str()
+            .unwrap()
+            .contains("Shape and naming findings use the migration value.")));
+    }
+}
+
+#[test]
 fn postgres_supplement_check_json_snapshot() {
     let root = fixture();
     let reports = super::check_json_snapshot::assert_saved_fixture_report(
@@ -418,3 +473,40 @@ mod drift;
 
 #[path = "cli_check_postgres_supplement/optional.rs"]
 mod optional;
+
+#[test]
+fn postgres_skipped_rule_explains_django_migrations() {
+    let root = fixture().join("../../postgres-django-migrations");
+    let cases = [
+        ("django", "fixture", ".no-mistakes.yml"),
+        ("other_project", "fixture", "other.yml"),
+        ("shop_only", "fixture", "shop-only.yml"),
+        ("mixed", "fixture", "mixed.yml"),
+        ("unrelated", "unrelated", ".no-mistakes.yml"),
+    ]
+    .map(|(label, dir, config)| {
+        let case = root.join(dir);
+        (label, case.clone(), case.join(config))
+    });
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_skipped_django_migrations",
+        &cases,
+        &[],
+        &[],
+    );
+    for (name, _, _) in cases {
+        let warnings = reports[name]["report"]["warnings"].as_array().unwrap();
+        if name == "shop_only" {
+            assert!(warnings.is_empty());
+            continue;
+        }
+        assert_eq!(warnings.len(), if name == "unrelated" { 2 } else { 1 });
+        assert_eq!(
+            warnings.iter().any(|warning| warning
+                .as_str()
+                .unwrap()
+                .contains("Django migrations were found")),
+            name == "django"
+        );
+    }
+}

@@ -6,6 +6,7 @@ pub(super) mod comment_evidence;
 mod plan;
 mod projection;
 mod shape_rules;
+mod unused;
 pub(super) use comment_evidence::checks_column_comments;
 pub use plan::configure_catalog_supplement_plan;
 pub(super) use projection::projection_scope;
@@ -19,6 +20,7 @@ pub(super) struct RuleInput {
     use_schema_catalog: bool,
     views: Option<serde_yaml::Value>,
     key_column_map: Option<serde_yaml::Value>,
+    id_key_pattern: Option<String>,
     fingerprint_name_pattern: Option<String>,
     partition_keys: String,
     relations: Option<serde_yaml::Value>,

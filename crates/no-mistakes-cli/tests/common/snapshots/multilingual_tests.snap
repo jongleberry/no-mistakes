@@ -1,0 +1,1029 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "all": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "math_spec.rb",
+          "line": 65,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('computed', skip: offline) { check_dynamic }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 66,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('overridden', skip: true, **flags) { check_override }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "InheritedTest.php",
+          "line": 11,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('offline'); }",
+          "target": "skip"
+        },
+        {
+          "file": "InheritedTest.php",
+          "line": 12,
+          "message": "Identical test bodies: \"testFirst\" at InheritedTest.php:12, \"testSecond\" at InheritedTest.php:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testFirst() { $this->assertTrue(connected()); }"
+        },
+        {
+          "file": "LocalTest.java",
+          "line": 10,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Disabled void disabled() { verify(other()); }",
+          "target": "disabled"
+        },
+        {
+          "file": "LocalTest.java",
+          "line": 6,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @org.junit.jupiter.api.Disabled void offline() { verify(remote()); }",
+          "target": "disabled"
+        },
+        {
+          "file": "MathTest.java",
+          "line": 5,
+          "message": "Identical test bodies: \"first\" at MathTest.java:5, \"second\" at MathTest.java:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "@Test @Ignore public void first() { verify(score()); }"
+        },
+        {
+          "file": "MathTest.java",
+          "line": 5,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Ignore public void first() { verify(score()); }",
+          "target": "ignore"
+        },
+        {
+          "file": "MathTest.kt",
+          "line": 4,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Off",
+          "target": "disabled"
+        },
+        {
+          "file": "MathTest.kt",
+          "line": 6,
+          "message": "Identical test bodies: \"first\" at MathTest.kt:6, \"second\" at MathTest.kt:11. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "@CheckCase"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 14,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "protected function setUp(): void { $this->markTestSkipped(\"offline\"); }",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 20,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "offline() && $this->markTestSkipped('offline');",
+          "target": "conditional"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 21,
+          "message": "test disabled by `markTestIncomplete`",
+          "rule": "test-no-skips",
+          "sourceLine": "available() or $this->markTestIncomplete();",
+          "target": "conditional"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 22,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "$this->markTestSkipped('always') || unreachable();",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 5,
+          "message": "Identical test bodies: \"testFirst\" at MathTest.php:5, \"testSecond\" at MathTest.php:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testFirst() { $this->assertSame(42, score()); }"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 7,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('pending'); }",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 8,
+          "message": "test disabled by `markTestIncomplete`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testIncomplete() { $this->markTestIncomplete(); }",
+          "target": "skip"
+        },
+        {
+          "file": "NamespaceTest.php",
+          "line": 5,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('namespace'); }",
+          "target": "skip"
+        },
+        {
+          "file": "NamespaceTest.php",
+          "line": 6,
+          "message": "Identical test bodies: \"testA\" at NamespaceTest.php:6, \"testB\" at NamespaceTest.php:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testA() { $this->assertTrue(active()); }"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 11,
+          "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2, \"('enabled')\" at shadow_spec.rb:19. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it \"missing\" do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 12,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 18,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip('offline') if offline",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 2,
+          "message": "Identical test bodies: \"'first'\" at math_spec.rb:2, \"'second'\" at math_spec.rb:5. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "xit 'first' do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 2,
+          "message": "test disabled by `xit`",
+          "rule": "test-no-skips",
+          "sourceLine": "xit 'first' do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 24,
+          "message": "Strict-prefix test bodies in one describe: \"'reads'\" at math_spec.rb:24, \"'reads and verifies'\" at math_spec.rb:27. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it 'reads' do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 54,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "RSpec.describe 'metadata', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 59,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it 'disabled', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 62,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "specify('pending', pending: 'later') { check_state }",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 71,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "offline && skip('offline')",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 72,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "online or pending('waiting')",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 73,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "available || skip",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 76,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip('always') && unreachable",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 9,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "pending 'later'",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 2,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"a\") { skip }",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 26,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it('explicit call') { skip(\"offline\") }",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 4,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip if unavailable",
+          "target": "conditional"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 8,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip",
+          "target": "conditional"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"local alias\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 18,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"direct import\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 5,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"platform\", allow_module_level=True)",
+          "target": "conditional"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 10,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 12,
+          "message": "Identical test bodies: \"test_one\" at test_edges.py:12, \"test_two\" at test_edges.py:15. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 26,
+          "message": "test disabled by `pytest.mark.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pt.mark.xfail",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 29,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"offline\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 4,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = [pt.mark.skip(reason=\"paused\")]",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 6,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skip(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 8,
+          "message": "test disabled by `unittest.skipIf`",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skipIf(offline, \"offline\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 81,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 85,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Offline",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 11,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "display(pause(\"unavailable\"))",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 15,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "outcome = pt.xfail(\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 19,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return offline and pt.skip(\"missing platform\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "ready or pause(\"not ready\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 27,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.xfail(\"known\") if broken else check()",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 31,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "if pt.skip(\"early\"):",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 37,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "return self.skipTest(\"no endpoint\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 56,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"outside\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 7,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 12,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"both branches\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 13,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise ut.SkipTest(\"missing server\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 17,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"cleanup unavailable\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 22,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Deferred(\"shutdown unavailable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 33,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"no tests\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 45,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.xfail(\"known failure\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 50,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pending(\"blocked\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 9,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_math.py",
+          "line": 14,
+          "message": "Identical test bodies: \"test_compound_first\" at test_math.py:14, \"test_compound_second\" at test_math.py:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_compound_first():"
+        },
+        {
+          "file": "test_math.py",
+          "line": 3,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip(reason=\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_math.py",
+          "line": 4,
+          "message": "Identical test bodies: \"test_first\" at test_math.py:4, \"test_second\" at test_math.py:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first():"
+        },
+        {
+          "file": "test_shadow.py",
+          "line": 3,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pt.mark.skip(reason=\"broken\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "allowed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "math_spec.rb",
+          "line": 65,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('computed', skip: offline) { check_dynamic }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 66,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it('overridden', skip: true, **flags) { check_override }",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "InheritedTest.php",
+          "line": 11,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('offline'); }",
+          "target": "skip"
+        },
+        {
+          "file": "InheritedTest.php",
+          "line": 12,
+          "message": "Identical test bodies: \"testFirst\" at InheritedTest.php:12, \"testSecond\" at InheritedTest.php:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testFirst() { $this->assertTrue(connected()); }"
+        },
+        {
+          "file": "LocalTest.java",
+          "line": 10,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Disabled void disabled() { verify(other()); }",
+          "target": "disabled"
+        },
+        {
+          "file": "LocalTest.java",
+          "line": 6,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @org.junit.jupiter.api.Disabled void offline() { verify(remote()); }",
+          "target": "disabled"
+        },
+        {
+          "file": "MathTest.java",
+          "line": 5,
+          "message": "Identical test bodies: \"first\" at MathTest.java:5, \"second\" at MathTest.java:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "@Test @Ignore public void first() { verify(score()); }"
+        },
+        {
+          "file": "MathTest.java",
+          "line": 5,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Test @Ignore public void first() { verify(score()); }",
+          "target": "ignore"
+        },
+        {
+          "file": "MathTest.kt",
+          "line": 4,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Off",
+          "target": "disabled"
+        },
+        {
+          "file": "MathTest.kt",
+          "line": 6,
+          "message": "Identical test bodies: \"first\" at MathTest.kt:6, \"second\" at MathTest.kt:11. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "@CheckCase"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 14,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "protected function setUp(): void { $this->markTestSkipped(\"offline\"); }",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 22,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "$this->markTestSkipped('always') || unreachable();",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 5,
+          "message": "Identical test bodies: \"testFirst\" at MathTest.php:5, \"testSecond\" at MathTest.php:6. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testFirst() { $this->assertSame(42, score()); }"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 7,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('pending'); }",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 8,
+          "message": "test disabled by `markTestIncomplete`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testIncomplete() { $this->markTestIncomplete(); }",
+          "target": "skip"
+        },
+        {
+          "file": "NamespaceTest.php",
+          "line": 5,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('namespace'); }",
+          "target": "skip"
+        },
+        {
+          "file": "NamespaceTest.php",
+          "line": 6,
+          "message": "Identical test bodies: \"testA\" at NamespaceTest.php:6, \"testB\" at NamespaceTest.php:7. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testA() { $this->assertTrue(active()); }"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 11,
+          "message": "Identical test bodies: \"/\"missing/\"\" at math_spec.rb:11, \"(/\"a/\")\" at shadow_spec.rb:2, \"('enabled')\" at shadow_spec.rb:19. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it \"missing\" do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 12,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 2,
+          "message": "Identical test bodies: \"'first'\" at math_spec.rb:2, \"'second'\" at math_spec.rb:5. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "xit 'first' do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 2,
+          "message": "test disabled by `xit`",
+          "rule": "test-no-skips",
+          "sourceLine": "xit 'first' do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 24,
+          "message": "Strict-prefix test bodies in one describe: \"'reads'\" at math_spec.rb:24, \"'reads and verifies'\" at math_spec.rb:27. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "it 'reads' do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 54,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "RSpec.describe 'metadata', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 59,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it 'disabled', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 62,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "specify('pending', pending: 'later') { check_state }",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 76,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip('always') && unreachable",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 9,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "pending 'later'",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 2,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"a\") { skip }",
+          "target": "skip"
+        },
+        {
+          "file": "shadow_spec.rb",
+          "line": 26,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it('explicit call') { skip(\"offline\") }",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"local alias\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_bindings.py",
+          "line": 18,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"direct import\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 10,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 12,
+          "message": "Identical test bodies: \"test_one\" at test_edges.py:12, \"test_two\" at test_edges.py:15. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one(self):"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 26,
+          "message": "test disabled by `pytest.mark.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pt.mark.xfail",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 4,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = [pt.mark.skip(reason=\"paused\")]",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 6,
+          "message": "test disabled by `unittest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skip(\"later\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_edges.py",
+          "line": 81,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 11,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "display(pause(\"unavailable\"))",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 15,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "outcome = pt.xfail(\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 31,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "if pt.skip(\"early\"):",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 37,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "return self.skipTest(\"no endpoint\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 56,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"outside\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 7,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 12,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.skip(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_guarded_imports.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pause(\"both branches\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 13,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise ut.SkipTest(\"missing server\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 22,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Deferred(\"shutdown unavailable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 33,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"no tests\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 45,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.xfail(\"known failure\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 9,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_math.py",
+          "line": 14,
+          "message": "Identical test bodies: \"test_compound_first\" at test_math.py:14, \"test_compound_second\" at test_math.py:18. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_compound_first():"
+        },
+        {
+          "file": "test_math.py",
+          "line": 3,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip(reason=\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_math.py",
+          "line": 4,
+          "message": "Identical test bodies: \"test_first\" at test_math.py:4, \"test_second\" at test_math.py:8. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first():"
+        },
+        {
+          "file": "test_shadow.py",
+          "line": 3,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pt.mark.skip(reason=\"broken\")",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

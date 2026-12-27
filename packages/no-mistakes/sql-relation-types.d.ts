@@ -76,6 +76,8 @@ export interface SqlRelationsUnresolved {
   file: string;
   line: number;
   reason: SqlRelationsUnresolvedReason;
+  /** Filesystem setting and skip reason for an excluded source. */
+  message?: string;
 }
 
 export interface SqlRelationsResult {

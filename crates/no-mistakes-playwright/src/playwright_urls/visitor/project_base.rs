@@ -100,6 +100,23 @@ pub(super) fn project_test(
     bindings.matches(receiver, scope)
 }
 
+/// A fixture can own suite settings without proving that its page uses the
+/// project base. Walk past modifiers such as describe.serial.only.
+pub(super) fn imported_suite(
+    call: &CallExpression<'_>,
+    bindings: &Receivers,
+    scope: &Scoping,
+) -> bool {
+    let mut callee = call.callee.get_inner_expression();
+    while let Some(member) = callee.as_member_expression() {
+        if member.static_property_name().and_then(|key| key.as_str()) == Some("describe") {
+            return bindings.imported_receiver(member.object(), scope);
+        }
+        callee = member.object().get_inner_expression();
+    }
+    false
+}
+
 pub(super) fn option_method<'a>(call: &'a CallExpression<'_>) -> Option<&'a str> {
     call.callee
         .get_inner_expression()
@@ -144,17 +161,26 @@ pub(super) fn derived_test(
     scope: &Scoping,
     inherit: bool,
 ) -> bool {
-    let mut value = value;
+    extension_base(value, |call| {
+        !inherit || !may_override_base(call, bindings, scope)
+    })
+    .is_some_and(|base| bindings.matches(base, scope))
+}
+
+pub(super) fn extension_base<'v, 'a>(
+    mut value: &'v Expression<'a>,
+    accepts: impl Fn(&CallExpression<'a>) -> bool,
+) -> Option<&'v Expression<'a>> {
     while let Expression::CallExpression(call) = value {
-        if option_method(call) != Some("extend")
-            || (inherit && may_override_base(call, bindings, scope))
-        {
-            return false;
+        if option_method(call) != Some("extend") || !accepts(call) {
+            return None;
         }
-        let Some(member) = call.callee.get_inner_expression().as_member_expression() else {
-            return false;
-        };
-        value = member.object().get_inner_expression();
+        value = call
+            .callee
+            .get_inner_expression()
+            .as_member_expression()?
+            .object()
+            .get_inner_expression();
     }
-    bindings.matches(value, scope)
+    Some(value)
 }

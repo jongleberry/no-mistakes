@@ -2,6 +2,21 @@
 
 ## Generated schema catalogs
 
+### Django migrations
+
+Django can create indexes implicitly or compute SQL in Python. To capture the
+resulting schema, apply the migrations to a scratch PostgreSQL database, then
+generate a complete catalog with [`postgres catalog`](../cli/postgres-catalog.md).
+Set `schemaCatalogPath` on the project or a rule that reads catalogs. Regenerate
+the catalog whenever migrations change.
+
+When a schema rule skips for lack of evidence, its warning identifies standard
+Django migration classes found in the project's `migrations/*.py` files.
+Only projects where the rule skipped are checked. If a file cannot be read
+or parsed during detection, a separate warning names the file.
+The checker does not execute these classes or infer schema facts from their
+operations.
+
 ### Optional schema supplements
 
 Schema preparation replays the configured migration SQL. A live database passed
@@ -162,7 +177,15 @@ to allowed conflicts and conflicts permitted by `warn`. See
 [configuration](../../plugins/no-mistakes/skills/no-mistakes/references/docs/configuration/README.md#postgresql-catalog-supplements).
 
 The PostgreSQL shape and naming rules use proven SQL facts under every conflict
-treatment. Catalog conflicts are still reported according to
+treatment. With `skip`, `both`, or `database`, the conflict message explains that
+shape and naming findings use the migration value. This includes
+`postgres-array-columns`, `postgres-catalog-counts`,
+`postgres-column-check-constraints`, `postgres-column-naming`,
+`postgres-finite-text-columns`, `postgres-key-column-types`,
+`postgres-object-naming`, `postgres-polymorphic-target`,
+`postgres-relational-storage`, `postgres-required-comments`,
+`postgres-status-with-lifecycle-timestamps`, and `postgres-table-shape`.
+Catalog conflicts are still reported according to
 `--catalog-conflicts`. These rules can run with only
 `postgresCatalog.sqlInclude` or `projects.<name>.postgres.sqlInclude` configured.
 They anchor object findings to the defining migration, so SQL suppression
@@ -184,6 +207,9 @@ Configure `postgresCatalog.sqlInclude` or project PostgreSQL `sqlInclude` to
 replay migration DDL. Rules also use `options.sqlInclude` where supported to
 select the SQL statements they inspect.
 
+When migrations and a supplement disagree, `--catalog-conflict-treatment`
+selects the evidence for these checks.
+
 - `postgres-bounded-statements`, `postgres-explicit-columns`,
   `postgres-grouping-not-aggregation`, `postgres-json-relation-ids`,
   `postgres-no-duplicate-keyed-lookups`, and `postgres-sql-shape-policy`
@@ -195,6 +221,10 @@ select the SQL statements they inspect.
   replay. Live index redundancy and canonical key checks in
   `postgres-conflict-ordering` and `postgres-lock-ordering` use observed
   index state. SQL-only lock checks still run with migrations alone.
+- `postgres-column-requires-trigger`, `postgres-duplicate-function-body`,
+  `postgres-generated-column-predicates`, `postgres-lock-written-rows-only`,
+  `postgres-materialized-view-shape`, and `postgres-no-generated-column-writes`
+  also use the selected treatment when comparing migration and catalog evidence.
 
 A saved catalog or live database supplements unknown facts. PostgreSQL
 enforces immediate primary and unique constraints, so those constraints can

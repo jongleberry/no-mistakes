@@ -21,3 +21,52 @@ fn postgres_redundant_index_names_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_identical_check_json_snapshot() {
+    let fixture = |name| rules_path(RULE, "fixture", name);
+    assert_saved_fixture(
+        "postgres_redundant_index_identical",
+        &[
+            (
+                "sql",
+                fixture("identical"),
+                fixture("identical").join(".no-mistakes.yml"),
+            ),
+            (
+                "catalog",
+                fixture("identical"),
+                fixture("identical").join("catalog.yml"),
+            ),
+            (
+                "sql_controls",
+                fixture("identical-controls"),
+                fixture("identical-controls").join(".no-mistakes.yml"),
+            ),
+            (
+                "catalog_controls",
+                fixture("identical-controls"),
+                fixture("identical-controls").join("catalog.yml"),
+            ),
+        ],
+    );
+}
+
+#[test]
+fn postgres_redundant_index_creation_replay_check_json_snapshot() {
+    let cases = [
+        "identical-do",
+        "identical-call",
+        "identical-function",
+        "identical-renames",
+        "pairs-forward",
+        "identical-replay",
+        "identical-transactions",
+    ]
+    .map(|name| {
+        let root = rules_path(RULE, "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    assert_saved_fixture("postgres_redundant_index_creation_replay", &cases);
+}

@@ -15,8 +15,12 @@ use crate::playwright_urls::literals::{
 
 impl<'a> UrlVisitor<'a, '_> {
     pub(super) fn collect_call_urls(&mut self, call: &CallExpression<'a>) {
-        self.has_base_override |= super::project_base::option_method(call) == Some("use")
-            && super::may_override_base(call, &self.test_bindings, self.scope);
+        if super::project_base::option_method(call) == Some("use")
+            && self.imported_use(call).is_none()
+        {
+            self.has_base_override |=
+                super::may_override_base(call, &self.test_bindings, self.scope);
+        }
         let callee = ast::expression_path(&call.callee);
 
         if callee_is_member_named(&call.callee, "goto") {
@@ -37,7 +41,7 @@ impl<'a> UrlVisitor<'a, '_> {
         // The literal visitor also walks nested helper arguments. Only a
         // direct static argument can establish a relative destination.
         let direct = matches!(argument, Argument::StringLiteral(_))
-            || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty());
+            || matches!(argument, Argument::TemplateLiteral(t) if t.expressions.is_empty() || self.static_templates.contains_key(&t.span));
         let relative = direct
             && self
                 .project_page

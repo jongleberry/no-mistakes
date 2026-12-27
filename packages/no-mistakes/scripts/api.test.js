@@ -50,6 +50,13 @@ const {
   assertFixturesCompile,
 } = require("./api-tests/context");
 
+test("declared filesystem settings expose source selection", () => {
+  const types = readFileSync(join(packageRoot, "resolve-config-types.d.ts"), "utf8");
+  assert.match(types, /skipFiles\?: string\[\];/);
+  assert.match(types, /maxFileSize\?: number;/);
+  assert.match(types, /skipMinified\?: boolean;/);
+});
+
 test("cache setup policy exports both workflow selectors", () => {
   const options = readFileSync(
     join(packageRoot, "github-actions-cache-setup-policy-types.d.ts"),
@@ -1592,4 +1599,13 @@ test("parsePostgresSql exports PostgresSqlDecodedBodySlice on PostgresSqlStateme
   assert.match(procedural, /Absent on top-level statements/);
   assert.match(source, /decodedBody\?: PostgresSqlDecodedBodySlice;/);
   assert.match(source, /export type \* from "\.\/postgres-procedural-types";/);
+});
+
+test("effects and RSC expose optional source gaps", () => {
+  const types = readFileSync(join(packageRoot, "named-query-types.d.ts"), "utf8");
+  for (const name of ["EffectsReport", "RscCallersReport"]) {
+    const fields = types.split(`export interface ${name} {`)[1].split("}")[0];
+    assert.match(fields, /partial\?: true;/);
+    assert.match(fields, /incompleteFiles\?: QueryIncompleteFile\[\];/);
+  }
 });

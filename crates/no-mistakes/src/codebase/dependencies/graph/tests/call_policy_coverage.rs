@@ -48,6 +48,7 @@ fn callable_alias_resolution_uses_the_callee_binding_scope() {
         exported_scopes: fx_set(),
         class_scopes: fx_set(),
         callable_bindings: fx_map(),
+        awaited: fx_map(),
         imported: fx_map(),
         exported: fx_map(),
         aliases: index_scoped_names([(

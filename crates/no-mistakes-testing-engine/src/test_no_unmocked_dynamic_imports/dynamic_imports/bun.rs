@@ -1,3 +1,4 @@
+mod scope;
 use super::string_arg;
 use oxc_ast::{ast::CallExpression, AstKind};
 use oxc_semantic::Semantic;
@@ -9,6 +10,8 @@ pub struct Bun {
     pub imported: bool,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
+    pub uses: std::collections::BTreeMap<String, Vec<u32>>,
+    suites: Vec<Range<u32>>,
     hooks: Vec<Range<u32>>,
     tests: Vec<Range<u32>>,
 }
@@ -18,42 +21,7 @@ pub struct Registration {
     pub name: String,
     after: u32,
     scope: Option<Range<u32>>,
-    hook: bool,
-}
-
-impl Bun {
-    // Registration order within a callback matters even for calls on the same line.
-    // Test callbacks run after module initialization and beforeEach.
-    pub fn active(&self, offset: u32) -> Vec<String> {
-        let test = self.tests.iter().any(|range| range.contains(&offset));
-        self.registrations
-            .iter()
-            .filter(|m| {
-                if m.hook && test {
-                    return true;
-                }
-                match &m.scope {
-                    Some(range) => range.contains(&offset) && offset >= m.after,
-                    None => test || offset >= m.after,
-                }
-            })
-            .map(|m| m.name.clone())
-            .collect()
-    }
-
-    // The dependency graph identifies a test file, not individual callback invocations.
-    // Only a sole test can supply a callback-local mock for the whole file.
-    pub fn deferred(&self) -> Vec<String> {
-        self.registrations
-            .iter()
-            .filter(|m| {
-                m.scope.is_none()
-                    || m.hook
-                    || (self.tests.len() == 1 && m.scope == self.tests.first().cloned())
-            })
-            .map(|m| m.name.clone())
-            .collect()
-    }
+    hook: Option<Range<u32>>,
 }
 
 pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
@@ -106,9 +74,7 @@ pub(super) fn collect(source: &str, semantic: &Semantic<'_>) -> Bun {
             bun.record_callbacks(semantic, name, parent.id(), reference.node_id());
         }
     }
-    for m in &mut bun.registrations {
-        m.hook = m.scope.as_ref().is_some_and(|s| bun.hooks.contains(s));
-    }
+    bun.classify(semantic);
     bun
 }
 
@@ -121,7 +87,10 @@ impl Bun {
         receiver: oxc_semantic::NodeId,
     ) {
         let nodes = semantic.nodes();
-        if !matches!(name, "test" | "it" | "beforeEach") {
+        if !matches!(
+            name,
+            "test" | "it" | "beforeEach" | "beforeAll" | "describe"
+        ) {
             return;
         }
         let AstKind::CallExpression(call) = nodes.kind(parent) else {
@@ -143,7 +112,9 @@ impl Bun {
                     | oxc_ast::ast::Argument::FunctionExpression(_)
             ) {
                 let span = arg.span();
-                if name == "beforeEach" {
+                if name == "describe" {
+                    self.suites.push(span.start..span.end);
+                } else if matches!(name, "beforeEach" | "beforeAll") {
                     self.hooks.push(span.start..span.end);
                 } else {
                     self.tests.push(span.start..span.end);
@@ -153,14 +124,22 @@ impl Bun {
     }
 
     fn register(&mut self, source: &str, semantic: &Semantic<'_>, call: &CallExpression<'_>) {
+        let mut after = call.span.end;
         let scope = semantic
             .nodes()
             .ancestor_kinds(call.node_id.get())
             .find_map(|node| match node {
-                AstKind::Function(f) => Some(f.span.start..f.span.end),
-                AstKind::ArrowFunctionExpression(f) => Some(f.span.start..f.span.end),
+                AstKind::Function(f) => {
+                    if let Some(end) = scope::setup_call(semantic, f) {
+                        after = end;
+                        return Some(None);
+                    }
+                    Some(Some(f.span.start..f.span.end))
+                }
+                AstKind::ArrowFunctionExpression(f) => Some(Some(f.span.start..f.span.end)),
                 _ => None,
-            });
+            })
+            .flatten();
         if let Some(name) = call
             .arguments
             .first()
@@ -169,9 +148,9 @@ impl Bun {
         {
             self.registrations.push(Registration {
                 name,
-                after: call.span.end,
+                after,
                 scope,
-                hook: false,
+                hook: None,
             });
         } else {
             self.unread

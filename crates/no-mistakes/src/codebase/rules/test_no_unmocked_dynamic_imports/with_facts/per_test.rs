@@ -133,13 +133,34 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         };
         check_dynamic_import(&mut check_context, import.clone());
     }
-    let delayed = resolve_loads(
+    let common = resolve_loads(
         &facts.bun.deferred(),
         &file,
         resolver,
         graph_files,
         runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
     );
+    let mut delayed = reachable::Delayed {
+        common: (!common.is_empty()).then(|| mocks.union(&common).cloned().collect()),
+        ..Default::default()
+    };
+    let mut uses = std::collections::HashMap::<&Path, Vec<u32>>::new();
+    for (specifier, offsets) in &facts.bun.uses {
+        if let Some(loader) = graph.resolved_import_file(&file, specifier) {
+            uses.entry(loader).or_default().extend_from_slice(offsets);
+        }
+    }
+    for (loader, offsets) in uses {
+        let mut active = resolve_loads(
+            &facts.bun.for_uses(&offsets),
+            &file,
+            resolver,
+            graph_files,
+            runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
+        );
+        active.extend(mocks.iter().cloned());
+        delayed.by_loader.insert(loader.to_path_buf(), active);
+    }
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {
             runtime,
@@ -155,7 +176,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         },
         &file,
         &mocks,
-        &delayed,
+        delayed,
         dependency_cache,
         defer_suppression,
     );

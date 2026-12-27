@@ -14,7 +14,7 @@ pub(super) fn collect(
     ctx: ReachableContext<'_>,
     test_file: &Path,
     mocks: &HashSet<PathBuf>,
-    delayed: &HashSet<PathBuf>,
+    delayed: super::Delayed,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {
@@ -22,7 +22,7 @@ pub(super) fn collect(
         &Adapter {
             ctx,
             mocks,
-            delayed: (!delayed.is_empty()).then(|| mocks.union(delayed).cloned().collect()),
+            delayed,
             dependency_cache,
         },
         ReachableResult {
@@ -40,7 +40,7 @@ use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::reachable;
 struct Adapter<'a> {
     ctx: ReachableContext<'a>,
     mocks: &'a HashSet<PathBuf>,
-    delayed: Option<HashSet<PathBuf>>,
+    delayed: super::Delayed,
     dependency_cache: &'a DashMap<PathBuf, Arc<Vec<PathBuf>>>,
 }
 impl reachable::Host for Adapter<'_> {
@@ -112,7 +112,7 @@ impl reachable::Host for Adapter<'_> {
             file_universe: ctx.file_universe,
             // A static dependency initializes before the test module can register Bun mocks.
             mocks: if import.deferred {
-                self.delayed.as_ref().unwrap_or(self.mocks)
+                self.delayed.by_loader.get(file).or(self.delayed.common.as_ref()).unwrap_or(self.mocks)
             } else {
                 self.mocks
             },

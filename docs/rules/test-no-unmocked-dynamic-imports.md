@@ -20,8 +20,14 @@ test("loads the replacement", async () => { await import("./dep"); });
 
 Moving the import above `mock.module` leaves it uncovered. A top-level
 `vi.mock` from `bun:test` is hoisted. A matching Bun preload runs before
-the test module, and a `beforeEach` registration covers test callbacks.
-A mock inside a test does not cover a sibling test. The rule distinguishes
+the test module. A direct registration in a `describe` body runs during
+collection, so even a sibling declared earlier sees it when its tests run.
+A `beforeAll` or `beforeEach` hook covers only tests in its suite and nested
+suites. A mock inside one test does not cover a sibling test.
+
+A synchronous setup function declared in the file can register a mock
+when called directly at module scope. Declaring the function alone leaves
+the dependency unmocked. The rule distinguishes
 module initialization from imports inside functions. It cannot reconstruct
 arbitrary call order across modules.
 

@@ -112,6 +112,33 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "before-all-control-lazy.ts",
+          "import": "./before-all-control-dep",
+          "line": 1,
+          "message": "dynamic import dependency `before-all-control-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./before-all-control-dep\");",
+          "target": "before-all-control-dep.ts"
+        },
+        {
+          "file": "before-each-control-lazy.ts",
+          "import": "./before-each-control-dep",
+          "line": 1,
+          "message": "dynamic import dependency `before-each-control-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./before-each-control-dep\");",
+          "target": "before-each-control-dep.ts"
+        },
+        {
+          "file": "collection-control-lazy.ts",
+          "import": "./collection-control-dep",
+          "line": 1,
+          "message": "dynamic import dependency `collection-control-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./collection-control-dep\");",
+          "target": "collection-control-dep.ts"
+        },
+        {
           "file": "eager.ts",
           "import": "eager",
           "line": 1,
@@ -142,6 +169,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "dynamic import dependency `other` must be mocked",
           "rule": "test-no-unmocked-dynamic-imports",
           "sourceLine": "await import(\"other\");"
+        },
+        {
+          "file": "setup-control-lazy.ts",
+          "import": "./setup-control-dep",
+          "line": 1,
+          "message": "dynamic import dependency `setup-control-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./setup-control-dep\");",
+          "target": "setup-control-dep.ts"
         },
         {
           "file": "shadow.test.ts",

@@ -21,11 +21,17 @@ pub(super) struct CachedFileFacts {
     pub(super) facts: ast::TestFacts,
 }
 
+#[derive(Default)]
+pub(super) struct Delayed {
+    pub(super) common: Option<HashSet<PathBuf>>,
+    pub(super) by_loader: std::collections::HashMap<PathBuf, HashSet<PathBuf>>,
+}
+
 pub(super) fn collect_with_deferred_suppression(
     ctx: ReachableContext<'_>,
     test_file: &Path,
     mocks: &HashSet<PathBuf>,
-    delayed: &HashSet<PathBuf>,
+    delayed: Delayed,
     dependency_cache: &DashMap<PathBuf, Arc<Vec<PathBuf>>>,
     defer_suppression: bool,
 ) -> Result<ReachableResult> {

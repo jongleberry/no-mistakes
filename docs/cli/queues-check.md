@@ -9,6 +9,13 @@ complete list; structured output keeps one entry per finding.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-check.md)
 
+## Shared processors
+
+Each queue that registers a shared local processor is checked against all
+of its literal job names. If the processor handles `one` and `two`, but
+queue A produces only `one` and queue B only `two`, the check reports
+`unmatched-worker` for A’s `two` and B’s `one` and exits 1.
+
 ## Queues held in a class
 
 Services often keep a queue in a class field. The checks follow a field that

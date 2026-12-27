@@ -13,6 +13,7 @@ use candidates::Candidate;
 pub(super) enum Binding {
     Other,
     Callable(Span),
+    Choice(usize),
     Factory(usize),
     Constructor,
 }
@@ -27,12 +28,16 @@ pub(super) struct Index {
     pub immutable: bool,
     pub writes: Vec<(usize, String)>,
     workers: Vec<Candidate>,
+    choices: Vec<candidates::Choice>,
 }
 
 impl Index {
-    pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, u32)> {
+    pub(super) fn processor_spans(
+        mut self,
+        bodies: &mut FxHashMap<u32, u32>,
+    ) -> Vec<(u32, u32, u32)> {
         self.invalidate_writes();
-        let mut spans: FxHashMap<(u32, u32), Vec<u32>> = FxHashMap::default();
+        let mut spans = Vec::new();
         for Candidate {
             scope,
             callee,
@@ -56,23 +61,30 @@ impl Index {
                     None => continue,
                 },
             };
-            if let Some(Some(name)) = args.get(processor) {
-                if let Binding::Callable(span) = self.lookup(*scope, name) {
-                    spans
-                        .entry((span.start, span.end))
-                        .or_default()
-                        .push(*start);
+            for (reference, name) in args.get(processor).into_iter().flatten() {
+                let mut record = |reference, span: Span| {
+                    bodies.insert(reference, span.start);
+                    spans.push((span.start, span.end, *start));
+                };
+                match self.lookup(*scope, name) {
+                    Binding::Callable(span) => record(*reference, span),
+                    Binding::Choice(index) => {
+                        let choice = &self.choices[index];
+                        for (at, local) in &choice.names {
+                            if let Binding::Callable(span) = self.lookup(choice.scope, local) {
+                                record(*at, span);
+                            }
+                        }
+                        for &span in &choice.inline {
+                            record(span.start, span);
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
-        // A shared callable cannot be assigned one enclosing worker soundly.
-        let mut spans: Vec<_> = spans
-            .into_iter()
-            .filter_map(|((start, end), workers)| {
-                (workers.len() == 1).then(|| (start, end, workers[0]))
-            })
-            .collect();
         spans.sort_unstable();
+        spans.dedup();
         spans
     }
 
@@ -149,6 +161,11 @@ impl Index {
         let init = init.get_inner_expression();
         if let Some(symbol) = id.symbol_id.get() {
             values.insert(symbol, init);
+        }
+        if crate::extract_visitor::arms(init).is_some() {
+            self.insert(id.name.as_str(), Binding::Choice(self.choices.len()));
+            self.choices.push(candidates::Choice::new(self.scope, init));
+            return;
         }
         let span = match init {
             Expression::ArrowFunctionExpression(func) => func.span,

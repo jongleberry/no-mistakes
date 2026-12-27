@@ -7,6 +7,24 @@ pub(crate) struct NativeRouteFact {
     pub implicit_head: bool,
 }
 
+impl NativeRouteFact {
+    // Django path entries have a handler lookup. Python decorators do not.
+    // Keep the case-insensitive Flask converter internal to matching.
+    pub(crate) fn matching_path<'a>(
+        &'a self,
+        handlers: &[(String, String)],
+    ) -> std::borrow::Cow<'a, str> {
+        if self.path.contains("<uuid:")
+            && !handlers
+                .iter()
+                .any(|(path, handler)| path == &self.path && handler == &self.handler)
+        {
+            return self.path.replace("<uuid:", "<uuid-ci:").into();
+        }
+        self.path.as_str().into()
+    }
+}
+
 #[derive(Debug, Clone, Default, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub(crate) struct NativeHttpCallFact {
     pub method: String,

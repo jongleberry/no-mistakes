@@ -16,6 +16,10 @@ impl WarningRecord for crate::tests::Warning {
         &self.file
     }
 
+    fn line(&self) -> Option<u32> {
+        self.line
+    }
+
     fn message(&self) -> &str {
         &self.message
     }

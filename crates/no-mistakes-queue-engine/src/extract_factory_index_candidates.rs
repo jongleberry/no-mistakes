@@ -11,8 +11,8 @@ pub(super) struct Candidate {
     pub constructed: bool,
     /// Which argument is the processor, when no callee name has to resolve first.
     pub processor: Option<usize>,
-    /// The arguments that are plain identifiers.
-    pub args: Vec<Option<String>>,
+    /// Local processor candidates, including either arm of a conditional.
+    pub args: Vec<Vec<(u32, String)>>,
     /// Where the declaration starts, which names the worker.
     pub start: u32,
 }
@@ -41,9 +41,12 @@ impl Index {
         };
         let args = args
             .iter()
-            .map(|arg| match arg.as_expression()?.get_inner_expression() {
-                Expression::Identifier(id) => Some(id.name.to_string()),
-                _ => None,
+            .map(|arg| {
+                let mut names = Vec::new();
+                if let Some(expr) = arg.as_expression() {
+                    processor_names(expr, &mut names);
+                }
+                names
             })
             .collect();
         self.workers.push(Candidate {
@@ -73,24 +76,69 @@ impl Index {
         // Only a `super(...)` call names a processor, and it is where the walk records
         // the worker.
         let mut start = class.span.start;
-        let processor = match shape {
-            Some(ClassWorker::Extends { super_call, .. }) => super_call
-                .inspect(|call| start = call.span.start)
-                .and_then(|call| call.arguments.get(1)?.as_expression())
-                .and_then(|arg| match arg.get_inner_expression() {
-                    Expression::Identifier(id) => Some(id.name.to_string()),
-                    _ => None,
-                }),
-            Some(ClassWorker::Processor { .. }) => None,
+        let mut names = Vec::new();
+        match shape {
+            Some(ClassWorker::Extends {
+                super_call: Some(call),
+                ..
+            }) => {
+                start = call.span.start;
+                if let Some(expr) = call.arguments.get(1).and_then(Argument::as_expression) {
+                    processor_names(expr, &mut names);
+                }
+            }
+            Some(_) => {}
             None => return,
-        };
+        }
         self.workers.push(Candidate {
             scope: self.scope,
             callee: String::new(),
             constructed: true,
             processor: Some(1),
-            args: vec![None, processor],
+            args: vec![Vec::new(), names],
             start,
         });
+    }
+}
+
+fn processor_names(expr: &Expression<'_>, names: &mut Vec<(u32, String)>) {
+    if let Some(pair) = crate::extract_visitor::arms(expr) {
+        for arm in pair {
+            processor_names(arm, names);
+        }
+    } else if let Expression::Identifier(id) = expr.get_inner_expression() {
+        names.push((id.span.start, id.name.to_string()));
+    }
+}
+
+/// Resolve names in the initializer's scope, even if the worker shadows them.
+pub(super) struct Choice {
+    pub scope: usize,
+    pub names: Vec<(u32, String)>,
+    pub inline: Vec<oxc_span::Span>,
+}
+
+impl Choice {
+    pub fn new(scope: usize, expr: &Expression<'_>) -> Self {
+        let mut choice = Self {
+            scope,
+            names: Vec::new(),
+            inline: Vec::new(),
+        };
+        choice.collect(expr);
+        choice
+    }
+
+    fn collect(&mut self, expr: &Expression<'_>) {
+        use oxc_span::GetSpan;
+        if let Some(pair) = crate::extract_visitor::arms(expr) {
+            for arm in pair {
+                self.collect(arm);
+            }
+        } else if expr.get_inner_expression().is_function() {
+            self.inline.push(expr.get_inner_expression().span());
+        } else {
+            processor_names(expr, &mut self.names);
+        }
     }
 }

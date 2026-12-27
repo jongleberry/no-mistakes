@@ -70,9 +70,8 @@ fn resolve_file_jobs(file: &mut FileFacts, resolved: &HashMap<String, Option<Str
         }
         worker.jobs.sort();
         worker.jobs.dedup();
-        if !worker.jobs.is_empty() {
-            worker.wildcard = worker.dynamic_dispatch || unresolved;
-        }
+        worker.dispatch_uncertain |= unresolved;
+        worker.wildcard = worker.dynamic_dispatch || unresolved;
     }
     if file.referenced_job_imports.is_empty() {
         return;

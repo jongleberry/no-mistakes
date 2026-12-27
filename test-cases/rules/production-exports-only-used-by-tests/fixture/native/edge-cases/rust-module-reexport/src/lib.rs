@@ -52,3 +52,26 @@ pub fn duration() {
     use crate::external::plant;
     let _ = plant::default();
 }
+
+mod chained {
+    use crate::api as facade;
+    use facade::crop;
+
+    pub fn run() {
+        crop::graft();
+    }
+}
+mod combined {
+    use crate::tools::*;
+
+    pub fn run() {
+        use crate::external::*;
+        let _ = plant::default();
+    }
+}
+mod conditional;
+pub mod backup {
+    pub mod plant {
+        pub fn default() {}
+    }
+}

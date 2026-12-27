@@ -176,10 +176,14 @@ fn module_bindings(
             if let Some(modules) = aliases.get(&key) { targets.extend_from_slice(modules); }
             shadowed |= explicit.get(&type_key).is_some_and(|bindings| bindings.iter().any(|b| !b.is_cfg_gated));
         }
-        if shadowed || scopes.external_uses.get(&key) == Some(&true) { break; }
+        let external = if is_test { &scopes.external_uses } else { &scopes.prod_external_uses };
+        if shadowed || external.get(&key) == Some(&true) { break; }
         if let Some(globs) = scopes.module_globs.get(&(pref.mod_path.clone(), scope)) {
             for (test, cfg, module) in globs {
                 if *test && !is_test { continue; }
+                if let Some(exports) = idx.exports_cache.get(module) {
+                    shadowed |= !cfg && exports.shadows_module(name, cur, idx);
+                }
                 let mut child = module.clone();
                 child.mod_path.push(name.to_owned());
                 for candidate in descend_modules(child, idx) {

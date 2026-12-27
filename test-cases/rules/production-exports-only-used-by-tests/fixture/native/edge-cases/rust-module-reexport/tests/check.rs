@@ -9,6 +9,8 @@ fn smoke() {
     plant::trim();
     plant::default();
     crop::water();
+    crop::graft();
+    garden::backup::plant::default();
     crop::harvest();
     crop::repot();
     crop::prune();

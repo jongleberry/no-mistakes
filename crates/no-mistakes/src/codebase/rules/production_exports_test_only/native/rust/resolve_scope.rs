@@ -3,7 +3,7 @@ use super::parse_bindings::{LocalShadow, RustNs};
 use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_item_path_all, ScopedMap};
-use super::resolve_reexports::imported_modules;
+use super::resolve_reexports::{imported_modules, ImportPrefixes};
 use super::resolve_scope_pat::{collect_explicit, collect_globs};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use std::collections::{HashMap, HashSet};
@@ -35,6 +35,7 @@ pub(super) struct FileScopes {
     pub(super) prod_explicit: NsScopedMap,
     pub(super) test_explicit: NsScopedMap,
     /// `(mod_path, scope, name) -> has_unconditional_external_use`.
+    pub(super) prod_external_uses: ScopedMap<bool>,
     pub(super) external_uses: HashMap<(Vec<String>, Vec<usize>, String), bool>,
     pub(super) unresolved_globs: HashSet<(Vec<String>, Vec<usize>)>,
     pub(super) prod_mod_aliases: ScopedMap<Vec<ModKey>>,
@@ -73,11 +74,13 @@ impl FileScopes {
             let entry = ScopedBinding { binding: ExplicitBinding::ShadowOnly { is_pat_value: b.is_pat_value }, is_cfg_gated: b.is_cfg_gated };
             push_ns_binding(map, (&b.mod_path, &b.scope, &b.name), b.ns, entry);
         }
+        let prefixes = ImportPrefixes::new(pf);
         for u in &pf.uses {
+            let segments = prefixes.expand(u);
             let is_test = file_is_test || u.in_cfg_test;
             let cur_mod = extend_mod(base_mod, &u.mod_path);
             if u.is_glob {
-                let targets = imported_modules(&cur_mod, &u.segments, ws, idx);
+                let targets = imported_modules(&cur_mod, &segments, ws, idx);
                 for target_mod in &targets {
                     scopes.module_globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, target_mod.clone()));
                     let exports = module_exports(target_mod, idx);
@@ -96,7 +99,7 @@ impl FileScopes {
                 continue;
             }
             let local = u.alias.clone().or_else(|| u.segments.last().cloned()).unwrap_or_default();
-            let resolved_decls = resolve_item_path_all(&cur_mod, &u.segments, ws, idx);
+            let resolved_decls = resolve_item_path_all(&cur_mod, &segments, ws, idx);
             if local == "_" {
                 if !u.is_reexport {
                     for (decl_key, _) in &resolved_decls { on_use(decl_key, &cur_mod, is_test, idx); }
@@ -112,7 +115,7 @@ impl FileScopes {
                 let entry = ScopedBinding { binding: ExplicitBinding::Decl(decl_key), is_cfg_gated: u.is_cfg_gated };
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), ns, entry);
             }
-            for target_mod in imported_modules(&cur_mod, &u.segments, ws, idx) {
+            for target_mod in imported_modules(&cur_mod, &segments, ws, idx) {
                 resolved_any = true;
                 let mod_map = if is_test { &mut scopes.test_mod_aliases } else { &mut scopes.prod_mod_aliases };
                 let list = mod_map.entry((u.mod_path.clone(), u.scope.clone(), local.clone())).or_default();
@@ -122,6 +125,9 @@ impl FileScopes {
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), RustNs::TYPE, entry);
             }
             if !resolved_any {
+                if !is_test && !u.is_cfg_gated {
+                    scopes.prod_external_uses.insert((u.mod_path.clone(), u.scope.clone(), local.clone()), true);
+                }
                 let uncond = scopes.external_uses.entry((u.mod_path.clone(), u.scope.clone(), local)).or_insert(false);
                 if !u.is_cfg_gated { *uncond = true; }
             }

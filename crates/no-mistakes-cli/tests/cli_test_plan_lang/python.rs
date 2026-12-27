@@ -8,6 +8,8 @@ use std::path::Path;
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "language_scope.rs"]
+mod language_scope;
 #[path = "django.rs"]
 mod django;
 

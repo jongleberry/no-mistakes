@@ -1,0 +1,27 @@
+projects:
+  mill:
+    type: server
+    root: .
+    queues:
+      enqueues: ["loom.ts"]
+      workers:
+        [
+          "dye.ts",
+          "vat.ts",
+          "dispatch.ts",
+          "fold.ts",
+          "wrong.ts",
+          "mixed.ts",
+          "finish.ts",
+          "barrel.ts",
+          "factory.ts",
+          "join.ts",
+          "filtered.ts",
+          "namespace.ts",
+          "forward.ts",
+          "spawn.ts",
+        ]
+queues:
+  factories:
+    worker:
+      - { callee: spawn, name: 0, processor: 1 }

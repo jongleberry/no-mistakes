@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["cases/broken.*"]
+      ruleIds: [F401, return-value, errcheck, SA1000]
+      rulePrefixes: [arg-, unused]
+      directives: [eslint-disable]

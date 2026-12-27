@@ -27,6 +27,13 @@ impl RuleOptions {
             .any(|(name, reason)| name.trim().is_empty() || reason.trim().is_empty());
         for (broken, key, detail) in [
             (
+                !self.schema_catalog_path.is_empty()
+                    && !self.use_schema_catalog
+                    && !self.sql_include_locked,
+                "schemaCatalogPath",
+                "schemaCatalogPath requires useSchemaCatalog: true. Remove the path to scan SQL files only",
+            ),
+            (
                 self.advise_narrower_partial_twins && !self.use_schema_catalog,
                 "adviseNarrowerPartialTwins",
                 "adviseNarrowerPartialTwins requires useSchemaCatalog",

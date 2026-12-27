@@ -331,6 +331,11 @@ test("forbidden lint suppression options expose exact directive choices", () => 
     "swiftlint:disable:this",
     "swiftlint:disable:next",
     "swiftlint:disable:previous",
+    "noqa",
+    "ruff: noqa",
+    "type: ignore",
+    "nolint",
+    "lint:ignore",
   ]) {
     assert.ok(declaration.includes(`"${directive}"`));
   }

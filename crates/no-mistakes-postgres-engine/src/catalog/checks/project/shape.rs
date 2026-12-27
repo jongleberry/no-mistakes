@@ -36,7 +36,11 @@ pub(super) fn project_shape(
         }
     };
     if let Some(supplement) = &supplement {
-        reports.conflicts(&supplement.conflicts, input.severity);
+        reports.record_conflicts(
+            &supplement.conflicts,
+            input.severity,
+            input.treatment != ConflictTreatment::Sql,
+        );
     }
     let catalog = match &ordering {
         Some(evidence) => ordering_shape_projection(state, input.schema, evidence)?,

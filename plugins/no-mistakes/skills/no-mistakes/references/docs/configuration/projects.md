@@ -133,9 +133,15 @@ projects:
 ```
 
 `schemaCatalogPath` is optional. When set, it supplies a saved schema supplement
-for facts that migration SQL leaves unknown. A live supplement can instead be
-requested per invocation with `check --connection-env <NAME>`. Conflicts follow
-the check's conflict level and treatment; see
+for facts that migration SQL leaves unknown. A project may share a path
+with SQL-only rules such as `postgres-fk-index` and `postgres-no-offset`.
+Remove `schemaCatalogPath` from those rules' own `options` to avoid a
+configuration error. If no selected check uses a rule-local catalog path,
+the warning explains which checks are inactive.
+
+Request a live supplement with `check --connection-env <NAME>`. Shape and
+naming checks use proven migration values under every conflict treatment.
+See
 [optional schema supplements](../postgres-facts/generated-schema-catalogs.md#optional-schema-supplements).
 Regenerate an incompatible catalog with `postgres catalog` rather than editing
 its format by hand. A project with migration SQL can run the PostgreSQL

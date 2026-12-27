@@ -58,6 +58,14 @@ reason.
 
 PostgreSQL checks retain findings backed by matching migrations when a
 saved catalog is missing. A warning identifies the missing path.
+A rule that cannot read a catalog rejects a local `schemaCatalogPath`.
+A shared project path remains valid for projects that mix SQL and catalog checks.
+
+`--catalog-conflict-treatment` determines how the
+[query and index checks](../postgres-facts/generated-schema-catalogs.md#migration-backed-query-and-index-checks)
+handle disputed facts. Shape and naming checks always use the proven migration
+value, even with `skip`, `both`, or `database`. For those settings the conflict
+message explains which value the finding uses.
 
 The opt-in `entrypoint-effect-barrier` rule proves call paths from configured
 handler entrypoint files to configured effects. A configured cache, viewer, or

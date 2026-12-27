@@ -986,7 +986,8 @@ The opt-in [`coverage-producer-assertion-owner`](../../rules/coverage-producer-a
 The opt-in [`forbidden-lint-suppressions`](../../rules/forbidden-lint-suppressions.md)
 repository check requires explicit `options.files` globs and protects exact
 `ruleIds` or literal `rulePrefixes`. Its default directive selection covers all
-six ESLint/oxlint disable forms. TypeScript suppression directives and blanket
+six ESLint/oxlint disable forms and the C#, Swift, Python and Go forms.
+TypeScript suppression directives and blanket
 lint disables are separate opt-ins through `directives` and
 `banBlanketDisable`; neither widens the configured file scope.
 

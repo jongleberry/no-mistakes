@@ -9,14 +9,18 @@ pub(super) fn application_files(
     options: &options::Options,
     files: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
-    super::application_files_with_inferred(
+    let mut selected = super::application_files_with_inferred(
         root,
         config,
         rule,
         options,
         files,
         &mut Default::default(),
-    )
+    )?;
+    // A supported path still satisfies the selector when its directives are
+    // disabled. Only fact collection and finding projection skip those files.
+    selected.retain(|path| super::source_comments::enabled(path, options));
+    Ok(selected)
 }
 
 pub(super) fn roots(

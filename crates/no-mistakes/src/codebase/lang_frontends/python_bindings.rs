@@ -31,6 +31,7 @@ struct Scope {
 
 struct Reader<'a> {
     file: Names,
+    route_strings: BTreeMap<String, String>,
     monkeypatch: BTreeSet<u32>,
     postponed: bool,
     annotation: bool,

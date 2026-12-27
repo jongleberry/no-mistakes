@@ -87,10 +87,25 @@ impl Walker<'_> {
         syntax::closure(node)
             || matches!(node.kind(), "method_reference" | "block_argument")
             || super::calls::chain(node, self.source).is_some_and(|name| {
-                self.function_values.contains(name.as_str())
-                    && (self.extension != "go"
-                        || !super::scopes::go_local(node, self.source, &name))
+                if self.extension == "go" && node.kind() == "identifier" {
+                    self.go_function_value(node)
+                } else {
+                    self.function_values.contains(name.as_str())
+                }
             })
+    }
+
+    fn go_function_value(&self, mut node: Node<'_>) -> bool {
+        // Resolve aliases at their initializer, before the new binding enters scope.
+        let mut name = super::text(node, self.source);
+        while let Some(value) = super::scopes::go_local(node, self.source, name) {
+            if value.kind() != "identifier" {
+                return matches!(value.kind(), "func_literal" | "function_type");
+            }
+            node = value;
+            name = super::text(value, self.source);
+        }
+        self.function_values.contains(name)
     }
 
     fn walk_callback(&mut self, node: Node<'_>, callee: &str, context: Context) {
@@ -145,18 +160,18 @@ fn callback_index(callee: &str, arity: usize) -> usize {
 }
 
 // Go pairs names and initializers by position in a multi-value declaration.
-pub(super) fn go_closure(node: Node<'_>, field: &str, index: usize) -> bool {
+pub(super) fn go_initializer<'a>(node: Node<'a>, field: &str, index: usize) -> Node<'a> {
     let Some(list) = node.child_by_field_name(field) else {
-        return false;
+        return node;
     };
     let Some(mut expr) = children(list).filter(|item| !item.is_extra()).nth(index) else {
-        return false;
+        return node;
     };
     while expr.kind() == "parenthesized_expression" {
         let Some(inner) = children(expr).find(|item| !item.is_extra()) else {
-            return false;
+            return node;
         };
         expr = inner;
     }
-    expr.kind() == "func_literal"
+    expr
 }

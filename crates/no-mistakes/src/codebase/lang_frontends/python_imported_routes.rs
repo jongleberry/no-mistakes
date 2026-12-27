@@ -1,6 +1,7 @@
 struct Router {
     receiver: String,
     guards: StarGuard,
+    literal_path: bool,
 }
 
 fn local_router(receiver: &str) -> bool {
@@ -65,6 +66,13 @@ fn link_routes(
     scope: &Names,
     gaps: &mut Vec<(PathBuf, String)>,
 ) {
+    for (router, line, handler) in &scope.unreadable_paths {
+        if imported_router(facts, names, modules, source, router).is_some() {
+            gaps.push((source.to_owned(), format!(
+                "Cannot resolve the HTTP decorator path for {handler} on line {line}. HTTP callers may be missing. Use a same-file string constant or run package tests."
+            )));
+        }
+    }
     if scope.imported_routes.is_empty() {
         return;
     }
@@ -73,7 +81,7 @@ fn link_routes(
     for (receiver, route) in &scope.imported_routes {
         if imported_router(facts, names, modules, source, receiver).is_some() {
             routes.push(route.clone());
-        } else {
+        } else if receiver.literal_path {
             unresolved.insert(route.line, &route.handler);
         }
     }

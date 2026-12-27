@@ -9,6 +9,7 @@ impl Names {
     ) -> Self {
         let mut reader = Reader {
             monkeypatch,
+            route_strings: BTreeMap::new(),
             file: Self {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
                 ..Self::default()

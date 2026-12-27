@@ -15,6 +15,8 @@ use rustc_hash::FxHashSet;
 /// - If `defined_pattern` segment is `*` → matches one non-empty segment, or one or more
 ///   remaining segments when it is the final pattern segment
 /// - If `defined_pattern` segment is `**` → matches zero or more remaining segments
+/// - A Django converter preserves literal text on either side. The path
+///   converter may consume more than one segment.
 /// - Otherwise: exact string equality (case-sensitive)
 pub fn matches(reference: &str, defined_pattern: &str) -> bool {
     // Strip query and fragment from reference
@@ -54,7 +56,7 @@ fn matches_segments(reference: &[&str], defined: &[&str]) -> bool {
 
 #[derive(Default)]
 struct SegmentMatcher {
-    failed_optional_states: FxHashSet<(usize, usize)>,
+    failed_states: FxHashSet<(usize, usize)>,
 }
 
 impl SegmentMatcher {
@@ -67,7 +69,9 @@ impl SegmentMatcher {
                 self.matches_optional(reference, rest)
             }
             (["**"], _) => true,
-            (["*"], [segment]) => is_dynamic_definition_segment(segment),
+            (["*"], [segment]) => {
+                is_dynamic_definition_segment(segment) || segment.starts_with("<path:")
+            }
             (["*"], _) => false,
             (reference, ["**", def_rest @ ..]) => {
                 def_rest.is_empty()
@@ -83,37 +87,86 @@ impl SegmentMatcher {
                 reference.iter().all(|part| !part.is_empty())
             }
             ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-                if def_head.starts_with(':') && !ref_head.is_empty() =>
-            {
-                self.matches(ref_rest, def_rest)
-            }
-            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-                if *ref_head == "*" && is_dynamic_definition_segment(def_head) =>
+                if single_segment_matches(ref_head, def_head) =>
             {
                 self.matches(ref_rest, def_rest)
             }
             ([ref_head, ref_rest @ ..], ["*", def_rest @ ..]) if !ref_head.is_empty() => {
                 def_rest.is_empty() || self.matches(ref_rest, def_rest)
             }
-            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..]) if ref_head == def_head => {
-                self.matches(ref_rest, def_rest)
+            (reference, [segment, rest @ ..]) if segment.contains('<') => {
+                self.converter(reference, segment, rest)
             }
             _ => false,
         }
     }
 
+    fn converter(&mut self, reference: &[&str], segment: &str, rest: &[&str]) -> bool {
+        let Some((prefix, capture)) = segment.split_once('<') else {
+            return false;
+        };
+        let Some((parameter, suffix)) = capture.split_once('>') else {
+            return false;
+        };
+        let kind = parameter.split_once(':').map_or("str", |(kind, _)| kind);
+        let Some(first) = reference[0].strip_prefix(prefix) else {
+            return false;
+        };
+        if kind == "path" {
+            // A path can stop at any segment boundary before a literal tail.
+            // Memoize failed suffixes when several converters share a route.
+            let state = (reference.len(), rest.len() + 1);
+            if self.failed_states.contains(&state) {
+                return false;
+            }
+            for (i, part) in reference.iter().enumerate() {
+                if part.is_empty() {
+                    break;
+                }
+                let last = if i == 0 { first } else { part };
+                if last
+                    .strip_suffix(suffix)
+                    .is_some_and(|s| i > 0 || !s.is_empty())
+                    && self.matches(&reference[i + 1..], rest)
+                {
+                    return true;
+                }
+            }
+            self.failed_states.insert(state);
+            return false;
+        }
+        let Some(value) = first.strip_suffix(suffix).filter(|s| !s.is_empty()) else {
+            return false;
+        };
+        let valid = match kind {
+            "int" => value.bytes().all(|b| b.is_ascii_digit()),
+            "slug" => value
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || matches!(b, b'-' | b'_')),
+            "str" => true,
+            _ => false,
+        };
+        valid && self.matches(&reference[1..], rest)
+    }
+
     fn matches_optional(&mut self, reference: &[&str], rest: &[&str]) -> bool {
-        let state = (reference.len(), rest.len());
-        if self.failed_optional_states.contains(&state) {
+        let state = (reference.len(), rest.len() + 1);
+        if self.failed_states.contains(&state) {
             return false;
         }
         let matched = (!reference[0].is_empty() && self.matches(&reference[1..], rest))
             || self.matches(reference, rest);
         if !matched {
-            self.failed_optional_states.insert(state);
+            self.failed_states.insert(state);
         }
         matched
     }
+}
+
+fn single_segment_matches(reference: &str, defined: &str) -> bool {
+    reference == defined
+        || (defined.starts_with(':') && !reference.is_empty())
+        || (reference == "*" && is_dynamic_definition_segment(defined))
 }
 
 fn is_optional(segment: &str) -> bool {

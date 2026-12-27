@@ -79,20 +79,29 @@ fn analyze_with_policy(
     file: &str,
     policy: Unanalyzable,
 ) -> Vec<super::RuleFinding> {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/query-reached-per-item")
-        .join(directory);
-    let source = std::fs::read_to_string(root.join(file)).unwrap();
     let sinks = [Sink {
         kind: "database".into(),
         module: "db".into(),
         export: "query".into(),
     }];
+    analyze_targets(directory, file, policy, &sinks)
+}
+
+fn analyze_targets(
+    directory: &str,
+    file: &str,
+    policy: Unanalyzable,
+    sinks: &[Sink],
+) -> Vec<super::RuleFinding> {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item")
+        .join(directory);
+    let source = std::fs::read_to_string(root.join(file)).unwrap();
     project(
         file,
         Some(&source),
         file.rsplit_once('.').unwrap().1,
-        &ctx(&sinks, policy),
+        &ctx(sinks, policy),
     )
 }
 
@@ -411,5 +420,48 @@ fn python_named_imports_match_only_the_declaring_module() {
     insta::assert_snapshot!(
         "submodule_imports_exact",
         serde_json::to_string_pretty(&exact).unwrap()
+    );
+}
+
+#[test]
+fn rare_callbacks_distinguish_execution_from_uncertainty() {
+    let directory = "rare-callbacks";
+    let python = analyze_fixture(directory, "py/cases.py");
+    let sinks = [("store", "Query"), ("f", "Sprintf")].map(|(module, export)| Sink {
+        kind: "database".into(),
+        module: module.into(),
+        export: export.into(),
+    });
+    let go = analyze_targets(directory, "web/cases.go", Unanalyzable::Advise, &sinks);
+    assert_eq!(
+        python
+            .iter()
+            .map(|f| (f.line, f.target.is_some()))
+            .collect::<Vec<_>>(),
+        [
+            (14, false),
+            (16, false),
+            (17, true),
+            (18, true),
+            (22, false),
+            (23, false)
+        ]
+    );
+    assert_eq!(
+        go.iter()
+            .map(|f| (f.line, f.import.as_deref().unwrap()))
+            .collect::<Vec<_>>(),
+        [
+            (16, "regexp.MatchReader"),
+            (19, "sort.Slice"),
+            (19, "<callback>"),
+            (22, "<callback>"),
+            (34, "<callback>"),
+            (41, "<callback>"),
+        ]
+    );
+    insta::assert_snapshot!(
+        "rare_callbacks",
+        serde_json::to_string_pretty(&(python, go)).unwrap()
     );
 }

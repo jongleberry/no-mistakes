@@ -51,9 +51,7 @@ impl Reader<'_> {
             if !monkey || !arg.is_name_expr() {
                 return None;
             }
-            self.patch_qualified(arg)?
-                .strip_prefix("<literal>:")
-                .map(str::to_owned)
+            self.route_string(arg)
         });
         let owner = literal.as_deref().and_then(|target| {
             if module || dict {
@@ -119,7 +117,7 @@ impl Reader<'_> {
             let start = self.file.bound.get(local).copied().unwrap_or_default();
             let end = self.file.stars.len();
             if start < end {
-                if let (Some(binding), 0) = self.lookup_binding(local) {
+                if let (Some(binding), 0) = self.patch_binding(local) {
                     if guards.is_empty() {
                         guards.push(Vec::new());
                     }
@@ -136,7 +134,7 @@ impl Reader<'_> {
         guards
     }
 
-    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<Marked<'s>> {
+    fn marked_targets<'s>(&mut self, stmt: &'s Stmt) -> Option<Marked<'s>> {
         let (value, targets) = match stmt {
             Stmt::Assign(assign) => (assign.value.as_ref(), assign.targets.as_slice()),
             Stmt::AnnAssign(assign) => (
@@ -145,12 +143,12 @@ impl Reader<'_> {
             ),
             _ => return None,
         };
-        if let Expr::StringLiteral(literal) = value {
-            return Some((
-                targets,
-                format!("<literal>:{}", literal.value.to_str()),
-                vec![],
-            ));
+        if matches!(value, Expr::StringLiteral(_) | Expr::BinOp(_)) {
+            if let Some(path) = self.route_string(value) {
+                let marker = format!("<string:{}>", self.route_strings.len());
+                self.route_strings.insert(marker.clone(), path);
+                return Some((targets, marker, vec![]));
+            }
         }
         if let Expr::Name(name) = value {
             if let Some(marker) = self

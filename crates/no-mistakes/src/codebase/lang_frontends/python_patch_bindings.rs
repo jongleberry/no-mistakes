@@ -6,7 +6,7 @@ fn provider(binding: Option<&String>) -> Option<&String> {
 impl Reader<'_> {
     fn patch_marker(value: &str) -> bool {
         value.starts_with("<parameter:")
-            || value.starts_with("<literal>:")
+            || value.starts_with("<string:")
             || value.starts_with("<helper:")
             || value.starts_with("<context>")
     }

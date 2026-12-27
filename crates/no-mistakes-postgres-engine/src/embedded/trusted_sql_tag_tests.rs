@@ -158,5 +158,12 @@ fn unlisted_siblings_can_splice_sql_without_becoming_trusted_tags() {
     use EmbeddedSqlKind::{Dynamic, Inline};
     let calls = calls("member-siblings.ts", &tags("@example/db", "sql.unsafe"));
     let kinds: Vec<_> = calls.iter().map(|call| call.kind).collect();
-    assert_eq!(kinds, [Dynamic, Dynamic, Dynamic, Dynamic, Inline]);
+    assert_eq!(&kinds[..5], [Dynamic, Dynamic, Dynamic, Dynamic, Inline]);
+    // Renamed, chained and namespace factories splice SQL. None gains tag trust.
+    assert_eq!(&kinds[5..9], [Dynamic, Dynamic, Dynamic, Dynamic]);
+    // A function result, unrelated namespace export and shadowed tag stay binds.
+    assert_eq!(&kinds[9..], [Inline, Inline, Inline]);
+    for call in &calls[9..] {
+        assert_eq!(call.sql_text.as_deref(), Some("SELECT sql_placeholder_1"));
+    }
 }

@@ -1,4 +1,27 @@
 impl Reader<'_> {
+    // Use the binding at evaluation time. Reassignment, joins and shadowing
+    // invalidate the marker just as they do for a router.
+    fn route_string(&self, value: &Expr) -> Option<String> {
+        match value {
+            Expr::StringLiteral(s) => Some(s.value.to_str().to_owned()),
+            Expr::Name(_) if self.star_guards(value).is_empty() => self
+                .route_strings
+                .get(&self.patch_qualified(value)?)
+                .cloned(),
+            Expr::BinOp(sum) if sum.op == ruff_python_ast::Operator::Add => {
+                let mut left = self.route_string(&sum.left)?;
+                let right = self.route_string(&sum.right)?;
+                // Repeated doubling must not expand a small file without bound.
+                if left.len() + right.len() > 8192 {
+                    return None;
+                }
+                left.push_str(&right);
+                Some(left)
+            }
+            _ => None,
+        }
+    }
+
     fn route(&mut self, expr: &Expr, handler: &str) {
         let Expr::Call(call) = expr else { return };
         let qualified = self.qualified(&call.func);
@@ -20,10 +43,40 @@ impl Reader<'_> {
         ) {
             return;
         }
-        let Some(Expr::StringLiteral(path)) = call.arguments.find_argument_value("path", 0) else {
+        let line = self
+            .file
+            .newlines
+            .partition_point(|end| *end < call.start().to_usize())
+            + 1;
+        let argument = call
+            .arguments
+            .find_argument_value("path", 0)
+            .or_else(|| call.arguments.find_keyword("rule").map(|kw| &kw.value));
+        let mut paths = match call.func.as_ref() {
+            Expr::Attribute(attr) if attr.value.is_name_expr() => self
+                .assignment_identity(&attr.value)
+                .map(|(_, guards)| guards)
+                .unwrap_or_default(),
+            _ => Vec::new(),
+        };
+        let unguarded = paths.is_empty();
+        if unguarded {
+            paths.push(Vec::new());
+        }
+        let Some(path) = argument.and_then(|value| self.route_string(value)) else {
+            for guards in paths {
+                self.file.unreadable_paths.push((
+                    super::Router {
+                        literal_path: false,
+                        receiver: receiver.into(),
+                        guards,
+                    },
+                    line,
+                    handler.into(),
+                ));
+            }
             return;
         };
-        let path = path.value.to_str();
         if !path.is_empty() && !path.starts_with('/') {
             return;
         }
@@ -33,42 +86,23 @@ impl Reader<'_> {
             } else {
                 method.to_ascii_uppercase()
             },
-            path: path.into(),
+            path,
             handler: handler.into(),
-            line: self
-                .file
-                .newlines
-                .partition_point(|end| *end < call.start().to_usize())
-                + 1,
+            line,
             implicit_head: method == "get",
         };
-        if let Expr::Attribute(attr) = call.func.as_ref() {
-            if attr.value.is_name_expr() {
-                if let Some((_, paths)) = self.assignment_identity(&attr.value) {
-                    if !paths.is_empty() {
-                        for guards in paths {
-                            self.file.imported_routes.push((
-                                super::Router {
-                                    receiver: receiver.into(),
-                                    guards,
-                                },
-                                route.clone(),
-                            ));
-                        }
-                        return;
-                    }
-                }
-            }
-        }
-        if super::local_router(receiver) {
+        if unguarded && super::local_router(receiver) {
             self.file.routes.push(route);
-        } else {
+            return;
+        }
+        for guards in paths {
             self.file.imported_routes.push((
                 super::Router {
-                    receiver: receiver.to_owned(),
-                    guards: Vec::new(),
+                    literal_path: matches!(argument, Some(Expr::StringLiteral(_))),
+                    receiver: receiver.into(),
+                    guards,
                 },
-                route,
+                route.clone(),
             ));
         }
     }

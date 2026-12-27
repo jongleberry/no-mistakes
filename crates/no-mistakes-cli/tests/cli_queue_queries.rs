@@ -346,3 +346,47 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         assert!(!warnings.contains("spawn.ts:5 "));
     }
 }
+
+#[test]
+fn queue_local_default_selects_only_the_exported_processor() {
+    let root = fixture("queue-local-default");
+    let options = ["--root", root.to_str().unwrap(), "--format", "json"];
+    for mut args in [
+        vec!["queues", "edges"],
+        vec!["queues", "related", "loom.ts", "--direction", "deps"],
+    ] {
+        args.extend(options);
+        let output = run(&args);
+        assert!(output.status.success());
+        let edges = json(&output);
+        let workers: Vec<_> = edges
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|edge| edge["kind"] == "queue-worker")
+            .map(|edge| (edge["from"].as_str().unwrap(), edge["to"].as_str().unwrap()))
+            .collect();
+        assert_eq!(
+            workers,
+            [
+                ("loom.ts#bleach", "alias.ts"),
+                ("loom.ts#bleach", "late.ts"),
+                ("loom.ts#bleach", "processor.ts")
+            ]
+        );
+        let warnings = String::from_utf8_lossy(&output.stderr);
+        assert!(warnings.contains("worker.ts:5 cannot determine job dispatch"));
+        assert!(!warnings.contains("worker.ts:4 "));
+        assert!(!warnings.contains("worker.ts:7 "));
+    }
+    let mut args = vec!["queues", "check"];
+    args.extend(options);
+    let output = run(&args);
+    assert_eq!(output.status.code(), Some(1));
+    let findings = json(&output);
+    assert_eq!(findings.as_array().unwrap().len(), 2);
+    assert_eq!(findings[0]["kind"], "unmatched-producer");
+    assert_eq!(findings[0]["job"], "wash");
+    assert_eq!(findings[1]["kind"], "unmatched-worker");
+    assert_eq!(findings[1]["job"], "rinse");
+}

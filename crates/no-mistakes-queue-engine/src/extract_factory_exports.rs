@@ -2,8 +2,8 @@ use crate::extract_helpers::{binding_name, export_name, static_string};
 use crate::extract_model::FileData;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
-    Declaration, ExportAllDeclaration, ExportDeclaration, ExportDefaultDeclaration,
-    ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
+    Declaration, ExportAllDeclaration, ExportDeclaration, ExportFromDeclaration,
+    ExportNamedDeclaration, Expression,
 };
 
 pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDeclaration<'_>) {
@@ -117,52 +117,4 @@ pub(crate) fn note_exported_declaration(
         }
         _ => {}
     }
-}
-
-pub(crate) fn note_export_default<'a>(
-    visitor: &mut QueueVisitor<'a>,
-    decl: &ExportDefaultDeclaration<'a>,
-) {
-    match &decl.declaration {
-        ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-            // Outside an inline processor, job_frame only follows a parameter
-            // named job. Silence about another parameter proves nothing.
-            visitor.facts.has_default_function = true;
-            visitor.facts.default_function_name = func.id.as_ref().map(|id| id.name.to_string());
-            visitor.facts.tracked_default_job = func.body.is_some() && tracked_input(&func.params);
-            crate::job_options::note_factory_default_function(visitor, func);
-            visitor.facts.exported_values.insert("default".to_string());
-        }
-        ExportDefaultDeclarationKind::ClassDeclaration(_) => {
-            visitor.facts.exported_values.insert("default".to_string());
-        }
-        ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => {}
-        kind => {
-            if let Some(expr) = kind.as_expression() {
-                if let Expression::Identifier(id) = expr.get_inner_expression() {
-                    visitor.facts.default_export_alias = Some(id.name.to_string());
-                } else {
-                    let expr = expr.get_inner_expression();
-                    let params = match expr {
-                        Expression::ArrowFunctionExpression(arrow) => Some(&arrow.params),
-                        Expression::FunctionExpression(function) => Some(&function.params),
-                        _ => None,
-                    };
-                    if let Some(params) = params {
-                        visitor.facts.has_default_function = true;
-                        visitor.facts.tracked_default_job = tracked_input(params);
-                    }
-                    visitor.note_default_queue(expr);
-                    visitor.facts.exported_values.insert("default".to_string());
-                }
-            }
-        }
-    }
-}
-
-fn tracked_input(params: &oxc_ast::ast::FormalParameters<'_>) -> bool {
-    params
-        .items
-        .first()
-        .is_some_and(|param| binding_name(&param.pattern).as_deref() == Some("job"))
 }

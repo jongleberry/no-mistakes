@@ -3,22 +3,10 @@ use crate::extract_helpers::processor_path;
 use crate::extract_job_id::referenced_symbol;
 use crate::extract_model::ProcessorModule;
 use crate::source::line_number;
-use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression, VariableDeclarator};
-use oxc_ast_visit::Visit;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
 impl<'a> QueueVisitor<'a> {
-    pub(super) fn note_processor_const(&mut self, decl: &VariableDeclarator<'a>) {
-        let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) else {
-            return;
-        };
-        if let Some(symbol) = id.symbol_id.get() {
-            // Keep the initializer in this visit so a shadowed name cannot select another path.
-            self.processor_consts
-                .insert(symbol, self.alloc(init.get_inner_expression()));
-        }
-    }
-
     pub(crate) fn processor_module(&mut self, arg: &Argument<'a>) -> Option<ProcessorModule> {
         let expr = arg.as_expression().map(Expression::get_inner_expression);
         let expr = match expr {

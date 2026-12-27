@@ -38,7 +38,6 @@ impl<'a> QueueVisitor<'a> {
                 }
             }
             if self.binding_is_const {
-                self.note_processor_const(decl);
                 let value = crate::extract_priority::const_nonnegative_integer(
                     init,
                     &self.facts.const_numbers,

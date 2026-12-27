@@ -36,10 +36,15 @@ impl ProcessorModule {
         }
         // Only a local export can alias the declared default function. An
         // export-from with the same spelling selects another module's binding.
+        let Some(default) = &processor.default_function_name else {
+            return false;
+        };
         !processor.export_from.contains_key(export)
-            && processor.reexports.iter().any(|(name, local)| {
-                name == export && processor.default_function_name.as_ref() == Some(local)
-            })
+            && ((export == default && processor.exported_values.contains(export))
+                || processor
+                    .reexports
+                    .iter()
+                    .any(|(name, local)| name == export && default == local))
     }
 
     pub(crate) fn uncertain_dispatch(&self, processor: &super::FileFacts) -> bool {

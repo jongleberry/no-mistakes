@@ -7,6 +7,9 @@ use super::{word, Script, Text, Word};
 use crate::redirect_words::command_words;
 use tree_sitter::Node;
 
+mod tee;
+pub(super) use tee::{write as tee_write, TeeWrite};
+
 /// Names a command may export to later steps. `unknown` means the shape of the
 /// write cannot be read, so any inherited name may change.
 pub struct EnvWrite {
@@ -60,6 +63,22 @@ pub(super) fn read_redirected(source: &Text, node: Node<'_>, script: &mut Script
     };
     if write.unknown || !write.names.is_empty() {
         script.env_writes.push(write);
+    }
+}
+
+pub(super) fn write_from_text(text: &Text) -> EnvWrite {
+    let mut out = EnvWrite {
+        names: Vec::new(),
+        unknown: false,
+    };
+    names_in_text(&text.text, &mut out);
+    out
+}
+
+pub(super) fn unknown_write() -> EnvWrite {
+    EnvWrite {
+        names: Vec::new(),
+        unknown: true,
     }
 }
 

@@ -14,6 +14,10 @@ use crate::launchers::{launcher, Step};
 use tree_sitter::Node;
 pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
 
+pub(super) fn passes_input_through(source: &Text, stage: Node<'_>) -> bool {
+    transparent::transparent(source, stage)
+}
+
 pub(super) enum Consumer {
     Shell,
     Transformed,

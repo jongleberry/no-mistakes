@@ -109,7 +109,7 @@ fn duplicate_target(source: &Text, redirect: Node<'_>, fd1: Target, fd2: Target)
     }
 }
 
-fn is_github_env(text: &str) -> bool {
+pub(super) fn is_github_env(text: &str) -> bool {
     let name = text
         .strip_prefix("${")
         .and_then(|inner| inner.strip_suffix('}'))

@@ -1778,7 +1778,9 @@ canonical call paths and configured effect sinks, including transaction markers
 and batch exemptions. Python uses Ruff, Rust uses syn, and Go, Ruby, PHP,
 Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
-[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
+[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Python recognizes named imports and methods of known built-in containers
+and strings. Go resolves standard library calls from the file's imports.
+Both frontends check for names that shadow built-ins. Detected
 calls with unresolved dispatch and files rejected by a parser follow
 `options.unanalyzable`. Standalone `call-sites` answers from language reference
 facts (one reference-only row per referencing file) for Swift, .NET, Python,

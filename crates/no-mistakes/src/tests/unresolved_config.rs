@@ -73,8 +73,10 @@ pub(super) fn apply(
     plan.warnings.extend(package_warnings(
         &prepared.root,
         &prepared.config,
+        &prepared.visible_paths.source_store_for(&prepared.root),
+        Some(prepared),
         &plan.changed_files,
-    ));
+    )?);
     if args.direct_test_owner {
         return Ok(());
     }
@@ -154,23 +156,44 @@ impl PreparedTestPlanRequest {
 pub(crate) fn package_warnings(
     root: &std::path::Path,
     config: &crate::config::v2::NoMistakesConfig,
+    sources: &crate::codebase::ts_source::SourceStore,
+    prepared: Option<&PreparedTestPlanRequest>,
     files: &[String],
-) -> Vec<Warning> {
-    files
-        .iter()
-        .filter_map(|file| {
-            let path = crate::config::resolve(root, std::path::Path::new(file));
-            // Cargo discovers workspace members and shared inputs from the root manifest.
-            if file.ends_with(".rs") && root.join("Cargo.toml").is_file() {
-                return None;
+) -> Result<Vec<Warning>> {
+    let mut warnings = Vec::new();
+    for file in files {
+        let path = crate::config::resolve(root, std::path::Path::new(file));
+        let mut cargo = None;
+        if file.ends_with(".rs") {
+            let packages = &config.tests.rust.packages;
+            if packages.is_empty()
+                && sources
+                    .inventory()
+                    .id_for_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                        root,
+                        "Cargo.toml",
+                    ))
+                    .is_some()
+            {
+                continue;
             }
-            let message = crate::codebase::lang_frontends::package_scope::gap(root, config, &path)?;
-            Some(Warning {
-                r#type: "unconfigured-language".into(),
+            if !packages.is_empty() {
+                // A target can live outside its crate directory.
+                if let Some(request) = prepared {
+                    cargo = Some(request.graph()?.rust_test_facts());
+                }
+            }
+        }
+        if let Some(message) =
+            crate::codebase::lang_frontends::package_scope::gap(root, config, &path, sources, cargo)
+        {
+            warnings.push(Warning {
+                r#type: warning_type(TsConfigDiagnosticKind::UnconfiguredLanguage).into(),
                 file: file.clone(),
                 message,
                 line: None,
-            })
-        })
-        .collect()
+            });
+        }
+    }
+    Ok(warnings)
 }

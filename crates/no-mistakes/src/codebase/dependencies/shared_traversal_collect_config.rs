@@ -7,7 +7,7 @@ fn configuration_diagnostics(
     let mut diagnostics = Vec::new();
     diagnostics.extend(roots.iter().filter_map(NodeId::as_file).filter_map(|file| {
         use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
-        let detail = crate::codebase::lang_frontends::package_scope::gap(&shared.root, &shared.config, file)?;
+        let detail = crate::codebase::lang_frontends::package_scope::gap(&shared.root, &shared.config, file, &shared.dataset.sources_for(&shared.root), None)?;
         Some(TsConfigDiagnostic {
             kind: TsConfigDiagnosticKind::UnconfiguredLanguage,
             file: Some(file.to_owned()), config: None, line: None, detail, candidates: Vec::new(),

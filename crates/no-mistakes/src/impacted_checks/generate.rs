@@ -53,16 +53,18 @@ fn generate_impacted_checks_with_timing_and_cache(
 
     let mut checks: Vec<CheckCommand> = Vec::new();
     let mut warnings: Vec<Warning> = prepared.unknown_files().to_vec();
+    let mut fallback_triggered = false;
+    let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
+
     if !args.generic_only {
         warnings.extend(crate::tests::unresolved_config::package_warnings(
             prepared.root(),
             prepared.config(),
+            &prepared.source_store(),
+            prepared.prepared_request(),
             &prepared.changed_files,
-        ));
+        )?);
     }
-    let mut fallback_triggered = false;
-    let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
-
     if let Some(request) = prepared.prepared_request() {
         if !frameworks.is_empty() {
             for framework in &frameworks {

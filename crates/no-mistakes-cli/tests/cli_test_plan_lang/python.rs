@@ -342,9 +342,17 @@ fn unconfigured_language_reports_setting() {
         assert!(output.contains("tests.python.packages"), "{output}");
     }
     let root = root.join("mixed");
+    for args in [
+        &["impacted-checks", "excluded/src/lib.rs", "--format", "json"][..],
+        &["tests", "plan", "cargo", "--changed-file", "excluded/src/lib.rs", "--format", "json"],
+    ] {
+        let report = query(&root, DEFAULT, args);
+        assert!(report.contains("unconfigured-language") && report.contains("tests.rust.packages"), "{report}");
+    }
     for (file, setting) in [
         ("other.py", "tests.python.packages"),
         ("other.go", "tests.go.modules"),
+        ("included/nested/file.go", "tests.go.modules"),
         ("other.rb", "tests.rails.apps"),
         ("other.php", "tests.php.apps"),
         ("included/a.py", ""),

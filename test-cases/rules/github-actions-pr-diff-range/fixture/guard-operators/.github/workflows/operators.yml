@@ -1,0 +1,63 @@
+on: [pull_request, merge_group]
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo "no base" >&2
+            exit 0
+          fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch origin 2>&1
+          if [ -z "$BASE" ]; then exit 0; fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo "no base & no diff | skipping"
+            exit 0
+          fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; # skip empty refs | merge groups
+          then
+            echo "no base" # log & skip
+            exit 0 # skip | nothing to compare
+          fi # PRs & forks continue
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            ./check.sh && exit 0
+          fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            ./check.sh || exit 1
+          fi
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            echo "no base"
+            exit 0
+          fi | tee check.log
+          echo "$BASE"
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          git fetch origin && if [ -z "$BASE" ]; then exit 0; fi
+          echo "$BASE"

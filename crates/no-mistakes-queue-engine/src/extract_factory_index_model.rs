@@ -1,5 +1,7 @@
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{BindingIdentifier, VariableDeclaration};
+use oxc_ast::ast::{
+    BindingIdentifier, BindingPattern, Expression, VariableDeclaration, VariableDeclarator,
+};
 use oxc_ast_visit::Visit;
 use oxc_span::Span;
 
@@ -129,5 +131,30 @@ impl Index {
                 scope = self.parents[scope];
             }
         }
+    }
+}
+
+pub(super) type ProcessorConsts<'a> = FxHashMap<oxc_syntax::symbol::SymbolId, &'a Expression<'a>>;
+
+impl Index {
+    // Index before visiting workers, since a function can close over a later const.
+    pub(super) fn note_const<'a>(
+        &mut self,
+        values: &mut ProcessorConsts<'a>,
+        decl: &'a VariableDeclarator<'a>,
+    ) {
+        let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) else {
+            return;
+        };
+        let init = init.get_inner_expression();
+        if let Some(symbol) = id.symbol_id.get() {
+            values.insert(symbol, init);
+        }
+        let span = match init {
+            Expression::ArrowFunctionExpression(func) => func.span,
+            Expression::FunctionExpression(func) => func.span,
+            _ => return,
+        };
+        self.insert(id.name.as_str(), Binding::Callable(span));
     }
 }

@@ -371,7 +371,8 @@ For a source layout such as `src/shop/views.py`, include `src` in
 `tests.python.packages` to resolve that same import.
 
 The rule follows plain synchronous helpers in the same file and reports the
-call inside the transaction. To defer a helper, pass a lambda, a
+call inside the transaction. This includes a helper defined and called in
+a module-level transaction. To defer a helper, pass a lambda, a
 `functools.partial`, or a nested function to `transaction.on_commit`.
 Calling the helper while constructing the callback still runs it immediately.
 A nested helper sees captured variables at the call. A publish through a
@@ -398,10 +399,13 @@ operator such as `+=` may consume its operand, the rule uses the
 `unanalyzable` policy. A partial read such as `next(x for x in jobs)` may
 stop before a generator function publishes. The same policy applies when
 an imported adapter or local helper may return a generator argument, or
-when a conditional read may have exhausted the generator.
+when a conditional read may have exhausted the generator. If a branch
+selects between generator functions, consuming the result checks every
+possible generator and reports uncertain publishes through that policy.
 
 After `print(list(jobs))`, `[*jobs]`, a comprehension or unpacking drains
-a generator, another read of `jobs` or its alias stays clean. To defer the
+a generator, another read of `jobs` or its alias stays clean. This also
+applies after a partial read followed by a full one. To defer the
 publish, start iteration after commit.
 
 The check inspects `with` / `async with` blocks and functions decorated with a

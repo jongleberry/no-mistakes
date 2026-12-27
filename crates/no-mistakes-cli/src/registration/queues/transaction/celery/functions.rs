@@ -99,7 +99,10 @@ impl Walker<'_, '_> {
                 .nested
                 .insert(id, (self.effects.current, std::rc::Rc::new(node.clone())));
         }
-        if !self.collect_only && !in_tx.is_active() {
+        // A module helper needs a summary even when defined inside atomic.
+        // Only an invocation should bring those effects into the transaction.
+        let module_helper = !self.in_function && helper.is_some();
+        if !self.collect_only && (!in_tx.is_active() || module_helper) {
             let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
                 acc.enter(b::tx_boundary_state(&d.expression, scope, self.targets))
             });

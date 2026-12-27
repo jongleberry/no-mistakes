@@ -8,12 +8,13 @@ use no_mistakes_dynamodb_engine::python::scope_flow::{
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{CmpOp, Expr, ExprCall};
 use std::collections::HashSet;
+use std::rc::Rc;
 
 pub(super) fn record(expr: &Expr, scope: &mut Scope, conditional: bool) {
-    if scope
-        .values()
-        .any(|value| matches!(value, Binding::Deferred(_)))
-    {
+    if scope.values().any(|value| {
+        matches!(value, Binding::Deferred(_))
+            || matches!(value, Binding::Uncertain(u) if !u.deferred.is_empty())
+    }) {
         // A read before a walrus assignment may refer to an older iterator.
         let mut rebound = HashSet::new();
         collect_walrus(expr, &mut rebound);
@@ -135,15 +136,29 @@ impl<'ast> Visitor<'ast> for Reads<'_> {
 pub(super) fn advance(expr: &Expr, scope: &mut Scope, exhausted: bool) {
     let mut source = resolve_expr(expr, scope);
     while let Some(Binding::Deferred(body)) = source {
+        let updated = if exhausted {
+            Binding::Local
+        } else {
+            Binding::Deferred(body.clone()).combine_uncertain(Binding::Local)
+        };
         for value in scope.values_mut() {
             if matches!(value, Binding::Deferred(other) if *other == body) {
-                *value = if exhausted {
-                    Binding::Local
-                } else {
-                    value.clone().combine_uncertain(Binding::Local)
-                };
+                *value = updated.clone();
             }
         }
         source = body.first.as_deref().cloned();
+    }
+    if let Some(Binding::Uncertain(origin)) = source {
+        if exhausted && !origin.deferred.is_empty() {
+            // Separate adapters can share candidate bodies but have distinct
+            // cursors. Only clear actual aliases of the drained binding.
+            for value in scope.values_mut() {
+                if let Binding::Uncertain(alias) = value {
+                    if Rc::ptr_eq(&origin.deferred, &alias.deferred) {
+                        alias.deferred = Default::default();
+                    }
+                }
+            }
+        }
     }
 }

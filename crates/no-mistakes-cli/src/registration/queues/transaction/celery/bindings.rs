@@ -1,5 +1,5 @@
 pub(super) use super::scope::tx_boundary_state;
-use super::scope::{resolve_uncertain_attr, resolve_uncertain_call, CeleryUncertain};
+use super::scope::{resolve_uncertain_attr, CeleryUncertain};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, StmtImport, StmtImportFrom};
 use std::collections::BTreeMap;
@@ -159,9 +159,7 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
                 super::generators::defer(&Expr::Call(call.clone()), Some(h), scope)
             }
             Some(Binding::Helper(_)) => super::consumers::helper_result(call, scope),
-            Some(Binding::Uncertain(u)) => {
-                resolve_uncertain_call(&u, super::consumers::deferred_arguments(call, scope))
-            }
+            Some(Binding::Uncertain(u)) => super::consumers::uncertain_result(call, scope, &u),
             Some(b) if b.is_external() => Some(super::consumers::external_result(call, scope)),
             _ => None,
         },

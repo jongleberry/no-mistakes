@@ -2,7 +2,7 @@ use super::bindings::{resolve_expr, Binding, Scope};
 use super::calls::CallFinder;
 use super::scope::CeleryUncertain;
 use ruff_python_ast::{CmpOp, Expr, ExprCall, ExprCompare};
-use ruff_text_size::Ranged;
+use std::rc::Rc;
 
 #[derive(Clone, Copy)]
 pub(super) enum Consumption {
@@ -93,6 +93,21 @@ pub(super) fn deferred_arguments(call: &ExprCall, scope: &Scope) -> CeleryUncert
     deferred_inputs(args, scope)
 }
 
+// Keep every candidate, including generators that take no deferred inputs.
+pub(super) fn uncertain_result(
+    call: &ExprCall,
+    scope: &Scope,
+    callee: &CeleryUncertain,
+) -> Option<Binding> {
+    let mut result = deferred_arguments(call, scope);
+    let mut expr = None;
+    for helper in callee.helpers.iter().filter(|h| h.generator) {
+        let node = expr.get_or_insert_with(|| Rc::new(Expr::Call(call.clone())));
+        super::generators::Deferred::call(Rc::clone(node), *helper).insert(&mut result.deferred);
+    }
+    super::scope::resolve_uncertain_call(callee, result)
+}
+
 // The helper can return an argument, even without yielding itself.
 pub(super) fn helper_result(call: &ExprCall, scope: &Scope) -> Option<Binding> {
     let joined = deferred_arguments(call, scope);
@@ -114,9 +129,11 @@ fn deferred_inputs<'a>(inputs: impl Iterator<Item = &'a Expr>, scope: &Scope) ->
     for input in inputs {
         match resolve_expr(input, scope) {
             Some(Binding::Deferred(body)) => {
-                joined.deferred.insert(body.expr.start().to_u32(), body);
+                body.insert(&mut joined.deferred);
             }
-            Some(Binding::Uncertain(u)) => joined.deferred.extend(u.deferred),
+            Some(Binding::Uncertain(u)) => {
+                Rc::make_mut(&mut joined.deferred).extend(Rc::unwrap_or_clone(u.deferred));
+            }
             _ => {}
         }
     }

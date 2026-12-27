@@ -193,3 +193,69 @@ def conditional_reads(items, flag):
         list(changed)
         list(hidden)
         list(conditional)
+
+
+def preview(items):
+    yield items
+
+
+def plain(items):
+    return []
+
+
+def dispatch_alternatives(items, flag):
+    chosen = schedule
+    mixed = schedule
+    if flag:
+        chosen = preview
+        mixed = plain
+    later = chosen(items)
+    with transaction.atomic():
+        chosen(items)
+        mixed(items)
+        list(chosen(items))
+        list(mixed(items))
+        list(later)
+        list(preview(items))
+
+
+def local_alternatives(items, flag):
+    def dry_run():
+        yield 1
+
+    def publish():
+        yield send_receipt.delay(2)
+
+    selected = dry_run
+    if flag:
+        selected = publish
+    with transaction.atomic():
+        list(selected())
+
+
+def drain_after_partial(items, flag):
+    jobs = schedule(items)
+    alias = jobs
+    next(jobs)
+    list(alias)
+    maybe = schedule(items)
+    next(maybe)
+    if flag:
+        list(maybe)
+    with transaction.atomic():
+        list(jobs)
+        list(alias)
+        list(maybe)
+        list(schedule(items))
+
+
+def enqueue_async(items):
+    yield send_receipt.apply_async(args=[items])
+
+
+def two_publishers(items, flag):
+    selected = schedule
+    if flag:
+        selected = enqueue_async
+    with transaction.atomic():
+        list(selected(items))

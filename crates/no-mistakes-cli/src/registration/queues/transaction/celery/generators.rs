@@ -11,11 +11,30 @@ use ruff_python_ast::{Expr, Stmt};
 use ruff_text_size::Ranged;
 use std::rc::Rc;
 
+// Uncertain calls can select different generators at one source location.
+// A cloned binding shares its set with aliases until a branch changes it.
+pub(super) type Origins = Rc<std::collections::BTreeMap<(u32, Option<u32>), Deferred>>;
+
 #[derive(Clone, Debug)]
 pub(super) struct Deferred {
     pub(super) expr: Rc<Expr>,
     helper: Option<Helper>,
     pub(super) first: Option<Rc<Binding>>,
+}
+
+impl Deferred {
+    pub(super) fn insert(self, origins: &mut Origins) {
+        let key = (self.expr.start().to_u32(), self.helper.map(|h| h.id));
+        Rc::make_mut(origins).insert(key, self);
+    }
+
+    pub(super) fn call(expr: Rc<Expr>, helper: Helper) -> Self {
+        Self {
+            expr,
+            helper: Some(helper),
+            first: None,
+        }
+    }
 }
 
 // Within a file the source range identifies this generator expression or

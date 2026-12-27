@@ -8,3 +8,4 @@ def test_dynamic(monkeypatch):
     patch(target + ".store")
     monkeypatch.delattr(target + ".store")
     load(".cache", target)
+    patch("isolated.views.store")

@@ -10,3 +10,4 @@ def test_replaced():
     target = "shop.cache.store"
     assert patch(target)
     assert alias("shop.cache.store")
+    assert patch("shadowed.views.store")

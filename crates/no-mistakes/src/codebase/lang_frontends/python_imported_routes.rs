@@ -15,11 +15,12 @@ fn imported_router<'a>(
             return None;
         }
         let scope = names.get(provider)?;
-        if scope.bound.get(object).copied()? < scope.stars.len() {
-            return None;
-        }
-        receiver = scope.aliases.get(object)?;
-        source = provider;
+        let start = *scope.bound.get(object)?;
+        let (owner, visible) =
+            star_alias(modules, names, provider, object, scope.stars.get(start..)?)?
+                .unwrap_or((provider, scope));
+        receiver = visible.aliases.get(object)?;
+        source = owner;
     }
     Some(())
 }

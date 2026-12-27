@@ -450,6 +450,7 @@ fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
     let warnings = report["warnings"].as_array().unwrap();
     assert!(warnings.iter().all(|w| w["file"] == "tests/test_dynamic.py"), "{warnings:?}");
     assert_eq!(warnings.iter().filter(|w| w["message"].as_str().unwrap().contains("importlib.import_module")).count(), 2);
+    assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains("isolated")), "{warnings:?}");
     for api in ["importlib.import_module", "unittest.mock.patch", "monkeypatch.delattr"] {
         assert!(warnings.iter().any(|w| w["type"] == "python-import-unresolved"
             && w["message"].as_str().unwrap().contains(api)), "{warnings:?}");

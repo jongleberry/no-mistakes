@@ -7,7 +7,9 @@ use std::collections::HashMap;
 
 mod bindings;
 mod calls;
+pub mod computed;
 mod context;
+mod variables;
 
 mod fixture_writes;
 mod project_base;
@@ -36,28 +38,16 @@ pub(super) struct UrlVisitor<'a, 'h> {
 }
 
 impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
+    fn visit_statements(
+        &mut self,
+        statements: &oxc_allocator::Vec<'a, oxc_ast::ast::Statement<'a>>,
+    ) {
+        self.test_bindings.computed.declarations(statements);
+        walk::walk_statements(self, statements);
+    }
+
     fn visit_variable_declarator(&mut self, declaration: &oxc_ast::ast::VariableDeclarator<'a>) {
-        use oxc_ast::ast::{BindingPattern, Expression};
-        if let BindingPattern::BindingIdentifier(binding) = &declaration.id {
-            if let Some(value) = declaration
-                .init
-                .as_ref()
-                .map(Expression::get_inner_expression)
-            {
-                if let Some(id) = binding.symbol_id.get() {
-                    self.test_bindings.remember(id, value, self.scope);
-                }
-                let classify = |bindings: &Receivers, inherit| {
-                    project_base::derived_test(value, bindings, self.scope, inherit)
-                };
-                if classify(&self.test_bindings, false) {
-                    if classify(&self.project_bindings, true) {
-                        self.project_bindings.direct.extend(binding.symbol_id.get());
-                    }
-                    self.test_bindings.direct.extend(binding.symbol_id.get());
-                }
-            }
-        }
+        self.remember_declaration(declaration);
         walk::walk_variable_declarator(self, declaration);
     }
 

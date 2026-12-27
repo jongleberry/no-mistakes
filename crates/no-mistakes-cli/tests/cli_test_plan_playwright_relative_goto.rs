@@ -480,3 +480,6 @@ fn removed_page_hints_keep_the_project_directory() {
         assert_eq!(selected, expected, "{plan}");
     }
 }
+
+#[path = "cli_test_plan_playwright_computed_use.rs"]
+mod computed_use;

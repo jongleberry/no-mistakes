@@ -8,6 +8,7 @@ pub(super) struct Receivers {
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
     pub(super) uses: Vec<SuiteUse>,
+    pub(super) computed: super::computed::Computed,
     options: Vec<SymbolId>,
     safe_keys: Vec<SymbolId>,
 }
@@ -29,6 +30,7 @@ impl Receivers {
     }
 
     pub(super) fn remember(&mut self, id: SymbolId, value: &Expression<'_>, scope: &Scoping) {
+        self.computed.remember(id, value, scope);
         if self.safe_key(value, scope) {
             self.safe_keys.push(id);
         }
@@ -155,7 +157,7 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
     pub receiver: String,
-    pub argument: String,
+    pub argument: super::computed::SuiteOptions,
     pub suite_path: Vec<u32>,
     pub line: u32,
 }
@@ -164,14 +166,18 @@ impl super::UrlVisitor<'_, '_> {
     pub(super) fn imported_use(&mut self, call: &oxc_ast::ast::CallExpression<'_>) -> Option<()> {
         let member = call.callee.get_inner_expression().as_member_expression()?;
         let receiver = stable_symbol(member.object(), self.scope)?;
-        let argument = stable_symbol(call.arguments.first()?.as_expression()?, self.scope)?;
+        let value = call.arguments.first()?.as_expression()?;
         let bindings = &mut self.test_bindings;
-        if bindings.option_receivers.contains(&receiver)
-            && bindings.option_receivers.contains(&argument)
-        {
+        if bindings.option_receivers.contains(&receiver) {
+            let argument = bindings.computed.options(value, self.scope).or_else(|| {
+                let id = stable_symbol(value, self.scope)?;
+                bindings.option_receivers.contains(&id).then(|| {
+                    super::computed::SuiteOptions::Imported(self.scope.symbol_name(id).to_string())
+                })
+            })?;
             bindings.uses.push(SuiteUse {
                 receiver: self.scope.symbol_name(receiver).to_string(),
-                argument: self.scope.symbol_name(argument).to_string(),
+                argument,
                 suite_path: self.suite_path.clone(),
                 line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                     self.source,

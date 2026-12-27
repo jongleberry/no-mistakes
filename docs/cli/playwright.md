@@ -47,6 +47,14 @@ The mount applies at a segment boundary. Paths outside it, such as `/guide`
 and `/docs2/guide`, do not cover the mounted app. Projects with an origin-only
 base URL keep their existing route matching.
 
+An imported Playwright test can set suite options with a local or imported
+function that returns an object literal. If `cartTest.use(getOptions())`
+sets the base to `https://example.org/cart/`, a relative visit to `tools`
+can cover `/cart/tools` in that suite and its descendants. Sibling suites
+keep their own base. A function that only sets the locale keeps the project
+base. An unreadable result keeps the visit and warns. Plans also retain
+the original project route so existing selections survive.
+
 A wrapped config without a `basePath` keeps the full resolved path. When a
 runtime value or an unknown spread could change which page opens, coverage
 reports the uncertainty once at the config. Visits that reach the same page

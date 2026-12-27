@@ -1,3 +1,6 @@
+use no_mistakes_playwright::playwright_urls::computed::{
+    factory_options, function_options, SuiteOptions,
+};
 use no_mistakes_playwright::playwright_urls::overrides_project_page;
 use oxc_ast::ast::{
     BindingPattern, Declaration, Expression, ObjectPropertyKind, Program, Statement,
@@ -9,6 +12,7 @@ pub(in super::super) enum Binding {
     Local(String),
     Object(bool),
     Factory(String),
+    Function(SuiteOptions),
 }
 
 pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
@@ -16,6 +20,20 @@ pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
     for statement in &program.body {
         let decl = match statement {
             Statement::ExportDeclaration(export) => &export.declaration,
+            Statement::ExportDefaultDeclaration(export) => {
+                match &export.declaration {
+                    oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
+                        let name = f.id.as_ref().map_or("default", |id| id.name.as_str());
+                        result.insert(name.to_owned(), Binding::Function(function_options(f)));
+                    }
+                    expr => {
+                        if let Some(options) = expr.as_expression().and_then(factory_options) {
+                            result.insert("default".to_owned(), Binding::Function(options));
+                        }
+                    }
+                }
+                continue;
+            }
             _ => {
                 let Some(decl) = statement.as_declaration() else {
                     continue;
@@ -23,6 +41,11 @@ pub(in super::super) fn bindings(program: &Program<'_>) -> Bindings {
                 decl
             }
         };
+        if let Declaration::FunctionDeclaration(f) = decl {
+            if let Some(id) = &f.id {
+                result.insert(id.name.to_string(), Binding::Function(function_options(f)));
+            }
+        }
         let Declaration::VariableDeclaration(vars) = decl else {
             continue;
         };
@@ -72,9 +95,9 @@ fn binding(expr: &Expression<'_>) -> Option<Binding> {
             (member.static_property_name()?.as_str()? == "extend")
                 .then(|| Binding::Local(id.name.to_string()))
         }
-        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => {
-            Some(Binding::Object(false))
-        }
+        Expression::ArrowFunctionExpression(_) | Expression::FunctionExpression(_) => Some(
+            Binding::Function(factory_options(expr).unwrap_or(SuiteOptions::Unknown)),
+        ),
         _ => None,
     }
 }

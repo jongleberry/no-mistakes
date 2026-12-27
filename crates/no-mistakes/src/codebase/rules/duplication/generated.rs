@@ -7,7 +7,7 @@ use std::sync::LazyLock;
 pub(super) fn generated(language: DuplicationLanguage, source: &str) -> bool {
     static GO: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
-            r"\A(?:[ \t]*(?://[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/)?\r?\n)*",
+            r"\A(?:[ \t]*(?://[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/[ \t]*)?\r?\n)*",
             r"// Code generated [^\n]* DO NOT EDIT\.(?:\r?\n|\z)"
         ))
         .unwrap()

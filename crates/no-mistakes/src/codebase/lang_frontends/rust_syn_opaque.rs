@@ -23,14 +23,17 @@ pub(super) fn is_parsed_std_macro(path: &Path) -> bool {
     is_parsed_std_macro_name(&name)
 }
 
-pub(super) fn is_parsed_std_macro_dotted(dotted: &str) -> bool {
-    if let Some((prefix, last)) = dotted.split_once('.') {
-        if (prefix != "std" && prefix != "core") || last.contains('.') || last == "format" {
-            return false;
+pub(super) fn is_parsed_std_macro_dotted(dotted: &str, tokens: &proc_macro2::TokenStream) -> bool {
+    let name = match dotted.split_once('.') {
+        Some((prefix, last)) => {
+            if (prefix != "std" && prefix != "core") || last.contains('.') || last == "format" {
+                return false;
+            }
+            last
         }
-        return is_parsed_std_macro_name(last);
-    }
-    is_parsed_std_macro_name(dotted)
+        None => dotted,
+    };
+    is_parsed_std_macro_name(name) && std_macro_args_parse_name(name, tokens)
 }
 
 fn is_parsed_std_macro_name(name: &str) -> bool {
@@ -112,12 +115,15 @@ pub(super) fn record_opaque_macro(
 }
 
 fn std_macro_args_parse(path: &Path, tokens: &proc_macro2::TokenStream) -> bool {
-    use syn::parse::Parser;
     let Some(last) = path.segments.last() else {
         return false;
     };
-    let name = last.ident.to_string();
-    if matches!(name.as_str(), "include" | "include_bytes" | "include_str") {
+    std_macro_args_parse_name(&last.ident.to_string(), tokens)
+}
+
+fn std_macro_args_parse_name(name: &str, tokens: &proc_macro2::TokenStream) -> bool {
+    use syn::parse::Parser;
+    if matches!(name, "include" | "include_bytes" | "include_str") {
         return true;
     }
     if name == "matches" {

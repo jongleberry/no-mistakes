@@ -34,9 +34,10 @@ impl RefVisitor<'_, '_> {
                     {
                         if let Some(TokenTree::Group(group)) = trees.get(idx + 2) {
                             let prev = self.in_opaque;
-                            self.in_opaque =
-                                prev || !super::opaque::is_parsed_std_macro_dotted(&self.path);
-                            self.record_token_idents(group.stream(), None);
+                            let stream = group.stream();
+                            self.in_opaque = prev
+                                || !super::opaque::is_parsed_std_macro_dotted(&self.path, &stream);
+                            self.record_token_idents(stream, None);
                             self.in_opaque = prev;
                             idx += 2;
                         }

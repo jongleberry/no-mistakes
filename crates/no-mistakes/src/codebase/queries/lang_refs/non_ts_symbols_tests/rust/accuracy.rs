@@ -38,6 +38,7 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
         vec![
             "src/consumer.rs",
             "src/nested_macro_caller.rs",
+            "src/nested_shadowed_caller.rs",
             "src/shadowed_macro_caller.rs",
             "src/std_fmt_caller.rs",
         ]

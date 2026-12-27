@@ -4,6 +4,7 @@ pub mod consumer;
 pub mod faults;
 pub mod joiner;
 pub mod nested_macro_caller;
+pub mod nested_shadowed_caller;
 pub mod shadowed_macro_caller;
 pub mod std_fmt_caller;
 

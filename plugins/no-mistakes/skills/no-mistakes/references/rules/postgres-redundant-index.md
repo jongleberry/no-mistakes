@@ -43,7 +43,9 @@ index's included columns. Catalog findings identify the index in
 `schema.json`. Use `allowedIndexes` for catalog findings, including
 index-specific analysis failures. An unused entry is unverified when catalog
 analysis is incomplete. Expression keys and keys with unsupported ordering,
-operator classes, or collations report as unanalyzable. Migration directives
+operator classes, or collations can report as unanalyzable. When the same
+keys and predicate have peers, the rule first excludes incompatible pairs.
+Migration directives
 suppress SQL-file findings and may suppress a narrower-partial-twin advisory
 when its creator is identified in the configured migration files.
 
@@ -145,7 +147,11 @@ Two unique indexes are both retained because either may enforce a constraint
 or support a foreign key.
 
 In SQL-file mode the equal-key check tracks each creation statement, including
-implicit indexes created by constraints. Matching expression text does not
+implicit indexes created by constraints. In both modes, compare every key's
+operator class, direction and NULL placement before investigating expression
+equivalence. For example, keep both `LOWER(a)` and `LOWER(a) text_pattern_ops`.
+A single key under a unique or constraint index can be read backwards only
+when direction and NULL placement reverse together. Matching expression text does not
 prove equivalent keys. SQL mode routes those pairs through
 `options.unanalyzable`. The same applies to matching partial predicates that
 call a function outside the recognized PostgreSQL built-ins. Different

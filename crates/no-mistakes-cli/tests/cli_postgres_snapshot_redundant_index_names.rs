@@ -84,3 +84,15 @@ fn postgres_migration_replay_guards_check_json_snapshot() {
     });
     assert_saved_fixture("postgres_migration_replay_guards", &cases);
 }
+
+#[test]
+fn postgres_expression_ordering_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "expression-ordering");
+    assert_saved_fixture(
+        "postgres_expression_ordering",
+        &[
+            ("sql", root.clone(), root.join(".no-mistakes.yml")),
+            ("catalog", root.clone(), root.join("catalog.yml")),
+        ],
+    );
+}

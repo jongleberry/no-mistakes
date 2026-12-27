@@ -1,4 +1,4 @@
-use super::super::redundancy::{coverage, LiveIndex};
+use super::super::redundancy::{coverage, expression_pair, LiveIndex};
 use super::super::{MigrationRunner, RunnerSession, RunnerTransaction};
 use super::Comparison;
 use no_mistakes_postgres_sql::{
@@ -93,7 +93,7 @@ pub(super) fn compare<'s>(
     other: &LiveIndex<'_>,
     resolve: &impl Fn(&LiveIndex<'_>) -> Option<Resolved<'s>>,
 ) -> Option<Comparison> {
-    let expression = super::super::redundancy::expression_pair(index.index, other.index);
+    let expression = index.index.columns.iter().any(|key| key.name.is_none());
     if !expression {
         coverage(index.index, other.index, true)?;
     }
@@ -117,7 +117,8 @@ pub(super) fn compare<'s>(
         return None;
     }
     if expression {
-        return Some(Comparison::Expression);
+        return expression_pair(index.index, other.index, long.protected)
+            .then_some(Comparison::Expression);
     }
     let kind = coverage(index.index, other.index, long.protected)?;
     if index.index.unbound_predicate_call || other.index.unbound_predicate_call {

@@ -43,6 +43,7 @@ impl ScopeVisitor<'_> {
         // The same tables as a helper summary, so what is quiet there is quiet here.
         let openers = super::library_statements::openers(program, self.executor_options);
         let ctx = ModuleContext {
+            errors: &FxHashSet::default(),
             openers: &openers,
             library_statements: &self.inventory_helpers.library_statements,
             value_uses: &self.inventory_helpers.value_uses,

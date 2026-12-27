@@ -103,3 +103,34 @@ pub(super) fn anchor_call(source: &EmbeddedSqlCall, template: &EmbeddedSqlCall) 
     call.sql_source_offsets = Default::default();
     call
 }
+
+pub(super) fn guards(
+    shared: &mut super::Shared<'_, impl FnMut(&str, &Path) -> Option<PathBuf>>,
+) -> FxHashMap<(PathBuf, usize), FxHashSet<(u32, u32)>> {
+    let mut clean = FxHashMap::default();
+    for (path, file) in shared.files {
+        for (profile, (options, embedded)) in file.postgres().embedded_sql.iter().enumerate() {
+            let helpers = &embedded.inventory_helpers;
+            let mut seen = FxHashSet::default();
+            for &span in helpers
+                .deferred_member_calls
+                .iter()
+                .flat_map(|item| &item.escape_calls)
+            {
+                let Some(callee) = helpers.guard_candidate(span) else {
+                    continue;
+                };
+                if seen.insert(span)
+                    && super::resolve::lookup_helper(shared, path, callee, options)
+                        .is_some_and(|(_, _, helper, _)| helper.is_read_only_guard())
+                {
+                    clean
+                        .entry((path.clone(), profile))
+                        .or_insert_with(FxHashSet::default)
+                        .insert(span);
+                }
+            }
+        }
+    }
+    clean
+}

@@ -12,7 +12,7 @@ pub(super) enum BodySource<'b, 'a> {
 
 pub(super) struct ModuleContext<'a> {
     pub executor_bindings: &'a HashSet<String>,
-
+    pub errors: &'a crate::fx::FxHashSet<u32>,
     pub imported_namespaces: &'a crate::fx::FxHashSet<String>,
     pub library: &'a crate::fx::FxHashSet<String>,
     pub library_statements: &'a super::library_statements::LibraryStatements,
@@ -93,6 +93,7 @@ pub(super) fn summarize_function<'a>(
         ctx,
         out,
         helper: InventoryHelper {
+            read_only_guard: InventoryHelper::prove_guard(params, &body, ctx.errors),
             rest_param,
             ..InventoryHelper::default()
         },

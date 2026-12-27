@@ -6,7 +6,7 @@ use crate::codebase::postgres::embedded::walk::inventory_helpers::{
 };
 use crate::codebase::postgres::{EmbeddedSqlCall, EmbeddedSqlFileFacts, EmbeddedSqlOptions};
 use crate::codebase::ts_source::FileIdMap;
-use crate::fx::{FxHashMap, FxHashSet};
+use crate::fx::FxHashSet;
 use std::path::{Path, PathBuf};
 
 mod deferred;
@@ -30,11 +30,10 @@ pub(super) fn project(
     files: &mut FileIdMap<CheckFileFacts>,
     resolve: impl FnMut(&str, &Path) -> Option<PathBuf>,
 ) {
-    let batches = {
+    let (batches, mut clean_spans) = {
         let mut shared = Shared::new(files, Locator::new(files, resolve));
-        collect_batches(&mut shared)
+        (collect_batches(&mut shared), deferred::guards(&mut shared))
     };
-    let mut clean_spans: FxHashMap<(PathBuf, usize), FxHashSet<(u32, u32)>> = FxHashMap::default();
     for batch in batches {
         if !batch.receiver_escaped {
             clean_spans

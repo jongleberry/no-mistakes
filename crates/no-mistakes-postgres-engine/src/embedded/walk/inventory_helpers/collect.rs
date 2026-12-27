@@ -26,7 +26,8 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let scan = super::body_scan::scan(program);
     let module_objects = super::body_copy::module_objects(program);
     let object_changes = super::object_changes::object_changes(program);
-    let (value_uses, collections) = super::value_uses::value_uses(program);
+    let mut errors = crate::fx::FxHashSet::default();
+    let (value_uses, collections) = super::value_uses::value_uses(program, &mut errors);
     let identity_stores = scan.stores.proven().collect();
     out.value_uses = value_uses.clone();
     out.collections = collections;
@@ -34,6 +35,7 @@ pub(in crate::embedded::walk) fn collect<'a>(
     let statements = out.library_statements.clone();
     let openers = super::library_statements::openers(program, options);
     let ctx = ModuleContext {
+        errors: &errors,
         openers: &openers,
         library_statements: &statements,
         executor_bindings,

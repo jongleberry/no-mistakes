@@ -2,6 +2,20 @@ use super::{bare, owner, qualifier, Inputs, SqlTransformedColumnUseFact};
 use sqlparser::ast::{Expr, Spanned};
 
 impl Inputs<'_, '_, '_> {
+    // Keep a fact for catalog validation even though this value is fixed per inner scan.
+    pub(super) fn outer_bound(&mut self, expr: &Expr) {
+        let at = expr.span().start;
+        let provenance = Provenance::new(expr, self.outer, self.positions, self.bounds);
+        self.transformed(
+            expr,
+            (
+                "outer-bound",
+                (at.line as usize, at.column as usize),
+                &provenance,
+            ),
+        );
+    }
+
     pub(super) fn transformed(
         &mut self,
         expr: &Expr,
@@ -22,7 +36,12 @@ impl Inputs<'_, '_, '_> {
                         && !owner(self.relations, qualifier.as_deref()).0.is_empty())
             })
             .map(|index| &self.probes[index]);
-        let (table, candidate_tables) = owner(self.relations, qualifier.as_deref());
+        let scope = if transformation == "outer-bound" {
+            self.outer
+        } else {
+            self.relations
+        };
+        let (table, candidate_tables) = owner(scope, qualifier.as_deref());
         self.out.push(SqlTransformedColumnUseFact {
             table,
             column,
@@ -43,7 +62,7 @@ impl Inputs<'_, '_, '_> {
             comparison_peer: None,
             expression: provenance.expression.clone(),
             outer_join_residual: false,
-            index_operand: false,
+            index_operand: provenance.index_operand,
             expression_relations: provenance.references.clone(),
             expression_single_relation: provenance.single_relation,
             expression_site,
@@ -91,18 +110,21 @@ pub(super) struct Provenance {
     expression: std::sync::Arc<Expr>,
     references: std::sync::Arc<Vec<crate::statements::SqlTransformedColumnProbeFact>>,
     single_relation: bool,
+    index_operand: bool,
 }
 impl Provenance {
     pub(super) fn new(
         expression: &Expr,
         relations: &[crate::statements::select::uses::scope::BaseRel],
         positions: crate::statements::value::PlaceholderPositions<'_>,
+        bounds: &super::index_operands::Bounds,
     ) -> Self {
         let (references, single_relation) = references(expression, relations, positions);
         Self {
             expression: std::sync::Arc::new(expression.clone()),
             references: std::sync::Arc::new(references),
             single_relation,
+            index_operand: bounds.is_operand(expression),
         }
     }
 }

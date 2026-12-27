@@ -15,14 +15,16 @@ type Transformation<'a> = (&'a str, (usize, usize), &'a columns::Provenance);
 pub(super) fn collect(
     expression: &Expr,
     clause: Clause,
-    (relations, anchors): (&[BaseRel], &[super::anchors::Anchor]),
+    (relations, anchors, outer): (&[BaseRel], &[super::anchors::Anchor], &[BaseRel]),
     probed: Option<&[BaseRel]>,
     positions: PlaceholderPositions<'_>,
     tokens: &[sqlparser::tokenizer::TokenWithSpan],
     out: &mut Vec<SqlTransformedColumnUseFact>,
 ) {
-    let start = out.len();
+    let bounds = index_operands::Bounds::collect(expression, clause, relations, outer, positions);
     Inputs {
+        bounds: &bounds,
+        outer,
         clause,
         relations,
         anchors,
@@ -36,11 +38,12 @@ pub(super) fn collect(
         out,
     }
     .walk(expression, None);
-    index_operands::mark(expression, positions, &mut out[start..]);
 }
 struct Inputs<'a, 'b, 'c> {
     clause: Clause,
     relations: &'a [BaseRel],
+    outer: &'a [BaseRel],
+    bounds: &'a index_operands::Bounds,
     anchors: &'a [super::anchors::Anchor],
     probed: Option<&'a [BaseRel]>,
     probe_value: Option<usize>,
@@ -126,9 +129,9 @@ impl Inputs<'_, '_, '_> {
             Expr::Function(function) => {
                 if !is_aggregate(&function.name) {
                     let name = function.name.to_string();
-                    let expression = transformation
-                        .is_none()
-                        .then(|| columns::Provenance::new(expr, self.relations, self.positions));
+                    let expression = transformation.is_none().then(|| {
+                        columns::Provenance::new(expr, self.relations, self.positions, self.bounds)
+                    });
                     let transform = transformation.unwrap_or_else(|| {
                         let at = function.name.span().start;
                         (
@@ -152,9 +155,9 @@ impl Inputs<'_, '_, '_> {
             Expr::Cast {
                 expr: value, kind, ..
             } => {
-                let expression = transformation
-                    .is_none()
-                    .then(|| columns::Provenance::new(expr, self.relations, self.positions));
+                let expression = transformation.is_none().then(|| {
+                    columns::Provenance::new(expr, self.relations, self.positions, self.bounds)
+                });
                 let transform = transformation.unwrap_or_else(|| {
                     let span = expr.span();
                     let at = super::cast_sites::site(self.tokens, span, kind).unwrap_or(span.start);
@@ -165,6 +168,9 @@ impl Inputs<'_, '_, '_> {
                     )
                 });
                 self.walk(value, Some(transform));
+            }
+            Expr::CompoundIdentifier(_) if self.bounds.is_outer(expr) => {
+                self.outer_bound(expr);
             }
             Expr::Identifier(_) | Expr::CompoundIdentifier(_)
                 if transformation.is_some() && !self.null_test =>

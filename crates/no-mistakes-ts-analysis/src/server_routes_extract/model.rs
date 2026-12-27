@@ -70,9 +70,16 @@ pub struct FileFacts {
 
 #[derive(Debug, Clone)]
 pub enum HonoExport {
-    PathBuilder,
+    PathBuilder(Option<String>),
     Handler,
     Path(String),
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum HonoArgument {
+    Value,
+    VerbCall,
+    UseCall,
 }
 
 /// A first argument from another module may select a path or register a
@@ -84,7 +91,7 @@ pub struct HonoImport {
     pub previous: Option<usize>,
     pub fallback: Option<String>,
     pub select_only: bool,
-    pub called: bool,
+    pub argument: HonoArgument,
     pub sites: Vec<RouteSite>,
 }
 

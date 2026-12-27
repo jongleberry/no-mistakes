@@ -20,7 +20,11 @@ test("one imported test cannot hide one unlinked local test", () => {
 
 for (const entry of readdirSync(join(root, "crates"), { withFileTypes: true })) {
   if (!entry.isDirectory()) continue;
-  if (!entry.name.startsWith("no-mistakes-rules-") && !entry.name.endsWith("-engine")) continue;
+  if (
+    !entry.name.startsWith("no-mistakes-rules-") &&
+    !entry.name.endsWith("-engine") &&
+    !entry.name.endsWith("-rules")
+  ) continue;
   test(`${entry.name} links its own library tests`, () => {
     const report = inventory(join(root, "crates", entry.name, "src"));
     assert.deepEqual(report.unresolved, []);

@@ -16,8 +16,7 @@ use super::{SqlTransformedColumnClause as Clause, SqlTransformedColumnUseFact};
 use crate::erased_visit::VisitErased;
 use scope::base_relations;
 use sqlparser::ast::{
-    Expr, JoinOperator, Query, Select, SelectItem, SetExpr, Statement, TableFactor, TableWithJoins,
-    Visitor,
+    Expr, JoinOperator, Query, Select, SelectItem, SetExpr, Statement, TableWithJoins, Visitor,
 };
 use std::ops::ControlFlow;
 
@@ -68,7 +67,7 @@ impl Collector<'_, '_> {
             expressions::collect(
                 having,
                 Clause::Having,
-                (&relations, &[]),
+                (&relations, &[], &[]),
                 None,
                 self.positions,
                 self.tokens,
@@ -156,7 +155,7 @@ impl Collector<'_, '_> {
         expressions::collect(
             predicate,
             clause,
-            (relations, anchors),
+            (relations, anchors, self.correlated.outer()),
             probe_scope,
             self.positions,
             self.tokens,
@@ -170,15 +169,6 @@ impl Collector<'_, '_> {
             self.positions,
             self.out,
         );
-    }
-
-    fn nested_joins(&mut self, factor: &TableFactor, ctes: &[String]) {
-        if let TableFactor::NestedJoin {
-            table_with_joins, ..
-        } = factor
-        {
-            self.predicates(&[table_with_joins], None, ctes);
-        }
     }
 }
 impl Visitor for Collector<'_, '_> {

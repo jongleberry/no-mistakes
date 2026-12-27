@@ -45,7 +45,22 @@ pub(in super::super) fn reads_probe_row(
     };
     bound
         .visit_erased(&mut ProbeReads {
-            target,
+            target: Some(target),
+            relations,
+            positions,
+            query_depth: 0,
+        })
+        .is_break()
+}
+
+pub(in super::super) fn reads_local_column(
+    operand: &Expr,
+    relations: &[BaseRel],
+    positions: PlaceholderPositions<'_>,
+) -> bool {
+    operand
+        .visit_erased(&mut ProbeReads {
+            target: None,
             relations,
             positions,
             query_depth: 0,
@@ -54,7 +69,7 @@ pub(in super::super) fn reads_probe_row(
 }
 
 struct ProbeReads<'scope, 'positions> {
-    target: &'scope str,
+    target: Option<&'scope str>,
     relations: &'scope [BaseRel],
     positions: PlaceholderPositions<'positions>,
     query_depth: usize,
@@ -76,7 +91,11 @@ impl Visitor for ProbeReads<'_, '_> {
     fn pre_visit_expr(&mut self, expr: &Expr) -> ControlFlow<()> {
         if self.query_depth == 0
             && bare(expr, self.positions).is_some()
-            && occurrence(self.relations, expr) == Some(self.target)
+            && match self.target {
+                Some(target) => occurrence(self.relations, expr) == Some(target),
+                // A bare name may fall through to the outer scope in a subquery.
+                None => qualifier(expr).is_some() && occurrence(self.relations, expr).is_some(),
+            }
         {
             ControlFlow::Break(())
         } else {

@@ -26,6 +26,7 @@ pub(super) enum Place<'ast> {
 pub(super) struct Unread<'ast> {
     pub(super) span: Span,
     pub(super) position: Position,
+    pub(super) may_be_overridden: bool,
     place: Place<'ast>,
 }
 
@@ -34,6 +35,7 @@ impl<'ast> Unread<'ast> {
         Self {
             span,
             position: Position::Config,
+            may_be_overridden: false,
             place,
         }
     }
@@ -145,6 +147,7 @@ impl<'ast> Collector<'_, 'ast> {
                     import: ImportRef::new(&js_literal(module), &module_export_name(name)),
                     called,
                     argument: None,
+                    may_be_overridden: unread.may_be_overridden,
                     members: Vec::new(),
                     module: None,
                 });
@@ -188,6 +191,7 @@ impl<'ast> Collector<'_, 'ast> {
             import: ImportRef::new(&origin.module, name),
             called,
             argument: None,
+            may_be_overridden: unread.may_be_overridden,
             members,
             module: None,
         })

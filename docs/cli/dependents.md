@@ -34,3 +34,6 @@ its default branch. Package key order determines the first matching branch.
 A source that is not UTF-8 keeps its edges when its own compiler accepts it, for
 example a Latin-1 Java or PHP file. A file that cannot be read is named in the
 report, so its missing dependents are not mistaken for an unused target.
+
+Changes to tracked JSON modules in a `fixtures` folder reach their importing
+files. Nested TypeScript callers use their own covering configuration.

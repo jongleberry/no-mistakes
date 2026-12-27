@@ -90,7 +90,7 @@ fn handle_unread(
     }
     if confirmed {
         if !ctx.unread.judged_elsewhere(location) {
-            if let Some(entries) = &location.resolved_projects {
+            if let Some(entries) = imported_projects::resolved(location) {
                 imported_projects::findings(
                     inputs.root,
                     relative,

@@ -13,6 +13,8 @@ function staticMemberName(member) {
 
 function isDynamicReceiverRoot(node) {
   if (node?.type === "CallExpression" || node?.type === "ThisExpression") return true;
+  if (node?.type === "LogicalExpression" || node?.type === "ConditionalExpression") return true;
+  if (node?.type === "MemberExpression") return node.computed;
   if (node?.type === "AwaitExpression") {
     return unwrapExpression(node.argument)?.type === "CallExpression";
   }
@@ -24,7 +26,8 @@ function resolveReceiver(node) {
   let current = unwrapExpression(node);
   while (current?.type === "MemberExpression") {
     const name = staticMemberName(current);
-    if (!name) return null;
+    // An unknown key ends the proven suffix. Never skip over it to join segments.
+    if (!name) break;
     parts.unshift(name);
     current = unwrapExpression(current.object);
   }

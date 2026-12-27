@@ -18,7 +18,7 @@ pub struct Location {
     pub settings_import: Option<SettingsImport>,
     /// The export of a factory module that `Shape::ReadFactory` stands for.
     pub factory: Option<Arc<str>>,
-    /// Entries resolved from an imported repository `const` project list.
+    /// Entries resolved from imported project lists, project objects and identity-wrapper arguments.
     pub resolved_projects: Option<Vec<ImportedLocation>>,
 }
 
@@ -59,6 +59,8 @@ pub struct SettingsImport {
     pub called: bool,
     /// Only applies if the callee is proven to return its argument unchanged.
     pub argument: Option<Vec<Location>>,
+    /// A later Playwright layer may replace retries by project name.
+    pub may_be_overridden: bool,
     /// What it reads from the export: `test` for `base.test`.
     pub members: Vec<String>,
     /// The module, once the request's import resolver has found it.

@@ -100,8 +100,11 @@ fn pass5a_public_wrappers_create_one_request_snapshot() {
         ),
         (react_check, "pub fn run_check_with_tsconfig("),
         (react_check, "pub fn check_enabled("),
-        (include_str!("../../../ci.rs"), "pub fn impact_report("),
-        (include_str!("../../../ci.rs"), "pub fn env_report("),
+        (
+            include_str!("../../../ci/reports.rs"),
+            "pub fn impact_report(",
+        ),
+        (include_str!("../../../ci/reports.rs"), "pub fn env_report("),
         (
             include_str!("../../ci_graph/mod.rs"),
             "pub fn load(root: &Path, ci: &CiConfig)",

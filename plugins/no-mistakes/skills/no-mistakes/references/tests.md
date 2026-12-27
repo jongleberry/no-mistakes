@@ -305,6 +305,11 @@ import or drops top-level code, and also when the component is new. With
 select those pages, although such a change can affect them. Use `--diff` or
 `--base` for it.
 
+For a test that needs the real module, use a literal path with
+`vi.importActual` or `jest.requireActual`. The graph recognizes the runner
+globals and named imports from `vitest` or `@jest/globals`, including renamed
+imports. Check the receiver for a shadowing local binding if a test is missing.
+
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or

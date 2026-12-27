@@ -48,7 +48,7 @@ pub(super) fn parameters<'a>(
             return declarations::find(program, Some(id.name.as_str()))
                 .filter(|function| {
                     use_defaults(&function.params)
-                        || factory_body(function.body.as_deref(), &function.params)
+                        || factory_body(function.body.as_deref(), &function.params, bindings)
                 })
                 .map(|function| function.params.as_ref());
         }
@@ -56,31 +56,41 @@ pub(super) fn parameters<'a>(
     match callee {
         Expression::ArrowFunctionExpression(arrow) => (use_defaults(&arrow.params)
             || match &arrow.body {
-                ArrowFunctionBody::FunctionBody(body) => factory_body(Some(body), &arrow.params),
+                ArrowFunctionBody::FunctionBody(body) => {
+                    factory_body(Some(body), &arrow.params, bindings)
+                }
                 body => body
                     .as_expression()
-                    .is_some_and(|value| factory_value(value, &arrow.params)),
+                    .is_some_and(|value| factory_value(value, &arrow.params, bindings)),
             })
         .then_some(&arrow.params),
         Expression::FunctionExpression(function) => (use_defaults(&function.params)
-            || factory_body(function.body.as_deref(), &function.params))
+            || factory_body(function.body.as_deref(), &function.params, bindings))
         .then_some(&function.params),
         _ => None,
     }
 }
 
-fn factory_body(body: Option<&FunctionBody<'_>>, params: &FormalParameters<'_>) -> bool {
+fn factory_body<'a>(
+    body: Option<&'a FunctionBody<'a>>,
+    params: &FormalParameters<'_>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> bool {
     let Some(body) = body else { return false };
     match body.statements.as_slice() {
         [Statement::ReturnStatement(ret)] => ret
             .argument
             .as_ref()
-            .is_some_and(|value| factory_value(value, params)),
+            .is_some_and(|value| factory_value(value, params, bindings)),
         _ => true,
     }
 }
 
-fn factory_value(value: &Expression<'_>, params: &FormalParameters<'_>) -> bool {
+fn factory_value<'a>(
+    value: &'a Expression<'a>,
+    params: &FormalParameters<'_>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+) -> bool {
     let forwards = |expression: &Expression<'_>| {
         let Expression::Identifier(id) = expression.get_inner_expression() else {
             return false;
@@ -92,19 +102,21 @@ fn factory_value(value: &Expression<'_>, params: &FormalParameters<'_>) -> bool 
             == Some(id.name.as_str())
     };
     if let Expression::ObjectExpression(object) = value.get_inner_expression() {
-        let mut wrapped = false;
-        for property in &object.properties {
-            match property {
-                ObjectPropertyKind::SpreadProperty(spread) => wrapped |= forwards(&spread.argument),
-                ObjectPropertyKind::ObjectProperty(p)
-                    if p.key.is_specific_static_name("basePath") =>
-                {
-                    return true
+        let forwarded: BTreeSet<_> = object
+            .properties
+            .iter()
+            .filter_map(|item| match item {
+                ObjectPropertyKind::SpreadProperty(spread) if forwards(&spread.argument) => {
+                    Some(spread.span.start)
                 }
-                _ => {}
-            }
-        }
-        return !wrapped;
+                _ => None,
+            })
+            .collect();
+        return forwarded.is_empty()
+            || !matches!(
+                super::super::lookup_skipping(object, bindings, "basePath", &forwarded, &mut None),
+                super::super::Property::Absent
+            );
     }
     !forwards(value)
 }

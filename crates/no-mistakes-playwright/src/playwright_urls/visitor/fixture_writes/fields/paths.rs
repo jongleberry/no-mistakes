@@ -33,6 +33,31 @@ impl Visitor<'_> {
             .collect()
     }
 
+    pub(in super::super) fn alias_pattern(
+        &mut self,
+        pattern: &super::BindingPattern<'_>,
+        init: &Expression<'_>,
+    ) {
+        let mut sources = self.member_paths(init);
+        sources.extend(
+            self.sources(init)
+                .into_iter()
+                .map(|root| (Path::new(), root)),
+        );
+        for (suffix, alias) in Fields::bindings(pattern) {
+            for (prefix, root) in &sources {
+                let mut path = prefix.clone();
+                path.extend_from_slice(&suffix);
+                self.helpers
+                    .fields
+                    .paths
+                    .entry(alias)
+                    .or_default()
+                    .push((path, *root));
+            }
+        }
+    }
+
     pub(in super::super) fn alias_path(&mut self, alias: SymbolId, value: &Expression<'_>) {
         let paths = self.member_paths(value);
         if !paths.is_empty() {

@@ -130,6 +130,8 @@ impl<'a> Visit<'a> for Visitor<'_> {
                     }
                 }
             }
+        } else if let Some(init) = &node.init {
+            self.alias_pattern(&node.id, init);
         }
         walk::walk_variable_declarator(self, node);
     }

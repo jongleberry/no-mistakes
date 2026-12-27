@@ -16,15 +16,20 @@ pub(super) struct Fields {
 
 impl Fields {
     pub(super) fn parameter(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
+        self.parameters
+            .entry((id, index))
+            .or_default()
+            .extend(Self::bindings(pattern));
+    }
+
+    fn bindings(pattern: &BindingPattern<'_>) -> Selected {
+        let mut bindings = Vec::new();
         let mut pending = vec![(pattern, Path::new())];
         while let Some((pattern, path)) = pending.pop() {
             match pattern {
                 BindingPattern::BindingIdentifier(binding) => {
                     if let Some(symbol) = binding.symbol_id.get() {
-                        self.parameters
-                            .entry((id, index))
-                            .or_default()
-                            .push((path, symbol));
+                        bindings.push((path, symbol));
                     }
                 }
                 BindingPattern::AssignmentPattern(default) => pending.push((&default.left, path)),
@@ -48,6 +53,7 @@ impl Fields {
                 }
             }
         }
+        bindings
     }
 
     pub(super) fn connect(

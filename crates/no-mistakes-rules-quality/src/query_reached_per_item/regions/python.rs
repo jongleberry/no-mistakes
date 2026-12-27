@@ -1,6 +1,8 @@
 mod bindings;
+mod builtins;
 mod calls;
 mod comprehensions;
+mod known;
 
 use super::{LoopCall, Scan};
 use ruff_python_ast::visitor::{walk_expr, walk_stmt, Visitor};
@@ -32,6 +34,7 @@ pub(super) fn scan(source: &str) -> Scan {
                 _ => None,
             })
             .collect(),
+        known: Vec::new(),
         shadow_stack: Vec::new(),
         loop_stack: Vec::new(),
     };
@@ -39,6 +42,11 @@ pub(super) fn scan(source: &str) -> Scan {
         .scan
         .shadows
         .push(("<module>".to_owned(), visitor.module_bindings.clone()));
+    visitor.known.push(known::scope(
+        parsed.suite(),
+        &visitor.module_bindings,
+        &visitor.module_functions,
+    ));
     visitor.visit_body(parsed.suite());
     visitor.scan
 }
@@ -51,6 +59,7 @@ struct PythonVisitor {
     module_bindings: Vec<String>,
     direct_definition: bool,
     module_functions: Vec<String>,
+    known: Vec<known::Scope>,
     shadow_stack: Vec<Vec<String>>,
     loop_stack: Vec<&'static str>,
 }
@@ -60,14 +69,18 @@ impl PythonVisitor {
         self.line_starts.partition_point(|&start| start <= offset) as u32
     }
 
-    fn record_call(&mut self, callee: &str, line: u32) {
+    fn record_call(&mut self, callee: &str, line: u32, resolved: Option<super::Target>) {
         if let Some(function) = self.fn_stack.last() {
-            self.scan
-                .body_calls
-                .push((function.clone(), callee.to_string()));
+            self.scan.body_calls.push((
+                function.clone(),
+                resolved
+                    .clone()
+                    .unwrap_or_else(|| super::Target::named(callee)),
+            ));
         }
         if let Some(construct) = self.loop_stack.last() {
             self.scan.loops.push(LoopCall {
+                resolved,
                 awaited: false,
                 line,
                 callee: callee.to_string(),
@@ -105,6 +118,7 @@ impl<'a> Visitor<'a> for PythonVisitor {
                     .map(|param| param.name().to_string())
                     .collect();
                 shadows.extend(bindings::shadows(&def.body, false));
+                self.known.push(known::scope(&def.body, &shadows, &[]));
                 shadows.extend(
                     self.shadow_stack
                         .last()
@@ -119,6 +133,7 @@ impl<'a> Visitor<'a> for PythonVisitor {
                 self.shadow_stack.push(shadows);
                 self.visit_body(&def.body);
                 self.shadow_stack.pop();
+                self.known.pop();
                 self.fn_stack.pop();
                 self.loop_stack = saved;
             }

@@ -719,6 +719,22 @@ stay on the TypeScript path.
   per-item calls in that file; selector-narrowed entries (`callee`, `function`,
   `line`) apply only to matching calls.
 
+For Go and Python, an unshadowed built-in call stays clean. Its arguments
+are still checked, as are calls inside supported callbacks. A one-hop helper
+containing only clean calls also stays clean.
+
+- In Python, a direct absolute import such as `from db import query as fetch`
+  lets `fetch(item)` match `{ module: db, export: query }`. The finding and
+  `allow.callee` keep the spelling `fetch`. Calls on a list, dict, set or
+  string literal and on a local name bound once to such a value can be
+  recognized as built-in methods. A parameter named `out` alone does not
+  establish that `out.append` is a list method.
+- In Go, import paths identify supported standard library functions, including
+  aliases such as `import f "fmt"` followed by `f.Sprint(item)`. Formatting
+  and string operations stay clean. Calls through I/O packages such as
+  `database/sql` and `net/http` still need a configured target or follow
+  `options.unanalyzable`. Configured effect targets take priority.
+
 See the saved fixtures in
 `test-cases/rules/query-reached-per-item/language-call-policy/` and the unit
 suite under `crates/no-mistakes/src/codebase/rules/query_reached_per_item/languages/tests/`

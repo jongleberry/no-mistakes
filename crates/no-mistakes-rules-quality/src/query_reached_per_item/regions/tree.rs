@@ -4,6 +4,7 @@ use tree_sitter::{Language, Node, Parser};
 mod callbacks;
 mod calls;
 mod elixir;
+mod go;
 mod ruby;
 mod scope_context;
 mod scopes;
@@ -43,6 +44,11 @@ pub(super) fn scan(source: &str, extension: &str) -> Scan {
         scan: Scan::default(),
         function_values,
         go_types,
+        go_imports: if extension == "go" {
+            go::Imports::collect(tree.root_node(), source)
+        } else {
+            Default::default()
+        },
         possible_bindings: Vec::new(),
         ruby_locals: ruby::locals(extension, tree.root_node(), source),
     };
@@ -63,6 +69,7 @@ struct Walker<'source> {
     source: &'source str,
     extension: &'source str,
     scan: Scan,
+    go_imports: go::Imports<'source>,
     go_types: std::collections::HashSet<&'source str>,
     function_values: std::collections::HashSet<&'source str>,
     possible_bindings: Vec<std::collections::HashSet<&'source str>>,
@@ -142,15 +149,23 @@ impl Walker<'_> {
     }
 
     fn record(&mut self, node: Node<'_>, callee: &str, context: Context) {
+        if self.extension == "go" && self.predeclared(callee, context) {
+            return;
+        }
+        let resolved = self.package_call(callee, context);
         let function = context.function.map(|index| &self.scan.functions[index]);
         if let Some(function) = function {
-            self.scan
-                .body_calls
-                .push((function.clone(), callee.to_owned()));
+            self.scan.body_calls.push((
+                function.clone(),
+                resolved
+                    .clone()
+                    .unwrap_or_else(|| super::Target::named(callee)),
+            ));
         }
         if let Some(construct) = context.repeated {
             let shadowed = self.could_shadow(callee, context);
             self.scan.loops.push(LoopCall {
+                resolved,
                 awaited: false,
                 line: node.start_position().row as u32 + 1,
                 callee: callee.to_owned(),

@@ -22,7 +22,8 @@ impl PythonVisitor {
             }
         });
         let root = callee.split('.').next().unwrap_or_default();
-        let shadowed = self.module_functions.contains(&callee)
+        let shadowed = self.temporary_shadows.iter().any(|name| name == root)
+            || self.module_functions.contains(&callee)
             || self
                 .shadow_stack
                 .last()
@@ -37,7 +38,7 @@ impl PythonVisitor {
         .filter(|_| !shadowed);
         let keyword_callback = !shadowed && matches!(callee.as_str(), "sorted" | "min" | "max");
         if callback.is_none() && !keyword_callback {
-            self.record_call(&callee, line);
+            self.ordinary_call(call, &callee, line);
         }
         for (index, argument) in call.arguments.args.iter().enumerate() {
             if callback == Some(index) {
@@ -65,6 +66,11 @@ impl PythonVisitor {
     }
 
     fn visit_callback(&mut self, argument: &Expr, line: u32) {
+        if matches!(argument, Expr::Name(name)
+            if super::builtins::function(name.id.as_str()) && self.binding(name.id.as_str()).is_none())
+        {
+            return;
+        }
         if let Expr::Lambda(lambda) = argument {
             if let Some(params) = &lambda.parameters {
                 self.visit_param_defaults(params);
@@ -95,7 +101,7 @@ impl PythonVisitor {
 
     fn opaque_callback(&mut self, line: u32) {
         self.loop_stack.push("each");
-        self.record_call("<callback>", line);
+        self.record_call("<callback>", line, None);
         self.loop_stack.pop();
     }
 }

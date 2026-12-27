@@ -9,13 +9,31 @@ pub(super) struct Scan {
     /// A Rust async function returns a future. Only direct awaits prove execution.
     pub(super) async_functions: std::collections::HashSet<String>,
     pub(super) functions: Vec<String>,
-    pub(super) body_calls: Vec<(String, String)>,
+    pub(super) body_calls: Vec<(String, Target)>,
     /// Parameter and enclosing-parameter names for each function, in source order.
     pub(super) shadows: Vec<(String, Vec<String>)>,
     pub(super) unparseable: bool,
 }
 
+/// The spelling used to match effects may differ from the callee shown
+/// in reports and used by allowances.
+#[derive(Clone)]
+pub(super) struct Target {
+    pub(super) name: String,
+    pub(super) clean: bool,
+}
+
+impl Target {
+    fn named(name: &str) -> Self {
+        Self {
+            name: name.to_owned(),
+            clean: false,
+        }
+    }
+}
+
 pub(super) struct LoopCall {
+    pub(super) resolved: Option<Target>,
     pub(super) line: u32,
     pub(super) callee: String,
     pub(super) construct: &'static str,

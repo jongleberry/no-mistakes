@@ -16,6 +16,12 @@ collection in one round trip. Mapping a single-item helper across that same
 collection still makes a separate request for each item, even if the caller
 awaits all the promises together.
 
+For Python, a loop that appends `str(item)` to a local list stays clean.
+An imported database call such as `from db import query` followed by
+`query(item)` reaches the configured `db.query` target. In Go, a helper
+that only formats an item with `fmt.Sprint` stays clean. A shadowed name or
+a method on an unknown receiver can still need review.
+
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.
 Returning the same label on both paths or reading the outer loop's indexed

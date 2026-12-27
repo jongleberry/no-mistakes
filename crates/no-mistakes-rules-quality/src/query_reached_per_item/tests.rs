@@ -3,6 +3,7 @@ use no_mistakes_rule_kernel::file_diagnostics::Unanalyzable;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 mod bindings;
+mod builtins;
 mod callback_regions;
 mod frontend_shapes;
 mod helper_regressions;

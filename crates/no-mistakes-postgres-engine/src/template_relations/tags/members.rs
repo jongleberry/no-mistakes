@@ -1,5 +1,5 @@
 //! Members and factories that may give back a tag without saying so.
-use super::Bindings;
+use super::{Bindings, Trust};
 use crate::embedded::matches_trusted_sql_import;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::{ast, AstKind};
@@ -22,6 +22,36 @@ enum Root<'a> {
 }
 
 impl<'a> Bindings<'_, 'a> {
+    pub(super) fn configured_member(&self, expr: &'a ast::Expression<'a>) -> Option<Trust> {
+        let (root, path) = crate::embedded::tags::static_tag(expr)?;
+        let symbol = self.symbol(root)?;
+        let declaration = self.semantic.scoping().symbol_declaration(symbol);
+        let AstKind::ImportSpecifier(import) = self.semantic.nodes().kind(declaration) else {
+            return None;
+        };
+        let source = self.module(declaration)?;
+        if import.import_kind.is_type()
+            || !crate::embedded::tags::local_members(
+                source,
+                &no_mistakes_ts_facts::ast::module_export_name(&import.imported),
+                root.name.as_str(),
+                self.tags,
+            )
+            .any(|name| name == path)
+        {
+            return None;
+        }
+        Some(
+            if self.semantic.scoping().symbol_is_mutated(symbol)
+                || !crate::embedded::tags::unchanged(&path, &self.writes)
+            {
+                Trust::Unknown
+            } else {
+                Trust::Trusted
+            },
+        )
+    }
+
     /// Whether the file imports from a module of a configured tag. Elsewhere
     /// an unknown value has nothing to do with SQL.
     pub(in crate::template_relations) fn imports_tag_module(&self) -> bool {

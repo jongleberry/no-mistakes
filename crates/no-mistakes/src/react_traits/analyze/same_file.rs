@@ -20,6 +20,7 @@ use std::collections::HashMap;
 
 mod create_element;
 mod stands_for;
+pub(crate) use stands_for::loaded;
 
 pub(crate) struct SameFile<'a> {
     /// The declarations that are not reported components, in source order:

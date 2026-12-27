@@ -4,6 +4,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 
 #[derive(Default)]
 struct GraphFactDiagnostics {
+    implicit_initializers: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
     go: go_graph_facts::GoGraphFacts,
     launch_gaps: Vec<LaunchGap>,
     name_gaps: Vec<NameGap>,
@@ -81,7 +82,7 @@ fn record_go_diagnostics(
 ) {
     if let Some(options) = inputs
         .config_options
-        .filter(|o| inputs.plan.language_frontends && !o.go_modules.is_empty())
+        .filter(|o| inputs.plan.language_frontends && (!o.go_modules.is_empty() || (inputs.plan.correspondence_frontends && !o.python_packages.is_empty())))
     {
         let sources = graph_edge_sources(session, inputs);
         let native = session.lang_frontend_facts(
@@ -91,6 +92,8 @@ fn record_go_diagnostics(
             &sources,
         );
         if inputs.plan.correspondence_frontends {
+            fact_diagnostics.implicit_initializers = native.python.implicit_initializers.clone();
+            if options.go_modules.is_empty() { return; }
             let symbols = native.correspondence(&sources);
             let go = &mut fact_diagnostics.go;
             go.record_subjects(&native.go, symbols, &inputs.interner);

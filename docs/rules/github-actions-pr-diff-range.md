@@ -10,7 +10,9 @@ changed-file checks run on the wrong set.
 
 A step can save a printed command with a redirect or `tee` and then run it
 with Bash. The rule keeps checking revision pairs when a later command in
-the step runs or sources the script, including via `bash < run.sh`.
+the step runs or sources the script, including via `bash < run.sh` or
+`cat run.sh | sh`. A redirect on a brace group or subshell also saves the
+commands' output unless they redirect it elsewhere.
 Deleting the file or counting its bytes does not run it.
 Appending to the step summary twice does not run the printed command.
 

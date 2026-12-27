@@ -13,7 +13,7 @@ Supported argument shapes:
   a default import from `sql-template-strings` under any local name, a named
   import of `sql` from that module whose local name is still `sql`, or a
   `trustedSqlTags`
-  named import (including a rename) from that module or a subpath of it. An
+  named import or explicitly listed member such as `sql.unsafe` (including a rename) from that module or a subpath of it. An
   identifier spelled `sql` is not enough. A local helper, an import from a
   package that is not configured, and a parameter that shadows the configured binding
   stay unknown: the template is unanalyzable and the call remains a candidate.

@@ -1,5 +1,7 @@
 "use strict";
 
+const { memberPathWritten, typedPathWritten } = require("./postgres-member-writes");
+
 const { resolveVariable } = require("./postgres-query-text");
 const {
   constFragment,
@@ -29,9 +31,22 @@ function fragment(node, context, options) {
 }
 
 function hasTrustedSqlTag(node, context, options) {
-  if (node?.type !== "TaggedTemplateExpression" || node.tag.type !== "Identifier") return false;
-  const variable = resolveVariable(node.tag, context);
-  if (variable?.references.some((reference) => reference.isWrite())) return false;
+  if (node?.type !== "TaggedTemplateExpression") return false;
+  let root = node.tag;
+  let suffix = "";
+  while (
+    root.type === "MemberExpression" &&
+    !root.computed &&
+    !root.optional &&
+    root.property.type === "Identifier"
+  ) {
+    suffix = "." + root.property.name + suffix;
+    root = root.object;
+  }
+  if (root.type !== "Identifier") return false;
+  const variable = resolveVariable(root, context);
+  if (!variable || variable.references.some((reference) => reference.isWrite())) return false;
+  if (suffix && memberPathWritten(variable, suffix.slice(1).split("."), context)) return false;
   return Boolean(
     variable?.defs.some(
       (def) =>
@@ -39,9 +54,10 @@ function hasTrustedSqlTag(node, context, options) {
         def.parent.importKind !== "type" &&
         def.node.importKind !== "type" &&
         ((def.node.type === "ImportDefaultSpecifier" &&
+          !suffix &&
           configuredTag(def.parent.source.value, "default", options)) ||
           (def.node.type === "ImportSpecifier" &&
-            configuredTag(def.parent.source.value, def.node.imported.name, options))),
+            configuredTag(def.parent.source.value, def.node.imported.name + suffix, options))),
     ),
   );
 }
@@ -79,7 +95,7 @@ function tsLiteralSql(node, checker, ts, options, safeHole, program) {
     );
   }
   if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) return true;
-  if (!ts.isTaggedTemplateExpression(node) || !ts.isIdentifier(node.tag)) return false;
+  if (!ts.isTaggedTemplateExpression(node)) return false;
   const head = ts.isTemplateExpression(node.template)
     ? node.template.head.text
     : node.template.text;
@@ -89,11 +105,24 @@ function tsLiteralSql(node, checker, ts, options, safeHole, program) {
     !node.template.templateSpans.every((span) => safeHole(span.expression))
   )
     return false;
-  const symbol = checker.getSymbolAtLocation(node.tag);
+  let root = node.tag;
+  let suffix = "";
+  while (
+    ts.isPropertyAccessExpression(root) &&
+    !root.questionDotToken &&
+    ts.isIdentifier(root.name)
+  ) {
+    suffix = "." + root.name.text + suffix;
+    root = root.expression;
+  }
+  if (!ts.isIdentifier(root)) return false;
+  if (suffix && typedPathWritten(root, suffix, checker, ts)) return false;
+  const symbol = checker.getSymbolAtLocation(root);
   return Boolean(
     symbol?.declarations?.some((declaration) => {
       if (ts.isImportClause(declaration)) {
         return (
+          !suffix &&
           !declaration.isTypeOnly &&
           configuredTag(declaration.parent.moduleSpecifier.text, "default", options)
         );
@@ -103,7 +132,7 @@ function tsLiteralSql(node, checker, ts, options, safeHole, program) {
       return (
         !declaration.isTypeOnly &&
         !declaration.parent?.parent?.isTypeOnly &&
-        configuredTag(source, name, options)
+        configuredTag(source, name + suffix, options)
       );
     }),
   );

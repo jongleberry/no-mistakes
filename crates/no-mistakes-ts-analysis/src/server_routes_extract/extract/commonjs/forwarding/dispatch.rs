@@ -1,21 +1,17 @@
 use super::{Calls, Origin, Step};
-use oxc_ast::ast::{Argument, ArrayExpressionElement, CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
 
 impl<'a> Calls<'a> {
     pub(super) fn dispatch(&mut self, call: &'a CallExpression<'a>) {
-        let mut args = call.arguments.as_slice();
         let mut target = &call.callee;
-        let mut apply = false;
         if let Some(member) = target.get_inner_expression().as_member_expression() {
             let property = no_mistakes_ts_facts::ast::member_property_name(member);
             if matches!(property.as_deref(), Some("call" | "apply" | "bind")) {
                 target = member.object();
-                args = args.get(1..).unwrap_or_default();
-                apply = property.as_deref() == Some("apply");
             }
         }
         let origin = self.origin(target);
-        if self.forwards_request(args, apply) {
+        if self.forwards_request(&call.arguments) {
             self.follow(origin);
         } else {
             self.capture(origin);
@@ -38,31 +34,46 @@ impl<'a> Calls<'a> {
         }
     }
 
-    pub(super) fn forwards_request(&self, args: &'a [Argument<'a>], apply: bool) -> bool {
-        let pair = |first, second| {
-            matches!(self.origin(first), Origin::Request)
-                && matches!(self.origin(second), Origin::Response)
-        };
-        if apply {
-            let Some(list) = args.first().and_then(Argument::as_expression) else {
-                return false;
-            };
-            if let Expression::ArrayExpression(array) = list.get_inner_expression() {
-                return matches!(array.elements.as_slice(), [first, second, ..]
-                    if ArrayExpressionElement::as_expression(first)
-                        .zip(second.as_expression()).is_some_and(|(a,b)| pair(a,b)));
+    pub(super) fn forwards_request(&self, args: &'a [Argument<'a>]) -> bool {
+        args.iter().any(|arg| {
+            arg.as_expression()
+                .is_none_or(|expr| self.may_forward(expr))
+        })
+    }
+
+    // A spread, a write or even one unknown helper argument can carry the
+    // request. Only discard values that cannot be a handler argument.
+    pub(super) fn may_forward(&self, expr: &'a Expression<'a>) -> bool {
+        match expr.get_inner_expression() {
+            Expression::StringLiteral(_)
+            | Expression::NumericLiteral(_)
+            | Expression::BooleanLiteral(_)
+            | Expression::NullLiteral(_)
+            | Expression::BigIntLiteral(_)
+            | Expression::TemplateLiteral(_)
+            | Expression::FunctionExpression(_)
+            | Expression::ArrowFunctionExpression(_) => false,
+            Expression::ObjectExpression(object) => {
+                object.properties.iter().any(|entry| match entry {
+                    ObjectPropertyKind::ObjectProperty(property) => {
+                        self.may_forward(&property.value)
+                    }
+                    _ => true,
+                })
             }
-            return matches!(self.origin(list), Origin::Rest);
-        }
-        match args {
-            [Argument::SpreadElement(spread), ..] => {
-                matches!(self.origin(&spread.argument), Origin::Rest)
+            Expression::ArrayExpression(array) => array.elements.iter().any(|item| {
+                item.as_expression()
+                    .is_none_or(|expr| self.may_forward(expr))
+            }),
+            Expression::StaticMemberExpression(member)
+                if matches!(self.origin(&member.object), Origin::Request) =>
+            {
+                !matches!(
+                    member.property.name.as_str(),
+                    "url" | "method" | "user" | "path"
+                )
             }
-            [first, second, ..] => first
-                .as_expression()
-                .zip(second.as_expression())
-                .is_some_and(|(a, b)| pair(a, b)),
-            _ => false,
+            _ => true,
         }
     }
 }

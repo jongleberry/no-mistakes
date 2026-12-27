@@ -163,10 +163,12 @@ impl<'a> Visit<'a> for Calls<'a> {
     fn visit_tagged_template_expression(&mut self, expr: &TaggedTemplateExpression<'a>) {
         if self.in_handler {
             let tag = self.alloc(expr);
-            if tag.quasi.expressions.windows(2).any(|pair| {
-                matches!(self.origin(&pair[0]), Origin::Request)
-                    && matches!(self.origin(&pair[1]), Origin::Response)
-            }) {
+            if tag
+                .quasi
+                .expressions
+                .iter()
+                .any(|expr| self.may_forward(expr))
+            {
                 self.follow(self.origin(&tag.tag));
             }
         }
@@ -174,7 +176,7 @@ impl<'a> Visit<'a> for Calls<'a> {
     }
 
     fn visit_new_expression(&mut self, expr: &oxc_ast::ast::NewExpression<'a>) {
-        if self.in_handler && self.forwards_request(self.alloc(expr).arguments.as_slice(), false) {
+        if self.in_handler && self.forwards_request(&self.alloc(expr).arguments) {
             self.follow(self.origin(self.alloc(&expr.callee)));
         }
         walk::walk_new_expression(self, expr);

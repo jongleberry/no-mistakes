@@ -88,6 +88,8 @@ pub fn is_client_http_module(source: &str) -> bool {
     )
 }
 
+mod forwarding;
+
 impl super::ServerRouteVisitor<'_> {
     pub(super) fn record_commonjs_export(
         &mut self,
@@ -108,16 +110,43 @@ impl super::ServerRouteVisitor<'_> {
             return;
         }
         // An unknown property may replace the entire export.
-        self.facts.commonjs_export = match assign.right.get_inner_expression() {
-            Expression::Identifier(id)
-                if property.is_some()
-                    && assign.operator.is_assign()
-                    && self.direct_statements.contains(&assign.span) =>
-            {
-                Some(id.name.to_string())
-            }
+        let direct = property.is_some()
+            && assign.operator.is_assign()
+            && self.direct_statements.contains(&assign.span);
+        let value = assign.right.get_inner_expression();
+        let function = direct
+            && match value {
+                Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => true,
+                Expression::Identifier(id) => self.const_strings.is_handler(id.name.as_str()),
+                _ => false,
+            };
+        self.commonjs_function = function.then_some(assign.span);
+        // A direct CommonJS re-export is evidence for filtered warnings only.
+        self.facts.commonjs_forwards = direct
+            .then(|| server_module_from_require(value))
+            .flatten()
+            .map(|source| vec![source.into_owned()]);
+        self.facts.commonjs_export = match value {
+            Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,
         };
+    }
+
+    // A function export can wrap a router. Classify it after visiting the
+    // entire file, before a parent-only query drops the child registrations.
+    pub(super) fn classify_commonjs_middleware(&mut self, program: &oxc_ast::ast::Program<'_>) {
+        let Some(function) = self.commonjs_function else {
+            if let Some(name) = &self.facts.commonjs_export {
+                self.facts.commonjs_forwards = forwarding::reexport(program, name, &self.facts);
+            }
+            return;
+        };
+        let forwards = forwarding::sources(program, function, &self.facts);
+        self.facts.commonjs_middleware = forwards.is_none()
+            && self.facts.routes.is_empty()
+            && self.facts.mounts.is_empty()
+            && self.facts.commonjs_mounts.is_empty();
+        self.facts.commonjs_forwards = forwards;
     }
 
     pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
@@ -130,22 +159,33 @@ impl super::ServerRouteVisitor<'_> {
         if member.property.name != "use" {
             return;
         }
-        let [prefix, Argument::CallExpression(loader)] = call.arguments.as_slice() else {
+        let Some((first, rest)) = call.arguments.split_first() else {
             return;
         };
-        if !loader.callee.is_specific_id("require") {
-            return;
-        }
-        let Some(prefix) = self.literal_arg(prefix) else {
-            self.warn_route(call.span.start, "Cannot resolve CommonJS mount prefix");
-            return;
-        };
-        let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
-            self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
-            return;
-        };
-        let source = no_mistakes_ts_facts::ast::js_literal(source);
-        if source.starts_with("./") || source.starts_with("../") {
+        for arg in rest {
+            let Argument::CallExpression(loader) = arg else {
+                continue;
+            };
+            if !loader.callee.is_specific_id("require") {
+                continue;
+            }
+            let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
+                self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
+                continue;
+            };
+            let source = no_mistakes_ts_facts::ast::js_literal(source);
+            if !source.starts_with("./") && !source.starts_with("../") {
+                continue;
+            }
+            let prefix = match first {
+                Argument::FunctionExpression(_) | Argument::ArrowFunctionExpression(_) => {
+                    Some(String::new())
+                }
+                Argument::Identifier(id) if self.const_strings.is_handler(id.name.as_str()) => {
+                    Some(String::new())
+                }
+                _ => self.literal_arg(first),
+            };
             self.facts
                 .commonjs_mounts
                 .push(crate::server_routes_extract::model::CommonJsMount {

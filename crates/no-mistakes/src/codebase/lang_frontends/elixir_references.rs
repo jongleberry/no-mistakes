@@ -22,16 +22,51 @@ fn is_module_use(node: Node<'_>, source: &str) -> bool {
     })
 }
 
-// A keyword list is data, even if one of its keys is named do.
+// Branch macros accept both "do: body" and "[do: body]". An ordinary
+// function can also receive a list with a do key as plain data.
 fn keyword_branch(pair: Node<'_>, source: &str) -> bool {
-    let parent = pair.parent().and_then(|keywords| keywords.parent());
-    parent.is_some_and(|node| node.kind() == "arguments")
-        && pair.child_by_field_name("key").is_some_and(|key| {
-            matches!(
-                source[key.byte_range()].trim(),
-                "do:" | "else:" | "after:" | "rescue:" | "catch:"
-            )
-        })
+    let Some(parent) = pair.parent().and_then(|keywords| keywords.parent()) else {
+        return false;
+    };
+    let args = match parent.kind() {
+        "arguments" => Some(parent),
+        "list" => parent.parent().filter(|node| node.kind() == "arguments"),
+        _ => None,
+    };
+    let target = args.and_then(|args| args.parent()?.child_by_field_name("target"));
+    let name = target.map(|target| {
+        let name = target.child_by_field_name("right").unwrap_or(target);
+        &source[name.byte_range()]
+    });
+    matches!(
+        name,
+        Some(
+            "if" | "unless"
+                | "case"
+                | "cond"
+                | "with"
+                | "for"
+                | "try"
+                | "receive"
+                | "quote"
+                | "defmodule"
+                | "defprotocol"
+                | "defimpl"
+                | "def"
+                | "defp"
+                | "defmacro"
+                | "defmacrop"
+                | "test"
+                | "describe"
+                | "setup"
+                | "setup_all"
+        )
+    ) && pair.child_by_field_name("key").is_some_and(|key| {
+        matches!(
+            source[key.byte_range()].trim(),
+            "do:" | "else:" | "after:" | "rescue:" | "catch:"
+        )
+    })
 }
 
 // A generator can bind aliases before the do block. They reach later
@@ -40,9 +75,16 @@ fn generator_end(call: Node<'_>, source: &str) -> usize {
     if let Some(block) = child_of_kind(call, "do_block") {
         return child_of_kind(block, "else_block").map_or(call.end_byte(), |arm| arm.start_byte());
     }
-    if let Some(keywords) =
-        child_of_kind(call, "arguments").and_then(|args| child_of_kind(args, "keywords"))
-    {
+    let keywords = child_of_kind(call, "arguments").and_then(|args| {
+        child_of_kind(args, "keywords").or_else(|| {
+            let options = args
+                .named_children(&mut args.walk())
+                .filter(|child| !child.is_extra())
+                .last()?;
+            child_of_kind(options, "keywords")
+        })
+    });
+    if let Some(keywords) = keywords {
         for pair in keywords.named_children(&mut keywords.walk()) {
             if pair
                 .child_by_field_name("key")

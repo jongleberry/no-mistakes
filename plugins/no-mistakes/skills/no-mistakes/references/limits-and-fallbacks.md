@@ -204,7 +204,9 @@ each member binds its own prefix in the same scope. A generator alias
 in `with` or `for` reaches the body and ends before `else` or the next
 expression. `as: Elixir.Store` binds the short name `Store`. A `require`
 directive binds a prefix only with an explicit `as:`. Branch bodies have
-their own scope. Ordinary keyword values share the surrounding scope.
+their own scope, including an explicit `[do: ...]` branch on `if`. Ordinary
+keyword values share the surrounding scope. Custom macros can introduce
+scopes that syntax alone cannot identify.
 
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before

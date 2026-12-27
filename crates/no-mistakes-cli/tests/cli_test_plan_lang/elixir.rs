@@ -42,6 +42,8 @@ fn elixir_qualified_modules_trace_without_an_import() {
             "test/shop/for_test.exs",
             "test/shop/full_test.exs",
             "test/shop/grouped_scope_test.exs",
+            "test/shop/keyword_branch_test.exs",
+            "test/shop/keyword_data_test.exs",
             "test/shop/keyword_options_test.exs",
             "test/shop/keyword_test.exs",
             "test/shop/prefix_test.exs",
@@ -54,6 +56,7 @@ fn elixir_qualified_modules_trace_without_an_import() {
             "test/shop/struct_test.exs",
             "test/shop/value_test.exs",
             "test/shop/with_else_test.exs",
+            "test/shop/with_keywords_test.exs",
             "test/shop/with_test.exs",
         ]
     );

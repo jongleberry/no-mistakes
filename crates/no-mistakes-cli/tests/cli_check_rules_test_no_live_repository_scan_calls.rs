@@ -22,6 +22,7 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         "across",
         "bypass",
         "chain",
+        "external",
         "discovered",
         "bridged",
         "indirect",
@@ -85,6 +86,11 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         serde_json::json!([])
     );
     assert_eq!(results["default"]["exitCode"], 0);
+    let external = results["external"]["report"]["advisories"]
+        .as_array()
+        .unwrap();
+    assert_eq!(external.len(), 1);
+    assert_eq!(external[0]["file"], "packages/sprig/index.js");
     for case in [
         "keep", "preset", "inactive", "share", "stale", "mocked", "mixed", "alias", "uncalled",
         "quiet", "ignored", "harmless",

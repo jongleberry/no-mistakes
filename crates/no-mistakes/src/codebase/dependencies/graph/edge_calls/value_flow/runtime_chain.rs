@@ -57,7 +57,7 @@ fn runtime_chain<'a>(
                     added.push((target.clone(), call));
                 }
             }
-            if dependent && projected.target_nodes().next().is_some() {
+            if dependent && projected.targets().next().is_some() {
                 results.insert((&call.file, call.offset, &call.source_callee), projected);
             }
         }

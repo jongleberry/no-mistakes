@@ -79,7 +79,14 @@ impl TestRuntimeEdges {
                 continue;
             };
             let contribution = |caller: NodeId, importer: &Path, site: &ResolvedCallSite| {
-                let (_, nodes) = self.project_targets(graph, loaded, importer, site);
+                let (redirected, nodes) = self.project_targets(graph, loaded, importer, site);
+                if !redirected && nodes.is_empty() {
+                    return RuntimeCallback {
+                        caller,
+                        index,
+                        targets: vec![site.clone()],
+                    };
+                }
                 RuntimeCallback {
                     caller,
                     index,

@@ -129,6 +129,24 @@ fn runtime_call_overlay(
 }
 
 impl TestRuntimeCalls {
+    // External targets such as node:fs carry selector metadata without
+    // producing repository edges. Classify them at the projected occurrence.
+    pub(crate) fn effective_sites<'a>(
+        &'a self,
+        graph: &'a DepGraph,
+    ) -> impl Iterator<Item = &'a ResolvedCallSite> + Clone {
+        graph
+            .resolved_call_sites
+            .iter()
+            .enumerate()
+            .flat_map(move |(i, site)| {
+                self.sites
+                    .get(&i)
+                    .map(Vec::as_slice)
+                    .unwrap_or_else(|| std::slice::from_ref(site))
+            })
+    }
+
     pub(crate) fn callers<'a>(
         &'a self,
         index: usize,

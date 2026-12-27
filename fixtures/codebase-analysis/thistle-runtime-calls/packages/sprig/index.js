@@ -39,3 +39,4 @@ export function preset(cb = calm) { cb(); }
 export function keep(cb) { cb(); }
 function preserve() { keep(calm); }
 export function enter() { preserve(); }
+export function enumerate(cb) { cb(process.cwd()); }

@@ -135,13 +135,13 @@ pub(super) fn runtime_callbacks(
                 &mut incoming,
                 &candidates,
                 |call, incoming, cache| {
-                    let (resolved, dependent) = project(call, incoming, cache, true);
+                    let (projected, dependent) = project(call, incoming, cache, true);
                     let targets = if dependent {
-                        catalog.targets(&resolved, &site.file)
+                        catalog.targets(&projected, &site.file)
                     } else {
                         Vec::new()
                     };
-                    (resolved, dependent, targets)
+                    (projected, dependent, targets)
                 },
                 &runtime,
                 &pass.constructor_routes,

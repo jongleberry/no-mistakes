@@ -71,13 +71,13 @@ impl<'a> Values<'a> {
                 if self.literals.contains(&(*scope, name.as_str())) {
                     return finite;
                 }
-                if finite == ResultKind::AwaitedFinite {
-                    return ResultKind::Opaque;
-                }
                 self.parameters
                     .get(&(id, *scope, name.as_str()))
                     .copied()
-                    .map(ResultKind::Argument)
+                    .map(|index| ResultKind::Argument {
+                        index,
+                        asynchronous: finite == ResultKind::AwaitedFinite,
+                    })
                     .unwrap_or_default()
             }
             _ => ResultKind::Opaque,
@@ -85,7 +85,7 @@ impl<'a> Values<'a> {
     }
 }
 
-// Bulk equivalent of unique_closed_collection for computed return sites.
+// Computed returns retain the record's lexical scope, so unrelated names are independent.
 // Index the producer once, including names excluded by shadowing or mutation.
 pub(super) fn closed_records(
     flow: &ValueFlowFacts,
@@ -98,20 +98,20 @@ pub(super) fn closed_records(
     let mut declarations = FxHashMap::default();
     for param in &flow.parameters {
         visit();
-        declarations.insert(param.name.as_str(), None);
+        declarations.insert((param.scope, param.name.as_str()), None);
     }
     for binding in &flow.bindings {
         visit();
         declarations
-            .entry(binding.name.as_str())
+            .entry((binding.scope, binding.name.as_str()))
             .and_modify(|slot| *slot = None)
-            .or_insert(Some((binding.scope, binding.declared_at)));
+            .or_insert(Some(binding.declared_at));
     }
     for registry in &flow.closed_string_registries {
         visit();
         let name = registry.name.as_str();
         if registry.kind == RegistryKind::Object
-            && declarations.get(name) == Some(&Some((registry.scope, registry.declared_at)))
+            && declarations.get(&(registry.scope, name)) == Some(&Some(registry.declared_at))
         {
             records.insert((registry.scope, name));
         }

@@ -63,6 +63,17 @@ pub fn statement_completes(statement: &Statement<'_>) -> bool {
 fn has_switch_break(statements: &[Statement<'_>]) -> bool {
     statements.iter().any(|statement| match statement {
         Statement::BreakStatement(_) => true,
+        Statement::TryStatement(attempt) => {
+            has_switch_break(&attempt.block.body)
+                || attempt
+                    .handler
+                    .as_ref()
+                    .is_some_and(|handler| has_switch_break(&handler.body.body))
+                || attempt
+                    .finalizer
+                    .as_ref()
+                    .is_some_and(|block| has_switch_break(&block.body))
+        }
         Statement::BlockStatement(block) => has_switch_break(&block.body),
         Statement::IfStatement(branch) => {
             has_switch_break(std::slice::from_ref(&branch.consequent))

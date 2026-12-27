@@ -18,7 +18,10 @@ pub(super) fn with_context(
             && bindings.identifier_return(
                 file,
                 value_call,
-                matches!(usage, IdentifierUse::Identifier),
+                matches!(
+                    usage,
+                    IdentifierUse::Identifier | IdentifierUse::AwaitedIdentifier
+                ),
             ))
         || is_finite_validator(graph, facts, &bindings.routes, file, &value_call.callee)
         || closed_map_lookup(facts, file, value_call)
@@ -26,7 +29,10 @@ pub(super) fn with_context(
         return;
     }
     if bindings.identifier_returns.is_some()
-        && matches!(usage, IdentifierUse::Identifier)
+        && matches!(
+            usage,
+            IdentifierUse::Identifier | IdentifierUse::AwaitedIdentifier
+        )
         && matches!(value_call.callee, ValueExpression::Named { .. })
         && !facts.get_ts_facts(file).is_some_and(|ts| {
             ts.value_flow
@@ -40,8 +46,9 @@ pub(super) fn with_context(
             &bindings.routes,
             file,
             &value_call.callee,
+            matches!(usage, IdentifierUse::AwaitedIdentifier),
         )
-        .filter(|_| value_call.spread_at.is_none())
+        .filter(|index| value_call.spread_at.is_none_or(|spread| spread > *index))
         .and_then(|index| value_call.arguments.get(index));
         if let Some(argument) = forwarded {
             super::classify(graph, facts, file, argument, out, bindings);

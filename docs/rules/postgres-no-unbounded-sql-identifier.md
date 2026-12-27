@@ -15,7 +15,8 @@ An awaited async switch and a helper that returns a module constant such as
 when the rule can read an unchanged const object of literal strings. An
 unreadable or mutated record follows the `unanalyzable` policy.
 A helper that returns an input unchanged preserves the source of that input,
-so an unchecked request parameter still produces a finding. Wrapping the
+including when the call is awaited or a spread follows that argument.
+An unchecked request parameter still produces a finding. Wrapping the
 input in quotes leaves the result uncertain because the input can close the
 quote. Other unproven transformations also follow the `unanalyzable` policy.
 

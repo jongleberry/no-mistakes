@@ -30,9 +30,13 @@ pub(super) fn forwarded_argument(
     routes: &RegistryRoutes<'_>,
     file: &Path,
     callee: &ValueExpression,
+    awaited: bool,
 ) -> Option<usize> {
     match summary(graph, facts, routes, file, callee) {
-        ResultKind::Argument(index) => Some(index),
+        ResultKind::Argument {
+            index,
+            asynchronous,
+        } if !asynchronous || awaited => Some(index),
         _ => None,
     }
 }
@@ -71,7 +75,7 @@ fn summary(
             .unwrap_or_default();
         // The graph unwraps bound functions. Only a direct binding or export
         // proves that written arguments still match the formal positions.
-        if !matches!(result, ResultKind::Argument(_)) {
+        if !matches!(result, ResultKind::Argument { .. }) {
             return result;
         }
     }
@@ -102,7 +106,10 @@ enum ResultKind {
     Opaque,
     Finite,
     AwaitedFinite,
-    Argument(usize),
+    Argument {
+        index: usize,
+        asynchronous: bool,
+    },
 }
 
 /// One summary per callable, including unproven and conflicting returns.

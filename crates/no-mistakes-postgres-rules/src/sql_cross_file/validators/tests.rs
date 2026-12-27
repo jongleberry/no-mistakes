@@ -180,7 +180,7 @@ fn helper_summaries_are_built_once_for_hits_and_misses() {
             &named("column")
         ));
         assert_eq!(
-            super::forwarded_argument(&graph, &facts, &routes, &file, &named("missing")),
+            super::forwarded_argument(&graph, &facts, &routes, &file, &named("missing"), false),
             None
         );
     }

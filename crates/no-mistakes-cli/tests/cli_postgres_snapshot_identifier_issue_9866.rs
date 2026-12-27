@@ -37,3 +37,15 @@ fn identifier_helper_returns_closed_names() {
         &[("closed", root.clone(), root.join("check.yml"))],
     );
 }
+
+#[test]
+fn identifier_helper_returns_provenance() {
+    let root = rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "helper-provenance",
+    );
+    let cases =
+        ["check", "ignore"].map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    assert_saved_fixture("postgres_identifier_helper_provenance", &cases);
+}

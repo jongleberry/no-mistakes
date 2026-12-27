@@ -8,11 +8,12 @@ use crate::embedded::walk::ScopeVisitor;
 /// them mutates what each of the others reads.
 fn alias_component(visitor: &ScopeVisitor<'_>, name: &str) -> Vec<String> {
     let mut component = vec![name.to_string()];
+    let mut seen: std::collections::HashSet<String> = std::iter::once(name.to_string()).collect();
     let mut index = 0;
     while index < component.len() {
         let reach = component[index].clone();
         for neighbor in visitor.literal_objects.alias_neighbors(&reach) {
-            if !component.contains(neighbor) {
+            if seen.insert(neighbor.clone()) {
                 component.push(neighbor.clone());
             }
         }

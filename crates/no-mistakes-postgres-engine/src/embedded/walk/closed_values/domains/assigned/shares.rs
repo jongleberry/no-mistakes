@@ -113,6 +113,10 @@ impl Assigned {
     /// answered before the sibling declarations around its call can still
     /// connect a mutation through a later-declared copy to its source.
     pub(super) fn note_declaration_shares(&mut self, declarator: &VariableDeclarator<'_>) {
+        // Whatever the initializer's shape — and a for-of head has none at
+        // all — a defaulted position may supply its own object: the
+        // default's sources share exactly as the position's source does.
+        super::defaulted::note_defaulted_shares(self, &declarator.id);
         let Some(init) = &declarator.init else { return };
         if let oxc_ast::ast::BindingPattern::BindingIdentifier(local) = &declarator.id {
             let mut shared = Vec::new();
@@ -122,10 +126,6 @@ impl Assigned {
             }
             return;
         }
-        // Whatever the initializer's shape, a defaulted position may supply
-        // its own object: the default's sources share exactly as the
-        // position's source does.
-        super::defaulted::note_defaulted_shares(self, &declarator.id);
         // Every name a destructuring pattern binds to an identifier-initialized
         // source shares what the source's properties hold.
         if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {

@@ -1,7 +1,7 @@
 //! The classified contents of `const` object and array variables handed to
 //! helpers, per scope.
 
-use super::{BindingState, HashMap, LiteralObjects};
+use super::{BindingState, HashMap, HashSet, LiteralObjects};
 use crate::embedded::helpers::SiteArg;
 
 impl LiteralObjects {
@@ -90,13 +90,14 @@ impl LiteralObjects {
         // A copy is the one object behind every one of its names, so a
         // mutation through any alias reaches the records of them all.
         let mut tainted = vec![name.to_string()];
+        let mut seen: HashSet<String> = std::iter::once(name.to_string()).collect();
 
         let mut at = 0;
         while at < tainted.len() {
             let current = tainted[at].clone();
             at += 1;
             for other in self.alias_neighbors(&current).to_vec() {
-                if !tainted.contains(&other) {
+                if seen.insert(other.clone()) {
                     tainted.push(other);
                 }
             }

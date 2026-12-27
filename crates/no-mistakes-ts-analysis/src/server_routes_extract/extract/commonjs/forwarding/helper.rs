@@ -1,4 +1,4 @@
-use super::{binding_name, binding_names, Calls, Flow, Origin};
+use super::{Calls, Flow, Origin};
 use oxc_ast::ast::{ArrowFunctionExpression, FormalParameters, Function};
 use oxc_ast_visit::Visit;
 use std::collections::HashSet;
@@ -10,6 +10,20 @@ pub(super) enum Helper<'a> {
 }
 
 impl Helper<'_> {
+    // Express reserves four-argument exports for error middleware. Local
+    // helpers always receive the actual call arguments, regardless of arity.
+    fn handler_values(self) -> Vec<Flow> {
+        let params = match self {
+            Self::Function(func, _) => &func.params,
+            Self::Arrow(arrow, _) => &arrow.params,
+        };
+        let mut values = vec![Flow::Request, Flow::Response, Flow::Next];
+        if params.items.len() == 4 {
+            values.insert(0, Flow::None);
+        }
+        values
+    }
+
     pub(super) fn location(self) -> (u32, usize) {
         match self {
             Self::Function(func, scope) => (func.span.start, scope),
@@ -26,21 +40,20 @@ pub(super) enum Step<'a> {
 impl<'a> Calls<'a> {
     fn parameters(&mut self, params: &FormalParameters<'_>, values: &[Flow]) {
         for (index, param) in params.items.iter().enumerate() {
-            for name in binding_names(&param.pattern) {
-                let flow = values.get(index).copied().unwrap_or_default();
-                self.bind(name, Origin::Value(flow));
-            }
+            let flow = values.get(index).copied().unwrap_or_default();
+            self.bind_pattern(&param.pattern, Origin::Value(flow));
         }
         if let Some(rest) = &params.rest {
-            if let Some(name) = binding_name(&rest.rest.argument) {
-                let tail = values.get(params.items.len()..).unwrap_or_default();
-                self.bind(name, Origin::Value(Flow::collect(tail)));
-            }
+            let tail = values.get(params.items.len()..).unwrap_or_default();
+            self.bind_pattern(&rest.rest.argument, Origin::Arguments(tail.to_vec()));
         }
     }
 
-    pub(super) fn follow(&mut self, target: Origin<'a>, values: Vec<Flow>) {
-        let pair = Flow::collect(&values) == Flow::Pair;
+    // None marks the exported handler, before its arity is known.
+    pub(super) fn follow(&mut self, target: Origin<'a>, values: Option<Vec<Flow>>) {
+        let pair = values
+            .as_ref()
+            .is_none_or(|args| Flow::collect(args) == Flow::Pair);
         let Origin::Targets(targets) = target else {
             self.forwarded |= pair;
             return;
@@ -50,12 +63,13 @@ impl<'a> Calls<'a> {
             self.sources.extend(targets.modules);
         }
         // Even a single parameter can complete a pair with a captured value.
-        self.pending.extend(
-            targets
-                .helpers
-                .into_values()
-                .map(|helper| Step::Enter(helper, values.clone())),
-        );
+        self.pending
+            .extend(targets.helpers.into_values().map(|helper| {
+                Step::Enter(
+                    helper,
+                    values.clone().unwrap_or_else(|| helper.handler_values()),
+                )
+            }));
     }
 
     // Use a work stack so long chains cannot exhaust the native stack.
@@ -94,7 +108,7 @@ impl<'a> Calls<'a> {
                 Helper::Function(func, _) => {
                     self.parameters(&func.params, &request);
                     self.visit_formal_parameters(&func.params);
-                    self.bind("arguments".into(), Origin::Value(Flow::collect(&request)));
+                    self.bind("arguments".into(), Origin::Arguments(request.clone()));
                     if let Some(body) = &func.body {
                         self.visit_function_body(body);
                     } else {

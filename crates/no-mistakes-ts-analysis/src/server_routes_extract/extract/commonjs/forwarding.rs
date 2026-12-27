@@ -2,14 +2,15 @@ mod dispatch;
 mod flow;
 mod helper;
 mod origin;
+mod patterns;
 
-use super::super::helpers::{binding_name, binding_names};
+use super::super::helpers::binding_names;
 use crate::server_routes_extract::model::FileFacts;
 use flow::Flow;
 use helper::{Helper, Step};
 use origin::Origin;
 use oxc_ast::ast::{
-    ArrowFunctionExpression, AssignmentExpression, AssignmentTarget, CallExpression, Expression,
+    ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, ForOfStatement,
     Function, Program, Statement, TaggedTemplateExpression, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
@@ -43,7 +44,7 @@ pub(super) fn sources<'a>(
     });
     calls.follow(
         value.map(|expr| calls.origin(expr)).unwrap_or_default(),
-        vec![Flow::Request, Flow::Response, Flow::Next],
+        None,
     );
     calls.run();
     // A dynamic target still warrants a warning, even without a known child.
@@ -92,34 +93,6 @@ impl<'a> Calls<'a> {
                         Origin::local(Helper::Function(func, self.current)),
                     );
                 }
-            }
-        }
-    }
-
-    fn assign(&mut self, assign: &'a AssignmentExpression<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
-            let origin = self.origin(&assign.right);
-            let mut scope = Some(self.current);
-            while let Some(index) = scope {
-                let bindings = &mut self.scopes[index];
-                if let Some(previous) = bindings.bindings.get_mut(id.name.as_str()) {
-                    *previous = previous.clone().either(origin);
-                    break;
-                }
-                scope = bindings.parent;
-            }
-        }
-    }
-
-    fn variables(&mut self, vars: &'a VariableDeclaration<'a>) {
-        for var in &vars.declarations {
-            let origin = var
-                .init
-                .as_ref()
-                .map(|expr| self.origin(expr))
-                .unwrap_or_default();
-            for name in binding_names(&var.id) {
-                self.bind(name, origin.clone());
             }
         }
     }
@@ -179,6 +152,10 @@ impl<'a> Visit<'a> for Calls<'a> {
             self.invoke(&expr.callee, &expr.arguments);
         }
         walk::walk_new_expression(self, expr);
+    }
+
+    fn visit_for_of_statement(&mut self, stmt: &ForOfStatement<'a>) {
+        self.for_of(self.alloc(stmt));
     }
 
     fn visit_variable_declaration(&mut self, vars: &VariableDeclaration<'a>) {

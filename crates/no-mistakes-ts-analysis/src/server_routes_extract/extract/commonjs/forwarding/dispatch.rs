@@ -55,7 +55,7 @@ impl<'a> Calls<'a> {
         }
         let origin = self.origin(target);
         if origin.flow() != Flow::Next {
-            self.follow(origin, values);
+            self.follow(origin, Some(values));
         }
     }
 

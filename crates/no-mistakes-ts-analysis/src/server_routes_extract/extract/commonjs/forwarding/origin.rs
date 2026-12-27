@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Clone, Default)]
 pub(super) enum Origin<'a> {
     Value(Flow),
+    Arguments(Vec<Flow>),
     #[default]
     Unknown,
     Targets(Targets<'a>),

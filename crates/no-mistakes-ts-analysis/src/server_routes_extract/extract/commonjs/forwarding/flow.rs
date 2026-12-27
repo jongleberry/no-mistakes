@@ -68,6 +68,7 @@ impl Origin<'_> {
     pub(super) fn flow(&self) -> Flow {
         match self {
             Self::Value(flow) => *flow,
+            Self::Arguments(values) => Flow::collect(values),
             Self::Targets(targets) => targets.flow,
             Self::Unknown => Flow::None,
         }

@@ -23,8 +23,8 @@ Python compares pytest functions and test methods in `Test*` or unittest
 classes, excluding parametrized tests and modules or classes with `__test__ = False`.
 It follows local subclasses of `unittest.TestCase` and `IsolatedAsyncioTestCase`.
 Pytest classes with `__init__` or `__new__` are excluded unless they inherit
-from a unittest base. PHP compares public parameterless PHPUnit `test*`
-and `#[Test]` methods and follows base classes across selected files.
+from a unittest base. PHP compares public PHPUnit `test*`
+and `#[Test]` methods without parameters and follows base classes across selected files.
 Ruby compares RSpec example blocks, including `example`, `xexample` and
 `xspecify`, and checks statement prefixes within each suite. Java and Kotlin
 compare JUnit `@Test`, `@TestFactory` and `@TestTemplate` bodies, excluding

@@ -1,4 +1,4 @@
-<!-- cspell:ignore pytestmark xfail rstest Skipf subtests -->
+<!-- cspell:ignore pytestmark xfail rstest Skipf subtests xdescribe xcontext -->
 
 # `test-no-skips`
 

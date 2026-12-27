@@ -76,6 +76,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "offset"
         },
         {
+          "file": "app/paths.py",
+          "line": 16,
+          "message": "app/paths.py:16: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "case \"live\" if cursor.execute(\"SELECT id FROM a OFFSET 20\"):",
+          "target": "offset"
+        },
+        {
+          "file": "app/paths.py",
+          "line": 25,
+          "message": "app/paths.py:25: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 20\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "app/paths.py",
+          "line": 8,
+          "message": "app/paths.py:8: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "elif cursor.execute(\"SELECT id FROM a OFFSET 20\"):",
+          "target": "offset"
+        },
+        {
           "file": "app/scopes.py",
           "line": 7,
           "message": "app/scopes.py:7: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",

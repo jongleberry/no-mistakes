@@ -1,3 +1,4 @@
+mod branches;
 use super::{names, Collector, Scope};
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Expr, Pattern, Stmt, WithItem};
@@ -48,7 +49,7 @@ impl Collector<'_> {
                 names,
                 incoming,
             };
-            visitor::walk_stmt(&mut walk, statement);
+            walk.walk(statement);
             walk.finish(statement);
         }
     }
@@ -74,7 +75,7 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
             }
             Stmt::With(_) => {
                 self.collector
-                    .block(body, self.names, self.class_outer, self.deferred)
+                    .block(body, self.names, self.class_outer, self.deferred);
             }
             _ => {
                 if let Stmt::For(loop_) = self.statement {

@@ -10,7 +10,7 @@ fn python_imported_cursor_profiles() {
         &[],
     );
     let rows = report["imports"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(rows.len(), 9, "{rows:?}");
+    assert_eq!(rows.len(), 12, "{rows:?}");
     assert!(rows.iter().all(|row| row["file"] != "app/other.py"));
 }
 

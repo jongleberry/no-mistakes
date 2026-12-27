@@ -76,3 +76,15 @@ fn identical_catalog_keys_require_matching_classes_collations_and_payloads() {
     assert_eq!(findings[0].target.as_deref(), Some("events.events_plain"));
     assert!(findings[0].message.contains("events_also_unique"));
 }
+
+#[test]
+fn identical_catalog_single_key_can_scan_unique_index_backwards() {
+    let schema = load_catalog(include_str!(
+        "../../../test-cases/rules/postgres-redundant-index/fixture/identical-replay/schema.json"
+    ));
+    let diagnostics = catalog::scan(&schema, false).expect("scan the complete catalog");
+    let findings = catalog::findings("schema.json", &diagnostics, &Options::default());
+    assert_eq!(findings.len(), 1, "{findings:#?}");
+    assert_eq!(findings[0].target.as_deref(), Some("orders.orders_plain"));
+    assert!(findings[0].message.contains("orders_unique"));
+}

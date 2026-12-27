@@ -61,22 +61,12 @@ pub(super) fn covering_from_table(
     source_order: usize,
 ) -> Vec<SqlCreateIndexMetadata> {
     let mut indexes = Vec::new();
-    for column in &table.columns {
-        let unique_or_pk = column.options.iter().any(|option| {
-            matches!(
-                option.option,
-                ColumnOption::Unique(_) | ColumnOption::PrimaryKey(_)
-            )
-        });
-        if unique_or_pk {
-            indexes.push(covering_unique(
-                &table.name,
-                vec![named_param(&column.name)],
-                line,
-                source_order,
-            ));
-        }
-    }
+    indexes.extend(
+        table
+            .columns
+            .iter()
+            .filter_map(|column| covering_from_column(&table.name, column, line, source_order)),
+    );
     for constraint in &table.constraints {
         match constraint {
             TableConstraint::Unique(unique) => {
@@ -99,6 +89,37 @@ pub(super) fn covering_from_table(
         }
     }
     indexes
+}
+
+pub(super) fn alter_columns(
+    alter: &sqlparser::ast::AlterTable,
+    line: usize,
+    order: usize,
+) -> impl Iterator<Item = SqlCreateIndexMetadata> + '_ {
+    alter.operations.iter().filter_map(move |op| match op {
+        sqlparser::ast::AlterTableOperation::AddColumn { column_def, .. } => {
+            covering_from_column(&alter.name, column_def, line, order)
+        }
+        _ => None,
+    })
+}
+
+fn covering_from_column(
+    table: &ObjectName,
+    column: &sqlparser::ast::ColumnDef,
+    line: usize,
+    source_order: usize,
+) -> Option<SqlCreateIndexMetadata> {
+    column
+        .options
+        .iter()
+        .any(|option| {
+            matches!(
+                option.option,
+                ColumnOption::Unique(_) | ColumnOption::PrimaryKey(_)
+            )
+        })
+        .then(|| covering_unique(table, vec![named_param(&column.name)], line, source_order))
 }
 
 pub(super) fn covering_from_index_columns(

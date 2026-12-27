@@ -53,7 +53,7 @@ pub(super) fn coverage<'a>(
         return None;
     }
     let prefix = shorter.columns.len() < longer.columns.len();
-    let reverse = shorter.columns.len() == 1 && (prefix || protected);
+    let reverse = shorter.columns.len() == 1 && (prefix || protected || longer.unique);
     if !shorter
         .columns
         .iter()

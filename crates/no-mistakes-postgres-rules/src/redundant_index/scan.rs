@@ -30,13 +30,11 @@ pub fn evaluate(
         &opts.default_schema,
     );
     let mut used = BTreeSet::new();
-    // Replay lazily: only equal keys and repeated definitions need the
-    // surviving creations after session changes, rollbacks and renames.
+    // Repeated definitions require a known session namespace. Equal-key
+    // candidates instead have to survive the schema projection as well.
     let replay = OnceCell::new();
-    let analysis = || replay.get_or_init(|| super::migration_definitions::scan(root, &facts, opts));
-    if opts.detect_repeated_definitions {
-        analysis();
-    }
+    let analysis =
+        || replay.get_or_init(|| super::migration_definitions::scan(root, &facts, opts, true));
     let state = OnceCell::new();
     let protected = |candidate: &LiveIndex<'_>| {
         if !analysis().is_live(candidate) {
@@ -56,7 +54,11 @@ pub fn evaluate(
             &protected,
         ));
     }
-    let mut findings = replay.into_inner().unwrap_or_default().findings;
+    let mut findings = if opts.detect_repeated_definitions {
+        super::migration_definitions::scan(root, &facts, opts, false).findings
+    } else {
+        Vec::new()
+    };
     findings.extend(redundant);
     if audit_stale_allowlist {
         findings.extend(stale_allowlist(opts, &used));

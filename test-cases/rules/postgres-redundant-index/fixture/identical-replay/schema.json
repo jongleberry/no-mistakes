@@ -1,0 +1,50 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        }
+      },
+      "indexes": {
+        "orders_unique": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX orders_unique ON public.orders USING btree (id DESC)"
+        },
+        "orders_plain": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ],
+          "definition": "CREATE INDEX orders_plain ON public.orders USING btree (id)"
+        }
+      }
+    }
+  }
+}

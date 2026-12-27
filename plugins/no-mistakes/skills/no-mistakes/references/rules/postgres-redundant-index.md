@@ -138,14 +138,16 @@ partitioned parent if present. Otherwise keep the first index by name. The
 finding names the covering index so a group of duplicates keeps one copy.
 
 A unique index or primary key also covers a plain index with matching keys
-and predicate if it provides all the included columns. Two unique indexes
-are both retained because either may enforce a constraint or support a
-foreign key.
+and predicate if it provides all the included columns. For a single key,
+a backward scan can reverse the direction and NULL placement together.
+Two unique indexes are both retained because either may enforce a constraint
+or support a foreign key.
 
 In SQL-file mode the equal-key check tracks each creation statement through
 transactions and savepoints, including implicit indexes created by constraints.
-It checks the replayed schema for name collisions and automatic partition
-attachments. It only suggests a drop when replay confirms the table, the
+The replayed schema resolves the table after a search path change, including
+qualified tables in a `pg_dump` file. It also checks for name collisions and
+automatic partition attachments. It only suggests a drop when replay confirms the table, the
 surviving indexes and whether the proposed drop is independent of its parent.
 A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
 on the same line. The check skips uncertain definitions after opaque SQL,

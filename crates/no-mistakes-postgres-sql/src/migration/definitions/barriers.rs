@@ -43,8 +43,8 @@ impl Barriers {
                 index.source_order == ordinal && index.unique && index.name.is_none()
             }) {
                 let name = match statement {
-                    Statement::CreateTable(t) if !t.temporary && !t.if_not_exists => &t.name,
-                    Statement::AlterTable(t) if !t.if_exists => &t.name,
+                    Statement::CreateTable(t) if !t.temporary => &t.name,
+                    Statement::AlterTable(t) => &t.name,
                     _ => return,
                 };
                 if let Some(table) = super::qualified_name(name) {

@@ -48,7 +48,12 @@ impl Analysis {
     }
 }
 
-pub(super) fn scan(root: &Path, schema: &[&SqlSchemaFileFacts], opts: &Options) -> Analysis {
+pub(super) fn scan(
+    root: &Path,
+    schema: &[&SqlSchemaFileFacts],
+    opts: &Options,
+    projected: bool,
+) -> Analysis {
     let mut files: Vec<_> = schema
         .iter()
         .map(|file| (relative_slash_path(root, &file.path), *file))
@@ -58,10 +63,10 @@ pub(super) fn scan(root: &Path, schema: &[&SqlSchemaFileFacts], opts: &Options) 
     let mut findings = Vec::new();
     for (rel, file) in &files {
         session.start_file(opts.migration_runner);
-        let analysis = file_analysis::FileAnalysis::prepare(file, &mut session);
+        let analysis = file_analysis::FileAnalysis::prepare(file, &mut session, projected);
         for event in &file.definition_events {
             let repeated = events::apply(&mut session, &analysis, rel, event);
-            if opts.detect_repeated_definitions {
+            if !projected {
                 findings.extend(repeated);
             }
         }

@@ -5,9 +5,16 @@ use no_mistakes_postgres_sql::{
     SqlSchemaFileFacts,
 };
 use no_mistakes_rule_kernel::paths::relative_slash_path;
-use std::path::Path;
+use std::{collections::BTreeSet, path::Path};
 
-pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts]) -> SchemaState {
+pub(super) struct Projection {
+    state: SchemaState,
+    // A column constraint is replayed at its own line. Index metadata
+    // identifies the containing statement by file and source order.
+    constraint_lines: BTreeSet<(String, usize, usize)>,
+}
+
+pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts]) -> Projection {
     let files: Vec<_> = facts
         .iter()
         .map(|file| (relative_slash_path(root, &file.path), *file))
@@ -16,7 +23,20 @@ pub(super) fn project(root: &Path, facts: &[&SqlSchemaFileFacts]) -> SchemaState
         .iter()
         .map(|(file, facts)| (file.as_str(), *facts))
         .collect();
-    SchemaState::from_named_files(&refs)
+    let mut constraint_lines = BTreeSet::new();
+    for (file, facts) in &files {
+        for event in &facts.schema_events {
+            if let [order] = event.source_order.as_slice() {
+                for line in event.constraint_lines() {
+                    constraint_lines.insert((file.clone(), *order, line));
+                }
+            }
+        }
+    }
+    Projection {
+        state: SchemaState::from_named_files(&refs),
+        constraint_lines,
+    }
 }
 
 // The session determines which statement ran. The schema projection also
@@ -43,7 +63,7 @@ pub(super) fn compare<'a>(
 }
 
 pub(super) fn protected(
-    state: &SchemaState,
+    projection: &Projection,
     candidate: &LiveIndex<'_>,
     default_schema: &str,
 ) -> Option<bool> {
@@ -54,11 +74,17 @@ pub(super) fn protected(
         .and_then(|prefix| prefix.strip_suffix('.'))
         .map_or_else(|| default_schema.to_owned(), relation_suffix_name);
     let key = (schema, relation_suffix_name(table));
-    let relation = state.relations.get(&key)?;
+    let relation = projection.state.relations.get(&key)?;
     let survives = |stored: &SchemaIndex| {
         stored.proven
             && stored.provenance.file == candidate.rel
-            && stored.provenance.line == index.line
+            && (stored.provenance.line == index.line
+                || (index.name.is_none()
+                    && projection.constraint_lines.contains(&(
+                        candidate.rel.clone(),
+                        index.source_order,
+                        stored.provenance.line,
+                    ))))
             && stored.unique == index.unique
             && stored.keys.len() == index.columns.len()
             && stored

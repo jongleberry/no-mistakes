@@ -488,12 +488,5 @@ fn identical_indexes_keep_a_stable_cover_and_protect_uniqueness() {
     }
 }
 
-#[test]
-fn identical_indexes_count_surviving_primary_keys() {
-    let (root, facts) = load_scenario_dir("identical");
-    let refs: Vec<_> = facts.iter().collect();
-    let found = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
-    assert!(found
-        .iter()
-        .any(|f| f.target.as_deref() == Some("orders.orders_id_plain")));
-}
+#[path = "redundant_index_replay.rs"]
+mod replay;

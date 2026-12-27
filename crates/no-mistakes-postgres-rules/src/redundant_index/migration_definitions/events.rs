@@ -19,6 +19,9 @@ pub(super) fn apply<'a>(
     event: &'a Event,
 ) -> Option<RuleFinding> {
     match event {
+        // Equal-key checks resolve each creation against schema replay.
+        // Changing the namespace does not drop an existing index.
+        Event::SearchPath { .. } if matches!(analysis, FileAnalysis::Projected) => {}
         Event::SearchPath { default, local, .. } => {
             session.clear_definitions();
             if !analysis.permits(true) {
@@ -93,10 +96,8 @@ pub(super) fn apply<'a>(
             effect,
             qualified,
         } => {
-            // Constraint names are generated, so after renames or drops we
-            // cannot prove an unnamed covering index still has its old keys.
-            Rc::make_mut(&mut session.implicit)
-                .retain(|_, owner| session.parents.inherits(owner, table, false) == Some(false));
+            // Schema replay verifies the surviving constraint and its keys.
+            // An unrelated column or constraint change leaves it intact.
             session.alter_table(table, effect, *qualified, analysis);
         }
         _ if !analysis.permits(session.search_path.known()) => {}

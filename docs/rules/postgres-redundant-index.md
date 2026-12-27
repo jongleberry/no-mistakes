@@ -21,9 +21,10 @@ partitioned parent if present. Otherwise keep the first index by name. The
 finding names the covering index so a group of duplicates keeps one copy.
 
 A unique index or primary key also covers a plain index with matching keys
-and predicate if it provides all the included columns. Two unique indexes
-are both retained because either may enforce a constraint or support a
-foreign key.
+and predicate if it provides all the included columns. For a single key,
+a backward scan can reverse the direction and NULL placement together.
+Two unique indexes are both retained because either may enforce a constraint
+or support a foreign key.
 
 Table, schema, column and index names compare the way PostgreSQL reads them: a
 quoted name as written, an unquoted name in lower case. `ON "Kept"` and

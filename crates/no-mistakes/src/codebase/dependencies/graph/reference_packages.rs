@@ -58,8 +58,8 @@ fn name_match(
     found
 }
 
-// A short Rails constant targeting app/ must match the autoload path in
-// this app. Imports with the same file stem can also name a nested class.
+// Autoloaded references use the path selected in the source's lexical scope.
+// Preserve explicit qualified declarations outside the autoload convention.
 fn resolved_target(
     kind: EdgeKind,
     facts: &LangFactMap,
@@ -67,13 +67,17 @@ fn resolved_target(
     target: &LangFileFacts,
     reference: &str,
 ) -> Option<bool> {
-    let short_rails = kind == EdgeKind::RubyReference
-        && !reference.contains("::")
+    let rails = kind == EdgeKind::RubyReference
         && target.module.as_deref().is_some_and(|key| key.starts_with("app/"));
-    if short_rails || matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
-        return Some(facts.resolved_references.get(&file.path)
-            .and_then(|names| names.get(reference))
-            .is_some_and(|paths| paths.contains(&target.path)));
+    if rails || matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
+        let paths = facts.resolved_references.get(&file.path)
+            .and_then(|names| names.get(reference));
+        if rails && paths.is_none() && reference.contains("::")
+            && target.declarations.iter().any(|name| name == reference)
+        {
+            return None;
+        }
+        return Some(paths.is_some_and(|paths| paths.contains(&target.path)));
     }
     None
 }

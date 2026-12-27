@@ -89,3 +89,22 @@ fn test_plan_rails_selects_minitest_and_rspec() {
         serde_json::json!(["rspec"])
     );
 }
+
+#[test]
+fn rails_qualified_constants_respect_lexical_and_absolute_scope() {
+    let root = fixture("rails-relative");
+    for (changed, expected) in [
+        (
+            "app/models/admin/billing/price.rb",
+            "spec/models/relative_spec.rb",
+        ),
+        (
+            "app/models/billing/price.rb",
+            "spec/models/absolute_spec.rb",
+        ),
+    ] {
+        let result = plan("rails", &root, changed);
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+        assert_eq!(selected_files(&result), [expected], "{changed}");
+    }
+}

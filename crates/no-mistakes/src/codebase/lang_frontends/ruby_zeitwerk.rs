@@ -9,7 +9,7 @@ pub(super) type Reads = BTreeMap<String, BTreeSet<Vec<String>>>;
 pub(super) fn nesting(source: &str, mut node: tree_sitter::Node<'_>) -> Vec<String> {
     let text = &source[node.byte_range()];
     let mut scope = Vec::new();
-    if text.contains("::") {
+    if text.starts_with("::") {
         return Vec::new();
     }
     while let Some(parent) = node.parent() {
@@ -71,15 +71,13 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                     .entry(name.clone())
                     .or_default()
                     .extend(targets.iter().copied().cloned());
-                if !name.contains("::") {
-                    facts
-                        .resolved_references
-                        .entry(file.path.clone())
-                        .or_default()
-                        .entry(name.clone())
-                        .or_default()
-                        .extend(targets.iter().copied().cloned());
-                }
+                facts
+                    .resolved_references
+                    .entry(file.path.clone())
+                    .or_default()
+                    .entry(name.clone())
+                    .or_default()
+                    .extend(targets.iter().copied().cloned());
             }
         }
     }

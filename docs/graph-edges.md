@@ -1210,8 +1210,9 @@ A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
 autoload path `app/*/price.rb` in the referencing file's configured app.
 Inside `module Admin`, a bare `Price` looks for `app/*/admin/price.rb`
 first. The same file matches `Admin::Price`, including a class reopening
-with `class Admin::Price`. A matching filename in another app
-or text such as `"a Price"` provides no evidence.
+with `class Admin::Price`. Relative names such as `Billing::Price` also
+search the enclosing modules first. A leading `::` starts at the top level.
+A matching filename in another app or text such as `"a Price"` provides no evidence.
 See the [Rails constant fixture](../test-cases/codebase-analysis/rails-zeitwerk/fixture).
 
 A `go-ref` edge stays in the file's own package or leads to a package that an

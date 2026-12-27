@@ -53,3 +53,19 @@ fn postgres_destructured_call_parity_check_json_snapshot() {
         .collect();
     assert_eq!(lines, [27, 32, 75, 80]);
 }
+
+#[test]
+fn postgres_named_member_tags_snapshot() {
+    let cases = ["check", "root"].map(|name| {
+        let root = rules_path(RULE, "member-tags", "");
+        (name, root.clone(), root.join(format!("{name}.yml")))
+    });
+    super::check_json_snapshot::assert_saved_fixture("postgres_named_member_tags", &cases);
+}
+
+#[test]
+fn postgres_computed_string_write_snapshot() {
+    let root = rules_path(RULE, "computed-string-write", "");
+    let cases = [("computed", root.clone(), root.join("check.yml"))];
+    super::check_json_snapshot::assert_saved_fixture("postgres_computed_string_write", &cases);
+}

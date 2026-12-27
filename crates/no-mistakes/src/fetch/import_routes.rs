@@ -59,13 +59,27 @@ fn route_reaches_target_with_facts_inner(
     let read = facts
         .parsed_files
         .load_with_session(session, &abs_path, facts.root)?;
-    let Some(ParsedFileFacts { imports, .. }) = read else {
+    let Some(ParsedFileFacts { imports, paths, .. }) = read else {
         return Ok(false);
     };
     let lookup = facts.prepared.lookup;
+    super::paths::Resolution {
+        session,
+        root: facts.root,
+        lookup,
+        cache: facts.parsed_files,
+    }
+    .prepare_rendered(&abs_path, paths.rendered)?;
+    let rendered = facts
+        .parsed_files
+        .rendered
+        .get(&abs_path)
+        .cloned()
+        .unwrap_or_default();
     for import in imports
         .iter()
         .filter_map(|specifier| lookup.module(specifier, &abs_path))
+        .chain(rendered.into_iter().map(|target| target.path))
     {
         if route_reaches_target_with_facts_inner(session, &import, abs_target, facts)? {
             return Ok(true);

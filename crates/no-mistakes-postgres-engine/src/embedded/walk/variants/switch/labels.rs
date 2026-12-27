@@ -10,7 +10,7 @@ use oxc_syntax::scope::ScopeFlags;
 /// Failed labels can change scalar guards before a later case or default runs.
 /// The switch fallback discards finite facts instead of replaying those writes
 /// on each entry/fallthrough path.
-pub(super) fn contains_write(expression: &Expression<'_>) -> bool {
+pub(in crate::embedded::walk) fn contains_write(expression: &Expression<'_>) -> bool {
     let mut writes = Writes::default();
     writes.visit_expression(expression);
     writes.found
@@ -39,6 +39,15 @@ impl<'a> Visit<'a> for Writes {
 
     fn visit_update_expression(&mut self, _: &UpdateExpression<'a>) {
         self.found = true;
+    }
+
+    fn visit_unary_expression(&mut self, unary: &oxc_ast::ast::UnaryExpression<'a>) {
+        // A delete removes a property from its object exactly as writing one
+        // replaces it; what the object held before is not what it holds after.
+        if unary.operator.is_delete() {
+            self.found = true;
+        }
+        oxc_ast_visit::walk::walk_unary_expression(self, unary);
     }
 
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {

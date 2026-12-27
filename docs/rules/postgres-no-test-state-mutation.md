@@ -1,5 +1,8 @@
 # `postgres-no-test-state-mutation`
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Use this rule when PostgreSQL tests share a database or worker pool. A test that

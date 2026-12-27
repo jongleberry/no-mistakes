@@ -244,6 +244,17 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 | `dart-import`                | `DartImport`                  | `dart`                                                                           | Dart file -> configured file named by an `import`, `export`, `part` or URI `part of` directive. Relative paths start at the declaring file. A `package:` URI names a configured package by its pubspec name and a path under `lib/`. For duplicate names the importing package wins when it contains the file. Otherwise all matching files remain candidates.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                          | `dart-visibility`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 | `dart-ref`                   | `DartReference`               | `dart`                                                                           | Dart file -> declaration of a referenced type visible in its library or through an import and any public exports. Parts share the library’s imports. Prefixes, `show` and `hide` limit which declarations are visible. An enclosing type parameter shadows an unqualified type name.                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                    | `dart-visibility`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
+`python-import` also reaches each package initializer that runs on the way to
+the imported module. For example, importing `shop.pricing.calc` can execute
+both `shop/__init__.py` and `shop/pricing/__init__.py`. A change to a module
+loaded by either file can therefore break the importing test. Namespace
+packages without an initializer add no edge of their own. Literal
+`pytest_plugins` declarations add imports. An initializer reached during
+pytest collection can expand the plan to unrelated tests in the configured
+package, including when pytest loads a plugin through its options. The
+test correspondence check still uses the directly named module as its
+subject. An implicit initializer alone does not change a saved baseline.
+
 Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and Dart edges require matching `tests.<lang>` package,
 module, or app lists. Empty lists disable that frontend. See
 [Tests and selectors](configuration/tests.md).
@@ -354,6 +365,14 @@ Inline code is read per interpreter:
   cluster links the word behind it only when it is the path of a file.
 
 ## Examples And Counterexamples
+
+PHP class imports resolve by the full declared name. A bare `use DateTime;`
+names the global class, even inside a namespace. A grouped import or an alias
+still points to the declared class. A class-scoped `use` names a trait.
+Aliases apply from the point of import. If multiple files in the same app
+declare the exact class, the graph lists all local candidates. Without a
+local declaration it keeps every exact match in other apps. Check the bootstrap
+to find which implementation runs.
 
 Static imports produce graph edges:
 

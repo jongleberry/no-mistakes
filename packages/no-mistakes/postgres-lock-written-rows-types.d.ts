@@ -61,6 +61,7 @@ export interface PostgresLockWrittenRowsOnlyOptions {
   sqlInclude?: string[];
   /** Adds routing property names to executorOptionProperties. Empty by default. */
   executorOptions?: PostgresLockWrittenRowsExecutorOption[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   effort?: Effort;
   unanalyzable?: Unanalyzable;

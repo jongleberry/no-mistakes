@@ -147,8 +147,10 @@ pub fn assert_core_analysis_reads(snapshot: &crate::diagnostics::DiagnosticsSnap
     assert_eq!(snapshot.work["source.reads"], 19);
     assert_eq!(snapshot.work["manifest.parses"], 4);
     // Graph preparation borrows the workspace already prepared by the check.
-    assert_eq!(snapshot.work["manifest.requests"], 8);
-    assert_eq!(snapshot.work["manifest.cache_hits"], 4);
+    // Vitest also uses the cached root manifest to determine its default
+    // exclusions, adding one lookup without another read or parse.
+    assert_eq!(snapshot.work["manifest.requests"], 9);
+    assert_eq!(snapshot.work["manifest.cache_hits"], 5);
 }
 
 /// Run every configured `check` domain and serialize the stable public report.

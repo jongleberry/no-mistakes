@@ -65,8 +65,15 @@ impl ScopeVisitor<'_> {
         let skip_escape = self.executor_options.preserve_sql_receiver_identity
             && self.is_trusted_inventory_call(call);
         let span = (call.span.start, call.span.end);
+        if !skip_escape
+            && invocations.is_empty()
+            && self.executor_options.preserve_sql_receiver_identity
+        {
+            self.record_guard_candidate(call);
+        }
         let call_span = (self.executor_options.preserve_sql_receiver_identity
-            && (!invocations.is_empty()
+            && (self.inventory_helpers.guard_candidate(span).is_some()
+                || !invocations.is_empty()
                 || self.member_query_proof.opened_forwarded.contains_key(&span)))
         .then_some(span);
         self.revoke_args(
@@ -113,14 +120,15 @@ impl ScopeVisitor<'_> {
                         .iter()
                         .any(|inv| inv.slot.as_ref().is_some_and(|s| s.arg_index() == index))
                         || call_span.is_some_and(|span| {
-                            self.all_opened_transaction_origins(expression, span.0)
-                                && self
-                                    .member_query_proof
-                                    .opened_forwarded
-                                    .get(&span)
-                                    .is_some_and(|slots| {
-                                        slots.iter().any(|s| s.arg_index() == index)
-                                    })
+                            self.inventory_helpers.guard_candidate(span).is_some()
+                                || self.all_opened_transaction_origins(expression, span.0)
+                                    && self
+                                        .member_query_proof
+                                        .opened_forwarded
+                                        .get(&span)
+                                        .is_some_and(|slots| {
+                                            slots.iter().any(|s| s.arg_index() == index)
+                                        })
                         }));
                 self.revoke_expression(
                     callee,

@@ -93,6 +93,7 @@ pub(super) fn summarize_function<'a>(
         ctx,
         out,
         helper: InventoryHelper {
+            read_only_guard: InventoryHelper::prove_guard(params, &body),
             rest_param,
             ..InventoryHelper::default()
         },

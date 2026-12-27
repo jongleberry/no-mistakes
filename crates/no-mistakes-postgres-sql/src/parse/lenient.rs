@@ -49,7 +49,7 @@ pub fn parse_postgres_sql_with_function_sources(sql: &str) -> Vec<LocatedStateme
     parse_with_sources(sql, false, true, false)
 }
 
-pub(super) fn vacuum_chunks_are_valid(tokens: &[TokenWithSpan]) -> bool {
+pub(crate) fn vacuum_chunks_are_valid(tokens: &[TokenWithSpan]) -> bool {
     chunks::located_chunks(tokens).all(|chunk| {
         let head = chunk
             .iter()

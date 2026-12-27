@@ -93,12 +93,8 @@ fn link_routes(
         return;
     }
     if let Some(file) = facts.files.get_mut(source) {
-        if file.routes.is_empty() {
-            file.routes = super::http::with_django(&file.route_handlers, routes);
-        } else {
-            file.routes.extend(routes);
-            file.routes.sort();
-            file.routes.dedup();
-        }
+        file.routes.extend(routes);
+        file.routes.sort();
+        file.routes.dedup();
     }
 }

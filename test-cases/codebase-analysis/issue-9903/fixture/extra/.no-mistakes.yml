@@ -1,0 +1,20 @@
+projects:
+  app:
+    type: server
+    root: app
+    routes: ["**/*.py"]
+  api:
+    type: server
+    root: services/api
+    routes: ["**/*.py"]
+  worker:
+    type: server
+    root: services/worker
+    routes: ["**/*.py"]
+tests:
+  python: { packages: [app, services/api, services/worker] }
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes: ["/"]

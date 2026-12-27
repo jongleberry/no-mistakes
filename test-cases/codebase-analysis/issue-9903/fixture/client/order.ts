@@ -1,0 +1,1 @@
+fetch("/orders/42");

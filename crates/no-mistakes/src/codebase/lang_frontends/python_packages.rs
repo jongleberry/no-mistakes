@@ -62,7 +62,12 @@ fn packages(
 impl Package {
     /// The package's files that `import` can name. Another package's top-level
     /// modules are left out: `import redis` there means the library.
-    fn find<'a>(&self, facts: &'a LangFactMap, import: &str, own: bool) -> BTreeSet<&'a PathBuf> {
+    pub(super) fn find<'a>(
+        &self,
+        facts: &'a LangFactMap,
+        import: &str,
+        own: bool,
+    ) -> BTreeSet<&'a PathBuf> {
         self.roots
             .iter()
             .filter_map(|(dir, modules)| {

@@ -12,7 +12,7 @@ pub(super) fn evaluates_as_first_word(command: &Command) -> bool {
     same_shell_builtin(command)
 }
 
-pub(super) fn sources_file(command: &Command) -> bool {
+pub(in crate::container_image_policy::workflow::run) fn sources_file(command: &Command) -> bool {
     builtin_target_index(command)
         .and_then(|index| command.words.get(index))
         .is_some_and(|word| matches!(word.text(), "source" | "."))

@@ -60,6 +60,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
         &script.assignments,
         &script.commands,
         &step.text,
+        &termination,
         &mut visit,
     );
     removal

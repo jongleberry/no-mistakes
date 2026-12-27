@@ -23,7 +23,7 @@ pub(super) fn target_from_environment(process_env: &FxHashMap<String, String>) -
         if docker_target_unknown(process_env, name) {
             target.unknown(option);
         } else if let Some(value) = process_env.get(name).filter(|value| !value.is_empty()) {
-            target = target.select(option, Some(value));
+            target = target.select_environment(option, Some(value));
         }
     }
     target

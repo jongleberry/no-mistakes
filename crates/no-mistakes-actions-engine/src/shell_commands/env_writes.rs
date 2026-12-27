@@ -1,5 +1,6 @@
 //! Environment-file writes in a shell script.
 
+use super::env_write_redirects::{stdout_write, StdoutWrite};
 use super::nested::executable;
 use super::stdin::{echo_stdout, Stdout};
 use super::{word, Script, Text, Word};
@@ -15,24 +16,21 @@ pub struct EnvWrite {
 
 pub(super) fn read_redirected(source: &Text, node: Node<'_>, script: &mut Script) {
     let mut command = None;
-    let mut destination = None;
     for child in node.named_children(&mut node.walk()) {
-        match child.kind() {
-            "command" => command = Some(child),
-            "file_redirect" => {
-                destination = child
-                    .child_by_field_name("destination")
-                    .or_else(|| child.named_child(0));
-            }
-            _ => {}
+        if child.kind() == "command" {
+            command = Some(child);
         }
     }
-    let Some(destination) = destination else {
-        return;
-    };
-    let destination = word::decode(source, destination);
-    if !is_github_env(&destination) {
-        return;
+    match stdout_write(source, node) {
+        StdoutWrite::Env => {}
+        StdoutWrite::Other => return,
+        StdoutWrite::Unknown => {
+            script.env_writes.push(EnvWrite {
+                names: Vec::new(),
+                unknown: true,
+            });
+            return;
+        }
     }
     let Some(command) = command else {
         script.env_writes.push(EnvWrite {
@@ -63,15 +61,6 @@ pub(super) fn read_redirected(source: &Text, node: Node<'_>, script: &mut Script
     if write.unknown || !write.names.is_empty() {
         script.env_writes.push(write);
     }
-}
-
-fn is_github_env(word: &Word) -> bool {
-    let text = word.text();
-    let name = text
-        .strip_prefix("${")
-        .and_then(|inner| inner.strip_suffix('}'))
-        .or_else(|| text.strip_prefix('$'));
-    name == Some("GITHUB_ENV") || text.contains("GITHUB_ENV")
 }
 
 fn echo_write(words: &[Word]) -> EnvWrite {

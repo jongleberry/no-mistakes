@@ -1,14 +1,17 @@
 //! Incremental shell environments for the commands in one run script.
 
 use super::binding_updates::{AssignedNames, BindingUpdate};
-use super::env::{apply_assignment, apply_shell_assignment, command_environment_expanding};
+use super::judge::{Reachability, TerminationStates};
 use super::target_env::{insert_value, invalidate};
-use crate::shell_commands::{executable, Assignment, Command};
+use crate::shell_commands::{Assignment, Command};
 use rustc_hash::FxHashMap;
 
+mod application;
 mod eval;
-pub(super) use eval::evaluates_in_caller;
-use eval::{evaluates_as_first_word, sources_file};
+mod nested;
+use application::{apply_assignment_reachability, before};
+use eval::evaluates_as_first_word;
+pub(super) use eval::{evaluates_in_caller, sources_file};
 
 /// Visit each command in source order with the environment its shell uses for
 /// expansion. `shell` tracks values as the current shell expands them. `child`
@@ -21,9 +24,10 @@ pub(super) fn analyze(
     assignments: &[Assignment],
     commands: &[Command],
     original: &str,
+    termination: &TerminationStates,
     visit: &mut dyn FnMut(usize, &FxHashMap<String, String>),
 ) {
-    Analyzer::new(assignments, commands, original).scope(None, base.clone(), visit);
+    Analyzer::new(assignments, commands, original, termination).scope(None, base.clone(), visit);
 }
 
 struct Analyzer<'a> {
@@ -31,10 +35,16 @@ struct Analyzer<'a> {
     commands: &'a [Command],
     commands_by_scope: FxHashMap<Option<usize>, Vec<usize>>,
     original: &'a str,
+    termination: &'a TerminationStates,
 }
 
 impl<'a> Analyzer<'a> {
-    fn new(assignments: &'a [Assignment], commands: &'a [Command], original: &'a str) -> Self {
+    fn new(
+        assignments: &'a [Assignment],
+        commands: &'a [Command],
+        original: &'a str,
+        termination: &'a TerminationStates,
+    ) -> Self {
         let mut grouped_assignments: FxHashMap<Option<usize>, Vec<&Assignment>> =
             FxHashMap::default();
         for assignment in assignments {
@@ -58,6 +68,7 @@ impl<'a> Analyzer<'a> {
             commands,
             commands_by_scope,
             original,
+            termination,
         }
     }
 
@@ -77,6 +88,7 @@ impl<'a> Analyzer<'a> {
             .cloned()
             .unwrap_or_default();
         let mut assignment_index = 0;
+        let last_command_index = command_indexes.last().copied();
         for command_index in command_indexes {
             let command = &self.commands[command_index];
             let before = before(command);
@@ -84,9 +96,15 @@ impl<'a> Analyzer<'a> {
                 if assignment.offset >= before {
                     break;
                 }
-                apply_shell_assignment(&mut shell, assignment, self.original);
-                invalidate(&mut child, &assignment.name);
-                assigned.remember(&assignment.name);
+                apply_assignment_reachability(
+                    &mut shell,
+                    &mut child,
+                    &mut assigned,
+                    assignment,
+                    self.original,
+                    self.termination
+                        .reachability_before(self.commands, command_index),
+                );
                 assignment_index += 1;
             }
             visit(command_index, &shell);
@@ -94,27 +112,7 @@ impl<'a> Analyzer<'a> {
                 || self.assignments.contains_key(&Some(command_index));
             if has_nested_content {
                 let same_shell = evaluates_in_caller(command);
-                let entry = if same_shell {
-                    let mut entry = shell.clone();
-                    for assignment in &command.environment {
-                        apply_assignment(&mut entry, assignment, self.original);
-                    }
-                    entry
-                } else if starts_ssh(command) {
-                    FxHashMap::default()
-                } else if let Some(mut container) =
-                    super::container_env::environment(command, &shell, self.original)
-                {
-                    super::wrapper_env::apply_container(
-                        &mut container,
-                        &shell,
-                        command,
-                        self.original,
-                    );
-                    container
-                } else {
-                    command_environment_expanding(&child, &shell, command, self.original)
-                };
+                let entry = nested::entry(command, &shell, &child, self.original);
                 let nested = self.scope(Some(command_index), entry, visit);
                 if same_shell {
                     for (name, value) in nested {
@@ -160,10 +158,18 @@ impl<'a> Analyzer<'a> {
                 );
             }
         }
+        let end_reachability = last_command_index.map_or(Reachability::Reachable, |index| {
+            self.termination.reachability_after(self.commands, index)
+        });
         while let Some(assignment) = assignments.get(assignment_index) {
-            apply_shell_assignment(&mut shell, assignment, self.original);
-            invalidate(&mut child, &assignment.name);
-            assigned.remember(&assignment.name);
+            apply_assignment_reachability(
+                &mut shell,
+                &mut child,
+                &mut assigned,
+                assignment,
+                self.original,
+                end_reachability,
+            );
             assignment_index += 1;
         }
         assigned
@@ -175,17 +181,4 @@ impl<'a> Analyzer<'a> {
             })
             .collect()
     }
-}
-
-fn starts_ssh(command: &Command) -> bool {
-    executable(&command.words, 0)
-        .and_then(|index| command.words.get(index))
-        .is_some_and(|word| word.base_name() == "ssh")
-}
-
-fn before(command: &Command) -> usize {
-    command.range.as_ref().map_or_else(
-        || command.words.first().map_or(usize::MAX, |word| word.offset),
-        |range| range.start,
-    )
 }

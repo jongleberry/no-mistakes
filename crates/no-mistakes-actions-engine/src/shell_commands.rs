@@ -11,6 +11,7 @@ use std::ops::Range;
 mod assignments;
 mod consumer;
 pub mod docker_run;
+mod env_write_redirects;
 mod env_writes;
 mod execution;
 mod nested;

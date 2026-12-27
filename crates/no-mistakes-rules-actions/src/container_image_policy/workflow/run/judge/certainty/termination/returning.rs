@@ -3,7 +3,7 @@
 use super::super::command_definitely_runs;
 use super::{Reachability, ShellTermination};
 use crate::container_image_policy::workflow::run::binding_updates::builtin_target_index;
-use crate::container_image_policy::workflow::run::shell_env::evaluates_in_caller;
+use crate::container_image_policy::workflow::run::shell_env::{evaluates_in_caller, sources_file};
 use crate::shell_commands::Command;
 use rustc_hash::FxHashMap;
 
@@ -64,6 +64,9 @@ fn each_evaluation_owner(commands: &[Command], command: &Command, mut visit: imp
             return;
         }
         visit(index);
+        if sources_file(parent_command) {
+            return;
+        }
         parent = parent_command.parent;
     }
 }

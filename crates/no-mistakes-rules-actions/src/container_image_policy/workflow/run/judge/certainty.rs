@@ -7,7 +7,9 @@ mod shell_scope;
 mod termination;
 
 pub(super) use shell_options::{NoexecState, ShellOptionStates};
-pub(super) use termination::{Reachability, TerminationStates};
+pub(in crate::container_image_policy::workflow::run) use termination::{
+    Reachability, TerminationStates,
+};
 
 pub(super) fn command_definitely_runs(commands: &[Command], command: &Command) -> bool {
     if !command.definitely_runs {

@@ -27,9 +27,9 @@ mod use_image;
 use apply::{apply_fact, unanalyzable};
 use certainty::{
     command_backgrounded, command_definitely_runs, command_failure_may_be_tolerated, command_start,
-    command_timeout_wrapped, final_pipeline_command, shell_mode, NoexecState, Reachability,
-    ShellOptionStates, TerminationStates,
+    command_timeout_wrapped, final_pipeline_command, shell_mode, NoexecState, ShellOptionStates,
 };
+pub(super) use certainty::{Reachability, TerminationStates};
 pub(super) use collect_builds::collect_builds;
 use proofs::record_and_proof;
 
@@ -177,6 +177,7 @@ pub(super) fn scan_step(
         &script.assignments,
         &script.commands,
         &step.text,
+        &termination,
         &mut visit,
     );
     pipeline_builds.promote_before(built, usize::MAX);

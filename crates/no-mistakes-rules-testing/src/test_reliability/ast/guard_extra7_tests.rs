@@ -167,27 +167,29 @@ fn env_comparisons_against_non_string_const_aliases_are_unanalyzable() {
     let (locs, _, _) = collect_stats(&format!(
         "import {{ test }} from \"@playwright/test\";\n{base}\n"
     ));
-    assert!(locs
-        .iter()
-        .any(|l| matches!(l.shape, Shape::UnreadSerial(..))));
-    assert!(locs
-        .iter()
-        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
-    assert!(!locs
-        .iter()
-        .any(|l| matches!(l.shape, Shape::Serial(_) | Shape::Retry(_, Some(2)))));
-
-    for decl in [
-        "const v = -1;",
-        "const v = {};",
-        "const v = NaN;",
-        "function v() {}",
-        "const v = process.env;",
-    ] {
-        let body =
-            format!("{decl} test.describe.configure({{ retries: process.env.CI === v ? 2 : 0 }});");
-        assert_eq!(retry_flags(&body), (false, true), "{decl}");
+    let has = |f: fn(&Shape) -> bool| locs.iter().any(|l| f(&l.shape));
+    assert!(has(|s| matches!(s, Shape::UnreadSerial(..))));
+    assert!(has(|s| matches!(s, Shape::UnreadRetry(..))));
+    assert!(!has(|s| matches!(
+        s,
+        Shape::Serial(_) | Shape::Retry(_, Some(2))
+    )));
+    let cases = [
+        ("const v = -1;", "v", (false, true)),
+        ("const v = {};", "v", (false, true)),
+        ("const v = NaN;", "v", (false, true)),
+        ("function v() {}", "v", (false, true)),
+        ("const v = process.env;", "v", (false, true)),
+        ("const { v } = { v: 1 };", "v", (false, true)),
+        ("const [v] = [1];", "v", (false, true)),
+        ("", "process.env.CI", (false, true)),
+        ("", "process.env.OTHER", (true, false)),
+        ("const expected = \"true\";", "expected", (true, false)),
+    ];
+    for (decl, rhs, want) in cases {
+        let body = format!(
+            "{decl} test.describe.configure({{ retries: process.env.CI === {rhs} ? 2 : 0 }});"
+        );
+        assert_eq!(retry_flags(&body), want, "{decl} / {rhs}");
     }
-    let ok = "const expected = \"true\"; test.describe.configure({ retries: process.env.CI === expected ? 2 : 0 });";
-    assert_eq!(retry_flags(ok), (true, false));
 }

@@ -1,6 +1,6 @@
 use super::super::super::Collector;
 use super::key::MAX_CONDITION_DEPTH;
-use super::relation::{is_independent_root, ConditionKey, MemberRoot};
+use super::relation::{is_independent_root, ConditionKey, LiteralKey, MemberRoot};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
 use oxc_ast::AstKind;
@@ -60,7 +60,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    pub(super) fn is_bare_env_object(&self, expr: &'ast Expression<'ast>, depth: usize) -> bool {
+    fn is_bare_env_object(&self, expr: &'ast Expression<'ast>, depth: usize) -> bool {
         matches!(
             self.comparable_member(expr, depth),
             Some(ConditionKey::Member(MemberRoot::Process | MemberRoot::ImportMeta, props))
@@ -74,19 +74,21 @@ impl<'ast> Collector<'_, 'ast> {
         right: &'ast Expression<'ast>,
         depth: usize,
     ) -> bool {
-        let is_env = |expr| {
+        let env_key = |expr| {
             self.comparable_member(expr, depth)
-                .is_some_and(|key| is_independent_root(&key))
+                .filter(is_independent_root)
         };
-        let other = match (is_env(left), is_env(right)) {
-            (true, false) => right,
-            (false, true) => left,
-            _ => return false,
+        let other = match (env_key(left), env_key(right)) {
+            (Some(l), Some(r)) => return l == r,
+            (Some(_), None) => right,
+            (None, Some(_)) => left,
+            (None, None) => return false,
         };
-        self.is_known_boolean(other, depth)
-            || self.is_known_non_env_value(other, depth)
-            || (self.is_literal_container_iter_binding(other)
-                && !self.is_string_literal_iter_binding(other))
+        !(self.is_string_literal_iter_binding(other)
+            || matches!(
+                self.const_literal(other, depth),
+                Some(LiteralKey::String(_) | LiteralKey::Undefined)
+            ))
     }
 
     pub(super) fn is_env_vs_other_runtime(
@@ -130,17 +132,6 @@ impl<'ast> Collector<'_, 'ast> {
             },
             _ => false,
         }
-    }
-
-    fn is_literal_container_iter_binding(&self, expr: &'ast Expression<'ast>) -> bool {
-        let Expression::Identifier(ident) = unwrap_ts_wrappers(expr) else {
-            return false;
-        };
-        let Some(symbol) = self.bindings.symbol(ident) else {
-            return false;
-        };
-        let decl_id = self.bindings.semantic.scoping().symbol_declaration(symbol);
-        self.is_literal_container_iter_decl(decl_id)
     }
 
     fn is_literal_container_iter_decl(&self, decl_id: NodeId) -> bool {

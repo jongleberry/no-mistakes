@@ -15,7 +15,11 @@ An earlier pattern can take precedence over a literal URL. Unrelated patterns
 and options such as `output: "standalone"` and `headers()` preserve the other
 mappings. Static export excludes server routing.
 
-A change to the Next.js config selects specs that follow its aliases. A direct
+A change to the Next.js config selects specs that follow its aliases, including
+visits that redirect off site or depend on a request header, cookie or query.
+Those visits alone cannot prove coverage of the destination. A chain of
+unconditional literal redirects credits the final page and keeps the original
+URL. A cycle credits no page. A direct
 visit also depends on the config when the page needs its mount prefix. Redirects run
 first. A `beforeFiles` rewrite can override a page, an array or `afterFiles`
 rewrite yields to static files, and a `fallback` rewrite also yields to dynamic

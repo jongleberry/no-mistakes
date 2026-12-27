@@ -27,6 +27,16 @@ impl CallFinder<'_, '_, '_> {
                         );
                     }
                 }
+                _ if !self.out.closures.is_empty() => {
+                    if let Expr::Name(name) = call.func.as_ref() {
+                        self.out.closures.push(super::helpers::ClosureCall {
+                            start: call.start().to_u32(),
+                            offset: call.start().to_u32(),
+                            scope: Default::default(),
+                            action: super::helpers::Action::Unknown(name.id.to_string(), line()),
+                        });
+                    }
+                }
                 _ => {}
             }
             return;
@@ -57,7 +67,9 @@ impl CallFinder<'_, '_, '_> {
             return;
         }
         let receiver = resolve_expr(&attr.value, self.scope);
-        if matches!(receiver, Some(Binding::Argument)) {
+        if matches!(receiver, Some(Binding::Argument))
+            || (self.out.summarizing && matches!(receiver, Some(Binding::ModuleArgument)))
+        {
             self.out
                 .findings
                 .push((line(), static_method, FindingKind::UnanalyzableArgument));
@@ -126,7 +138,7 @@ impl CallFinder<'_, '_, '_> {
         helper: super::bindings::Helper,
         uncertain: Option<FindingKind>,
     ) {
-        if !helper.nested {
+        if !helper.nested && self.out.closures.is_empty() {
             self.out.helpers.push((line, helper.id, uncertain));
             return;
         }
@@ -148,6 +160,7 @@ impl CallFinder<'_, '_, '_> {
             start: call.start().to_u32(),
             offset: call.end().to_u32(),
             action: super::helpers::Action::Invoke {
+                name: call.func.as_name_expr().map(|name| name.id.to_string()),
                 line,
                 id: helper.id,
                 uncertain,

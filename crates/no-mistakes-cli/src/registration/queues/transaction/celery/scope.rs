@@ -69,7 +69,7 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = CeleryUncertain::default();
         match self {
-            Self::Local => {}
+            Self::Local | Self::ModuleArgument => {}
             Self::CeleryModule => u.celery_module = true,
             Self::CeleryCls => u.celery_cls = true,
             Self::SharedTask => u.shared_task = true,

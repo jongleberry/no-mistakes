@@ -15,6 +15,7 @@ pub(super) struct Helper {
 pub(super) enum Binding {
     Local,
     Argument,
+    ModuleArgument,
     CeleryModule,
     CeleryCls,
     SharedTask,

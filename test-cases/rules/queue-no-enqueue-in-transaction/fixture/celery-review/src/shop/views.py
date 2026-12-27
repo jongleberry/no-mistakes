@@ -230,3 +230,48 @@ def uncertain_writes(order, flag):
         task = send_receipt
         cleanup()
         task.delay(order)  # the finalizer may replace the receiver
+
+
+def replace_callable(order):
+    def dispatch():
+        send_receipt.delay(order)
+
+    def noop():
+        pass
+
+    def disable():
+        nonlocal dispatch
+        dispatch = noop
+
+    with transaction.atomic():
+        (disable(), dispatch())
+
+
+def module_dispatch(task=send_receipt):
+    task.delay()
+
+
+def forward_task():
+    with transaction.atomic():
+        module_dispatch()
+        module_dispatch(send_receipt)
+
+
+def alternative_paths(order, flag):
+    task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        task = send_receipt
+
+    def dispatch():
+        task.delay(order)
+
+    def wrapper():
+        if flag:
+            enable()
+        else:
+            dispatch()
+
+    with transaction.atomic():
+        wrapper()

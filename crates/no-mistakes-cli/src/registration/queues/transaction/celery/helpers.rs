@@ -16,14 +16,18 @@ mod frames;
 mod lexical;
 mod limits;
 pub(super) mod order;
+mod summary;
 pub(super) enum Action {
     Invoke {
+        name: Option<String>,
         line: usize,
         id: u32,
         uncertain: Option<FindingKind>,
     },
     Publish(Box<ExprCall>),
     Rebind(String),
+    Unknown(String, usize),
+    Changed(usize),
 }
 pub(super) struct ClosureCall {
     pub(super) start: u32,
@@ -34,6 +38,7 @@ pub(super) struct ClosureCall {
 
 #[derive(Default)]
 pub(super) struct Calls {
+    pub(super) summarizing: bool,
     pub(super) closures: Vec<ClosureCall>,
     pub(super) findings: Vec<Violation>,
     pub(super) helpers: Vec<(usize, u32, Option<FindingKind>)>,
@@ -60,35 +65,10 @@ impl Effects {
         } else if tx.is_active() {
             Some((tx, &mut self.direct))
         } else {
-            Some((
-                TxState::Definite,
-                self.functions.entry(self.current?).or_default(),
-            ))
+            let out = self.functions.entry(self.current?).or_default();
+            out.summarizing = true;
+            Some((TxState::Definite, out))
         }
-    }
-
-    pub(super) fn finish(self) -> Vec<Violation> {
-        let mut findings = self.direct.findings;
-        self.budget.report(&mut findings);
-        let mut pending = self.direct.helpers;
-        let mut visited = BTreeSet::new();
-        while let Some((line, id, uncertain)) = pending.pop() {
-            if !visited.insert((line, id, uncertain.clone())) {
-                continue;
-            }
-            let Some(body) = self.functions.get(&id) else {
-                continue;
-            };
-            for (_, method, kind) in &body.findings {
-                findings.push((line, *method, uncertain.as_ref().unwrap_or(kind).clone()));
-            }
-            pending.extend(body.helpers.iter().map(|(_, next, maybe)| {
-                (line, *next, uncertain.as_ref().or(maybe.as_ref()).cloned())
-            }));
-        }
-        findings.sort();
-        findings.dedup();
-        findings
     }
 }
 
@@ -115,8 +95,16 @@ impl Walker<'_, '_> {
                     line,
                     id,
                     uncertain,
+                    ..
                 } => (line, id, uncertain),
-                Action::Rebind(_) => continue,
+                Action::Rebind(_) | Action::Unknown(_, _) => continue,
+                Action::Changed(line) => {
+                    if let Some((_, out)) = self.effects.destination(tx) {
+                        out.findings
+                            .push((line, "", FindingKind::UnanalyzableCallable));
+                    }
+                    continue;
+                }
                 Action::Publish(call) => {
                     if let Some((in_tx, out)) = self.effects.destination(tx) {
                         super::calls::CallFinder {
@@ -132,6 +120,9 @@ impl Walker<'_, '_> {
                 }
             };
             let Some((owner, node)) = self.effects.nested.get(&id).cloned() else {
+                if let Some((_, out)) = self.effects.destination(tx) {
+                    out.helpers.push((line, id, uncertain));
+                }
                 continue;
             };
             if !self.effects.budget.enter(line, self.effects.active.len()) {
@@ -174,7 +165,9 @@ impl Walker<'_, '_> {
                 id,
                 owner,
                 &inner,
-                uncertain.is_some() || !eager.contains(&offset),
+                // A sibling call can run on just one branch of its caller.
+                // Never publish its side effects as facts across that frame.
+                owner != outer || uncertain.is_some() || !eager.contains(&offset),
             );
             self.effects
                 .restore_frame(outer, &scope, caller, pending.as_mut_slice(), eager);

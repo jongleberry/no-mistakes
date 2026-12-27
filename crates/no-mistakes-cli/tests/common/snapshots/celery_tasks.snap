@@ -52,11 +52,46 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 256,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is a helper parameter. Bind the task locally or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "module_dispatch()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 257,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is a helper parameter. Bind the task locally or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "module_dispatch(send_receipt)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
+          "import": "delay",
+          "line": 277,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "wrapper()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
           "import": "retry",
           "line": 62,
           "message": "Cannot verify Celery `.retry(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "target.retry()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/views.py",
+          "line": 247,
+          "message": "Cannot verify Celery enqueues because an earlier call can replace the helper. Keep the callable binding unambiguous or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "(disable(), dispatch())",
           "target": "unanalyzable"
         }
       ],

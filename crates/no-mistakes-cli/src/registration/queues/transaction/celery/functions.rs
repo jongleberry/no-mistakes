@@ -101,7 +101,12 @@ impl Walker<'_, '_> {
             } else {
                 self.module_scope.clone()
             };
-            bind_params(&node.parameters, &mut inner, b::Binding::Local);
+            let parameter = if helper.is_some() && !self.in_function {
+                Binding::ModuleArgument
+            } else {
+                Binding::Local
+            };
+            bind_params(&node.parameters, &mut inner, parameter);
             if let (true, Some(Binding::Task(name)), Some(param)) = (
                 bound,
                 &task_binding,

@@ -108,6 +108,21 @@ impl Effects {
                     }
                     continue;
                 }
+                // An earlier helper may have replaced the queued callee
+                // itself. Do not execute an obsolete helper summary.
+                match &call.action {
+                    Action::Invoke {
+                        name: Some(target),
+                        line,
+                        ..
+                    }
+                    | Action::Unknown(target, line)
+                        if target == &name =>
+                    {
+                        call.action = Action::Changed(*line);
+                    }
+                    _ => {}
+                }
                 update(&mut call.scope, &name, &binding, conditional);
             }
             if !overwritten {

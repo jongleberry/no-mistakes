@@ -375,7 +375,7 @@ call inside the transaction. To defer a helper, pass a lambda, a
 `functools.partial`, or a nested function to `transaction.on_commit`.
 Calling the helper while constructing the callback still runs it immediately.
 A nested helper sees captured variables at the call. A publish through a
-nested helper parameter, including one with a default, follows the rule’s
+helper parameter, including one with a default, follows the rule’s
 `unanalyzable` policy. The same policy applies when control flow leaves the
 captured receiver uncertain or when a file exceeds 1,024 nested helper calls
 or 24 levels of expansion. Creating a generator expression evaluates its

@@ -1,5 +1,6 @@
 mod enumeration;
 use super::{reads, References};
+pub(super) use enumeration::symbol_key;
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::{
     ast::{ClassElement, Expression, MethodDefinitionKind, PropertyKey},

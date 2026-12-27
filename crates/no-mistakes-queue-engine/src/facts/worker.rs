@@ -22,7 +22,32 @@ pub struct SweepCall {
 #[derive(Debug, Clone)]
 pub struct ProcessorModule {
     pub source: String,
-    pub default_export: bool,
+    /// Selected export, if the argument identifies a single export.
+    pub export: Option<String>,
+}
+
+impl ProcessorModule {
+    pub(crate) fn selects_default(&self, processor: &super::FileFacts) -> bool {
+        let Some(export) = &self.export else {
+            return false;
+        };
+        if export == "default" {
+            return true;
+        }
+        // Only a local export can alias the declared default function. An
+        // export-from with the same spelling selects another module's binding.
+        !processor.export_from.contains_key(export)
+            && processor.reexports.iter().any(|(name, local)| {
+                name == export && processor.default_function_name.as_ref() == Some(local)
+            })
+    }
+
+    pub(crate) fn uncertain_dispatch(&self, processor: &super::FileFacts) -> bool {
+        processor.referenced_jobs_dynamic
+            || (processor.has_default_function
+                && self.selects_default(processor)
+                && !processor.tracked_default_job)
+    }
 }
 
 #[derive(Debug, Clone)]
@@ -46,7 +71,7 @@ impl WorkerSite {
             && self
                 .processor_specifier
                 .as_ref()
-                .is_some_and(|module| module.default_export)
+                .is_some_and(|module| module.selects_default(processor))
             && processor.tracked_default_job
             && !processor.referenced_jobs_dynamic
     }

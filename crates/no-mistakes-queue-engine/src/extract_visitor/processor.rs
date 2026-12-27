@@ -55,7 +55,7 @@ impl<'a> QueueVisitor<'a> {
         };
         Some(ProcessorModule {
             source,
-            default_export: true,
+            export: Some("default".into()),
         })
     }
 
@@ -82,18 +82,23 @@ impl<'a> QueueVisitor<'a> {
             {
                 return Some(ProcessorModule {
                     source: import.source.clone(),
-                    default_export: import.imported == "default",
+                    export: Some(import.imported.clone()),
                 });
             }
         }
         let source = self.namespace_imports.get(id.name.as_str())?.clone();
-        let default_export = matches!(expr, Expression::StaticMemberExpression(member)
-            if member.property.name == "default"
-                && matches!(member.object.get_inner_expression(), Expression::Identifier(_)));
-        Some(ProcessorModule {
-            source,
-            default_export,
-        })
+        let export = match expr {
+            Expression::StaticMemberExpression(member)
+                if matches!(
+                    member.object.get_inner_expression(),
+                    Expression::Identifier(_)
+                ) =>
+            {
+                Some(member.property.name.to_string())
+            }
+            _ => None,
+        };
+        Some(ProcessorModule { source, export })
     }
 
     fn joined_path(&self, call: &CallExpression<'_>) -> Option<String> {

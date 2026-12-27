@@ -17,3 +17,5 @@ export const factoryDynamic = new Queue('factory-dynamic');
 export const factoryLiteral = new Queue('factory-literal');
 export const factoryDefault = new Queue('factory-default');
 export const callback = new Queue('callback');
+export const alias = new Queue('alias');
+export const forwarded = new Queue('forwarded');

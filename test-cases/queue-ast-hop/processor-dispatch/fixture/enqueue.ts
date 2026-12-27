@@ -23,3 +23,8 @@ factoryDefault.add('alpha', {});
 factoryDefault.add('beta', {});
 callback.add('imp-a', {});
 callback.add('zzz', {});
+import { alias, forwarded } from './queues';
+alias.add('alpha', {});
+alias.add('beta', {});
+forwarded.add('known', {});
+forwarded.add('other', {});

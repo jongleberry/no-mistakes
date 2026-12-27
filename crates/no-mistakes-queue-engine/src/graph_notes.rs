@@ -119,11 +119,7 @@ fn processor_warning(
         return Some("cannot resolve queue worker processor");
     };
     let processor = &facts[file];
-    // Forwarding the job can hide a second dispatcher even after a literal match.
-    let untracked_default =
-        module.default_export && processor.has_default_function && !processor.tracked_default_job;
-    (processor.referenced_jobs_dynamic
-        || untracked_default
+    (module.uncertain_dispatch(processor)
         || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor)))
     .then_some("cannot determine job dispatch in queue worker processor")
 }

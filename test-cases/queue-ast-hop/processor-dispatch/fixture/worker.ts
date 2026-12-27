@@ -37,3 +37,7 @@ makeWorker('factory-dynamic', (job) => dispatchers[job.name](job));
 makeWorker('factory-literal', dispatchers.default);
 makeWorker('factory-default', literal);
 new Worker('callback', callback);
+import { run as alias } from './literal';
+import forward from './forward';
+new Worker('alias', alias);
+new Worker('forwarded', forward);

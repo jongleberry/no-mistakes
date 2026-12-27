@@ -175,13 +175,10 @@ fn adopt_processor_jobs(
     };
     // `processor_file` is remapped from `facts.keys()`.
     let processor = &facts[file];
-    // File-wide dispatch facts from a default function cannot describe a named re-export.
-    if processor.has_default_function
-        && site
-            .processor_specifier
-            .as_ref()
-            .is_some_and(|module| !module.default_export)
-    {
+    let Some(module) = &site.processor_specifier else {
+        return;
+    };
+    if processor.has_default_function && !module.selects_default(processor) {
         return;
     }
     let jobs = processor.referenced_jobs.clone();
@@ -189,5 +186,7 @@ fn adopt_processor_jobs(
         return;
     }
     site.jobs = jobs;
-    site.wildcard = processor.referenced_jobs_dynamic;
+    // Unknown dispatch prevents unmatched-producer findings without
+    // inventing worker edges for jobs outside the literal set.
+    site.wildcard = module.uncertain_dispatch(processor);
 }

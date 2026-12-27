@@ -38,6 +38,7 @@ fn literal_processor_dispatch_remains_precise() {
         ("namespace-member", vec!["alpha", "beta"]),
         ("factory-literal", vec!["alpha", "beta"]),
         ("factory-default", vec!["alpha", "beta"]),
+        ("alias", vec!["alpha", "beta"]),
     ] {
         let worker = report
             .workers
@@ -69,6 +70,7 @@ fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
         "comparison",
         "cases",
         "inline-mixed",
+        "forwarded",
     ] {
         let worker = report
             .workers

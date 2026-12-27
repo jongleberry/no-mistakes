@@ -130,7 +130,7 @@ impl Reads<'_, '_> {
 // Keep a distinct sentinel until the authority and query have been removed.
 fn template(value: &ruff_python_ast::FStringValue) -> String {
     let mut raw = String::new();
-    for part in value.iter() {
+    for part in value {
         match part {
             FStringPartRef::Literal(s) => raw.push_str(&s.value),
             FStringPartRef::FString(f) => {

@@ -7,6 +7,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
         newlines: source.match_indices('\n').map(|(pos, _)| pos).collect(),
         lists: BTreeMap::new(),
         identities: BTreeMap::new(),
+        held: BTreeMap::new(),
         routers: BTreeMap::new(),
         conditional: Vec::new(),
         result: Urls::default(),
@@ -15,13 +16,12 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
         match stmt {
             Stmt::Assign(a) => {
                 for target in &a.targets {
-                    let Expr::Name(id) = target else { continue };
-                    reader.assign(id.id.as_str(), &a.value);
+                    reader.write(target, &a.value);
                 }
             }
             Stmt::AnnAssign(a) => {
-                if let (Expr::Name(id), Some(value)) = (a.target.as_ref(), a.value.as_deref()) {
-                    reader.assign(id.id.as_str(), value);
+                if let Some(value) = a.value.as_deref() {
+                    reader.write(&a.target, value);
                 }
             }
             Stmt::AugAssign(a) => {
@@ -45,6 +45,7 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
             _ => conditional::check(stmt, &mut reader),
         }
     }
+    reader.expand();
     reader.result.gaps.extend(reader.conditional);
     reader.result.gaps.sort();
     reader.result.gaps.dedup();
@@ -95,6 +96,13 @@ impl<'a> Reader<'a> {
         } else {
             self.result.clone()
         };
+        if let Some(held) = self
+            .identities
+            .get(key)
+            .and_then(|id| self.held.get_mut(id))
+        {
+            *held = updated.clone();
+        }
         // Mutation affects all references to this list. A fresh assignment
         // gets a new identity, leaving earlier references intact.
         for (&alias, id) in &self.identities {
@@ -105,6 +113,27 @@ impl<'a> Reader<'a> {
                     self.lists.insert(alias, updated.clone());
                 }
             }
+        }
+    }
+
+    fn write(&mut self, target: &'a Expr, value: &Expr) {
+        match target {
+            Expr::Name(id) => self.assign(id.id.as_str(), value),
+            Expr::Subscript(sub) => {
+                let Expr::Name(id) = sub.value.as_ref() else {
+                    return;
+                };
+                let key = id.id.as_str();
+                let full = matches!(sub.slice.as_ref(), Expr::Slice(s)
+                    if s.lower.is_none() && s.upper.is_none() && s.step.is_none());
+                if key == "urlpatterns" {
+                    self.result = Urls::default();
+                } else if let Some(list) = self.lists.get_mut(key) {
+                    *list = Urls::default();
+                }
+                self.mutate(key, full.then_some(value), target);
+            }
+            _ => self.gap(target),
         }
     }
 
@@ -151,17 +180,6 @@ impl<'a> Reader<'a> {
         let Some(list) = name(expr).and_then(|key| self.lists.get(key)) else {
             return self.gap(expr);
         };
-        self.result
-            .routes
-            .extend(list.routes.iter().cloned().map(|mut route| {
-                route.path.insert_str(0, prefix);
-                route
-            }));
-        self.result.includes.extend(
-            list.includes
-                .iter()
-                .map(|(path, module, line)| (format!("{prefix}{path}"), module.clone(), *line)),
-        );
-        self.result.gaps.extend(list.gaps.iter().cloned());
+        self.result.append(list, prefix);
     }
 }

@@ -6,6 +6,8 @@ use std::collections::BTreeMap;
 
 #[path = "django_conditional.rs"]
 mod conditional;
+#[path = "django_lists.rs"]
+mod lists;
 #[path = "django_mount.rs"]
 mod mounts;
 pub(in crate::codebase::lang_frontends::python) use mounts::mount;
@@ -14,6 +16,7 @@ pub(in crate::codebase::lang_frontends::python) use mounts::mount;
 pub(crate) struct Urls {
     pub(crate) routes: Vec<NativeRouteFact>,
     includes: Vec<(String, String, usize)>,
+    live: Vec<(String, usize, usize)>,
     gaps: Vec<(usize, String)>,
 }
 
@@ -23,6 +26,7 @@ struct Reader<'a> {
     routers: BTreeMap<&'a str, Vec<&'a ExprCall>>,
     lists: BTreeMap<&'a str, Urls>,
     identities: BTreeMap<&'a str, usize>,
+    held: BTreeMap<usize, Urls>,
     conditional: Vec<(usize, String)>,
     result: Urls,
 }
@@ -136,7 +140,7 @@ impl Reader<'_> {
                     self.result
                         .includes
                         .push((path, module.into(), self.line(call)));
-                } else {
+                } else if !self.hold(target, &path) {
                     self.patterns(target, &path);
                 }
                 return Some(());

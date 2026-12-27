@@ -149,7 +149,7 @@ fn django_reports_unresolved_mounts_and_patterns() {
     assert!(warnings.contains("Unresolved Django include: app.extra_urls"), "{warnings}");
     let http = paths(&root, DEFAULT, "dependencies", "detail.ts");
     assert!(http.iter().any(|p| p == "app/nested.py"), "{http:?}");
-    for location in ["cycle_a.py:1", "cycle_b.py:2", "imported.py:1", "aliases.py:10",
+    for location in ["indexed.py:2", "cycle_a.py:1", "cycle_b.py:2", "imported.py:1", "aliases.py:10",
         "wrapped.py:3", "wrapped.py:5", "wrapped.py:8", "wrapped.py:9", "wrapped.py:12", "wrapped.py:15"] {
         assert!(warnings.contains(location), "{warnings}");
     }
@@ -158,10 +158,10 @@ fn django_reports_unresolved_mounts_and_patterns() {
     let report = plan(&root, DEFAULT, "app/wrapped.py", &[]);
     assert!(report.to_string().contains("django-route-unresolved"), "{report}");
     assert!(selected(&report).contains(&"app/test_routes.py"), "{report}");
-    assert_eq!(routes.len(), 23, "{routes:?}");
+    assert_eq!(routes.len(), 25, "{routes:?}");
     for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator", "/named", "/v1/nested",
         "/worker", "/added", "/extended", "/more", "/items", "/items/*", "/remote", "/remote/*",
-        "/initial", "/after", "/through", "/plain", "/local", "/namespaced/hello", "/independent"] {
+        "/initial", "/after", "/through", "/plain", "/local", "/namespaced/hello", "/independent", "/published/health", "/slice"] {
         assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }

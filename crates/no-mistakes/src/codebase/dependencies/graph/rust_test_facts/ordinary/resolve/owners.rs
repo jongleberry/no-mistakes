@@ -24,7 +24,7 @@ pub(super) fn known_argument<'a>(
 ) -> Option<&'a str> {
     let name = argument?;
     let module = &names.nodes[node];
-    if !module.globs.is_empty() || module.names.contains_key(name) {
+    if module.opaque_item || !module.globs.is_empty() || module.names.contains_key(name) {
         return None;
     }
     match name {

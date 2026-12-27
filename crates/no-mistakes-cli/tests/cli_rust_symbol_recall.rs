@@ -236,3 +236,11 @@ fn only_unchanged_alias_arguments_exclude_a_known_mismatch() {
         "{sites}"
     );
 }
+
+#[test]
+fn opaque_items_can_shadow_the_argument_on_either_side() {
+    for symbol in ["src/methods.rs#from_macro", "src/generated.rs#generated"] {
+        let report = query_fixture("rust-alias-forwarding", &["dependents", symbol]);
+        assert_eq!(report["files"][0]["path"], "src/via_macro.rs", "{report}");
+    }
+}

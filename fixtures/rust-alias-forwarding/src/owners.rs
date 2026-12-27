@@ -25,3 +25,4 @@ pub type Borrow<'a, T> = Container<&'a T>;
 pub type Ref<'a> = Borrow<'a, String>;
 pub type Array<T, const N: usize = 2> = Container<[T; N]>;
 pub type Two = Array<String>;
+pub type Byte = Container<u8>;

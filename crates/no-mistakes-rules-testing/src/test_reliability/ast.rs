@@ -23,6 +23,8 @@ mod guard_extra2_tests;
 #[cfg(test)]
 mod guard_extra3_tests;
 #[cfg(test)]
+mod guard_extra4_tests;
+#[cfg(test)]
 mod guard_extra_tests;
 #[cfg(test)]
 mod guard_tests;

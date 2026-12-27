@@ -41,10 +41,15 @@ pub(super) fn computed_key_str<'ast>(expr: &'ast Expression<'ast>) -> Option<&'a
     }
 }
 
+fn is_prototype_segment(name: Option<&str>) -> bool {
+    matches!(name, Some("__proto__" | "prototype" | "constructor"))
+}
+
 pub(super) struct MemberPath<'ast> {
     first: Option<Option<&'ast str>>,
     last: Option<&'ast str>,
     depth: usize,
+    has_prototype: bool,
 }
 
 impl<'ast> MemberPath<'ast> {
@@ -53,6 +58,7 @@ impl<'ast> MemberPath<'ast> {
             first: None,
             last: None,
             depth: 0,
+            has_prototype: false,
         }
     }
 
@@ -62,12 +68,15 @@ impl<'ast> MemberPath<'ast> {
                 let name = read.property.name.as_str();
                 self.first.get_or_insert(Some(name));
                 self.last = Some(name);
+                self.has_prototype |= is_prototype_segment(Some(name));
                 self.depth += 1;
                 true
             }
             AstKind::ComputedMemberExpression(read) if read.object.span() == span => {
-                self.first.get_or_insert(computed_key_str(&read.expression));
-                self.last = computed_key_str(&read.expression);
+                let key = computed_key_str(&read.expression);
+                self.first.get_or_insert(key);
+                self.last = key;
+                self.has_prototype |= is_prototype_segment(key);
                 self.depth += 1;
                 true
             }
@@ -104,6 +113,10 @@ impl<'ast> MemberPath<'ast> {
 
     pub(super) fn has_member(&self) -> bool {
         self.depth > 0
+    }
+
+    pub(super) fn touches_prototype(&self) -> bool {
+        self.has_prototype
     }
 }
 

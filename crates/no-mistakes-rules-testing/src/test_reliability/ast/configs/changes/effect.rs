@@ -16,6 +16,9 @@ pub(in super::super) fn classify_write_effect<'ast>(
     is_array: bool,
     guard: WriteGuard<'ast>,
 ) -> WriteEffect<'ast> {
+    if path.touches_prototype() {
+        return WriteEffect::Opaque;
+    }
     if is_first_arg {
         classify_first_arg_write(path)
     } else if is_array {

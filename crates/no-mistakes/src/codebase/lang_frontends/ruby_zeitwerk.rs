@@ -1,61 +1,157 @@
 use super::super::facts::LangFactMap;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-pub(super) fn attach_zeitwerk_refs(
-    facts: &mut LangFactMap,
-    roots: &[PathBuf],
-    all_files: &[PathBuf],
-) {
-    let app_files: Vec<&PathBuf> = all_files
+#[path = "ruby_zeitwerk_ancestors.rs"]
+mod ancestors;
+use ancestors::{inherited, Hierarchy};
+
+#[path = "ruby_constant_reads.rs"]
+mod constants;
+pub(super) use constants::Reads;
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Ancestor {
+    Superclass,
+    Included,
+    Prepended,
+}
+
+type App<'a> = BTreeMap<&'a str, Vec<&'a PathBuf>>;
+
+fn namespace_exists(app: &App<'_>, key: &str) -> bool {
+    let prefix = format!("{key}/");
+    app.contains_key(key)
+        || app
+            .range(prefix.as_str()..)
+            .next()
+            .is_some_and(|(path, _)| path.starts_with(&prefix))
+}
+
+// A qualified name resolves its first component in enclosing scopes before
+// Ruby falls back to the top level. Only the final namespace enters nesting.
+fn qualified(app: &App<'_>, outer: &[String], name: &str) -> String {
+    if let Some(absolute) = name.strip_prefix("::") {
+        return absolute.to_owned();
+    }
+    let first = name.split("::").next().unwrap_or(name);
+    outer
         .iter()
-        .filter(|path| {
-            path.extension().and_then(|ext| ext.to_str()) == Some("rb")
-                && roots.iter().any(|root| under_app(root, path))
-        })
-        .collect();
-    let refs: Vec<(PathBuf, Vec<String>)> = facts
-        .files
-        .values()
-        .map(|file| (file.path.clone(), file.references.clone()))
-        .collect();
-    for (path, references) in refs {
-        let Some(owner) = roots
-            .iter()
-            .filter(|root| path.starts_with(root))
-            .max_by_key(|root| root.components().count())
-        else {
+        .rev()
+        .find(|prefix| namespace_exists(app, &zeitwerk_rel(&format!("{prefix}::{first}"))))
+        .map_or_else(|| name.to_owned(), |prefix| format!("{prefix}::{name}"))
+}
+
+fn resolve_nesting(app: &App<'_>, raw: &[String]) -> Vec<String> {
+    let mut names = Vec::<String>::new();
+    for name in raw {
+        let resolved = if name.contains("::") {
+            qualified(app, &names, name)
+        } else if let Some(parent) = names.last() {
+            format!("{parent}::{name}")
+        } else {
+            name.clone()
+        };
+        names.push(resolved);
+    }
+    names
+}
+
+pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf, Reads)>) {
+    // A Rails module key is relative to its innermost configured app. Each
+    // directory immediately under app/ contributes an autoload root.
+    let mut index: BTreeMap<_, App<'_>> = BTreeMap::new();
+    for file in facts.files.values() {
+        if let Some(key) = file.module.as_deref().and_then(app_relative) {
+            index
+                .entry(&file.package)
+                .or_default()
+                .entry(key)
+                .or_default()
+                .push(&file.path);
+        }
+    }
+    let mut inheritance: BTreeMap<_, Hierarchy> = BTreeMap::new();
+    for (path, info) in &reads {
+        let file = &facts.files[path];
+        let package = &file.package;
+        let Some(app) = index.get(package) else {
             continue;
         };
-        for reference in references {
-            let rel = zeitwerk_rel(&reference);
-            let Some(target) = app_files.iter().copied().find(|candidate| {
-                under_app(owner, candidate)
-                    && no_mistakes_invocation::RepoPath::slash_os_display(candidate).ends_with(&rel)
-            }) else {
+        let parents = inheritance.entry(package).or_default();
+        for (raw, base, kind) in &info.parents {
+            let mut scope = resolve_nesting(app, raw);
+            let Some(owner) = scope.last().cloned() else {
                 continue;
             };
-            facts
-                .declarations
-                .entry(reference)
-                .or_default()
-                .insert(target.clone());
+            if *kind == Ancestor::Superclass {
+                scope.pop();
+            }
+            let name = qualified(app, &scope, base);
+            parents.record(file.module.as_deref(), owner, *kind, name);
+        }
+    }
+    for hierarchy in inheritance.values_mut() {
+        hierarchy.sort();
+    }
+    for (path, info) in reads {
+        let file = &facts.files[&path];
+        let Some(app) = index.get(&file.package) else {
+            continue;
+        };
+        let parents = inheritance[&file.package].for_reader(file.module.as_deref());
+        for (name, scopes) in info.names {
+            let key = zeitwerk_rel(&name);
+            let first = key.split('/').next().unwrap_or_default();
+            let suffix = &key[first.len()..];
+            for (raw, receiver) in scopes {
+                let mut scope = resolve_nesting(app, &raw);
+                if receiver {
+                    scope = scope.pop().into_iter().collect();
+                }
+                // Ruby resolves the first segment before looking up the rest.
+                // An implicit directory namespace shadows outer files too.
+                let Some(targets) = scope
+                    .iter()
+                    .rev()
+                    .chain(inherited(&scope, parents))
+                    .map(|prefix| format!("{}/{first}", zeitwerk_rel(prefix)))
+                    .chain((!receiver).then(|| first.to_owned()))
+                    .find(|candidate| namespace_exists(app, candidate))
+                    .and_then(|mut candidate| {
+                        candidate.push_str(suffix);
+                        app.get(candidate.as_str())
+                    })
+                else {
+                    continue;
+                };
+                facts
+                    .declarations
+                    .entry(name.clone())
+                    .or_default()
+                    .extend(targets.iter().copied().cloned());
+                facts
+                    .resolved_references
+                    .entry(file.path.clone())
+                    .or_default()
+                    .entry(name.clone())
+                    .or_default()
+                    .extend(targets.iter().copied().cloned());
+            }
         }
     }
 }
 
-fn under_app(root: &std::path::Path, path: &std::path::Path) -> bool {
-    path.strip_prefix(root)
-        .ok()
-        .and_then(|rel| rel.components().next())
-        .is_some_and(|part| part.as_os_str() == "app")
+fn app_relative(module: &str) -> Option<&str> {
+    let (_, rest) = module.strip_prefix("app/")?.split_once('/')?;
+    Some(rest.strip_prefix("concerns/").unwrap_or(rest))
 }
 
 fn zeitwerk_rel(name: &str) -> String {
-    let mut parts = Vec::new();
-    for segment in name.split("::") {
-        parts.push(underscore(segment));
-    }
-    format!("/{}.rb", parts.join("/"))
+    name.split("::")
+        .map(underscore)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn underscore(name: &str) -> String {

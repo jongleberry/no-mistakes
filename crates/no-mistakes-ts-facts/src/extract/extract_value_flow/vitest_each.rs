@@ -1,5 +1,5 @@
 use super::{plain_call, CallableId, ImportCollector};
-use crate::extract::{ImportedBindingKind, ValueProjection};
+use crate::extract::ValueProjection;
 use crate::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{
     BindingPattern, CallExpression, Expression, IdentifierReference, VariableDeclaration,
@@ -8,7 +8,7 @@ use oxc_ast::ast::{
 
 #[derive(Default)]
 pub struct Tables {
-    pub enabled: bool,
+    pub providers: FxHashSet<String>,
     named: FxHashMap<String, Row>,
     reads: FxHashSet<u32>,
     callbacks: FxHashMap<CallableId, Table>,
@@ -28,7 +28,9 @@ impl ImportCollector {
         &mut self,
         declaration: &VariableDeclaration<'_>,
     ) {
-        if !self.vitest_each.enabled || declaration.kind != VariableDeclarationKind::Const {
+        if self.vitest_each.providers.is_empty()
+            || declaration.kind != VariableDeclarationKind::Const
+        {
             return;
         }
         for item in &declaration.declarations {
@@ -52,7 +54,7 @@ impl ImportCollector {
     }
 
     pub(in super::super) fn note_each_callback(&mut self, call: &CallExpression<'_>) {
-        if !self.vitest_each.enabled {
+        if self.vitest_each.providers.is_empty() {
             return;
         }
         let Some(each) = plain_call(&call.callee) else {
@@ -70,13 +72,7 @@ impl ImportCollector {
             || self
                 .callee_binding_scope(id.name.as_str())
                 .is_some_and(|scope| scope != 0)
-            || !self.call_import_bindings.iter().any(|binding| {
-                !binding.is_type_only
-                    && binding.kind == ImportedBindingKind::Named
-                    && binding.specifier == "vitest"
-                    && binding.local == id.name.as_str()
-                    && matches!(binding.imported.as_str(), "it" | "test" | "describe")
-            })
+            || !self.vitest_each.providers.contains(id.name.as_str())
         {
             return;
         }
@@ -114,6 +110,11 @@ impl ImportCollector {
             return;
         }
         let flow = &mut self.value_flow;
+        let written: FxHashSet<_> = flow
+            .identifier_writes
+            .iter()
+            .map(|write| (write.scope, write.name.as_str()))
+            .collect();
         for param in &flow.parameters {
             let shape = match tables.callbacks.get(&param.owner) {
                 Some(Table::Inline(row)) => Some(row),
@@ -138,10 +139,7 @@ impl ImportCollector {
             if closed
                 && !param.has_default
                 && param.invalidated_at.is_none()
-                && !flow
-                    .identifier_writes
-                    .iter()
-                    .any(|write| write.scope == param.scope && write.name == param.name)
+                && !written.contains(&(param.scope, param.name.as_str()))
             {
                 flow.identifiers
                     .each_parameters

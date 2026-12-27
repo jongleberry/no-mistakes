@@ -114,9 +114,6 @@ fn predeclare_class_binding(collector: &mut ImportCollector, class: &Class<'_>) 
 }
 
 fn predeclare_import_bindings(collector: &mut ImportCollector, import: &ImportDeclaration<'_>) {
-    if collector.collect_identifier_provenance && import.source.value == "vitest" {
-        collector.vitest_each.enabled = true;
-    }
     note_created_require_import(collector, import);
     collector.record_bounded_import(import);
     let Some(specifiers) = &import.specifiers else {
@@ -142,6 +139,18 @@ fn predeclare_import_bindings(collector: &mut ImportCollector, import: &ImportDe
                     collector.hoisted_non_nullable_type_import |=
                         specifier.local.name == "NonNullable";
                     continue;
+                }
+                if collector.collect_identifier_provenance
+                    && import.source.value == "vitest"
+                    && matches!(
+                        specifier.imported.name().as_str(),
+                        "it" | "test" | "describe"
+                    )
+                {
+                    collector
+                        .vitest_each
+                        .providers
+                        .insert(specifier.local.name.to_string());
                 }
                 &specifier.local
             }

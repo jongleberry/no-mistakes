@@ -15,6 +15,7 @@ pub(super) struct Writes<'a> {
     mutations: Vec<&'a Expr>,
     nested: bool,
     django_sibling: bool,
+    only_django_siblings: bool,
     guard: Option<u32>,
     imports: Scope,
     ends: BTreeMap<&'a str, u32>,
@@ -26,6 +27,7 @@ impl<'a> Writes<'a> {
         writes.visit_body(body);
         // Sibling imports make django local, but do not compete with django.db.
         if writes.django_sibling {
+            writes.only_django_siblings = !writes.bound.contains("django");
             if matches!(
                 writes.imports.get("django"),
                 Some((names::Binding::DjangoPackage, _))
@@ -97,7 +99,14 @@ impl<'a> Writes<'a> {
                 }
             }
         }
-        names.retain(|name, _| !self.bound.contains(name.as_str()));
+        // A sibling rebinds the same package on the next iteration, but
+        // can replace a module imported under the name django.
+        names.retain(|name, (binding, _)| {
+            !self.bound.contains(name.as_str())
+                || (self.only_django_siblings
+                    && name == "django"
+                    && matches!(binding, names::Binding::DjangoPackage))
+        });
     }
 
     // A missing path can leave an import unbound. It cannot supply another

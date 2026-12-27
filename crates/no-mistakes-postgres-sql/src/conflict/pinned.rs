@@ -148,7 +148,7 @@ fn two_part_name(name: &ObjectName) -> Option<(String, String)> {
     }
 }
 
-/// A plain relation and its columns equated to constants in top-level `WHERE` / `ON` conjuncts.
+/// A table or CTE and the columns fixed by top-level `WHERE` or `ON` conjuncts.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlPinnedRelation {
     pub table: String,
@@ -168,14 +168,14 @@ pub struct SqlPinnedJoinEquality {
     pub right_column: String,
 }
 
-/// One or more inner-joined plain relations with constant pins and column join equalities.
+/// A source bounded by constant pins, join equalities, or separately checked CTE definitions.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SqlPinnedSource {
     pub relations: Vec<SqlPinnedRelation>,
     pub join_equalities: Vec<SqlPinnedJoinEquality>,
 }
 
-/// Drop pin evidence for inserts where any pinned relation is named like a CTE in scope.
+/// Clear prior CTE proofs for every insert and discard catalog evidence shadowed by this scope.
 pub(super) fn forget_shadowed(inserts: &mut [SqlConflictInsertFact], with: &With) {
     for insert in inserts {
         insert.source.cte_sources.clear();

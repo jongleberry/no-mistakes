@@ -275,6 +275,59 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "cte_in_list": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/reject.ts",
+          "line": 11,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`WITH touched AS (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 21,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`WITH removed AS (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 30,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`WITH selected AS (",
+          "target": "missing-canonical-order"
+        },
+        {
+          "file": "src/reject.ts",
+          "line": 5,
+          "message": "multi-row ON CONFLICT must order its INSERT source by catalog arbiter id ASC NULLS LAST",
+          "rule": "postgres-conflict-ordering",
+          "sourceLine": "return query(sql`INSERT INTO order_events (order_id, event_key)",
+          "target": "missing-canonical-order"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-conflict-ordering"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "cte_matrix": {
     "exitCode": 1,
     "report": {

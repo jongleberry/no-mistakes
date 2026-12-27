@@ -79,8 +79,8 @@ pub(super) fn without_constants(
         .collect()
 }
 
-/// Whether the source's inner-joined relations are each pinned to at most one row by a catalog
-/// unique key via constant equalities and join equalities.
+/// Whether every relation the source reads is bounded to at most one row, either by a catalog
+/// unique key via constant and join equalities or by the definition of the CTE it names.
 pub(super) fn pins_one_row(insert: &SqlConflictInsertFact, catalog: &SchemaCatalog) -> bool {
     let source = &insert.source;
     source

@@ -51,8 +51,10 @@ one row because tied rows can all be returned. The rule accepts only these shape
   stay silent under the existing `Ordering` contract;
 - a nonrecursive CTE or chain of CTEs, including materialized reads and inner or cross
   joins of bounded inputs. Each read needs its own proof. A CTE cannot borrow a key
-  from a table of the same name. A one-element `IN ($1)` and a cast on a bound value
-  can fix a key. `= ANY($1)`, a cast on the key, and `IS NOT DISTINCT FROM` on a
+  from a table of the same name. A singleton `IN` fixes a key only when its item
+  is a literal or a parameter written in SQL, such as `IN ('a')` or `IN ($1)`.
+  A recovered interpolation like `IN (${ids})` can expand to multiple items.
+  A cast on a bound value can fix a key. `= ANY($1)`, a cast on the key, and `IS NOT DISTINCT FROM` on a
   nullable unique column do not establish the bound;
 - `INSERT ... RETURNING` fed by one `VALUES` row or a bounded query, and
   `UPDATE` or `DELETE ... RETURNING` with a complete target key fixed in `WHERE`.

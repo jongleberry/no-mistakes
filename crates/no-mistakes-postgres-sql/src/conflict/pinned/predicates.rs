@@ -3,7 +3,7 @@ use super::super::single_row::is_bind;
 use super::{SqlPinnedJoinEquality, SqlPinnedRelation};
 use crate::idents::ident_key;
 use crate::parse_postgres_expression;
-use sqlparser::ast::{BinaryOperator, Expr};
+use sqlparser::ast::{BinaryOperator, Expr, Spanned};
 
 pub(super) struct RelationSpec {
     pub(super) table: String,
@@ -35,7 +35,7 @@ pub(super) fn collect_pins(
             target: sqlparser::ast::InTarget::List(list),
             negated: false,
             ..
-        } if list.len() == 1 && expr_is_constant(&list[0], binds) => {
+        } if written_singleton(list, binds) => {
             if let Some((index, column)) = resolve_column(expr, specs, binds) {
                 relations[index].columns.push(column);
             }
@@ -68,6 +68,18 @@ pub(super) fn collect_pins(
         },
         _ => {}
     }
+}
+
+// A hole can splice a whole list. Recovery publishes either an identifier or
+// a generated $n, so even a value that looks constant must have a written origin.
+fn written_singleton(list: &[Expr], binds: &[(u32, u32)]) -> bool {
+    let [item] = list else {
+        return false;
+    };
+    let span = item.span();
+    let start = (span.start.line as u32, span.start.column as u32);
+    let end = (span.end.line as u32, span.end.column as u32);
+    expr_is_constant(item, &[]) && !binds.iter().any(|pos| (start..end).contains(pos))
 }
 
 fn resolve_column(

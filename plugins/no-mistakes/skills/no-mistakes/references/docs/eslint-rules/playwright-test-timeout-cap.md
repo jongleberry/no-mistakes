@@ -67,7 +67,8 @@ latch have not been proved by this callback. This is not a clean-file example or
 an assertion that the legal slow operations exceed the cap.
 
 ## Options
-
+- `overrideTestNames`: identifiers treated as test objects only for `banOverrides`.
+  Defaults to an empty list. Numeric caps still require recognized bindings.
 - `max`: positive finite test/suite/project/runtime cap, default30000.
 - `fixtureMax`: separate positive finite fixture cap, defaults to `max`.
 - `unknownValues`: `"ignore"` by default; `"finding"` reports unresolved admitted

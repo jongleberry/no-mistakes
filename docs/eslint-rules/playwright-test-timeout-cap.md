@@ -8,13 +8,11 @@ to own assertion waits separately.
 
 ## Injected or wrapped test objects
 
-Use `{ banOverrides: true, overrideTestNames: ["test", "fixture"] }` to check
-identifiers by name even without a Playwright import. This reports
+Injected and locally wrapped test objects can hide deadline changes because
+they lack a recognizable Playwright import. The optional name check catches
 `test.setTimeout(60000)`, a saved `test.slow` reference and its call, and
 `configure({ timeout: 60000 })` after `const { configure } = fixture.describe`.
-A mode-only configuration passes. Names match in every scope, including
-unrelated objects with the same name. List only names reserved for test objects.
-The list defaults to empty and affects only the override ban.
+A mode-only configuration leaves the deadline unchanged and passes.
 
 ## Disallowed
 

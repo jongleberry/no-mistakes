@@ -93,14 +93,27 @@ pub(super) fn separate(
     let Some(tree) = parse(script.as_bytes()) else {
         return;
     };
-    breaks.retain(|&(at, _, _)| {
+    let mut pending = std::collections::BTreeSet::new();
+    breaks.retain(|&(at, line, _)| {
         tree.root_node()
             .descendant_for_byte_range(at - 1, at)
             .is_some_and(|node| {
+                if std::iter::successors(Some(node), |n| n.parent())
+                    .any(|ancestor| ancestor.kind() == "heredoc_redirect")
+                {
+                    pending.insert(line + 1);
+                    return false;
+                }
                 node.end_byte() == at && matches!(node.kind(), ";" | "&&" | "||" | "|" | "&")
             })
     });
-    for (index, (range, _)) in labels.iter_mut().enumerate() {
+    // A line with a pending heredoc must remain intact. Its hits cannot
+    // safely be attributed to one executable by line alone.
+    breaks.retain(|&(_, line, _)| !pending.contains(&(line + 1)));
+    for (index, (range, label)) in labels.iter_mut().enumerate() {
+        if pending.contains(range.start()) {
+            label.clear();
+        }
         let offset = breaks.partition_point(|&(_, _, count)| count <= index);
         *range = range.start() + offset..=range.end() + offset;
     }

@@ -183,3 +183,36 @@ fn matrix_commands_preserve_comments_and_projected_arguments() {
     assert!(flags.advisories.iter().any(|hit| hit.line == 21));
     assert!(flags.advisories.iter().any(|hit| hit.line == 33));
 }
+
+#[test]
+fn matrix_commands_keep_pending_heredoc_boundaries() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-run-command-policy/fixture/matrix-heredoc.yml"
+    ));
+    let value = serde_yaml::from_str(source).unwrap();
+    let path = ".github/workflows/heredoc.yml";
+    let docker = crate::docker_host_ports::check_parsed(path, source, &value, false);
+    let policy = compile_yaml("commands: [{command: [docker, run], requireArgs: [--rm]}]");
+    let flags = check_parsed(
+        path,
+        source,
+        false,
+        &value,
+        &policy,
+        Unanalyzable::Advise,
+        None,
+    );
+    for hits in [docker, flags.findings] {
+        assert_eq!(
+            hits.iter().map(|hit| hit.line).collect::<Vec<_>>(),
+            [10, 14],
+            "{hits:?}"
+        );
+        assert!(
+            hits.iter()
+                .all(|hit| !hit.message.contains("matrix.command")),
+            "{hits:?}"
+        );
+    }
+}

@@ -35,7 +35,8 @@ pub(super) fn collect(
     {
         return Err("failed to parse source: syntax error".into());
     }
-    let event = match path.extension().and_then(|ext| ext.to_str()) {
+    let extension = path.extension().and_then(|ext| ext.to_str());
+    let event = match extension {
         Some("php") => php::event,
         Some("rb") => ruby::event,
         Some("java") => java::event,
@@ -49,14 +50,17 @@ pub(super) fn collect(
     let mut pending = vec![(root, 0, None::<usize>)];
     while let Some((node, depth, mut owner)) = pending.pop() {
         scope.truncate(depth);
-        let receiver = if node.kind() == "singleton_method" {
-            node.child_by_field_name("object")
-        } else {
-            None
+        let excluded = match node.kind() {
+            "singleton_method" => {
+                let receiver = node.child_by_field_name("object");
+                if let Some(object) = receiver {
+                    pending.push((object, depth, owner));
+                }
+                receiver
+            }
+            "property_promotion_parameter" => node.child_by_field_name("default_value"),
+            _ => None,
         };
-        if let Some(object) = receiver {
-            pending.push((object, depth, owner));
-        }
         match event(node, source) {
             Event::Skip => continue,
             Event::Namespace(prefix) => namespace = prefix,
@@ -70,10 +74,13 @@ pub(super) fn collect(
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());
-                if path.extension().is_some_and(|ext| ext == "rb") {
-                    if let Some(body) = ruby::body(node) {
-                        bodies.push((functions.len(), body.start_position().row as u32 + 1));
-                    }
+                let body = match extension {
+                    Some("rb") => ruby::body(node),
+                    Some("php") => php::body(node),
+                    _ => None,
+                };
+                if let Some(body) = body {
+                    bodies.push((functions.len(), body.start_position().row as u32 + 1));
                 }
                 functions.push((
                     FunctionComplexity {
@@ -97,7 +104,7 @@ pub(super) fn collect(
         let mut cursor = node.walk();
         pending.extend(
             node.children(&mut cursor)
-                .filter(|child| Some(*child) != receiver)
+                .filter(|child| Some(*child) != excluded)
                 .map(|child| (child, scope.len(), owner)),
         );
         pending[offset..].reverse();
@@ -106,7 +113,7 @@ pub(super) fn collect(
     for (index, line) in bodies {
         projection
             .body_starts
-            .insert(projection.standard[index].name.clone(), line);
+            .insert(projection.standard[index].body_key().into_owned(), line);
     }
     Ok(projection)
 }

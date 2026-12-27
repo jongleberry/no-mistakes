@@ -137,6 +137,8 @@ pub enum EdgeKind {
     /// deliberately test → setup so reverse impact traversal reaches the
     /// owning tests after following ordinary setup-module imports.
     VitestSetup(VitestSetupField),
+    /// Playwright spec → tests in a statically named prerequisite project.
+    PlaywrightProjectDependency,
     /// Caller file → virtual tRPC procedure node.
     TrpcCall,
     /// Virtual tRPC procedure node → router file that declared it.
@@ -172,6 +174,7 @@ impl EdgeKind {
             Self::PackageDependency => Some("package"),
             Self::CiInvocation => Some("ci"),
             Self::VitestSetup(_) => Some("vitest-setup"),
+            Self::PlaywrightProjectDependency => Some("playwright-project-dependency"),
             _ => None,
         }
     }

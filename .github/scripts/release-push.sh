@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="$1"
+tag="$1"
+if [[ "$tag" != eslint-plugin-no-mistakes-v* ]]; then tag="v$tag"; fi
 push_status=0
-output="$(LC_ALL=C git push --atomic --porcelain origin HEAD:main "v$version" 2>&1)" || push_status=$?
+output="$(LC_ALL=C git push --atomic --porcelain origin HEAD:main "$tag" 2>&1)" || push_status=$?
 if [[ "$push_status" -eq 0 ]]; then
   printf '%s\n' "$output"
   exit 0

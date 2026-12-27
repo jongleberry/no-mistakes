@@ -27,7 +27,7 @@ checks:
 | `name` | `""` | Stable identifier used for reporting and dedupe. |
 | `include` | `[]` | File globs (relative to root) that trigger the command directly. |
 | `exclude` | `[]` | File globs that suppress the command. |
-| `entrypoints` | `[]` | Repo-relative file paths or globs whose transitive code/resource dependencies trigger the command (excluding `vitest-setup` and workflow edges). |
+| `entrypoints` | `[]` | Repo-relative file paths or globs whose transitive code/resource dependencies trigger the command (excluding `vitest-setup`, `playwright-project-dependency`, and workflow edges). |
 | `taskInputs` | `[]` | Opt-in Turborepo (`turbo.json`) or Nx (`nx.json`, `project.json`) task input references that trigger the command when a changed file matches their resolved inputs. |
 | `command` | `[]` | Command tokens, e.g. `[pnpm, exec, eslint]`. |
 | `fileArgs` | `append` | `append` adds each matched file as a trailing argument; `none` runs the command once regardless of which files matched. |

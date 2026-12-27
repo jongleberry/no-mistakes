@@ -3,6 +3,12 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A generic `deleted-file` warning records a deletion. A native plan reports
+`untraced-deleted-file` when it cannot identify the tests that used a deleted
+source, helper, manifest, lockfile or fixture. This uncertainty can remain
+even when all tests run. Check that the selected tests cover the affected
+packages, especially when a limit applies.
+
 Changing a Playwright storage state file selects the projects that can read
 it. The generic plan and impact report show a proven read as `resource`.
 Possible reads and project-scoped Playwright selections use
@@ -12,6 +18,14 @@ When a Playwright matcher or test directory is uncertain, plans and impact
 reports retain possible consumers of the config and resolved global hooks.
 The low-confidence `playwright-setup` step records that uncertainty without
 claiming a proven graph edge.
+
+When a Playwright setup test changes, the plan also selects tests in projects
+that depend on its project in the same config. A confirmed dependency uses
+`playwright-project-dependency`. A possible dependency uses
+`possible-playwright-project-dependency` at low confidence and adds no
+graph edge. For example, a spread after `name: "seed"` can change the name
+at runtime. Targeted triggers and commands keep the written runner label
+`seed`, but the label alone cannot prove a dependency.
 
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named

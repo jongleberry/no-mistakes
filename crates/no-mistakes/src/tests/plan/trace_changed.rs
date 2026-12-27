@@ -70,7 +70,9 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            if !test_filter.trace_test_consumers(root, changed) {
+            if !test_filter.trace_test_consumers(root, changed)
+                && !graph.is_playwright_prerequisite(changed)
+            {
                 continue;
             }
         }

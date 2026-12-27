@@ -6,7 +6,9 @@
 //! file. An alias of the bundler's own config is not read here.
 
 use super::{
-    normalize_path, ImportResolver, ImportResolverFacade, MappedPrefixEntry, ScopedImportResolver,
+    is_relative_specifier, literal_directory_wins, normalize_path, recorded_file_wins,
+    strip_specifier_query_fragment, ImportResolver, ImportResolverFacade, MappedPrefixEntry,
+    ScopedImportResolver,
 };
 use crate::ts_resources::ResourceCall;
 use crate::workspace_resolution::IndexedWorkspaceMap;
@@ -110,5 +112,39 @@ impl ScopedImportResolver<'_> {
             return resolver.mapped_prefix_paths(prefix);
         }
         self.resolver_for(importer).mapped_prefix_paths(prefix)
+    }
+
+    /// Visit mappings through the recorded winner. An earlier directory may
+    /// have lost its main, allowing a later replacement to win.
+    #[doc(hidden)]
+    pub fn visit_mapped_directories(
+        &self,
+        importer: &Path,
+        specifier: &str,
+        resolved: Option<&Path>,
+        sources: &dyn crate::source_access::SourceAccess,
+        mut visit: impl FnMut(&Path),
+    ) {
+        let stripped = strip_specifier_query_fragment(specifier);
+        if is_relative_specifier(stripped) || Path::new(stripped).is_absolute() {
+            return;
+        }
+        let literal = (specifier != stripped && !specifier.contains('?')).then_some(specifier);
+        let mut bases = literal
+            .into_iter()
+            .chain([stripped])
+            .flat_map(|name| self.mapped_paths(name, importer))
+            .peekable();
+        while let Some(base) = bases.next() {
+            if recorded_file_wins(&base, stripped, resolved) {
+                return;
+            }
+            visit(&base);
+            if bases.peek().is_some()
+                && resolved.is_some_and(|target| literal_directory_wins(&base, target, sources))
+            {
+                return;
+            }
+        }
     }
 }

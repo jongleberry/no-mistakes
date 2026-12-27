@@ -57,7 +57,9 @@ pub(crate) fn trace_entrypoints(
             if !entry.reasons.contains(&reason) {
                 entry.reasons.push(reason);
             }
-            if !test_filter.trace_test_consumers(root, &normalized) {
+            if !test_filter.trace_test_consumers(root, &normalized)
+                && (symbol.is_some() || !graph.is_playwright_prerequisite(&normalized))
+            {
                 continue;
             }
         }

@@ -6,7 +6,13 @@ use crate::tests::{prepared_plan::PreparedTestPlanRequest, TestFramework};
 
 pub(in crate::tests) enum HookScope<'a> {
     Generic,
-    Playwright(&'a DiscoveredTests, &'a mut Vec<SelectedTest>),
+    Recover(&'a mut HashMap<PathBuf, SelectedTest>, HashSet<PathBuf>),
+    Playwright(
+        &'a DiscoveredTests,
+        &'a mut Vec<SelectedTest>,
+        &'a mut HashMap<PathBuf, SelectedTest>,
+        HashSet<PathBuf>,
+    ),
     Other,
 }
 
@@ -23,6 +29,15 @@ pub(in crate::tests) fn deleted_import_tests(
     }
     let mut selected = HashMap::new();
     let graph = prepared.graph()?;
+    if let HookScope::Playwright(_, _, _, prerequisites) | HookScope::Recover(_, prerequisites) =
+        &mut hooks
+    {
+        prerequisites.extend(
+            graph
+                .playwright_setup_projects()
+                .flat_map(|(owner, _)| owner.tests.iter().cloned()),
+        );
+    }
     for (path, importers) in prepared.deleted_import_dependents(deleted.iter().cloned())? {
         let relative = relative_path(&prepared.root, &path);
         for importer in importers {
@@ -96,24 +111,66 @@ pub(in crate::tests) fn import_deletions(prepared: &PreparedTestPlanRequest) -> 
     deleted
 }
 
+/// Generic plans have a file catalog but no runner targets. Recover deleted
+/// prerequisites against retained project matchers, then apply the same live
+/// file scope as the rest of the generic plan.
+pub(super) fn generic(
+    prepared: &PreparedTestPlanRequest,
+    live: &[PathBuf],
+) -> Result<Vec<SelectedTest>> {
+    let mut possible = HashMap::new();
+    let hooks = HookScope::Recover(&mut possible, HashSet::new());
+    let mut selected = deleted_import_tests(prepared, None, hooks)?;
+    let deleted = import_deletions(prepared);
+    if deleted.is_empty() {
+        return Ok(selected);
+    }
+    let graph = prepared.graph()?;
+    if graph.playwright_setup_projects().next().is_none() {
+        return Ok(selected);
+    }
+    let files = live.iter().cloned().collect::<HashSet<_>>();
+    let mut discovered = DiscoveredTests::default();
+    discovered.tests.extend_from_slice(live);
+    let (candidates, _) = crate::tests::configured_plan::project_dependents(
+        &prepared.root,
+        graph,
+        &discovered,
+        deleted.iter().map(|path| (path, true)),
+        &files,
+        selected.iter().chain(possible.values()),
+    );
+    for mut test in candidates {
+        let path =
+            no_mistakes_invocation::RepoPath::resolve_os_path(&prepared.root, &test.test_file);
+        if files.contains(&path) {
+            test.targets.clear();
+            selected.push(test);
+        }
+    }
+    Ok(selected)
+}
+
 pub(in crate::tests) fn configured_deleted_imports(
     prepared: &PreparedTestPlanRequest,
     framework: crate::tests::TestFramework,
     catalog: &HashSet<PathBuf>,
     discovered: &DiscoveredTests,
     targeted: &mut Vec<SelectedTest>,
-) -> Result<Vec<SelectedTest>> {
+) -> Result<(Vec<SelectedTest>, Vec<SelectedTest>)> {
     if !crate::tests::prepared_plan::javascript_dependency_framework(Some(framework)) {
-        return Ok(Vec::new());
+        return Ok((Vec::new(), Vec::new()));
     }
     // Possible owners of a hook can fall outside the discovered catalog.
     // Route them through the same target and budget handling as edits.
+    let mut possible = HashMap::new();
     let hooks = if framework == TestFramework::Playwright {
-        HookScope::Playwright(discovered, targeted)
+        HookScope::Playwright(discovered, targeted, &mut possible, HashSet::new())
     } else {
         HookScope::Other
     };
-    deleted_import_tests(prepared, Some((framework, catalog)), hooks)
+    let deleted = deleted_import_tests(prepared, Some((framework, catalog)), hooks)?;
+    Ok((deleted, possible.into_values().collect()))
 }
 
 pub(in crate::tests) fn deleted_group_candidates(

@@ -117,6 +117,7 @@ fn is_runtime_dependency(kind: EdgeKind) -> bool {
             | EdgeKind::ConditionalRequire
             | EdgeKind::SymbolImport
             | EdgeKind::SymbolReexport
+            | EdgeKind::PlaywrightProjectDependency
             | EdgeKind::VitestSetup(_)
     )
 }

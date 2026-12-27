@@ -38,14 +38,14 @@ fn python(text: &str) -> Option<CoverageReport> {
             return None;
         }
         let entry = report.files.entry(file).or_default();
+        // coverage.py can emit line zero for module entry, which has no source line.
         for line in lines.missing_lines {
             if line == 0 {
-                return None;
+                continue;
             }
             entry.lines.insert(line, 0);
         }
         for line in lines.executed_lines {
-            // A module-entry sentinel has no physical source line.
             if line == 0 {
                 continue;
             }

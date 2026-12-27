@@ -179,6 +179,7 @@ pub struct ValueFlowFacts {
     pub inline_accessor_calls: Vec<super::UnknownCall>,
     pub widened_string_assertions: FxHashMap<u32, Vec<ValueType>>,
     pub returns: Vec<(CallableId, ValueExpression)>,
+    pub opaque_identifier_returns: FxHashSet<CallableId>,
     pub calls: Vec<std::sync::Arc<ValueCall>>,
     pub callbacks: CallbackFacts,
     pub scoped_handles: super::extract_scoped_handles::ScopedHandles,

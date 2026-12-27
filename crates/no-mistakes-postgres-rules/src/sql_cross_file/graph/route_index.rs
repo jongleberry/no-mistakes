@@ -1,5 +1,6 @@
 use super::resolve::{ExportedBinding, Facts, Path, PathBuf};
 use crate::sql_cross_file::prepared::FileFacts;
+use crate::sql_cross_file::validators::Returns;
 use no_mistakes_ts_facts::extract::{
     CallTargetIdentity, FunctionCall, ImportedBinding, ValueBinding,
 };
@@ -9,12 +10,15 @@ use std::cell::OnceCell;
 /// Borrowed fact indexes and canonical-edge projections, owned by one rule scan.
 pub struct RegistryRoutes<'a> {
     pub(super) facts: &'a dyn Facts,
+    #[cfg(test)]
+    pub helper_builds: std::cell::Cell<usize>,
     files: OnceCell<FxHashMap<&'a Path, OnceCell<FileRoutes<'a>>>>,
     #[cfg(feature = "test-instrumentation")]
     pub work: std::cell::Cell<[usize; 3]>,
 }
 pub(super) struct FileRoutes<'a> {
     ts: FileFacts<'a>,
+    returns: OnceCell<Returns<'a>>,
     imports: OnceCell<FxHashMap<&'a str, &'a ImportedBinding>>,
     exports: OnceCell<Exports<'a>>,
     requires: OnceCell<Requires<'a>>,
@@ -35,6 +39,8 @@ impl<'a> RegistryRoutes<'a> {
     pub fn new(facts: &'a dyn Facts) -> Self {
         Self {
             facts,
+            #[cfg(test)]
+            helper_builds: Default::default(),
             files: OnceCell::new(),
             #[cfg(feature = "test-instrumentation")]
             work: std::cell::Cell::new([0; 3]),
@@ -53,11 +59,20 @@ impl<'a> RegistryRoutes<'a> {
             self.record(0);
             FileRoutes {
                 ts,
+                returns: OnceCell::new(),
                 imports: OnceCell::new(),
                 exports: OnceCell::new(),
                 requires: OnceCell::new(),
                 targets: [OnceCell::new(), OnceCell::new()],
             }
+        }))
+    }
+    pub(in crate::sql_cross_file) fn returns(&self, file: &Path) -> Option<&Returns<'a>> {
+        let routes = self.file(file)?;
+        Some(routes.returns.get_or_init(|| {
+            #[cfg(test)]
+            self.helper_builds.set(self.helper_builds.get() + 1);
+            Returns::collect(routes.ts)
         }))
     }
     pub(super) fn record(&self, slot: usize) {

@@ -149,3 +149,39 @@ fn local_named_callees_without_facts_or_with_parse_errors_are_not_finite() {
         &named("schemaOf")
     ));
 }
+
+#[test]
+fn helper_summaries_are_built_once_for_hits_and_misses() {
+    let file = PathBuf::from("lookup.ts");
+    let graph = crate::sql_cross_file::fixtures::DepGraph::default();
+    let mut facts = CheckFactMap::default();
+    facts.ts.insert(
+        file.clone(),
+        Arc::new(CheckFileFacts {
+            ts: Arc::new(TsFileFacts {
+                callable_bindings: vec![(0, "column".into(), CallableId(1))],
+                value_flow: no_mistakes_ts_facts::extract::ValueFlowFacts {
+                    returns: vec![(CallableId(1), ValueExpression::Unknown)],
+                    ..Default::default()
+                },
+                ..Default::default()
+            }),
+            ..Default::default()
+        }),
+    );
+    let routes = RegistryRoutes::new(&facts);
+    for _ in 0..100 {
+        assert!(is_finite_validator(
+            &graph,
+            &facts,
+            &routes,
+            &file,
+            &named("column")
+        ));
+        assert_eq!(
+            super::forwarded_argument(&graph, &facts, &routes, &file, &named("missing")),
+            None
+        );
+    }
+    assert_eq!(routes.helper_builds.get(), 1);
+}

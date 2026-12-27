@@ -138,3 +138,21 @@ pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
         _ => false,
     }
 }
+
+impl ImportCollector {
+    /// Unknown represents both literals and unsupported expressions. Only
+    /// literal returns can prove a closed set of identifiers.
+    pub(super) fn note_opaque_identifier_return(
+        &mut self,
+        owner: super::CallableId,
+        expression: Option<&Expression<'_>>,
+        value: &ValueExpression,
+    ) {
+        if self.collect_identifier_provenance
+            && matches!(value, ValueExpression::Unknown)
+            && !expression.is_some_and(origins::scalar_literal)
+        {
+            self.value_flow.opaque_identifier_returns.insert(owner);
+        }
+    }
+}

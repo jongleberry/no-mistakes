@@ -11,3 +11,16 @@ fn identifier_helper_returns_snapshot() {
         .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     assert_saved_fixture("postgres_identifier_helper_returns", &cases);
 }
+
+#[test]
+fn identifier_helper_returns_controls() {
+    let root = rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "helper-controls",
+    );
+    assert_saved_fixture(
+        "postgres_identifier_helper_controls",
+        &[("controls", root.clone(), root.join("check.yml"))],
+    );
+}

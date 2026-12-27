@@ -20,60 +20,9 @@ pub fn is_finite_validator(
     if metadata_helper_call(graph, facts, file, callee) {
         return true;
     }
-    let ValueExpression::Named { name, .. } = callee else {
-        return false;
-    };
-    callable_returns_literals(facts, file, name)
-        || unique_export(graph, facts, routes, file, name).is_some_and(|unique| {
-            unique.producer != *file
-                && callable_returns_literals(facts, &unique.producer, &unique.exported)
-        })
+    summary(graph, facts, routes, file, callee) == ResultKind::Finite
 }
 
-fn callable_returns_literals(facts: &dyn Facts, file: &Path, name: &str) -> bool {
-    let Some(ts) = facts.get_ts_facts(file) else {
-        return false;
-    };
-    if ts.parse_error.is_some() || ts.operational_error.is_some() {
-        return false;
-    }
-    let ids: Vec<CallableId> = ts
-        .callable_scope_ids
-        .iter()
-        .filter(|(_, scope)| scope == name || scope.ends_with(&format!(".{name}")))
-        .map(|(id, _)| *id)
-        .collect();
-    if ids.iter().any(|id| returns_literals(ts, *id)) {
-        return true;
-    }
-    ts.value_flow.bindings.iter().any(|binding| {
-        binding.owner.is_none()
-            && binding.name == name
-            && matches!(&binding.value, ValueExpression::Callable(id) if returns_literals(ts, *id))
-    })
-}
-
-fn returns_literals(ts: FileFacts<'_>, id: CallableId) -> bool {
-    let mut any = false;
-    ts.value_flow
-        .returns
-        .iter()
-        .filter(|(owner, _)| *owner == id)
-        .all(|(_, value)| {
-            any = true;
-            matches!(
-                value,
-                ValueExpression::Unknown | ValueExpression::Undefined | ValueExpression::Null
-            )
-        })
-        && any
-}
-
-#[cfg(test)]
-mod tests;
-
-/// Only a direct read of the same unmodified parameter on every return
-/// transfers that argument's provenance to the SQL identifier.
 pub(super) fn forwarded_argument(
     graph: &dyn Graph,
     facts: &dyn Facts,
@@ -81,72 +30,160 @@ pub(super) fn forwarded_argument(
     file: &Path,
     callee: &ValueExpression,
 ) -> Option<usize> {
-    let ValueExpression::Named { name, scope, .. } = callee else {
-        return None;
-    };
-    let ts = facts.get_ts_facts(file)?;
-    if let Some(index) = forwarded(ts, scope.unwrap_or(0), name) {
-        return Some(index);
+    match summary(graph, facts, routes, file, callee) {
+        ResultKind::Argument(index) => Some(index),
+        _ => None,
     }
-    if scope.unwrap_or(0) != 0 {
-        return None;
-    }
-    let export = unique_export(graph, facts, routes, file, name)?;
-    forwarded(facts.get_ts_facts(&export.producer)?, 0, &export.exported)
 }
 
-fn forwarded(ts: FileFacts<'_>, scope: usize, name: &str) -> Option<usize> {
-    let mut ids = ts
-        .callable_bindings
-        .iter()
-        .filter_map(|(s, n, id)| (*s == scope && n == name).then_some(*id))
-        .chain(
-            ts.value_flow
-                .bindings
-                .iter()
-                .filter_map(|binding| match binding.value {
-                    ValueExpression::Callable(id)
-                        if binding.immutable && binding.scope == scope && binding.name == name =>
-                    {
-                        Some(id)
-                    }
-                    _ => None,
-                }),
-        );
-    let id = ids.next()?;
-    if ids.any(|other| other != id) {
-        return None;
+fn summary(
+    graph: &dyn Graph,
+    facts: &dyn Facts,
+    routes: &RegistryRoutes<'_>,
+    file: &Path,
+    callee: &ValueExpression,
+) -> ResultKind {
+    let ValueExpression::Named {
+        name,
+        scope,
+        offset,
+        ..
+    } = callee
+    else {
+        return ResultKind::Opaque;
+    };
+    if let Some((producer, id)) = graph.unique_call(file, *offset) {
+        return routes
+            .returns(producer)
+            .and_then(|index| index.results.get(id))
+            .copied()
+            .unwrap_or_default();
     }
-    let mut result = None;
-    for (_, value) in ts
-        .value_flow
-        .returns
-        .iter()
-        .filter(|(owner, _)| *owner == id)
+    let scope = scope.unwrap_or(0);
+    if let Some(kind) = routes
+        .returns(file)
+        .and_then(|index| index.lookup(scope, name))
     {
-        let ValueExpression::Named {
-            name,
-            scope: Some(scope),
-            ..
-        } = value
-        else {
-            return None;
-        };
-        let parameter = ts.value_flow.parameters.iter().find(|param| {
-            param.owner == id
-                && param.name == *name
-                && param.scope == *scope
-                && param.projection.is_empty()
+        return kind;
+    }
+    if scope != 0 {
+        return ResultKind::Opaque;
+    }
+    unique_export(graph, facts, routes, file, name)
+        .and_then(|unique| {
+            routes
+                .returns(&unique.producer)?
+                .lookup(0, &unique.exported)
+        })
+        .unwrap_or_default()
+}
+
+use no_mistakes_ts_facts::fx::FxHashMap;
+
+#[derive(Default, Clone, Copy, PartialEq, Eq)]
+enum ResultKind {
+    #[default]
+    Opaque,
+    Finite,
+    Argument(usize),
+}
+
+/// One summary per callable, including unproven and conflicting returns.
+#[derive(Default)]
+pub(super) struct Returns<'a> {
+    names: FxHashMap<usize, FxHashMap<&'a str, Option<CallableId>>>,
+    results: FxHashMap<CallableId, ResultKind>,
+}
+
+impl<'a> Returns<'a> {
+    fn lookup(&self, scope: usize, name: &str) -> Option<ResultKind> {
+        let id = self.names.get(&scope)?.get(name)?;
+        Some(
+            id.and_then(|id| self.results.get(&id).copied())
+                .unwrap_or_default(),
+        )
+    }
+
+    fn bind(&mut self, scope: usize, name: &'a str, id: CallableId) {
+        self.names
+            .entry(scope)
+            .or_default()
+            .entry(name)
+            .and_modify(|old| {
+                if *old != Some(id) {
+                    *old = None;
+                }
+            })
+            .or_insert(Some(id));
+    }
+
+    pub(super) fn collect(ts: FileFacts<'a>) -> Self {
+        let mut index = Self::default();
+        let flow = ts.value_flow;
+        if ts.parse_error.is_some()
+            || ts.operational_error.is_some()
+            || flow.incomplete_reason.is_some()
+        {
+            return index;
+        }
+        for (scope, name, id) in ts.callable_bindings {
+            index.bind(*scope, name, *id);
+        }
+        for (id, name) in ts.callable_scope_ids {
+            index.bind(0, name, *id);
+        }
+        for binding in &flow.bindings {
+            if let ValueExpression::Callable(id) = binding.value {
+                if binding.immutable {
+                    index.bind(binding.scope, &binding.name, id);
+                }
+            }
+        }
+        let mut parameters = FxHashMap::default();
+        for param in &flow.parameters {
+            if param.projection.is_empty()
                 && !param.has_default
                 && param.invalidated_at.is_none()
                 && param.mutation_contexts.is_empty()
-        })?;
-        if result
-            .replace(parameter.index)
-            .is_some_and(|old| old != parameter.index)
-        {
-            return None;
+            {
+                parameters.insert((param.owner, param.scope, param.name.as_str()), param.index);
+            }
         }
+        for (id, value) in &flow.returns {
+            if flow.async_callables.contains(id)
+                || flow.generator_callables.contains(id)
+                || flow.opaque_identifier_returns.contains(id)
+            {
+                continue;
+            }
+            let kind = match value {
+                ValueExpression::Unknown | ValueExpression::Undefined | ValueExpression::Null => {
+                    ResultKind::Finite
+                }
+                ValueExpression::Named {
+                    name,
+                    scope: Some(scope),
+                    ..
+                } => parameters
+                    .get(&(*id, *scope, name.as_str()))
+                    .copied()
+                    .map(ResultKind::Argument)
+                    .unwrap_or_default(),
+                _ => ResultKind::Opaque,
+            };
+            index
+                .results
+                .entry(*id)
+                .and_modify(|old| {
+                    if *old != kind {
+                        *old = ResultKind::Opaque;
+                    }
+                })
+                .or_insert(kind);
+        }
+        index
     }
-    result
 }
+
+#[cfg(test)]
+mod tests;

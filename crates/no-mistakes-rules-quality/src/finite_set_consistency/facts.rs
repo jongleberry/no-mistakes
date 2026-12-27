@@ -13,6 +13,7 @@ pub struct LiteralSet {
 #[derive(Debug, Clone, Ord, PartialOrd, Eq, PartialEq)]
 pub enum Target {
     Alias(String),
+    TypeProperty { name: String, property: String },
     Object(String),
     StringUnion(String),
     Array(String),
@@ -25,6 +26,7 @@ impl Target {
     pub fn name(&self) -> &str {
         match self {
             Self::Alias(name)
+            | Self::TypeProperty { name, .. }
             | Self::Object(name)
             | Self::StringUnion(name)
             | Self::Array(name)
@@ -35,18 +37,27 @@ impl Target {
     }
 
     pub fn is_type(&self) -> bool {
-        matches!(self, Self::Alias(_) | Self::StringUnion(_))
+        matches!(
+            self,
+            Self::Alias(_) | Self::TypeProperty { .. } | Self::StringUnion(_)
+        )
     }
 
     /// These two kinds read module-level declarations only. The others also
     /// accept a declaration in a namespace or function when the module has none.
     pub fn module_level_only(&self) -> bool {
-        matches!(self, Self::Alias(_) | Self::Object(_))
+        matches!(
+            self,
+            Self::Alias(_) | Self::TypeProperty { .. } | Self::Object(_)
+        )
     }
 
     /// The declaration to write when the configured one cannot be read.
     pub fn expected(&self) -> &'static str {
         match self {
+            Self::TypeProperty { .. } => {
+                "top-level object type or interface with a required string literal property"
+            }
             Self::Alias(_) => "top-level string literal type alias",
             Self::Object(_) => "top-level const object with static keys and string literal values",
             Self::StringUnion(_) => "type alias that lists its string literals",
@@ -67,6 +78,10 @@ impl SetSpec {
         let name = self.target.clone();
         let property = || self.property.clone();
         Some(match self.kind.as_str() {
+            "ts-literal-union" if !self.property.is_empty() => Target::TypeProperty {
+                name,
+                property: property(),
+            },
             "ts-literal-union" => Target::Alias(name),
             "ts-const-object-values" => Target::Object(name),
             "ts-string-union" => Target::StringUnion(name),

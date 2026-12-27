@@ -4,6 +4,7 @@ use crate::server_routes::route_paths::RoutePaths;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+pub(super) mod express;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) mod test_support;
 
@@ -20,16 +21,44 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
     facts: &'a HashMap<PathBuf, FileFacts>,
     imports: &mut super::hono_imports::ImportIndex<'a>,
     resolver: &dyn ImportResolution,
-    warn: impl FnMut(&Path, usize),
+    mut warn: impl FnMut(&Path, usize, &str),
 ) -> Vec<ResolvedMount> {
     let mut mounts = Vec::new();
-    let visited = super::hono_imports::resolve_mounts(imports, facts, resolver, warn, &mut mounts);
+    let visited = super::hono_imports::resolve_mounts(
+        imports,
+        facts,
+        resolver,
+        |path, line| warn(path, line, "Cannot resolve Hono child app"),
+        &mut mounts,
+    );
     for (path, file) in facts {
-        if file.evidence_only {
-            continue;
+        for mount in &file.commonjs_mounts {
+            let target = resolver.resolve(&mount.source, path);
+            let module = target.as_ref().and_then(|path| facts.get(path));
+            let child = module.and_then(child::commonjs_export);
+            let (Some(child_file), Some(child)) = (target, child) else {
+                if !file.evidence_only || module.is_some_and(|child| !child.evidence_only) {
+                    warn(path, mount.line, "Cannot resolve CommonJS router export");
+                }
+                continue;
+            };
+            mounts.push(ResolvedMount {
+                parent_file: path.clone(),
+                parent: mount.parent.clone(),
+                child_file,
+                child,
+                prefix: Some(mount.prefix.clone()),
+                hono: false,
+            });
         }
+
         for (index, mount) in file.mounts.iter().enumerate() {
-            if visited.contains(&(path, index)) {
+            if let Some(site) = file.express_mounts.get(&index) {
+                let input = (path, mount, site);
+                express::resolve_mount(input, facts, imports, resolver, &mut mounts, &mut warn);
+                continue;
+            }
+            if file.evidence_only || visited.contains(&(path, index)) {
                 continue;
             }
             if let Some((child_file, child)) =
@@ -54,8 +83,8 @@ pub(super) fn prefixes_for(
     facts: &HashMap<PathBuf, FileFacts>,
     mounts: &[ResolvedMount],
 ) -> Vec<RoutePaths> {
-    let own_prefixes = facts
-        .get(&site.file)
+    let file = facts.get(&site.file);
+    let own_prefixes = file
         .and_then(|file| file.bindings.get(&site.binding))
         .map(|binding| binding.prefixes.clone())
         .filter(|prefixes| !prefixes.is_empty())
@@ -81,7 +110,7 @@ pub(super) fn prefixes_for(
     prefixes
 }
 
-mod child;
+pub(super) mod child;
 
 pub(super) fn mount_prefixes(
     file: &Path,
@@ -130,10 +159,8 @@ impl MountPrefixWalk<'_> {
             let Some(path) = &mount.prefix else { continue };
             let prefix = suffix.prepend(path);
 
-            let parent = self
-                .facts
-                .get(&mount.parent_file)
-                .and_then(|facts| facts.bindings.get(&mount.parent));
+            let owner = self.facts.get(&mount.parent_file);
+            let parent = owner.and_then(|facts| facts.bindings.get(&mount.parent));
             // Koa copies child layers into the parent. Carry the parent's
             // prefix through every outer mount before emitting a path.
             let koa = parent.filter(|p| p.framework == super::Framework::KoaRouter);
@@ -144,12 +171,7 @@ impl MountPrefixWalk<'_> {
             let nested = mount.hono
                 || koa.is_some()
                 || parent.is_some_and(|p| p.framework == super::Framework::Hono);
-            if !nested
-                || !self
-                    .mounts
-                    .iter()
-                    .any(|m| m.child_file == mount.parent_file && m.child == mount.parent)
-            {
+            if child::emits_prefix(owner, mount, self.mounts, nested) {
                 self.out.push(prefix.clone());
             }
             if let Some(parent) = parent.filter(|_| koa.is_none()) {

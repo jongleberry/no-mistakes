@@ -1,5 +1,8 @@
 # `postgres-idempotent-insert`
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Use this rule for SQL that workers, retries, or notification replay may run

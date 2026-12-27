@@ -10,9 +10,13 @@ pub(super) const STANDARD: &str = "assert assert_eq assert_ne cfg column compile
     thread_local todo unimplemented unreachable vec write writeln";
 
 pub(super) mod formatting;
+pub(in super::super) mod origins;
 pub(in super::super) use formatting::{Dispatch, FORMATTING, ROOTS};
 
 pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
+    if origins::error_call(visitor, invocation) {
+        return;
+    }
     // Only complete parses prove that every argument was visited. A path
     // reference to the macro itself says nothing about its expansion.
     if !visit_arguments(visitor, invocation) {
@@ -29,12 +33,17 @@ pub(super) fn visit(visitor: &mut Parsed, invocation: &syn::Macro) {
             .any(|&n| last.ident == n)
             .then_some(&first.ident)
     }) {
+        let line = name.span().start().line;
         if invocation.path.leading_colon.is_none() && visitor.glob == super::imports::Glob::Unknown
         {
-            visitor.opaque_macro(invocation);
-            visitor.unresolved_read(invocation);
+            // Equality assertions also dispatch to an untraced PartialEq impl.
+            if *name == "assert" || *name == "debug_assert" {
+                visitor.origins.assertions.get_or_insert(line);
+            } else {
+                visitor.opaque_macro(invocation);
+                visitor.unresolved_read(invocation);
+            }
         }
-        let line = name.span().start().line;
         visitor.macro_names.entry(name.to_string()).or_insert(line);
     }
 }
@@ -94,27 +103,20 @@ fn visit_arguments(visitor: &mut Parsed, invocation: &syn::Macro) -> bool {
         });
         return true;
     }
-    const EXPRESSIONS: &[&str] = &[
-        "vec",
-        "assert",
-        "assert_eq",
-        "assert_ne",
-        "debug_assert",
-        "debug_assert_eq",
-        "debug_assert_ne",
-    ];
     // Preserve the bare-only format! rule. Both pre-2021 panic!(payload)
     // and modern format arguments are expressions, including named assignments.
     if (*name == "format" && !invocation.path.is_ident("format"))
-        || !EXPRESSIONS
-            .iter()
-            .chain(FORMATTING)
-            .any(|&known| *name == known)
+        || *name != "vec"
+            && !origins::ASSERTIONS
+                .iter()
+                .chain(FORMATTING)
+                .any(|&known| *name == known)
     {
         return false;
     }
     let arguments = syn::punctuated::Punctuated::<Expr, Token![,]>::parse_terminated;
     if let Ok(expressions) = arguments.parse2(invocation.tokens.clone()) {
+        origins::assertion_message(visitor, name, &expressions);
         visitor.formatting.call(name, expressions.iter());
         for expression in &expressions {
             visit::visit_expr(visitor, expression);

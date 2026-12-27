@@ -1,0 +1,9 @@
+baselineRatchet: empty-baseline.json
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    severity: advisory
+    options: { sqlInclude: ["db/*.sql"] }
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options: { bannedStatements: [], sqlInclude: ["db/*.sql"], unanalyzable: advise }

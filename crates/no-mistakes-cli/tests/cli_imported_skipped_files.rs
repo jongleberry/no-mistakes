@@ -486,3 +486,6 @@ fn source_policy_listed_files_are_quiet() {
     assert!(infra.status.success(), "{infra:?}");
     assert!(!String::from_utf8_lossy(&infra.stderr).contains("main.tf"));
 }
+
+#[path = "cli_imported_skipped_files/build_tests.rs"]
+mod build_tests;

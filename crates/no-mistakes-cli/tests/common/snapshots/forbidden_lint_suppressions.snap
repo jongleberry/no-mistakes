@@ -591,7 +591,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "forbidden-lint-suppressions: options.files [\"src/**/*.{ts,tsx}\"] matches no supported source files. Check the paths and the languages supported by forbidden-lint-suppressions."
+      ]
     }
   },
   "explicit": {
@@ -914,7 +916,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "forbidden-lint-suppressions: options.files [\"absent/**/*.ts\"] matches no supported source files. Check the paths and the languages supported by forbidden-lint-suppressions."
+      ]
     }
   },
   "quoted": {

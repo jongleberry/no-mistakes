@@ -10,6 +10,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) mod build;
 mod dispatch;
+mod origins;
 mod records;
 mod shadows;
 pub(super) use records::{find_owner, record_owner, TargetOwners};
@@ -60,6 +61,7 @@ pub(super) fn owned_files<'a>(
             continue;
         };
         let mut visited = FxHashSet::default();
+        let mut origins = origins::Target::default();
         let mut macros = shadows::Target::default();
         let mut pending = vec![(target.as_path(), true)];
         while let Some((file, directory_owned)) = pending.pop() {
@@ -68,8 +70,10 @@ pub(super) fn owned_files<'a>(
             }
             record_owner(owners, file.to_path_buf(), owner);
             let Some(source) = parsed.entry(file).or_insert_with(|| parse(file, sources)) else {
+                origins.missing();
                 continue;
             };
+            origins.record(file, source);
             macros.record(file, source);
             for declaration in &source.modules {
                 let children =
@@ -108,6 +112,13 @@ pub(super) fn owned_files<'a>(
                 }
             }
         }
+        origins.finish(
+            target,
+            packages.get(owner),
+            raw.get(owner),
+            graph.dependency_overrides,
+            &mut shadowed,
+        );
         macros.finish(target, packages.get(owner), raw.get(owner), &mut shadowed);
     }
     if plan_mode {
@@ -120,6 +131,7 @@ pub(super) fn owned_files<'a>(
         }
         dispatch::check(&parsed, owners, packages, graph, &mut shadowed);
     }
+    origins::unattached(&parsed, owners, &mut shadowed);
     for (file, line) in shadowed {
         if let Some(Some(source)) = parsed.get_mut(file) {
             source.unjudgeable_test_macro = true;

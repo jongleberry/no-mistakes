@@ -46,3 +46,30 @@ impl Machine<'_> {
         (!crate::embedded::forms_limit::over(out.len(), MAX_EMBEDDED_SQL_VARIANTS)).then_some(out)
     }
 }
+
+/// Keep every feasible length, including zero. Reuse ordinary loop execution
+/// so each append must resolve and later statements see the complete builder.
+pub(super) fn bounded_arrays(path: Path, name: &str, max: usize) -> Option<Vec<Path>> {
+    match path.lookup(name)? {
+        Val::Arr(items) if items.len() <= max => return Some(vec![path]),
+        Val::Arr(_) => return Some(Vec::new()),
+        Val::ScalarArray => {}
+        _ => return None,
+    }
+    if crate::embedded::forms_limit::over(max.saturating_add(1), MAX_EMBEDDED_SQL_VARIANTS) {
+        return None;
+    }
+    // A prior test of this parameter's length may already have ruled out
+    // empty or nonempty arrays. Only materialize lengths on this path.
+    let nonempty = path.decision(&super::ops::member_key(name, "length"));
+    Some(
+        (0..=max)
+            .filter(|&len| nonempty.is_none_or(|known| known == (len != 0)))
+            .map(|len| {
+                let mut branch = path.clone();
+                branch.bind(name, Val::Arr(vec![Val::Scalar; len]));
+                branch
+            })
+            .collect(),
+    )
+}

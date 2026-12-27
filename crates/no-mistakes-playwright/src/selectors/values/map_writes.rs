@@ -1,16 +1,31 @@
-use super::FileValues;
+use super::{Access, FileValues};
 use crate::ast::{js_literal, module_export_name};
 use crate::facts::static_exports::StaticExportValues;
 use no_mistakes_ts_analysis::fetch::resolve::resolve_import_from_visible;
-use no_mistakes_ts_facts::fx::{FxHashMap, PathSet};
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet, PathSet};
 use no_mistakes_ts_facts::path_norm::normalize_path;
 use oxc_ast::ast::{ImportDeclarationSpecifier, Statement};
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
+
+type MemberWrites = Vec<(String, FxHashSet<String>)>;
 
 #[derive(Default)]
 pub(in super::super) struct MapWrites {
     pub(super) paths: FxHashMap<String, Option<PathBuf>>,
-    pub(super) names: FxHashMap<PathBuf, Vec<Option<String>>>,
+    names: FxHashMap<PathBuf, Vec<Option<String>>>,
+    members: FxHashMap<PathBuf, MemberWrites>,
+}
+
+impl MapWrites {
+    pub(super) fn affecting(&self, path: &Path, access: &Access) -> Vec<Option<String>> {
+        let mut names = self.names.get(path).cloned().unwrap_or_default();
+        for (name, keys) in self.members.get(path).into_iter().flatten() {
+            if !matches!(access, Access::Member(key) | Access::Key(key) if !keys.contains(key)) {
+                names.push(Some(name.clone()));
+            }
+        }
+        names
+    }
 }
 
 impl FileValues<'_> {
@@ -58,7 +73,13 @@ impl FileValues<'_> {
                 };
                 if let Some(symbol) = binding.symbol_id.get() {
                     let writes = self.writes(symbol);
-                    if writes.member || writes.escaped {
+                    if writes.member && !writes.escaped && !writes.unknown_key {
+                        changed
+                            .members
+                            .entry(path.clone())
+                            .or_default()
+                            .push((name.into_owned(), writes.keys.clone()));
+                    } else if writes.member || writes.escaped {
                         changed
                             .names
                             .entry(path.clone())

@@ -162,8 +162,8 @@ fn prepare_postgres_tokens_inner(
         lexical_error,
     }
 }
-
 fn normalize_table_queries(tokens: &mut Vec<sqlparser::tokenizer::TokenWithSpan>) {
+    distinct_group::qualified_names(tokens);
     table_only::normalize(tokens);
     derived_table::normalize(tokens);
     standalone_table::normalize(tokens);

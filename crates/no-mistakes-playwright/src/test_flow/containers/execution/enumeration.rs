@@ -7,9 +7,11 @@ impl<'ast> References<'_, '_, 'ast> {
         properties: &[ObjectPropertyKind<'ast>],
         symbols: bool,
     ) {
-        for item in properties {
+        for item in super::super::members::effective_accessors(properties) {
             if let ObjectPropertyKind::MethodProperty(method) = item {
-                if method.kind == ObjectMethodKind::Get && (symbols || !symbol_key(&method.key)) {
+                if method.kind == ObjectMethodKind::Get
+                    && (symbols || !self.symbol_key(&method.key))
+                {
                     self.method_target(&method.value);
                 }
             }
@@ -37,13 +39,43 @@ impl<'ast> References<'_, '_, 'ast> {
     }
 }
 
-fn symbol_key(key: &oxc_ast::ast::PropertyKey<'_>) -> bool {
-    match key.as_expression().map(Expression::get_inner_expression) {
-        Some(Expression::StaticMemberExpression(member)) => member.object.is_specific_id("Symbol"),
-        Some(Expression::CallExpression(call)) => {
-            call.callee.is_specific_id("Symbol")
-                || call.callee.is_specific_member_access("Symbol", "for")
-        }
-        _ => false,
+impl References<'_, '_, '_> {
+    pub(in crate::test_flow::containers) fn symbol_key(
+        &self,
+        key: &oxc_ast::ast::PropertyKey<'_>,
+    ) -> bool {
+        let owner = match key.as_expression().map(Expression::get_inner_expression) {
+            Some(Expression::StaticMemberExpression(member))
+                if matches!(
+                    member.property.name.as_str(),
+                    "asyncIterator"
+                        | "dispose"
+                        | "asyncDispose"
+                        | "hasInstance"
+                        | "isConcatSpreadable"
+                        | "iterator"
+                        | "match"
+                        | "matchAll"
+                        | "replace"
+                        | "search"
+                        | "species"
+                        | "split"
+                        | "toPrimitive"
+                        | "toStringTag"
+                        | "unscopables"
+                ) =>
+            {
+                &member.object
+            }
+            Some(Expression::CallExpression(call)) => match &call.callee {
+                Expression::StaticMemberExpression(member) if member.property.name == "for" => {
+                    &member.object
+                }
+                callee => callee,
+            },
+            _ => return false,
+        };
+        matches!(owner, Expression::Identifier(id) if id.name == "Symbol"
+            && self.syntax.semantic.is_reference_to_global_variable(id))
     }
 }

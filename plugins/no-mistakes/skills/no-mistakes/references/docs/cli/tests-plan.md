@@ -33,6 +33,7 @@ no-mistakes tests plan vitest --changed-file web/app/users/users.test.ts --forma
 no-mistakes tests plan swift --changed-file backend/api/feeds.mts --format paths
 no-mistakes tests plan python --changed-file app/users.py --format paths
 no-mistakes tests plan go --changed-file pkg/ping.go --format commands
+no-mistakes tests plan go --changed-file store/queries/Get.sql --format paths
 no-mistakes tests plan cargo --changed-file app/src/lib.rs --format commands
 no-mistakes tests plan rails --changed-file app/models/user.rb --format paths
 no-mistakes tests plan php --changed-file app/Http/Controllers/UserController.php --format commands
@@ -46,8 +47,8 @@ no-mistakes tests plan jest --changed-file src/value.ts --format commands
 Use this for agent test selection before running expensive suites. Inputs can
 come from `--base/--head`, `--from-git-diff`, `--changed-file`,
 `--changed-files`, `--diff`, `--diff-stdin`, `--diff-command`, or repeatable
-`--entrypoint`. An `--entrypoint` of `file#export` requires `--symbols`. A
-named framework plan does not build symbol edges from that flag. Use
+`--entrypoint`. Generic plans require `--symbols` for `file#export`. Named
+framework plans warn and skip symbol traversal with or without that flag. Use
 `tests impact --symbols` when the entrypoint itself must be a symbol node.
 
 `--from-git-diff <base...head>` is single-argument sugar over `--base`/`--head`

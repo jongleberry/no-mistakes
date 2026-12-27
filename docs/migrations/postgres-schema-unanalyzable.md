@@ -195,6 +195,28 @@ line with a reason:
 CREATE PUBLICATION app_changes FOR TABLE accounts;
 ```
 
+When several rules cannot analyze a statement, the human report lists the
+affected rules together. One shared directive covers these parser diagnostics
+on the next line. Other findings remain visible, including violations in a
+second statement on that line. If the schema parser reports one distinct
+statement head on the line, raw SQL parse failures join that group.
+Statements on the same line with identical first eight tokens can share
+a group. Without a schema diagnostic, statement rules group failures by
+start line in `.sql` files. Keep statements on separate lines to review
+or suppress each one independently. A rule that reports both failures
+appears once in the group. JSON keeps both records.
+
+Grouped advisories retain application names and numbers. If a selected rule
+could not finish analyzing the file, the audit cannot establish that the
+shared directive was unused and skips that finding.
+The audit also defers that decision when `--only` or `--skip` leaves out a
+rule that could use the directive, even if another SQL rule still runs.
+
+```sql
+-- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately
+CREATE PUBLICATION app_changes FOR TABLE accounts;
+```
+
 Run a local `no-mistakes check --root . --format json` in your configured project
 and validate the changed findings and advisories before adopting the release.
 

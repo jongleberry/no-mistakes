@@ -61,7 +61,12 @@ impl Evaluator<'_> {
     pub(super) fn import(&mut self, file: FileId, specifier: TextId, name: TextId) -> Values {
         match self.resolve(file, specifier) {
             Some(module) => self.export(module, name),
-            None => Values::one(Value::Unknown),
+            None => {
+                // An opaque extension can be used before its registration
+                // callback is ever visited (for example through a merge).
+                self.has_base_override |= self.texts[name as usize] == "test";
+                Values::one(Value::Unknown)
+            }
         }
     }
 

@@ -2,6 +2,7 @@ pub mod enabled;
 mod fact_collection;
 pub mod finite_set_plan;
 pub mod graph_plan;
+pub(crate) mod parse_sites;
 pub mod prepared;
 pub mod results;
 pub(crate) mod run_all;
@@ -14,9 +15,6 @@ pub use run_all::{run_all_with_sql_verdicts, write_baseline, write_baseline_allo
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "check_runner/coverage_effort/tests.rs"]
 mod coverage_effort;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-#[path = "check_runner/download_integrity_effort/tests.rs"]
-mod download_integrity_effort;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod low_assignment_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

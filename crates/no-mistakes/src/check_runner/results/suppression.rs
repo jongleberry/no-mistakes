@@ -1,8 +1,7 @@
 use no_mistakes::codebase::rules::disable_directive_audit::ConsumedDisableDirective;
-use no_mistakes::codebase::rules::RuleFinding;
 use no_mistakes::codebase::rules::{
     suppress_domain_findings_with_source_locations, suppress_domain_findings_with_sources,
-    SuppressedFinding, SuppressionTarget,
+    RuleFinding, SuppressedFinding, SuppressionTarget,
 };
 use no_mistakes::codebase::ts_source::SourceStore;
 use no_mistakes::codebase::unique_exports::PreparedUniqueExportFinding;
@@ -10,6 +9,7 @@ use no_mistakes::integration_tests::IntegrationFinding;
 use no_mistakes::queue::CheckFinding;
 use no_mistakes::react_traits;
 
+mod parse_gaps;
 mod provenance;
 use provenance::suppress_rules_with_sources;
 mod react;
@@ -47,6 +47,8 @@ pub(super) fn take_pre_suppressed(
     .collect()
 }
 
+#[cfg(feature = "test-support")]
+pub mod test_support;
 pub(super) struct Inputs<'a> {
     pub(super) pre_suppressed: Vec<SuppressedFinding>,
     pub(super) root: &'a std::path::Path,
@@ -63,7 +65,6 @@ pub(super) struct Inputs<'a> {
     pub(super) codebase: &'a mut Vec<PreparedUniqueExportFinding>,
     pub(super) advisories: &'a mut Vec<RuleFinding>,
 }
-
 pub(super) fn apply_if_requested(
     retain_accounting: bool,
     input: Inputs<'_>,
@@ -78,7 +79,6 @@ pub(super) fn apply_if_requested(
     }
     accounting
 }
-
 fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
     let Inputs {
         pre_suppressed,
@@ -130,8 +130,7 @@ fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
         "rules",
         &mut suppressed,
     );
-    suppress_rules(root, sources, filesystem, "filesystem", &mut suppressed);
-    suppress_rules(root, sources, advisories, "advisories", &mut suppressed);
+    parse_gaps::suppress(root, sources, filesystem, advisories, &mut suppressed);
     suppressed.extend(suppress_domain_findings_with_sources(
         root,
         integration,

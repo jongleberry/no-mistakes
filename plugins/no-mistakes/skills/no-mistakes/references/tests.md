@@ -61,6 +61,11 @@ no-mistakes tests plan vitest --from-git-diff origin/main...HEAD --format json
 no-mistakes tests plan vitest --environment prePush --changed-file src/api.mts --format paths
 ```
 
+For Go modules configured in `tests.go.modules`, pass the embedded file to
+`tests plan go --changed-file store/queries/Get.sql`. To see which source
+or test files embed it, run
+`no-mistakes dependents store/queries/Get.sql --root . --relationship resource`.
+
 Runner selection is applied to test endpoints before impact traversal:
 Vitest plans terminate only at Vitest-owned tests and Playwright plans only at
 Playwright-owned tests. Configured Vitest/Playwright project globs are closed
@@ -113,10 +118,9 @@ Key flags:
 - `--diff <FILE>` / `--diff-stdin` / `--diff-command <CMD>` — supply a diff
   directly.
 - `--entrypoint <FILE>` — treat a file as the root regardless of changes.
-  An `--entrypoint` of `file#export` requires `--symbols`.
-- `--symbols` — required for a `file#export` entrypoint. A named framework
-  plan does not build symbol edges from this flag. Use `tests impact --symbols`
-  when the entrypoint itself must be a symbol node.
+- Generic plans require `--symbols` for `--entrypoint file#export`.
+  Named framework plans warn and skip symbol traversal with or without
+  `--symbols`. Use `tests impact --symbols` for a symbol node.
   `unsupported-entrypoint-symbol` means the framework plan skipped symbol
   traversal. It says nothing about whether the file exports that name.
 - `--environment <NAME>` — pick an env group from `testPlan.environments`.
@@ -231,6 +235,8 @@ When a Playwright setup spec changes, `tests plan` without a framework and
 name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
+A spec shared by two projects can pull in dependents of either project,
+even when only one project runs the changed prerequisite.
 
 For Playwright, a changed Next.js page selects specs that navigate to it — including
 specs whose navigation path interpolates an unresolvable value (e.g.
@@ -306,6 +312,11 @@ import or drops top-level code, and also when the component is new. With
 select those pages, although such a change can affect them. Use `--diff` or
 `--base` for it.
 
+For a test that needs the real module, use a literal path with
+`vi.importActual` or `jest.requireActual`. The graph recognizes the runner
+globals and named imports from `vitest` or `@jest/globals`, including renamed
+imports. Check the receiver for a shadowing local binding if a test is missing.
+
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed
 path. Namespace imports, dynamic imports, literal `vi.importActual` or
@@ -346,6 +357,13 @@ in `test.projects` is likewise independent of its referencing config. A static
 inline `extends: './vite.config.js'` inherits the referenced config's setup
 fields before local values. Explicit values replace inherited fields and `[]`
 clears them.
+Use a literal path or package name for `test.runner` and
+`test.snapshotEnvironment`. For `test.environment`, use a relative path
+or the suffix of a `vitest-environment-*` package. These modules and their
+imports select the owning tests through `vitest-setup`. A project with
+`extends: true` inherits each option unless it supplies its own value.
+A built-in environment or runner replaces an inherited custom one.
+
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
 static-spread declaration order.
@@ -544,7 +562,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ## `tests why`
@@ -615,7 +633,15 @@ changed file is imported by a registry file (e.g. `auth-gated-code-splitting.mts
 
 Node API: `testsImpact(options)`.
 
-Literal runtime filesystem resources (`fs` reads/directories and supported
+For Go, use literal `os.ReadFile`, `os.Open` or `os.ReadDir` paths in
+`_test.go` files. Paths start in the package directory. A change under
+`testdata/` also selects the package tests with reason `go-testdata`.
+For Python, use a file-relative expression such as
+`(Path(__file__).parent / "data.json").read_bytes()` or
+`open(os.path.join(os.path.dirname(__file__), "data.json"))`.
+Check `unaccounted-change` warnings for inputs that may need a wider run.
+
+In TypeScript and JavaScript, literal runtime filesystem resources (`fs` reads/directories and supported
 static glob calls) are part of ordinary test impact, also when the read is
 inside a `test()` or hook callback. A plan JSON reason with
 `via: ["resource"]` may carry edge-aligned `via_details` containing the
@@ -907,6 +933,12 @@ names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
+Custom conditions apply only when the effective module resolution mode is
+`bundler`, `Node16`, or `NodeNext` (including TypeScript 6 defaults when
+`moduleResolution` is omitted); legacy modes such as `node10` and `classic`
+ignore them. Conditions inherit through `extends`, are replaced by a child
+array, and are cleared by `null` or `[]`. A malformed `customConditions` value counts
+as unset while the rest of the config still applies.
 Use `dependents` on each target to verify ownership.
 
 ### Jinja template impact
@@ -946,6 +978,11 @@ belongs to the same `tests.python.packages` entry, not to tests of a nested entr
 the indicated read or syntax error before relying on the selection.
 
 A `conftest.py` is not a planned command, and neither is a helper without tests.
+A setup-only `unittest.TestCase` counts as a helper. Plan a change to its
+module to find the subclasses that use it. A `test*` method, `runTest` or a
+base that may supply tests keeps the file in the plan. Use a direct import
+for a shared base. If the project import is ambiguous or unreadable, the
+planner keeps the subclass as a possible test.
 There are two exceptions. Below a folder whose pytest configuration mentions
 `python_functions` or `python_classes`, a helper stays a test: any function there
 can be one. Where that configuration mentions `doctest`, such as `addopts =
@@ -956,7 +993,7 @@ can be one. Where that configuration mentions `doctest`, such as `addopts =
 When nothing traced uses the file, the plan falls back to the tests of its package.
 `include`, `exclude` and `--include-glob` choose the tests to run: a changed
 helper that they leave out still causes the fallback for the tests in scope. Name
-a helper that generates tests at run time `test_*.py`, so it is always planned.
+a helper that generates tests at run time `test_*.py`, so the planner keeps it unless it finds only a setup case.
 
 The plan also falls back when the changed file is, or is imported by, a
 `conftest.py` whose users are not all known (`fallback_triggered` is `true`, and
@@ -991,6 +1028,18 @@ make such calls too. Write it at module level when every test depends on it.
 
 ### Python import roots
 
+For a change to package setup, run `tests plan python --changed-file shop/__init__.py`.
+Use `dependencies tests/test_calc.py --depth 1` to inspect the initializer
+edges for absolute and relative imports. Literal `pytest_plugins` names are
+imports too. Check import warnings for any missing first-party targets.
+Pytest can also load plugins through `addopts -p`. An unreadable option list
+can leave collection uncertain, so check the plan warnings.
+
+A change that reaches a package initializer above a collected test,
+`conftest.py` or an early plugin can run the configured package's fallback
+tests, including unrelated tests. This protects tests that execute the
+initializer during collection without importing it in their source.
+
 `import shop.pricing` is looked up from the repository root and from the import
 roots of each `tests.python.packages` entry, the importer's own entry first:
 
@@ -1001,6 +1050,22 @@ roots of each `tests.python.packages` entry, the importer's own entry first:
 So `["."]`, `["src", "tests"]` and `["src/shop", "tests"]` all work for a `src/`
 layout. In a monorepo, list each service and library folder, such as
 `["libs/core", "services/api"]`; `"."` alone does not make `services/api` a root.
+
+Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
+`patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
+`importlib.import_module`. For relative names, pass a literal package as in
+`import_module(".pricing", "shop")`. The longest matching project module supplies the
+dependency. A project fixture named `monkeypatch` can supply a different object,
+so import its dependencies explicitly. Direct dictionary literals, names bound
+to them and `os.environ` are mapping arguments to `patch.dict`. Other computed
+arguments may be strings and can produce a warning. For `patch.object`, import the object explicitly. Its attribute
+name is not a module. For a computed target, run the package tests or replace
+the expression with a literal. Use a Flask or FastAPI app or router constructed
+from a framework import for HTTP decorators such as `@app.patch("/items/{id}")`.
+The app can come from a resolved project import such as `from shop.app import app`.
+If a factory with setup steps or a passed-in app prevents proving the receiver,
+the planner warns instead of adding a speculative route. Run the package tests
+to cover callers that the graph could miss.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.
@@ -1042,3 +1107,10 @@ package at the directory containing its `build.gradle.kts`. Direct
 name or multiple JVM targets leave the task unresolved. Check the build
 before running the retained `test` command when `kotlin-task-unresolved`
 appears in the report or on stderr.
+
+### Go test visibility
+
+Use `dependencies web/web.go --depth 1 --format json` to inspect direct
+Go edges. Production files cannot reach test declarations through
+`go-ref`, `go-import` or `go-implements`. Test helpers are visible to tests
+in their directory.

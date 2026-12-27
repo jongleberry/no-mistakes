@@ -1,7 +1,7 @@
-//! An exported `const` whose initializer is already SQL text.
+//! An exported SQL constant or a value that may contain a fragment.
 //!
-//! Importers splice it through the same hole as a helper. A tagged fragment is
-//! only safe for `.append`; an untagged template would stringify the object.
+//! Importers use the fragment flag even when no text can be recovered.
+//! Binding such a value as a scalar could hide a lock.
 
 use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 
@@ -9,7 +9,9 @@ use crate::embedded::walk::resolve::functions::provenance::RecoveredSql;
 pub struct ExportedConstant {
     #[doc(hidden)]
     pub sql: RecoveredSql,
-    /// `sql\`...\`` statement object, not a string literal.
+    /// `sql\`...\`` statement object, not a string literal. A constant that
+    /// only holds one, such as an object with a fragment key, sets it too,
+    /// with an empty `sql` no importer may splice.
     #[doc(hidden)]
     pub fragment: bool,
 }

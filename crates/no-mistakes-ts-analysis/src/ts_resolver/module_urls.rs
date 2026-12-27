@@ -40,6 +40,29 @@ pub fn module_url_candidates(
     std::iter::once(beside).chain(modules).collect()
 }
 
+/// Additional package targets for test plans. Keep these separate so a
+/// confirmed default export does not hide a possible conditioned export.
+#[doc(hidden)]
+pub fn possible_module_url_paths(
+    call: &ResourceCall,
+    importer: &Path,
+    resolver: &dyn ImportResolverFacade,
+    workspace: &IndexedWorkspaceMap,
+) -> Vec<PathBuf> {
+    if call.names_relative_path()
+        || call
+            .module_url_path(importer)
+            .is_none_or(|path| path.is_file())
+    {
+        return Vec::new();
+    }
+    let conditions = resolver.possible_custom_conditions(importer);
+    if conditions.is_empty() {
+        return Vec::new();
+    }
+    workspace.named_paths(&call.path.value, importer, conditions)
+}
+
 impl ImportResolver<'_> {
     pub(super) fn mapped_paths(&self, specifier: &str) -> Vec<PathBuf> {
         let config = self.tsconfig();

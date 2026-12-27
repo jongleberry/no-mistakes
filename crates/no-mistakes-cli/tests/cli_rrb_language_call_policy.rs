@@ -85,7 +85,7 @@ fn query_reached_per_item_language_call_policy() {
         ("go/shadow_evidence.go", &[23]),
         ("elixir/defaults.ex", &[6]),
         ("php/namespaced_calls.php", &[4]),
-        ("python/callbacks.py", &[4, 6]),
+        ("python/callbacks.py", &[6]),
         ("python/helper_bindings.py", &[27, 33]),
     ] {
         let mut actual: Vec<_> = rules
@@ -155,7 +155,7 @@ fn query_reached_per_item_language_call_policy() {
         );
     }
     for (file, expected) in [
-        ("python/callbacks.py", &[5, 7, 8][..]),
+        ("python/callbacks.py", &[4, 5, 7, 8][..]),
         ("elixir/enum_callbacks.ex", &[12]),
         ("elixir/enum_predicate_arity.ex", &[9, 10, 15]),
         ("python/helper_bindings.py", &[7, 19, 20, 31]),

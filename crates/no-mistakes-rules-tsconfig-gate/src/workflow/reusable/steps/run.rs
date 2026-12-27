@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use super::super::super::{
     conditions::{EnvironmentState, InputState, StaticBool, StaticValue, StepOutcomes},
     runtime::{effective_shell, shell_failure_enforced, shell_pipefail_enforced},
+    scripts::{Checkout, Uncertainty},
 };
 use super::super::ScanContext;
 
@@ -20,13 +21,14 @@ pub(super) struct RunStepConfiguration<'a, 'context> {
     pub(super) context: &'a ScanContext<'context>,
     pub(super) condition: StaticBool,
     pub(super) continue_on_error: bool,
-    pub(super) checked_out: bool,
+    pub(super) checkout: Checkout,
     pub(super) hosted_path: bool,
     pub(super) credit_projects: bool,
 }
 
 pub(super) struct RunStepState<'a> {
     pub(super) projects: &'a mut BTreeSet<String>,
+    pub(super) runner_changed: &'a mut bool,
     pub(super) pristine: &'a mut bool,
     pub(super) step_outcomes: &'a mut StepOutcomes,
     pub(super) success: &'a mut StaticBool,
@@ -127,19 +129,23 @@ pub(super) fn run_step_stops_job(
         }
         return false;
     };
-    let (run, persistent) = configuration.context.scripts.map_or_else(
-        || (run.clone(), false),
+    let (run, uncertainty) = configuration.context.scripts.map_or_else(
+        || (run.clone(), None),
         |scripts| {
             scripts.resolve(
                 &run,
                 &cwd,
                 shell.as_deref(),
-                configuration.checked_out,
+                configuration.checkout,
                 !configuration.hosted_path || configuration.environment.value("PATH").is_some(),
                 &configuration.context.visible_paths,
             )
         },
     );
+    // Tolerating failure cannot undo writes consumed by the next step.
+    if configuration.continue_on_error && matches!(uncertainty, Some(Uncertainty::RunnerFile)) {
+        *state.runner_changed = true;
+    }
     if !command_scan::shell_body_has_safe_static_shape(&run) {
         return unresolved_step_stops_job(configuration, state);
     }
@@ -157,11 +163,11 @@ pub(super) fn run_step_stops_job(
     }
     // A tolerated unresolved source can continue, but its placeholder
     // cannot prove a successful outcome or an unchanged checkout.
-    if persistent {
+    if uncertainty.is_some() {
         return unresolved_step_stops_job(configuration, state);
     }
     *state.pristine =
-        configuration.checked_out && super::super::super::scripts::preserves_checkout(&run);
+        configuration.checkout.pristine && super::super::super::scripts::preserves_checkout(&run);
     let pipeline_failure = pipefail_enforced
         && command_scan::shell_body_has_static_pipeline_failure(&run, failure_enforced);
     let static_failure = pipeline_failure

@@ -12,7 +12,8 @@ pub(super) struct HonoState {
     namespaces: HashSet<String>,
     value_namespaces: HashSet<String>,
     middleware: HashSet<String>,
-    value_imports: HashSet<String>,
+    default_function: Option<String>,
+    pub(super) value_imports: HashSet<String>,
 }
 
 impl HonoState {
@@ -23,7 +24,7 @@ impl HonoState {
     }
 }
 
-mod builders;
+pub(super) mod builders;
 mod imports;
 mod registration;
 

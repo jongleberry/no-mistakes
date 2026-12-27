@@ -42,7 +42,7 @@ fn import_file_pass(
     let mut possible_edges = Vec::new();
     let mut template_prefixes = Vec::new();
     let mut callback_argument_scopes = None;
-    for extracted in module_references(facts) {
+    for (index, extracted) in module_references(facts).enumerate() {
         for_each_import_operation(extracted, |imp| {
             if imp.computed {
                 if matches!(imp.kind, ImportKind::Dynamic | ImportKind::Require) {
@@ -55,6 +55,15 @@ fn import_file_pass(
                             workspace,
                             template_index,
                         );
+                        for file in template_index.conditioned_template_targets(
+                            path, prefix, imp.kind, resolver, workspace,
+                        ) {
+                            possible_edges.push((
+                                NodeId::file_in(interner, path),
+                                NodeId::file_in(interner, file),
+                                import_kind_edge(imp.kind),
+                            ));
+                        }
                         template_prefixes.push((prefix.to_owned(), target));
                     }
                 }
@@ -88,8 +97,13 @@ fn import_file_pass(
                         .and_then(|entry| graph_files.visible_path(entry))
                         .filter(|entry| Some(*entry) != target_path && target_path.is_some())
                         .map(|entry| FileNode::new(interner.intern_path(entry))),
-                    dependency_eligible: kind
-                        .is_some_and(|kind| kind != EdgeKind::ConditionalRequire)
+                    // Deletion checks follow reachable actual helpers, like
+                    // the Vitest call pass below, even for unresolved targets.
+                    dependency_eligible: kind.is_some_and(|kind| {
+                        kind != EdgeKind::ConditionalRequire
+                            && !(kind == EdgeKind::ConditionalDynamicImport
+                                && facts.is_loader_read(index))
+                    })
                         || imp.function_scope_id.is_some_and(|scope_id| {
                             callback_argument_scopes
                                 .get_or_insert_with(|| {

@@ -80,12 +80,12 @@ fn build_report_and_relationships(
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
     let mut imports = super::hono_imports::ImportIndex::default();
-    let mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line| {
+    let mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {
         diagnostics.push(Diagnostic {
             severity: Severity::Warning,
             file: relative_string(root, path),
             line,
-            message: "Cannot resolve Hono child app".into(),
+            message: message.into(),
         });
     });
     for (path, file_facts) in facts {
@@ -103,7 +103,10 @@ fn build_report_and_relationships(
         let imported = super::hono_imports::imported_routes(
             root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
         );
-        for site in file_facts.routes.iter().chain(&imported) {
+        let express = super::mounts::express::routes(
+            root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
+        );
+        for site in file_facts.routes.iter().chain(&imported).chain(&express) {
             for route in expand_site(root, site, facts, &mounts) {
                 let relationship = RelationshipEdge {
                     from: RelationshipNode::File(crate::config::resolve(

@@ -55,14 +55,23 @@ under `filesystem` fail configuration loading early.
 
 - When `false` (default): imports into tracked files under `build`, `coverage`,
   `dist`, or `target` are not followed, read, or resolved. Queries that report
-  gaps emit one `build-output-imports-skipped` diagnostic per query with the
-  count and this setting name, without changing exit codes.
+  gaps use `build-output-imports-skipped`. A plan or target request for
+  a skipped test warns even if no import leads to that file.
 - When `true`: imports into tracked files under those folders are followed just
-  like `fixtures`, unless excluded by `filesystem.skipDirectories`.
+  like `fixtures`, unless excluded by `filesystem.skipDirectories`. JavaScript
+  and TypeScript tests can enter `tests plan` and `tests targets` directly.
+  Vitest 4 removed the default `dist` exclusion. A package requiring an earlier
+  version keeps that exclusion, including in `configDefaults.exclude` spreads.
+  Unknown versions keep tests eligible. Set `test.exclude: []` to clear defaults.
+  Runner-owned tests in output folders stay behind ordinary import targets.
 - `fixtures` holds sources rather than build output, so imports into tracked
   `fixtures` files are always followed unless excluded by `skipDirectories`.
 - `resolve-check` and `forbidden-dependencies` are unchanged and continue to
   follow these imports regardless of `followBuildOutput`.
+
+For a reverse query against an output file, check `partial` and
+`incompleteFiles` before deleting an export. The query can miss readers
+outside the import graph even when test discovery includes them.
 
 Filesystem rules build one discovery snapshot and reuse its file inventories
 across enabled rules. Most rules use the general Git-visible inventory, which

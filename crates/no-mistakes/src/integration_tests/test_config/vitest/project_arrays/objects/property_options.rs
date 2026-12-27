@@ -53,11 +53,7 @@ pub(super) fn apply_property(
         } else {
             property_name.to_string()
         };
-        let line = ctx.source[..property.span.start as usize]
-            .bytes()
-            .filter(|byte| *byte == b'\n')
-            .count()
-            + 1;
+        let line = crate::codebase::ts_source::line_number(ctx.source, property.span.start);
         crate::codebase::check_outcome::CheckInputFailure {
             file: Some(ctx.path.to_path_buf()),
             property: Some(property_name.clone()),
@@ -138,6 +134,7 @@ fn apply_accessor(
                 span: Some((property.span.start, property.span.end)),
             });
         }
+        _ if !nested_test => super::unread_module(options, name, property.span.start, ctx),
         _ => {}
     }
     if name == Some("extends") && !ctx.test_scope.is_nested() {
@@ -156,6 +153,7 @@ fn clear_replaced_test_fields(options: &mut Options) {
     options.exclude = None;
     options.unread_exclude = false;
     options.exclude_sources.clear();
+    options.modules.clear();
     options.setup_files = None;
     options.global_setup = None;
     options.setup_files_cleared = false;

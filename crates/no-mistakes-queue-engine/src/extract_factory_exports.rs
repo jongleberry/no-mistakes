@@ -1,9 +1,9 @@
-use crate::extract::FileFacts;
 use crate::extract_helpers::{binding_name, export_name, static_string};
+use crate::extract_model::FileData;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
-    Declaration, ExportAllDeclaration, ExportDeclaration, ExportDefaultDeclaration,
-    ExportDefaultDeclarationKind, ExportFromDeclaration, ExportNamedDeclaration, Expression,
+    Declaration, ExportAllDeclaration, ExportDeclaration, ExportFromDeclaration,
+    ExportNamedDeclaration, Expression,
 };
 
 pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDeclaration<'_>) {
@@ -31,7 +31,7 @@ pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDecl
 }
 
 /// `export { local }` can appear before `const local = new Queue(...)`.
-pub(crate) fn publish_reexported_queues(facts: &mut FileFacts) {
+pub(crate) fn publish_reexported_queues(facts: &mut FileData) {
     let copied = facts
         .reexports
         .iter()
@@ -69,14 +69,16 @@ pub(crate) fn note_export_from(visitor: &mut QueueVisitor<'_>, decl: &ExportFrom
 }
 
 pub(crate) fn note_export_all(visitor: &mut QueueVisitor<'_>, decl: &ExportAllDeclaration<'_>) {
-    // `export type *` and `export * as ns` do not re-export value names.
-    if decl.export_kind.is_type() || decl.exported.is_some() {
+    if decl.export_kind.is_type() {
         return;
     }
-    visitor
-        .facts
-        .star_exports
-        .push(no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned());
+    let source = no_mistakes_ts_facts::ast::js_literal(&decl.source).into_owned();
+    if decl.exported.is_some() {
+        // A namespace exposes the module without re-exporting its individual names.
+        visitor.facts.forwarding.namespace_sources.push(source);
+    } else {
+        visitor.facts.star_exports.push(source);
+    }
 }
 
 pub(crate) fn note_exported_declaration(
@@ -116,31 +118,5 @@ pub(crate) fn note_exported_declaration(
             }
         }
         _ => {}
-    }
-}
-
-pub(crate) fn note_export_default<'a>(
-    visitor: &mut QueueVisitor<'a>,
-    decl: &ExportDefaultDeclaration<'a>,
-) {
-    match &decl.declaration {
-        ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
-            crate::job_options::note_factory_default_function(visitor, func);
-            visitor.facts.exported_values.insert("default".to_string());
-        }
-        ExportDefaultDeclarationKind::ClassDeclaration(_) => {
-            visitor.facts.exported_values.insert("default".to_string());
-        }
-        ExportDefaultDeclarationKind::TSInterfaceDeclaration(_) => {}
-        kind => {
-            if let Some(expr) = kind.as_expression() {
-                if let Expression::Identifier(id) = expr.get_inner_expression() {
-                    visitor.facts.default_export_alias = Some(id.name.to_string());
-                } else {
-                    visitor.note_default_queue(expr.get_inner_expression());
-                    visitor.facts.exported_values.insert("default".to_string());
-                }
-            }
-        }
     }
 }

@@ -126,6 +126,7 @@ fn visible_fetch_analysis_names_an_import_whose_facts_failed_to_load() {
             has_use_client_directive: false,
             has_use_server_directive: false,
             fetches: Vec::new(),
+            paths: Default::default(),
             imports: vec!["./child".to_string()],
             used_imports: vec!["./child".to_string()],
         },

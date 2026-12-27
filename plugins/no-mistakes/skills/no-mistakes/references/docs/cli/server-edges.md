@@ -30,3 +30,7 @@ points to the same normalized route node whether the parameter is supplied or
 omitted.
 
 Node API: `serverRouteEdges(options)`.
+
+For a top-level `app.use("/market", require("./goods"))`, check that the
+child assigns its router directly to `module.exports`. Inspect the warnings
+from `server routes` if the mount cannot be resolved.

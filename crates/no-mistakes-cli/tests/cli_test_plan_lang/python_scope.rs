@@ -148,3 +148,56 @@ fn python_targets_have_no_command_for_a_file_without_tests() {
         assert_eq!(stdout(&targets(test, "commands")), format!("pytest {test}\n"));
     }
 }
+
+#[test]
+fn python_case_helpers_and_inherited_methods() {
+    let root = fixture("python-9975");
+    super::assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_a.py"]);
+    super::assert_traced(&root, DEFAULT, "tests/shared.py", &[
+        "tests/child_assign.py", "tests/children.py", "tests/mixed.py", "tests/shared.py", "tests/test_imported.py",
+    ]);
+    for file in ["tests/child_context.py", "tests/child_loop.py", "tests/child_branch.py", "tests/child_assign.py", "tests/child_package.py", "tests/child_rebound.py", "tests/child_mutated.py", "tests/child_hooks.py", "tests/child_overlap.py", "tests/child_external.py", "tests/assigned.py", "tests/annotated.py", "tests/test_generated.py", "tests/test_imported.py", "tests/test_populated.py"] {
+        let commands = super::query(&root, DEFAULT, &[
+            "tests", "targets", "python", file, "--format", "commands",
+        ]);
+        assert_eq!(commands, format!("pytest {file}\n"));
+    }
+    for file in ["tests/base.py", "tests/test_setup.py", "tests/test_setup_chain.py", "tests/fakes.py", "tests/empty.py", "tests/empty_absolute.py", "tests/regular.py", "tests/qualified.py"] {
+        let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+            "tests", "targets", "python", file, "--format", "json",
+        ])).unwrap();
+        assert_eq!(report["tests"], json!([]));
+        assert_eq!(report["warnings"][0]["type"], "unmatched-test");
+    }
+}
+
+#[test]
+fn python_inheritance_skips_only_proven_empty_chains() {
+    let root = fixture("python-inheritance");
+    let commands = super::query(&root, DEFAULT, &[
+        "tests", "plan", "python",
+        "--changed-file", "tests/test_local_empty.py",
+        "--changed-file", "tests/child_outer.py",
+        "--format", "commands",
+    ]);
+    assert_eq!(commands, concat!(
+        "pytest tests/child_outer.py\n",
+        "pytest tests/test_local_generated.py\n",
+        "pytest tests/test_local_method.py\n",
+        "pytest tests/test_local_mutated.py\n",
+        "pytest tests/test_local_rebound.py\n",
+        "pytest tests/test_local_run.py\n",
+    ));
+}
+
+#[test]
+fn python_inheritance_preserves_unnamed_setup_helpers() {
+    let root = fixture("python-setup-chains");
+    let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+        "tests", "targets", "python",
+        "tests/base.py", "tests/setup.py", "tests/classmethod_setup.py", "tests/utilities.py",
+        "tests/named_child.py", "--format", "json",
+    ])).unwrap();
+    assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["tests"][0]["testFile"], "tests/named_child.py");
+}

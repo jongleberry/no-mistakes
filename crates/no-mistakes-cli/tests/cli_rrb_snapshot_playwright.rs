@@ -123,6 +123,11 @@ fn playwright_unique_test_ids_json_matches_snapshot() {
     assert_saved_fixture(
         "playwright_unique_test_ids",
         &[
+            c(
+                "alias_escape",
+                "playwright-unique-test-ids/fixture/alias-escape",
+                ".no-mistakes.yml",
+            ),
             c("default_max", low, ".no-mistakes-default-max.yml"),
             c(
                 "static_values",

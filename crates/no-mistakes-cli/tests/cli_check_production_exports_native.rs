@@ -1,6 +1,40 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
 
 #[test]
+fn production_exports_local_enum_glob_variant_conditions() {
+    let case = |name| {
+        let root = rules_path(
+            "production-exports-only-used-by-tests",
+            &format!("fixture/native/{name}"),
+            ".",
+        );
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    };
+    assert_saved_fixture(
+        "production_exports_enum_variant_conditions",
+        &[case("enum-cfg-attr"), case("enum-cfg-test")],
+    );
+}
+
+#[test]
+fn production_exports_local_enum_glob_snapshot() {
+    let enum_glob = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/enum-glob",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_local_enum_glob",
+        &[(
+            "rust",
+            enum_glob.clone(),
+            enum_glob.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn production_exports_native_check_json_snapshot() {
     let rust_root = rules_path(
         "production-exports-only-used-by-tests",
@@ -354,5 +388,52 @@ fn production_exports_native_dotnet_static_check_json_snapshot() {
             edge_csharp_uncertain_remove.join("default.yml"),
         )],
         &[("PATH", "")],
+    );
+}
+
+#[test]
+fn production_exports_rust_module_reexport_check_json_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-module-reexport",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_module_reexport",
+        &[(
+            "rust_module_reexport",
+            root.clone(),
+            root.join("default.yml"),
+        )],
+    );
+}
+
+#[test]
+fn production_exports_rust_name_resolution_check_json_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-name-resolution",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_name_resolution",
+        &[(
+            "rust_name_resolution",
+            root.clone(),
+            root.join("default.yml"),
+        )],
+    );
+}
+
+#[test]
+fn production_exports_rust_generic_scope_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-generic-scope",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_generic_scope",
+        &[("rust", root.clone(), root.join("default.yml"))],
     );
 }

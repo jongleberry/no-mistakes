@@ -103,7 +103,20 @@ fn module_export_target(
     let (local, member) = callee
         .split_once('.')
         .map_or((callee, None), |(local, member)| (local, Some(member)));
-    let binding = file.imported.get(local)?;
+    bound_export_target(
+        file.imported.get(local)?,
+        member,
+        repository_target,
+        callable_id,
+    )
+}
+
+fn bound_export_target(
+    binding: &ImportedBinding,
+    member: Option<&str>,
+    repository_target: Option<(std::path::PathBuf, String)>,
+    callable_id: Option<CallableId>,
+) -> Option<ResolvedCallTarget> {
     let export_path = match binding.kind {
         crate::codebase::dependencies::extract::ImportedBindingKind::Namespace => {
             member?.to_string()

@@ -101,7 +101,7 @@ pub(super) fn collect_parse_diagnostics(
     out: &mut Vec<SqlParseDiagnostic>,
 ) {
     let mut file_diags = Vec::new();
-    for stmt in &schema.unanalyzable_statements {
+    for stmt in schema.script_gaps() {
         if stmt.schema_unanalyzable || stmt.statement_unanalyzable {
             push_unique_diagnostic(file_name, stmt, &mut file_diags);
         }

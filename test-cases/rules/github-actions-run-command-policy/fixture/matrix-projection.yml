@@ -1,0 +1,33 @@
+on: push
+jobs:
+  commented:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: ['echo hello #']
+        second: [docker run -p 8080:80 nginx]
+    steps:
+      - run: ${{ matrix.command }}; ${{ matrix.second }}
+  uncertain:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: ['${{ inputs.os }}']
+        include:
+          - os: ubuntu-latest
+            command: docker run
+            args: --rm nginx
+    steps:
+      - run: ${{ matrix.command }} ${{ matrix.args }}
+  multiline:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command:
+          - |-
+            echo start
+            docker run --rm nginx
+    steps:
+      - run: |
+          echo before; ${{ matrix.command }}
+          ${{ inputs.command }}

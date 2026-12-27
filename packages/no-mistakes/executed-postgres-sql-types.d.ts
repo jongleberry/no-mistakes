@@ -12,6 +12,7 @@ export interface ExecutedPostgresSource {
 
 export interface ExecutedPostgresTrustedSqlTag {
   module: string;
+  /** Named export or exact dotted member path, before local renaming. */
   name: string;
 }
 
@@ -34,6 +35,7 @@ export interface ExecutedPostgresSqlOptions<Diagnostics extends boolean = false>
   executorSyntax?: PostgresExecutorSyntax;
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: ExecutedPostgresTrustedSqlTag[];
   /** Opt in to import-aware SQL value/effect projection among supplied sources. */
   resolveImports?: boolean;

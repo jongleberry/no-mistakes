@@ -23,7 +23,9 @@ impl<'a> Reader<'a> {
                     continue;
                 }
             }
+            let fixture = self.fixture_position(&body);
             self.scopes.push(Scope {
+                fixture,
                 deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
@@ -34,7 +36,12 @@ impl<'a> Reader<'a> {
             };
             if let Some(params) = params {
                 for param in params {
-                    self.bind(param.name().as_str(), None);
+                    let name = param.name().as_str();
+                    self.bind(
+                        name,
+                        (fixture.is_some() && name == "monkeypatch")
+                            .then(|| "<monkeypatch>".into()),
+                    );
                 }
             }
             match body {
@@ -78,6 +85,13 @@ impl<'a> Reader<'a> {
             }
             Expr::Call(call) if self.immediate_lambda(call) => return,
             Expr::Call(call) if self.direct_call(call) => return,
+            Expr::Call(call) => {
+                if !self.annotation {
+                    self.track_loop_call(call);
+                    self.string_target(call);
+                }
+                self.enqueue(call);
+            }
             Expr::Lambda(lambda) => {
                 if let Some(params) = &lambda.parameters {
                     self.visit_parameters(params);
@@ -116,18 +130,6 @@ impl<'a> Reader<'a> {
         }
         ruff_python_ast::visitor::walk_expr(self, expr);
     }
-
-    fn attribute(&mut self, attr: &ruff_python_ast::ExprAttribute) {
-        let mut base = attr.value.as_ref();
-        let mut parts = Vec::new();
-        while let Expr::Attribute(part) = base {
-            parts.push(part.attr.as_str());
-            base = &part.value;
-        }
-        let Expr::Name(name) = base else { return };
-        parts.reverse();
-        self.record_attribute(name.id.as_str(), parts, attr);
-    }
 }
 
 impl<'a> Reader<'a> {
@@ -165,8 +167,11 @@ impl<'a> Reader<'a> {
         self.declaration(class.name.as_str());
     }
     fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {
+        self.worker(function);
+        self.record_mock_arguments(function);
         // The parameter names only become local in the body.
         for decorator in &function.decorator_list {
+            self.route(&decorator.expression, function.name.as_str());
             self.visit_decorator(decorator);
         }
         if let Some(params) = &function.type_params {

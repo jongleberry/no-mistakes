@@ -84,7 +84,9 @@ impl<'a> Reader<'a> {
             Expr::Call(call) if self.immediate_lambda(call) => return,
             Expr::Call(call) if self.direct_call(call) => return,
             Expr::Call(call) => {
-                self.string_target(call);
+                if !self.annotation {
+                    self.string_target(call);
+                }
                 self.enqueue(call);
             }
             Expr::Lambda(lambda) => {

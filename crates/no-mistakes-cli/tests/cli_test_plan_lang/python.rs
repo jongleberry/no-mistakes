@@ -445,7 +445,7 @@ fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
     let report = plan(&root, DEFAULT, "shop/cache.py", &[]);
     let consumers = paths(&root, DEFAULT, "dependents", "shop/cache.py");
     assert!(consumers.iter().all(|file| !file.ends_with("test_override.py") && !file.ends_with("test_mapping.py")));
-    assert_eq!(selected(&report), ["tests/custom/prices.py", "tests/test_annotation.py", "tests/test_calls.py", "tests/test_indirect.py", "tests/test_relative.py", "tests/test_retained.py"]);
+    assert_eq!(selected(&report), ["tests/custom/prices.py", "tests/test_annotation.py", "tests/test_calls.py", "tests/test_indirect.py", "tests/test_join.py", "tests/test_relative.py", "tests/test_retained.py"]);
     assert_eq!(report["fallback_triggered"], false);
     let warnings = report["warnings"].as_array().unwrap();
     assert!(warnings.iter().all(|w| w["file"] == "tests/test_dynamic.py"), "{warnings:?}");
@@ -456,6 +456,7 @@ fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
     }
     assert!(paths(&root, DEFAULT, "dependents", "tests/test_other.py").is_empty());
     assert_traced(&root, DEFAULT, "shop/api.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/factory.py", &["tests/test_api.py"]);
     assert_traced(&root, DEFAULT, "shop/views.py", &["tests/test_api.py"]);
     assert_traced(&root, DEFAULT, "shop/combined.py", &["tests/test_api.py"]);
 }

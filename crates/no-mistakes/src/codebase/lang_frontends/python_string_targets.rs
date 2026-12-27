@@ -1,4 +1,4 @@
-type StarGuard = (String, String, Vec<String>);
+type StarGuard = Vec<(String, String, Vec<String>)>;
 
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct StringTarget {
@@ -16,13 +16,16 @@ impl StringTarget {
         names: &BTreeMap<PathBuf, Names>,
         source: &Path,
     ) -> bool {
-        self.guards.iter().all(|(local, binding, stars)| {
-            match star_alias(modules, names, source, local, stars) {
-                Some(None) => true,
-                Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
-                None => false,
-            }
-        })
+        self.guards.is_empty()
+            || self.guards.iter().any(|path| {
+                path.iter().all(|(local, binding, stars)| {
+                    match star_alias(modules, names, source, local, stars) {
+                        Some(None) => true,
+                        Some(Some((_, provider))) => provider.aliases.get(local) == Some(binding),
+                        None => false,
+                    }
+                })
+            })
     }
 }
 

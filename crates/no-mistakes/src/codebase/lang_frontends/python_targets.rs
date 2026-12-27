@@ -149,11 +149,16 @@ impl Reader<'_> {
             let end = self.file.stars.len();
             if start < end {
                 if let (Some(binding), 0) = self.lookup_binding(local) {
-                    guards.push((
-                        local.to_owned(),
-                        binding.clone(),
-                        self.file.stars[start..].to_vec(),
-                    ));
+                    if guards.is_empty() {
+                        guards.push(Vec::new());
+                    }
+                    for path in &mut guards {
+                        path.push((
+                            local.to_owned(),
+                            binding.clone(),
+                            self.file.stars[start..].to_vec(),
+                        ));
+                    }
                 }
             }
         }
@@ -175,20 +180,11 @@ impl Reader<'_> {
         let Expr::Call(call) = value else {
             return Some((targets, self.qualified(value)?, self.star_guards(value)));
         };
-        matches!(
-            self.qualified(&call.func).as_deref(),
-            Some(
-                "fastapi.FastAPI"
-                    | "fastapi.APIRouter"
-                    | "fastapi.routing.APIRouter"
-                    | "flask.Flask"
-                    | "flask.Blueprint"
-                    | "starlette.applications.Starlette"
-                    | "starlette.routing.Router"
-            )
-        )
-        .then(|| (targets, "<router>".into(), vec![]))
+        (self.router_constructor(call) || self.router_factory(call))
+            .then(|| (targets, "<router>".into(), vec![]))
     }
 }
 
 include!("python_route_decorators.rs");
+
+include!("python_router_factory.rs");

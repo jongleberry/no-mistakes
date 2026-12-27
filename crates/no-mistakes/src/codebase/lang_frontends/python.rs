@@ -107,7 +107,12 @@ pub(crate) fn collect_python_facts(
         }
     }
     let bindings = bindings.into_iter().collect();
-    let (modules, mut gaps, packages) = roots::resolve(
+    let roots::Resolution {
+        modules,
+        mut gaps,
+        packages,
+        active,
+    } = roots::resolve(
         root,
         all_files,
         (&roots, packages),
@@ -118,7 +123,7 @@ pub(crate) fn collect_python_facts(
     );
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
     sources.record_unknown_fixture_users(unknown_users);
-    names::link(&mut facts, &bindings, &modules, &mut gaps);
+    names::link(&mut facts, &bindings, &modules, &active, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));
     sources.record_python_import_gaps(root, gaps);
     facts

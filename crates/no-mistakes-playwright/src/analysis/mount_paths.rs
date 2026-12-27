@@ -1,6 +1,6 @@
 use super::context::{AppMount, RouteIndex, RouteTarget};
 use super::routes_index::route_specificity;
-use crate::url::{navigation_paths, normalize_url, split_origin};
+use crate::url::{navigation_paths, split_origin};
 use std::collections::BTreeSet;
 
 #[derive(Default)]
@@ -19,15 +19,21 @@ impl RouteIndex {
     pub fn visits(&self, raw: &str, bases: &[String]) -> Visits {
         let mut visits = Visits::default();
         if bases.is_empty() {
-            visits.paths.extend(normalize_url(raw, bases));
+            visits.paths.extend(self.normalize_visit(raw, bases));
         }
         for base in bases {
             let one = std::slice::from_ref(base);
             let Some(directory) = Self::base_directory(base) else {
-                visits.paths.extend(normalize_url(raw, one));
+                visits.paths.extend(self.normalize_visit(raw, one));
                 continue;
             };
             for path in navigation_paths(raw, one) {
+                // The mapping index matches browser paths and removes its
+                // mount after resolving aliases. Never strip it twice.
+                if !self.aliases.mount.is_empty() {
+                    visits.paths.push(path);
+                    continue;
+                }
                 match &self.next_mount {
                     AppMount::Absent => visits.paths.push(path),
                     AppMount::Known(mount) => visits
@@ -51,6 +57,9 @@ impl RouteIndex {
     }
 
     pub fn diagnostic_path<'a>(&self, path: &'a str) -> Option<&'a str> {
+        if !self.aliases.mount.is_empty() {
+            return Some(path);
+        }
         match &self.next_mount {
             AppMount::Known(mount) => local_path(path, mount),
             _ => Some(path),

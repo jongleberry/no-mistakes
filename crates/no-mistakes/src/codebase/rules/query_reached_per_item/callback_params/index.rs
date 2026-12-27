@@ -1,13 +1,15 @@
 use super::super::{CheckFactMap, DepGraph};
-use super::eager::{collect_file_iterators, push_eager_edge, IterCallbackInvocations};
-use super::{direct_param_at, node_callable_key, usable_ts, DirectParamSite, PerItemParamIndex};
-use crate::codebase::dependencies::extract::{
-    CallableId, InvocationKind, ValueCall, ValueExpression,
-};
+use super::eager::push_eager_edge;
+use super::{node_callable_key, usable_ts, PerItemParamIndex};
+use crate::codebase::dependencies::extract::{CallableId, InvocationKind, ValueCall};
 use crate::codebase::ts_source::facts::TsFileFacts;
-use crate::fx::{FxHashMap, FxHashSet};
-use std::collections::{BTreeMap, BTreeSet};
+use crate::fx::FxHashMap;
+use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
+
+mod files;
+#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
+mod tests;
 
 pub(super) type FileParamTargets =
     BTreeMap<PathBuf, FxHashMap<(usize, String), (CallableId, usize)>>;
@@ -36,147 +38,36 @@ impl PerItemParamIndex {
         facts: &CheckFactMap,
         session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     ) -> Self {
+        // Caller ordinals are global. Per-file analysis needs only the immutable
+        // graph and facts, so neither branch waits for the other's indexes.
+        let ((callers_by_target, mut file_eager), batches) = rayon::join(
+            || index_callers(graph, facts),
+            || files::collect(graph, facts),
+        );
         let mut positions = super::positions::Positions::default();
-        let mut direct_params = Vec::new();
-        let mut file_params: FileParamTargets = BTreeMap::new();
+        let mut direct = BTreeMap::new();
+        let mut file_params = BTreeMap::new();
         let mut param_defaults = BTreeMap::new();
-        let mut file_call_indices: BTreeMap<PathBuf, FxHashMap<(u32, String), usize>> =
-            BTreeMap::new();
-        let mut file_eager: FileEagerParents = BTreeMap::new();
-        let mut file_iter_invocations: BTreeMap<PathBuf, IterCallbackInvocations> = BTreeMap::new();
-        let mut resolved_custom_methods = BTreeSet::new();
-        let mut callers_by_target = super::CallersByTarget::new();
-        for (ordinal, site) in graph.resolved_call_sites().iter().enumerate() {
-            if !site.targets().is_empty() {
-                resolved_custom_methods.insert((
-                    site.file.clone(),
-                    site.offset,
-                    site.source_callee.clone(),
-                ));
-            }
-            for target in site.target_nodes() {
-                if let Some(key) = node_callable_key(facts, target) {
-                    callers_by_target
-                        .entry(key.clone())
-                        .or_default()
-                        .push(ordinal);
-                    if site.invocation == InvocationKind::Call {
-                        if let Some(caller) = site.caller_id {
-                            let is_gen = usable_ts(facts, &site.file).is_some_and(|ts| {
-                                ts.value_flow.generator_callables.contains(&key.1)
-                            });
-                            if key.0 == site.file && key.1 != caller && !is_gen {
-                                let edge = Some((site.offset, site.source_callee.clone()));
-                                push_eager_edge(
-                                    file_eager.entry(site.file.clone()).or_default(),
-                                    key.1,
-                                    (caller, edge),
-                                );
-                            }
-                        }
+        let mut file_call_indices = BTreeMap::new();
+        for batch in batches {
+            positions.extend(batch.positions);
+            direct.extend(batch.direct);
+            file_params.extend(batch.params);
+            param_defaults.extend(batch.defaults);
+            file_call_indices.extend(batch.calls);
+            // Resolved edges precede iterator edges even when the latter
+            // finished first. Preserve deduplication at their boundary.
+            for (file, methods) in batch.eager {
+                let entry = file_eager.entry(file).or_default();
+                for (child, edges) in methods {
+                    for edge in edges {
+                        push_eager_edge(entry, child, edge);
                     }
                 }
             }
         }
-        for file in facts.graph_file_universe() {
-            let Some(ts) = usable_ts(facts, file) else {
-                continue;
-            };
-            let call_indices: FxHashMap<(u32, String), usize> = ts
-                .value_flow
-                .calls
-                .iter()
-                .enumerate()
-                .map(|(idx, call)| ((call.offset, call.source_callee.clone()), idx))
-                .collect();
-            let param_map = super::arguments::build_param_map(file, ts, &mut param_defaults);
-            positions.index(file, ts, graph, &param_map);
-            if !param_map.is_empty() {
-                file_params.insert(file.to_path_buf(), param_map);
-            }
-            file_call_indices.insert(file.to_path_buf(), call_indices);
-            let iter_invocations = collect_file_iterators(
-                graph,
-                facts,
-                &mut file_eager,
-                file,
-                ts,
-                &mut positions,
-                &resolved_custom_methods,
-            );
-            if !iter_invocations.is_empty() {
-                file_iter_invocations.insert(file.to_path_buf(), iter_invocations);
-            }
-        }
-        for (file, param_map) in &file_params {
-            let (Some(ts), Some(calls)) = (usable_ts(facts, file), file_call_indices.get(file))
-            else {
-                continue;
-            };
-            let mut seen_direct = FxHashSet::default();
-            for pos in ts.per_item_calls.iter().filter(|pos| !pos.bounded_batch) {
-                if let Some((owner, param_idx)) = direct_param_at(ts, param_map, calls, pos) {
-                    seen_direct.insert((pos.offset, pos.callee.as_str()));
-                    direct_params.push(DirectParamSite {
-                        file: file.clone(),
-                        offset: pos.offset,
-                        line: pos.line,
-                        caller_id: pos.caller_id,
-                        iter_site: None,
-                        owner,
-                        param_idx,
-                        callee: pos.callee.clone(),
-                        capped_cursor_page_read: pos.capped_cursor_page_read,
-                    });
-                }
-            }
-            if let Some(iter_invocations) = file_iter_invocations.get(file) {
-                let lines: FxHashMap<_, _> = ts
-                    .function_calls()
-                    .iter()
-                    .map(|call| (call.offset, call.line))
-                    .collect();
-                for call in &ts.value_flow.calls {
-                    if call.bound
-                        || seen_direct.contains(&(call.offset, call.source_callee.as_str()))
-                    {
-                        continue;
-                    }
-                    let Some(invocations) = call.context.and_then(|ctx| iter_invocations.get(&ctx))
-                    else {
-                        continue;
-                    };
-                    let ValueExpression::Named {
-                        name,
-                        scope: Some(scope),
-                        ..
-                    } = &call.callee
-                    else {
-                        continue;
-                    };
-                    if let Some(&(owner, param_idx)) = param_map.get(&(*scope, name.clone())) {
-                        if call.context != Some(owner) {
-                            let Some(&line) = lines.get(&call.offset) else {
-                                continue;
-                            };
-                            for (iter_caller, iter_site) in invocations {
-                                direct_params.push(DirectParamSite {
-                                    file: file.clone(),
-                                    offset: call.offset,
-                                    line,
-                                    caller_id: Some(*iter_caller),
-                                    iter_site: Some(iter_site.clone()),
-                                    owner,
-                                    param_idx,
-                                    callee: call.source_callee.clone(),
-                                    capped_cursor_page_read: false,
-                                });
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        // Emit direct sites in path order regardless of file-universe order.
+        let direct_params = direct.into_values().flatten().collect();
         Self {
             positions,
             direct_params,
@@ -191,4 +82,35 @@ impl PerItemParamIndex {
             mutated_exports: super::resolve_member::collect_mutated_exports(graph, facts),
         }
     }
+}
+
+fn index_callers(
+    graph: &DepGraph,
+    facts: &CheckFactMap,
+) -> (super::CallersByTarget, FileEagerParents) {
+    let mut file_eager: FileEagerParents = BTreeMap::new();
+    let mut callers_by_target = super::CallersByTarget::new();
+    for (ordinal, site) in graph.resolved_call_sites().iter().enumerate() {
+        for target in site.target_nodes() {
+            let Some(key) = node_callable_key(facts, target) else {
+                continue;
+            };
+            if site.invocation == InvocationKind::Call && key.0 == site.file {
+                if let Some(caller) = site.caller_id.filter(|caller| *caller != key.1) {
+                    let is_gen = usable_ts(facts, &site.file)
+                        .is_some_and(|ts| ts.value_flow.generator_callables.contains(&key.1));
+                    if !is_gen {
+                        let edge = Some((site.offset, site.source_callee.clone()));
+                        push_eager_edge(
+                            file_eager.entry(site.file.clone()).or_default(),
+                            key.1,
+                            (caller, edge),
+                        );
+                    }
+                }
+            }
+            callers_by_target.entry(key).or_default().push(ordinal);
+        }
+    }
+    (callers_by_target, file_eager)
 }

@@ -12,7 +12,10 @@ pub(super) fn projects(path: &Path, facts: &RunnerConfigFacts) -> Option<Vec<Con
 }
 
 pub(super) fn matchers(project: &ConfigProject) -> &JestMatchers {
-    project.jest.as_deref().expect("a Jest project has its matchers")
+    project
+        .jest
+        .as_deref()
+        .expect("a Jest project has its matchers")
 }
 
 /// Whether a config has a written `testMatch` or `testRegex` pattern, even one that cannot be
@@ -26,6 +29,7 @@ pub(super) fn name_their_tests(paths: &[&Path], facts: &RunnerConfigFacts) -> bo
 
 /// A project with an unread setup file gives no data here. See [`super::unjudged`].
 pub(super) fn setup_data(
+    root: &Path,
     path: &Path,
     visible: &crate::fx::PathSet,
     facts: &RunnerConfigFacts,
@@ -33,12 +37,15 @@ pub(super) fn setup_data(
     projects(path, facts)
         .unwrap_or_default()
         .iter()
-        .map(matchers)
-        .filter(|matchers| !matchers.setups_unread)
-        .map(|matchers| {
+        .filter(|project| !matchers(project).setups_unread)
+        .map(|project| {
+            let matchers = matchers(project);
             let mut seen = crate::fx::FxHashSet::default();
             let setup_files = matchers.setup_files.iter();
             Ok(ConfigSetupData {
+                aliases: Some(crate::codebase::rules::runtime_aliases::Aliases::new(
+                    root, project,
+                )),
                 workspace: false,
                 filter: filter(matchers)?,
                 setup_files: setup_files
@@ -65,5 +72,9 @@ pub(super) fn filter(matchers: &JestMatchers) -> Result<TestFilter> {
 }
 
 pub(super) fn has_setups(matchers: &JestMatchers, visible: &crate::fx::PathSet) -> bool {
-    matchers.setups_unread || matchers.setup_files.iter().any(|path| visible.contains(path))
+    matchers.setups_unread
+        || matchers
+            .setup_files
+            .iter()
+            .any(|path| visible.contains(path))
 }

@@ -2011,6 +2011,9 @@ literal-include-fragments crates/cases/Cargo.toml
 literal-include-fragments crates/cases/src/lib.rs
   --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
   --manifest-path crates/cases/Cargo.toml -p cases --test suite
+literal-include-fragments crates/cases/tests/cases/build.rs
+  --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
+  --manifest-path crates/cases/Cargo.toml -p cases --test suite
 literal-include-fragments crates/cases/tests/cases/predicate_cases.rs
   --manifest-path crates/cases/Cargo.toml -p cases --test second_consumer
   --manifest-path crates/cases/Cargo.toml -p cases --test suite

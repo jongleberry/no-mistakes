@@ -73,6 +73,8 @@ mod shared_traversal_collect_diagnostics_tests;
 #[path = "shared_traversal_collect_swift_tests.rs"]
 mod shared_traversal_collect_swift_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod shared_traversal_computed_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod shared_traversal_facts_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod shared_traversal_lazy_graph_tests;

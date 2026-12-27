@@ -7,7 +7,7 @@ use std::collections::VecDeque;
 use std::path::{Path, PathBuf};
 
 pub(super) fn reach_path(
-    graph: &DepGraph,
+    graph: &DepGraph, runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>,
     gate_roots: &[PathBuf],
     target: &Path,
     root: &Path,
@@ -28,7 +28,10 @@ pub(super) fn reach_path(
         if file == target {
             break;
         }
-        let Some(neighbors) = graph.dependencies_of_node(&NodeId::file(&file)) else {
+        let Some(neighbors) = graph
+            .test_runtime_edges(runtime)
+            .forward_neighbors(&NodeId::file(&file))
+        else {
             continue;
         };
         for (node, kind) in neighbors {
@@ -63,7 +66,7 @@ pub(super) fn reach_path(
 }
 
 /// Load-edge distance from the nearest gate root. Zero when `target` is not reached.
-pub(super) fn hops(graph: &DepGraph, gate_roots: &[PathBuf], target: &Path) -> u32 {
+pub(super) fn hops(graph: &DepGraph, runtime: Option<&crate::codebase::dependencies::graph::TestRuntimeEdges>, gate_roots: &[PathBuf], target: &Path) -> u32 {
     let kinds = super::super::reachable::load_kinds();
     let target = normalize_path(target);
     let mut distance: FxHashMap<PathBuf, u32> = FxHashMap::default();
@@ -81,7 +84,10 @@ pub(super) fn hops(graph: &DepGraph, gate_roots: &[PathBuf], target: &Path) -> u
         if file == target {
             return distance[&file];
         }
-        let Some(neighbors) = graph.dependencies_of_node(&NodeId::file(&file)) else {
+        let Some(neighbors) = graph
+            .test_runtime_edges(runtime)
+            .forward_neighbors(&NodeId::file(&file))
+        else {
             continue;
         };
         for (node, kind) in neighbors {

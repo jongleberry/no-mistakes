@@ -1,0 +1,80 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "extension": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/sprig/index.js",
+          "import": "readdirSync",
+          "line": 2,
+          "message": "live repository scan: `readdirSync` enumerates a path under process.cwd(), and a test root reaches it. Live trees change with unrelated files. Fix: enumerate a path under a fixtures directory or a mkdtemp directory the test owns, and run repository-wide policy in static CI.",
+          "rule": "test-no-live-repository-scan",
+          "sourceLine": "export const leaves = readdirSync(process.cwd());",
+          "target": "live repository scan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-live-repository-scan"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projects": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "test-no-live-repository-scan"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

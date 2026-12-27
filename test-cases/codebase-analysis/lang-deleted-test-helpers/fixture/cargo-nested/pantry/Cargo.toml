@@ -2,3 +2,12 @@
 name = "pantry"
 version = "0.1.0"
 edition = "2021"
+autotests = false
+
+[[test]]
+name = "flour"
+path = "tests/flour_test.rs"
+
+[[test]]
+name = "malt"
+path = "tests/recipes/malt.rs"

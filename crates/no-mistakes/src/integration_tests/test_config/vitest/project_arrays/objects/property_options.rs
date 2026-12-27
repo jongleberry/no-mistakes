@@ -4,9 +4,9 @@ use super::{
     Extends, Options,
 };
 use anyhow::Result;
+use no_mistakes_rules_testing::vitest_project_merge::RuntimeAliases::Unknown;
 use oxc_ast::ast::{ObjectMethodProperty, ObjectProperty};
 use oxc_span::GetSpan;
-
 pub(super) fn apply_property(
     options: &mut Options,
     property: &ObjectProperty<'_>,
@@ -103,6 +103,8 @@ fn apply_accessor(
     ctx: &Ctx<'_, '_>,
 ) {
     match name {
+        Some("alias") if ctx.test_scope.is_nested() => options.test_aliases = Unknown,
+        Some("resolve") if !ctx.test_scope.is_nested() => options.aliases = Unknown,
         Some("sequence") if !nested_test => options.concurrent = Some(true),
         Some("testTimeout") if !nested_test => {
             options.deadlines.case = Some(deadlines::unknown(
@@ -119,6 +121,7 @@ fn apply_accessor(
             ));
         }
         Some("test") => {
+            options.test_aliases = Unknown;
             options.concurrent = Some(true);
             options.nested_test_scope = true;
             deadlines::obscure(
@@ -143,6 +146,8 @@ fn apply_accessor(
 }
 
 fn clear_replaced_test_fields(options: &mut Options) {
+    options.test_aliases = Default::default();
+    options.test_alias_sources.clear();
     options.suites = Default::default();
     options.name = None;
     options.include = None;
@@ -178,6 +183,7 @@ fn replace_test_object(
         }
         _ => {
             clear_replaced_test_fields(options);
+            options.test_aliases = Unknown;
             options.incomplete_projects = true;
             options.concurrent = Some(true);
             options.nested_test_scope = true;

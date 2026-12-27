@@ -1,0 +1,80 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "extension": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/sprig/index.js",
+          "import": "./pollen.js",
+          "line": 3,
+          "message": "dynamic import dependency `packages/sprig/pollen.js` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "void import(\"./pollen.js\");",
+          "target": "packages/sprig/pollen.js"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "helper": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "projects": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "test-no-unmocked-dynamic-imports"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

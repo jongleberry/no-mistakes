@@ -16,14 +16,9 @@ pub(super) fn collect_test_partition(
         .filter(|path| !facts.contains_key(path))
         .cloned()
         .collect::<Vec<_>>();
-    facts.extend(super::super::collect::collect_fact_map_with_sources(
-        session,
-        root,
-        &files,
-        &plan,
-        Some(playwright),
-        sources,
-    ));
+    super::super::collect_helpers::insert_playwright_facts(
+        session, root, &files, &plan, playwright, sources, facts,
+    );
 }
 
 pub(super) fn with_imports(mut plan: CheckFactPlan) -> CheckFactPlan {

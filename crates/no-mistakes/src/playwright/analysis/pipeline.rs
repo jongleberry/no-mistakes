@@ -188,7 +188,7 @@ pub(crate) fn analyze_with_policy_and_optional_facts(
         setup,
         test_analysis,
         facts,
-        (snapshot, session, route_idx.config_warning.clone()),
+        (snapshot, session, &route_idx),
     )?;
     let coverage = &mut analysis.coverage;
     mount.apply(coverage);

@@ -226,6 +226,12 @@ See the [split-config migration guide](docs/migrations/split-no-mistakes-config.
 for a filter example and for replacing direct config readers with the merged
 declared view.
 
+When a Playwright setup spec changes, `tests plan` without a framework and
+`tests impact` keep possible consumers at low confidence if the prerequisite
+name or dependency list cannot be read statically. The report warns with
+`playwright-project-dependency-unresolved`. Projects without dependencies
+stay out of this expansion.
+
 For Playwright, a changed Next.js page selects specs that navigate to it — including
 specs whose navigation path interpolates an unresolvable value (e.g.
 `` `/user/${userId}` `` or `'/user/' + id`), which matches the page's dynamic
@@ -580,6 +586,13 @@ no-mistakes tests impact src/utils.mts --format paths
 
 Pass `--symbols`, then `file#symbol`, to start from an export. A `file#symbol`
 entrypoint without `--symbols` is an error.
+
+In native plans, `untraced-deleted-file` means the planner could not determine
+which tests used a deleted source, helper, manifest, lockfile or fixture.
+The generic `deleted-file` warning only records that the file was removed.
+Check the selected targets and fallback scope. Run any affected packages
+that are missing, or remove the limit and run the full suite. If the plan
+already covers the suite, no extra run is needed.
 
 For `tests impact` and `tests plan --entrypoint`, inspect `warnings` before
 treating an empty selection as conclusive. `unknown-changed-file` means that

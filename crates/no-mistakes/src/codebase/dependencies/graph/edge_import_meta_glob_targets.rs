@@ -38,7 +38,7 @@ fn collect_file_glob_outputs(
         } else {
             EdgeKind::ConditionalDynamicImport
         };
-        for target in inputs.graph_files.iter_visible() {
+        for target in glob_candidates(inputs.graph_files, &rules) {
             if target != path && glob_includes(&rules, target, glob.exhaustive) {
                 edges.push((
                     NodeId::file_in(&inputs.interner, path),
@@ -61,3 +61,39 @@ fn collect_file_glob_outputs(
         unresolved_globs,
     }
 }
+
+/// A positive rule can match only below its base. Normalized graph paths
+/// are byte-sorted, so a shared base bounds the scan. Keep component and
+/// exclusion checks in glob_includes, including for same-prefix siblings.
+fn glob_candidates<'a>(
+    files: &'a GraphFiles,
+    rules: &[GlobRule],
+) -> impl Iterator<Item = &'a PathBuf> {
+    let mut bases = rules
+        .iter()
+        .filter(|rule| !rule.negative)
+        .map(|rule| rule.base.as_path());
+    let range = match bases.next() {
+        None => 0..0,
+        Some(base)
+            if !no_mistakes_invocation::platform::path::is_windows_host()
+                && bases.all(|other| other == base) =>
+        {
+            let candidates = paths_with_prefix(files.all(), base);
+            let start = files
+                .all
+                .partition_point(|path| path.as_os_str() < base.as_os_str());
+            start..start + candidates.len()
+        }
+        // Windows paths can use either separator for the same component.
+        Some(_) => 0..files.all.len(),
+    };
+    files.all[range.clone()]
+        .iter()
+        .zip(&files.visible[range])
+        .filter_map(|(path, flag)| (*flag == 1).then_some(path))
+}
+
+#[cfg(test)]
+#[path = "edge_import_meta_glob_targets_tests.rs"]
+mod edge_import_meta_glob_targets_tests;

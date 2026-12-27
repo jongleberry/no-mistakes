@@ -6,6 +6,7 @@ use anyhow::Result;
 use std::path::Path;
 
 pub(super) fn from_facts(
+    root: &Path,
     config: &NoMistakesConfig,
     path: &Path,
     visible: &crate::fx::PathSet,
@@ -71,6 +72,7 @@ pub(super) fn from_facts(
                         project.any_folder.clone(),
                     )
                 });
+            let aliases = crate::codebase::rules::runtime_aliases::Aliases::new(root, &project);
             let name = project.policy_name.clone();
             // The runner parser has already applied extends, independent config
             // files, explicit empty overrides, and project-relative resolution.
@@ -85,6 +87,7 @@ pub(super) fn from_facts(
                 .collect::<Vec<_>>();
             let data = |include: &[String], exclude: &[String], unproven| {
                 Ok(ConfigSetupData {
+                    aliases: Some(aliases.clone()),
                     workspace: project.workspace,
                     filter: TestFilter {
                         alternatives: Vec::new(),

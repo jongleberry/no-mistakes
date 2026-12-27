@@ -41,3 +41,12 @@ pub fn traversal_needs_symbol_facts(args: &TraverseArgs) -> bool {
                 && parse_entrypoint(&file.display().to_string()).1.is_some()
         })
 }
+
+fn validate_entrypoint_roots(root: &Path, entries: &[Entrypoint]) -> Result<()> {
+    for entry in entries {
+        if entry.node.as_file().is_some() && entry.file.exists() {
+            crate::config::require_in_root(root, &entry.file, "input file")?;
+        }
+    }
+    Ok(())
+}

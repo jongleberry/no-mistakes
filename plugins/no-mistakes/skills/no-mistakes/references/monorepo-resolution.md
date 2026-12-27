@@ -196,3 +196,23 @@ single-config behavior.
 # Who imports the @scope/core package (via workspace)?
 no-mistakes dependents packages/core/src/index.mts --root /project --relationship workspace
 ```
+
+### Analyze sibling repositories
+
+Save `.no-mistakes.yml` in the parent of all three checkouts.
+
+```yaml
+tests:
+  go: { modules: [client, consumer] }
+  python: { packages: [api] }
+projects:
+  shop:
+    type: server
+    root: api
+    routes: ["**/urls.py"]
+```
+
+From the parent, run `no-mistakes server edges --root . --format json` or
+`no-mistakes dependents api/shop/views.py --root . --format json`.
+When an input falls outside `--root`, move the analysis root up and rewrite
+the paths relative to it.

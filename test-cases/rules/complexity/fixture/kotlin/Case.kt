@@ -42,3 +42,8 @@ fun outer(flag: Boolean) {
         val value = if (flag) 1 else 0
     }
 }
+
+annotation class Enabled(val active: Boolean)
+
+@Enabled(true || false)
+fun plain() = 1

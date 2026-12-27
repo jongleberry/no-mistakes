@@ -7,6 +7,7 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
             .to_owned()
     };
     match node.kind() {
+        "annotation" | "file_annotation" => Event::Skip,
         "class_declaration" | "object_declaration" | "companion_object" => Event::Enter(name()),
         "function_declaration" if child(node, "function_body").is_some() => Event::Callable(name()),
         "secondary_constructor" => Event::Callable("constructor".into()),

@@ -66,12 +66,7 @@ pub(super) fn collect<'a>(
         .unwrap_or_default();
     let semantic = (collect_vitest
         || !visit_targets.is_empty()
-        || (plan.request.dynamic_imports
-            && (source.contains("bun:test")
-                || (source.contains("import") && source.contains('('))
-                || source.contains("mock")
-                || source.contains("Mock")
-                || source.contains("\\u")))
+        || (plan.request.dynamic_imports && needs_import_semantics(source))
         || dynamodb.is_some()
         || reliability_demand.is_some()
         || plan.request.test_body_paths.contains(path)
@@ -195,4 +190,11 @@ pub(super) fn collect<'a>(
         playwright_fetch,
         dynamodb_access_safety,
     }
+}
+
+fn needs_import_semantics(source: &str) -> bool {
+    (source.contains("import") && source.contains('('))
+        || ["bun:test", "mock", "Mock", "\\u"]
+            .iter()
+            .any(|name| source.contains(name))
 }

@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+assertion_line: 156
 ---
 {
   "empty-guard": {
@@ -41,6 +42,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": ".github/workflows/ci.yml:37: job `graph` step 6 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
           "rule": "github-actions-pr-diff-range",
           "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "empty-guard-controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/conditional.yml",
+          "line": 12,
+          "message": ".github/workflows/conditional.yml:12: job `graph` step 2 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: ${{ github.event.pull_request.base.ref }}",
+          "target": "graph"
+        },
+        {
+          "file": ".github/workflows/conditional.yml",
+          "line": 7,
+          "message": ".github/workflows/conditional.yml:7: job `graph` step 1 reads `github.event.pull_request.*` in a workflow triggered by `merge_group`, where that object is empty. Use `github.event.merge_group.base_sha` and `github.event.merge_group.head_sha`, or `git diff HEAD^1 HEAD`, or guard the step with `github.event_name`.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "BASE: |",
           "target": "graph"
         }
       ],

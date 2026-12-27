@@ -20,7 +20,6 @@ impl GuardScan<'_> {
         let field = self
             .env
             .get(name)?
-            .trim()
             .strip_prefix("${{")?
             .strip_suffix("}}")?
             .trim()
@@ -56,6 +55,8 @@ impl GuardScan<'_> {
     }
 
     pub(super) fn unconditional(&self, idx: usize) -> bool {
-        idx == 0 || !self.slice(idx - 1).trim_end().ends_with(['&', '|'])
+        // The preceding command span includes its separator and any trailing
+        // comment. An operator anywhere in that span prevents proving an exit.
+        idx == 0 || !self.slice(idx - 1).contains(['&', '|'])
     }
 }

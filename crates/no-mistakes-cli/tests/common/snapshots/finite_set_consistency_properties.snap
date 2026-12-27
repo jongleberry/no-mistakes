@@ -1,0 +1,114 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "properties": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "Computed.mts",
+          "line": 1,
+          "message": "`Computed.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Computed = { ['state']: 'new' | 'ready' }",
+          "target": "Computed"
+        },
+        {
+          "file": "Duplicate.mts",
+          "line": 1,
+          "message": "`Duplicate.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Duplicate = { state: 'new'; state: 'ready' }",
+          "target": "Duplicate"
+        },
+        {
+          "file": "Expected.mts",
+          "line": 1,
+          "message": "Response contains `done` but Expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Expected = 'new' | 'ready'",
+          "target": "done"
+        },
+        {
+          "file": "Expected.mts",
+          "line": 1,
+          "message": "Urgency contains `high` but Expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Expected = 'new' | 'ready'",
+          "target": "high"
+        },
+        {
+          "file": "Expected.mts",
+          "line": 1,
+          "message": "Urgency contains `low` but Expected does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Expected = 'new' | 'ready'",
+          "target": "low"
+        },
+        {
+          "file": "Generic.mts",
+          "line": 1,
+          "message": "`Generic.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Generic<T> = { state: 'new' | 'ready' }",
+          "target": "Generic"
+        },
+        {
+          "file": "Missing.mts",
+          "line": 1,
+          "message": "`Missing.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Missing = { id: string }",
+          "target": "Missing"
+        },
+        {
+          "file": "Mixed.mts",
+          "line": 1,
+          "message": "`Mixed.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Mixed = { state: 'new' | number }",
+          "target": "Mixed"
+        },
+        {
+          "file": "Nested.mts",
+          "line": 1,
+          "message": "`Nested.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Nested = { state: { value: 'new' | 'ready' } }",
+          "target": "Nested"
+        },
+        {
+          "file": "Optional.mts",
+          "line": 1,
+          "message": "`Optional.state` is unanalyzable: missing or unsupported property. Provide a top-level object type or interface with a required string literal property.",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Optional = { state?: 'new' | 'ready' }",
+          "target": "Optional"
+        },
+        {
+          "file": "Ticket.mts",
+          "line": 1,
+          "message": "Expected contains `new` but Urgency does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Ticket = { id: string; state: 'new' | 'ready'; urgency: 'high' | 'low' }",
+          "target": "new"
+        },
+        {
+          "file": "Ticket.mts",
+          "line": 1,
+          "message": "Expected contains `ready` but Urgency does not",
+          "rule": "finite-set-consistency",
+          "sourceLine": "export type Ticket = { id: string; state: 'new' | 'ready'; urgency: 'high' | 'low' }",
+          "target": "ready"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

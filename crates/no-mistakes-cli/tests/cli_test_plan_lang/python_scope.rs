@@ -156,7 +156,7 @@ fn python_case_helpers_and_inherited_methods() {
     super::assert_traced(&root, DEFAULT, "tests/shared.py", &[
         "tests/child_assign.py", "tests/children.py", "tests/mixed.py", "tests/shared.py", "tests/test_imported.py",
     ]);
-    for file in ["tests/child_assign.py", "tests/child_package.py", "tests/child_rebound.py", "tests/child_mutated.py", "tests/child_hooks.py", "tests/child_overlap.py", "tests/child_external.py", "tests/assigned.py", "tests/annotated.py", "tests/test_generated.py", "tests/test_imported.py", "tests/test_populated.py"] {
+    for file in ["tests/child_branch.py", "tests/child_assign.py", "tests/child_package.py", "tests/child_rebound.py", "tests/child_mutated.py", "tests/child_hooks.py", "tests/child_overlap.py", "tests/child_external.py", "tests/assigned.py", "tests/annotated.py", "tests/test_generated.py", "tests/test_imported.py", "tests/test_populated.py"] {
         let commands = super::query(&root, DEFAULT, &[
             "tests", "targets", "python", file, "--format", "commands",
         ]);

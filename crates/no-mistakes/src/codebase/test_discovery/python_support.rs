@@ -120,7 +120,9 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             }
             Stmt::Expr(statement) => adds_names(&statement.value),
             _ => {
+                let previous = std::mem::replace(&mut self.cases.conditional, true);
                 walk_stmt(self, stmt);
+                self.cases.conditional = previous;
                 false
             }
         };

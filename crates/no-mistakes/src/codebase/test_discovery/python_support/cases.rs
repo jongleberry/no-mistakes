@@ -3,6 +3,8 @@ use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(super) struct Cases {
+    pub(super) conditional: bool,
+    uncertain: BTreeSet<String>,
     modules: BTreeSet<String>,
     cases: BTreeSet<String>,
     project: std::collections::BTreeMap<String, (u32, String)>,
@@ -11,19 +13,14 @@ pub(super) struct Cases {
 
 impl Cases {
     pub(super) fn shadow(&mut self, name: &str) {
+        if self.conditional {
+            self.uncertain.insert(name.to_owned());
+        } else {
+            self.uncertain.remove(name);
+        }
         self.modules.remove(name);
         self.cases.remove(name);
         self.project.remove(name);
-    }
-
-    fn rebind(&mut self, target: &Expr) {
-        match target {
-            Expr::Name(name) => self.shadow(name.id.as_str()),
-            Expr::Tuple(tuple) => tuple.elts.iter().for_each(|item| self.rebind(item)),
-            Expr::List(list) => list.elts.iter().for_each(|item| self.rebind(item)),
-            Expr::Starred(star) => self.rebind(&star.value),
-            _ => {}
-        }
     }
 
     pub(super) fn import(&mut self, stmt: &Stmt, local: &dyn Fn(&str) -> bool) {
@@ -56,6 +53,9 @@ impl Cases {
             };
             let bound = alias.asname.as_ref().map_or(name, |id| id.as_str());
             self.shadow(bound);
+            if self.conditional {
+                continue;
+            }
             let root = if module.is_empty() { name } else { module };
             if relative || local(root.split('.').next().unwrap_or_default()) {
                 let level = match stmt {
@@ -143,7 +143,7 @@ impl Cases {
                 }
             } else {
                 unresolved = true;
-                if unknown_base(base) {
+                if self.unknown_base(base) {
                     return true;
                 }
             }
@@ -170,14 +170,7 @@ impl Cases {
     }
 }
 
-fn unknown_base(base: &Expr) -> bool {
-    match base {
-        Expr::Name(name) => name.id.contains("Test"),
-        Expr::Attribute(attr) => attr.attr.contains("Test"),
-        Expr::Subscript(sub) => unknown_base(&sub.value),
-        _ => true,
-    }
-}
+include!("rebindings.rs");
 
 pub(super) fn helper_statement(stmt: &Stmt) -> bool {
     match stmt {

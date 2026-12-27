@@ -90,6 +90,7 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
             })?;
             let depth = root_scoped_edge_depth(roots, args.common.depth);
             let spellings = report.resolve_roots(&root, roots)?;
+            report.report().warn_diagnostics(&[]);
             let edges = report.edge_view(&spellings, depth);
             print_edges(&edges, format)?;
         }
@@ -98,6 +99,7 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
                 analyze_project_with_prepared_indexed(&prepared, &args.common.filters)
             })?;
             let spellings = report.resolve_roots(&root, roots)?;
+            report.report().warn_diagnostics(&[]);
             let edges = report.related(&spellings, (*direction).into());
             print_related(roots, &edges, format)?;
         }
@@ -105,6 +107,7 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
             let report = trace_server_analysis("analysis.server", || {
                 analyze_project_with_prepared(&prepared, &args.common.filters)
             })?;
+            report.warn_diagnostics(&[]);
             let contracts = no_mistakes::server_routes::analyze_contracts_with_prepared(
                 &prepared,
                 &report,

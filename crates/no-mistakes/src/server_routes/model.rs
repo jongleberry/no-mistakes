@@ -29,6 +29,24 @@ pub struct ProjectReport {
 }
 
 impl ProjectReport {
+    pub fn warn_diagnostics(&self, files: &[String]) {
+        let filters: std::collections::HashSet<_> = files.iter().map(String::as_str).collect();
+        for diagnostic in &self.diagnostics {
+            if filters.is_empty()
+                || filters.contains(diagnostic.file.as_str())
+                || diagnostic
+                    .affected_files
+                    .iter()
+                    .any(|file| filters.contains(file.as_str()))
+            {
+                eprintln!(
+                    "warning: {}:{}: {}",
+                    diagnostic.file, diagnostic.line, diagnostic.message
+                );
+            }
+        }
+    }
+
     pub fn resolve_roots(
         &self,
         root: &std::path::Path,

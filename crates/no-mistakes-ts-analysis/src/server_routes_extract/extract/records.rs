@@ -166,6 +166,7 @@ impl ServerRouteVisitor<'_> {
         method: &str,
         path: &str,
     ) {
+        let binding = self.const_strings.receiver(binding);
         let site = self.route_site(call, binding, method, path);
         self.facts.route_bindings.insert(binding.to_owned());
         self.facts.routes.push(site);
@@ -191,13 +192,5 @@ impl ServerRouteVisitor<'_> {
             framework,
             implicit_head: false,
         }
-    }
-
-    fn framework_for(&self, binding: &str) -> Framework {
-        self.facts
-            .bindings
-            .get(binding)
-            .map(|binding| binding.framework)
-            .unwrap_or(Framework::Heuristic)
     }
 }

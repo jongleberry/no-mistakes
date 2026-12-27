@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 pub(super) fn resolve(
     root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,
 ) {
@@ -23,6 +24,18 @@ pub(super) fn resolve(
         facts,
         registrations.iter().map(|(_, load)| load.dir.as_deref()),
     );
+    let imported: std::collections::HashSet<_> = facts
+        .iter()
+        .filter(|(path, _)| {
+            path.ancestors()
+                .any(|dir| candidates.contains_key(&Some(dir)))
+        })
+        .flat_map(|(path, file)| {
+            file.imports
+                .iter()
+                .filter_map(move |i| resolver.resolve(&i.source, path))
+        })
+        .collect();
     for (source, load) in registrations {
         let mut affected_files = std::collections::BTreeSet::new();
         for &(path, child, folder) in &candidates[&load.dir.as_deref()] {
@@ -41,9 +54,11 @@ pub(super) fn resolve(
             // An index excludes sibling modules. A mount without a path
             // also prevents the graph's unmounted local-path fallback.
             let enabled = plugin_enabled(child);
-            let skipped = (indexed.contains(folder) && !is_index(path))
-                || is_hook(path)
-                || enabled == Some(false);
+            let sibling = indexed.contains(folder) && !is_index(path);
+            if sibling && imported.contains(path) && !is_hook(path) && enabled != Some(false) {
+                affected_files.insert(relative_string(root, path));
+            }
+            let skipped = sibling || is_hook(path) || enabled == Some(false);
             let prefix = load
                 .options
                 .as_ref()
@@ -51,21 +66,23 @@ pub(super) fn resolve(
                 .and_then(|opts| directory_prefix(relative?, opts, child));
 
             let bindings: std::collections::HashSet<_> = child
-                .route_bindings
+                .routes
                 .iter()
+                .map(|site| &site.binding)
                 .chain(child.autoloads.iter().map(|nested| &nested.parent))
                 .collect();
             for binding in bindings {
-                if child
-                    .plugin_receiver
-                    .as_ref()
-                    .is_some_and(|receiver| receiver != binding)
-                    || child.bindings.get(binding).is_some_and(|b| {
-                        !matches!(b.framework, Framework::Heuristic | Framework::Fastify)
-                    })
-                {
+                if child.bindings.get(binding).is_some_and(|b| {
+                    !matches!(b.framework, Framework::Heuristic | Framework::Fastify)
+                }) {
                     continue;
                 }
+                let prefix = prefix.clone().filter(|_| {
+                    child
+                        .plugin_receiver
+                        .as_ref()
+                        .is_none_or(|receiver| receiver == binding)
+                });
                 if !skipped && prefix.is_none() {
                     affected_files.insert(relative_string(root, path));
                 }
@@ -74,7 +91,7 @@ pub(super) fn resolve(
                     parent: load.parent.clone(),
                     child_file: path.clone(),
                     child: binding.clone(),
-                    prefix: prefix.clone(),
+                    prefix,
                     requires_parent: true,
                 });
             }

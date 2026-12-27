@@ -14,6 +14,9 @@ fn render_server_report(
     indexed: Option<&no_mistakes::server_routes::PreparedProjectReport>,
     filters: &[String],
 ) -> Result<Box<RawValue>> {
+    if report_type != "serverRoutes" {
+        report.warn_diagnostics(&[]);
+    }
     match report_type {
         "serverRoutes" => Ok(json_raw(report)),
         "serverRouteList" => {

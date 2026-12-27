@@ -6,7 +6,6 @@ use super::{
 use crate::server_routes_extract::model::ImportBinding;
 use oxc_ast::ast::{
     BindingPattern, Expression, ImportDeclarationSpecifier, TSImportEqualsDeclaration,
-    TSModuleReference,
 };
 
 fn import_names(specifier: &ImportDeclarationSpecifier<'_>) -> (String, String) {
@@ -127,7 +126,14 @@ impl ServerRouteVisitor<'_> {
                 if commonjs_property_is_framework(source, key.as_ref()) {
                     self.record_commonjs_module(&local, source);
                 }
-                if source == "@nestjs/common" {
+                if matches!(
+                    source,
+                    "@nestjs/common"
+                        | "path"
+                        | "node:path"
+                        | "fastify-plugin"
+                        | "@fastify/autoload"
+                ) {
                     self.facts.imports.push(ImportBinding {
                         local: local.clone(),
                         imported: key.as_ref().to_string(),
@@ -167,7 +173,8 @@ impl ServerRouteVisitor<'_> {
     }
 
     pub(super) fn record_ts_import_equals(&mut self, import: &TSImportEqualsDeclaration<'_>) {
-        let Some(source) = ts_external_module_reference(&import.module_reference) else {
+        let Some(source) = super::commonjs::ts_external_module_reference(&import.module_reference)
+        else {
             return;
         };
         let local = import.id.name.as_str();
@@ -183,16 +190,5 @@ impl ServerRouteVisitor<'_> {
             imported: "default".to_string(),
             source: source.to_string(),
         });
-    }
-}
-
-fn ts_external_module_reference<'a>(
-    reference: &'a TSModuleReference<'a>,
-) -> Option<std::borrow::Cow<'a, str>> {
-    match reference {
-        TSModuleReference::ExternalModuleReference(reference) => {
-            Some(no_mistakes_ts_facts::ast::js_literal(&reference.expression))
-        }
-        _ => None,
     }
 }

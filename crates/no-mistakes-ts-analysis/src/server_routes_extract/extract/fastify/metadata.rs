@@ -44,6 +44,17 @@ impl ServerRouteVisitor<'_> {
         &mut self,
         expr: &oxc_ast::ast::AssignmentExpression<'_>,
     ) {
+        if let oxc_ast::ast::AssignmentTarget::ComputedMemberExpression(m) = &expr.left {
+            if let (Expression::Identifier(id), Some(key)) =
+                (&m.object, const_string(&m.expression))
+            {
+                self.plugin_option(
+                    (id.name != "exports").then_some(id.name.as_str()),
+                    &key,
+                    &expr.right,
+                );
+            }
+        }
         if let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(m) = &expr.left {
             if m.property.name == "exports"
                 && matches!(&m.object, Expression::Identifier(id) if id.name == "module")
@@ -82,22 +93,35 @@ impl ServerRouteVisitor<'_> {
         &mut self,
         program: &oxc_ast::ast::Program<'_>,
     ) {
-        // Only modules exporting autoload metadata need local binding resolution.
         let keys = ["autoload", "autoPrefix", "prefixOverride", "autoConfig"];
-        if self.facts.plugin_name.is_none()
-            && !keys.iter().any(|key| self.facts.exports.contains_key(*key))
-        {
-            return;
+        use oxc_ast::ast::{Declaration, Statement};
+        for key in keys {
+            if self.facts.reexports.contains_key(key) {
+                if key == "autoload" {
+                    self.facts.plugin_enabled.insert(None, None);
+                } else {
+                    self.facts.plugin_prefixes.insert(key.into(), None);
+                }
+            }
         }
         for statement in &program.body {
-            let oxc_ast::ast::Statement::VariableDeclaration(vars) = statement else {
-                continue;
+            let vars = match statement {
+                Statement::VariableDeclaration(vars) => vars,
+                Statement::ExportDeclaration(export) => match &export.declaration {
+                    Declaration::VariableDeclaration(vars) => vars,
+                    _ => continue,
+                },
+                _ => continue,
             };
             for decl in &vars.declarations {
                 let (Some(local), Some(value)) = (super::binding_name(&decl.id), &decl.init) else {
                     continue;
                 };
-                if self.facts.plugin_name.as_ref() == Some(&local) {
+                if self.facts.plugin_name.as_ref() == Some(&local)
+                    || (!self.facts.exports.contains_key("default")
+                        && self.facts.plugin_name.is_none()
+                        && self.facts.exports.contains_key(&local))
+                {
                     self.plugin_wrapper(value);
                 }
                 for key in keys {

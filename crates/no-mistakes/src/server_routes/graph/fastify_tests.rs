@@ -87,3 +87,43 @@ fn fastify_autoload_composes_scopes_and_ignores_index_siblings() {
     assert_eq!(filtered.routes.len(), 1);
     assert_eq!(filtered.routes[0].route, "/v1/marina/billing/prices");
 }
+
+#[test]
+fn fastify_autoload_tracks_nested_receivers_and_uncertain_exports() {
+    let report = analyze_project(&fixture("fastify-review"), None, &[]).unwrap();
+    let mut paths: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    paths.sort_unstable();
+    assert_eq!(
+        paths,
+        [
+            "/common",
+            "/harbor/alias",
+            "/harbor/inner/boats",
+            "/harbor/inner/extra",
+            "/hours",
+            "/named",
+            "/port/port",
+            "/wrapped"
+        ]
+    );
+    let warning = report
+        .diagnostics
+        .iter()
+        .find(|d| d.file == "app.ts")
+        .unwrap();
+    for file in [
+        "computed/index",
+        "config/index",
+        "destructure/index",
+        "harbor/boats",
+        "reexport/index",
+        "unknown/index",
+    ] {
+        assert!(
+            warning
+                .affected_files
+                .contains(&format!("routes/{file}.ts")),
+            "{file}"
+        );
+    }
+}

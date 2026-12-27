@@ -157,3 +157,14 @@ impl super::ServerRouteVisitor<'_> {
         }
     }
 }
+
+pub(super) fn ts_external_module_reference<'a>(
+    reference: &'a oxc_ast::ast::TSModuleReference<'a>,
+) -> Option<std::borrow::Cow<'a, str>> {
+    match reference {
+        oxc_ast::ast::TSModuleReference::ExternalModuleReference(reference) => {
+            Some(no_mistakes_ts_facts::ast::js_literal(&reference.expression))
+        }
+        _ => None,
+    }
+}

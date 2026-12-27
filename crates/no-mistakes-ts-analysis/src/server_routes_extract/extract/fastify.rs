@@ -46,15 +46,17 @@ impl<'a> ServerRouteVisitor<'a> {
         let Some(parent) = object_identifier(&member.object) else {
             return false;
         };
+        let parent = self.const_strings.receiver(&parent).to_owned();
         if member.property.name == "register" && self.autoload(call, &parent) {
             return true;
         }
-        let Some(binding) = self
-            .facts
-            .bindings
-            .get(&parent)
-            .filter(|b| b.framework == Framework::Fastify)
-        else {
+        let binding = self.facts.bindings.get(&parent);
+        let callback = member.property.name == "register"
+            && matches!(
+                call.arguments.first(),
+                Some(Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_))
+            );
+        if !binding.map_or(callback, |b| b.framework == Framework::Fastify) {
             return false;
         };
         match member.property.name.as_str() {
@@ -81,7 +83,9 @@ impl<'a> ServerRouteVisitor<'a> {
                 };
                 let path = plugin_prefix(call).map(|prefix| {
                     join_paths_for_matching(
-                        binding.prefixes.first().map_or("", String::as_str),
+                        binding
+                            .and_then(|b| b.prefixes.first())
+                            .map_or("", String::as_str),
                         &prefix,
                     )
                 });

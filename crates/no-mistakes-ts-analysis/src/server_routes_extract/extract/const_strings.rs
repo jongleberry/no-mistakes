@@ -1,4 +1,4 @@
-use super::helpers::{binding_names, const_string};
+use super::helpers::{binding_name, binding_names, const_string};
 use crate::server_routes_extract::model::HonoExport;
 use crate::ts_resources::assignment_targets::assignment_target_names;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
@@ -7,6 +7,7 @@ use std::collections::HashMap;
 enum LocalValue {
     Text(String),
     SearchParams,
+    Receiver(String),
     Hono(usize),
     Function(HonoExport),
     Unknown,
@@ -101,6 +102,13 @@ impl ConstStringScopes {
         self.scopes.len() == 1
     }
 
+    pub(super) fn receiver<'a>(&'a self, name: &'a str) -> &'a str {
+        match self.lookup(name) {
+            Some(LocalValue::Receiver(parent)) => parent,
+            _ => name,
+        }
+    }
+
     pub(super) fn is_search_params(&self, name: &str) -> bool {
         matches!(self.lookup(name), Some(LocalValue::SearchParams))
     }
@@ -120,6 +128,10 @@ impl ConstStringScopes {
     pub(super) fn clear_params(&mut self, params: &FormalParameters<'_>) {
         for param in &params.items {
             self.clear_pattern(&param.pattern);
+        }
+        let first = params.items.first().and_then(|p| binding_name(&p.pattern));
+        if let (Some(scope), Some(name)) = (self.scopes.last_mut(), first) {
+            scope.insert(name.clone(), LocalValue::Receiver(name));
         }
         if let Some(rest) = &params.rest {
             self.clear_pattern(&rest.rest.argument);
@@ -150,6 +162,19 @@ impl ConstStringScopes {
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams
             }
+            Some(Expression::CallExpression(call)) => match &call.callee {
+                Expression::StaticMemberExpression(m) if m.property.name == "withTypeProvider" => {
+                    let Some(parent) = super::helpers::object_identifier(&m.object) else {
+                        return self.clear_pattern(pattern);
+                    };
+                    LocalValue::Receiver(self.receiver(&parent).to_owned())
+                }
+                _ => LocalValue::Unknown,
+            },
+            Some(Expression::Identifier(parent)) => match self.lookup(parent.name.as_str()) {
+                Some(LocalValue::Receiver(name)) => LocalValue::Receiver(name.clone()),
+                _ => LocalValue::Unknown,
+            },
             _ => init
                 .and_then(const_string)
                 .map_or(LocalValue::Unknown, LocalValue::Text),

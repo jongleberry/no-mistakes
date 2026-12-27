@@ -27,25 +27,12 @@ use oxc_ast::ast::{
     VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
-pub use shape::has_server_route_shape_from_program;
+pub use shape::{extract_program, has_server_route_shape_from_program};
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 pub(super) const VERBS: &[&str] = &[
     "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
 ];
-
-pub fn extract_program(
-    path: &Path,
-    source: &str,
-    program: &oxc_ast::ast::Program<'_>,
-) -> FileFacts {
-    let mut visitor = ServerRouteVisitor::new(path, source, program);
-    visitor.pre_collect_named_handlers(program);
-    visitor.visit_program(program);
-    visitor.resolve_hono_aliases();
-    visitor.apply_mounts(program);
-    visitor.facts
-}
 
 pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
@@ -130,19 +117,23 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_export_named_declaration(&mut self, export: &ExportNamedDeclaration<'a>) {
-        if !export.export_kind.is_type() {
+        if self.const_strings.module_scope() && !export.export_kind.is_type() {
             self.record_named_exports(&export.specifiers, None);
         }
         walk::walk_export_named_declaration(self, export);
     }
 
     fn visit_export_declaration(&mut self, export: &oxc_ast::ast::ExportDeclaration<'a>) {
-        self.record_export_variables(export);
+        if self.const_strings.module_scope() {
+            self.record_export_variables(export);
+        }
         walk::walk_export_declaration(self, export);
     }
 
     fn visit_export_default_declaration(&mut self, export: &ExportDefaultDeclaration<'a>) {
-        self.record_default_export(export);
+        if self.const_strings.module_scope() {
+            self.record_default_export(export);
+        }
         walk::walk_export_default_declaration(self, export);
     }
 
@@ -171,6 +162,14 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
 
     fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {
         self.visit_bun_catch(clause);
+    }
+
+    fn visit_ts_module_block(&mut self, block: &oxc_ast::ast::TSModuleBlock<'a>) {
+        self.visit_bun_block(|this| walk::walk_ts_module_block(this, block));
+    }
+
+    fn visit_function_body(&mut self, body: &oxc_ast::ast::FunctionBody<'a>) {
+        self.visit_bun_block(|this| walk::walk_function_body(this, body));
     }
 
     fn visit_block_statement(&mut self, block: &BlockStatement<'a>) {

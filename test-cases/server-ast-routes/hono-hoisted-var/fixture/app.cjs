@@ -8,3 +8,10 @@ app.use(middleware);
 middleware = "/changed";
 app.use(middleware);
 module.exports = app;
+function setup(local) {
+  function local(c, next) {
+    return next();
+  }
+  app.use(local);
+}
+setup();

@@ -1,8 +1,15 @@
-use super::{analyze_project, fixture};
+use super::analyze_project;
+use crate::server_routes::tests::fixture;
 
 #[test]
 fn hono_use_resolves_imported_literal_with_and_without_file_filter() {
-    let root = fixture("hono-use-path");
+    for case in ["hono-use-path", "hono-namespace-factory"] {
+        assert_users_path(case);
+    }
+}
+
+fn assert_users_path(case: &str) {
+    let root = fixture(case);
     for filters in [vec![], vec!["app.ts".into()]] {
         let report = analyze_project(&root, None, &filters).unwrap();
         assert!(report.diagnostics.is_empty());
@@ -111,7 +118,7 @@ fn hono_uninitialized_var_preserves_hoisted_middleware_until_assignment() {
         .iter()
         .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
         .collect();
-    assert_eq!(routes, [(7, "all", "/*")]);
+    assert_eq!(routes, [(7, "all", "/*"), (15, "all", "/*")]);
     assert_eq!(report.diagnostics.len(), 1);
     assert_eq!(report.diagnostics[0].line, 9);
     assert_eq!(

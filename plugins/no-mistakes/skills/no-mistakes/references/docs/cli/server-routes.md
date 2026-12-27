@@ -58,3 +58,9 @@ The router declaration can be exported. Chaining also works, as in
 When checking a GET registration, look for the handler. A direct one-argument
 Express or unknown receiver lookup such as `fields.get("shade")` contributes
 no route. A chained `router.route("/cloth").get(list)` has a handler.
+
+For Express, include the path constants, barrel files and router factories
+in the configured route sources. Use a string or a template without
+substitutions for an imported path. In a factory, assign the router to a
+local constant and return it directly. Check warnings at the mount before
+assuming a child is reachable without a prefix.

@@ -4,6 +4,7 @@ mod bun;
 mod bun_state;
 mod commonjs;
 mod const_strings;
+mod factory;
 mod fastify;
 mod helpers;
 mod hono;
@@ -70,7 +71,6 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         self.const_strings.hoist_functions(statements);
         walk::walk_statements(self, statements);
     }
-
     fn visit_import_declaration(&mut self, import: &oxc_ast::ast::ImportDeclaration<'a>) {
         let source = js_literal(&import.source).into_owned();
         if let Some(specifiers) = &import.specifiers {
@@ -119,7 +119,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
             }
             self.bind_hono_chain(&name, init);
         }
-        walk::walk_variable_declarator(self, decl);
+        self.walk_factory_declarator(decl, &name);
     }
 
     fn visit_ts_import_equals_declaration(&mut self, import: &TSImportEqualsDeclaration<'a>) {
@@ -162,7 +162,7 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
-        self.visit_bun_function(func, flags);
+        self.visit_factory_function(func, flags);
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {

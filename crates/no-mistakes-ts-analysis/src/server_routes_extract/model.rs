@@ -60,6 +60,10 @@ pub struct CommonJsMount {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub unresolved_routers: std::collections::HashSet<String>,
+    pub express_paths: Vec<(String, RouteSite)>,
+    pub express_mounts: HashMap<usize, ExpressMount>,
+    pub express_factories: HashMap<String, String>,
     pub commonjs_export: Option<String>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
@@ -76,6 +80,13 @@ pub struct FileFacts {
     pub client_calls: Vec<String>,
     pub mounts: Vec<MountSite>,
     pub diagnostics: Vec<(usize, String)>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExpressMount {
+    pub line: usize,
+    pub factory: bool,
+    pub imported_prefix: Option<String>,
 }
 
 #[derive(Debug, Clone)]

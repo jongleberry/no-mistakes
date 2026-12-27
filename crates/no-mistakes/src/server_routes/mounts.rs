@@ -4,6 +4,7 @@ use crate::server_routes::route_paths::RoutePaths;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+pub(super) mod express;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) mod test_support;
 
@@ -50,11 +51,14 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
                 hono: false,
             });
         }
-        if file.evidence_only {
-            continue;
-        }
+
         for (index, mount) in file.mounts.iter().enumerate() {
-            if visited.contains(&(path, index)) {
+            if let Some(site) = file.express_mounts.get(&index) {
+                let input = (path, mount, site);
+                express::resolve_mount(input, facts, imports, resolver, &mut mounts, &mut warn);
+                continue;
+            }
+            if file.evidence_only || visited.contains(&(path, index)) {
                 continue;
             }
             if let Some((child_file, child)) =

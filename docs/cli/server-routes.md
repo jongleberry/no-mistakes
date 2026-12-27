@@ -8,6 +8,12 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
+Express paths and mount prefixes can come from imported string constants.
+A named re-export keeps the original router's mount, as does a factory that
+returns a local router directly. For example, mounting a factory at `/api`
+puts its `/users` route at `/api/users`. An unresolved path, prefix or child
+router produces a warning at the registration.
+
 A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds

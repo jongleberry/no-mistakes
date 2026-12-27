@@ -6,6 +6,13 @@ use std::path::Path;
 
 impl<'a> ServerRouteVisitor<'a> {
     pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
+        if let oxc_ast::ast::Declaration::FunctionDeclaration(function) = &export.declaration {
+            if let Some(id) = &function.id {
+                self.facts
+                    .exports
+                    .insert(id.name.to_string(), id.name.to_string());
+            }
+        }
         if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
             for decl in &var_decl.declarations {
                 if let Some(name) = binding_name(&decl.id) {
@@ -126,6 +133,9 @@ pub(super) fn default_export_name(
 ) -> Option<String> {
     match decl {
         oxc_ast::ast::ExportDefaultDeclarationKind::Identifier(id) => Some(id.name.to_string()),
+        oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) => {
+            f.id.as_ref().map(|id| id.name.to_string())
+        }
         _ => None,
     }
 }

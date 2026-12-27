@@ -12,7 +12,7 @@ pub(super) struct HonoState {
     namespaces: HashSet<String>,
     value_namespaces: HashSet<String>,
     middleware: HashSet<String>,
-    value_imports: HashSet<String>,
+    pub(super) value_imports: HashSet<String>,
 }
 
 impl HonoState {

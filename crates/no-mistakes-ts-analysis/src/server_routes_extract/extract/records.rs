@@ -1,9 +1,9 @@
+mod express;
 use super::{
     helpers::{method_name, mounted_binding, object_identifier},
     ServerRouteVisitor, VERBS,
 };
-use crate::server_routes_extract::model::Framework;
-use crate::server_routes_extract::model::{Binding, RouteSite};
+use crate::server_routes_extract::model::{Binding, Framework, RouteSite};
 use crate::text::line_number;
 use oxc_ast::ast::{CallExpression, Expression};
 
@@ -49,6 +49,10 @@ impl ServerRouteVisitor<'_> {
             return;
         }
         let mut paths = self.route_args(&call.arguments, framework == Framework::KoaRouter);
+        if framework == Framework::Express && paths.is_empty() && call.arguments.len() >= 2 {
+            self.defer_express_path(call, &binding, method);
+            return;
+        }
         // A saved app.route(path) takes a handler alone. Its path comes
         // from the binding, whereas a lookup supplies the key directly.
         if method == "get"
@@ -73,18 +77,13 @@ impl ServerRouteVisitor<'_> {
     }
 
     fn record_hono_on(&mut self, call: &CallExpression<'_>, object: &Expression<'_>) {
-        let Some(binding) = object_identifier(object) else {
+        let (Some(binding), [methods, paths, ..]) =
+            (object_identifier(object), call.arguments.as_slice())
+        else {
             return;
         };
-        let methods = match call.arguments.first() {
-            Some(arg) => self.literal_args(arg),
-            None => return,
-        };
-        let paths = match call.arguments.get(1) {
-            Some(arg) => self.literal_args(arg),
-            None => return,
-        };
-        for method in methods {
+        let paths = self.literal_args(paths);
+        for method in self.literal_args(methods) {
             for path in &paths {
                 self.push_route(call, &binding, &method_name(&method), path);
             }
@@ -100,17 +99,16 @@ impl ServerRouteVisitor<'_> {
         let Some(parent) = object_identifier(object) else {
             return;
         };
-        let (prefix, child_args) = if method == "use" {
+        if method == "use" && self.framework_for(&parent) == Framework::Express {
+            self.express_mount(call, &parent);
+            return;
+        }
+        let (prefix, child_args) =
             match call.arguments.first().and_then(|arg| self.literal_arg(arg)) {
                 Some(prefix) => (prefix, &call.arguments[1..]),
-                None => ("/".to_string(), call.arguments.as_slice()),
-            }
-        } else {
-            let Some(prefix) = call.arguments.first().and_then(|arg| self.literal_arg(arg)) else {
-                return;
+                None if method == "use" => ("/".to_string(), call.arguments.as_slice()),
+                None => return,
             };
-            (prefix, &call.arguments[1..])
-        };
         for child in child_args.iter().filter_map(mounted_binding) {
             let line = (method == "route").then(|| line_number(self.source, call.span.start));
             self.facts.record_mount(&parent, child, &prefix, line);
@@ -197,7 +195,6 @@ impl ServerRouteVisitor<'_> {
         self.facts
             .bindings
             .get(binding)
-            .map(|binding| binding.framework)
-            .unwrap_or(Framework::Heuristic)
+            .map_or(Framework::Heuristic, |binding| binding.framework)
     }
 }

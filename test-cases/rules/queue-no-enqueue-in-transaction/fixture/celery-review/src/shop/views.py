@@ -275,3 +275,16 @@ def alternative_paths(order, flag):
 
     with transaction.atomic():
         wrapper()
+
+
+def assignment_result(order):
+    task = DryRunTask()
+
+    def reset():
+        nonlocal task
+        task = send_receipt
+        return DryRunTask()
+
+    with transaction.atomic():
+        (task := reset())
+        task.delay(order)  # the return value overwrites reset's nonlocal write

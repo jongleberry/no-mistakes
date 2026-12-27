@@ -3,14 +3,14 @@ use no_mistakes_dynamodb_engine::python::scope_flow::as_comprehension;
 use ruff_python_ast::Expr;
 use ruff_text_size::Ranged;
 
-// The visitor sees a call before its arguments. Move its execution after
-// those arguments, keeping sibling order (including comprehensions) intact.
+// The visitor sees calls and walrus targets before their operands. A walrus
+// can end at the same offset as its RHS. Execute both kinds of parent last.
 pub(in super::super) fn children_first(calls: &mut [ClosureCall]) {
     for index in (0..calls.len()).rev() {
         let parent = &calls[index];
         let nested = calls[index + 1..]
             .iter()
-            .take_while(|child| child.start >= parent.start && child.offset < parent.offset)
+            .take_while(|child| child.start >= parent.start && child.offset <= parent.offset)
             .count();
         calls[index..=index + nested].rotate_left(1);
     }

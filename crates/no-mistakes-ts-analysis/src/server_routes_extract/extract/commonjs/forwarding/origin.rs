@@ -63,7 +63,7 @@ impl<'a> Origin<'a> {
         targets.modules.extend(other.modules);
         targets.helpers.extend(other.helpers);
         targets.unknown |= other.unknown;
-        targets.flow = targets.flow.combine(other.flow);
+        targets.flow = targets.flow.combine(other.flow).transformed();
         Self::Targets(targets)
     }
 }
@@ -93,14 +93,7 @@ impl<'a> Calls<'a> {
             }
             Expression::CallExpression(call) => server_module_from_require(expr)
                 .map(|source| Origin::module(source.into_owned()))
-                .unwrap_or_else(|| match self.origin(&call.callee).derived() {
-                    Origin::Unknown => Origin::Value(self.flow(expr)),
-                    Origin::Targets(mut targets) => {
-                        targets.flow = self.flow(expr);
-                        Origin::Targets(targets)
-                    }
-                    target => target,
-                }),
+                .unwrap_or_else(|| self.call_result(call)),
             Expression::ConditionalExpression(choice) => self
                 .origin(&choice.consequent)
                 .either(self.origin(&choice.alternate)),

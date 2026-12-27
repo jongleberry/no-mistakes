@@ -8,7 +8,7 @@ mod patterns;
 use super::super::helpers::binding_names;
 use crate::server_routes_extract::model::FileFacts;
 use flow::Flow;
-use helper::{Helper, Invocation, Step};
+use helper::{Helper, Step};
 use origin::Origin;
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, CallExpression, Expression, ForOfStatement,
@@ -18,6 +18,33 @@ use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::{ScopeFlags, ScopeId};
 use std::cell::Cell;
 use std::collections::{BTreeSet, HashMap};
+
+// Plain require bindings are not ESM imports. Look only at module-level
+// declarations so a shadowing local cannot supply a child for the export.
+pub(super) fn reexport(
+    program: &Program<'_>,
+    name: &str,
+    facts: &FileFacts,
+) -> Option<Vec<String>> {
+    if let Some(import) = facts.imports.iter().find(|import| import.local == name) {
+        return Some(vec![import.source.clone()]);
+    }
+    program.body.iter().find_map(|statement| {
+        let Statement::VariableDeclaration(vars) = statement else {
+            return None;
+        };
+        vars.declarations.iter().find_map(|var| {
+            let oxc_ast::ast::BindingPattern::BindingIdentifier(id) = &var.id else {
+                return None;
+            };
+            if id.name != name {
+                return None;
+            }
+            let source = super::server_module_from_require(var.init.as_ref()?)?;
+            Some(vec![source.into_owned()])
+        })
+    })
+}
 
 pub(super) fn sources<'a>(
     program: &'a Program<'a>,
@@ -55,7 +82,6 @@ pub(super) fn sources<'a>(
 #[derive(Default)]
 struct Scope<'a> {
     parent: Option<usize>,
-    request_owner: Option<Invocation>,
     bindings: HashMap<String, Origin<'a>>,
 }
 
@@ -72,11 +98,9 @@ struct Calls<'a> {
 impl<'a> Calls<'a> {
     fn push_scope(&mut self) {
         let parent = Some(self.current);
-        let request_owner = self.scopes[self.current].request_owner.clone();
         self.current = self.scopes.len();
         self.scopes.push(Scope {
             parent,
-            request_owner,
             ..Scope::default()
         });
     }

@@ -6,14 +6,43 @@ use oxc_ast::ast::{
 };
 use std::collections::BTreeMap;
 
+impl Origin<'_> {
+    // Object rest copies properties, never the HTTP object itself.
+    pub(super) fn rest(self) -> Self {
+        match self {
+            Self::Value(Flow::Request | Flow::Response) => Self::Unknown,
+            other => other,
+        }
+    }
+
+    pub(super) fn field(&self, key: Option<&str>) -> Self {
+        match self {
+            Self::Fields(fields, total) => {
+                Self::Value(key.and_then(|k| fields.get(k).copied()).unwrap_or(*total))
+            }
+            Self::Arguments(values) => Self::Value(
+                key.and_then(|k| k.parse::<usize>().ok())
+                    .and_then(|i| values.get(i).copied())
+                    .unwrap_or_default(),
+            ),
+            _ if self.flow() == Flow::Pair => Self::Value(Flow::Pair),
+            _ => self.clone().derived(),
+        }
+    }
+}
+
 impl<'a> Calls<'a> {
     pub(super) fn elements(&self, array: &'a ArrayExpression<'a>) -> Origin<'a> {
         let mut values = Vec::new();
+        let mut uncertain = false;
         for item in &array.elements {
             if let ArrayExpressionElement::SpreadElement(spread) = item {
                 match self.origin(&spread.argument) {
                     Origin::Arguments(items) => values.extend(items),
-                    other => values.push(other.flow()),
+                    other => {
+                        uncertain = true;
+                        values.push(other.flow());
+                    }
                 }
             } else {
                 values.push(
@@ -21,6 +50,10 @@ impl<'a> Calls<'a> {
                         .map_or(Flow::None, |expr| self.flow(expr)),
                 );
             }
+        }
+        if uncertain {
+            // A spread of unknown length invalidates subsequent positions.
+            return Origin::Fields(BTreeMap::new(), Flow::collect(&values).transformed());
         }
         Origin::Arguments(values)
     }
@@ -48,8 +81,13 @@ impl<'a> Calls<'a> {
     }
 
     pub(super) fn member_origin(&self, member: &'a MemberExpression<'a>) -> Origin<'a> {
-        let owner = self.origin(member.object());
-        match owner {
+        self.origin(member.object()).member(member)
+    }
+}
+
+impl Origin<'_> {
+    pub(super) fn member(self, member: &MemberExpression<'_>) -> Self {
+        match self {
             Origin::Arguments(values) => {
                 let index = match member {
                     MemberExpression::ComputedMemberExpression(access) => {
@@ -69,14 +107,7 @@ impl<'a> Calls<'a> {
                 );
                 Origin::Value(value)
             }
-            Origin::Fields(fields, total) => {
-                let value = member_property_name(member)
-                    .and_then(|key| fields.get(key.as_ref()).copied())
-                    .unwrap_or(total);
-                Origin::Value(value)
-            }
-            Origin::Value(Flow::Pair) => Origin::Value(Flow::Pair),
-            other => other.derived(),
+            other => other.field(member_property_name(member).as_deref()),
         }
     }
 }

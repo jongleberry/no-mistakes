@@ -1,15 +1,31 @@
 use super::{binding_names, Calls, Flow, Origin};
 use crate::ts_resources::assignment_targets::assignment_target_names;
+use no_mistakes_ts_facts::ast::property_key_name;
 use oxc_ast::ast::{
     AssignmentExpression, AssignmentTarget, BindingPattern, ForOfStatement, ForStatementLeft,
     VariableDeclaration,
 };
+use oxc_ast::ast::{AssignmentTargetMaybeDefault, AssignmentTargetProperty, Expression};
 use oxc_ast_visit::Visit;
 
 impl<'a> Calls<'a> {
-    pub(super) fn bind_pattern(&mut self, pattern: &BindingPattern<'_>, origin: Origin<'a>) {
+    pub(super) fn with_default(
+        &self,
+        value: Origin<'a>,
+        default: Option<&'a Expression<'a>>,
+    ) -> Origin<'a> {
+        match default {
+            Some(expr) => value.either(self.origin(expr)),
+            None => value,
+        }
+    }
+
+    pub(super) fn bind_pattern(&mut self, pattern: &'a BindingPattern<'a>, origin: Origin<'a>) {
         if let BindingPattern::AssignmentPattern(default) = pattern {
-            self.bind_pattern(&default.left, origin);
+            self.bind_pattern(
+                &default.left,
+                self.with_default(origin, Some(&default.right)),
+            );
             return;
         }
         if let BindingPattern::BindingIdentifier(id) = pattern {
@@ -20,6 +36,16 @@ impl<'a> Calls<'a> {
         // can yield the request itself. Keep module proofs for require patterns.
         if let Origin::Arguments(values) = &origin {
             self.argument_pattern(pattern, values);
+            return;
+        }
+        if let BindingPattern::ObjectPattern(object) = pattern {
+            for property in &object.properties {
+                let key = property_key_name(&property.key);
+                self.bind_pattern(&property.value, origin.field(key.as_deref()));
+            }
+            if let Some(rest) = &object.rest {
+                self.bind_pattern(&rest.argument, origin.rest());
+            }
             return;
         }
         let origin = match origin.flow() {
@@ -33,7 +59,7 @@ impl<'a> Calls<'a> {
 
     // Preserve argument positions so a nested read of arguments[0].user
     // drops the request proof, whereas arguments[0] alone keeps it.
-    fn argument_pattern(&mut self, pattern: &BindingPattern<'_>, values: &[Flow]) {
+    fn argument_pattern(&mut self, pattern: &'a BindingPattern<'a>, values: &[Flow]) {
         let at = |index: usize| Origin::Value(values.get(index).copied().unwrap_or_default());
         if let BindingPattern::ArrayPattern(array) = pattern {
             for (index, item) in array.elements.iter().enumerate() {
@@ -73,11 +99,41 @@ impl<'a> Calls<'a> {
     }
 
     pub(super) fn assign(&mut self, assign: &'a AssignmentExpression<'a>) {
-        let origin = self.origin(&assign.right);
-        if let AssignmentTarget::AssignmentTargetIdentifier(id) = &assign.left {
+        self.assign_target(&assign.left, self.origin(&assign.right));
+    }
+
+    fn assign_target(&mut self, target: &'a AssignmentTarget<'a>, origin: Origin<'a>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.write(id.name.as_str(), origin);
+        } else if let AssignmentTarget::ObjectAssignmentTarget(object) = target {
+            for prop in &object.properties {
+                match prop {
+                    AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(prop) => {
+                        let name = prop.binding.name.as_str();
+                        let value = origin.field(Some(name));
+                        self.write(name, self.with_default(value, prop.init.as_ref()));
+                    }
+                    AssignmentTargetProperty::AssignmentTargetPropertyProperty(prop) => {
+                        let key = property_key_name(&prop.name);
+                        let value = origin.field(key.as_deref());
+                        if let AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) =
+                            &prop.binding
+                        {
+                            self.assign_target(
+                                &default.binding,
+                                self.with_default(value, Some(&default.init)),
+                            );
+                        } else if let Some(target) = prop.binding.as_assignment_target() {
+                            self.assign_target(target, value);
+                        }
+                    }
+                }
+            }
+            if let Some(rest) = &object.rest {
+                self.assign_target(&rest.target, origin.rest());
+            }
         } else if origin.flow() == Flow::Pair {
-            for name in assignment_target_names(&assign.left) {
+            for name in assignment_target_names(target) {
                 self.write(&name, origin.clone());
             }
         }

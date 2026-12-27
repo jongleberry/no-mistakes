@@ -18,7 +18,14 @@ or one whose origin is unknown. For example, calling a router built with
 `require("./goods")()` or selected from `require("./goods").router` leaves
 the prefix unverified. A query for `goods.js` alone shows `/bolts` with the
 warning when the wrapper can be traced to that file. If a conditional picks
-between two routers, either child query keeps the warning.
+between two routers, either child query keeps the warning. A variable that
+re-exports a required router also connects the warning to that child.
+
+A method on the request or response itself can be ordinary middleware.
+A method on the result of `pickRouter(req)` can dispatch to another router.
+When the wrapper passes both HTTP objects and the target is unknown,
+filtered queries keep the warning because the inventory cannot rule out
+the selected child. The warning does not establish a mount prefix.
 
 The inventory follows local helpers that receive the request and response,
 including calls that spread a rest parameter. A helper that answers the

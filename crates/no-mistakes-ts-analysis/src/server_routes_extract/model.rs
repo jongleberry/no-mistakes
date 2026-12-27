@@ -65,7 +65,8 @@ pub struct FileFacts {
     pub express_factories: HashMap<String, ExpressFactory>,
     pub commonjs_export: Option<String>,
     pub commonjs_middleware: bool,
-    pub commonjs_forwards: Vec<String>,
+    /// A present but empty list means forwarding to a dynamic target.
+    pub commonjs_forwards: Option<Vec<String>>,
     pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,

@@ -469,8 +469,8 @@ fn inline_commonjs_router_warns_without_guessing_an_unknown_target() {
                 "Cannot resolve CommonJS router export"
             );
         }
-        let unrelated = analyze_project(&root, None, &["goods.js".into()]).unwrap();
-        assert!(unrelated.diagnostics.is_empty());
-        assert_eq!(unrelated.routes[0].route, "/bolts");
+        let filtered = analyze_project(&root, None, &["goods.js".into()]).unwrap();
+        assert_eq!(filtered.diagnostics.len(), 1, "{case}");
+        assert_eq!(filtered.routes[0].route, "/bolts");
     }
 }

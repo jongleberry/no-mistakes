@@ -137,3 +137,39 @@ fn inline_commonjs_router_requires_a_proven_middleware_export_to_skip_the_warnin
         }
     }
 }
+
+#[test]
+fn inline_commonjs_router_tracks_indirect_targets_and_arguments() {
+    for case in [
+        "selected",
+        "chained",
+        "awaited",
+        "choice",
+        "logical",
+        "alias",
+        "rename",
+        "write",
+        "write-default",
+        "spread-request",
+        "defaults",
+        "default-field",
+        "assigned",
+        "alternative",
+        "slice",
+        "spread",
+        "closure",
+        "methods",
+    ] {
+        let root = fixture(&format!("inline-flow-{case}"));
+        for filters in [vec![], vec!["goods.js".into()]] {
+            let report = analyze_project(&root, None, &filters).unwrap();
+            let warnings: Vec<_> = report
+                .diagnostics
+                .iter()
+                .map(|d| d.message.as_str())
+                .collect();
+            let expected = (case != "methods").then_some("Cannot resolve CommonJS router export");
+            assert_eq!(warnings, expected.as_slice(), "{case} {filters:?}");
+        }
+    }
+}

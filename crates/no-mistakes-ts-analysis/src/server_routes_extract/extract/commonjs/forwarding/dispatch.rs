@@ -53,8 +53,10 @@ impl<'a> Calls<'a> {
     fn dispatch(&mut self, target: &'a Expression<'a>, values: Vec<Flow>) {
         if let Some(member) = target.get_inner_expression().as_member_expression() {
             let object = member.object().get_inner_expression();
-            if matches!(self.flow(object), Flow::Request | Flow::Response)
-                || matches!(object, Expression::Identifier(id) if id.name == "console" && self.lookup("console").is_none())
+            if matches!(
+                self.origin(object),
+                Origin::Value(Flow::Request | Flow::Response)
+            ) || matches!(object, Expression::Identifier(id) if id.name == "console" && self.lookup("console").is_none())
             {
                 return;
             }

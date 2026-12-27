@@ -34,18 +34,19 @@ impl Helper<'_> {
 
 // Captures depend on the arguments of the enclosing invocation, not just
 // the position of the declaration. Detect recursion separately by declaration site.
-pub(super) type Invocation = (u32, Vec<Flow>);
+type Invocation = (u32, usize, Vec<Flow>);
 
 pub(super) enum Step<'a> {
     Enter(Helper<'a>, Vec<Flow>),
-    Leave((Invocation, Option<Invocation>)),
+    Leave(Invocation),
 }
 
 impl<'a> Calls<'a> {
-    fn parameters(&mut self, params: &FormalParameters<'_>, values: &[Flow]) {
+    fn parameters(&mut self, params: &'a FormalParameters<'a>, values: &[Flow]) {
         for (index, param) in params.items.iter().enumerate() {
             let flow = values.get(index).copied().unwrap_or_default();
-            self.bind_pattern(&param.pattern, Origin::Value(flow));
+            let origin = self.with_default(Origin::Value(flow), param.initializer.as_deref());
+            self.bind_pattern(&param.pattern, origin);
         }
         if let Some(rest) = &params.rest {
             let tail = values.get(params.items.len()..).unwrap_or_default();
@@ -84,7 +85,7 @@ impl<'a> Calls<'a> {
         while let Some(step) = self.pending.pop() {
             let (helper, request) = match step {
                 Step::Leave(start) => {
-                    let ((site, _), _) = &start;
+                    let (site, _, _) = &start;
                     active.remove(site);
                     finished.insert(start);
                     continue;
@@ -94,10 +95,7 @@ impl<'a> Calls<'a> {
             let (site, scope) = helper.location();
             // A helper can be read as a closure and again with request
             // parameters. Its nested closures capture different bindings.
-            let start = (
-                (site, request.clone()),
-                self.scopes[scope].request_owner.clone(),
-            );
+            let start = (site, scope, request.clone());
             if finished.contains(&start) {
                 continue;
             }
@@ -106,13 +104,10 @@ impl<'a> Calls<'a> {
                 self.forwarded |= Flow::collect(&request) == Flow::Pair;
                 continue;
             }
-            self.pending.push(Step::Leave(start.clone()));
+            self.pending.push(Step::Leave(start));
             // Resolve captured names where the helper was defined.
             self.current = scope;
             self.push_scope();
-            if !request.is_empty() {
-                self.scopes[self.current].request_owner = Some(start.0);
-            }
             match helper {
                 Helper::Function(func, _) => {
                     self.parameters(&func.params, &request);

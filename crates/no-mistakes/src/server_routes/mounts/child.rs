@@ -66,7 +66,7 @@ pub(super) fn selected(
         let Some(module) = facts.get(&path) else {
             continue;
         };
-        if !module.evidence_only {
+        if !module.evidence_only || module.commonjs_forwards.as_ref().is_some_and(Vec::is_empty) {
             return true;
         }
         if !seen.insert(path.clone()) {
@@ -85,6 +85,7 @@ pub(super) fn selected(
             module
                 .commonjs_forwards
                 .iter()
+                .flatten()
                 .chain(reexports)
                 .chain(aliases)
                 .filter_map(|source| resolver.resolve(source, &path)),

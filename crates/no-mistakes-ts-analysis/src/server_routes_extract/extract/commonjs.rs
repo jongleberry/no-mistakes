@@ -125,9 +125,7 @@ impl super::ServerRouteVisitor<'_> {
         self.facts.commonjs_forwards = direct
             .then(|| server_module_from_require(value))
             .flatten()
-            .map(|source| source.into_owned())
-            .into_iter()
-            .collect();
+            .map(|source| vec![source.into_owned()]);
         self.facts.commonjs_export = match value {
             Expression::Identifier(id) if direct => Some(id.name.to_string()),
             _ => None,
@@ -138,6 +136,9 @@ impl super::ServerRouteVisitor<'_> {
     // entire file, before a parent-only query drops the child registrations.
     pub(super) fn classify_commonjs_middleware(&mut self, program: &oxc_ast::ast::Program<'_>) {
         let Some(function) = self.commonjs_function else {
+            if let Some(name) = &self.facts.commonjs_export {
+                self.facts.commonjs_forwards = forwarding::reexport(program, name, &self.facts);
+            }
             return;
         };
         let forwards = forwarding::sources(program, function, &self.facts);
@@ -145,7 +146,7 @@ impl super::ServerRouteVisitor<'_> {
             && self.facts.routes.is_empty()
             && self.facts.mounts.is_empty()
             && self.facts.commonjs_mounts.is_empty();
-        self.facts.commonjs_forwards = forwards.unwrap_or_default();
+        self.facts.commonjs_forwards = forwards;
     }
 
     pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {

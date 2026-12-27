@@ -420,3 +420,27 @@ fn ignored_changed_python_tests_include_their_helpers() {
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
 }
+
+#[test]
+fn imports_run_parent_initializers() {
+    let root = fixture("issue-9922");
+    let changed = "shop/registry.py";
+    assert_traced(
+        &root,
+        DEFAULT,
+        changed,
+        &["tests/test_calc.py", "tests/test_registry.py"],
+    );
+    for importer in ["tests/test_calc.py", "shop/relative.py"] {
+        assert_eq!(
+            paths(&root, DEFAULT, "dependencies", importer),
+            [
+                "shop/__init__.py",
+                "shop/pricing/__init__.py",
+                "shop/pricing/calc.py",
+                changed
+            ]
+        );
+    }
+    assert!(paths(&root, DEFAULT, "dependents", changed).contains(&"tests/test_calc.py".to_owned()));
+}

@@ -111,6 +111,24 @@ fn dynamic_process_imports_escaped_require_and_chained_globals_fail_closed() {
 }
 
 #[test]
+fn process_load_env_file_and_unsafe_members_invalidate_correlation() {
+    let repro = "const ci = Boolean(process.env.CI); process.loadEnvFile(\".env\"); if (!ci) test.describe.configure({ mode: process.env.CI ? \"serial\" : \"parallel\", retries: process.env.CI ? 2 : 0 });";
+    assert_eq!(serial_flags(repro), (false, true));
+    assert_eq!(retry_flags(repro), (false, true));
+
+    for body in [
+        "const ci = Boolean(process.env.CI); const load = process.loadEnvFile; load(\".env\"); if (!ci) test.describe.configure({ mode: process.env.CI ? \"serial\" : \"parallel\" });",
+        "const ci = Boolean(process.env.CI); const { loadEnvFile } = process; loadEnvFile(\".env\"); if (!ci) test.describe.configure({ mode: process.env.CI ? \"serial\" : \"parallel\" });",
+        "const ci = Boolean(process.env.CI); process.getBuiltinModule(\"node:process\").env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });",
+    ] {
+        assert_eq!(serial_flags(body), (false, true), "{body}");
+    }
+
+    let safe = "const ci = Boolean(process.env.CI); const dir = process.cwd(); void process.platform; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });";
+    assert_eq!(serial_flags(safe), (false, false));
+}
+
+#[test]
 fn cjs_nested_arrays_are_cached_and_respect_last_duplicate_key() {
     let extras: String = (0..32).map(|i| format!("extra{i}: [], ")).collect();
     let pushes: String = (0..32)

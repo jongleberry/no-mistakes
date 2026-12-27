@@ -1,7 +1,7 @@
 use super::super::super::super::Collector;
 use super::super::super::changes::{call_arg_position, is_readonly_condition_parent};
 use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
-use no_mistakes_ts_facts::ast::js_literal;
+use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
@@ -10,6 +10,11 @@ use oxc_span::GetSpan;
 use oxc_syntax::operator::UnaryOperator;
 
 const GLOBAL_PROCESS_ROOTS: [&str; 4] = ["globalThis", "global", "self", "window"];
+const SAFE_ENV_ROOT_MEMBERS: &[&str] = &[
+    "arch", "argv", "cwd", "dirname", "execArgv", "execPath", "exitCode", "filename", "main",
+    "pid", "platform", "ppid", "resolve", "stderr", "stdin", "stdout", "title", "url", "version",
+    "versions",
+];
 
 fn is_process_module(specifier: &str) -> bool {
     matches!(
@@ -122,8 +127,12 @@ impl Collector<'_, '_> {
                 span = parent.span();
                 continue;
             }
-            if path.has_member() && path.first_property().is_some_and(|p| p != "env") {
-                return false;
+            if path.has_member() {
+                match path.first_property() {
+                    Some("env") => {}
+                    Some(p) if SAFE_ENV_ROOT_MEMBERS.contains(&p) => return false,
+                    _ => return true,
+                }
             }
             if path.depth() <= 1 {
                 return !match parent {
@@ -132,6 +141,17 @@ impl Collector<'_, '_> {
                     {
                         match &decl.id {
                             BindingPattern::ObjectPattern(_) if path.depth() == 1 => true,
+                            BindingPattern::ObjectPattern(pat)
+                                if pat.rest.is_some()
+                                    || pat.properties.iter().any(|prop| {
+                                        !property_key_name(&prop.key).is_some_and(|k| {
+                                            k == "env"
+                                                || SAFE_ENV_ROOT_MEMBERS.contains(&k.as_ref())
+                                        })
+                                    }) =>
+                            {
+                                false
+                            }
                             BindingPattern::BindingIdentifier(_)
                             | BindingPattern::ObjectPattern(_) => !decl
                                 .id

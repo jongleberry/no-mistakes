@@ -120,6 +120,67 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "grouped_command": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 14,
+          "message": ".github/workflows/review.yml:14: job `cat-pipe` step 1 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "echo 'affected --base A --head B' > run.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 20,
+          "message": ".github/workflows/review.yml:20: job `control` step 1 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "echo 'affected --base A --head B' > run.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 26,
+          "message": ".github/workflows/review.yml:26: job `subshell` step 1 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "( printf '%s\\n' 'affected --base A --head B' ) > run.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 32,
+          "message": ".github/workflows/review.yml:32: job `cat-sh` step 1 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "echo 'affected --base A --head B' > run.sh",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/review.yml",
+          "line": 8,
+          "message": ".github/workflows/review.yml:8: job `grouped` step 1 (flag pair `--base` / `--head`) uses shell-fed formatting or nested script syntax that cannot be parsed statically, so configured revision flag pairs cannot be verified; simplify the shell command or suppress this line.",
+          "rule": "github-actions-pr-diff-range",
+          "sourceLine": "{ echo 'affected --base A --head B'; } > run.sh",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-pr-diff-range"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
   "ignore": {
     "exitCode": 1,
     "report": {

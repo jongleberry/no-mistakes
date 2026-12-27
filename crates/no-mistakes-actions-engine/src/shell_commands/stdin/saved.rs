@@ -34,23 +34,29 @@ impl Reads {
         };
         let mut current = node;
         loop {
-            if current.named_children(&mut current.walk()).any(|child| {
-                child.kind() == "file_redirect"
-                    && matches!(
-                        super::redirect::redirect_parts(source, child),
-                        (None | Some("1"), Some(">" | ">>" | ">|" | "&>" | "&>>"))
-                    )
-                    && child
-                        .child_by_field_name("destination")
-                        .is_some_and(|dest| reused(&word::decode(source, dest)))
-            }) {
-                return true;
+            // An inner stdout redirect overrides the surrounding group.
+            if let Some(redirect) = current
+                .named_children(&mut current.walk())
+                .filter(|child| {
+                    child.kind() == "file_redirect"
+                        && matches!(
+                            super::redirect::redirect_parts(source, *child),
+                            (None | Some("1"), Some(">" | ">>" | ">|" | "&>" | "&>>"))
+                        )
+                })
+                .last()
+            {
+                return redirect
+                    .child_by_field_name("destination")
+                    .is_some_and(|dest| reused(&word::decode(source, dest)));
             }
             let Some(parent) = current.parent() else {
                 return false;
             };
             match parent.kind() {
-                "redirected_statement" => current = parent,
+                "redirected_statement" | "compound_statement" | "subshell" | "list" => {
+                    current = parent
+                }
                 "pipeline" => {
                     for stage in parent.named_children(&mut parent.walk()) {
                         if stage.start_byte() < current.end_byte() || stage.kind() != "command" {
@@ -58,6 +64,10 @@ impl Reads {
                         }
                         let args = words(source, stage);
                         if let Some((head, args)) = command_head(&args) {
+                            // Only the count reaches a surrounding redirect.
+                            if head.base_name() == "wc" {
+                                return false;
+                            }
                             if head.base_name() == "tee"
                                 && args
                                     .iter()
@@ -91,6 +101,12 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
                 let script = match head.base_name() {
                     name if super::is_shell(name) => super::super::nested::shell_file_operand(args)
                         .and_then(|index| args.get(index)),
+                    "cat" if pipes_to_shell(source, node) => {
+                        for arg in args.iter().filter(|arg| !arg.text().starts_with('-')) {
+                            record(arg);
+                        }
+                        None
+                    }
                     "." | "source" => args.first(),
                     _ => Some(head),
                 };
@@ -117,4 +133,44 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
         pending.extend(node.named_children(&mut node.walk()));
     }
     reads
+}
+
+// Only the next stage receives cat's output. A later shell or a shell
+// name used as an argument (e.g. grep bash) does not execute the file.
+fn pipes_to_shell(source: &Text, node: Node<'_>) -> bool {
+    let Some(pipe) = node.parent().filter(|parent| parent.kind() == "pipeline") else {
+        return false;
+    };
+    let Some(stage) = node
+        .next_named_sibling()
+        .filter(|next| next.kind() == "command")
+    else {
+        return false;
+    };
+    // Bash's grammar attaches a trailing redirect to the whole pipeline,
+    // but it replaces stdin only for the final stage.
+    if stage.next_named_sibling().is_none()
+        && pipe.parent().is_some_and(|parent| {
+            parent.kind() == "redirected_statement"
+                && parent
+                    .children_by_field_name("redirect", &mut parent.walk())
+                    .any(|redirect| redirects_stdin(source, redirect))
+        })
+    {
+        return false;
+    }
+    command_head(&words(source, stage)).is_some_and(|(head, args)| {
+        super::is_shell(head.base_name()) && super::super::consumer::shell_reads_input(args)
+    })
+}
+
+fn redirects_stdin(source: &Text, redirect: Node<'_>) -> bool {
+    for child in redirect.children(&mut redirect.walk()) {
+        match child.kind() {
+            "file_descriptor" if &source.text[child.byte_range()] != "0" => return false,
+            "<" | "<&" | "<>" | "<<" | "<<-" | "<<<" => return true,
+            _ => {}
+        }
+    }
+    false
 }

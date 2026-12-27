@@ -1,0 +1,50 @@
+name: review
+on: pull_request
+jobs:
+  grouped:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          { echo 'affected --base A --head B'; } > run.sh
+          bash run.sh
+  cat-pipe:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat run.sh | bash
+  control:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          bash run.sh
+  subshell:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          ( printf '%s\n' 'affected --base A --head B' ) > run.sh
+          sh run.sh
+  cat-sh:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat ./run.sh | sh
+  display:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat run.sh | wc -c
+          cat run.sh | grep bash
+          cat run.sh | bash -c true
+      - run: |
+          { echo 'affected --base A --head B' > example.txt; } > run.sh
+          bash run.sh
+      - run: |
+          { echo 'affected --base A --head B' | wc -c; } > run.sh
+          bash run.sh
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          cat run.sh | bash < /dev/null

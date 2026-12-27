@@ -61,6 +61,12 @@ fn github_actions_pr_diff_range_consistent_pairs_json_matches_snapshot() {
         saved.clone(),
         saved.join(".no-mistakes.yml"),
     ));
+    let grouped = rules_path(RULE, "fixture", "grouped-command");
+    cases.push((
+        "grouped_command",
+        grouped.clone(),
+        grouped.join(".no-mistakes.yml"),
+    ));
     assert_saved_fixture("github_actions_pr_diff_range_consistent_pairs", &cases);
 
     let root = rules_path(RULE, "fixture", "consistent-pairs");

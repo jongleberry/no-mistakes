@@ -887,7 +887,9 @@ written. `message` supplies a local reason and safe rewrite. `includeTypeImports
 type-only imports, type-only re-exports, and namespace uses in TypeScript type positions.
 On a `source` or `sourcePattern` target, `allImportDeclarations` reports every static import and
 `export ... from` declaration of its modules, and `includeSubpaths` also matches their
-subpaths.
+subpaths. Set `allowDynamicImports: true` on a target to permit matching `import()`
+expressions, including typed mock specifiers. Static declarations, `require()`, other
+targets and `reportComputedSpecifiers` keep their existing checks.
 `discardedResultOnly: true` limits `callNamePattern` to calls whose result is
 discarded (expression statement, `void`, non-final comma operand, awaited or not).
 Imported aliases, namespace calls, and sequence callees (`(0, fn)()`) use lexical

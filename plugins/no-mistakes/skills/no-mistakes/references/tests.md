@@ -113,10 +113,9 @@ Key flags:
 - `--diff <FILE>` / `--diff-stdin` / `--diff-command <CMD>` — supply a diff
   directly.
 - `--entrypoint <FILE>` — treat a file as the root regardless of changes.
-  An `--entrypoint` of `file#export` requires `--symbols`.
-- `--symbols` — required for a `file#export` entrypoint. A named framework
-  plan does not build symbol edges from this flag. Use `tests impact --symbols`
-  when the entrypoint itself must be a symbol node.
+- Generic plans require `--symbols` for `--entrypoint file#export`.
+  Named framework plans warn and skip symbol traversal with or without
+  `--symbols`. Use `tests impact --symbols` for a symbol node.
   `unsupported-entrypoint-symbol` means the framework plan skipped symbol
   traversal. It says nothing about whether the file exports that name.
 - `--environment <NAME>` — pick an env group from `testPlan.environments`.
@@ -907,6 +906,12 @@ names with `testsPlan({ root, framework, changedFiles })`.
 
 Set `compilerOptions.customConditions` in the importing project's tsconfig
 to activate additional workspace export conditions, for example `["bun"]`.
+Custom conditions apply only when the effective module resolution mode is
+`bundler`, `Node16`, or `NodeNext` (including TypeScript 6 defaults when
+`moduleResolution` is omitted); legacy modes such as `node10` and `classic`
+ignore them. Conditions inherit through `extends`, are replaced by a child
+array, and are cleared by `null` or `[]`. A malformed `customConditions` value counts
+as unset while the rest of the config still applies.
 Use `dependents` on each target to verify ownership.
 
 ### Jinja template impact
@@ -1042,3 +1047,10 @@ package at the directory containing its `build.gradle.kts`. Direct
 name or multiple JVM targets leave the task unresolved. Check the build
 before running the retained `test` command when `kotlin-task-unresolved`
 appears in the report or on stderr.
+
+### Go test visibility
+
+Use `dependencies web/web.go --depth 1 --format json` to inspect direct
+Go edges. Production files cannot reach test declarations through
+`go-ref`, `go-import` or `go-implements`. Test helpers are visible to tests
+in their directory.

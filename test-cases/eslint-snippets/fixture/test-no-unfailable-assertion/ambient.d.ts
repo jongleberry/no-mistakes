@@ -7,6 +7,10 @@ interface FixtureMatchers<T = unknown> {
   toBeTruthy(): void;
   toBeFalsy(): void;
   toBeNull(): void;
+  toBeNaN(): void;
+  toBeCloseTo(expected: number, digits?: number): void;
+  toHaveLength(expected: number): void;
+  toMatch(expected: string | RegExp): void;
   toBe(expected: unknown): void;
   toEqual(expected: unknown): void;
   toStrictEqual(expected: unknown): void;

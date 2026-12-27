@@ -33,8 +33,10 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         writes: Vec::new(),
     };
     collector.bindings.collect_imported(program);
+    collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
     collector.bindings.invalidate(collector.writes);
+    collector.bindings.finish_captures();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();
@@ -89,6 +91,10 @@ impl<'a> Visit<'a> for Collector<'_> {
         walk::walk_formal_parameters(self, params);
     }
 
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        self.bindings.append_operand(call, self.tags);
+        walk::walk_call_expression(self, call);
+    }
     fn visit_formal_parameter(&mut self, parameter: &FormalParameter<'a>) {
         if let (BindingPattern::BindingIdentifier(ident), Some(annotation)) =
             (&parameter.pattern, &parameter.type_annotation)
@@ -138,15 +144,7 @@ impl<'a> Visit<'a> for Collector<'_> {
 
     // Destructuring and loop targets have no single initializer to record.
     fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
-            self.assigned(id);
-        } else if let Some(member) = target.as_member_expression() {
-            if let Some(read) = Read::of(member.object()) {
-                let name = member.static_property_name().and_then(|name| name.as_str());
-                self.writes
-                    .push((self.bindings.key(&read), name.map(str::to_owned)));
-            }
-        }
+        self.record_write(target);
         walk::walk_assignment_target(self, target);
     }
 

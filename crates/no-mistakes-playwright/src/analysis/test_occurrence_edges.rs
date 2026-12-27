@@ -7,6 +7,7 @@ use super::types::{
 use crate::facts::paths::relative_string;
 use crate::facts::test_file_occurrences::TestFileOccurrences;
 use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope, TestStatus};
+use crate::url::navigation_paths;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -105,7 +106,7 @@ pub fn reached_setting_uses(
     let mut uses = SettingUses::new(test_file, &rel_test_file, "baseURL");
     let routes = context.route_index;
     for (url, file, line) in absolute {
-        if routes.normalize_visit(url, &base_urls).is_none() {
+        if navigation_paths(url, &base_urls).is_empty() {
             let file =
                 (*file != test_file.path).then(|| Arc::new(relative_string(context.root, file)));
             uses.record_url(routes, file.as_ref(), *line, url);
@@ -125,16 +126,16 @@ fn route_edges(
     let mut uncertain = false;
     let base_urls = test_file.base_urls();
     let mut edges = Vec::new();
-    for raw_url in urls {
-        if !context.test_policy.allows(raw_url.status)
-            || raw_url.scope == TestOccurrenceScope::TeardownHook
-        {
-            continue;
+    let allowed = urls.iter().filter(|raw| {
+        context.test_policy.allows(raw.status) && raw.scope != TestOccurrenceScope::TeardownHook
+    });
+    for (raw_url, url) in allowed.flat_map(|raw| {
+        let paths = context.route_index.navigation_paths(&raw.value, &base_urls);
+        if paths.is_empty() {
+            on_unknown_origin(raw);
         }
-        let Some(url) = routes.normalize_visit(&raw_url.value, &base_urls) else {
-            on_unknown_origin(raw_url);
-            continue;
-        };
+        paths.into_iter().map(move |path| (raw, path))
+    }) {
         let matching_routes = routes.visit_matches(&url, &mut uncertain);
         let Some(best_specificity) = matching_routes
             .iter()

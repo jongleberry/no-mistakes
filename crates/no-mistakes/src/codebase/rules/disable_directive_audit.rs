@@ -130,3 +130,10 @@ mod catalog_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod block_doc_tests;
+
+#[cfg(feature = "test-support")]
+impl PreparedDisableDirectives {
+    pub fn baseline_paths_for_test(&self) -> &BTreeSet<PathBuf> {
+        &self.baseline_paths
+    }
+}

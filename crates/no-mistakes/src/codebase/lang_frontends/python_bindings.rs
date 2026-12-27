@@ -3,6 +3,7 @@ use super::super::imports::{prefix_package, resolve_relative};
 use super::Names;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_text_size::Ranged;
+include!("python_celery.rs");
 include!("python_expressions.rs");
 include!("python_branches.rs");
 include!("python_loops.rs");

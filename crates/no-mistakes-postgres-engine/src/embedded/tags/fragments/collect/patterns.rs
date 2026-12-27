@@ -1,9 +1,23 @@
 //! Carry the selected lexical path into each local introduced by a pattern.
-use super::{unwrap_ts_wrappers, Binding, BindingPattern, Collector, Expression};
+use super::{
+    unwrap_ts_wrappers, AssignmentTarget, Binding, BindingPattern, Collector, Expression, Read,
+};
 use no_mistakes_ts_facts::ast::{for_each_bound_identifier, property_key_name};
 use oxc_span::GetSpan;
 
 impl Collector<'_> {
+    pub(super) fn record_write(&mut self, target: &AssignmentTarget<'_>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.assigned(id);
+        } else if let Some(member) = target.as_member_expression() {
+            if let Some(read) = Read::of(member.object()) {
+                let name = member.static_property_name().and_then(|name| name.as_str());
+                self.writes
+                    .push((self.bindings.key(&read), name.map(str::to_owned)));
+            }
+        }
+    }
+
     pub(super) fn binding(&mut self, binding: Binding, init: &Expression<'_>) {
         self.record((false, binding.clone()), init);
         match unwrap_ts_wrappers(init) {

@@ -1,3 +1,5 @@
+<!-- cspell:ignore rediss -->
+
 # `test-email-domain-policy`
 
 Bans configured email domains in selected text files, including test fixtures
@@ -5,6 +7,10 @@ and documentation. [File selection](https://github.com/jongleberry/no-mistakes/b
 
 Counterexample: a test fixture contains `person@example.com`, even if the
 address is URL-encoded as `%40example.com`.
+
+The host in `rediss://account:word@example.com:6380/3` identifies a server.
+The rule skips that host and still reports `person@example.com`,
+`person%40example.com` and `mailto:person@example.com` on the same line.
 
 ## Why and when
 

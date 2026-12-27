@@ -43,6 +43,17 @@ impl ScopedImportResolver<'_> {
         })
     }
 
+    fn possible_conditions_for(&self, importer: &ScopedPath) -> &[String] {
+        if !self.has_possible_custom_conditions {
+            return &[];
+        }
+        self.importer_selection(importer).map_or(&[], |index| {
+            self.catalog.configs[index]
+                .possible_custom_conditions
+                .as_slice()
+        })
+    }
+
     pub fn classify_import(
         &self,
         specifier: &str,
@@ -85,6 +96,24 @@ impl ScopedImportResolver<'_> {
                     visible_files.contains_visible(file)
                 })
             });
+        } else if !specifier.starts_with('.') && result.resolver_path().is_none() {
+            let possible = self.possible_conditions_for(importing_file);
+            if !possible.is_empty() {
+                let load = workspace_import_kind(self, workspace, importing_file, kind).into();
+                let candidate = workspace.classify_workspace_load(
+                    specifier,
+                    importing_file,
+                    visible_files,
+                    load,
+                    possible,
+                    || false,
+                );
+                if let Some(target) =
+                    candidate.filter(|target| Some(target.as_path()) != result.workspace_path())
+                {
+                    result.possible_target = Some(target);
+                }
+            }
         }
         result
     }
@@ -148,4 +177,19 @@ impl ScopedImportResolver<'_> {
             kind,
         )
     }
+}
+
+/// The declaration file TypeScript reads for a module file: `x.d.mts` beside
+/// `x.mts` or `x.mjs`, `x.d.cts` beside `x.cts` or `x.cjs`, otherwise `x.d.ts`.
+pub fn declaration_sibling(path: &Path) -> Option<PathBuf> {
+    if is_declaration_path(path) {
+        return None;
+    }
+    let declaration = match path.extension()?.to_str()? {
+        "mts" | "mjs" => "d.mts",
+        "cts" | "cjs" => "d.cts",
+        "ts" | "tsx" | "js" | "jsx" => "d.ts",
+        _ => return None,
+    };
+    Some(path.with_extension(declaration))
 }

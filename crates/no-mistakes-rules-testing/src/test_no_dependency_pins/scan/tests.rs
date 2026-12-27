@@ -1,3 +1,4 @@
+use super::assertion_ranges::SourceRanges;
 use super::*;
 
 fn source_ranges(content: &str) -> SourceRanges {

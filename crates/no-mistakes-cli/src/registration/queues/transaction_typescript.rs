@@ -5,10 +5,13 @@ use no_mistakes_core::codebase::dependencies::graph::{DepGraph, ResolvedCallSite
 use no_mistakes_core::codebase::rules::analysis_policy::AnalysisDiagnostics;
 use no_mistakes_core::codebase::ts_resolver::normalize_path;
 use no_mistakes_core::config::v2::schema::NoMistakesConfig;
+use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::host::ConfiguredModule;
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::{
     self, options, TransactionApplication, TransactionFileFacts, TransactionRuleHost,
 };
 use std::path::Path;
+
+type ResolveModule<'a> = dyn Fn(&Path, &str) -> ConfiguredModule + Sync + 'a;
 
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::RULE_ID;
 
@@ -22,12 +25,17 @@ pub(super) fn validate_options(
 }
 
 struct NoMistakesTransactionHost<'a> {
+    resolve: &'a ResolveModule<'a>,
     graph: &'a DepGraph,
     facts: &'a CheckFactMap,
 }
 
 impl TransactionRuleHost for NoMistakesTransactionHost<'_> {
     type Site = ResolvedCallSite;
+
+    fn configured_module(&self, from: &Path, specifier: &str) -> ConfiguredModule {
+        (self.resolve)(from, specifier)
+    }
 
     fn call_sites_in_file(&self, file: &Path) -> &[Self::Site] {
         self.graph.call_sites_in_file(file)
@@ -50,6 +58,7 @@ pub(crate) fn check(
     config: &NoMistakesConfig,
     graph: &DepGraph,
     facts: &CheckFactMap,
+    resolve: &ResolveModule<'_>,
 ) -> Result<AnalysisDiagnostics> {
     let root = normalize_path(root);
     let mut prepared = Vec::new();
@@ -75,7 +84,11 @@ pub(crate) fn check(
             })
         })
         .collect::<Result<Vec<_>>>()?;
-    let host = NoMistakesTransactionHost { graph, facts };
+    let host = NoMistakesTransactionHost {
+        graph,
+        facts,
+        resolve,
+    };
     Ok(queue_no_enqueue_in_transaction::check(
         &root,
         &applications,

@@ -1,10 +1,10 @@
 use super::{
     rust_max_lines_per_file, RUST_MAX_LINES_PER_FILE, RUST_NO_INLINE_ALLOWS, RUST_NO_INLINE_TESTS,
 };
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::has_disable_file_comment;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use rayon::prelude::*;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -53,7 +53,7 @@ pub fn diagnostics_with_files_and_sources(
     )
 }
 
-pub(super) fn diagnostics_with_parser(
+pub(crate) fn diagnostics_with_parser(
     root: &Path,
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
@@ -71,7 +71,8 @@ pub(super) fn diagnostics_with_parser(
         .map(|(path, work)| {
             let findings =
                 scan::scan_file_outputs(root, path, work, sources, defer_suppression, &parse);
-            let mut diagnostics = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
+            let mut diagnostics =
+                no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
             for (rule, limit) in &work.applications {
                 let selected = findings
                     .iter()

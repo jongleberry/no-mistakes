@@ -170,3 +170,6 @@ pub fn run_codebase_check_with_catalog(
         duration,
     })
 }
+
+#[cfg(feature = "test-support")]
+pub use filesystem::{run_partial, run_topology};

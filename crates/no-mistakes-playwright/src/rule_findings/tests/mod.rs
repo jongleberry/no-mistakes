@@ -73,6 +73,7 @@ fn findings_from_report_maps_routes_selectors_and_duplicates() {
             uncovered_fetch_apis: 1,
         },
         routes: vec![CoverageRoute {
+            unresolved_mount: None,
             possible_tests: Vec::new(),
             route: "/missing".to_string(),
             file: "web/app/missing/page.tsx".to_string(),
@@ -157,6 +158,7 @@ fn coverage_findings_omit_selectors_when_selector_coverage_is_disabled() {
             uncovered_fetch_apis: 0,
         },
         routes: vec![CoverageRoute {
+            unresolved_mount: None,
             possible_tests: Vec::new(),
             route: "/missing".to_string(),
             file: "web/app/missing/page.tsx".to_string(),

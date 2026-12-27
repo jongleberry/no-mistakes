@@ -1,0 +1,14 @@
+on: push
+jobs:
+  dawn:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - continue-on-error: true
+        run: source ./setup.sh
+  check:
+    needs: dawn
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: tsc --noEmit -p tsconfig.json

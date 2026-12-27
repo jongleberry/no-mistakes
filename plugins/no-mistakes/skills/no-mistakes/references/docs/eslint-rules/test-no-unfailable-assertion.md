@@ -70,6 +70,10 @@ expect(name).toBeDefined();
 
 #### `same-value`
 
+For primitive constants, only a known passing result reports. For example,
+`expect(1).not.toBe(2)` always passes. The rule skips `expect(1).toBe(2)`
+and `expect(1).not.toBe(1)`, which can test how a runner handles failure.
+
 The rule compares repeated `+`, logical, conditional, template (with substitutions) and unary (`-`, `+`, `!`, `~`, `typeof`, `void`) expressions when every leaf is a primitive literal or a constant bound to one. `await name` on both sides reports for one plain name; inside another expression it counts only when that name is such a constant. Calls, `new`, tagged templates, updates, assignments and property reads inside these forms are not reported. A lazy thenable held in a name, such as a query builder, runs again on every `await`, so suppress an intentional determinism check. Assert an independently known result instead.
 
 ```ts
@@ -241,6 +245,8 @@ expect(user!.name).toBe("Alice");
 import { expect } from "vitest";
 import { screen } from "@testing-library/react";
 
+expect(() => expect(1).toBe(2)).toThrow();
+
 let current = "init";
 const before = current;
 current = nextName();
@@ -272,6 +278,10 @@ applies under both `eslint --fix` and `oxlint --fix` (including
   assertions (including variable-bound queries such as
   `const btn = screen.getByRole("button"); expect(btn).toBeDefined();`) rewrite
   their matcher to `.toBeInTheDocument()`.
+- The rule withholds fixes that remove an assertion in a locally referenced
+  helper or method, even when the caller's count is unknown. This protects
+  `expect.assertions(n)` and `expect.hasAssertions()`. The diagnostic remains.
+  Matcher replacements that keep the assertion are still available.
 - Otherwise, the autofix drops the `expect(...)` wrapper and keeps only the
   direct query call (`expect(screen.getByText("Save")).toBeDefined();` becomes
   `screen.getByText("Save");`).
@@ -283,8 +293,8 @@ applies under both `eslint --fix` and `oxlint --fix` (including
   `"jestDomSetup": true` so both ESLint and `oxlint --fix` rewrite direct and
   variable-bound assertions to `.toBeInTheDocument()`.
 - `getAllBy*` and `findAllBy*` never rewrite to `.toBeInTheDocument()` because
-  that matcher accepts a single element; they always drop the `expect(...)`
-  wrapper instead (for direct calls).
+  that matcher accepts a single element; they can drop the `expect(...)`
+  wrapper for direct calls when the count guard permits it.
 - `findBy*` and `findAllBy*` autofixes always preserve or insert `await` so a
   fix never leaves a floating promise. When the enclosing function is not
   `async`, the finding is reported without a fix.

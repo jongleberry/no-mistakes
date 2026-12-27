@@ -1,0 +1,11 @@
+rules:
+  - rule: github-actions-run-command-policy
+    scope: repository
+    options:
+      commands:
+        - command: [docker, run]
+          requireArgs: [--rm]
+  - rule: github-actions-docker-host-ports
+    scope: repository
+    options:
+      requireWorkspaceUser: true

@@ -119,3 +119,21 @@ fn only_sqlstatement_annotated_parameters_take_a_builder() {
         None
     );
 }
+
+#[test]
+fn bounded_search_respects_known_lengths_and_the_form_limit() {
+    let programs = load("bounded-search.ts");
+    let one = SiteArg::Array(vec![lit("one")]);
+    assert_eq!(
+        super::one(&programs, "bounded", &[one]),
+        "sql:SELECT 1 WHERE name LIKE $1"
+    );
+    super::throws(
+        &programs,
+        "bounded",
+        &[SiteArg::Array(vec![lit("one"), lit("two")])],
+    );
+    for name in ["large", "minimum"] {
+        super::fails(&programs, name, &[SiteArg::Scalar]);
+    }
+}

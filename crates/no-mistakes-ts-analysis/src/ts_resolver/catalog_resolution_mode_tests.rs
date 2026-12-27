@@ -67,3 +67,42 @@ fn lumora_missing_base_preserves_the_last_readable_node_emit_setting() {
     assert_eq!(emit.resolution_mode(), None);
     assert_eq!(config.resolution_mode(), None);
 }
+
+#[test]
+fn lumora_missing_base_conditions_separate_confirmed_and_possible() {
+    let root = lumora("conditions");
+    let mut builder = CatalogBuilder::new(&root, &[], &[], None, None);
+    let cases = [
+        ("tsconfig.json", &[][..], &[][..], &["alpha"][..]),
+        ("before-missing.json", &[], &[], &["alpha"]),
+        ("before-missing-bundler.json", &[], &[], &["alpha"]),
+        ("before-missing-node10.json", &[], &[], &[]),
+        ("before-missing-cleared.json", &[], &[], &[]),
+        ("settled-bundler.json", &["alpha"], &["alpha"], &[]),
+        ("settled-node10.json", &[], &[], &[]),
+    ];
+    for (file, expected_loaded, expected_confirmed, expected_possible) in cases {
+        let path = root.join(file);
+        let loaded = load_tsconfig_with_options(&path, None).unwrap();
+        let effective = builder.load_effective(&path).unwrap();
+        let config = CatalogConfig::automatic(path, effective, false, true);
+        let loaded_conditions: Vec<&str> = loaded
+            .custom_conditions
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let confirmed: Vec<&str> = config
+            .custom_conditions
+            .iter()
+            .map(String::as_str)
+            .collect();
+        let possible: Vec<&str> = config
+            .possible_custom_conditions
+            .iter()
+            .map(String::as_str)
+            .collect();
+        assert_eq!(loaded_conditions.as_slice(), expected_loaded, "{file}");
+        assert_eq!(confirmed.as_slice(), expected_confirmed, "{file}");
+        assert_eq!(possible.as_slice(), expected_possible, "{file}");
+    }
+}

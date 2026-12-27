@@ -204,3 +204,52 @@ fn wide_manifest_bump_preserves_every_package_route_and_reader() {
         std::fs::read_to_string(expected.join("audit.json")).unwrap()
     );
 }
+
+#[test]
+fn playwright_lockfile_import_covers_both_owners_in_either_package_order() {
+    let fixture = fixture_dir().with_file_name("playwright-package-order");
+    for case in ["alpha-only", "setup-first", "import-first"] {
+        let dir = crate::saved_fixture::materialize_path(&fixture.join("initial"));
+        let root = dir.path();
+        if case == "import-first" {
+            for file in ["setup.ts", "e2e/shared.spec.ts"] {
+                std::fs::copy(fixture.join(case).join(file), root.join(file)).unwrap();
+            }
+        }
+        git(root, &["init", "-b", "main"]);
+        git(root, &["config", "user.email", "test@test.com"]);
+        git(root, &["config", "user.name", "Test"]);
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-m", "initial"]);
+        // Alpha alone reaches only the first owner through its setup hook.
+        let bump = if case == "alpha-only" {
+            "alpha-only.yaml"
+        } else {
+            "after.yaml"
+        };
+        std::fs::copy(fixture.join(bump), root.join("pnpm-lock.yaml")).unwrap();
+        git(root, &["commit", "-am", "bump dependencies"]);
+        let out = Command::new(bin())
+            .args([
+                "tests",
+                "plan",
+                "playwright",
+                "--base",
+                "HEAD~1",
+                "--head",
+                "HEAD",
+                "--format",
+                "json",
+            ])
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{case}: {out:?}");
+        let expected = fixture.join("expected").join(format!("{case}.json"));
+        assert_eq!(
+            String::from_utf8(out.stdout).unwrap(),
+            std::fs::read_to_string(expected).unwrap(),
+            "{case}"
+        );
+    }
+}

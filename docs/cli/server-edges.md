@@ -16,16 +16,10 @@ an unresolved mount in a parent file.
 
 ### Sibling repositories
 
-A single inventory covers the analysis root. A repository cannot supply
-route or import evidence when it sits outside that inventory. Put the config
-in the common parent of `api`, `client` and `consumer` and use that parent as
-the root. Language directories are relative to it.
+A single inventory covers the analysis root. A repository outside that
+inventory cannot supply route or import evidence. Reporting the path as an
+error prevents an incomplete inventory from looking like proof that no
+clients call a route. A shared root lets server edges connect client calls
+in one repository to routes in another.
 
-```yaml
-tests:
-  go: { modules: [client, consumer] }
-  python: { packages: [api] }
-```
-
-With project routes configured under this same root, server edges can connect
-client calls in one repository to routes in another.
+See the [sibling repository setup](../../plugins/no-mistakes/skills/no-mistakes/references/monorepo-resolution.md).

@@ -8,3 +8,4 @@ app.register(load, { dir: join(__dirname, 'custom'), dirNameRoutePrefix: (_, nam
 app.register(load, { dir: join(__dirname, 'hooks'), autoHooks: true })
 app.register(load, { dir: join(__dirname, 'filtered'), ignoreFilter: /private/ })
 app.register(load, { dir: join(__dirname, 'shared'), encapsulate: false })
+app.register(load, { dir: join(__dirname, 'versions'), options: { prefix: '/api-' } })

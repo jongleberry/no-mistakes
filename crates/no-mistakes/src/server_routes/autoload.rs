@@ -34,7 +34,9 @@ pub(super) fn resolve(
             // An index excludes sibling modules. A mount without a path
             // also prevents the graph's unmounted local-path fallback.
             let enabled = plugin_enabled(child);
-            let skipped = (indexed.contains(folder) && !is_index(path)) || enabled == Some(false);
+            let skipped = (indexed.contains(folder) && !is_index(path))
+                || is_hook(path)
+                || enabled == Some(false);
             let prefix = load
                 .options
                 .as_ref()
@@ -111,6 +113,14 @@ fn group_candidates<'a>(
     (candidates, indexed)
 }
 
+fn is_hook(path: &Path) -> bool {
+    let Some(stem) = path.file_stem().and_then(|s| s.to_str()) else {
+        return false;
+    };
+    let name = stem.strip_prefix(['_', '.']).unwrap_or(stem);
+    name.eq_ignore_ascii_case("autohooks") || name.eq_ignore_ascii_case("auto_hooks")
+}
+
 fn is_index(path: &Path) -> bool {
     path.file_stem()
         .is_some_and(|name| name.eq_ignore_ascii_case("index"))
@@ -156,15 +166,25 @@ fn directory_prefix(relative: &Path, opts: &DirectoryOptions, child: &FileFacts)
             Some(value) => value.clone(),
             None => metadata("autoConfig")?.unwrap_or_default(),
         };
+        if base.ends_with('/') {
+            base.pop();
+        }
         let auto = metadata("autoPrefix")?;
+        let mut suffix = String::new();
         if opts.directories && (opts.append || auto.is_none()) {
             for segment in relative {
-                base = join_paths_for_matching(&base, segment.to_str()?);
+                suffix = join_paths_for_matching(&suffix, segment.to_str()?);
             }
         }
         if let Some(value) = auto {
-            base = join_paths_for_matching(&base, &value);
+            suffix = if suffix.is_empty() {
+                value
+            } else {
+                join_paths_for_matching(&suffix, &value)
+            };
         }
+        // Autoload concatenates the configured prefix and the selected suffix.
+        base.push_str(&suffix);
         base
     };
     if opts.params {

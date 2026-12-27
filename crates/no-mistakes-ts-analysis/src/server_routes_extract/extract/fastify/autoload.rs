@@ -98,6 +98,7 @@ fn directory_options(obj: &ObjectExpression<'_>) -> Option<DirectoryOptions> {
     // Custom discovery rules can remove a plugin altogether. Do not
     // present its local route as reachable without knowing the selection.
     for key in [
+        "autoHooksPattern",
         "ignoreFilter",
         "matchFilter",
         "ignorePattern",

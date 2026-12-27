@@ -8,9 +8,30 @@ pub(super) fn redirects_shell(command: &Command) -> bool {
     command.redirected_output && matches!(command.words.as_slice(), [word] if word.text == "exec")
 }
 
+pub(super) fn exclude_sends(
+    command: &Command,
+    args: &[Word],
+    depth: usize,
+    redirected: bool,
+    candidates: &mut Vec<super::operands::UrlOperand<'_>>,
+) {
+    if depth == 0
+        && !command.pipes_to_next
+        && !redirected
+        && !command.redirected_output
+        && super::options::dynamic_option("curl", args).is_none()
+        && !candidates
+            .iter()
+            .any(|operand| super::super::url::dynamic(operand.text))
+    {
+        let sent = sent_urls(args, candidates.len());
+        candidates.drain(..sent);
+    }
+}
+
 // An explicit method overrides the method implied by a request body.
 // Ambiguous transfers and response destinations stay in the download check.
-pub(super) fn sent_urls(args: &[Word], candidates: usize) -> usize {
+fn sent_urls(args: &[Word], candidates: usize) -> usize {
     let mut method = None;
     let mut body = false;
     let mut uploads = 0;

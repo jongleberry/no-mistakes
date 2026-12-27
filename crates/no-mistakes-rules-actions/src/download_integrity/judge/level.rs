@@ -116,16 +116,14 @@ impl Walk<'_> {
                 });
                 continue;
             }
-            if name == "curl"
-                && scope.depth == 0
-                && !command.pipes_to_next
-                && !redirected
-                && !command.redirected_output
-                && options::dynamic_option(&name, args).is_none()
-                && !candidates.iter().any(|operand| dynamic(operand.text))
-            {
-                let sent = super::curl::sent_urls(args, candidates.len());
-                candidates.drain(..sent);
+            if name == "curl" {
+                super::curl::exclude_sends(
+                    &command,
+                    args,
+                    scope.depth,
+                    redirected,
+                    &mut candidates,
+                );
             }
             let env = env.as_ref().and_then(|bindings| {
                 let original = if expanded.is_some() {

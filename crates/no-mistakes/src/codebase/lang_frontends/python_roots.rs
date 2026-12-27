@@ -94,7 +94,7 @@ pub(super) fn resolve(
         }
         resolved.insert(file.path.clone(), targets);
     }
-    initializers::link(facts, &resolved);
+    initializers::link(facts, &resolved, &packages);
     let gaps = gaps
         .into_iter()
         .map(|(message, file)| (file, message))

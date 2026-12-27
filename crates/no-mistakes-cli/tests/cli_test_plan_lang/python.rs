@@ -457,3 +457,10 @@ fn pytest_collects_tests_through_all_parent_packages() {
     let result = plan(&root, DEFAULT, "shop/registry.py", &[]);
     assert!(selected(&result).contains(&"shop/tests/test_smoke.py"), "{result}");
 }
+
+#[test]
+fn a_namespace_directory_still_loads_its_regular_parent() {
+    let root = fixture("issue-9922").with_file_name("namespace");
+    assert_traced(&root, DEFAULT, "shop/registry.py", &["tests/test_calc.py", "tests/test_namespace.py"]);
+    assert_eq!(paths(&root, DEFAULT, "dependencies", "tests/test_namespace.py"), ["shop/__init__.py", "shop/registry.py"]);
+}

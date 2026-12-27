@@ -36,7 +36,7 @@ pub(super) fn link(facts: &mut LangFactMap) {
         {
             let mut local = targets
                 .iter()
-                .filter(|(package, _)| package == &file.package);
+                .filter(|(package, _)| targets.len() == 1 || package == &file.package);
             if let Some((_, path)) = local.next() {
                 if local.next().is_none() && path != &file.path {
                     file.resolved_imports.push(path.clone());

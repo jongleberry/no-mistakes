@@ -72,7 +72,7 @@ fn emit_lang_edges(
                 let targets: BTreeSet<_> = names.values().flatten().collect();
                 push_file_edges(edges, &file.path, targets, ref_kind, interner);
             }
-        } else {
+        } else if ref_kind != EdgeKind::PhpUse {
             references.emit(source, edges);
         }
     }

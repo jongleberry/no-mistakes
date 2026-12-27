@@ -81,7 +81,7 @@ fn parse_php_file(
         },
         declarations: classes,
         declaration_lines,
-        references: Vec::new(),
+        references: extract_named(&text, php_use_re()),
         route_handlers: http::extract_php_routes(&text, laravel, symfony),
         routes: Vec::new(),
         http_calls: super::http_clients::extract_php(&text),

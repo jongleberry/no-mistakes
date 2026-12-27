@@ -135,6 +135,17 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
 }
 
 #[test]
+fn php_use_requires_a_matching_full_class_name() {
+    let root = fixture("issue-9925");
+    let file = "src/Utils/DateTime.php";
+    assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", file),
+        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php"]
+    );
+}
+
+#[test]
 fn python_helper_plans_keep_the_requested_scope() {
     let root = fixture("python-test-helpers");
     let changed = "tests/factories.py";
@@ -419,14 +430,4 @@ fn ignored_changed_python_tests_include_their_helpers() {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
-}
-
-#[test]
-fn php_use_requires_a_matching_full_class_name() {
-    let root = fixture("issue-9925");
-    let file = "src/Utils/DateTime.php";
-    assert_eq!(
-        paths(&root, DEFAULT, "dependents", file),
-        ["composer.json", "src/Other/LocalClock.php"]
-    );
 }

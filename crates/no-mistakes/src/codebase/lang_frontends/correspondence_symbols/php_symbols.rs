@@ -89,6 +89,25 @@ fn collect_namespace(
             }
         }
         walk(node, |node| {
+            if node.kind() == "use_declaration" {
+                for part in children(node) {
+                    let value = text(part, source);
+                    let target = match part.kind() {
+                        "name" => imported
+                            .get(&value.to_ascii_lowercase())
+                            .cloned()
+                            .unwrap_or_else(|| qualified(namespace, value)),
+                        "qualified_name" | "relative_name" => {
+                            let Some(name) = resolve_qualified(namespace, value, &imported) else {
+                                continue;
+                            };
+                            name
+                        }
+                        _ => continue,
+                    };
+                    symbols.php_imports.insert(target);
+                }
+            }
             let names: Vec<_> = match node.kind() {
                 "object_creation_expression"
                 | "class_constant_access_expression"
@@ -135,6 +154,7 @@ fn resolve_qualified(
 }
 
 fn qualified(namespace: &str, name: &str) -> String {
+    let namespace = namespace.replace('\\', ".");
     let name = name.replace('\\', ".");
     if namespace.is_empty() {
         name.to_ascii_lowercase()

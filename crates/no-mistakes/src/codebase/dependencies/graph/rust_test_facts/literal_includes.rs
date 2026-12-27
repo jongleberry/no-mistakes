@@ -50,7 +50,6 @@ pub(super) fn classify_failed(
         }
         if plan_mode
             && !entries.contains(file.as_path())
-            && file.file_name().is_none_or(|name| name != "build.rs")
             && file
                 .ancestors()
                 .find(|dir| packages.contains_key(*dir))

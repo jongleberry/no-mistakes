@@ -6,6 +6,7 @@ use anyhow::Result;
 use std::path::Path;
 
 pub(super) fn from_facts(
+    root: &Path,
     config: &NoMistakesConfig,
     path: &Path,
     visible: &crate::fx::PathSet,
@@ -55,7 +56,12 @@ pub(super) fn from_facts(
                 .filter(|policy| !policy.include.is_empty())
                 .map(|policy| {
                     let include = policy.include.clone();
-                    (include, Vec::new(), policy.exclude.clone(), Default::default())
+                    (
+                        include,
+                        Vec::new(),
+                        policy.exclude.clone(),
+                        Default::default(),
+                    )
                 })
                 .unwrap_or_else(|| {
                     (
@@ -66,6 +72,7 @@ pub(super) fn from_facts(
                         project.any_folder.clone(),
                     )
                 });
+            let aliases = crate::codebase::rules::runtime_aliases::Aliases::new(root, &project);
             let name = project.policy_name.clone();
             // The runner parser has already applied extends, independent config
             // files, explicit empty overrides, and project-relative resolution.
@@ -80,6 +87,7 @@ pub(super) fn from_facts(
                 .collect::<Vec<_>>();
             let data = |include: &[String], exclude: &[String], unproven| {
                 Ok(ConfigSetupData {
+                    aliases: Some(aliases.clone()),
                     workspace: project.workspace,
                     filter: TestFilter {
                         alternatives: Vec::new(),
@@ -105,8 +113,44 @@ pub(super) fn from_facts(
             .filter(|(include, _)| !include.is_empty())
             .map(|(include, exclude)| data(include, exclude, true));
             std::iter::once(data(&include, &exclude, false))
+                .chain(
+                    project
+                        .additional_suites
+                        .iter()
+                        .map(|suite| data(&suite.include, &suite.exclude, false)),
+                )
                 .chain(possible)
                 .collect::<Vec<_>>()
         })
         .collect::<Result<Vec<_>>>()
+}
+
+/// Return whether a written include displaces the default names. Complete
+/// projects already carry their effective patterns and setup contexts.
+pub(super) fn fallback_patterns(
+    root: &Path,
+    configs: &[super::ConfigFile],
+    facts: &RunnerConfigFacts,
+    fallback: &mut crate::codebase::testing_analysis::integration::WrittenPatterns,
+) -> bool {
+    let mut names_tests = false;
+    for file in configs
+        .iter()
+        .filter(|file| file.runner == super::discovery::Runner::Vitest)
+    {
+        // from_facts validated each config before building the setup contexts.
+        let config = &facts[&file.path];
+        let patterns = &config.vitest_patterns;
+        let base = file.path.parent().unwrap_or(root);
+        let normalize =
+            |globs: &[String]| super::normalize_matcher_patterns(root, base, globs.to_vec());
+        names_tests |= !patterns.include.is_empty();
+        // Conditional exports may have no effective project. Keep their
+        // written test literals alongside the incomplete-project diagnostic.
+        if !config.unresolved_vitest.is_empty() {
+            fallback.include.extend(normalize(&patterns.include));
+        }
+        fallback.exclude.extend(normalize(&patterns.exclude));
+    }
+    names_tests
 }

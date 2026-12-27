@@ -155,7 +155,7 @@ test("calls git and gh with argument lists", () => {
   assert.deepEqual(source.description(101), { body: "", bot: false });
   assert.deepEqual(timeouts, [undefined, 60_000]);
   assert.deepEqual(calls, [
-    ["git", "log", "--reverse", "--format=%h%x09%s", "refs/tags/v1.0.0..refs/tags/v1.1.0", "--", "/repo"],
+    ["git", "log", "--reverse", "--format=%h%x09%s", "refs/tags/v1.0.0..refs/tags/v1.1.0", "--", ":(exclude)packages/eslint-plugin-no-mistakes", "/repo"],
     [
       "gh",
       "api",
@@ -172,4 +172,21 @@ test("exits 1 with the usage when run with no arguments", () => {
   const result = spawnSync(process.execPath, [script], { encoding: "utf8" });
   assert.equal(result.status, 1);
   assert.match(result.stderr, /^usage: release-notes\.mts/);
+});
+
+test("plugin tags select plugin history and split mixed entries", (t) => {
+  const file = outputFile(t);
+  const source = gitHubSource("/repo", (cmd, args) => {
+    if (cmd === "gh") return JSON.stringify({ body: read("mixed.md"), bot: false });
+    assert.equal(args.at(-1), "packages/eslint-plugin-no-mistakes");
+    assert.equal(args.at(-3), "refs/tags/v0.118.0..refs/tags/eslint-plugin-no-mistakes-v0.119.0");
+    return "a1\tfeat: mixed (#10)\nb2\tchore(release): eslint-plugin-no-mistakes-v0.119.0\n";
+  });
+  const { err } = releaseNotes(["v0.118.0", "eslint-plugin-no-mistakes-v0.119.0", file], source);
+  assert.equal(err, "");
+  assert.match(readFileSync(file, "utf8"), /Plugin entry/);
+  assert.doesNotMatch(readFileSync(file, "utf8"), /CLI entry/);
+  releaseNotes(["0.118.0", "0.119.0", file], saved(() => read("mixed.md")));
+  assert.doesNotMatch(readFileSync(file, "utf8"), /Plugin entry/);
+  assert.match(readFileSync(file, "utf8"), /CLI entry/);
 });

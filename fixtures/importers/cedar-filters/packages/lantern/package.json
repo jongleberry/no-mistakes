@@ -1,0 +1,6 @@
+{
+  "name": "@cedar/lantern",
+  "exports": {
+    ".": "./index.ts"
+  }
+}

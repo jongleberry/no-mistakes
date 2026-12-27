@@ -73,6 +73,11 @@ Key flags:
 - `--changed-file <FILE>` — explicit changed file path; repeatable.
 - `--changed-files <FILE>` — path to a file containing one changed path per line.
 - `--base <REF>` / `--head <REF>` — compute changed files from a git diff.
+  For a directory `main` change, check the importing file’s effective
+  `paths` and `baseUrl`, including inherited settings and nested overrides.
+  Compare directory imports with imports by package name. A resolved root
+  export must exist at both revisions to shield the latter. Check configured
+  triggers separately. They still match the changed manifest.
   For pnpm, inspect `selected_tests[].reasons[].path[0]` for the changed
   peer when only a resolved peer suffix differs and a workspace directly
   resolves the old or new peer version. Check the carrying package's
@@ -581,6 +586,13 @@ no-mistakes tests impact src/utils.mts --format paths
 
 Pass `--symbols`, then `file#symbol`, to start from an export. A `file#symbol`
 entrypoint without `--symbols` is an error.
+
+In native plans, `untraced-deleted-file` means the planner could not determine
+which tests used a deleted source, helper, manifest, lockfile or fixture.
+The generic `deleted-file` warning only records that the file was removed.
+Check the selected targets and fallback scope. Run any affected packages
+that are missing, or remove the limit and run the full suite. If the plan
+already covers the suite, no extra run is needed.
 
 For `tests impact` and `tests plan --entrypoint`, inspect `warnings` before
 treating an empty selection as conclusive. `unknown-changed-file` means that

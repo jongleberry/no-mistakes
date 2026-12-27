@@ -1,0 +1,43 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "thistle": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "packages/sprig/index.js",
+          "line": 1,
+          "message": "packages/sprig/index.js is not runtime-reachable from configured entrypoints: garden.test.js",
+          "rule": "required-entrypoint-reachability",
+          "sourceLine": "import { readdirSync } from \"node:fs\";",
+          "target": "garden.test.js"
+        }
+      ],
+      "skippedRules": [
+        {
+          "reason": "excluded-by-only",
+          "rule": "forbidden-dependencies",
+          "selector": "required-entrypoint-reachability"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-live-repository-scan",
+          "selector": "required-entrypoint-reachability"
+        },
+        {
+          "reason": "excluded-by-only",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "selector": "required-entrypoint-reachability"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

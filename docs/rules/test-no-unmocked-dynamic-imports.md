@@ -24,6 +24,11 @@ mock set, including setup and manual mocks.
 Mocking a dynamic target in one test does not cover the same source import
 when another selected test reaches it without that mock.
 
+Vitest coverage patterns do not make a source file a test. If a test mocks a
+dynamic import in that source, including the source in coverage does not
+create a second, unmocked execution. Type tests and benchmarks count under
+their own suite patterns.
+
 Scoping the rule to a project limits which tests it checks. Production files of
 that project stay production files, for this rule and for every other rule and
 command.

@@ -8,23 +8,25 @@ use crate::config::v2::Unanalyzable;
 use crate::fx::FxHashMap;
 use anyhow::Result;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rules_testing::test_no_unmocked_dynamic_imports::setups::Execution;
 use rayon::prelude::*;
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 pub(super) struct PreparedTest {
     pub(super) file: PathBuf,
-    pub(super) contexts: Vec<Vec<PathBuf>>,
+    pub(super) contexts: Vec<Execution>,
     pub(super) setup_needed: bool,
 }
 
 pub(super) struct Prepared {
     pub(super) tests: Vec<PreparedTest>,
-    pub(super) mocks: FxHashMap<Vec<PathBuf>, HashSet<PathBuf>>,
+    pub(super) mocks: FxHashMap<Execution, HashSet<PathBuf>>,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
 
 pub(super) struct Request<'a> {
+    pub(super) projections: &'a super::projections::Projections,
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) root: &'a Path,
     pub(super) test_files: Vec<PathBuf>,
@@ -41,17 +43,13 @@ pub(super) struct Request<'a> {
 }
 
 pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
-    let tests = request
+    let mut tests = request
         .test_files
         .into_iter()
         .map(|file| {
             let rel_path = crate::codebase::ts_source::relative_slash_path(request.root, &file);
             PreparedTest {
-                contexts: config::setup_contexts_for_test_precomputed(
-                    &rel_path,
-                    request.setup_data,
-                    request.selected,
-                ),
+                contexts: config::executions(&rel_path, request.setup_data, request.selected),
                 setup_needed: needs_setup_mocks(request.shared, &file, request.defer_suppression),
                 file,
             }
@@ -68,11 +66,22 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
     // Warm all graph traversals before the parallel per-test loop.
     let mut pairs = unique
         .into_par_iter()
-        .map(|files| {
+        .map(|execution| {
+            let projection = request.projections.select(
+                request.graph,
+                request.setup_data,
+                execution.project,
+                request.resolver,
+            );
+            let runtime = projection
+                .edges
+                .as_deref()
+                .unwrap_or_else(|| request.graph.test_runtime_overlay());
             let outcome = setup_mocks::with_facts(setup_mocks::Request {
                 audit: request.audit,
                 root: request.root,
-                setup_files: &files,
+                setup_files: &execution.files,
+                runtime,
                 resolver: request.resolver,
                 graph: request.graph,
                 graph_files: request.graph_files,
@@ -81,14 +90,23 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
                 low: request.low,
                 unanalyzable: request.unanalyzable,
             })?;
-            Ok((files, outcome))
+            let known = super::per_test::helper_mocks::registrations_known(
+                runtime,
+                &request.projections.gaps,
+                &outcome.reached,
+            );
+            Ok((execution, outcome, known))
         })
         .collect::<Result<Vec<_>>>()?;
     pairs.sort_by(|left, right| left.0.cmp(&right.0));
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut uncertain = HashSet::new();
     let mocks = pairs
         .into_iter()
-        .map(|(files, outcome)| {
+        .map(|(files, outcome, known)| {
+            if !known {
+                uncertain.insert(files.clone());
+            }
             diagnostics.findings.extend(outcome.diagnostics.findings);
             diagnostics
                 .advisories
@@ -96,6 +114,12 @@ pub(super) fn prepare(request: Request<'_>) -> Result<Prepared> {
             (files, outcome.mocks)
         })
         .collect();
+    // An unread setup helper may register mocks for any import in this execution.
+    for test in &mut tests {
+        if test.setup_needed {
+            test.contexts.retain(|context| !uncertain.contains(context));
+        }
+    }
     Ok(Prepared {
         tests,
         mocks,

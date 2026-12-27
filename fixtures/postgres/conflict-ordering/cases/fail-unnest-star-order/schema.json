@@ -1,0 +1,44 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "tables": {
+    "shipment_parts": {
+      "indexes": {
+        "shipment_parts_key": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "keys": [
+            {
+              "expression": "shipment_id",
+              "descending": false,
+              "nullsFirst": false
+            },
+            {
+              "expression": "revision",
+              "descending": false,
+              "nullsFirst": false
+            },
+            {
+              "expression": "part_id",
+              "descending": false,
+              "nullsFirst": false
+            }
+          ],
+          "includedColumns": [],
+          "predicate": null
+        }
+      },
+      "uniqueConstraints": {},
+      "primaryKey": null
+    }
+  },
+  "views": {},
+  "enums": {},
+  "extensions": {},
+  "functions": {},
+  "policies": {}
+}

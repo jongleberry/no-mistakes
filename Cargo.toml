@@ -119,6 +119,17 @@ opt-level = 2
 [profile.dev.package.cpd-core]
 opt-level = 2
 
+# The repository self-check spends much of its debug CPU time normalizing
+# paths, applying rule filters and extracting TypeScript bindings.
+[profile.dev.package.no-mistakes-invocation]
+opt-level = 2
+
+[profile.dev.package.no-mistakes-rule-kernel]
+opt-level = 2
+
+[profile.dev.package.no-mistakes-ts-facts]
+opt-level = 2
+
 [profile.test]
 debug = 0
 

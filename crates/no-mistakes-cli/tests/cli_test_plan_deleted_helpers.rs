@@ -4,20 +4,27 @@ use serde_json::Value;
 
 fn plan_diff(framework: &str, subdir: &str, diff: &str) -> Value {
     let root = fixture("lang-deleted-test-helpers").join(subdir);
-    let output = run(&[
+    plan_diff_in(framework, &root, diff, &[])
+}
+
+fn plan_diff_in(framework: &str, root: &std::path::Path, diff: &str, extra: &[&str]) -> Value {
+    let diff_path = root.join(diff);
+    let mut args = vec![
         "tests",
         "plan",
         framework,
         "--root",
         root.to_str().unwrap(),
         "--diff",
-        root.join(diff).to_str().unwrap(),
+        diff_path.to_str().unwrap(),
         "--format",
         "json",
-    ]);
+    ];
+    args.extend_from_slice(extra);
+    let output = run(&args);
     assert!(
         output.status.success(),
-        "{framework}/{subdir}/{diff}: {}",
+        "{framework}/{diff}: {}",
         String::from_utf8_lossy(&output.stderr)
     );
     serde_json::from_str(&stdout(&output)).unwrap()
@@ -238,6 +245,54 @@ fn deleted_helper_in_untested_package_warns_in_json_and_paths_stderr() {
             stderr.contains(deleted) && stderr.contains("could not be determined"),
             "{framework}: expected stderr warning for {deleted}, got: {stderr:?}"
         );
+    }
+}
+
+#[test]
+fn deleted_python_helper_selects_its_package_and_all_keeps_deletion_warnings() {
+    assert_helper_fallback(
+        "python",
+        "python-nested",
+        "delete-helper.diff",
+        "app/tests/support/factory.py",
+        "app/tests/test_app.py",
+    );
+    assert_deleted_test_clean("python", "python-nested", "delete-test.diff");
+    let root = fixture("lang-deleted-test-helpers").join("python-nested");
+    let plan = plan_diff_in(
+        "python",
+        &root,
+        "delete-source.diff",
+        &["--environment", "all"],
+    );
+    assert!(has_deleted_warning(&plan, "app/plum.py"), "{plan:#}");
+    assert_eq!(
+        selected(&plan),
+        ["app/tests/test_app.py", "orchard/tests/test_orchard.py"]
+    );
+    assert_eq!(plan["groups"][0]["type"], "all");
+}
+
+#[test]
+fn cargo_deleted_entry_retains_package_selection_without_unknown_users_warning() {
+    for diff in ["delete-test.diff", "delete-main.diff"] {
+        let plan = plan_diff("cargo", "cargo-nested", diff);
+        assert_eq!(selected(&plan), ["bakery/tests/loaf_test.rs"]);
+        assert_eq!(plan["warnings"], serde_json::json!([]));
+    }
+}
+
+#[test]
+fn cargo_disabled_discovery_distinguishes_helpers_from_declared_entries() {
+    let helper = plan_diff("cargo", "cargo-nested", "delete-disabled-helper.diff");
+    assert!(
+        has_deleted_warning(&helper, "pantry/tests/loaf_factory.rs"),
+        "{helper:#}"
+    );
+    let entry = plan_diff("cargo", "cargo-nested", "delete-explicit.diff");
+    assert_eq!(entry["warnings"], serde_json::json!([]));
+    for plan in [&helper, &entry] {
+        assert_eq!(selected(plan), ["pantry/tests/flour_test.rs"]);
     }
 }
 

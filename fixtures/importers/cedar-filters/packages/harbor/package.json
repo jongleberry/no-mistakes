@@ -1,0 +1,6 @@
+{
+  "name": "@cedar/harbor",
+  "dependencies": {
+    "@cedar/lantern": "workspace:*"
+  }
+}

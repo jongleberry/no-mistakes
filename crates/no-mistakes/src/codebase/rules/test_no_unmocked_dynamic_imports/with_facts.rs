@@ -15,6 +15,7 @@ mod entrypoints;
 mod graph;
 pub use entrypoints::{check_with_facts, check_with_prepared_facts};
 mod per_test;
+mod projections;
 mod receivers;
 mod request;
 mod runner_configs;
@@ -96,7 +97,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     let mut test_files = matching_test_files_with_filter(root, &files, prepared.test_filter());
     test_files.retain(|file| !prepared.setups_unknown(root, file));
     let audit = receivers::ReceiverAudit::default();
+    let projections = projections::Projections::default();
     let prepared_contexts = setup_contexts::prepare(setup_contexts::Request {
+        projections: &projections,
         audit: &audit,
         root,
         test_files,
@@ -113,7 +116,6 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
     })?;
     let empty_mocks = HashSet::new();
 
-    let dependency_cache: DashMap<PathBuf, Arc<Vec<PathBuf>>> = DashMap::new();
     let named_roots = reachable::named_roots(root, config, &files);
 
     let per_test =
@@ -124,11 +126,12 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                 .map(|test| {
                     test.contexts
                         .into_iter()
-                        .map(|setup_files| {
+                        .map(|execution| {
+                            let projection = projections.select(graph, prepared.setup_data(), execution.project, &resolver);
                             let setup_mocks = if test.setup_needed {
                                 prepared_contexts
                                     .mocks
-                                    .get(&setup_files)
+                                    .get(&execution)
                                     .expect("setup mocks were precomputed")
                             } else {
                                 &empty_mocks
@@ -145,7 +148,8 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                                     manual_mocks: &manual_mocks,
                                     setup_mocks,
                                     shared,
-                                    dependency_cache: &dependency_cache,
+                                    dependency_cache: &projection.cache,
+                                    runtime: projection.edges.as_deref().map(|edges| (edges, &projections.gaps)),
                                     defer_suppression,
                                     named_roots: &named_roots,
                                 },
@@ -158,6 +162,9 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         })?;
 
     let mut diagnostics = prepared_contexts.diagnostics;
+    for file in projections.gaps {
+        diagnostics.unanalyzable(effort.unanalyzable, super::super::runtime_aliases::finding(root, super::RULE_ID, &file));
+    }
     for finding in audit.findings(root, graph, shared) {
         diagnostics.unanalyzable(effort.unanalyzable, finding);
     }

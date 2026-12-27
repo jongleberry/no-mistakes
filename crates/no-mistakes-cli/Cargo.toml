@@ -17,12 +17,14 @@ workspace = true
 test = false
 
 [features]
-default = ["mermaid-validation"]
+default = ["mermaid-validation", "cli-jemalloc"]
+cli-jemalloc = ["dep:no-mistakes-invocation", "no-mistakes-invocation/cli-jemalloc"]
 mermaid-validation = ["no-mistakes-core/mermaid-validation"]
 test-support = ["no-mistakes-core/test-support"]
 test-instrumentation = ["no-mistakes-core/test-instrumentation"]
 
 [dependencies]
+no-mistakes-invocation = { workspace = true, optional = true }
 ruff_python_ast = "0.0.25"
 ruff_text_size = "0.0.25"
 tree-sitter = "=0.27.3"

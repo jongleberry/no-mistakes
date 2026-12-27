@@ -35,6 +35,7 @@ impl DepGraph {
             vitest_setup_projects: Vec::new(),
             playwright_owners: Default::default(),
             effective_edges: OnceLock::new(),
+            test_runtime: OnceLock::new(),
             go: Default::default(),
             swift_warnings: Vec::new(),
             launch_gaps: Vec::new(),

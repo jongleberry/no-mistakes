@@ -1,6 +1,7 @@
-use super::super::tests::{setup_files, test_filter};
+use super::super::tests::{config_files, setup_files, test_filter};
 use super::super::discovery;
-use super::{config_files, NoMistakesConfig, PathBuf};
+use super::PathBuf;
+use crate::config::v2::NoMistakesConfig;
 #[test]
 fn explicit_config_files_skip_default_discovery() {
     let root = crate::codebase::ts_resolver::normalize_path(

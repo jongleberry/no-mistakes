@@ -429,7 +429,7 @@ fn savepoints_and_discard_become_session_events() {
     .unwrap();
     let mut events = Vec::new();
     for statement in &statements {
-        record(statement, 1, &mut events);
+        record(statement, 1, 0, &mut events);
     }
     assert!(
         matches!(

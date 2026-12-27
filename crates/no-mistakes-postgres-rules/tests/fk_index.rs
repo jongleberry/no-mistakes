@@ -141,3 +141,18 @@ fn missing_overlay_source_is_unanalyzable() {
         "{findings:?}"
     );
 }
+
+#[test]
+fn only_executed_column_constraints_cover_foreign_keys() {
+    let (root, facts) = load_scenario("conditional-column");
+    let findings = fk_index::evaluate(
+        &root,
+        &[&facts],
+        &FsSources,
+        &Options::default(),
+        false,
+        &HistoryCache::default(),
+    );
+    let targets: Vec<_> = findings.iter().map(|f| f.target.as_deref()).collect();
+    assert_eq!(targets, [Some("b.a_id"), Some("c.a_id")], "{findings:#?}");
+}

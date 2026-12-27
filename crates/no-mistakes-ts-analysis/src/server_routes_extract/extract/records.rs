@@ -41,10 +41,20 @@ impl ServerRouteVisitor<'_> {
         let Some(binding) = object_identifier(object) else {
             return;
         };
+        let framework = self.framework_for(&binding);
         if self.const_strings.is_search_params(&binding) {
             return;
         }
-        let mut paths = self.route_args(&call.arguments, self.is_koa_router(&binding));
+        let mut paths = self.route_args(&call.arguments, framework == Framework::KoaRouter);
+        // A saved app.route(path) takes a handler alone. Its path comes
+        // from the binding, whereas a lookup supplies the key directly.
+        if method == "get"
+            && call.arguments.len() == 1
+            && !paths.is_empty()
+            && matches!(framework, Framework::Express | Framework::Heuristic)
+        {
+            return;
+        }
         if paths.is_empty()
             && self
                 .facts
@@ -186,12 +196,5 @@ impl ServerRouteVisitor<'_> {
             .get(binding)
             .map(|binding| binding.framework)
             .unwrap_or(Framework::Heuristic)
-    }
-
-    fn is_koa_router(&self, binding: &str) -> bool {
-        self.facts
-            .bindings
-            .get(binding)
-            .is_some_and(|binding| binding.framework == Framework::KoaRouter)
     }
 }

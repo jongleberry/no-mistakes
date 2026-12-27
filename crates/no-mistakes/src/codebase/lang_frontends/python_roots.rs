@@ -1,8 +1,7 @@
 //! Resolves absolute Python imports that a repository-relative module name misses.
 //!
 //! `shop.pricing` can live in `src/shop/pricing.py`, in a service folder, or in
-//! another configured package. Python searches import roots, so this derives the
-//! roots of each configured package and looks the written name up in them.
+//! another configured package. Search the import roots of each package.
 
 use super::super::facts::LangFactMap;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -13,8 +12,8 @@ use std::path::{Path, PathBuf};
 mod gaps;
 use gaps::{ambiguous, missing_root, module_files, unconfigured, Holders};
 
-struct Package {
-    name: String,
+pub(super) struct Package {
+    pub(super) name: String,
     dir: PathBuf,
     /// Import roots. The flag marks a root whose own `.py` files are top-level
     /// modules. Elsewhere `import redis` beside a `redis.py` means the library.
@@ -28,7 +27,7 @@ pub(super) fn resolve(
     names: &[String],
     absolute: &FxHashSet<String>,
     facts: &mut LangFactMap,
-) -> (super::names::Modules, Vec<(PathBuf, String)>) {
+) -> (super::names::Modules, Vec<(PathBuf, String)>, Vec<Package>) {
     let regular: FxHashSet<&Path> = all_files
         .iter()
         .filter(|path| path.ends_with("__init__.py"))
@@ -101,7 +100,7 @@ pub(super) fn resolve(
         .into_iter()
         .map(|(message, file)| (file, message))
         .collect();
-    (resolved, gaps)
+    (resolved, gaps, packages)
 }
 
 fn packages(
@@ -168,7 +167,12 @@ fn packages(
 impl Package {
     /// The package's files that `import` can name. Another package's top-level
     /// modules are left out: `import redis` there means the library.
-    fn find<'a>(&self, facts: &'a LangFactMap, import: &str, own: bool) -> BTreeSet<&'a PathBuf> {
+    pub(super) fn find<'a>(
+        &self,
+        facts: &'a LangFactMap,
+        import: &str,
+        own: bool,
+    ) -> BTreeSet<&'a PathBuf> {
         self.roots
             .iter()
             .filter_map(|(dir, modules)| {

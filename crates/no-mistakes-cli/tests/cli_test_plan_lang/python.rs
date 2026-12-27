@@ -146,8 +146,12 @@ fn django_reports_unresolved_mounts_and_patterns() {
     }
     assert!(warnings.contains("Unresolved Django URL pattern"), "{warnings}");
     let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(routes.len(), 8, "{routes:?}");
-    for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator", "/named", "/v1/nested"] {
+    assert!(warnings.contains("Unresolved Django include: app.extra_urls"), "{warnings}");
+    let http = paths(&root, DEFAULT, "dependencies", "detail.ts");
+    assert!(http.iter().any(|p| p == "app/nested.py"), "{http:?}");
+    assert_eq!(routes.len(), 16, "{routes:?}");
+    for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator", "/named", "/v1/nested",
+        "/worker", "/added", "/extended", "/more", "/items", "/items/*", "/remote", "/remote/*"] {
         assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }

@@ -8,7 +8,7 @@ use std::collections::BTreeMap;
 mod conditional;
 #[path = "django_mount.rs"]
 mod mounts;
-pub(crate) use mounts::mount;
+pub(in crate::codebase::lang_frontends::python) use mounts::mount;
 
 #[derive(Default, Clone)]
 pub(crate) struct Urls {
@@ -126,7 +126,12 @@ impl Reader<'_> {
         let view = args.get(1)?;
         let path = format!("{prefix}{resource}");
         self.route(call, path.clone(), view);
-        self.route(call, format!("{path}/:pk"), view);
+        let detail = if resource.is_empty() {
+            format!("{prefix}:pk")
+        } else {
+            format!("{path}/:pk")
+        };
+        self.route(call, detail, view);
         Some(())
     }
 

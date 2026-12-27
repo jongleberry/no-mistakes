@@ -16,8 +16,12 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                     reader.assign(id.id.as_str(), &a.value);
                 }
             }
-            Stmt::AugAssign(a) if name(&a.target) == Some("urlpatterns") => {
-                reader.patterns(&a.value, "");
+            Stmt::AugAssign(a) => {
+                if let Expr::Name(target) = a.target.as_ref() {
+                    let value =
+                        (a.op == ruff_python_ast::Operator::Add).then_some(a.value.as_ref());
+                    reader.mutate(target.id.as_str(), value, a);
+                }
             }
             Stmt::Expr(e) => {
                 let Expr::Call(call) = e.value.as_ref() else {
@@ -26,17 +30,20 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
                 let Expr::Attribute(method) = call.func.as_ref() else {
                     continue;
                 };
-                if name(&method.value) == Some("urlpatterns") {
-                    match (method.attr.as_str(), call.arguments.args.as_ref()) {
-                        ("append" | "extend", [value]) => reader.patterns(value, ""),
-                        _ => reader.gap(call),
-                    }
-                } else if method.attr.as_str() == "register" {
-                    if let Some(router) =
-                        name(&method.value).and_then(|key| reader.routers.get_mut(key))
-                    {
+                let Expr::Name(target) = method.value.as_ref() else {
+                    continue;
+                };
+                let key = target.id.as_str();
+                if method.attr.as_str() == "register" {
+                    if let Some(router) = reader.routers.get_mut(key) {
                         router.push(call);
                     }
+                } else {
+                    let value = match (method.attr.as_str(), call.arguments.args.as_ref()) {
+                        ("append" | "extend", [value]) => Some(value),
+                        _ => None,
+                    };
+                    reader.mutate(key, value, call);
                 }
             }
             _ => conditional::check(stmt, &mut reader),
@@ -46,6 +53,26 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
 }
 
 impl<'a> Reader<'a> {
+    fn mutate(&mut self, key: &'a str, value: Option<&Expr>, node: &impl super::Ranged) {
+        let saved = if key == "urlpatterns" {
+            None
+        } else {
+            let Some(list) = self.lists.remove(key) else {
+                return;
+            };
+            Some(std::mem::replace(&mut self.result, list))
+        };
+        if let Some(value) = value {
+            self.patterns(value, "");
+        } else {
+            self.gap(node);
+        }
+        if let Some(saved) = saved {
+            self.lists
+                .insert(key, std::mem::replace(&mut self.result, saved));
+        }
+    }
+
     fn assign(&mut self, key: &'a str, value: &Expr) {
         self.routers.remove(key);
         if let Expr::Call(call) = value {

@@ -60,7 +60,6 @@ pub(crate) fn collect_python_facts(
     for (path, error) in sources.unread_sources(|_, unread| unread == language) {
         sources.record_python_error(&path, error);
     }
-    http::mount(&mut facts, urls.into_iter().collect(), &roots, root);
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,
@@ -70,8 +69,9 @@ pub(crate) fn collect_python_facts(
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
     sources.record_unknown_fixture_users(unknown_users);
     let absolute = absolute.into_iter().collect();
-    let (modules, mut gaps) =
+    let (modules, mut gaps, packages) =
         roots::resolve(root, all_files, &roots, packages, &absolute, &mut facts);
+    http::mount(&mut facts, urls.into_iter().collect(), &packages);
     let bindings = bindings.into_iter().collect();
     names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));

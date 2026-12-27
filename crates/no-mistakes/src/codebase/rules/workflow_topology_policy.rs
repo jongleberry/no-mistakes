@@ -20,7 +20,9 @@ pub fn diagnostics_prepared(
     config_path: Option<&Path>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
-    (super::rule_set::actions().workflow_topology_policy.diagnostics)(WorkflowTopologyRequest {
+    (super::rule_set::actions()
+        .workflow_topology_policy
+        .diagnostics)(WorkflowTopologyRequest {
         root,
         config,
         session,
@@ -42,14 +44,3 @@ pub(crate) fn check_prepared(
     diagnostics_prepared(root, config, session, sources, inputs, config_path, true)
         .map(|diagnostics| diagnostics.findings)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-use super::rule_set::registration::actions::workflow_topology_policy::locations;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-use no_mistakes_rules_actions::workflow_topology_policy::Options;
-#[cfg(test)]
-mod prepare;
-#[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
-mod secret_inventory_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

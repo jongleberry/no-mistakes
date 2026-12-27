@@ -35,7 +35,7 @@ impl ImportResolver<'_> {
                 importing_file,
                 visible_files,
                 load,
-                &[],
+                self.custom_conditions(),
                 || resolver_target.is_some(),
             );
             if kind == ImportKind::Type && resolver_target.is_none() && workspace_target.is_none() {
@@ -135,6 +135,7 @@ impl ImportResolver<'_> {
             specifier,
             policy,
             load,
+            conditions: self.custom_conditions.clone(),
             workspace: workspace.projection_key(),
         }
     }

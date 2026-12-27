@@ -1517,3 +1517,22 @@ reported, and they are never omitted.
 - [`test-no-unmocked-dynamic-imports`](test-no-unmocked-dynamic-imports.md) and
   `integration-test-no-mocks` also select test
   roots through the Vitest catalog.
+
+## Workspace entry selection
+
+A TypeScript path can point to source while the test runner loads a built
+package. Vitest applies `test.alias` before `resolve.alias` for imports.
+The first matching exact key or slash prefix wins. Within one object, a
+repeated key keeps its position and takes its last value. CommonJS
+`require("@thistle/sprig")` bypasses Vitest aliases.
+
+For example, if the package entry exports `read` and `quiet`, calling
+`quiet()` alone does not reach a scan inside `read()`. Calling `read()`
+does, even when its TypeScript source returns an empty array. Top-level
+scans run when the entry loads.
+
+An uncertain mapping produces `unanalyzable` at the import with
+“Cannot determine whether the runner loads a workspace entry”. Replace a
+computed alias such as `alias: makeAliases()` with a literal mapping that
+matches the intended test target, for example
+`resolve: { alias: { "@thistle/sprig": "./packages/sprig/src/index.ts" } }`.

@@ -1,5 +1,6 @@
 use super::parse::RustVisibility;
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
+use super::resolve_reexports::imported_modules;
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -17,6 +18,10 @@ pub(super) fn resolve_mod_path(
     ws: &OrdinaryWorkspace,
     idx: &ModIndex,
 ) -> Option<ModKey> {
+    module_candidate(cur, segs, ws).filter(|target| idx.known_mods.contains(target))
+}
+
+pub(super) fn module_candidate(cur: &ModKey, segs: &[String], ws: &OrdinaryWorkspace) -> Option<ModKey> {
     if segs.is_empty() {
         return Some(cur.clone());
     }
@@ -53,7 +58,7 @@ pub(super) fn resolve_mod_path(
             target.mod_path.push(seg.clone());
         }
     }
-    idx.known_mods.contains(&target).then_some(target)
+    Some(target)
 }
 
 pub(super) fn resolve_item_path_all(
@@ -65,11 +70,15 @@ pub(super) fn resolve_item_path_all(
     if segs.len() < 2 {
         return Vec::new();
     }
-    let Some(target_mod) = resolve_mod_path(cur, &segs[..segs.len() - 1], ws, idx) else {
-        return Vec::new();
-    };
-    let Some(last) = segs.last() else { return Vec::new() };
-    follow_reexports_all(DeclKey { module: target_mod, name: last.clone() }, idx)
+    let (name, parent) = segs.split_last().expect("at least two segments");
+    imported_modules(cur, parent, ws, idx)
+        .into_iter()
+        .flat_map(|(module, path_cfg)| {
+            follow_reexports_all(DeclKey { module, name: name.clone() }, idx)
+                .into_iter()
+                .map(move |(key, cfg)| (key, cfg || path_cfg))
+        })
+        .collect()
 }
 
 /// Follows explicit and glob re-exports, keeping every `#[cfg]` alternative along the way.
@@ -77,7 +86,11 @@ pub(super) fn resolve_item_path_all(
 pub(super) fn follow_reexports_all(key: DeclKey, idx: &ModIndex) -> Vec<(DeclKey, bool)> {
     let mut out = Vec::new();
     let mut visited = HashSet::new();
-    follow_all_visited(key, false, idx, &mut visited, &mut out);
+    follow_all_visited(key, false, idx, &mut visited, &mut |key, cfg| {
+        let Some((_, decl)) = idx.decls.get(key) else { return false };
+        push_decl_cfg(&mut out, key.clone(), cfg || decl.is_cfg_gated);
+        !decl.is_cfg_gated
+    });
     out
 }
 
@@ -90,27 +103,21 @@ fn push_decl_cfg(out: &mut Vec<(DeclKey, bool)>, dk: DeclKey, cfg: bool) {
 }
 
 /// `visited` tracks `(DeclKey, path_cfg)` so glob re-export cycles terminate.
-fn follow_all_visited(
+pub(super) fn follow_all_visited(
     key: DeclKey,
     path_cfg: bool,
     idx: &ModIndex,
     visited: &mut HashSet<(DeclKey, bool)>,
-    out: &mut Vec<(DeclKey, bool)>,
+    visit: &mut impl FnMut(&DeclKey, bool) -> bool,
 ) {
     if !visited.insert((key.clone(), path_cfg)) {
         return;
     }
-    let mut has_uncond_direct = false;
-    if let Some((_, decl)) = idx.decls.get(&key) {
-        push_decl_cfg(out, key.clone(), path_cfg || decl.is_cfg_gated);
-        if !decl.is_cfg_gated {
-            has_uncond_direct = true;
-        }
-    }
+    let mut has_uncond_direct = visit(&key, path_cfg);
     if let Some(targets) = idx.reexports.get(&key) {
         for (target_mod, target_name, re_cfg) in targets {
             let next = DeclKey { module: target_mod.clone(), name: target_name.clone() };
-            follow_all_visited(next, path_cfg || *re_cfg, idx, visited, out);
+            follow_all_visited(next, path_cfg || *re_cfg, idx, visited, visit);
             if !*re_cfg {
                 has_uncond_direct = true;
             }
@@ -120,7 +127,7 @@ fn follow_all_visited(
         if let Some(globs) = idx.glob_reexports.get(&key.module) {
             for (target_mod, glob_cfg) in globs {
                 let next = DeclKey { module: target_mod.clone(), name: key.name.clone() };
-                follow_all_visited(next, path_cfg || *glob_cfg, idx, visited, out);
+                follow_all_visited(next, path_cfg || *glob_cfg, idx, visited, visit);
             }
         }
     }
@@ -149,21 +156,6 @@ pub(super) fn is_local_or_ws_path(cur: &ModKey, segs: &[String], ws: &OrdinaryWo
 }
 
 pub(super) type ScopedMap<V> = HashMap<(Vec<String>, Vec<usize>, String), V>;
-
-pub(super) fn lookup_scoped<'a, V>(
-    map: &'a ScopedMap<V>,
-    mod_path: &[String],
-    scope: &[usize],
-    name: &str,
-) -> Option<&'a V> {
-    for len in (0..=scope.len()).rev() {
-        let key = (mod_path.to_vec(), scope[..len].to_vec(), name.to_owned());
-        if let Some(val) = map.get(&key) {
-            return Some(val);
-        }
-    }
-    None
-}
 
 pub(super) fn is_affected_by_broken_crate(
     key: &DeclKey,

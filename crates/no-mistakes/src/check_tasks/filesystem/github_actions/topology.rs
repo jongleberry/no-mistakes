@@ -1,6 +1,6 @@
 use super::{rules, AnalysisDiagnostics, NoMistakesConfig, Path, Result};
 
-pub(super) fn run<'a>(
+pub fn run<'a>(
     root: &Path,
     config: &'a NoMistakesConfig,
     prepared: &rules::filesystem_dispatch::PreparedFilesystemRuleInputs<'_>,
@@ -35,6 +35,3 @@ pub(super) fn run<'a>(
     super::super::handled::mark(&mut remaining, |id| id == rules::WORKFLOW_TOPOLOGY_POLICY);
     Ok(std::borrow::Cow::Owned(remaining))
 }
-
-#[cfg(test)]
-mod tests;

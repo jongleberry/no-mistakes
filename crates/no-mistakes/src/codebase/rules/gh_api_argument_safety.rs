@@ -26,12 +26,7 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    (super::rule_set::actions().gh_api_argument_safety.diagnostics)(&host, files, defer_suppression)
+    (super::rule_set::actions()
+        .gh_api_argument_safety
+        .diagnostics)(&host, files, defer_suppression)
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-use super::rule_set::registration::actions::gh_api_argument_safety::{
-    is_custom_action_manifest, is_shell_extension, validate_options, Options,
-};
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod tests;

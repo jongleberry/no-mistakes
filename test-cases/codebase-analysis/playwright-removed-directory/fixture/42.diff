@@ -1,0 +1,6 @@
+diff --git a/app/42/page.tsx b/app/42/page.tsx
+deleted file mode 100644
+--- a/app/42/page.tsx
++++ /dev/null
+@@ -1 +0,0 @@
+-export default function Page() { return <a href="/42">Open</a> }

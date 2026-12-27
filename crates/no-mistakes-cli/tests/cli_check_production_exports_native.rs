@@ -373,3 +373,20 @@ fn production_exports_rust_module_reexport_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn production_exports_rust_name_resolution_check_json_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-name-resolution",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_name_resolution",
+        &[(
+            "rust_name_resolution",
+            root.clone(),
+            root.join("default.yml"),
+        )],
+    );
+}

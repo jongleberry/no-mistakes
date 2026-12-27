@@ -35,6 +35,7 @@ fn graph_gap_diagnostics(
     shared: &SharedTraversalContext,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
     direction: Direction,
+    entrypoints: &[Entrypoint],
     [roots, before]: [&[NodeId]; 2],
     entries: &[graph::NodeEntry],
 ) -> Result<Vec<crate::codebase::ts_resolver::TsConfigDiagnostic>> {
@@ -55,9 +56,63 @@ fn graph_gap_diagnostics(
         if names {
             let answered = answered_files([roots, before], &[]);
             diagnostics.extend(name_diagnostics(&graph, direction, &answered));
+            if matches!(direction, Direction::Dependents) {
+                diagnostics.extend(receiver_gaps(shared, entrypoints));
+            }
         }
     }
     Ok(diagnostics)
+}
+
+/// Written paths resolve associated functions, but a value's type requires
+/// inference. Report a possible receiver call without adding a guessed edge.
+fn receiver_gaps(
+    shared: &SharedTraversalContext,
+    entrypoints: &[Entrypoint],
+) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
+    use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};
+    let mut gaps = Vec::new();
+    let mut methods = entrypoints
+        .iter()
+        .filter(|ep| is_rust_item(ep))
+        .filter_map(|ep| Some((ep.file.as_path(), ep.symbol.as_deref()?)))
+        .peekable();
+    if methods.peek().is_none() {
+        return gaps;
+    }
+    let Some(config) = shared.prepared_graph.lang_frontend_config() else {
+        return gaps;
+    };
+    let files = shared.graph_files.all_shared();
+    let sources = shared.dataset.sources_for(&shared.root);
+    let facts = shared
+        .session
+        .lang_frontend_facts(&shared.root, &files, &config, &sources);
+    let members = &facts.rust.rust_members;
+    for (target, name) in methods {
+        if !members.get(target).is_some_and(|m| m.has_impl_method(name)) {
+            continue;
+        }
+        let mut sources: Vec<_> = members
+            .iter()
+            .filter_map(|(path, m)| {
+                (path != target && m.method_calls.contains(name) && !m.has_named_item(target, name))
+                    .then_some(path)
+            })
+            .collect();
+        sources.sort_unstable();
+        for source in sources {
+            gaps.push(TsConfigDiagnostic {
+                kind: TsConfigDiagnosticKind::UnplacedRustName,
+                config: None,
+                file: Some(source.clone()),
+                line: None,
+                detail: format!("Dependents may be incomplete. Rust receiver types for .{name}() calls could not be resolved."),
+                candidates: vec![target.to_owned()],
+            });
+        }
+    }
+    gaps
 }
 
 /// A launch counts for dependencies when a file in the answer starts it, and for

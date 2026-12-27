@@ -31,6 +31,7 @@ pub(super) fn extract_rust_syn(
     let mut declarations = DeclarationRecords::new();
     let mut re_exports = Vec::new();
     let mut impl_members = Vec::new();
+    let mut impl_methods = Vec::new();
     let mut scope = Vec::new();
     for item in &file.items {
         collect_item_declaration(
@@ -40,13 +41,17 @@ pub(super) fn extract_rust_syn(
             &mut declarations,
             &mut re_exports,
             &mut impl_members,
+            &mut impl_methods,
         );
     }
     impl_members.sort_unstable();
     impl_members.dedup();
+    impl_methods.sort_unstable();
+    impl_methods.dedup();
     let mut capture_lines = Default::default();
     let mut members = RustMembers {
         impl_members,
+        impl_methods,
         exports_complete: impls::file_exports_indexed(file),
         ..Default::default()
     };
@@ -90,6 +95,7 @@ fn collect_item_declaration(
     out: &mut DeclarationRecords,
     re_exports: &mut Vec<ReExportAlias>,
     impl_members: &mut Vec<(String, String)>,
+    impl_methods: &mut Vec<String>,
 ) {
     match item {
         Item::Fn(item) if is_public(&item.vis) => record(out, &item.sig.ident, "function"),
@@ -115,6 +121,7 @@ fn collect_item_declaration(
                         out,
                         re_exports,
                         impl_members,
+                        impl_methods,
                     );
                 }
                 scope.pop();
@@ -122,7 +129,7 @@ fn collect_item_declaration(
         }
         Item::Impl(item) if item.trait_.is_none() => {
             collect_impl_declarations(&item.items, out);
-            impls::collect_impl(item, impl_members);
+            impls::collect_impl(item, impl_members, impl_methods);
         }
         Item::Use(item) if is_public(&item.vis) => {
             let mut prefix = Vec::new();

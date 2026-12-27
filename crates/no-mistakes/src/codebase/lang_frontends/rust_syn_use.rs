@@ -125,7 +125,11 @@ fn qualify_use_prefix(prefix: &[String], module: Option<&str>) -> Option<String>
 }
 
 pub(in super::super) fn template_index(path: &syn::Path) -> Option<usize> {
-    match path.segments.last()?.ident.to_string().as_str() {
+    template_argument(&path.segments.last()?.ident.to_string())
+}
+
+pub(in super::super) fn template_argument(name: &str) -> Option<usize> {
+    match name {
         "write" | "writeln" | "assert" | "debug_assert" => Some(1),
         "assert_eq" | "assert_ne" | "debug_assert_eq" | "debug_assert_ne" => Some(2),
         "format" | "format_args" | "print" | "println" | "eprint" | "eprintln" | "panic"

@@ -1,0 +1,9 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      transactions:
+        - { module: "./fern", export: atomic, callbackArgument: 0 }
+        - { module: "@app/ledger", export: atomic, callbackArgument: 0 }
+        - { module: "grove-db", export: atomic, callbackArgument: 0 }
+      publishers: [{ module: "moss-jobs", export: publish }]

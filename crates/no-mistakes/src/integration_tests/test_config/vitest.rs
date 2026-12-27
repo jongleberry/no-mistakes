@@ -11,6 +11,7 @@ mod conditional_spread_tests;
 pub(crate) mod defaults;
 mod json_projects;
 mod merge;
+mod modules;
 mod options;
 mod project_arrays;
 pub(crate) mod setup_resolution;
@@ -139,12 +140,14 @@ fn to_project(
         })
         .unwrap_or_else(|| config_dir.to_path_buf());
     let project_root = crate::codebase::ts_resolver::normalize_path(&project_root);
+    let mut modules = modules::dependencies(options.modules);
     resolve_setup_dependencies(
         options
             .setup_files
             .iter_mut()
             .chain(options.global_setup.iter_mut())
-            .flatten(),
+            .flatten()
+            .chain(&mut modules),
         &project_root,
         root,
         resolver,
@@ -190,6 +193,7 @@ fn to_project(
             .into_iter()
             .flatten()
             .chain(options.global_setup.into_iter().flatten())
+            .chain(modules)
             .collect(),
     }
 }

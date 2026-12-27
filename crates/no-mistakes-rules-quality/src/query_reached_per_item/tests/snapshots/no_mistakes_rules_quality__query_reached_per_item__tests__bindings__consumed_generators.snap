@@ -1,0 +1,174 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&findings).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 5,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 7,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 8,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 9,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 10,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 12,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 14,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 15,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via consume → query",
+    "import": "db.query",
+    "target": "database: consume → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 20,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via delegate → query",
+    "import": "db.query",
+    "target": "database: delegate → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 24,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/consumers.py",
+        "line": 24,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 25,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/consumers.py",
+        "line": 25,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 26,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/consumers.py",
+        "line": 26,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 30,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/consumers.py",
+        "line": 30,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 34,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via unpack → query",
+    "import": "db.query",
+    "target": "database: unpack → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 35,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `db.query` reaches `database` via unpack → query",
+    "import": "db.query",
+    "target": "database: unpack → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/consumers.py",
+    "line": 40,
+    "message": "per-item call is unanalyzable: for `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/consumers.py",
+        "line": 40,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  }
+]

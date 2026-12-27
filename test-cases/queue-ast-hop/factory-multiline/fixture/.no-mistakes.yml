@@ -1,0 +1,14 @@
+version: 2
+queues:
+  factories:
+    worker:
+      - callee: createWorker
+        name: 0
+        processor: 1
+projects:
+  api:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+      workers: ["src/**/*.ts"]

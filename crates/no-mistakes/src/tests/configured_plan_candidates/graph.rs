@@ -105,9 +105,7 @@ fn graph_candidates(
             if confidence > entry.confidence {
                 entry.confidence = confidence;
             }
-            if !entry.reasons.contains(&reason) {
-                entry.reasons.push(reason);
-            }
+            entry.reasons.push(reason);
         }
     }
     if group == TestPlanGroupType::Coverage && !hints.is_empty() {
@@ -138,7 +136,10 @@ fn graph_candidates(
             &mut selected,
         );
     }
-    selected.into_values().collect()
+    selected
+        .into_values()
+        .map(SelectedTest::unique_reasons)
+        .collect()
 }
 struct ReasonContext<'a> {
     root: &'a Path,
@@ -178,16 +179,15 @@ fn reason_from_path(
     }
     node_chain.reverse();
     reverse_details.reverse();
-    ImpactReason {
-        changed_file: rel_changed.to_string(),
-        path: node_chain,
-        via: path
-            .iter()
+    ImpactReason::new(
+        rel_changed.to_string(),
+        node_chain,
+        path.iter()
             .rev()
             .map(|(_, kind)| impact_reason_label(*kind).to_string())
             .collect(),
-        via_details: reverse_details,
-    }
+        reverse_details,
+    )
 }
 fn path_to_test(test: &NodeId, depth: usize, parents: &PathParents) -> Vec<(NodeId, EdgeKind)> {
     let mut path = Vec::with_capacity(depth);

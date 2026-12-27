@@ -185,12 +185,12 @@ fn merge_selected_by_test_file_merges_duplicate_and_preserves_backslash_key() {
         native_scope: Default::default(),
         test_file: test_file.to_string(),
         confidence: Confidence::High,
-        reasons: vec![ImpactReason {
-            changed_file: changed_file.to_string(),
-            path: vec![changed_file.to_string(), test_file.to_string()],
-            via: vec!["Vitest setup fallback".to_string()],
-            via_details: Vec::new(),
-        }],
+        reasons: vec![ImpactReason::new(
+            changed_file.to_string(),
+            vec![changed_file.to_string(), test_file.to_string()],
+            vec!["Vitest setup fallback".to_string()],
+            Vec::new(),
+        )],
         targets: Vec::new(),
     };
 

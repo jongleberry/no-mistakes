@@ -104,6 +104,7 @@ pub(super) struct PreparedDependencies {
 /// Immutable, request-scoped inputs shared by direct test plans and the
 /// multi-framework impacted-check fanout.
 pub(crate) struct PreparedTestPlanInputs {
+    graph_plan: GraphBuildPlan,
     args: PlanArgs,
     pub(crate) root: PathBuf,
     pub(crate) visible_paths: Arc<VisiblePathSnapshot>,

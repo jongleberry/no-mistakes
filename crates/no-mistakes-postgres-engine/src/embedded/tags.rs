@@ -54,7 +54,7 @@ impl SqlTagNames {
     }
 
     /// Whether some tag of the file may write a fragment into the text.
-    pub(in crate::embedded::tags) fn writes_fragments(&self) -> bool {
+    pub(in crate::embedded) fn writes_fragments(&self) -> bool {
         !self.imported.is_subset(&self.template_strings)
     }
 

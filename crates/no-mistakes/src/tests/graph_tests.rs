@@ -13,15 +13,17 @@ fn resource_detail(line: u32) -> ImpactEdgeDetail {
 
 #[test]
 fn json_graph_keeps_and_merges_resource_provenance() {
-    let reason = |line| ImpactReason {
-        changed_file: "db/schema.sql".to_string(),
-        path: vec![
+    let reason = |line| {
+        ImpactReason::new(
             "db/schema.sql".to_string(),
-            "src/load-schema.ts".to_string(),
-            "tests/schema.test.ts".to_string(),
-        ],
-        via: vec!["resource".to_string(), "dependency".to_string()],
-        via_details: vec![Some(resource_detail(line)), None],
+            vec![
+                "db/schema.sql".to_string(),
+                "src/load-schema.ts".to_string(),
+                "tests/schema.test.ts".to_string(),
+            ],
+            vec!["resource".to_string(), "dependency".to_string()],
+            vec![Some(resource_detail(line)), None],
+        )
     };
     let plan = TestPlan {
         changed_files: Vec::new(),
@@ -60,12 +62,12 @@ fn json_graph_keeps_and_merges_resource_provenance() {
 
 #[test]
 fn legacy_reason_omits_empty_or_none_details() {
-    let reason = ImpactReason {
-        changed_file: "src/a.ts".to_string(),
-        path: vec!["src/a.ts".to_string(), "tests/a.test.ts".to_string()],
-        via: vec!["dependency".to_string()],
-        via_details: vec![None],
-    };
+    let reason = ImpactReason::new(
+        "src/a.ts".to_string(),
+        vec!["src/a.ts".to_string(), "tests/a.test.ts".to_string()],
+        vec!["dependency".to_string()],
+        vec![None],
+    );
     let value = serde_json::to_value(reason).unwrap();
     assert!(value.get("via_details").is_none());
 }

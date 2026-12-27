@@ -132,3 +132,124 @@ fn pnpm_and_manifest_bumps_trace_each_package_once_per_changed_file() {
         assert_eq!(both["warnings"], serde_json::json!([]));
     }
 }
+
+#[test]
+fn wide_manifest_bump_preserves_every_package_route_and_reader() {
+    let fixture = fixture_dir().with_file_name("wide-manifests");
+    let dir = crate::saved_fixture::materialize_path(&fixture.join("initial"));
+    let root = dir.path();
+    git(root, &["init", "-b", "main"]);
+    git(root, &["config", "user.email", "test@test.com"]);
+    git(root, &["config", "user.name", "Test"]);
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-m", "initial"]);
+    for name in ["api", "app", "web"] {
+        let file = format!("packages/{name}/package.json");
+        std::fs::copy(fixture.join("after").join(&file), root.join(file)).unwrap();
+    }
+    git(root, &["add", "-A"]);
+    git(root, &["commit", "-m", "bump both packages"]);
+    let expected = fixture.join("expected");
+    let compare = |args: &[&str], file: &str| {
+        let out = Command::new(bin())
+            .args(args)
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(
+            out.status.success(),
+            "{args:?}: {}",
+            String::from_utf8_lossy(&out.stderr)
+        );
+        let mut baseline = std::fs::read_to_string(expected.join(file)).unwrap();
+        // The Markdown renderer and the CLI each add a newline after the table.
+        if file == "comment.md" {
+            baseline.push_str("\n\n");
+        }
+        assert_eq!(String::from_utf8(out.stdout).unwrap(), baseline, "{file}");
+    };
+    for (format, file) in [("json", "plan.json"), ("markdown", "comment.md")] {
+        compare(
+            &[
+                "tests", "plan", "vitest", "--base", "HEAD~1", "--head", "HEAD", "--format", format,
+            ],
+            file,
+        );
+    }
+    compare(
+        &[
+            "tests",
+            "graph",
+            expected.join("plan.json").to_str().unwrap(),
+            "--format",
+            "json",
+        ],
+        "graph.json",
+    );
+    let observations = std::fs::read(fixture.join("observations.json")).unwrap();
+    let observations: no_mistakes::TestAuditObservationsArtifact =
+        serde_json::from_slice(&observations).unwrap();
+    let plan: no_mistakes::TestPlan =
+        serde_json::from_slice(&std::fs::read(expected.join("plan.json")).unwrap()).unwrap();
+    let artifact = no_mistakes::TestAuditPlanArtifact {
+        schema_version: 1,
+        provenance: observations.provenance.clone(),
+        changed_files: plan.changed_files.clone(),
+        changed_symbols: Vec::new(),
+        plan,
+    };
+    let audit = no_mistakes::audit_test_selection(&artifact, &observations).unwrap();
+    assert_eq!(
+        format!("{}\n", serde_json::to_string(&audit).unwrap()),
+        std::fs::read_to_string(expected.join("audit.json")).unwrap()
+    );
+}
+
+#[test]
+fn playwright_lockfile_import_covers_both_owners_in_either_package_order() {
+    let fixture = fixture_dir().with_file_name("playwright-package-order");
+    for case in ["alpha-only", "setup-first", "import-first"] {
+        let dir = crate::saved_fixture::materialize_path(&fixture.join("initial"));
+        let root = dir.path();
+        if case == "import-first" {
+            for file in ["setup.ts", "e2e/shared.spec.ts"] {
+                std::fs::copy(fixture.join(case).join(file), root.join(file)).unwrap();
+            }
+        }
+        git(root, &["init", "-b", "main"]);
+        git(root, &["config", "user.email", "test@test.com"]);
+        git(root, &["config", "user.name", "Test"]);
+        git(root, &["add", "-A"]);
+        git(root, &["commit", "-m", "initial"]);
+        // Alpha alone reaches only the first owner through its setup hook.
+        let bump = if case == "alpha-only" {
+            "alpha-only.yaml"
+        } else {
+            "after.yaml"
+        };
+        std::fs::copy(fixture.join(bump), root.join("pnpm-lock.yaml")).unwrap();
+        git(root, &["commit", "-am", "bump dependencies"]);
+        let out = Command::new(bin())
+            .args([
+                "tests",
+                "plan",
+                "playwright",
+                "--base",
+                "HEAD~1",
+                "--head",
+                "HEAD",
+                "--format",
+                "json",
+            ])
+            .current_dir(root)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{case}: {out:?}");
+        let expected = fixture.join("expected").join(format!("{case}.json"));
+        assert_eq!(
+            String::from_utf8(out.stdout).unwrap(),
+            std::fs::read_to_string(expected).unwrap(),
+            "{case}"
+        );
+    }
+}

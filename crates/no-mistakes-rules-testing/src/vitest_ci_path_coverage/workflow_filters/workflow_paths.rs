@@ -1,10 +1,19 @@
 use super::super::globs::{compile_patterns, CompiledGlob};
 use serde_yaml::Value;
 
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub(super) struct UnreadablePathGlob {
+    pub(super) option: String,
+    pub(super) error: String,
+}
+
 #[derive(Clone, Debug)]
 pub(super) enum WorkflowPathFilters {
     Unrestricted,
-    Restricted(Vec<WorkflowPathPredicate>),
+    Restricted {
+        predicates: Vec<WorkflowPathPredicate>,
+        invalid_globs: Vec<UnreadablePathGlob>,
+    },
     NotFileTriggered,
 }
 
@@ -44,6 +53,7 @@ impl WorkflowPathPredicate {
 
 pub(super) fn workflow_path_filters(value: &Value) -> WorkflowPathFilters {
     let mut predicates = Vec::new();
+    let mut invalid_globs = Vec::new();
     let mut has_file_event = false;
     let Some(on) = value.get("on") else {
         return WorkflowPathFilters::NotFileTriggered;
@@ -61,10 +71,19 @@ pub(super) fn workflow_path_filters(value: &Value) -> WorkflowPathFilters {
             EventPaths::Limited(patterns) => {
                 predicates.push(WorkflowPathPredicate::new(name, patterns));
             }
+            EventPaths::InvalidGlob { key, error } => {
+                invalid_globs.push(UnreadablePathGlob {
+                    option: format!("on.{name}.{key}"),
+                    error,
+                });
+            }
         }
     }
     if has_file_event {
-        WorkflowPathFilters::Restricted(predicates)
+        WorkflowPathFilters::Restricted {
+            predicates,
+            invalid_globs,
+        }
     } else {
         WorkflowPathFilters::NotFileTriggered
     }
@@ -89,6 +108,7 @@ impl FileEventKind {
 enum EventPaths {
     Unrestricted,
     Limited(EventPatterns),
+    InvalidGlob { key: &'static str, error: String },
 }
 
 /// How a workflow can start, apart from its path limits.
@@ -133,11 +153,14 @@ fn file_event(kind: FileEventKind, event: Option<&Value>) -> Option<EventPaths> 
     if matches!(kind, FileEventKind::Push) && push_is_tag_only(map) {
         return None;
     }
-    if let Some(paths) = event_path_patterns(map, "paths") {
-        return Some(EventPaths::Limited(EventPatterns::Paths(paths)));
-    }
-    if let Some(paths) = event_path_patterns(map, "paths-ignore") {
-        return Some(EventPaths::Limited(EventPatterns::PathsIgnore(paths)));
+    for key in ["paths", "paths-ignore"] {
+        if let Some(paths) = event_path_patterns(map, key) {
+            return Some(match paths {
+                Ok(paths) if key == "paths" => EventPaths::Limited(EventPatterns::Paths(paths)),
+                Ok(paths) => EventPaths::Limited(EventPatterns::PathsIgnore(paths)),
+                Err(error) => EventPaths::InvalidGlob { key, error },
+            });
+        }
     }
     Some(EventPaths::Unrestricted)
 }
@@ -148,7 +171,10 @@ fn push_is_tag_only(map: &serde_yaml::Mapping) -> bool {
         && !map_contains_key(map, "branches-ignore")
 }
 
-fn event_path_patterns(map: &serde_yaml::Mapping, key: &str) -> Option<Vec<CompiledGlob>> {
+fn event_path_patterns(
+    map: &serde_yaml::Mapping,
+    key: &str,
+) -> Option<Result<Vec<CompiledGlob>, String>> {
     let patterns = map
         .get(Value::String(key.to_string()))
         .and_then(Value::as_sequence)?
@@ -159,7 +185,7 @@ fn event_path_patterns(map: &serde_yaml::Mapping, key: &str) -> Option<Vec<Compi
     if patterns.is_empty() {
         None
     } else {
-        compile_patterns(&patterns).ok()
+        Some(compile_patterns(&patterns).map_err(|error| error.to_string()))
     }
 }
 

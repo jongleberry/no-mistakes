@@ -1,4 +1,4 @@
-use super::super::redundancy::covers as shared_covers;
+use super::super::redundancy::{coverage, Coverage};
 use super::Diagnostic;
 use no_mistakes_postgres_engine::CatalogIndexInfo;
 use no_mistakes_postgres_sql::{
@@ -38,7 +38,11 @@ pub(super) fn scan(
         {
             continue;
         }
-        if let Some(covering) = indexes.iter().find(|covering| covers(index, covering)) {
+        if let Some((kind, covering)) = indexes
+            .iter()
+            .filter_map(|other| catalog_coverage(index, other).map(|kind| (kind, other)))
+            .min_by(|a, b| a.0.cmp(&b.0))
+        {
             if partition && index.catalog.attached_partition.is_none() {
                 let target = format!("{name}.{}", index.catalog.name);
                 diagnostics.push(Diagnostic::unanalyzable_index(line, target.clone(), raw_index_target(name, &index.catalog.name), format!(
@@ -47,10 +51,11 @@ pub(super) fn scan(
                 continue;
             }
             let target = format!("{name}.{}", index.catalog.name);
-            let relation = if index.metadata.columns.len() < covering.metadata.columns.len() {
-                "its keys are a strict prefix of"
-            } else {
-                "its key is covered by"
+            let relation = match kind {
+                Coverage::Prefix => "its keys are a strict prefix of",
+                Coverage::Protected if index.metadata.columns.len() == 1 => "its key is covered by",
+                Coverage::Protected => "its keys are covered by",
+                Coverage::Twin(_) => "its keys and included columns match",
             };
             diagnostics.push(Diagnostic {
                 line,
@@ -116,7 +121,9 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
     Ok(Some(Index {
         catalog,
         metadata: SqlCreateIndexMetadata {
-            name: Some(catalog.name.clone()),
+            name: Some(no_mistakes_postgres_sql::idents::catalog_name_key(
+                &catalog.name,
+            )),
             columns,
             include_columns: index
                 .include
@@ -133,13 +140,24 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
     }))
 }
 
-fn covers(index: &Index<'_>, covering: &Index<'_>) -> bool {
-    index.catalog.name != covering.catalog.name
-        && shared_covers(
-            &index.metadata,
-            &covering.metadata,
-            covering.catalog.primary || covering.catalog.constraint_backed,
-        )
+fn catalog_coverage(index: &Index<'_>, covering: &Index<'_>) -> Option<Coverage> {
+    let keep = covering.catalog;
+    let kind = coverage(
+        &index.metadata,
+        &covering.metadata,
+        keep.primary || keep.constraint_backed || keep.attached_partition == Some(true),
+    )?;
+    if kind != Coverage::Prefix
+        && index
+            .catalog
+            .keys
+            .iter()
+            .zip(&keep.keys)
+            .any(|(a, b)| a.collation != b.collation || a.opclass != b.opclass)
+    {
+        return None;
+    }
+    Some(kind)
 }
 
 pub(super) fn raw_index_target(relation: &str, stored: &str) -> String {

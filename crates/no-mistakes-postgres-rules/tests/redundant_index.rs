@@ -466,3 +466,27 @@ fn opaque_function_rollback_restores_search_path_while_call_and_commit_suspend()
     ]);
     assert!(cascade_drop.is_empty(), "{cascade_drop:#?}");
 }
+
+#[test]
+fn identical_indexes_keep_a_stable_cover_and_protect_uniqueness() {
+    let (root, facts) = load_scenario_dir("identical-controls");
+    let refs: Vec<_> = facts.iter().collect();
+    let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
+    assert_eq!(findings.len(), 4, "{findings:#?}");
+    for (target, cover) in [
+        ("child.child_a", "child_z"),
+        ("events.events_z", "events_a"),
+        ("events.events_b", "events_a"),
+        ("events.events_plain", "events_unique"),
+    ] {
+        assert!(
+            findings
+                .iter()
+                .any(|f| f.target.as_deref() == Some(target) && f.message.contains(cover)),
+            "{findings:#?}"
+        );
+    }
+}
+
+#[path = "redundant_index_replay.rs"]
+mod replay;

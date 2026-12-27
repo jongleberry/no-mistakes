@@ -1,0 +1,161 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "catalog": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 6,
+          "message": "orders.orders_id_plain: redundant index — its key is covered by orders_pkey with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.orders_id_plain"
+        },
+        {
+          "file": "schema.json",
+          "line": 6,
+          "message": "orders.orders_tenant_2: redundant index — its keys and included columns match orders_tenant_1 with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"orders\": {",
+          "target": "orders.orders_tenant_2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "catalog_controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "schema.json",
+          "line": 6,
+          "message": "events.events_plain: redundant index — its keys are covered by events_also_unique with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "\"events\": {",
+          "target": "events.events_plain"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "orders.orders_tenant_2: redundant index — its keys and included columns match orders_tenant_1 with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_tenant_2 ON orders (tenant_id);",
+          "target": "orders.orders_tenant_2"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 4,
+          "message": "orders.orders_id_plain: redundant index — its keys are covered by implicit index on (id) with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_id_plain ON orders (id);",
+          "target": "orders.orders_id_plain"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "sql_controls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 12,
+          "message": "events.events_plain: redundant index — its keys are covered by events_unique with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_plain ON events (tenant, body);",
+          "target": "events.events_plain"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 2,
+          "message": "events.events_z: redundant index — its keys and included columns match events_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_z ON events (tenant, title DESC) INCLUDE (body) WHERE NOT archived;",
+          "target": "events.events_z"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "events.events_b: redundant index — its keys and included columns match events_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX events_b ON events (tenant, title DESC) INCLUDE (body) WHERE NOT archived;",
+          "target": "events.events_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 59,
+          "message": "child.child_a: redundant index — its keys are covered by child_z with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX child_a ON child (id);",
+          "target": "child.child_a"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

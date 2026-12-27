@@ -62,6 +62,8 @@ pub struct TestOccurrence<T> {
     pub test_name: Option<String>,
     pub describe_path: Vec<String>,
     pub line: u32,
+    /// Enclosing describe call offsets for navigation, independent of display titles.
+    pub suite_path: Vec<u32>,
 }
 
 impl<T: PartialEq> TestOccurrence<T> {
@@ -72,6 +74,7 @@ impl<T: PartialEq> TestOccurrence<T> {
             && self.test_name == other.test_name
             && self.describe_path == other.describe_path
             && self.line == other.line
+            && self.suite_path == other.suite_path
     }
 }
 

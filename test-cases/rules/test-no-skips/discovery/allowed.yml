@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: test-no-skips
+    options: {allow: [conditional]}
+    scope: repository
+    include: ["test_nested.py", "test_aliases.py"]

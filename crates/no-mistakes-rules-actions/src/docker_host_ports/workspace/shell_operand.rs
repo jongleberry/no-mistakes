@@ -9,7 +9,10 @@ fn dynamic_command_start(script: &str) -> bool {
     first.contains('$') || first.contains('`') || first.contains("${{")
 }
 
-pub(super) fn opaque_shell_operand(words: &[Word], index: usize) -> Option<(usize, String)> {
+pub(in super::super) fn opaque_shell_operand(
+    words: &[Word],
+    index: usize,
+) -> Option<(usize, String)> {
     let name = basename(lead::command_text(words.get(index)?.text.as_str()));
     if name == "eval" {
         let operand = words.get(index + 1)?;

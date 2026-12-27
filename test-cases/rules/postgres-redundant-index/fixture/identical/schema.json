@@ -1,0 +1,87 @@
+{
+  "formatVersion": 2,
+  "coverage": "complete",
+  "schema": "public",
+  "tables": {
+    "orders": {
+      "relationKind": "table",
+      "columns": {
+        "id": {
+          "dataType": "bigint",
+          "ordinalPosition": 1
+        },
+        "tenant_id": {
+          "dataType": "bigint",
+          "ordinalPosition": 2,
+          "nullable": true
+        }
+      },
+      "indexes": {
+        "orders_tenant_1": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant_id",
+              "expression": "tenant_id"
+            }
+          ],
+          "definition": "CREATE INDEX orders_tenant_1 ON public.orders USING btree (tenant_id)"
+        },
+        "orders_tenant_2": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "tenant_id",
+              "expression": "tenant_id"
+            }
+          ],
+          "definition": "CREATE INDEX orders_tenant_2 ON public.orders USING btree (tenant_id)"
+        },
+        "orders_pkey": {
+          "accessMethod": "btree",
+          "unique": true,
+          "primary": true,
+          "constraintBacked": true,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ],
+          "definition": "CREATE UNIQUE INDEX orders_pkey ON public.orders USING btree (id)"
+        },
+        "orders_id_plain": {
+          "accessMethod": "btree",
+          "unique": false,
+          "primary": false,
+          "constraintBacked": false,
+          "valid": true,
+          "ready": true,
+          "live": true,
+          "keys": [
+            {
+              "column": "id",
+              "expression": "id"
+            }
+          ],
+          "definition": "CREATE INDEX orders_id_plain ON public.orders USING btree (id)"
+        }
+      }
+    }
+  }
+}

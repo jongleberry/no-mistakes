@@ -123,7 +123,7 @@ fn parse_template(text: &str) -> Result<Vec<Segment<'_>>, String> {
     Ok(segments)
 }
 
-fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
+pub(crate) fn parse_matrix_path(expr: &str) -> Option<Vec<&str>> {
     let (head, tail) = expr.split_once('.')?;
     if !head.eq_ignore_ascii_case("matrix") {
         return None;

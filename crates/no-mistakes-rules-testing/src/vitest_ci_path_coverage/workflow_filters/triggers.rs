@@ -8,10 +8,20 @@ pub(super) struct WorkflowTriggers {
     pub(super) unrestricted: bool,
     /// Each path limit with the workflow that sets it.
     pub(super) limits: Vec<(String, WorkflowPathPredicate)>,
+    /// Uncompilable `paths` or `paths-ignore` globs in this workflow or its callers.
+    pub(super) invalid_globs: Vec<InvalidTriggerGlob>,
     /// The workflows whose own events start it.
     pub(super) starts: BTreeSet<String>,
     /// Set when something that is not known may start it too.
     pub(super) unknown: Option<UnknownCaller>,
+}
+
+/// A `paths` or `paths-ignore` glob pattern that could not be compiled.
+#[derive(Clone, Debug, Eq, PartialEq, Ord, PartialOrd)]
+pub struct InvalidTriggerGlob {
+    pub workflow: String,
+    pub option: String,
+    pub error: String,
 }
 
 /// Why the callers of a reusable workflow do not say when it runs.
@@ -37,6 +47,10 @@ impl WorkflowTriggers {
             .is_empty()
             .then_some(self.unknown.as_ref())
             .flatten()
+    }
+
+    pub(super) fn invalid_glob(&self) -> Option<&InvalidTriggerGlob> {
+        self.invalid_globs.first()
     }
 
     /// The edits that let the workflow start for a path that it leaves out.

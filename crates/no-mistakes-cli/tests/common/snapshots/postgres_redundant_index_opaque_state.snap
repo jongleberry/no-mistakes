@@ -79,6 +79,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "migrations/0002.sql",
+          "line": 2,
+          "message": "public.items.items_with_a_very_long_index_name_that_postgres_truncates_at_6y: redundant index — its keys and included columns match items_with_a_very_long_index_name_that_postgres_truncates_at_6X with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS items_with_a_very_long_index_name_that_postgres_truncates_at_6Y ON public.items (code);",
+          "target": "public.items.items_with_a_very_long_index_name_that_postgres_truncates_at_6y"
+        },
+        {
+          "file": "migrations/0002.sql",
           "line": 3,
           "message": "index \"public\".\"éééééééééééééééééééééééééééééééa\" was already created in migrations/0001.sql. Remove the repeated definition or document why the replacement is intentional.",
           "rule": "postgres-redundant-index",

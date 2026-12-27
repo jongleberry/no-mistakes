@@ -39,6 +39,7 @@ impl<'a, 'r> PlaywrightSelectorVisitor<'a, 'r> {
         byte_offset: u32,
     ) -> playwright_tests::TestOccurrence<PlaywrightSelector> {
         playwright_tests::TestOccurrence {
+            suite_path: Vec::new(),
             value,
             status: self.status.merge(self.annotation_status),
             scope: self.current_scope,

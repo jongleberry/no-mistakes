@@ -124,6 +124,7 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.hono_mount_lines.is_empty()
                     || !routes.commonjs_mounts.is_empty()
                     || routes.commonjs_export.is_some()
+                    || routes.commonjs_middleware
                 {
                     facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }

@@ -46,4 +46,7 @@ fn inline_commonjs_router_skips_required_middleware_functions() {
     assert!(all.diagnostics.is_empty(), "{:?}", all.diagnostics);
     assert_eq!(all.routes.len(), 1);
     assert_eq!(all.routes[0].route, "/market/bolts");
+    let parent = analyze_project(&root, None, &["shop.js".into()]).unwrap();
+    assert!(parent.routes.is_empty());
+    assert_eq!(parent.diagnostics, all.diagnostics);
 }

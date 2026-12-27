@@ -66,10 +66,7 @@ fn merge_configured_lang_routes(
     for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
         for file in map.files.values() {
             let projected = django::project(file, &map.files, |path| {
-                let rel = path.strip_prefix(&prepared.root).unwrap_or(path);
                 !test_filter.is_match(&prepared.root, path)
-                    && config_route_filter.as_ref().is_none_or(|f| f.is_match(rel))
-                    && cli_filter.is_none_or(|f| f.is_match(rel))
             });
             merge_file_routes(
                 &prepared.root,

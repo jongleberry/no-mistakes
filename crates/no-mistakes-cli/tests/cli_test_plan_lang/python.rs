@@ -103,6 +103,10 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
 #[test]
 fn django_mounted_routes_and_gaps() {
     let root = fixture("issue-9903");
+    let filtered = query(&root, DEFAULT, &["server", "routes", "--filter", "app/shop/inner_urls.py", "--format", "json"]);
+    let child: Vec<Value> = serde_json::from_str(&filtered).unwrap();
+    assert_eq!(child.len(), 1, "{filtered}");
+    assert_eq!(child[0]["route"], "/inner/detail");
     let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
     let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
     assert!(links.iter().any(|link| link["from"] == "client/order.ts" && link["to"] == "/orders/*" && link["kind"] == "client-call"), "{edges}");

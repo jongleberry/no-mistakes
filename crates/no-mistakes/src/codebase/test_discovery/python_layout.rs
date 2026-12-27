@@ -23,6 +23,7 @@ pub(crate) struct PythonLayout<'a> {
     root: &'a Path,
     sources: &'a SourceStore,
     paths: &'a [PathBuf],
+    bases: super::python_support::Bases,
     first_party: OnceLock<FxHashSet<&'a OsStr>>,
     configs: OnceLock<Configs<'a>>,
 }
@@ -41,15 +42,29 @@ impl<'a> PythonLayout<'a> {
             root,
             sources,
             paths: sources.inventory().as_paths(),
+            bases: Default::default(),
             first_party: OnceLock::new(),
             configs: OnceLock::new(),
         }
     }
 
-    /// Whether a file that no runner collects by its name can hold tests.
+    /// Whether a discovered file can hold tests under the local pytest configuration.
     pub(crate) fn may_hold_tests(&self, path: &Path, source: &str, module: &ModModule) -> bool {
-        may_define_tests(module, &|name| self.is_first_party(name))
-            || self.renames_tests(path)
+        let named = path
+            .file_name()
+            .and_then(OsStr::to_str)
+            .is_some_and(is_python_test_name);
+        may_define_tests(
+            named,
+            module,
+            &|name| self.is_first_party(name),
+            &|level, name| {
+                self.bases
+                    .may_supply(self.sources, path, level, name, &|name| {
+                        self.is_first_party(name)
+                    })
+            },
+        ) || self.renames_tests(path)
             || self.runs_doctests(path, source)
     }
 
@@ -121,7 +136,7 @@ impl<'a> PythonLayout<'a> {
     }
 }
 
-/// Runners collect these names whatever the file contains.
+/// Conventional test names can hold generated tests.
 #[doc(hidden)]
 pub fn is_python_test_name(name: &str) -> bool {
     name.starts_with("test_") || name.ends_with("_test.py") || name == "tests.py"

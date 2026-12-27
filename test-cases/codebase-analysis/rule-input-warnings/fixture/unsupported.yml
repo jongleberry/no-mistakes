@@ -1,0 +1,54 @@
+version: 2
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options:
+      include: ["src/**/*.php"]
+      importSpecifier: 'Doctrine\DBAL\Connection'
+      executorNames: [executeQuery, fetchAll]
+  - rule: postgres-no-offset
+    name: missing
+    scope: repository
+    options:
+      include: ["absent/**/*.ts"]
+      importSpecifier: "@example/db"
+      executorNames: [query]
+  - rule: complexity
+    scope: repository
+    include: ["src/**/*.txt"]
+    options:
+      max: 1
+  - rule: duplication
+    scope: repository
+    include: ["src/**/*.txt"]
+  - rule: test-no-skips
+    scope: repository
+    include: ["src/**/*.txt"]
+  - rule: test-no-duplicate-bodies
+    scope: repository
+    include: ["src/**/*.txt"]
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    options:
+      files: ["src/**/*.txt"]
+      banBlanketDisable: true
+  - rule: crap
+    scope: repository
+    include: ["src/**/*.txt"]
+    options:
+      lcovFiles: ["sample.info"]
+      max: 10
+  - rule: complexity
+    name: supported-excluded
+    scope: repository
+    include: ["src/**/*.{txt,ts}"]
+    exclude: ["src/ok.ts"]
+    options:
+      max: 1
+  - rule: postgres-no-offset
+    name: unsupported-driver
+    scope: repository
+    options:
+      include: ["src/**/*.py"]
+      importSpecifier: "@example/db"
+      executorNames: [query]

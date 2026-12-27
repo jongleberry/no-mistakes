@@ -1,0 +1,55 @@
+rules:
+  - rule: postgres-explain-write-rollback
+    name: rollback-executors-only
+    scope: repository
+    include: ["src/**/*.sql"]
+    options:
+      importSpecifier: "@example/db"
+  - rule: postgres-explain-write-rollback
+    name: rollback-sql
+    scope: repository
+    include: ["src/**/*.sql"]
+    options:
+      sqlInclude: ["src/**/*.sql"]
+  - rule: postgres-explain-write-rollback
+    name: rollback-sql-only
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      sqlInclude: ["src/**/*.sql"]
+  - rule: postgres-sql-statement-policy
+    name: statements-sql-only
+    scope: repository
+    include: ["src/**/*.ts"]
+  - rule: postgres-sql-statement-policy
+    name: statements-raw
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      reportRawSqlLiterals: true
+  - rule: postgres-sql-statement-policy
+    name: statements-executor
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      importSpecifier: "@example/db"
+  - rule: postgres-lock-reason
+    name: lock-sql-only
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      executorNames: []
+  - rule: postgres-lock-reason
+    name: lock-helper
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      executorNames: []
+      helpers: [reserveJob]
+  - rule: postgres-lock-reason
+    name: lock-tag
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      executorNames: []
+      trustedSqlTags: [{module: "@example/db", name: sql}]

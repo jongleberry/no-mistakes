@@ -200,6 +200,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "postgres-conflict-ordering: options.include [\"src/**/*.rs\", \"schema.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-conflict-ordering.",
         "postgres-conflict-ordering: requested effort low; effective effort max because this rule has no low implementation",
         "postgres-idempotent-insert: requested effort low; effective effort max because this rule has no low implementation",
         "postgres-json-relation-ids: requested effort low; effective effort max because this rule has no low implementation",

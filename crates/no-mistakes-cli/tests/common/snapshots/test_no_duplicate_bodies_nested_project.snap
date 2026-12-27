@@ -22,7 +22,11 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         }
       ],
       "suppressed": [],
-      "warnings": []
+      "warnings": [
+        "test-no-duplicate-bodies: include [\"*.test.js\"] matches no supported source files. Check the paths and the languages supported by test-no-duplicate-bodies.",
+        "test-no-duplicate-bodies: include [\"absent.test.js\"] matches no supported source files. Check the paths and the languages supported by test-no-duplicate-bodies.",
+        "test-no-duplicate-bodies: include [\"component/sample.test.js\"] matches no supported source files. Check the paths and the languages supported by test-no-duplicate-bodies."
+      ]
     }
   },
   "nested": {

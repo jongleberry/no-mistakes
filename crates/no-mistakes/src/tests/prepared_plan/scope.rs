@@ -2,7 +2,7 @@ use super::scope_frameworks::collect_framework_scope;
 pub(super) use super::scope_inputs::collect_explicit_inputs;
 use super::scope_projects::{collect_project_seeds, ProjectSeedScope};
 use super::scope_server_routes::ServerRouteProjects;
-use super::scope_test_inventory::collect_runner_tests;
+use super::scope_test_inventory::runner_tests;
 use crate::codebase::dependencies::graph::PreparedGraphConfig;
 use crate::codebase::test_discovery::PreparedTestProjects;
 use crate::codebase::ts_resolver::TsConfig;
@@ -73,6 +73,12 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
             &mut seed_files,
             request.discovery_files.iter().cloned(),
         );
+        if request.config.filesystem.follow_build_output
+            && super::javascript_dependency_framework(request.args.framework)
+        {
+            source_counts.runner_tests =
+                extend_unique(&mut seen, &mut seed_files, runner_tests(&request)?);
+        }
         source_counts.explicit_inputs =
             extend_unique(&mut seen, &mut seed_files, explicit_inputs.iter().cloned());
         return Ok(SeedInventory {
@@ -124,15 +130,7 @@ pub(super) fn build_seed_inventory(request: SeedScopeRequest<'_>) -> Result<Seed
     }
     source_counts.projects = project_seeds.added_count;
 
-    let runner_tests = collect_runner_tests(
-        request.root,
-        request.args,
-        request.config,
-        request.tsconfig,
-        request.visible_paths,
-        request.root_visible_paths,
-        request.prepared_test_projects,
-    )?;
+    let runner_tests = runner_tests(&request)?;
     source_counts.runner_tests = extend_unique(&mut seen, &mut seed_files, runner_tests);
 
     if matches!(

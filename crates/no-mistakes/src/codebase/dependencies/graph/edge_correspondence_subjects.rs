@@ -23,28 +23,15 @@ fn emit_parsed_subject_edges(
             .flatten();
         for name in &subject.references {
             let key = (directory, subject.namespace.as_str(), name.as_str());
-            let target = declarations
-                .get(&key)
-                .and_then(|targets| match targets.as_slice() {
-                    [target] => Some(*target),
-                    many => {
-                        let mut local = many.iter().copied().filter(|target| {
-                            facts
-                                .files
-                                .get(*target)
-                                .is_some_and(|other| same_lang_package(file, other))
-                        });
-                        local.next().filter(|_| local.next().is_none())
-                    }
-                });
-            if let Some(target) = target {
-                if target != &file.path {
-                    edges.push((
-                        NodeId::file_in(interner, &file.path),
-                        NodeId::file_in(interner, target),
-                        kind,
-                    ));
-                }
+            let Some(targets) = declarations.get(&key) else { continue };
+            let local = |path: &&PathBuf| same_lang_package(file, &facts.files[*path]);
+            let has_local = targets.iter().any(local);
+            let mut scoped = targets.iter().copied().filter(|path| !has_local || local(path));
+            if kind == EdgeKind::GoReference {
+                let one = scoped.next().filter(|_| scoped.next().is_none());
+                push_file_edges(edges, &file.path, one, kind, interner);
+            } else {
+                push_file_edges(edges, &file.path, scoped, kind, interner);
             }
         }
     }

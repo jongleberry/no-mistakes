@@ -29,7 +29,7 @@ pub(super) fn collect_globs(level_globs: &GlobLevel, (name, ns): (&str, RustNs),
     let mut has_uncond = false;
     for (glob_is_test, glob_is_cfg, exports) in level_globs {
         if *glob_is_test && !is_test { continue; }
-        has_uncond |= !*glob_is_cfg && exports.variants.get(name).is_some_and(|variant| variant.contains(ns));
+        has_uncond |= !*glob_is_cfg && exports.variant_in(name, ns, is_test);
         if is_test && exports.external_names.get(name).copied().unwrap_or(false) && !exports.direct_keys.contains(&ns_key) { continue; }
         for (dk, export_cfg) in exports.by_ns.get(&ns_key).into_iter().flatten() {
             if let Some((_, d)) = idx.decls.get(dk) {
@@ -62,7 +62,7 @@ fn collect_pat_globs(level_globs: &GlobLevel, name: &str, cur_mod: &ModKey, is_t
     let mut has_uncond_val = false;
     for (glob_is_test, glob_is_cfg, exports) in level_globs {
         if *glob_is_test && !is_test { continue; }
-        has_uncond_val |= !*glob_is_cfg && exports.variants.get(name).is_some_and(|variant| variant.contains(RustNs::VALUE));
+        has_uncond_val |= !*glob_is_cfg && exports.variant_in(name, RustNs::VALUE, is_test);
         if is_test && exports.external_names.get(name).copied().unwrap_or(false) && !exports.direct_keys.contains(&ns_key) { continue; }
         for (dk, export_cfg) in exports.by_ns.get(&ns_key).into_iter().flatten() {
             if let Some((_, d)) = idx.decls.get(dk) {
@@ -167,7 +167,7 @@ impl FileScopes {
                 let mut has_uncond_val = false;
                 for (glob_is_test, glob_is_cfg, exports) in level_globs {
                     if *glob_is_test && !is_test { continue; }
-                    if exports.variants.get(&iref.name).is_some_and(|ns| ns.contains(RustNs::VALUE)) { return true; }
+                    if exports.variant_in(&iref.name, RustNs::VALUE, is_test) { return true; }
                     if exports.external_names.contains_key(&iref.name) { return true; }
                     for (dk, export_cfg) in exports.by_ns.get(&ns_key).into_iter().flatten() {
                         if let Some((_, d)) = idx.decls.get(dk) {

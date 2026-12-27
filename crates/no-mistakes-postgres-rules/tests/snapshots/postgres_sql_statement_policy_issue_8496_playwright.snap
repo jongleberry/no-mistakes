@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "off": {
@@ -11,7 +11,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-sql-statement-policy: include [\"e2e/**/*.ts\", \"src/**/*.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-sql-statement-policy."
+      ]
     }
   },
   "on": {
@@ -67,7 +69,9 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-sql-statement-policy: include [\"e2e/**/*.ts\", \"src/**/*.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-sql-statement-policy."
+      ]
     }
   },
   "unloadable_on": {

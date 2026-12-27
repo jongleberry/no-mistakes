@@ -126,23 +126,13 @@ fn analyze_project_with_prepared_inner<T>(
                 {
                     // A route filter selects registrations, not the evidence for
                     // their first arguments or the parents of mounted apps.
-                    facts.insert(
-                        path.clone(),
-                        FileFacts {
-                            evidence_only: true,
-                            autoloads: routes.autoloads.clone(),
-                            route_bindings: routes.route_bindings.clone(),
-                            route_mounts: routes.route_mounts.clone(),
-                            hono_exports: routes.hono_exports.clone(),
-                            reexports: routes.reexports.clone(),
-                            imports: routes.imports.clone(),
-                            exports: routes.exports.clone(),
-                            bindings: routes.bindings.clone(),
-                            mounts: routes.mounts.clone(),
-                            hono_mount_lines: routes.hono_mount_lines.clone(),
-                            ..FileFacts::default()
-                        },
-                    );
+                    let mut evidence = routes.clone();
+                    evidence.evidence_only = true;
+                    evidence.routes.clear();
+                    evidence.hono_imports.clear();
+                    evidence.client_calls.clear();
+                    evidence.diagnostics.clear();
+                    facts.insert(path.clone(), evidence);
                 }
             }
         }

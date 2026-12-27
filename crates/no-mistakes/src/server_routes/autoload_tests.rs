@@ -16,7 +16,7 @@ fn fastify_autoload_mounts_only_the_public_path() {
 #[test]
 fn fastify_autoload_options_keep_static_siblings_and_warn_on_callbacks() {
     let report = analyze_project(&fixture("fastify-options"), None, &[]).unwrap();
-    assert_eq!(report.diagnostics.len(), 3);
+    assert_eq!(report.diagnostics.len(), 4);
     assert_eq!(report.diagnostics[0].line, 6);
     assert!(report.diagnostics[0]
         .message
@@ -71,9 +71,12 @@ fn fastify_autoload_composes_scopes_and_ignores_index_siblings() {
         paths,
         [
             "/v1/harbor/staff/boats",
-            "/v1/marina/prices",
+            "/v1/marina/billing/prices",
             "/v1/pier/fees"
         ]
     );
     assert!(report.diagnostics.iter().any(|d| d.line == 9));
+    let filtered = analyze_project(&fixture("fastify-nested"), None, &["fees/**".into()]).unwrap();
+    assert_eq!(filtered.routes.len(), 1);
+    assert_eq!(filtered.routes[0].route, "/v1/marina/billing/prices");
 }

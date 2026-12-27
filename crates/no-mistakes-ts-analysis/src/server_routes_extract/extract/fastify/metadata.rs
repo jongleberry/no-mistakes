@@ -11,7 +11,7 @@ impl ServerRouteVisitor<'_> {
         let prefix = match (name, expr) {
             ("prefixOverride" | "autoPrefix", _) => const_string(expr),
             ("autoConfig", Expression::ObjectExpression(obj)) => match option(obj, "prefix") {
-                Ok(None) => return,
+                Ok(None) => Some(String::new()),
                 Ok(Some(value)) => const_string(value),
                 Err(()) => None,
             },

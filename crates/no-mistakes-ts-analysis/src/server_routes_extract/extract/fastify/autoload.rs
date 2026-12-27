@@ -93,6 +93,20 @@ fn directory_options(obj: &ObjectExpression<'_>) -> Option<DirectoryOptions> {
         Some(Expression::BooleanLiteral(b)) => Some(b.value),
         _ => None,
     };
+    // Custom discovery rules can remove a plugin altogether. Do not
+    // present its local route as reachable without knowing the selection.
+    for key in [
+        "ignoreFilter",
+        "matchFilter",
+        "ignorePattern",
+        "indexPattern",
+        "scriptPattern",
+        "maxDepth",
+    ] {
+        if option(obj, key).ok()?.is_some() {
+            return None;
+        }
+    }
     if boolean("autoHooks", false)? {
         return None;
     }

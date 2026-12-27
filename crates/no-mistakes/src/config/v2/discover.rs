@@ -111,7 +111,9 @@ pub(crate) fn load_v2_config_from_source_store(
     sources: &crate::codebase::ts_source::SourceStore,
 ) -> Result<NoMistakesConfig> {
     let selection = select_config_from_visible(root, cli_config, visible_paths)?;
-    load_v2_config_from_selected_source_store(root, &selection, sources)
+    let config = load_v2_config_from_selected_source_store(root, &selection, sources)?;
+    sources.configure_reads(root, &config.filesystem)?;
+    Ok(config)
 }
 
 pub(crate) fn effective_v2_config_path_from_visible(

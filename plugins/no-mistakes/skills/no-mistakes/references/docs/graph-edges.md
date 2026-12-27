@@ -1236,6 +1236,32 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
+A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
+autoload path `app/*/price.rb` in the referencing file's configured app.
+Inside `module Admin`, a bare `Price` looks for `app/*/admin/price.rb`
+first. The same file matches `Admin::Price`, including a class reopening
+with `class Admin::Price`. Relative names such as `Billing::Price` also
+search the enclosing modules first. A directory such as `admin/billing/`
+defines a namespace even without `admin/billing.rb`. Inside `Admin`, that
+directory hides the top-level `billing.rb`.
+A class can also inherit constants
+from a statically named superclass or a module named in an `include` or
+`prepend` call in its body. Later includes take precedence over earlier
+includes. A shared ancestor keeps its first inclusion position. In class
+and module bodies, `self::` starts at the current namespace. The same
+applies to methods declared with `def self` or inside `class << self`. A leading `::` starts at the top level.
+A qualified constant reads each namespace it traverses. For example,
+`Price::DEFAULT` depends on the model that defines `Price`, even if
+`DEFAULT` has no file of its own. An assignment to `Admin::LABEL` and a
+reopening of `Admin::Price` both read `Admin`. Application code under `app`
+does not resolve constant reads to reopenings under `spec` or `test`.
+A superclass or mixin declared in those test folders does not change the
+ancestors used for application reads. Explicit requires still create their own edges.
+
+A `concerns` folder under `app/models` or `app/controllers` is an autoload
+root, so its name adds no namespace.
+A matching filename in another app or text such as `"a Price"` provides no evidence.
+
 Go production files cannot depend on test declarations. Only tests in the
 same directory can refer to another `_test.go` file. Tests still depend on
 production files in their own package and packages they import.

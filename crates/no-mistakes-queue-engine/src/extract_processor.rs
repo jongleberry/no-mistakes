@@ -10,15 +10,23 @@ use oxc_syntax::operator::BinaryOperator;
 use std::collections::HashSet;
 
 pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpression<'a>) {
-    if matches!(
+    let equality = matches!(
         expr.operator,
         BinaryOperator::Equality | BinaryOperator::StrictEquality
-    ) {
+    );
+    if equality || visitor.entry_guard == Some(expr.span.start) {
         for (name, value) in [(&expr.left, &expr.right), (&expr.right, &expr.left)] {
             if visitor.tracks_job_name(name) {
-                if let Some(job) = literal_expr(value, &visitor.const_strings) {
+                let (job, imported) = dispatch_value(visitor, value, !equality);
+                if let Some(job) = job {
                     note_job(visitor, job);
                     // The recognized name operand must not also count as dynamic dispatch.
+                    visitor.visit_expression(value);
+                    return;
+                }
+                if let Some(local) = imported {
+                    note_job_import(visitor, local);
+                    // The recognized import operand must not also count as dynamic dispatch.
                     visitor.visit_expression(value);
                     return;
                 }
@@ -33,8 +41,11 @@ pub(super) fn note_switch(visitor: &mut QueueVisitor<'_>, stmt: &SwitchStatement
         return;
     }
     for test in stmt.cases.iter().filter_map(|case| case.test.as_ref()) {
-        if let Some(job) = literal_expr(test, &visitor.const_strings) {
+        let (job, imported) = dispatch_value(visitor, test, false);
+        if let Some(job) = job {
             note_job(visitor, job);
+        } else if let Some(local) = imported {
+            note_job_import(visitor, local);
         } else {
             note_dynamic(visitor);
         }
@@ -92,10 +103,21 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     }
 }
 
+#[path = "extract_processor_value.rs"]
+mod value;
+use value::dispatch_value;
+pub(super) use value::note_string;
+
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
     visitor.facts.referenced_jobs.push(job.clone());
     visitor.workers.note_job(job);
+}
+
+fn note_job_import(visitor: &mut QueueVisitor<'_>, local: String) {
+    record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
+    visitor.facts.referenced_job_imports.push(local.clone());
+    visitor.workers.note_job_import(local);
 }
 
 fn note_dynamic(visitor: &mut QueueVisitor<'_>) {
@@ -118,11 +140,18 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     // a job is not one of those callables.
     if visitor.dispatch_scopes.len() > 1 || visitor.top_level_callables > 1 {
         visitor.facts.referenced_jobs.clear();
+        visitor.facts.referenced_job_imports.clear();
         visitor.facts.referenced_jobs_dynamic = true;
     }
     visitor.facts.referenced_jobs.sort();
     visitor.facts.referenced_jobs.dedup();
+    visitor.facts.referenced_job_imports.sort();
+    visitor.facts.referenced_job_imports.dedup();
 }
+
+#[path = "extract_processor_if.rs"]
+mod if_guards;
+pub(super) use if_guards::{entry_guard, has_fallback};
 
 #[cfg(test)]
 #[path = "extract_processor_tests.rs"]

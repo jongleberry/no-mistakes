@@ -116,7 +116,7 @@ macro_rules! filesystem_rules {
             POSTGRES_NO_ADD_COLUMN => postgres_no_add_column::check_with_files => "",
             POSTGRES_FINITE_TEXT_COLUMNS => postgres_finite_text_columns::check_with_files => "",
             POSTGRES_FK_INDEX => postgres_fk_index::check_with_files => "",
-            POSTGRES_REDUNDANT_INDEX => postgres_redundant_index::check_with_files => "",
+            POSTGRES_REDUNDANT_INDEX => postgres_redundant_index::check_with_files => "      useSchemaCatalog: true\n",
             POSTGRES_NO_GENERATED_COLUMN_WRITES => postgres_no_generated_column_writes::check_with_files => "",
             POSTGRES_LOCK_WRITTEN_ROWS_ONLY => postgres_lock_written_rows_only::check_with_files => "",
             POSTGRES_LOCK_ORDERING => postgres_lock_ordering::check_with_files => "",

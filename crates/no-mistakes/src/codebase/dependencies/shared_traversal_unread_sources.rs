@@ -8,7 +8,8 @@ fn frontend_diagnostics(
 
 /// Files a language frontend could not read, when the traversal follows edges
 /// of that language. For `GoImplements` the graph's parse errors already name
-/// each `.go` file, but not a `go.mod`.
+/// each `.go` file, but not a `go.mod`. Every skipped source is reported
+/// regardless of language or edge kind.
 fn unread_source_diagnostics(
     sources: &crate::codebase::ts_source::SourceStore,
     allowed: Option<&std::collections::HashSet<EdgeKind>>,
@@ -26,7 +27,7 @@ fn unread_source_diagnostics(
         EdgeKind::QueueEnqueue,
         EdgeKind::QueueWorker,
     ]);
-    let unread = sources.unread_sources(|path, language| {
+    let mut unread = sources.unread_sources(|path, language| {
         let relationship = match language {
             SourceLanguage::Go
                 if follows(&[EdgeKind::GoImplements])
@@ -47,6 +48,7 @@ fn unread_source_diagnostics(
         };
         shared || language_relationship_edges(&relationship).is_some_and(follows)
     });
+    unread.extend(sources.skipped_sources());
     unread
         .into_iter()
         .map(

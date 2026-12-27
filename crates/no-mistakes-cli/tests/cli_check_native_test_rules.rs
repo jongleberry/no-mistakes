@@ -176,3 +176,86 @@ fn test_no_retries_nextest_latin1_check_json_snapshot() {
     });
     assert_saved_fixture("test_no_retries_nextest_latin1", &cases);
 }
+
+#[test]
+fn multilingual_skips_and_duplicate_bodies() {
+    let root = rules_path("test-no-skips", "multilingual", "");
+    let result = super::check_json_snapshot::assert_saved_fixture_report(
+        "multilingual_tests",
+        &[
+            ("all", root.clone(), root.join(".no-mistakes.yml")),
+            ("allowed", root.clone(), root.join("allowed.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let all = result["all"]["report"]["rules"].as_array().unwrap();
+    for file in [
+        "test_math.py",
+        "test_edges.py",
+        "MathTest.php",
+        "NamespaceTest.php",
+        "InheritedTest.php",
+        "math_spec.rb",
+        "MathTest.java",
+        "MathTest.kt",
+    ] {
+        for rule in ["test-no-skips", "test-no-duplicate-bodies"] {
+            assert!(
+                all.iter().any(|r| r["file"] == file && r["rule"] == rule),
+                "{file}: {rule}"
+            );
+        }
+    }
+    let conditional = |item: &&serde_json::Value| item["target"] == "conditional";
+    assert_eq!(all.iter().filter(conditional).count(), 17);
+    let allowed = result["allowed"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(allowed.len() + 17, all.len());
+}
+
+#[test]
+fn multilingual_setup_skips_without_duplicate_bodies() {
+    let root = rules_path("test-no-skips", "setup", "");
+    assert_saved_fixture(
+        "multilingual_setup",
+        &[
+            ("all", root.clone(), root.join(".no-mistakes.yml")),
+            ("allowed", root.clone(), root.join("allowed.yml")),
+        ],
+    );
+}
+
+#[test]
+fn multilingual_test_containers() {
+    let root = rules_path("test-no-skips", "containers", "");
+    assert_saved_fixture(
+        "multilingual_containers",
+        &[("default", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+}
+
+#[test]
+fn multilingual_discovery_and_analysis_gaps() {
+    let root = rules_path("test-no-skips", "discovery", "");
+    assert_saved_fixture(
+        "multilingual_discovery",
+        &[
+            ("default", root.clone(), root.join(".no-mistakes.yml")),
+            ("conditional", root.clone(), root.join("allowed.yml")),
+            ("unresolved", root.clone(), root.join("report.yml")),
+        ],
+    );
+}
+
+#[test]
+fn multilingual_inherited_tests_and_hooks() {
+    let root = rules_path("test-no-skips", "inheritance", "");
+    assert_saved_fixture(
+        "multilingual_inherited",
+        &[("python", root.clone(), root.join(".no-mistakes.yml"))],
+    );
+    assert_saved_fixture(
+        "multilingual_metadata",
+        &[("ruby_and_jvm", root.clone(), root.join("other.yml"))],
+    );
+}

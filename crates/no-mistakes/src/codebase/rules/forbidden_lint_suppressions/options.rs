@@ -11,7 +11,7 @@ pub(super) const TS_LINT_DIRECTIVES: [&str; 6] = [
     "oxlint-disable-line",
     "oxlint-disable-next-line",
 ];
-pub(super) const DEFAULT_DIRECTIVES: [&str; 12] = [
+pub(super) const DEFAULT_DIRECTIVES: [&str; 17] = [
     "eslint-disable",
     "eslint-disable-line",
     "eslint-disable-next-line",
@@ -24,6 +24,11 @@ pub(super) const DEFAULT_DIRECTIVES: [&str; 12] = [
     "swiftlint:disable:this",
     "swiftlint:disable:next",
     "swiftlint:disable:previous",
+    "noqa",
+    "ruff: noqa",
+    "type: ignore",
+    "nolint",
+    "lint:ignore",
 ];
 #[derive(Clone, Debug, Deserialize, PartialEq, Eq)]
 pub enum Directive {
@@ -59,6 +64,16 @@ pub enum Directive {
     SwiftlintDisableNext,
     #[serde(rename = "swiftlint:disable:previous")]
     SwiftlintDisablePrevious,
+    #[serde(rename = "noqa")]
+    Noqa,
+    #[serde(rename = "ruff: noqa")]
+    RuffNoqa,
+    #[serde(rename = "type: ignore")]
+    TypeIgnore,
+    #[serde(rename = "nolint")]
+    Nolint,
+    #[serde(rename = "lint:ignore")]
+    LintIgnore,
 }
 impl Directive {
     pub(super) fn name(&self) -> &'static str {
@@ -79,6 +94,11 @@ impl Directive {
             Self::SwiftlintDisableThis => "swiftlint:disable:this",
             Self::SwiftlintDisableNext => "swiftlint:disable:next",
             Self::SwiftlintDisablePrevious => "swiftlint:disable:previous",
+            Self::Noqa => "noqa",
+            Self::RuffNoqa => "ruff: noqa",
+            Self::TypeIgnore => "type: ignore",
+            Self::Nolint => "nolint",
+            Self::LintIgnore => "lint:ignore",
         }
     }
 }
@@ -111,6 +131,11 @@ impl Options {
         GlobMatcher::new(&self.files, RULE_ID)
     }
     pub(super) fn enabled(&self, directive: &str) -> bool {
+        let directive = match directive {
+            "lint:file-ignore" => "lint:ignore",
+            "flake8: noqa" => "ruff: noqa",
+            other => other,
+        };
         self.directives.as_ref().map_or_else(
             || DEFAULT_DIRECTIVES.contains(&directive),
             |values| values.iter().any(|v| v.name() == directive),

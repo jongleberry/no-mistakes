@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
 
 # Feature Parity
 
@@ -21,13 +21,13 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), C# and Swift (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and Swift
-complexity against LCOV line coverage in CLI and async Node check reports.
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Go and Python
+complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
 JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
@@ -319,15 +319,16 @@ command. See [test-no-skips](eslint-rules/test-no-skips.md).
 
 The opt-in CLI and Node check [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md)
 finds identical test bodies and same-suite statement prefixes in selected
-JavaScript, TypeScript, Rust, C#, Swift, and Go test files. It recognizes direct
+JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
-xUnit/NUnit/MSTest, Swift Testing/XCTest, and Go `testing.T`.
+xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
+RSpec, and JUnit.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
 
 - [`test-no-skips`](rules/test-no-skips.md) reports skip/ignore/disable
-  directives in explicitly selected Rust, C#, Swift, and Go test files.
+  directives in explicitly selected Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files.
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) adds
   `language: go`, `language: csharp`, and `language: swift` alongside `rust`
   and `typescript`.
@@ -995,7 +996,10 @@ path(prefix + "/users/", views.user_list)
 
 A shared `unittest.TestCase` with only setup or teardown code contributes
 dependencies to its users without producing an empty pytest command. Test
-methods, `runTest` and potential inherited tests keep a file in the plan.
+methods, including an assigned or inherited `runTest`, keep the case in the
+plan. A helper containing only a plain zero-argument `runTest` function
+or its direct import has no command. A re-export can expose a case under
+the same name, so an uncertain provider keeps the command.
 An empty subclass of an imported helper can also be excluded when the base
 defines no tests and supplies none through its own bases.
 
@@ -1268,8 +1272,12 @@ Sidekiq extractors.
 | Queues           | BullMQ              | Active Job `SomeJob.perform_later` or Sidekiq `SomeWorker.perform_async` → job class; Kafka static topics |
 | Lockfile         | npm-family          | `Gemfile.lock` specs (`lockfile diff`)                                                                    |
 
-Zeitwerk inference is heuristic and must stay inside configured roots. Do not
-scan the whole repository for `app/models`. Dynamic `constantize`,
+Zeitwerk inference uses the innermost configured app. Each direct child
+directory of `app/` and its `concerns` subdirectory are autoload roots.
+A spec using `Price` can therefore
+trace to `app/models/price.rb` alongside a spec that requires it explicitly.
+The path heuristic does not model custom inflections or autoload roots.
+Dynamic `constantize`,
 `send(:"#{name}_path")`, and `perform_later` / `perform_async` on a computed
 job class produce no edge. `only:` / `except:`, singular `resource`, and
 namespaced `resources` produce no extra route edges. Bare `resources :users`
@@ -1858,14 +1866,15 @@ CLI and async Node checks.
 CLI and async Node [ephemeral port checks](rules/no-raw-ephemeral-port.md)
 also cover Rust TCP and UDP binds, C# TCP listeners and Swift host/port binds.
 
-TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
+TS/JS, C#, Swift, Python and Go [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
 use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in
 `@ts-ignore`/`@ts-expect-error`, C# `#pragma warning disable` and
-`[SuppressMessage]`, and Swift `swiftlint:disable*`) through CLI and async Node
+`[SuppressMessage]`, Swift `swiftlint:disable*`, Python `noqa`, `ruff: noqa`,
+`type: ignore` and Go `nolint` and `lint:ignore`) through CLI and async Node
 `check()`/`analyzeProject()`. Rust inline allowances are handled by
 [`rust-no-inline-allows`](rules/rust-no-inline-allows.md). Configured file
 globs, exact rule IDs, literal rule prefixes, and opt-in blanket or TypeScript
-directive bans have the same finding locations and targets; C# and Swift syntax
+directive bans have the same finding locations and targets. C#, Swift, Python and Go syntax
 errors and dynamic `SuppressMessage` `checkId` expressions fail closed in
 `incomplete`.
 

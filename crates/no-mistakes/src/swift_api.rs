@@ -11,7 +11,7 @@ use std::path::{Path, PathBuf};
 use crate::codebase::dependencies::graph::{DepGraph, EdgeKind, GraphBuildPlan, NodeId};
 use crate::codebase::swift::collect_swift_facts_with_config;
 use crate::codebase::ts_resolver::{normalize_path, TsConfig};
-use crate::config::v2::load_v2_config_from_visible;
+use crate::config::v2::load_v2_config_from_source_store;
 use crate::config::v2::schema::SwiftConfig;
 
 mod command;
@@ -43,7 +43,9 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
     let root_visible_paths = visible_paths.paths_for(&root);
     // Propagate errors so an explicit but missing/invalid `--config` is reported
     // instead of silently producing an empty result.
-    let config = load_v2_config_from_visible(&root, config_path, &root_visible_paths)?;
+    let sources = visible_paths.source_store_for(&root);
+    let config =
+        load_v2_config_from_source_store(&root, config_path, &root_visible_paths, &sources)?;
     let packages = config.tests.swift.packages.clone();
 
     let tsconfig = TsConfig::default();
@@ -69,7 +71,7 @@ pub fn analyze_project(root: &Path, config_path: Option<&Path>) -> Result<SwiftR
         &packages,
         config.tests.swift.toolchain_version.as_deref(),
         &config.tests.swift.xcode,
-        None,
+        Some(&sources),
     );
     crate::invocation::check_timeout()?;
     let graph = DepGraph::build_with_plan_files_prepared_config_and_swift_facts(

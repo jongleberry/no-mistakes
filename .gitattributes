@@ -77,6 +77,7 @@ fixtures/rules/disable-directive-audit/rust-block-docs-crlf.rs -text -whitespace
 crates/no-mistakes-rules-quality/fixtures/rules/markdown-structure-budget/exact-crlf.md -text -whitespace
 fixtures/postgres-facts/source/operator-line-comment-boundaries.sql -text -whitespace
 test-cases/rules/doc-consistency/fixture/patterns/docs/crlf.md -text -whitespace
+test-cases/rules/forbidden-lint-suppressions/python-go/cases/newlines.py -text -whitespace
 test-cases/rules/postgres-no-offset/fixture/effort/src/crlf.ts -text -whitespace
 test-cases/rules/postgres-no-test-state-mutation/fixture/effort-low/tests/mutation.test.ts text eol=lf
 fixtures/postgres/prepared-projection-low/src/low.ts -text -whitespace

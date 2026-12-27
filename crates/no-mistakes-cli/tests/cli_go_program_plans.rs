@@ -204,6 +204,7 @@ fn go_embed_resource_edges_follow_go_list() {
         (
             "store/more.go",
             vec![
+                "store/[config].json",
                 "store/all/.dir/y",
                 "store/all/_dir/x",
                 "store/assets/inner/plain",

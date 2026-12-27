@@ -91,7 +91,7 @@ fn compile(pattern: &str) -> Option<Regex> {
             b'[' => {
                 // Even a negated range must not consume the path separator.
                 expression.push_str("[[^/]&&");
-                expression.push_str(term);
+                expression.push_str(&character_class(term)?);
                 expression.push(']');
             }
             _ => expression.push_str(&regex::escape(term)),
@@ -103,4 +103,33 @@ fn compile(pattern: &str) -> Option<Regex> {
     expression.push_str(suffix);
     expression.push('$');
     Regex::new(&expression).ok()
+}
+
+// Go has ranges and optional leading negation. Encode each endpoint so
+// regex set operations and nested classes cannot change literal characters.
+fn character_class(term: &str) -> Option<String> {
+    use std::fmt::Write;
+    let mut chars = term[1..term.len() - 1].chars().peekable();
+    let mut out = String::from("[");
+    if chars.next_if_eq(&'^').is_some() {
+        out.push('^');
+    }
+    while chars.peek().is_some() {
+        let first = endpoint(&mut chars)?;
+        write!(out, "\\x{{{first:x}}}").ok()?;
+        if chars.next_if_eq(&'-').is_some() {
+            let last = endpoint(&mut chars)?;
+            write!(out, "-\\x{{{last:x}}}").ok()?;
+        }
+    }
+    out.push(']');
+    Some(out)
+}
+
+fn endpoint(chars: &mut impl Iterator<Item = char>) -> Option<u32> {
+    match chars.next()? {
+        '-' => None,
+        '\\' => chars.next().map(u32::from),
+        literal => Some(u32::from(literal)),
+    }
 }

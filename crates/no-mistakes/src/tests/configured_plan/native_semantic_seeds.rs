@@ -60,7 +60,7 @@ pub(crate) fn native_semantic_seed_candidates(
     framework: Option<TestFramework>,
 ) -> NativeSemanticSeedResult {
     let mut candidates = Vec::new();
-    if framework == Some(TestFramework::Go) {
+    if matches!(framework, None | Some(TestFramework::Go)) {
         candidates.extend(go_testdata(root, prepared, all_test_set));
     }
     let mut untraceable = Vec::new();

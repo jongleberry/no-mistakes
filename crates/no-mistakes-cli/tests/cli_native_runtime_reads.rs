@@ -81,3 +81,31 @@ fn computed_inputs_are_unaccounted() {
         assert_eq!(report["warnings"][0]["file"], file);
     }
 }
+
+#[test]
+fn all_frameworks_keep_only_go_tests_for_package_data() {
+    let report = query(&[
+        "tests",
+        "plan",
+        "--changed-file",
+        "a/testdata/sub/other.txt",
+    ]);
+    let selected = report["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect::<Vec<_>>();
+    assert_eq!(selected, ["a/a_test.go", "a/other_test.go"], "{report}");
+}
+
+#[test]
+fn relative_imports_can_replace_builtin_open() {
+    let report = query(&[
+        "dependents",
+        "tests/unused.txt",
+        "--relationship",
+        "resource",
+    ]);
+    assert_eq!(report["files"], serde_json::json!([]));
+}

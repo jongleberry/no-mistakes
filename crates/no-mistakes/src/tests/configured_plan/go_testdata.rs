@@ -27,7 +27,10 @@ fn go_testdata(
     }
     let mut selected = Vec::new();
     if !inputs.is_empty() {
-        for test in tests {
+        for test in tests.iter().filter(|test| {
+            test.file_name()
+                .is_some_and(|name| name.as_encoded_bytes().ends_with(b"_test.go"))
+        }) {
             if let Some(files) = test.parent().and_then(|dir| inputs.get(dir)) {
                 for file in files {
                     selected.extend(selected_from_paths(

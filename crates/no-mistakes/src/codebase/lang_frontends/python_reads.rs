@@ -36,12 +36,14 @@ impl<'a> Visitor<'a> for Reads<'_> {
                     self.imports.insert(local.into(), target.into());
                 }
             }
-            Stmt::ImportFrom(import) if import.level == 0 => {
-                if let Some(module) = &import.module {
-                    for alias in &import.names {
-                        let local = alias.asname.as_ref().unwrap_or(&alias.name);
+            Stmt::ImportFrom(import) => {
+                for alias in &import.names {
+                    let local = alias.asname.as_ref().unwrap_or(&alias.name);
+                    if let Some(module) = import.module.as_ref().filter(|_| import.level == 0) {
                         self.imports
                             .insert(local.to_string(), format!("{module}.{}", alias.name));
+                    } else {
+                        self.hide(local.as_str());
                     }
                 }
             }

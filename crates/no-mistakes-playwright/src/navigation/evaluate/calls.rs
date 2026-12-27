@@ -88,7 +88,11 @@ impl Evaluator<'_> {
                     values.extend(&self.call_test(site, kind, test, &arguments));
                 }
                 Value::MergeTests => {
-                    self.add(Cell::Parents(site), &arguments.from(0));
+                    let parents = arguments.from(0);
+                    self.has_base_override |= parents
+                        .iter()
+                        .any(|value| !matches!(value, Value::Test(..)));
+                    self.add(Cell::Parents(site), &parents);
                     values.insert(Value::Test(TestCall::Run, Some(site)));
                 }
                 Value::Use(test, name) => {
@@ -99,13 +103,17 @@ impl Evaluator<'_> {
                 _ => open = true,
             }
         }
-        if matches!(callee_expression, Expr::Member(_, name) if self.facts(file).text(name) == "goto")
-        {
+        let goto_receiver = match callee_expression {
+            Expr::Member(receiver, name) if self.facts(file).text(name) == "goto" => Some(receiver),
+            _ => None,
+        };
+        if let Some(receiver) = goto_receiver {
             // `goto()` and `goto(undefined)` are not navigations. A URL that only
             // turns out to be `undefined` can be one that other code sets.
             let given =
                 url.is_some_and(|url| !matches!(self.expression(file, url), Expr::Undefined));
-            self.record_navigation(site, open && given, &arguments);
+            let project_page = super::navigations::uses_project_page(&self.eval(file, receiver));
+            self.record_navigation(site, open && given, project_page, &arguments);
         }
         if open {
             values.extend(&self.call_unknown(site, callee_expression, &arguments));
@@ -117,6 +125,7 @@ impl Evaluator<'_> {
     /// values on. Any other one can call whatever it is given.
     fn call_unknown(&mut self, site: Site, callee: Expr, arguments: &Arguments) -> Values {
         let file = site.0;
+        self.has_base_override |= self.opaque_test(file, callee, arguments);
         let facts = self.facts_arc(file);
         match callee {
             Expr::Global(name) if matches!(facts.text(name), "require" | "import") => {

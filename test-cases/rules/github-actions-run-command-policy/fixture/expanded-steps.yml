@@ -1,0 +1,17 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        include:
+          - setup: echo TOKEN=value >> "$GITHUB_ENV"
+            command: |-
+              echo start
+              docker run -p 8080:80 nginx
+    steps:
+      - run: ${{ matrix.setup }}
+      - run: |
+          echo before
+          ${{ matrix.command }} ${{ matrix.extra }}
+          docker run -p 9000:80 nginx

@@ -392,3 +392,17 @@ fn a_factory_results_own_call_method_is_not_a_direct_invocation() {
     let report = compute(&args(root, "client.ts", "client")).unwrap();
     assert!(report.call_sites.is_empty());
 }
+
+#[test]
+fn factory_calls_through_namespaces_follow_barrels_and_exclude_shadows() {
+    let root = fixture_root("namespace-factory");
+    let report = compute(&args(root.clone(), "styles.ts", "button")).unwrap();
+    let sites: Vec<_> = report
+        .call_sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line))
+        .collect();
+    assert_eq!(sites, [("named.ts", 2), ("ns.ts", 2), ("via.ts", 2)]);
+    let replaced = compute(&args(root, "styles.ts", "replaced")).unwrap();
+    assert!(replaced.call_sites.is_empty());
+}

@@ -21,7 +21,7 @@ client.get("/http/users/42");
 fetch("/http/users");
 ```
 
-Both paths start with `/http/` and contain no interpolation, so they can match a literal `/http/users/:id` registration.
+Both calls have static paths. Only `/http/users/42` matches `/http/users/:id`. The second call needs a registration for `/http/users`.
 
 ## Counterexample
 

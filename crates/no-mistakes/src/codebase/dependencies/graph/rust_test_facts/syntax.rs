@@ -27,6 +27,8 @@ pub(super) use project::project;
 
 #[derive(Default)]
 pub(super) struct Parsed {
+    pub(super) has_trait_impl: bool,
+    pub(super) origins: macros::origins::Origins,
     pub(super) formatting: macros::Dispatch,
     pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,
@@ -72,20 +74,18 @@ pub(super) struct Parsed {
     pub(super) decls: Vec<Decl>,
     pub(super) globs: Vec<GlobUse>,
     pub(super) singles: Vec<ScopedPath>,
+    pub(super) type_aliases: Vec<(String, ScopedPath)>,
+    pub(super) inherent_impls: Vec<(ScopedPath, Vec<String>)>,
+    pub(super) patterns: crate::fx::FxHashSet<(Vec<String>, String)>,
+    pub(super) used_bindings: crate::fx::FxHashSet<(Vec<String>, String)>,
     single_names: singles::SingleNames,
     locals: Vec<String>,
+    self_ty: Option<(Option<usize>, bool, Vec<String>)>,
 }
 
 impl<'ast> Visit<'ast> for Parsed {
     fn visit_item(&mut self, item: &'ast syn::Item) {
-        self.record_declaration(item);
-        let enclosing = std::mem::take(&mut self.generic_types);
-        let locals = std::mem::take(&mut self.locals);
-        self.add_generic_types(generics::item_generics(item));
-        self.record_item_dependencies(item);
-        self.visit_gated(item);
-        self.generic_types = enclosing;
-        self.locals = locals;
+        self.visit_item_scoped(item);
     }
     fn visit_impl_item(&mut self, i: &'ast syn::ImplItem) {
         if let syn::ImplItem::Fn(item) = i {
@@ -169,8 +169,7 @@ impl<'ast> Visit<'ast> for Parsed {
         visit::visit_type_path(self, t);
     }
     fn visit_pat_ident(&mut self, p: &'ast syn::PatIdent) {
-        self.locals
-            .push(syn::ext::IdentExt::unraw(&p.ident).to_string());
+        self.record_pattern(p);
         visit::visit_pat_ident(self, p);
     }
     fn visit_local(&mut self, local: &'ast syn::Local) {

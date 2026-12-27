@@ -297,6 +297,19 @@ never looks like a mismatch. To fix it, write the values out in the
 declaration, or point `target` at the declaration that lists them. A spread
 before `property` in the same entry is fine, because `property` overrides it.
 
+For `ts-string-union` and `ts-literal-union`, use `Extract<A, B>` to keep
+members of `A` in `B` or `Exclude<A, B>` to remove them. You can nest these
+utilities. Both arguments must resolve under the selected kind's literal
+rules. An operand may also reference `type A = (typeof channels)[number]`
+when the same module declares `const channels = ["api", "mcp", "web"] as const`.
+For example, `Exclude<A, "web">` yields `api` and `mcp`. A broad `string`,
+an imported operand or a locally declared utility with the same name makes
+the set unanalyzable. This includes a default-exported class or interface
+named `Extract` or `Exclude`. A tuple operand such as `(typeof channels)[number]`
+also works with `const channels = ['api', 'web'] as const satisfies readonly string[]`.
+Keep the const assertion and omit explicit annotations and other casts that
+could widen the tuple.
+
 For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
 the array. Both report `target: X` with `property: a` as unanalyzable. Move
 the list to `const TREES = ['oak', 'ash']` and use `ts-array-literal` with

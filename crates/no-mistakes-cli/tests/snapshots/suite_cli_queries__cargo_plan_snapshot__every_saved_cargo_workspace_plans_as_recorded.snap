@@ -49,6 +49,290 @@ aliased-modules tests/alias.rs
   --manifest-path Cargo.toml -p demo --test alias
 aliased-modules tests/direct.rs
   --manifest-path Cargo.toml -p demo --test direct
+anyhow-alias Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-alias src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-alias tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-alias tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-condition Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-condition src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+anyhow-condition tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-condition tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-deref Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-deref tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+anyhow-deref tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+anyhow-deref tests/support/deref.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/support/deref.rs` did not trace to any specific Cargo test
+anyhow-deref tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+anyhow-direct Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-direct src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+anyhow-direct tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+anyhow-direct tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+anyhow-import Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-import src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+anyhow-import tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+anyhow-import tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+anyhow-invalid Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-invalid src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+anyhow-invalid tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-invalid tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-local Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-local src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 4
+anyhow-local tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 4
+anyhow-local tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 4
+anyhow-nested Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-nested src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+anyhow-nested tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-nested tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-operator Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-operator src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+anyhow-operator tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-operator tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-patch Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-patch src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-patch tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-patch tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 3
+anyhow-shadow Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+anyhow-shadow src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 4
+anyhow-shadow tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 4
+anyhow-shadow tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 4
+assertion-comparison Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+assertion-comparison tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+assertion-comparison tests/support/equality.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/support/equality.rs` did not trace to any specific Cargo test
+assertion-comparison tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+assertion-deref Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+assertion-deref tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 13
+assertion-deref tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 13
+assertion-deref tests/support/deref.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/support/deref.rs` did not trace to any specific Cargo test
+assertion-deref tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 13
+assertion-helper Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+assertion-helper tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 13
+assertion-helper tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 13
+assertion-helper tests/support/equality.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/support/equality.rs` did not trace to any specific Cargo test
+assertion-helper tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 13
+assertion-operator Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+assertion-operator tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+assertion-operator tests/exact.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+assertion-operator tests/support/equality.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/support/equality.rs` did not trace to any specific Cargo test
+assertion-operator tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test exact
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 11
+assertion-parent Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+assertion-parent tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+assertion-parent tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
+assertion-shadow Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+assertion-shadow tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 7
+assertion-shadow tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `tests/check.rs` contains a macro invocation Cargo cannot judge statically at line 7
 attribute-macro-tests Cargo.toml
   --manifest-path Cargo.toml -p demo --lib
   reason: `Cargo.toml` manifest changed
@@ -2406,6 +2690,20 @@ mixed-native Cargo.toml
   reason: `Cargo.toml` manifest changed
 mixed-native tests/smoke.rs
   --manifest-path Cargo.toml -p subject --test smoke
+module-build Cargo.toml
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `Cargo.toml` manifest changed
+module-build src/catalog/build.rs
+  --manifest-path Cargo.toml -p subject --test check
+module-build src/lib.rs
+  --manifest-path Cargo.toml -p subject --test check
+  --manifest-path Cargo.toml -p subject --test unrelated
+  reason: `src/lib.rs` did not trace to any specific Cargo test
+module-build tests/check.rs
+  --manifest-path Cargo.toml -p subject --test check
+module-build tests/unrelated.rs
+  --manifest-path Cargo.toml -p subject --test unrelated
 mounted-plain Cargo.toml
   --manifest-path Cargo.toml -p demo --test cli
   --manifest-path Cargo.toml -p demo --test unit

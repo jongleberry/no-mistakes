@@ -183,6 +183,7 @@ impl<'a> Walker<'a> {
             pipes_to_next,
             redirected_output: walk::redirects_output(node, self.script),
             words,
+            ..Command::default()
         });
     }
 }

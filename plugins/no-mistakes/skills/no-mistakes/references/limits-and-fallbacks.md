@@ -85,7 +85,7 @@ An unread file is not named in these cases:
 
 ## Dynamic import()
 
-String-literal `import("...")` expressions are tracked as `dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
+String-literal `import("...")` expressions are tracked as `dynamic-import` or `conditional-dynamic-import` edges under `--relationship import`. Non-literal expressions are not graph edges.
 
 ```ts
 const mod = await import("./heavy-module.mts"); // tracked
@@ -135,17 +135,17 @@ the call runs, and `conditional-require` in a test or hook callback, a `module.e
 function, a class method, or another scope that only an outside caller runs. An
 unproven `require()` of a workspace package or a JSON file has only the
 `conditional-require` edge, not `workspace` or `asset`. TypeScript
-`import x = require("./mod")` is a `require` edge. For relative JSON paths, a
-`const` loader from Node's `createRequire` uses its own base. Use
-`--relationship asset` for reads and `--relationship import-require` for
-`.resolve()` lookups. Bases include `import.meta.url`, unshadowed
+`import x = require("./mod")` is a `require` edge. Node's `createRequire`
+uses its own base for relative source and JSON paths. Use a direct call or
+bind the loader with `const`. Use `--relationship asset` for JSON reads and
+`--relationship import-require` for source loads and `.resolve()` lookups. Bases include `import.meta.url`, unshadowed
 `__filename` and static file URLs. Check `importers` for
 `computed-created-require` when the base or target is unknown.
 A shadowing local function or reassigned binding gives no loader edge.
 Non-literal calls are not graph edges. `resolve-check` reports them as unresolved
 computed imports.
 
-**Workaround for graph traversal of non-literals:** `rg "require(" src/` to find call sites.
+**Workaround for graph traversal of non-literals:** `rg -F 'require(' src/` to find call sites.
 
 ## package.json#exports subpaths
 
@@ -182,7 +182,7 @@ This is usually fine — external packages are not project files. If you need to
 ## Non-TS/JS files in the graph
 
 TS/JS `import` edges only traverse `.mts`, `.ts`, `.tsx`, `.mjs`, `.js`,
-`.jsx` files. Configured language frontends are a different walk: Python, Go,
+`.jsx`, `.cts`, and `.cjs` files. Configured language frontends are a different walk: Python, Go,
 Rust, Ruby, PHP, Java, Kotlin, Elixir, Dart, Swift, and .NET files emit their
 own edge kinds inside the packages listed in `.no-mistakes.yml`. Query those
 with `dependents --relationship python` (or `go`, `rust`, `ruby`, `php`,
@@ -250,7 +250,7 @@ reference to an action (`owner/repo[/path]@<sha>`) to pin the same commit SHA.
 Local `./` actions, `docker://` refs, and non-SHA tag/branch refs are excluded.
 
 **Workaround:** `rg` for prose, comments, and file types with no graph domain.
-`importers` stays the fast TS/JS-only reverse static-import scan.
+Use `importers` for direct TS/JS imports. Add `--tests` for transitive test impact.
 
 ## Inline type qualifiers
 

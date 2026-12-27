@@ -17,7 +17,7 @@ pub(in crate::test_flow::containers) fn getters<'ast>(
         await_depth: 0,
         execution: execution::Execution::default(),
     };
-    for property in &object.properties {
+    for property in super::effective_accessors(&object.properties) {
         if let ObjectPropertyKind::MethodProperty(method) = property {
             if method.kind == ObjectMethodKind::Get {
                 if let Some(body) = &method.value.body {

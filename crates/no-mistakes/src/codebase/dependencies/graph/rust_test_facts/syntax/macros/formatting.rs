@@ -1,3 +1,4 @@
+use super::origins::{ASSERTIONS, ERRORS};
 use syn::{ext::IdentExt, punctuated::Punctuated, Meta, Token};
 
 pub(in super::super::super) const ROOTS: &[&str] = &["core", "std", "alloc"];
@@ -16,6 +17,10 @@ pub(in super::super::super) const FORMATTING: &[&str] = &[
     "unimplemented",
     "unreachable",
 ];
+
+fn tracked() -> impl Iterator<Item = &'static str> {
+    FORMATTING.iter().chain(ASSERTIONS).chain(ERRORS).copied()
+}
 
 // An extern crate can supply macros to every file in the target. A conditional
 // import remains possible unless the list explicitly excludes the name.
@@ -39,16 +44,16 @@ pub(in super::super) fn record_imports(meta: &Meta, definitions: &mut Vec<String
         }
         for item in items {
             let Some(name) = item.path().get_ident() else {
-                definitions.extend(FORMATTING.iter().map(|name| name.to_string()));
+                definitions.extend(tracked().map(str::to_owned));
                 return;
             };
             let name = name.unraw().to_string();
-            if FORMATTING.contains(&name.as_str()) {
+            if tracked().any(|n| n == name) {
                 definitions.push(name);
             }
         }
     } else {
-        definitions.extend(FORMATTING.iter().map(|name| name.to_string()));
+        definitions.extend(tracked().map(str::to_owned));
     }
 }
 
@@ -126,6 +131,14 @@ impl Dispatch {
             self.write_line.get_or_insert(line);
             args.next();
         }
+        self.message(line, args);
+    }
+
+    pub(super) fn message<'a>(
+        &mut self,
+        line: usize,
+        mut args: impl Iterator<Item = &'a syn::Expr>,
+    ) {
         let Some(message) = args.next() else { return };
         // A lone literal can still capture a value from the surrounding scope.
         let plain = matches!(message, syn::Expr::Lit(syn::ExprLit {lit: syn::Lit::Str(s), ..}) if !s.value().contains('{'));

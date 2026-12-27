@@ -77,11 +77,11 @@ pub(super) fn workflow_steps(value: &Value, action: bool) -> BTreeMap<(String, u
 }
 
 fn can_export(step: &Value) -> bool {
-    step.get("uses").is_some()
-        || step
-            .get("run")
-            .and_then(Value::as_str)
-            .is_some_and(|run| run.contains("GITHUB_ENV") || run.contains("github.env"))
+    step.get("uses").is_some() || step.get("run").and_then(Value::as_str).is_some_and(exports)
+}
+
+pub(super) fn exports(run: &str) -> bool {
+    run.contains("GITHUB_ENV") || run.contains("github.env")
 }
 
 fn composite_steps(value: &Value) -> BTreeMap<(String, usize), StepEnv> {

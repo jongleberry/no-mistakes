@@ -1,0 +1,99 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "literal": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "literal-denied": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml:10: job `test` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: windows-latest.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "test"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: job `axis` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: windows-latest.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "axis"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 4,
+          "message": ".github/workflows/ci.yml:4: job `plan` runs on disallowed runner label `ubuntu-latest`. Use one of the allowed labels: windows-latest.",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "plan"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "literal-required": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 10,
+          "message": ".github/workflows/ci.yml:10: cannot verify runner label for job `test` (`strategy.matrix.include` is not a static sequence).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "test"
+        },
+        {
+          "file": ".github/workflows/ci.yml",
+          "line": 15,
+          "message": ".github/workflows/ci.yml:15: cannot verify runner label for job `axis` (`strategy.matrix.target` is not a static sequence).",
+          "rule": "github-actions-runner-policy",
+          "sourceLine": "runs-on: ubuntu-latest",
+          "target": "axis"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-runner-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

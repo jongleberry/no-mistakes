@@ -1283,14 +1283,25 @@ receiver proof. An assertion preserves unchanged bindings while its expressions
 are visited. The analyzer visits calls inside expressions, including
 comprehensions and Python 3.12 f-string interpolations. It visits statement
 headers, including conditions, iterables, context expressions, exception types,
-match guards, decorators, defaults, and annotations. Import the driver inside
-each function or method to analyze its body. Calls on arbitrary parameters,
-module-global imports used from a function, shadowed driver or cursor bindings,
-and receivers reassigned to an unknown value have no executor proof.
+match guards, decorators, defaults, and annotations. A function can use a visible driver import from the module, including
+`import psycopg2` or `from psycopg2 import connect` and their aliases.
+A method also sees module imports, bypassing class attributes. Keep the import
+unchanged through the enclosing block. A parameter with the same name hides it. Calls on arbitrary parameters,
+shadowed driver or cursor bindings and receivers reassigned to an unknown value
+have no executor proof.
+
+For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.
+Use `from django.db import connection` and `with connection.cursor() as cursor:`
+or assign the cursor directly. An alias for the imported connection also works.
+Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query
+on the proven cursor is reported. Other objects with a `cursor()` method are
+outside this profile.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
-`for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
-body and derives proof from imports and assignments inside it.
+`for`, `while`, and `match` bodies. Visible bindings carry into these bodies,
+including a Django cursor inside `with transaction.atomic():`. A possible
+reassignment removes the affected proof after the block. Local re-exports
+and custom factories need a direct driver import to establish a receiver.
 
 For `execute`, pass a literal SQL string by position or as `query=`. Bind
 arguments go second or by name: `params=` for `psycopg`, `vars=` for

@@ -1,4 +1,4 @@
-pub const RULE_ID: &str = "github-actions-pr-diff-range";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_PR_DIFF_RANGE as RULE_ID;
 
 mod checkout;
 mod diff;

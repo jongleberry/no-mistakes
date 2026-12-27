@@ -15,6 +15,7 @@ members = [
     "crates/no-mistakes-dynamodb-engine",
     "crates/no-mistakes-coverage",
     "crates/no-mistakes-rules-quality",
+    "crates/no-mistakes-actions-engine",
     "crates/no-mistakes-rules-actions",
     "crates/no-mistakes-queue-engine",
     "crates/no-mistakes-rules-queues",
@@ -39,6 +40,7 @@ no-mistakes-core = { version = "=0.118.0", path = "crates/no-mistakes", default-
 no-mistakes-metrics = { version = "=0.118.0", path = "crates/no-mistakes-metrics" }
 no-mistakes-rule-kernel = { version = "=0.118.0", path = "crates/no-mistakes-rule-kernel" }
 no-mistakes-coverage = { version = "=0.118.0", path = "crates/no-mistakes-coverage" }
+no-mistakes-actions-engine = { version = "=0.118.0", path = "crates/no-mistakes-actions-engine" }
 no-mistakes-rules-actions = { version = "=0.118.0", path = "crates/no-mistakes-rules-actions" }
 no-mistakes-rules-quality = { version = "=0.118.0", path = "crates/no-mistakes-rules-quality" }
 no-mistakes-queue-engine = { version = "=0.118.0", path = "crates/no-mistakes-queue-engine" }

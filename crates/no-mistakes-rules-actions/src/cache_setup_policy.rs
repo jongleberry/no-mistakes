@@ -1,7 +1,7 @@
 pub mod options;
 pub mod scan;
 
-pub const RULE_ID: &str = "github-actions-cache-setup-policy";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_CACHE_SETUP_POLICY as RULE_ID;
 
 pub use options::{compile, CacheKeyShape, Compiled, Options, SetupDeadline};
 

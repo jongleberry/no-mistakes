@@ -1,7 +1,7 @@
 use super::super::BaseDir;
 use super::types::{Extracted, PathMatch};
+use no_mistakes_actions_engine::shell_words;
 use no_mistakes_rule_kernel::validate_options::ConfigPath;
-use no_mistakes_rules_actions::shell_words;
 use regex::{Captures, Regex};
 use serde_yaml::Value;
 use std::borrow::Cow;

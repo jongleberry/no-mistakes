@@ -2,12 +2,12 @@ use super::NoMistakesActionsHost;
 use crate::codebase::rules;
 use crate::codebase::ts_source::{has_disable_file_comment, SourceStore};
 use anyhow::Result;
+use no_mistakes_actions_engine::host::{PositionalYaml, YamlParseError};
+use no_mistakes_actions_engine::yaml_document::{Document, SingleDocumentError};
 use no_mistakes_rule_kernel::config::rules::{DisableDirectivePolicy, RuleDef};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::RuleSources;
 use no_mistakes_rule_kernel::suppression::SuppressionSources;
-use no_mistakes_rules_actions::rules::host::{PositionalYaml, YamlParseError};
-use no_mistakes_rules_actions::yaml_document::{Document, SingleDocumentError};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 

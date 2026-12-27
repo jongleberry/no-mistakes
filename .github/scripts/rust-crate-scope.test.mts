@@ -30,7 +30,8 @@ const jobs = (...on) =>
   Object.fromEntries(CRATE_JOBS.map(({ output }) => [output, on.includes(output)]));
 const withNapi = (...selected) => jobs("rust-napi", ...selected);
 const actionDependents = ["rust-complexity", "rust-testing-rules", "rust-tsconfig-gate"];
-const actionsJobs = withNapi("rust-actions-rules", ...actionDependents);
+const actionsJobs = withNapi("rust-actions-rules");
+const engineJobs = withNapi("rust-actions-rules", ...actionDependents);
 const topologyJobs = withNapi("rust-workflow-topology", "rust-actions-rules", ...actionDependents);
 const ALL = jobs(...CRATE_JOBS.map(({ output }) => output));
 const NONE = jobs();
@@ -94,6 +95,8 @@ test("workspace graph loads Cargo manifests and transitive reverse dependencies"
 test("leaf crate and no-mistakes changes select crates plus transitive reverse dependencies", () => {
   for (const [filePath, expected] of [
     ["crates/no-mistakes-lockfile/src/lib.rs", withNapi("rust-lockfile")],
+    ["crates/no-mistakes-actions-engine/src/command_lex.rs", engineJobs],
+    ["crates/no-mistakes-actions-engine/src/shell_words.rs", engineJobs],
     ["crates/no-mistakes-rules-actions/src/download_integrity.rs", actionsJobs],
     ["crates/no-mistakes-rules-actions/src/shell_compatibility/bash.rs", actionsJobs],
     [
@@ -343,7 +346,7 @@ test("fixture-backed tests select crates whose tests load each fixture tree", ()
     "test-cases/rules/github-actions-max-inline-script-lines/fixture/boundary/.no-mistakes.yml",
     actionsJobs,
   );
-  check("test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml", actionsJobs);
+  check("test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml", engineJobs);
   check(
     "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",
     actionsJobs,
@@ -518,22 +521,8 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0",
       lines(
         true,
-        [
-          "rust-actions-rules",
-          "rust-complexity",
-          "rust-testing-rules",
-          "rust-tsconfig-gate",
-          "rust-napi",
-        ],
-        [
-          "no-mistakes",
-          "no-mistakes-core",
-          "no-mistakes-napi",
-          "no-mistakes-rules-actions",
-          "no-mistakes-rules-quality",
-          "no-mistakes-rules-testing",
-          "no-mistakes-rules-tsconfig-gate",
-        ],
+        ["rust-actions-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-actions"],
       ),
     ],
     [
@@ -550,22 +539,8 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       "M\0crates/no-mistakes-rules-actions/src/download_integrity/judge.rs\0M\0crates/no-mistakes/src/lib.rs\0",
       lines(
         true,
-        [
-          "rust-actions-rules",
-          "rust-complexity",
-          "rust-testing-rules",
-          "rust-tsconfig-gate",
-          "rust-napi",
-        ],
-        [
-          "no-mistakes",
-          "no-mistakes-core",
-          "no-mistakes-napi",
-          "no-mistakes-rules-actions",
-          "no-mistakes-rules-quality",
-          "no-mistakes-rules-testing",
-          "no-mistakes-rules-tsconfig-gate",
-        ],
+        ["rust-actions-rules", "rust-napi"],
+        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-actions"],
       ),
     ],
     [
@@ -1131,7 +1106,7 @@ test("AST-derived owners match every entry from the retired EXTRA_PATH_OWNERS an
     ],
     [
       "test-cases/rules/github-actions-pinned-hash/fixture/fail/.no-mistakes.yml",
-      ["no-mistakes-rules-actions"],
+      ["no-mistakes-actions-engine", "no-mistakes-rules-actions"],
     ],
     [
       "test-cases/rules/github-actions-pr-diff-range/fixture/report/.no-mistakes.yml",

@@ -12,7 +12,7 @@ use crate::codebase::rules::rule_skills::rule_skill;
 use crate::config::v2::postgres_project_pattern;
 use crate::config::v2::schema::{NoMistakesConfig, Project};
 use crate::tests::TestFramework;
-use no_mistakes_rules_actions::consistent_action_pins::is_workflow_or_action_path;
+use no_mistakes_actions_engine::file_matching::is_workflow_or_action_path;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 

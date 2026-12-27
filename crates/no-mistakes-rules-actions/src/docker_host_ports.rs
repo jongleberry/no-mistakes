@@ -8,7 +8,7 @@ mod runs;
 mod shell;
 mod workspace;
 
-pub const RULE_ID: &str = "github-actions-docker-host-ports";
+pub const RULE_ID: &str = no_mistakes_actions_engine::ids::GITHUB_ACTIONS_DOCKER_HOST_PORTS;
 
 #[derive(Debug, Default, Deserialize)]
 #[serde(default, deny_unknown_fields, rename_all = "camelCase")]

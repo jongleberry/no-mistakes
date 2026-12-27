@@ -1,9 +1,8 @@
-pub const RULE_ID: &str = "github-actions-workflow-script-paths";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_WORKFLOW_SCRIPT_PATHS as RULE_ID;
 
-mod bun;
 pub mod emit;
 mod extract;
-pub use bun::bun_input;
+pub use no_mistakes_actions_engine::bun::bun_input;
 pub mod options;
 pub mod reusable;
 pub mod scripts;

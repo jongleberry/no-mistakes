@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 pub mod scan;
 pub use scan::check_source;
 
-pub const RULE_ID: &str = "github-actions-test-timeout-literals";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_TEST_TIMEOUT_LITERALS as RULE_ID;
 
 pub const DEFAULT_INCLUDE: &[&str] = &[
     ".github/workflows/**/*.test.mts",

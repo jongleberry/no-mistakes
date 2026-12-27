@@ -28,7 +28,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-catalog-counts: include [\"schema.json\"] matches no supported source files. Check the paths and the languages supported by postgres-catalog-counts."
+      ]
     }
   },
   "counts": {

@@ -1,5 +1,10 @@
 # `postgres-no-generated-column-writes`
 
+The rule checks writes in SQL files and in JavaScript and TypeScript
+executor calls. At maximum effort it also checks Rust calls through
+configured SQLx executors. Use `include` to select writes and `sqlInclude`
+to select schema definitions.
+
 For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
 
 After `ALTER TABLE public.items SET SCHEMA archive`, a write to the generated

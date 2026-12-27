@@ -22,7 +22,7 @@ SQL-file/native-SQL analysis where supported.
 | `excludeExecutorNames` | Empty | Removes names after that replacement or extension. |
 | `executorFactoryNames` | Empty | Named imports (from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty) whose call result bound with `const`, `let`, `using`, or `await using` is an executor inside the declaring block. |
 | `executorTypeNames` | Empty | Imported type names (`import type` or inline `type` specifiers) from `importSpecifier`, a relative path that resolves into that package, or any module when it is empty, whose annotated parameters, including optional and inline-destructured ones, are executors inside the declaring function. |
-| `trustedSqlTags` | Empty | Named imports of `name` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
+| `trustedSqlTags` | Empty | Named exports or exact member paths such as `sql.unsafe` from `module`, or a subpath of `module`, are parameterized SQL tags. A renamed local binding is trusted. A default import is not. A shadowed or rebound local fails closed. The same name from another module, or a sibling prefix such as `@example/dbx`, stays untrusted. |
 | `unanalyzableSql` | `report` | Report unverified leading SQL. `ignore` skips it; `advise` emits a non-failing residual advisory with reason, known prefix, and helper lines when available. |
 
 The `trustedSqlTags` row and helper tracing behavior below describe `effort: max`.

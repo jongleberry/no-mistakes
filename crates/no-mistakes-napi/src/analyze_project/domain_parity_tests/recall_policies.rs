@@ -71,6 +71,10 @@ fn postgres_ddl_recovery_policies_match_standalone_checks() {
         );
         if config == "low.yml" {
             assert_eq!(standalone["warnings"].as_array().unwrap().len(), 11);
+        } else if config == "narrow.yml" {
+            let warnings = standalone["warnings"].as_array().unwrap();
+            assert_eq!(warnings.len(), 1);
+            assert!(warnings[0].as_str().unwrap().contains("other/**"));
         } else {
             assert_eq!(standalone["warnings"], json!([]), "{config}");
         }

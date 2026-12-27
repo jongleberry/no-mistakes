@@ -30,11 +30,12 @@ fn postgres_require_named_constraints_accepts_supported_postgres_forms() {
     assert!(out.status.success(), "{report}");
     assert_eq!(report["rules"], serde_json::json!([]));
     let advisories = report["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 2, "{report}");
-    assert!(advisories.iter().all(|finding| finding["rule"] == RULE));
-    assert!(advisories
-        .iter()
-        .all(|finding| !finding["message"].as_str().unwrap().contains("1. .")));
+    assert_eq!(advisories.len(), 1, "{report}");
+    assert_eq!(advisories[0]["rule"], RULE);
+    assert!(advisories[0]["message"]
+        .as_str()
+        .unwrap()
+        .contains("CREATE USER"));
 }
 
 #[test]

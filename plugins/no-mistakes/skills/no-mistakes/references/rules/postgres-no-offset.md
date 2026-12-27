@@ -1,5 +1,13 @@
 # `postgres-no-offset`
 
+## Source selection
+
+If `check` warns that `include` or `options.include` matches no supported
+sources, verify the project scope, globs and exclusions. Select JavaScript or
+TypeScript, or configure a supported Rust, Python, C# or Swift driver at max
+effort. Selecting PHP with a Doctrine executor does not enable PHP parsing.
+Use `sqlInclude` for standalone SQL files.
+
 ## Executor choices
 
 For `options?.query ?? defaultQuery`, select both the property name `query`
@@ -9,7 +17,7 @@ the default `query` with `extraExecutorNames`:
 
 ```yaml
 # Partial: under the rule's `options`
-importSpecifier: '@db/psql'
+importSpecifier: "@db/psql"
 extraExecutorNames: [defaultQuery]
 executorTypeNames: [TransactionQuery]
 executorFactoryNames: [beginTransaction, beginReplicaTransaction]
@@ -22,6 +30,14 @@ unconditional return in an unreassigned, synchronous, zero-parameter module
 function. Check `unprovenMemberQuerySites`
 in JSON for the direct callee and the branch named by `reason` when a choice
 cannot be proven. Give that branch an explicit configured type or import.
+
+## SQL files
+
+Select query files with `sqlInclude`. Python placeholders such as `OFFSET %s`,
+`WHERE id = %(id)s`, `WHERE id IN %s` and escaped modulo (`id %% 2`) need no executor profile.
+Use one marker style per statement. Native modulo expressions keep their meaning.
+For SQL that still fails to parse, set `unanalyzableSql` to `fail` (default),
+`advise` or `ignore`. Other statements in the file are still checked.
 
 ## Setup
 
@@ -66,7 +82,7 @@ cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
 The request boundary prepares the requested SQL facts once. This rule
 borrows those facts, including source locations, instead of reading or parsing
-source again. At max, unparseable statements are skipped while recoverable sibling
+source again. At max, unparseable embedded statements are skipped while recoverable sibling
 statements remain checked; comments and prose are not clauses.
 
 ## Analysis
@@ -97,8 +113,8 @@ template at a directly imported executor or a parameter with a configured import
 executor type, or through one immutable local const:
 
 ```ts
-import { query } from '@example/db';
-query('SELECT id FROM posts OFFSET 10');
+import { query } from "@example/db";
+query("SELECT id FROM posts OFFSET 10");
 const sql = `SELECT id FROM posts OFFSET 0`;
 query(sql);
 ```
@@ -145,7 +161,7 @@ rules:
   - rule: postgres-no-offset
     scope: repository
     options:
-      importSpecifier: '@example/db'
+      importSpecifier: "@example/db"
       executorNames: [query]
       effort: low
       sqlInclude: ["db/views/**/*.sql"]
@@ -255,7 +271,7 @@ never treated as clean; they follow `options.unanalyzable`.
   exceeds the 16-alternative cap (an opaque helper result, a mutated builder).
   At low: untagged interpolated SQL or unmodeled tags, computed SQL, aliases beyond one `const`,
   JavaScript escapes in literals, and embedded SQL that does not parse
-  completely. Unparseable statements at max are skipped while recoverable
+  completely. Unparseable embedded statements at max are skipped while recoverable
   siblings stay checked.
   At both: a Python query with bind arguments that does not parse once its
   markers are parameters, such as `name IS %s` or `id IN%s` for `psycopg2`. See
@@ -282,9 +298,9 @@ reported at the OFFSET keyword, just like a SELECT query.
 Executed, statically recoverable PostgreSQL SQL must not contain `OFFSET`.
 `.sql` files are checked only when `sqlInclude` matches them. Interpolated
 offsets are checked after placeholder normalization at max; prose is ignored.
-At max, unparseable statements are skipped; at low, unparseable embedded executor
-SQL follows the uncertainty policy. Selected `.sql` files keep the existing behavior
-at both efforts: unparseable statements are skipped while recoverable siblings
+At max, unparseable embedded statements are skipped; at low, unparseable embedded executor
+SQL follows the uncertainty policy. At both efforts, selected `.sql` files report parse failures
+according to `unanalyzableSql` while recoverable siblings
 remain checked. `OFFSET 0` asks for a `MATERIALIZED` CTE. Any other offset
 asks for cursor pagination, `LIMIT + 1`, `COUNT`, `EXISTS`, or `ROW_NUMBER()`.
 
@@ -403,8 +419,7 @@ See [statement coverage and locations](postgres-no-offset-coverage.md).
 Both efforts decode executor source and standalone SQL lossily. Both skip a
 standalone SQL file that disappeared after selection and propagate other read
 errors. Low effort routes malformed embedded SQL through `unanalyzableSql`.
-Max effort skips malformed SQL, and low effort skips malformed standalone
-SQL.
+Both efforts apply `unanalyzableSql` to malformed standalone SQL.
 
 ## Preview a guarded lookup baseline replacement
 

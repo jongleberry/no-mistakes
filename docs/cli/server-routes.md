@@ -8,6 +8,19 @@ or `fields.get("color")` has no handler and contributes no endpoint.
 Both `app.get("/colors", list)` and `app.route("/colors").get(list)`
 register a GET route.
 
+Express paths and mount prefixes can come from imported string constants.
+A named re-export keeps the original router's mount, as does a factory that
+returns a local router directly. For example, mounting a factory at `/api`
+puts its `/users` route at `/api/users`. The analyzer also follows a saved
+factory result, an anonymous default factory and a direct return of an
+existing router. An unresolved route path or a known router with an
+unresolved prefix produces a warning at the registration.
+
+Express accepts middleware before a router in `app.use(middleware, router)`.
+Without evidence of a path, the inventory keeps that router at `/`. A
+computed value such as `config.apiPrefix` or `getPrefix()` can look identical
+to middleware. In that case the root path remains without a warning.
+
 A computed `Bun.serve` route key such as `["/api/" + segment]` produces a
 warning with the file and line when its path cannot be determined. Static
 siblings remain in the inventory. A disabled route with value `false` adds
@@ -41,6 +54,20 @@ resolved function export registers a handler. Middleware factories imported
 from `hono/*` or `@hono/*` keep the current path. For example,
 `app.get("/books", list).post(zValidator("json", schema), create)`
 registers both GET and POST at `/books`.
+
+For `app.use(paths.fromBase(), handler)`, the report follows imported
+helpers to a literal path, including one returned by a factory-built
+function. A helper can return a top-level string constant wrapped in
+`as const` or `satisfies`. A nested `declare module` block leaves those
+constants in scope. A named function that returns itself still counts as
+middleware, even if a module constant has the same name.
+
+TypeScript overloads use the implementation. An imported builder can
+supply the path directly. A same-file builder call warns and clears the
+path, with or without overloads. A template with
+substitutions or a reassigned builder, including a named default export,
+also produces a warning at the call and no route. Middleware and calls
+without evidence of a path keep the wildcard `/*` without a warning.
 
 An uncertain call in verb position may be middleware. The report keeps
 the registration and subsequent handlers at the current path and warns

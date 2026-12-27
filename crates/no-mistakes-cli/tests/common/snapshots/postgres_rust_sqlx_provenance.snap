@@ -12,6 +12,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "postgres-json-relation-ids: options.include [\"src/**/*.rs\"] matches no supported source files. Check the paths and the languages supported by postgres-json-relation-ids.",
         "postgres-json-relation-ids: requested effort low; effective effort max because this rule has no low implementation",
         "postgres-no-generated-column-writes: requested effort low; effective effort max because this rule has no low implementation"
       ]

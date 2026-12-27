@@ -5,7 +5,38 @@ use super::{BindingState, HashMap, LiteralObjects};
 use crate::embedded::helpers::SiteArg;
 
 impl LiteralObjects {
-    pub(in crate::embedded::walk) fn poison_holder(
+    /// A binding goes mutable in the scope that owns it, never in a flat
+    /// file-wide set: a `let` inside one function says nothing about a
+    /// same-named constant in a sibling.
+    pub(in crate::embedded::walk) fn note_mutable_holder(
+        &mut self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) {
+        for (frame, scope) in self.mutable_holders.iter_mut().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                frame.insert(name.to_string());
+                return;
+            }
+        }
+    }
+    /// Whether the binding `name` resolves to here is rebindable.
+    pub(in crate::embedded::walk) fn is_mutable_holder(
+        &self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) -> bool {
+        for (frame, scope) in self.mutable_holders.iter().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                return frame.contains(name);
+            }
+        }
+        false
+    }
+    /// A rebinding of the name leaves what it holds unproven: the record is
+    /// unreadable until a later replacement classifies it again. Unlike a
+    /// mutation this reaches only the binding itself, never its aliases.
+    pub(in crate::embedded::walk) fn invalidate_holder(
         &mut self,
         scopes: &[HashMap<String, BindingState>],
         name: &str,
@@ -15,7 +46,7 @@ impl LiteralObjects {
                 if let Some(entry) = frame.get_mut(name) {
                     *entry = Holder::Unreadable;
                 }
-                break;
+                return;
             }
         }
     }
@@ -46,6 +77,11 @@ impl LiteralObjects {
             Some(Holder::Arg(arg)) => Some(Some(arg.clone())),
             Some(Holder::Unreadable) => Some(None),
             None => None,
+        }
+    }
+    pub(in crate::embedded::walk) fn forget_holder(&mut self, scope_index: usize, name: &str) {
+        if let Some(frame) = self.holders.get_mut(scope_index) {
+            frame.remove(name);
         }
     }
     pub(in crate::embedded::walk) fn note_holder(

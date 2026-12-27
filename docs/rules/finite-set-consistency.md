@@ -13,6 +13,14 @@ maintaining a private script or a hand-reviewed diff.
 It extracts configured finite string sets and reports missing, stale, empty, or
 non-static members according to the selected comparison mode.
 
+## A single field can define the inventory
+
+For `type Ticket = { state: 'new' | 'ready'; urgency: 'high' | 'low' }`,
+selecting `state` compares only `new` and `ready`. Adding `done` to that field
+without updating the registry produces a finding. Changing `urgency` has no
+effect. The same comparison works for a required field on an interface.
+An optional field or a field that includes `string` is unanalyzable.
+
 ## Valid example
 
 Two configured `STATUS` arrays containing the same static values pass an

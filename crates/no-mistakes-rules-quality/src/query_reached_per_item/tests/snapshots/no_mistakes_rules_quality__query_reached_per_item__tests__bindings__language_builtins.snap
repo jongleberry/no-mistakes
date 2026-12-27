@@ -1,0 +1,209 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&cases).unwrap()"
+---
+[
+  [
+    "py/a.py",
+    [
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/a.py",
+        "line": 12,
+        "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `query` reaches `database` via imported → query",
+        "import": "query",
+        "target": "database: imported → query"
+      }
+    ]
+  ],
+  [
+    "py/control.py",
+    [
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 27,
+        "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `lookup` reaches `database` via process → query",
+        "import": "lookup",
+        "target": "database: process → query"
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 28,
+        "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `helper` reaches `database` via process → helper → query",
+        "import": "helper",
+        "target": "database: process → helper → query"
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 29,
+        "message": "per-item call is unanalyzable: for `receiver.append` has no proven target",
+        "import": "receiver.append",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "py/control.py",
+            "line": 29,
+            "callee": "receiver.append",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 37,
+        "message": "per-item call is unanalyzable: for `str` has no proven target",
+        "import": "str",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "py/control.py",
+            "line": 37,
+            "callee": "str",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 38,
+        "message": "per-item call is unanalyzable: for `tags.add` has no proven target",
+        "import": "tags.add",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "py/control.py",
+            "line": 38,
+            "callee": "tags.add",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 39,
+        "message": "per-item call is unanalyzable: for `out.append` has no proven target",
+        "import": "out.append",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "py/control.py",
+            "line": 39,
+            "callee": "out.append",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "py/control.py",
+        "line": 40,
+        "message": "per-item call is unanalyzable: for `lookup` has no proven target",
+        "import": "lookup",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "py/control.py",
+            "line": 40,
+            "callee": "lookup",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      }
+    ]
+  ],
+  [
+    "web/web.go",
+    []
+  ],
+  [
+    "web/control.go",
+    [
+      {
+        "rule": "query-reached-per-item",
+        "file": "web/control.go",
+        "line": 16,
+        "message": "per-item call is unanalyzable: for `sql.Open` has no proven target",
+        "import": "sql.Open",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "web/control.go",
+            "line": 16,
+            "callee": "sql.Open",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "web/control.go",
+        "line": 17,
+        "message": "per-item call is unanalyzable: for `http.Get` has no proven target",
+        "import": "http.Get",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "web/control.go",
+            "line": 17,
+            "callee": "http.Get",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "web/control.go",
+        "line": 18,
+        "message": "per-item call is unanalyzable: for `other.TrimSpace` has no proven target",
+        "import": "other.TrimSpace",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "web/control.go",
+            "line": 18,
+            "callee": "other.TrimSpace",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "web/control.go",
+        "line": 24,
+        "message": "per-item call is unanalyzable: for `append` has no proven target",
+        "import": "append",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "web/control.go",
+            "line": 24,
+            "callee": "append",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      },
+      {
+        "rule": "query-reached-per-item",
+        "file": "web/control.go",
+        "line": 25,
+        "message": "per-item call is unanalyzable: for `output.Sprint` has no proven target",
+        "import": "output.Sprint",
+        "causes": [
+          {
+            "kind": "unresolved-dispatch",
+            "file": "web/control.go",
+            "line": 25,
+            "callee": "output.Sprint",
+            "detail": "the target is not a configured sink or a local function whose calls are proven"
+          }
+        ]
+      }
+    ]
+  ]
+]

@@ -170,6 +170,17 @@ fn parse_report(output: &Output) -> Value {
     })
 }
 
+fn assert_only_empty_test_selector(report: &Value) {
+    // The fixture has only production Rust files. The gate's separate
+    // complexity application for test files therefore has no inputs.
+    let warnings = report["warnings"].as_array().unwrap();
+    assert_eq!(warnings.len(), 1, "{report}");
+    assert!(warnings[0]
+        .as_str()
+        .unwrap()
+        .starts_with("complexity: include "));
+}
+
 #[test]
 fn declaration_only_rust_changes_pass_real_cli() {
     let (_temp, root, base) = prepare_gate_repo(
@@ -205,7 +216,7 @@ fn declaration_only_rust_changes_pass_real_cli() {
 
     let report = parse_report(&output);
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
-    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert_only_empty_test_selector(&report);
     assert!(report.get("incomplete").is_none(), "{report}");
     assert!(
         !stderr.contains("Changed-line coverage failures:"),
@@ -234,7 +245,7 @@ fn uncovered_changed_rust_line_exits_one_with_real_cli() {
     );
 
     let report = parse_report(&output);
-    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert_only_empty_test_selector(&report);
     assert!(report.get("incomplete").is_none(), "{report}");
     let findings = report["rules"].as_array().expect("rules array");
     assert_eq!(findings.len(), 1, "{report}");
@@ -287,7 +298,7 @@ fn unrecorded_executable_rust_files_exit_one_as_unanalyzable_with_real_cli() {
     assert_eq!(output.status.code(), Some(1), "stderr: {stderr}");
 
     let report = parse_report(&output);
-    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert_only_empty_test_selector(&report);
     assert!(report.get("incomplete").is_none(), "{report}");
     let findings = report["rules"].as_array().expect("rules array");
     let mut actual: Vec<_> = findings
@@ -445,7 +456,7 @@ fn native_windows_and_macos_lcov_merge_and_recognize_repo_relative_paths() {
 
     let report = parse_report(&output);
     assert_eq!(report["rules"], serde_json::json!([]), "{report}");
-    assert_eq!(report["warnings"], serde_json::json!([]), "{report}");
+    assert_only_empty_test_selector(&report);
     assert!(report.get("incomplete").is_none(), "{report}");
     assert!(
         !stderr.contains("Changed-line coverage failures:"),

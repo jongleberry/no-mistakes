@@ -89,7 +89,12 @@ fn collect_dynamic_and_side_effect_selectors(
     let proven_sites = proven_dynamic_selectors(inputs, file_facts);
     let folded_sites = folded_import_sites(inputs, file_facts, exported, edges, sites, imports);
     let requires = collect_literal_requires(inputs, file_facts, exported, edges, sites);
-    for import in &file_facts.imports {
+    for (index, import) in file_facts.imports.iter().enumerate() {
+        // Loader calls contribute file edges. The semantic pass above owns
+        // their selectors and diagnostics, including escaped loaders.
+        if file_facts.is_loader_read(index) {
+            continue;
+        }
         if !import.computed && import.kind == ImportKind::Require
             && requires.contains(&(import.specifier.as_str(), import.line))
         {

@@ -125,3 +125,31 @@ fn crap_accepts_inventory_visible_outside_lcov_symlink_with_another_shard() {
         assert_eq!(findings[0]["target"], "price");
     }
 }
+
+#[test]
+fn crap_reports_absent_input_once_but_keeps_partial_shard_policy() {
+    let root = rules_path("crap", "fixture", "no-input");
+    let result = assert_saved_fixture_report(
+        "crap-input",
+        &[
+            ("none", root.clone(), root.join(".no-mistakes.yml")),
+            ("empty", root.clone(), root.join("empty.yml")),
+            ("partial", root.clone(), root.join("partial.yml")),
+            ("valid", root.clone(), root.join("valid.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let findings = |key: &str| result[key]["report"]["rules"].as_array().unwrap();
+    for key in ["none", "empty"] {
+        assert_eq!(findings(key).len(), 1);
+        assert_eq!(findings(key)[0]["target"], "unanalyzable");
+        assert!(findings(key)[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("lcovFiles"));
+    }
+    assert_eq!(findings("partial").len(), 2);
+    assert_eq!(findings("valid").len(), 1);
+    assert_eq!(findings("valid")[0]["target"], "two");
+}

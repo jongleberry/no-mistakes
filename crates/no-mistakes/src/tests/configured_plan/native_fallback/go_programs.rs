@@ -25,15 +25,38 @@ pub(super) fn changes_without_outside_test(
         return BTreeMap::new();
     };
     let tests: HashSet<&Path> = all_tests.iter().map(PathBuf::as_path).collect();
-    changed_files
-        .iter()
-        .filter(|changed| {
-            let rel = relative_path(root, changed);
-            is_native_source_or_project_change(TestFramework::Go, root, config, &rel)
-        })
-        .map(|changed| (changed.clone(), programs(graph, changed, &tests)))
-        .filter(|(_, programs)| !programs.is_empty())
-        .collect()
+    let mut triggers = BTreeMap::new();
+    for changed in changed_files {
+        let mut folders = BTreeSet::new();
+        let is_source = |file: &Path| {
+            is_native_source_or_project_change(
+                TestFramework::Go,
+                root,
+                config,
+                &relative_path(root, file),
+            )
+        };
+        if is_source(changed) {
+            folders.extend(programs(graph, changed, &tests));
+        }
+        // Each embed changes its declaring package. Check for tests outside
+        // that package, not outside the asset's (possibly nested) directory.
+        for (user, kind) in graph
+            .dependents_of_node(&NodeId::file(changed))
+            .into_iter()
+            .flatten()
+        {
+            if *kind == EdgeKind::Resource {
+                if let Some(file) = user.as_file().filter(|file| is_source(file)) {
+                    folders.extend(programs(graph, file, &tests));
+                }
+            }
+        }
+        if !folders.is_empty() {
+            triggers.insert(changed.clone(), folders);
+        }
+    }
+    triggers
 }
 
 /// The folders of the programs that use `changed`, or none once a test shows

@@ -1,0 +1,38 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&exact).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 13,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `fetch` reaches `database` via read → fetch",
+    "import": "fetch",
+    "target": "database: read → fetch"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 14,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `load` reaches `database` via read → fetch",
+    "import": "load",
+    "target": "database: read → fetch"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 15,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `helper` reaches `database` via read → helper → fetch",
+    "import": "helper",
+    "target": "database: read → helper → fetch"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/submodule.py",
+    "line": 17,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `fetch` reaches `database` via read → fetch",
+    "import": "fetch",
+    "target": "database: read → fetch"
+  }
+]

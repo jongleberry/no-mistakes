@@ -25,8 +25,8 @@ pub(super) struct Recovery {
 impl Recovery {
     pub fn parse<'a>(
         &mut self,
-        source: &str,
-        prepared: PreparedSql<'a>,
+        source: &'a str,
+        mut prepared: PreparedSql<'a>,
         plan: &SqlDemand,
         schema_selected: bool,
         dml_selected: bool,
@@ -38,7 +38,14 @@ impl Recovery {
             complete_utility_recovery,
             complete_standalone_utility_recovery,
         } = self;
-        let parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+        // Prefer native SQL so a modulo expression such as id%s stays intact.
+        let mut parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+        let mapped =
+            parsed.is_err() && prepared.retry_statements(super::super::python_sql::file_parameters);
+        if mapped {
+            statement_locations.clear();
+            parsed = prepared.parse_policy_with_locations(Some(statement_locations));
+        }
         let failed = parsed.is_err();
         let (statements, functions, failures, statement_sources, statement_complete) = match parsed
         {
@@ -52,11 +59,11 @@ impl Recovery {
             }
             Err(_) => {
                 statement_locations.clear();
-                let recovered =
-                    no_mistakes_postgres_sql::parse::parse_postgres_sql_lenient_with_sources(
-                        source,
-                        prepared.normalized(),
-                    );
+                let recovered = prepared.recover_file(
+                    source,
+                    mapped,
+                    super::super::python_sql::file_parameters,
+                );
                 *no_complete_statements = plan.postgres_lock_inventory
                     && !recovered
                         .iter()

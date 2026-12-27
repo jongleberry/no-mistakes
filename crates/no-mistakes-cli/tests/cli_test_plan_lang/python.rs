@@ -8,6 +8,10 @@ use std::path::Path;
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "initializers.rs"]
+mod initializers;
+#[path = "language_scope.rs"]
+mod language_scope;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
@@ -135,6 +139,28 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
 }
 
 #[test]
+fn php_use_requires_a_matching_full_class_name() {
+    let root = fixture("issue-9925");
+    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php", "src/Utils/Polyfill.php"] {
+        let files = paths(&root, DEFAULT, "dependents", file);
+        assert!(files.iter().any(|path| path == "src/Other/TimeSource.php"), "{files:?}");
+        assert!(files.iter().any(|path| path == "shared/TimerConsumer.php"), "{files:?}");
+        let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+        let tests = query(&root, DEFAULT, &args);
+        assert!(tests.lines().any(|path| path == "tests/TimerTest.php"), "{tests}");
+    }
+    let file = "src/Utils/DateTime.php";
+    let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+    assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/LocalClockTest.php");
+    assert!(paths(&root, DEFAULT, "dependents", "src/Utils/Conditional.php").contains(&"src/Other/LocalClock.php".into()));
+    assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", file),
+        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php", "tests/LocalClockTest.php"]
+    );
+}
+
+#[test]
 fn python_helper_plans_keep_the_requested_scope() {
     let root = fixture("python-test-helpers");
     let changed = "tests/factories.py";
@@ -196,7 +222,7 @@ fn src_layout_imports_resolve_for_every_package_list() {
         );
         assert_eq!(
             paths(&root, config, "dependencies", "tests/test_cart.py"),
-            ["src/shop/cart.py", pricing]
+            ["src/shop/__init__.py", "src/shop/cart.py", "src/shop/models.py", pricing]
         );
     }
 }
@@ -215,7 +241,7 @@ fn namespace_and_flat_packages_resolve() {
     assert_traced(&root, DEFAULT, "shop/cart.py", &["tests/test_cart.py"]);
     assert_eq!(
         paths(&root, DEFAULT, "dependencies", "tests/test_cart.py"),
-        ["shop/cart.py", "shop/pricing.py"]
+        ["shop/__init__.py", "shop/cart.py", "shop/pricing.py"]
     );
 }
 
@@ -241,7 +267,13 @@ fn services_resolve_their_own_modules_and_shared_libraries() {
     assert!(paths(&root, DEFAULT, "dependents", "services/worker/celery.py").is_empty());
     assert_eq!(
         paths(&root, DEFAULT, "dependencies", api_test),
-        [money, "services/api/app/views.py", "services/api/settings.py"]
+        [
+            "libs/core/acme_core/__init__.py",
+            money,
+            "services/api/app/__init__.py",
+            "services/api/app/views.py",
+            "services/api/settings.py",
+        ]
     );
 }
 
@@ -384,12 +416,12 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
         ]
     );
     // The advice works, and leaves nothing to report.
-    for (changed, test) in [
-        ("backend/app/__init__.py", "tests/test_app.py"),
-        (changed, "tests/test_db.py"),
-        ("services/billing/src/ledger/entries.py", "tests/test_ledger.py"),
+    for (changed, tests) in [
+        ("backend/app/__init__.py", &["tests/test_app.py", "tests/test_db.py"][..]),
+        (changed, &["tests/test_db.py"]),
+        ("services/billing/src/ledger/entries.py", &["tests/test_ledger.py"]),
     ] {
-        assert_traced(&root, "listed.yml", changed, &[test]);
+        assert_traced(&root, "listed.yml", changed, tests);
         let plan = plan(&root, "listed.yml", changed, &[]);
         assert_eq!(plan["warnings"], serde_json::json!([]));
     }

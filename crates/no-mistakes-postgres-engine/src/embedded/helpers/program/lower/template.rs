@@ -71,3 +71,31 @@ pub(super) fn tagged(scope: &mut Scope<'_, '_>, tagged: &TaggedTemplateExpressio
         Expr::Sql(pieces, holes, scope.ctx.tags.parameterizes_all(&tagged.tag))
     }
 }
+
+/// A switch arm must return complete SQL. Keep each module literal's
+/// positions, and never fold these operands into arbitrary concatenations.
+pub(super) fn returned_text(
+    scope: &Scope<'_, '_>,
+    expression: &oxc_ast::ast::Expression<'_>,
+) -> Option<Expr> {
+    use oxc_ast::ast::Expression;
+    let Expression::TemplateLiteral(template) = expression else {
+        return None;
+    };
+    if template.expressions.is_empty() {
+        return None;
+    }
+    let mut pieces = template
+        .quasis
+        .iter()
+        .map(|quasi| piece(scope, quasi, false));
+    let mut parts = vec![pieces.next()?];
+    for (hole, tail) in template.expressions.iter().zip(pieces) {
+        let Expression::Identifier(id) = hole else {
+            return None;
+        };
+        parts.push(scope.ctx.tags.module_text(id.span.start)?.clone());
+        parts.push(tail);
+    }
+    crate::embedded::helpers::split::compose(parts).map(Expr::Lit)
+}

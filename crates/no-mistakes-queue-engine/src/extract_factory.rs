@@ -101,6 +101,9 @@ pub(crate) fn identifier_arg(arg: &Argument<'_>) -> Option<String> {
 mod calls;
 #[path = "extract_factory_dedup.rs"]
 mod dedup;
+#[path = "extract_factory_default.rs"]
+mod default_export;
+pub(super) use default_export::{note_export_default, resolve_default_function};
 #[path = "extract_factory_exports.rs"]
 mod exports;
 #[path = "extract_factory_index.rs"]
@@ -114,7 +117,7 @@ mod scope;
 pub(super) use calls::{note_factory_call, note_wait, scheduler_factories};
 pub(super) use dedup::{dedup_id_token, note_self_dedup, visit_variable_declaration};
 pub(super) use exports::{
-    note_export, note_export_all, note_export_default, note_export_from, note_exported_declaration,
+    note_export, note_export_all, note_export_from, note_exported_declaration,
     publish_reexported_queues,
 };
 pub(super) use index::queue_index;

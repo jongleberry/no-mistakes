@@ -151,7 +151,7 @@ fn build_scoped_graph(
             })
         }
     })?;
-    final_graph_files.project_skipped_imports(&discovery_lookup);
+    final_graph_files.project_skipped_imports(&discovery_lookup, &session);
     let server_route_closures = collect_server_route_closures(request, facts.as_ref(), &scope);
     let final_visible = final_visible.unwrap_or_else(|| {
         request

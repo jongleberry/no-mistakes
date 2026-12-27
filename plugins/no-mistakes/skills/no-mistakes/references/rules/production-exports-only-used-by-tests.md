@@ -749,7 +749,11 @@ tracks resolved public declarations without falling back to raw name-only hits:
 - **Rust**: module-level `pub`, `pub(crate)`, `pub(super)`, and `pub(in ...)` items
   (`fn`, `struct`, `enum`, `trait`, `type`, `const`, `static`), scoped by `Cargo.toml`
   crate and module trees. `#[cfg(test)]` items and modules are classified as test
-  consumers, never production consumers. `pub use` (named, renamed, and glob)
+  consumers, never production consumers. A local `use self::Mode::*` can import
+  variants from a private or public enum. A `#[cfg(test)]` variant shadows the
+  outer name only in tests. A `cfg` or `cfg_attr` that can remove a variant
+  affects only that name. Qualify the variant as `Mode::Variant` or the
+  outer export as `self::Name` to make an ambiguous use explicit. `pub use` (named, renamed, and glob)
   re-exports preserve declaring symbol ownership. Entrypoints (`fn main`, `#[no_mangle]`,
   `#[export_name]`, `#[proc_macro*]`, `#[napi]`, `#[wasm_bindgen]`) are exempt.
   Missing/broken `Cargo.toml`, syntax errors, unresolved `mod` declarations,
@@ -771,7 +775,10 @@ tracks resolved public declarations without falling back to raw name-only hits:
   pattern bindings (including guarded `match` arms) shadow a glob only in their matching
   namespace and only when they exist unconditionally (anything under a non-test `#[cfg]`,
   `#[cfg_attr]`, or inside a `#[cfg]` module or block adds its target without hiding globs
-  or outer scopes). A barrel's own declarations and explicit `pub use` re-exports win over
+  or outer scopes). A function or `impl` type parameter hides an outer module
+  of the same name within the item, including its signature. Qualify a module
+  call as `crate::tools::crop::default()` to bypass a parameter named `crop`.
+  A barrel's own declarations and explicit `pub use` re-exports win over
   its glob re-exports in the same namespace at every level of a chain when unconditional,
   and explicit re-exports through a glob keep every `#[cfg]` alternative. When multiple
   globs in the same scope match (such as `#[cfg(unix)]` and `#[cfg(windows)]`

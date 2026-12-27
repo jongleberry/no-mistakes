@@ -11,6 +11,9 @@ impl Reader<'_> {
                 ("", attr.attr.as_str())
             }
         };
+        if matches!(receiver, "unittest.mock" | "mock") {
+            return;
+        }
         if !matches!(
             method,
             "route" | "get" | "post" | "put" | "patch" | "delete" | "head" | "options"
@@ -59,7 +62,7 @@ impl Reader<'_> {
         }
         if super::local_router(receiver) {
             self.file.routes.push(route);
-        } else if receiver.contains('.') {
+        } else {
             self.file.imported_routes.push((
                 super::Router {
                     receiver: receiver.to_owned(),

@@ -67,16 +67,28 @@ fn link_routes(
     modules: &Modules,
     source: &Path,
     scope: &Names,
+    gaps: &mut Vec<(PathBuf, String)>,
 ) {
     if scope.imported_routes.is_empty() {
         return;
     }
-    let routes: Vec<_> = scope
-        .imported_routes
-        .iter()
-        .filter(|(receiver, _)| imported_router(facts, names, modules, source, receiver).is_some())
-        .map(|(_, route)| route.clone())
-        .collect();
+    let mut routes = Vec::new();
+    let mut unresolved = BTreeMap::new();
+    for (receiver, route) in &scope.imported_routes {
+        if imported_router(facts, names, modules, source, receiver).is_some() {
+            routes.push(route.clone());
+        } else {
+            unresolved.insert(route.line, &route.handler);
+        }
+    }
+    for route in &routes {
+        unresolved.remove(&route.line);
+    }
+    for (line, handler) in unresolved {
+        gaps.push((source.to_owned(), format!(
+            "Cannot verify the HTTP decorator receiver for {handler} on line {line}. HTTP callers may be missing. Use a direct framework constructor or run package tests."
+        )));
+    }
     if routes.is_empty() {
         return;
     }

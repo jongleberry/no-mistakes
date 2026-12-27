@@ -64,7 +64,7 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
-        link_routes(facts, names, modules, source, scope);
+        link_routes(facts, names, modules, source, scope, gaps);
         gaps.extend(
             scope
                 .gaps

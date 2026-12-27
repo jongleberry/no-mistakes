@@ -1019,6 +1019,9 @@ name is not a module. For a computed target, run the package tests or replace
 the expression with a literal. Use a Flask or FastAPI app or router constructed
 from a framework import for HTTP decorators such as `@app.patch("/items/{id}")`.
 The app can come from a resolved project import such as `from shop.app import app`.
+If a factory with setup steps or a passed-in app prevents proving the receiver,
+the planner warns instead of adding a speculative route. Run the package tests
+to cover callers that the graph could miss.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

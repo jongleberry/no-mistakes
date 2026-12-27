@@ -939,7 +939,9 @@ A change to a patched module can select tests that never import it directly.
 Computed targets produce a warning. Known mappings passed to `patch.dict`
 and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
 Flask and FastAPI decorators identify
-handlers in the file where they are defined. A mock patch on `setUp` cannot
+handlers in the file where they are defined. A path decorator on an
+unverified receiver, such as an application passed as a parameter, warns
+that HTTP callers may be missing. A mock patch on `setUp` cannot
 make unrelated test classes depend on each other through an HTTP route.
 
 Python test plans follow Jinja `FileSystemLoader` dependencies through

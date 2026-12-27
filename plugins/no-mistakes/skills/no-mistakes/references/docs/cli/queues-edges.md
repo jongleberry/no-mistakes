@@ -31,6 +31,20 @@ A glob that matches no file gives a warning on stderr with its file and line. Th
 Node API returns only the rows: read `empty-glob` in the `check` list of
 `queues()`.
 
+Include the processor source in the analyzed project. Use the module's own
+`__dirname` in `` `${__dirname}/vat.js` `` or `path.join(__dirname, "vat.js")`
+with a default import from `node:path` or `path`. Either expression can be
+assigned to a local `const`. Check stderr for unsupported arguments such as
+factory calls, unresolved modules, and uncertain dispatch. A warning can
+accompany a partial result when only literal job names could be linked.
+
+For queue-wide links use a file path or default import and a default
+function that reads `job.data` or `job.id` directly. Destructuring or
+forwarding the whole job can hide a name filter. Use `processors.default`
+to select the default function through a namespace import. A named export of
+the same function also works. Named imports cannot inherit links from an
+unrelated default export.
+
 For Celery, set `tests.python.packages` to the import roots and select the
 producer and worker files in the project queue globs. With `packages: [app]`,
 `app/shop/tasks.py` registers `send_email` as `shop.tasks.send_email`.

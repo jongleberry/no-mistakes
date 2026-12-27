@@ -54,7 +54,12 @@ for (const config of ["default", "ts", "blanket", "custom", "none", "excluded", 
           assert.match(failure.message, /Unexpected token/);
         }
         const findings = report.rules.filter((row) => row.rule === "forbidden-lint-suppressions");
-        assert.deepEqual(report.warnings, []);
+        if (config === "excluded") {
+          assert.equal(report.warnings.length, 1);
+          assert.match(report.warnings[0], /forbidden-lint-suppressions: options\.files /u);
+        } else {
+          assert.deepEqual(report.warnings, []);
+        }
         assert.deepEqual(policyAdvisories(report), []);
         assert.ok(findings.every((row) => row.file.startsWith("src/") && row.line > 0));
         if (config === "ts") {

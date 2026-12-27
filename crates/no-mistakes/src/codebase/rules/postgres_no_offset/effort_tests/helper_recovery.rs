@@ -14,7 +14,11 @@ fn verdicts_and_advisories_preserve_low_demand_and_call_spans() {
             .ts
             .values()
             .all(|file| file.postgres().embedded_sql.is_empty()));
-        let records = facts.sql_verdicts();
+        let mut records = facts.sql_verdicts();
+        assert!(records
+            .iter()
+            .any(|record| record.file == "db/unparseable.sql" && record.advisory));
+        records.retain(|record| record.file != "db/unparseable.sql");
         let residuals = records
             .iter()
             .filter(|record| record.advisory)

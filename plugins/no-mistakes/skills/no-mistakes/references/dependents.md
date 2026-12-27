@@ -91,6 +91,17 @@ no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 - `--relationship` narrows the files that load a whole module, such as `import-dynamic` for `import()`. Barrels, both `export *` and named re-exports, and files that import the symbol by name in a static `import` are listed with every `--relationship`, including `test` and `route`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
 
+## Check language scope first
+
+An empty result with `unconfigured-language` proves nothing about usage.
+Check `diagnostics` in dependency queries and `warnings` in `tests plan` and
+`impacted-checks`. Add the directory to the setting named there, such as
+`tests.python.packages`, `tests.go.modules`, `tests.rails.apps` or
+`tests.php.apps`, then repeat the query.
+
+An explicit `tests plan cargo` can discover a root Cargo manifest. For
+`impacted-checks`, configure Rust packages or a Cargo test plan.
+
 ## Output
 
 JSON excerpt (`--format json` or `--json` or non-TTY):
@@ -145,3 +156,9 @@ method on a value of an unwritten type, or a path that leads to no file.
 `file` is the possible user and `candidates` the declaring file. No edge is
 drawn: check the file before treating it as unaffected. `tests impact` follows
 it, and `dead-exports` and `call-sites` count it.
+
+For `dependents src/record.rs#len`, check each `.len()` receiver in the
+reported files. This warning includes private and trait methods and skips
+packages known to have no route to the target. Unknown package scope keeps
+the warning. Query an associated function at the file containing its
+`impl`, even if the implementation names a type alias.

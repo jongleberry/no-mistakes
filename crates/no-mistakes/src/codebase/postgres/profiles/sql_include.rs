@@ -170,11 +170,12 @@ pub(in crate::codebase::postgres) fn has_query_input(
     if !profile.selects_executors() && options.trusted_sql_tags.is_empty() {
         return Ok(false);
     }
-    let non_ts = super::non_ts_effort(config, rule)?
-        && (super::scans::supports_non_ts(id)
-            || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(id, &profile));
+    let non_ts = super::reads_non_ts(config, rule, &profile)?;
     Ok(selected.iter().any(|path| {
         (is_indexable(path) || (non_ts && postgres::supports_non_ts_sql(path, &profile)))
             && filter.includes(&relative_slash_path(root, path))
     }))
 }
+
+mod source;
+pub(crate) use source::source_matcher;

@@ -55,9 +55,17 @@ fn recognized_create_utilities_keep_original_tokens_and_heads() {
         let statements = parse::parse_postgres_sql_with_function_sources(sql);
         assert_eq!(statements.len(), 1, "{sql}");
         let statement = &statements[0];
-        let failure = statement.recovery_failure.as_ref().unwrap();
-        assert!(failure.valid_unsupported);
-        assert!(failure.head.starts_with("CrEaTe"), "{:?}", failure);
+        if matches!(
+            statement.statement,
+            sqlparser::ast::Statement::CreateExtension(_)
+        ) {
+            assert!(statement.recovery_failure.is_none());
+        } else {
+            let failure = statement.recovery_failure.as_ref().unwrap();
+            assert!(failure.valid_unsupported);
+            assert!(failure.head.starts_with("CrEaTe"), "{:?}", failure);
+            assert_eq!((failure.line, failure.column), (1, 1));
+        }
         let retained = statement
             .chunk_tokens
             .as_ref()
@@ -66,6 +74,5 @@ fn recognized_create_utilities_keep_original_tokens_and_heads() {
             .map(|token| token.token.to_string())
             .collect::<String>();
         assert_eq!(retained, sql.trim_end_matches(';'));
-        assert_eq!((failure.line, failure.column), (1, 1));
     }
 }

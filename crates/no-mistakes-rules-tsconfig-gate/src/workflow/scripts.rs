@@ -24,6 +24,12 @@ struct Lookup {
 
 type Summaries = BTreeMap<(String, String, Lookup), Option<Summary>>;
 
+#[derive(Clone, Copy)]
+pub(super) struct Checkout {
+    pub(super) available: bool,
+    pub(super) pristine: bool,
+}
+
 pub(super) enum Uncertainty {
     Shell,
     RunnerFile,
@@ -60,7 +66,7 @@ impl<'a> Scripts<'a> {
         run: &str,
         cwd: &str,
         shell: Option<&str>,
-        checked_out: bool,
+        checkout: Checkout,
         custom_path: bool,
         visible: &BTreeSet<String>,
     ) -> (String, Option<Uncertainty>) {
@@ -79,10 +85,12 @@ impl<'a> Scripts<'a> {
         let mut offset = 0;
         let mut uncertainty = None;
         let mut truncated = false;
-        let mut known_cwd = checked_out;
+        // An intervening step may have replaced a script. Its original contents
+        // can still warn of runner writes, but cannot prove successful execution.
+        let mut known_cwd = checkout.pristine;
         for (index, node) in nodes.iter().enumerate() {
             let Effect::Source(path) = &node.effect else {
-                if checked_out
+                if checkout.available
                     && !self.optimistic.get()
                     && node.sources.iter().any(|path| {
                         self.summary(path, cwd, lookup, visible, 0)
@@ -98,7 +106,7 @@ impl<'a> Scripts<'a> {
             let raw = &run[node.span.clone()];
             let summary = path
                 .as_deref()
-                .filter(|_| checked_out && (bash || raw.starts_with('.')))
+                .filter(|_| checkout.available && (bash || raw.starts_with('.')))
                 .and_then(|path| self.summary(path, cwd, lookup, visible, 0));
             // A possible write survives even when the shell prefix no longer
             // proves the cwd or the enforcement scan discarded the suffix.

@@ -8,6 +8,8 @@ export interface TypeScriptLiteralSet {
   kind: TypeScriptLiteralSetKind;
   file: string;
   target: string;
+  /** Select one required field of a ts-literal-union object type or interface. */
+  property?: string;
   excludeValues?: string[];
   stripPrefix?: string;
   excludePrefix?: string;

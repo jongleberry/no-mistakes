@@ -68,6 +68,41 @@ pub(super) fn scan(
         let mut ordinals = Ordinals::default();
         let mut native_cursor = 0;
         for statement in statements {
+            if profile.is_none() && statement.parse_failed {
+                if opts.advise_unanalyzable {
+                    crate::codebase::rules::native_sql_advice::record_parse_failures(
+                        facts,
+                        RULE_ID,
+                        &opts.embedded,
+                        &rel,
+                        sources.read_source_path(path)?.as_ref(),
+                        statement,
+                    );
+                }
+                if opts.fail_unanalyzable {
+                    for (site, line) in statement.parse_failure_sites() {
+                        let message = no_mistakes_postgres_engine::rule_options::unparsed_sql(
+                            &format!("{rel}:{line}: SQL could not be analyzed for OFFSET"),
+                        );
+                        dedup.push(
+                            &mut findings,
+                            statement,
+                            site,
+                            None,
+                            no_mistakes_rule_kernel::finding::RuleFinding {
+                                rule: RULE_ID.into(),
+                                file: rel.clone(),
+                                line,
+                                message,
+                                target: Some("unanalyzable".into()),
+                                import: None,
+                                causes: Vec::new(),
+                                uncovered_lines: Vec::new(),
+                            },
+                        );
+                    }
+                }
+            }
             let projected_call = calls.next();
             let call = projected_call.as_deref();
             if let Some(call) =

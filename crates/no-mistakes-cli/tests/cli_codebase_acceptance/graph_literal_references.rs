@@ -44,12 +44,17 @@ fn resolve_check(file: &str) -> (Option<i32>, Value) {
 #[test]
 fn a_literal_require_is_an_edge_in_every_scope() {
     assert_eq!(
+        direct(REQUIRE, "dependencies", "src/created-require.mjs"),
+        expected(&[("src/price.js", "require")])
+    );
+    assert_eq!(
         direct(REQUIRE, "dependents", "src/price.js"),
         expected(&[
             ("src/after-return.js", "conditional-require"),
             ("src/called.js", "require"),
             ("src/case.test.js", "conditional-require"),
             ("src/class-method.ts", "conditional-require"),
+            ("src/created-require.mjs", "require"),
             ("src/exported-function.ts", "require"),
             ("src/exports-member.js", "conditional-require"),
             ("src/finally.js", "conditional-require"),
@@ -96,7 +101,6 @@ fn an_unproven_load_of_an_asset_or_package_keeps_its_conditional_kind() {
 fn a_call_that_is_not_a_literal_module_require_has_no_edge() {
     for file in [
         "computed.js",
-        "created-require.mjs",
         "missing-function.js",
         "module-require.js",
         "require-local.js",

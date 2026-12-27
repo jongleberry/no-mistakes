@@ -599,7 +599,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-json-relation-ids: options.include [\"src/query.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-json-relation-ids."
+      ]
     }
   },
   "expression_index": {
@@ -931,7 +933,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-json-relation-ids: options.include [\"src/missing.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-json-relation-ids."
+      ]
     }
   },
   "literal_keys": {
@@ -1558,7 +1562,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-json-relation-ids: options.include [\"__no_such_file__\"] matches no supported source files. Check the paths and the languages supported by postgres-json-relation-ids."
+      ]
     }
   },
   "syntax_fail": {

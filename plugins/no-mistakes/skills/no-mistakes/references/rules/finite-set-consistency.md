@@ -88,6 +88,35 @@ member is unanalyzable. The default `report` fails the check. Set
 A missing source file still makes the check incomplete. Restore the file or
 correct the configured path. Other objects and local bindings do not contribute.
 
+## Select one property
+
+```yaml
+rules:
+  - name: Ticket states
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - name: states
+          kind: ts-literal-union
+          file: types.mts
+          target: Ticket
+          property: state
+        - name: expected
+          kind: ts-literal-union
+          file: types.mts
+          target: State
+      comparisons:
+        - {left: states, right: expected}
+```
+
+Use a required identifier property declared directly on a module-level
+object type alias or interface. Its annotation must be a string literal or
+an inline union of string literals. Other fields are ignored. Omit `property`
+to read a whole alias. Missing, duplicate, optional, quoted, computed, nested
+or indirect fields are unanalyzable, as are generic declarations and
+interfaces with `extends`. Use a single identifier, without a dotted path.
+
 ## Valid example
 
 Two configured `STATUS` arrays containing the same static values pass an
@@ -246,6 +275,7 @@ named by `target` from the parsed file:
 | Kind | Declaration | Members |
 | --- | --- | --- |
 | `ts-literal-union` | module-level type alias | every union member |
+| `ts-literal-union` with `property: state` | module-level object type alias or interface | only the required identifier field `state` |
 | `ts-string-union` | type alias | string members; `null`, `undefined` and other non-string literals are ignored |
 | `ts-const-object-values` | module-level `const` object | every value |
 | `ts-const-object-keys` | `const` object | every key, with shorthand properties and methods |
@@ -304,7 +334,11 @@ rules. An operand may also reference `type A = (typeof channels)[number]`
 when the same module declares `const channels = ["api", "mcp", "web"] as const`.
 For example, `Exclude<A, "web">` yields `api` and `mcp`. A broad `string`,
 an imported operand or a locally declared utility with the same name makes
-the set unanalyzable.
+the set unanalyzable. This includes a default-exported class or interface
+named `Extract` or `Exclude`. A tuple operand such as `(typeof channels)[number]`
+also works with `const channels = ['api', 'web'] as const satisfies readonly string[]`.
+Keep the const assertion and omit explicit annotations and other casts that
+could widen the tuple.
 
 For `const X = { a: ['oak', 'ash'] }`, neither property extractor flattens
 the array. Both report `target: X` with `property: a` as unanalyzable. Move

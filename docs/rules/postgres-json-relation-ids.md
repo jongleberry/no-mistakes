@@ -2,6 +2,9 @@
 
 # `postgres-json-relation-ids`
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Use this rule when row references can be hidden in JSON or folded into a hash.

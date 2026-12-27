@@ -5,6 +5,15 @@ pub(super) fn statements(
     allow_concurrent_detach: bool,
     procedural_body: bool,
 ) -> Vec<LocatedStatement> {
+    with_parser(sql, |chunk| {
+        parse_with_sources(chunk, true, allow_concurrent_detach, procedural_body)
+    })
+}
+
+pub(in crate::parse) fn with_parser(
+    sql: &str,
+    parse: impl Fn(&str) -> Vec<LocatedStatement>,
+) -> Vec<LocatedStatement> {
     let chunks = super::super::located_statements(sql);
     if chunks.len() <= 1 {
         return chunks
@@ -27,8 +36,7 @@ pub(super) fn statements(
                 );
                 advance(&text, line, column);
                 *offset = start + text.len();
-                let mut parsed =
-                    parse_with_sources(&chunk, true, allow_concurrent_detach, procedural_body);
+                let mut parsed = parse(&chunk);
                 for failure in parsed
                     .iter_mut()
                     .filter_map(|item| item.recovery_failure.as_mut())

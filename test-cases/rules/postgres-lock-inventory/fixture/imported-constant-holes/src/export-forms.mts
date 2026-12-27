@@ -17,3 +17,6 @@ export const LOCK_OR = override || ACTIVE_LOCKED;
 export const LOCK_AND = override && ACTIVE_LOCKED;
 export const { ACTIVE_LOCKED: LOCK_PICKED } = fragments;
 export const { size: PLAIN_SIZE } = PLAIN_WRAP;
+// A plain property beside a fragment one is not a fragment itself.
+export const MIXED = { pageSize: 10, active: ACTIVE_LOCKED };
+export const MIXED_SIZE = MIXED.pageSize;

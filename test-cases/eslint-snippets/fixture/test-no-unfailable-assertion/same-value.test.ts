@@ -108,3 +108,23 @@ expect(true).toBeFalsy();
 expect(true).toBeNaN();
 expect(1).toBeNull();
 expect(1).toBeUndefined();
+
+// Passing constants cannot detect a regression.
+expect(1).not.toBe(2);
+expect(undefined).not.toBeDefined();
+expect(1).toBeLessThan(2);
+expect(1n).toBeLessThanOrEqual(1n);
+expect(2).toBeGreaterThan(1);
+expect(2).toBeGreaterThanOrEqual(2);
+expect(1).toBeCloseTo(1.001);
+expect(1).toBeCloseTo(1.0001, 3);
+expect("test").toBeTypeOf("string");
+expect("test").toHaveLength(4);
+expect("test").toContain("es");
+expect("test").toMatch("es");
+expect("test").toContainEqual("e");
+expect(false).toBeFalsy();
+expect(true).toBeTruthy();
+expect(1).not.toBeNaN();
+expect(null).toBeNull();
+expect(undefined).toBeUndefined();

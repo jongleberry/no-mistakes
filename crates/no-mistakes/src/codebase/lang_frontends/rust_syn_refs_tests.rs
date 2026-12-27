@@ -4,6 +4,7 @@ use crate::test_support::allocations::observe;
 #[test]
 fn a_repeated_rust_name_is_copied_only_once() {
     let mut visitor = RefVisitor {
+        hidden_receivers: &mut crate::fx::fx_set(),
         generated: false,
         in_opaque: false,
         opaque_refs: crate::fx::fx_set(),

@@ -22,8 +22,8 @@ impl<'a> Trace<'_, 'a> {
             for step in found {
                 match step {
                     // An associated item or a variant belongs to its type.
-                    Found::Item(type_file, type_name) => {
-                        super::assoc::collect_assoc_member(self, type_file, type_name, name);
+                    Found::Item(_, type_name, owner) => {
+                        super::assoc::collect_assoc_member(self, owner, type_name, name);
                         next.push(step);
                     }
                     Found::Module(node) if name == "super" => {

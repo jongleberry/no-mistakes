@@ -1,5 +1,9 @@
 # `postgres-conflict-ordering`
 
+The rule checks SQL files selected by `sqlInclude` and embedded SQL in
+JavaScript and TypeScript. At maximum effort it also checks Rust calls
+through configured SQLx executors.
+
 For Rust at max effort, set `importSpecifier: sqlx`, list SQLx functions in `executorNames`, and select Rust paths with `include` and `exclude`.
 
 Numeric constants in parameterized SQL tags remain value binds, including

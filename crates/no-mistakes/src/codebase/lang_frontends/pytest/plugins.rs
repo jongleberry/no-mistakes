@@ -1,7 +1,7 @@
 //! Pytest loads plugins during collection, even for tests with no imports.
 use super::{resolve::Files, Kind, LangFactMap};
 use ruff_python_ast::{Expr, ModModule, Stmt};
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::PathBuf;
 
 pub(super) fn declared(module: &ModModule) -> BTreeSet<String> {
@@ -47,6 +47,7 @@ pub(super) fn collection_files(
     facts: &LangFactMap,
     files: &Files,
     layout: &super::PythonLayout<'_>,
+    inventory: &[PathBuf],
 ) -> BTreeSet<PathBuf> {
     let mut paths = BTreeSet::new();
     for (path, file) in files {
@@ -64,8 +65,10 @@ pub(super) fn collection_files(
             paths.insert(path.clone());
         }
     }
-    for (path, depth) in configured(facts.files.keys(), layout.configured_plugins()) {
-        paths.insert(path.clone());
+    for (path, depth) in configured(inventory.iter(), layout.configured_plugins()) {
+        if facts.files.contains_key(&path) {
+            paths.insert(path.clone());
+        }
         paths.extend(
             path.ancestors()
                 .skip(1)
@@ -82,27 +85,42 @@ pub(super) fn collection_files(
 fn configured<'a>(
     files: impl Iterator<Item = &'a PathBuf>,
     names: &crate::fx::FxHashSet<String>,
-) -> Vec<(&'a PathBuf, usize)> {
+) -> BTreeMap<PathBuf, usize> {
     if names.is_empty() {
-        return Vec::new();
+        return BTreeMap::new();
     }
     let mut suffixes = crate::fx::FxHashMap::default();
     for name in names {
         let module: PathBuf = name.split('.').collect();
         let depth = name.matches('.').count();
         suffixes.insert(module.with_extension("py"), depth);
-        suffixes.insert(module.join("__init__.py"), depth + 1);
+        suffixes.insert(module, depth + 1);
     }
-    files
-        .filter_map(|path| {
+    let mut visited = crate::fx::FxHashSet::default();
+    let mut matches = BTreeMap::new();
+    for file in files {
+        for path in file.ancestors() {
+            // A visible descendant establishes a namespace directory even
+            // when it contains only resources. Visit each directory once.
+            if !visited.insert(path) {
+                break;
+            }
             let depth = path
                 .ancestors()
                 .skip(1)
                 .filter_map(|base| suffixes.get(path.strip_prefix(base).ok()?))
-                .max()?;
-            Some((path, *depth))
-        })
-        .collect()
+                .max();
+            if let Some(depth) = depth {
+                let key = if path == file {
+                    file.clone()
+                } else {
+                    path.join("__init__.py")
+                };
+                matches.insert(key, *depth);
+            }
+        }
+    }
+    matches
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
@@ -118,5 +136,6 @@ fn configured_plugins_scan_files_once_for_all_names() {
     let mut visits = 0;
     let matches = configured(paths.iter().inspect(|_| visits += 1), &names);
     assert_eq!(visits, paths.len());
-    assert_eq!(matches, [(&paths[0], 1), (&paths[1], 2)]);
+    assert_eq!(matches[&paths[0]], 1);
+    assert_eq!(matches[&paths[1]], 2);
 }

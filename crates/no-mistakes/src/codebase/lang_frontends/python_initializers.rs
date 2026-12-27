@@ -14,6 +14,7 @@ pub(super) fn link(
     for (path, modules) in resolved {
         let file = &facts.files[path];
         let mut imports = BTreeSet::new();
+        let mut direct = BTreeSet::new();
         for name in &file.imports {
             // Relative imports in nested configured packages use the exact
             // module index, just as they do during graph construction.
@@ -35,12 +36,12 @@ pub(super) fn link(
                 }
                 continue;
             };
-            imports.insert(target.clone());
+            direct.insert(target.clone());
             let skip = 1 + usize::from(target.ends_with("__init__.py"));
             for dir in target
                 .ancestors()
                 .skip(skip)
-                .take(name.matches('.').count())
+                .take(name.matches(['.', '/', '\\']).count())
             {
                 let init = dir.join("__init__.py");
                 if facts.files.contains_key(&init) {
@@ -48,6 +49,12 @@ pub(super) fn link(
                 }
             }
         }
+        imports.remove(path);
+        let implicit: BTreeSet<_> = imports.difference(&direct).cloned().collect();
+        if !implicit.is_empty() {
+            facts.implicit_initializers.insert(path.clone(), implicit);
+        }
+        imports.extend(direct);
         imports.remove(path);
         facts
             .files

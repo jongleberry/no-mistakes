@@ -247,7 +247,12 @@ on that queue has the edge endpoint `queue:<name>#<job>`, such as
 the imported module. For example, importing `shop.pricing.calc` can execute
 both `shop/__init__.py` and `shop/pricing/__init__.py`. A change to a module
 loaded by either file can therefore break the importing test. Namespace
-packages without an initializer add no edge of their own.
+packages without an initializer add no edge of their own. Literal
+`pytest_plugins` declarations add imports. An initializer reached during
+pytest collection can expand the plan to unrelated tests in the configured
+package, including when pytest loads a plugin through its options. The
+test correspondence check still uses the directly named module as its
+subject. An implicit initializer alone does not change a saved baseline.
 
 Python, Go, Rust, Ruby, PHP, Java, Kotlin, Elixir, and Dart edges require matching `tests.<lang>` package,
 module, or app lists. Empty lists disable that frontend. See

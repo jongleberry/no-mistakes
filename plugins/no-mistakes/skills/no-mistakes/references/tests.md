@@ -998,7 +998,15 @@ make such calls too. Write it at module level when every test depends on it.
 
 For a change to package setup, run `tests plan python --changed-file shop/__init__.py`.
 Use `dependencies tests/test_calc.py --depth 1` to inspect the initializer
-edges for absolute and relative imports.
+edges for absolute and relative imports. Literal `pytest_plugins` names are
+imports too. Check import warnings for any missing first-party targets.
+Pytest can also load plugins through `addopts -p`. An unreadable option list
+can leave collection uncertain, so check the plan warnings.
+
+A change that reaches a package initializer above a collected test,
+`conftest.py` or an early plugin can run the configured package's fallback
+tests, including unrelated tests. This protects tests that execute the
+initializer during collection without importing it in their source.
 
 `import shop.pricing` is looked up from the repository root and from the import
 roots of each `tests.python.packages` entry, the importer's own entry first:

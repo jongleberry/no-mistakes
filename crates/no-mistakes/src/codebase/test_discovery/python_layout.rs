@@ -27,7 +27,7 @@ pub(crate) struct PythonLayout<'a> {
     configs: OnceLock<Configs<'a>>,
 }
 
-/// A mention in a comment counts too. It only keeps the cautious answer.
+/// Plugin options are parsed. Other mentions, even in comments, keep the cautious answer.
 #[derive(Default)]
 struct Configs<'a> {
     renamed: Vec<&'a Path>,

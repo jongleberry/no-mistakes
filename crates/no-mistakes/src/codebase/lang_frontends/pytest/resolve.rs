@@ -75,7 +75,8 @@ pub(in crate::codebase::lang_frontends) fn link(
             let dirs = path.ancestors().skip(1);
             dirs.map(|dir| dir.join("conftest.py")).collect::<Vec<_>>()
         });
-    let test_packages = super::plugins::collection_files(facts, files, layout);
+    let test_packages =
+        super::plugins::collection_files(facts, files, layout, sources.inventory().as_paths());
     Links {
         providers,
         unknown_users: unknown

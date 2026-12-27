@@ -28,6 +28,6 @@ it and a change to it can select an importing test. Its own imports, exports
 and calls are unavailable. Reports that need this evidence can be incomplete,
 just as for an unreadable source.
 
-The default limit of 1,000,000 bytes applies only to JavaScript and TypeScript.
+The default limit of 1,000,000 bytes applies to JavaScript, TypeScript and Java.
 Large SQL schemas and lockfiles remain available. Explicit file exclusions and
 minified JavaScript detection are opt-in.

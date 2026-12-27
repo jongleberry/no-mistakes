@@ -3,6 +3,16 @@ use super::{field, Event, Node};
 pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     let name = || field(node, source, "name").unwrap_or_default().to_owned();
     match node.kind() {
+        "annotation" => Event::Skip,
+        // Constructor arguments run in the caller. Only the anonymous body
+        // starts a new scope for field initializers and methods.
+        "class_body"
+            if node
+                .parent()
+                .is_some_and(|parent| parent.kind() == "object_creation_expression") =>
+        {
+            Event::Enter("<anonymous>".into())
+        }
         "class_declaration"
         | "interface_declaration"
         | "record_declaration"

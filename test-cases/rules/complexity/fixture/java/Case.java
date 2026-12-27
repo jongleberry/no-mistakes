@@ -22,5 +22,14 @@ class LocalScope {
         class Local {
             int value = flag ? 1 : 0;
         }
+        new Object() {
+            int value = flag ? 1 : 0;
+            { if (flag) value++; }
+        };
+    }
+
+    @SuppressWarnings(true ? "unused" : "all")
+    int annotated() {
+        return 1;
     }
 }

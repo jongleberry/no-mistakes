@@ -1,6 +1,10 @@
 use super::super::facts::LangFactMap;
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::PathBuf;
+
+#[path = "ruby_zeitwerk_ancestors.rs"]
+mod ancestors;
+use ancestors::{inherited, Hierarchy};
 
 #[path = "ruby_constant_reads.rs"]
 mod constants;
@@ -15,10 +19,9 @@ enum Ancestor {
 
 type App<'a> = BTreeMap<&'a str, Vec<&'a PathBuf>>;
 
-fn namespace_exists(app: &App<'_>, name: &str) -> bool {
-    let key = zeitwerk_rel(name);
+fn namespace_exists(app: &App<'_>, key: &str) -> bool {
     let prefix = format!("{key}/");
-    app.contains_key(key.as_str())
+    app.contains_key(key)
         || app
             .range(prefix.as_str()..)
             .next()
@@ -35,7 +38,7 @@ fn qualified(app: &App<'_>, outer: &[String], name: &str) -> String {
     outer
         .iter()
         .rev()
-        .find(|prefix| namespace_exists(app, &format!("{prefix}::{first}")))
+        .find(|prefix| namespace_exists(app, &zeitwerk_rel(&format!("{prefix}::{first}"))))
         .map_or_else(|| name.to_owned(), |prefix| format!("{prefix}::{name}"))
 }
 
@@ -54,30 +57,6 @@ fn resolve_nesting(app: &App<'_>, raw: &[String]) -> Vec<String> {
     names
 }
 
-fn inherited<'a>(
-    scope: &'a [String],
-    parents: &'a BTreeMap<String, Vec<(Ancestor, String)>>,
-) -> impl Iterator<Item = &'a String> {
-    // Apply inclusions in source order, leaving a shared ancestor at the
-    // position of its first inclusion. Search the resulting order backwards.
-    let mut seen = BTreeSet::new();
-    let mut order = Vec::new();
-    let mut stack: Vec<_> = scope.last().map(|name| (name, false)).into_iter().collect();
-    while let Some((base, emit)) = stack.pop() {
-        if emit {
-            order.push(base);
-        } else if seen.insert(base) {
-            if Some(base) != scope.last() {
-                stack.push((base, true));
-            }
-            if let Some(bases) = parents.get(base) {
-                stack.extend(bases.iter().rev().map(|(_, name)| (name, false)));
-            }
-        }
-    }
-    order.into_iter().rev()
-}
-
 pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf, Reads)>) {
     // A Rails module key is relative to its innermost configured app. Each
     // directory immediately under app/ contributes an autoload root.
@@ -92,13 +71,14 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 .push(&file.path);
         }
     }
-    let mut inheritance = BTreeMap::new();
+    let mut inheritance: BTreeMap<_, Hierarchy> = BTreeMap::new();
     for (path, info) in &reads {
-        let package = &facts.files[path].package;
+        let file = &facts.files[path];
+        let package = &file.package;
         let Some(app) = index.get(package) else {
             continue;
         };
-        let parents = inheritance.entry(package).or_insert_with(BTreeMap::new);
+        let parents = inheritance.entry(package).or_default();
         for (raw, base, kind) in &info.parents {
             let mut scope = resolve_nesting(app, raw);
             let Some(owner) = scope.last().cloned() else {
@@ -108,40 +88,40 @@ pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap, reads: Vec<(PathBuf,
                 scope.pop();
             }
             let name = qualified(app, &scope, base);
-            parents
-                .entry(owner)
-                .or_insert_with(Vec::new)
-                .push((*kind, name));
+            parents.record(file.module.as_deref(), owner, *kind, name);
         }
     }
-    // Order the superclass, includes and prepends in that order. The stable
-    // sort keeps recorded order within each kind. Inherited lookup reverses it.
-    for ancestors in inheritance
-        .values_mut()
-        .flat_map(|classes| classes.values_mut())
-    {
-        ancestors.sort_by_key(|(kind, _)| *kind);
+    for hierarchy in inheritance.values_mut() {
+        hierarchy.sort();
     }
     for (path, info) in reads {
         let file = &facts.files[&path];
         let Some(app) = index.get(&file.package) else {
             continue;
         };
-        let parents = &inheritance[&file.package];
+        let parents = inheritance[&file.package].for_reader(file.module.as_deref());
         for (name, scopes) in info.names {
             let key = zeitwerk_rel(&name);
+            let first = key.split('/').next().unwrap_or_default();
+            let suffix = &key[first.len()..];
             for (raw, receiver) in scopes {
                 let mut scope = resolve_nesting(app, &raw);
                 if receiver {
                     scope = scope.pop().into_iter().collect();
                 }
+                // Ruby resolves the first segment before looking up the rest.
+                // An implicit directory namespace shadows outer files too.
                 let Some(targets) = scope
                     .iter()
                     .rev()
                     .chain(inherited(&scope, parents))
-                    .map(|prefix| format!("{}/{key}", zeitwerk_rel(prefix)))
-                    .chain((!receiver).then(|| key.clone()))
-                    .find_map(|candidate| app.get(candidate.as_str()))
+                    .map(|prefix| format!("{}/{first}", zeitwerk_rel(prefix)))
+                    .chain((!receiver).then(|| first.to_owned()))
+                    .find(|candidate| namespace_exists(app, candidate))
+                    .and_then(|mut candidate| {
+                        candidate.push_str(suffix);
+                        app.get(candidate.as_str())
+                    })
                 else {
                     continue;
                 };

@@ -118,6 +118,17 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
             ],
         ),
         (
+            "app/models/billing.rb",
+            vec![
+                "spec/models/absolute_spec.rb",
+                "spec/models/batch_spec.rb",
+                "spec/models/local_spec.rb",
+                "spec/models/receipt_spec.rb",
+                "spec/models/reopening_spec.rb",
+                "spec/models/shared_receipt_spec.rb",
+            ],
+        ),
+        (
             "app/models/billing/price.rb",
             vec!["spec/models/absolute_spec.rb"],
         ),
@@ -144,7 +155,7 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
         ),
         (
             "app/models/taxes/rate.rb",
-            vec!["spec/models/taxes_spec.rb"],
+            vec!["spec/models/statement_spec.rb", "spec/models/taxes_spec.rb"],
         ),
         (
             "app/models/shared/taxes/rate.rb",

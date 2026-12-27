@@ -19,3 +19,7 @@ in the ancestor list keeps the rate from `Billing` ahead of the shared rate.
 The report reopens a qualified class under an unrelated enclosing module.
 Methods declared with `def self` or inside `class << self` read the nested
 price through `self`.
+
+The `admin/billing/` directory hides the top-level `billing.rb` even
+without an explicit namespace file. The reopening spec supplies a mixin
+only in tests. The application statement still uses the top-level tax rate.

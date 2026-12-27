@@ -15,6 +15,7 @@ struct Reader<'a> {
     cases: Cases,
     guarded: bool,
     unittest: bool,
+    in_function: bool,
 }
 
 pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
@@ -31,6 +32,7 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
         cases: Cases::default(),
         guarded: false,
         unittest: false,
+        in_function: false,
     };
     // A module mark also applies to tests defined before the assignment.
     let mut parametrized = false;
@@ -58,9 +60,16 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                     for item in &class.body {
                         params |= reader.assignment_mark(item);
                     }
+                    let hooks = reader.unittest && class.body.iter().any(|stmt| {
+                        matches!(stmt, Stmt::FunctionDef(f) if f.name.starts_with("test"))
+                    });
                     for item in &class.body {
                         if let Stmt::FunctionDef(f) = item {
-                            reader.function(f, params, &globals, Some(class.start().to_u32()));
+                            if hooks && calls::lifecycle(f) {
+                                reader.visit_calls(f, &globals);
+                            } else {
+                                reader.function(f, params, &globals, Some(class.start().to_u32()));
+                            }
                         }
                     }
                 }
@@ -149,12 +158,7 @@ impl Reader<'_> {
         for d in &f.decorator_list {
             params |= self.mark(&d.expression);
         }
-        let locals = calls::bindings(f);
-        let saved = std::mem::replace(&mut self.imports, globals.clone());
-        self.imports
-            .retain(|name, _| f.parameters.find(name).is_none() && !locals.contains(name));
-        self.visit_body(&f.body);
-        self.imports = saved;
+        self.visit_calls(f, globals);
         if params {
             return;
         }

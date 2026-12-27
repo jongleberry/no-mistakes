@@ -12,6 +12,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "InheritedTest.php",
+          "line": 11,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('offline'); }",
+          "target": "skip"
+        },
+        {
+          "file": "InheritedTest.php",
+          "line": 12,
+          "message": "Identical test bodies: \"testFirst\" at InheritedTest.php:12, \"testSecond\" at InheritedTest.php:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testFirst() { $this->assertTrue(connected()); }"
+        },
+        {
           "file": "MathTest.java",
           "line": 5,
           "message": "Identical test bodies: \"first\" at MathTest.java:5, \"second\" at MathTest.java:6. Merge these cases into one test or make each assert something different.",
@@ -131,6 +146,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Strict-prefix test bodies in one describe: \"'reads'\" at math_spec.rb:24, \"'reads and verifies'\" at math_spec.rb:27. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
           "sourceLine": "it 'reads' do"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 54,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "RSpec.describe 'metadata', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 59,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it 'disabled', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 62,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "specify('pending', pending: 'later') { check_state }",
+          "target": "skip"
         },
         {
           "file": "math_spec.rb",
@@ -260,6 +299,54 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "conditional"
         },
         {
+          "file": "test_lifecycle.py",
+          "line": 13,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise ut.SkipTest(\"missing server\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 17,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"cleanup unavailable\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 22,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Deferred(\"shutdown unavailable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 45,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.xfail(\"known failure\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 50,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pending(\"blocked\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 9,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
           "file": "test_math.py",
           "line": 14,
           "message": "Identical test bodies: \"test_compound_first\" at test_math.py:14, \"test_compound_second\" at test_math.py:18. Merge these cases into one test or make each assert something different.",
@@ -311,6 +398,21 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "InheritedTest.php",
+          "line": 11,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "public function testLater() { $this->markTestSkipped('offline'); }",
+          "target": "skip"
+        },
+        {
+          "file": "InheritedTest.php",
+          "line": 12,
+          "message": "Identical test bodies: \"testFirst\" at InheritedTest.php:12, \"testSecond\" at InheritedTest.php:13. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "public function testFirst() { $this->assertTrue(connected()); }"
+        },
         {
           "file": "MathTest.java",
           "line": 5,
@@ -426,6 +528,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "math_spec.rb",
+          "line": 54,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "RSpec.describe 'metadata', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 59,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it 'disabled', skip: true do",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 62,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "specify('pending', pending: 'later') { check_state }",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
           "line": 9,
           "message": "test disabled by `pending`",
           "rule": "test-no-skips",
@@ -501,6 +627,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `unittest.SkipTest`",
           "rule": "test-no-skips",
           "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 13,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise ut.SkipTest(\"missing server\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 22,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Deferred(\"shutdown unavailable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 45,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pt.xfail(\"known failure\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_lifecycle.py",
+          "line": 9,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"offline\")",
           "target": "skip"
         },
         {

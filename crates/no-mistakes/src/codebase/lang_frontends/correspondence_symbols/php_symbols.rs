@@ -1,5 +1,5 @@
 use super::{children, parsed, text, walk, SubjectSymbols};
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
 mod phpunit;
@@ -18,15 +18,32 @@ fn php_symbols(root: Node<'_>, source: &str) -> SubjectSymbols {
     symbols
 }
 
-pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> std::collections::BTreeSet<usize> {
-    let mut classes = std::collections::BTreeSet::new();
+pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> BTreeSet<usize> {
+    // Resolve imports in each namespace before linking classes across blocks.
+    let mut subclasses = BTreeMap::<String, Vec<(String, usize)>>::new();
     each_namespace(root, source, |nodes, namespace| {
         phpunit::each_parent(nodes, namespace, source, |node, parent| {
-            if parent == "phpunit.framework.testcase" {
-                classes.insert(node.start_byte());
+            if let Some(name) = node.child_by_field_name("name") {
+                let class = qualified(namespace, text(name, source));
+                subclasses
+                    .entry(parent)
+                    .or_default()
+                    .push((class, node.start_byte()));
             }
         });
     });
+
+    // Each parent is expanded at most once, regardless of declaration order.
+    let mut classes = BTreeSet::new();
+    let mut pending = vec!["phpunit.framework.testcase".to_owned()];
+    while let Some(parent) = pending.pop() {
+        if let Some(children) = subclasses.remove(&parent) {
+            for (name, start) in children {
+                classes.insert(start);
+                pending.push(name);
+            }
+        }
+    }
     classes
 }
 

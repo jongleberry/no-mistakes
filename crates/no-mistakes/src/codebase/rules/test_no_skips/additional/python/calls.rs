@@ -1,5 +1,26 @@
-use super::{AllowKind, Expr, Reader, Stmt, Visitor};
+use super::{AllowKind, BTreeMap, Expr, Reader, Stmt, StmtFunctionDef, Visitor};
 use ruff_python_ast::visitor::walk_stmt;
+
+// Hooks execute for the suite but are not independent test bodies.
+pub(super) fn lifecycle(f: &StmtFunctionDef) -> bool {
+    matches!(
+        f.name.as_str(),
+        "setUp" | "tearDown" | "setUpClass" | "tearDownClass"
+    )
+}
+
+impl Reader<'_> {
+    pub(super) fn visit_calls(&mut self, f: &StmtFunctionDef, globals: &BTreeMap<String, String>) {
+        let locals = bindings(f);
+        let saved = std::mem::replace(&mut self.imports, globals.clone());
+        self.imports
+            .retain(|name, _| f.parameters.find(name).is_none() && !locals.contains(name));
+        self.in_function = true;
+        self.visit_body(&f.body);
+        self.in_function = false;
+        self.imports = saved;
+    }
+}
 
 fn self_skip(expr: &Expr) -> bool {
     let Expr::Attribute(attr) = expr else {
@@ -17,7 +38,11 @@ impl<'a> Visitor<'a> for Reader<'_> {
                 if self.unittest && self_skip(&call.func) {
                     Some("self.skipTest")
                 } else {
-                    (self.name(&call.func) == "pytest.skip").then_some("pytest.skip")
+                    match self.name(&call.func).as_str() {
+                        "pytest.skip" => Some("pytest.skip"),
+                        "pytest.xfail" if self.in_function => Some("pytest.xfail"),
+                        _ => None,
+                    }
                 }
             }),
             Stmt::Raise(raise) if self.unittest => raise
@@ -45,7 +70,7 @@ impl<'a> Visitor<'a> for Reader<'_> {
     }
 }
 
-pub(super) fn bindings(f: &super::StmtFunctionDef) -> std::collections::BTreeSet<String> {
+fn bindings(f: &StmtFunctionDef) -> std::collections::BTreeSet<String> {
     #[derive(Default)]
     struct Names(std::collections::BTreeSet<String>);
     impl<'a> Visitor<'a> for Names {

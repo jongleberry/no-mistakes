@@ -195,6 +195,7 @@ fn multilingual_skips_and_duplicate_bodies() {
         "test_edges.py",
         "MathTest.php",
         "NamespaceTest.php",
+        "InheritedTest.php",
         "math_spec.rb",
         "MathTest.java",
         "MathTest.kt",
@@ -207,7 +208,7 @@ fn multilingual_skips_and_duplicate_bodies() {
         }
     }
     let conditional = |item: &&serde_json::Value| item["target"] == "conditional";
-    assert_eq!(all.iter().filter(conditional).count(), 7);
+    assert_eq!(all.iter().filter(conditional).count(), 9);
     let allowed = result["allowed"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(allowed.len() + 7, all.len());
+    assert_eq!(allowed.len() + 9, all.len());
 }

@@ -3,7 +3,9 @@ use super::php::php_method;
 use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
 
-pub(super) fn children(node: Node<'_>) -> impl Iterator<Item = Node<'_>> {
+mod metadata;
+
+pub(super) fn children(node: Node<'_>) -> impl DoubleEndedIterator<Item = Node<'_>> {
     (0..node.named_child_count()).filter_map(move |i| node.named_child(i as u32))
 }
 
@@ -54,6 +56,7 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
                 }
                 if matches!(method, "describe" | "context") && matches!(receiver, "RSpec" | "") {
                     rspec = Some(node.start_byte() as u32);
+                    metadata::inspect(node, source, &mut cases);
                 }
                 if rspec.is_some()
                     && receiver.is_empty()
@@ -74,6 +77,8 @@ pub(super) fn collect(root: Node<'_>, source: &str, is_php: bool) -> Cases {
                     let line = node.start_position().row + 1;
                     if matches!(method, "xit" | "pending" | "skip") {
                         cases.skip(line, AllowKind::Skip, method);
+                    } else {
+                        metadata::inspect(node, source, &mut cases);
                     }
                     if let Some(body) = node
                         .child_by_field_name("block")

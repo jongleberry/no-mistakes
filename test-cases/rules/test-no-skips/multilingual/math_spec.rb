@@ -50,3 +50,18 @@ RSpec.describe 'helpers' do
   end
   it('works') { expect(ready).to be(true) }
 end
+
+RSpec.describe 'metadata', skip: true do
+  it('offline') { check_network }
+end
+
+RSpec.describe 'registration' do
+  it 'disabled', skip: true do
+    check_service
+  end
+  specify('pending', pending: 'later') { check_state }
+  it('enabled', skip: false, pending: nil) { check_success }
+  it('nested', options: {skip: true}) { check_nested }
+  it('computed', skip: offline) { check_dynamic }
+  it('overridden', skip: true, **flags) { check_override }
+end

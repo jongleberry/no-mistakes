@@ -1,13 +1,25 @@
 //! Project mounts, skipping parents excluded by the request's test filter.
 use super::LangFileFacts;
 use crate::codebase::lang_frontends::NativeRouteFact;
+use no_mistakes_invocation::RepoPath;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn project(
+    root: &Path,
     file: &LangFileFacts,
     files: &BTreeMap<PathBuf, LangFileFacts>,
     included: impl Fn(&Path) -> bool,
+) -> Option<LangFileFacts> {
+    project_with_observer(root, file, files, included, |_| {})
+}
+
+pub(super) fn project_with_observer(
+    root: &Path,
+    file: &LangFileFacts,
+    files: &BTreeMap<PathBuf, LangFileFacts>,
+    included: impl Fn(&Path) -> bool,
+    mut observe: impl FnMut(&Path),
 ) -> Option<LangFileFacts> {
     if file.route_parents.is_empty() {
         return None;
@@ -23,11 +35,15 @@ pub(crate) fn project(
         ..Default::default()
     };
     let mut prefixes = BTreeSet::new();
+    // Shared includes can reach the same module with the same suffix
+    // exponentially often. Distinct suffixes still need distinct routes.
+    let mut visited = BTreeSet::new();
     let mut pending = vec![(file, String::new(), BTreeSet::new())];
     while let Some((node, suffix, mut seen)) = pending.pop() {
-        if !seen.insert(&node.path) {
+        if !seen.insert(&node.path) || !visited.insert((&node.path, suffix.clone())) {
             continue;
         }
+        observe(&node.path);
         let mut mounted = false;
         for (parent, prefix, line) in &node.route_parents {
             if included(parent) {
@@ -38,7 +54,17 @@ pub(crate) fn project(
                         .push((*line, "Unresolved cyclic Django include".into()));
                     continue;
                 }
-                pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
+                if let Some(prefix) = prefix {
+                    pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
+                } else {
+                    // Keep the gap visible when only this child is requested.
+                    let source = RepoPath::relative_os_display(root, parent);
+                    let site = file.routes.first().map_or(1, |route| route.line);
+                    let message = format!(
+                        "Unresolved Django mount in {source}:{line}. HTTP callers may be missing."
+                    );
+                    projected.route_diagnostics.push((site, message));
+                }
             }
         }
         if !mounted {
@@ -58,8 +84,12 @@ pub(crate) fn project(
             continue;
         }
         for prefix in &prefixes {
+            let path = format!("{prefix}{}", route.path);
+            projected
+                .route_handlers
+                .push((path.clone(), route.handler.clone()));
             projected.routes.push(NativeRouteFact {
-                path: format!("{prefix}{}", route.path),
+                path,
                 ..route.clone()
             });
         }

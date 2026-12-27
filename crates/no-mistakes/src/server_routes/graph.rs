@@ -127,6 +127,8 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.hono_mount_lines.is_empty()
                     || !routes.commonjs_mounts.is_empty()
                     || routes.commonjs_export.is_some()
+                    || routes.commonjs_middleware
+                    || routes.commonjs_forwards.is_some()
                 {
                     facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }
@@ -183,6 +185,9 @@ pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "graph_tests.rs"]
 mod graph_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod inline_commonjs_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

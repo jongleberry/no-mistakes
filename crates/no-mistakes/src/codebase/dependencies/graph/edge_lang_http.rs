@@ -135,7 +135,7 @@ fn http_edges_for_client_files(
                 (
                     file.path,
                     r.method.as_str(),
-                    normalize_route_pattern(&r.path),
+                    normalize_route_pattern(&r.matching_path(file.routes)),
                     r.implicit_head,
                 )
             });
@@ -194,7 +194,7 @@ fn mounted_routes(
     map: &crate::codebase::lang_frontends::LangFactMap,
     options: &GraphConfigOptions,
 ) -> Option<LangFileFacts> {
-    crate::codebase::lang_frontends::django_routes::project(file, &map.files, |path| {
+    crate::codebase::lang_frontends::django_routes::project(root, file, &map.files, |path| {
         !options.test_filter.as_ref().is_some_and(|filter| filter.is_match(root, path))
     })
 }

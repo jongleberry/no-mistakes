@@ -54,6 +54,46 @@ pub(in crate::server_routes) fn commonjs_export(module: &FileFacts) -> Option<St
     router.then(|| name.clone())
 }
 
+// Forwarding explains which child a warning concerns. It cannot prove a mount.
+pub(super) fn selected(
+    target: Option<&PathBuf>,
+    facts: &HashMap<PathBuf, FileFacts>,
+    resolver: &dyn ImportResolution,
+) -> bool {
+    let mut pending = target.cloned().into_iter().collect::<Vec<_>>();
+    let mut seen = std::collections::HashSet::new();
+    while let Some(path) = pending.pop() {
+        let Some(module) = facts.get(&path) else {
+            continue;
+        };
+        if !module.evidence_only || module.commonjs_forwards.as_ref().is_some_and(Vec::is_empty) {
+            return true;
+        }
+        if !seen.insert(path.clone()) {
+            continue;
+        }
+        let reexports = module.reexports.values().map(|(source, _)| source);
+        let aliases = module
+            .imports
+            .iter()
+            .filter(|import| {
+                module.exports.values().any(|name| name == &import.local)
+                    || module.commonjs_export.as_ref() == Some(&import.local)
+            })
+            .map(|import| &import.source);
+        pending.extend(
+            module
+                .commonjs_forwards
+                .iter()
+                .flatten()
+                .chain(reexports)
+                .chain(aliases)
+                .filter_map(|source| resolver.resolve(source, &path)),
+        );
+    }
+    false
+}
+
 // A factory-local router may only be reachable through its parent's mount.
 // Never publish the intermediate path as an independent endpoint.
 pub(super) fn emits_prefix(

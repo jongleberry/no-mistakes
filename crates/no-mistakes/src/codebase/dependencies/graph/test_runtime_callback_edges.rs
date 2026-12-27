@@ -101,7 +101,7 @@ impl TestRuntimeEdges {
             };
             pending.push(contribution(site_source_node(outer), &outer.file, call));
             let original = &graph.resolved_call_sites[index];
-            if original.target_node.is_some() {
+            if !original.targets().is_empty() {
                 // A caller in any module can independently supply the original callback.
                 let owner = site_source_node(original);
                 for (caller, kind) in graph.edges.reverse_neighbors(&owner).into_iter().flatten() {

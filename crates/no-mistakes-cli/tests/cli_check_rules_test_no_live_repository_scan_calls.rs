@@ -98,3 +98,31 @@ fn follows_only_called_workspace_exports_at_the_runner_entry() {
         assert_eq!(results[case]["exitCode"], 0, "{results}");
     }
 }
+
+#[test]
+fn harmless_calls_preserve_external_and_alternative_callbacks_on_load() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/codebase-analysis/thistle-runtime-calls/on-load")
+        .canonicalize()
+        .unwrap();
+    let cases = ["control", "redirected"]
+        .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
+    let results = crate::check_json_snapshot::assert_saved_fixture_report(
+        "thistle_runtime_calls_on_load",
+        &cases,
+        &[],
+        &["--only", RULE],
+    );
+    assert_eq!(results["redirected"], results["control"]);
+    let report = &results["redirected"]["report"];
+    let advisories = report["advisories"].as_array().unwrap();
+    assert_eq!(advisories.len(), 1);
+    assert_eq!(advisories[0]["file"], "packages/sprig/index.js");
+    assert_eq!(advisories[0]["line"], 3);
+    let scans = report["rules"].as_array().unwrap();
+    assert_eq!(scans.len(), 2);
+    for (scan, line) in scans.iter().zip([2, 3]) {
+        assert_eq!(scan["file"], "packages/sprig/tasks.js");
+        assert_eq!(scan["line"], line);
+    }
+}

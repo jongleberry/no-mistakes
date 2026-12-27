@@ -1,5 +1,5 @@
 use super::super::super::super::Collector;
-use super::super::super::changes::call_arg_position;
+use super::super::super::changes::{call_arg_position, is_readonly_condition_parent};
 use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
 use oxc_ast::ast::BindingPattern;
 use oxc_ast::AstKind;
@@ -45,52 +45,43 @@ impl Collector<'_, '_> {
             if path.has_member() && path.first_property().is_some_and(|p| p != "env") {
                 return false;
             }
+            if path.depth() <= 1 {
+                return !match parent {
+                    AstKind::VariableDeclarator(decl)
+                        if decl.init.as_ref().is_some_and(|i| i.span() == span) =>
+                    {
+                        match &decl.id {
+                            BindingPattern::ObjectPattern(_) if path.depth() == 1 => true,
+                            BindingPattern::BindingIdentifier(_)
+                            | BindingPattern::ObjectPattern(_) => !decl
+                                .id
+                                .get_binding_identifiers()
+                                .into_iter()
+                                .filter_map(|id| id.symbol_id.get())
+                                .any(|sym| self.is_symbol_changed(sym)),
+                            _ => false,
+                        }
+                    }
+                    AstKind::CallExpression(call) => {
+                        call_arg_position(&call.arguments, span).is_some()
+                            && self.is_readonly_call(call, false)
+                    }
+                    AstKind::ExpressionStatement(_) => true,
+                    _ => is_readonly_condition_parent(parent, span),
+                };
+            }
             return match parent {
                 AstKind::AssignmentExpression(set) if set.left.span() == span => true,
-                AstKind::AssignmentExpression(assign)
-                    if path.depth() <= 1 && assign.right.span() == span =>
-                {
-                    true
-                }
                 AstKind::AssignmentTargetPropertyProperty(p) if p.binding.span() == span => true,
-                AstKind::AssignmentTargetWithDefault(d)
-                    if d.binding.span() == span || path.depth() <= 1 =>
-                {
-                    true
-                }
+                AstKind::AssignmentTargetWithDefault(d) if d.binding.span() == span => true,
                 AstKind::AssignmentTargetRest(_)
                 | AstKind::ArrayAssignmentTarget(_)
                 | AstKind::ObjectAssignmentTarget(_) => true,
                 AstKind::ForInStatement(s) if s.left.span() == span => true,
                 AstKind::ForOfStatement(s) if s.left.span() == span => true,
-                AstKind::ObjectProperty(_)
-                | AstKind::ArrayExpression(_)
-                | AstKind::SpreadElement(_)
-                | AstKind::ReturnStatement(_)
-                | AstKind::ArrowFunctionExpression(_)
-                    if path.depth() <= 1 =>
-                {
-                    true
-                }
                 AstKind::UpdateExpression(_) => true,
                 AstKind::UnaryExpression(u) => u.operator == UnaryOperator::Delete,
                 AstKind::CallExpression(call) if self.mutates_first_arg(call, span) => true,
-                AstKind::VariableDeclarator(decl)
-                    if path.depth() <= 1
-                        && decl.init.as_ref().is_some_and(|i| i.span() == span) =>
-                {
-                    (path.depth() == 0 || !matches!(decl.id, BindingPattern::ObjectPattern(_)))
-                        && decl
-                            .id
-                            .get_binding_identifiers()
-                            .into_iter()
-                            .filter_map(|id| id.symbol_id.get())
-                            .any(|sym| self.is_symbol_changed(sym))
-                }
-                AstKind::CallExpression(call) if path.depth() <= 1 => {
-                    call_arg_position(&call.arguments, span).is_some()
-                        && !self.is_readonly_call(call, false)
-                }
                 _ => false,
             };
         }

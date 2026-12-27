@@ -160,6 +160,11 @@ fn assign_source_caching_ident_spread_and_for_init_guards() {
     let do_break = "const ci = Boolean(process.env.CI); do { if (!ci) break; } while (test.describe.configure({ mode: ci ? \"parallel\" : \"serial\", retries: ci ? 0 : 2 }));";
     assert_eq!(serial_flags(do_break), (false, true));
     assert_eq!(retry_flags(do_break), (false, true));
+    let log_env = "const env = process.env || {}; const ci = Boolean(process.env.CI); env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\", retries: process.env.CI ? 0 : 2 });";
+    assert_eq!(
+        (serial_flags(log_env), retry_flags(log_env)),
+        ((false, true), (false, true))
+    );
 }
 
 #[test]

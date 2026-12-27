@@ -148,7 +148,8 @@ pub(super) fn propagate(
         }
         // Comprehension targets have been hidden from the receiver's scope.
         // An enclosing cell write cannot change a comprehension local.
-        if matches!(call.action, Action::Publish(_)) && !call.scope.contains_key(name) && declared {
+        if matches!(call.action, Action::Publish(..)) && !call.scope.contains_key(name) && declared
+        {
             continue;
         }
         update(&mut call.scope, name, binding, conditional);

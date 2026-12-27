@@ -739,7 +739,9 @@ containing only clean calls also stays clean.
   established. A generator expression evaluates its outer iterable at
   construction, but defers its body. Explicit iterator advances (`next`,
   `anext`) can resume unknown generator code. These and dynamic `exec` and
-  `eval` calls remain unproven. Lambda parameters can shadow imports.
+  `eval` calls remain unproven. Lambda parameters and assignment
+  expressions in the body can shadow imports within the lambda. Assignments
+  in default arguments bind in the enclosing scope.
   Nested writes through `global` or `nonlocal` prevent a unique import
   match. A callback that yields constructs a generator, so the callback
   body stays unproven.
@@ -757,7 +759,9 @@ containing only clean calls also stays clean.
 These bindings do not identify implicit calls to user code through ordinary
 formatting or conversion. When debugging a missing query, inspect custom
 Python `__str__` or `__len__` methods and Go `String`, `Format` or `Error`
-methods. To make a database effect visible, call the configured target
+methods. For a local list's `extend(iterator)`, inspect the source of the
+iterator. The rule can miss a query in a generator passed by name and
+consumed implicitly. To make a database effect visible, call the configured target
 explicitly before formatting the result.
 
 See the saved fixtures in

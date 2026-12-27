@@ -35,7 +35,13 @@ also hide a query. Unproven calls follow `options.unanalyzable`.
 The rule identifies ordinary built-ins and formatting functions from the
 callee. It does not infer runtime methods on every argument. A query hidden
 inside a custom Python `__str__` or Go `String` method can go undetected
-when called implicitly by `str(item)` or `fmt.Sprint(item)`.
+when called implicitly by `str(item)` or `fmt.Sprint(item)`. The same limit
+applies to a local list's `extend(iterator)` when the iterator comes from
+elsewhere and runs a query during iteration.
+
+A Python assignment expression in a lambda body can shadow an imported
+target within that lambda. In a default argument, the assignment binds
+in the enclosing scope.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

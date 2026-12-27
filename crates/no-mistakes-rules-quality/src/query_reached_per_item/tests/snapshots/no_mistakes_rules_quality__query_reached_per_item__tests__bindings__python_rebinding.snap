@@ -66,5 +66,61 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
     "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `kept` reaches `database` via expressions → query",
     "import": "kept",
     "target": "database: expressions → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 41,
+    "message": "per-item call is unanalyzable: for `kept` has no proven target",
+    "import": "kept",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 41,
+        "callee": "kept",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 43,
+    "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: for `kept` reaches `database` via assignments → query",
+    "import": "kept",
+    "target": "database: assignments → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 49,
+    "message": "per-item call is unanalyzable: for `kept` has no proven target",
+    "import": "kept",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 49,
+        "callee": "kept",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/rebinding.py",
+    "line": 56,
+    "message": "per-item call is unanalyzable: for `kept` has no proven target",
+    "import": "kept",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/rebinding.py",
+        "line": 56,
+        "callee": "kept",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
   }
 ]

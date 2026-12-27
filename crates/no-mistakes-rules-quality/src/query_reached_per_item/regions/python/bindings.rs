@@ -70,12 +70,22 @@ impl<'a> Visitor<'a> for Bindings {
     fn visit_stmt(&mut self, statement: &'a Stmt) {
         match statement {
             Stmt::FunctionDef(def) => {
+                self.visit_parameters(&def.parameters);
+                for decorator in &def.decorator_list {
+                    self.visit_decorator(decorator);
+                }
                 self.nested(&def.body);
                 if !self.module || self.compound || !def.decorator_list.is_empty() {
                     self.names.push(def.name.to_string());
                 }
             }
             Stmt::ClassDef(def) => {
+                if let Some(args) = &def.arguments {
+                    self.visit_arguments(args);
+                }
+                for decorator in &def.decorator_list {
+                    self.visit_decorator(decorator);
+                }
                 self.nested(&def.body);
                 self.names.push(def.name.to_string());
             }
@@ -138,7 +148,12 @@ impl<'a> Visitor<'a> for Bindings {
             if matches!(name.ctx, ExprContext::Store | ExprContext::Del) {
                 self.names.push(name.id.to_string());
             }
-        } else if !matches!(expr, Expr::Lambda(_)) {
+        } else if let Expr::Lambda(lambda) = expr {
+            // Assignment expressions in defaults bind outside the lambda.
+            if let Some(params) = &lambda.parameters {
+                self.visit_parameters(params);
+            }
+        } else {
             walk_expr(self, expr);
         }
     }

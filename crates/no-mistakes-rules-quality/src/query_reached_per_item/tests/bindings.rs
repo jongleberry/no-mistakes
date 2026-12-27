@@ -247,6 +247,10 @@ fn nested_writes_and_generator_callbacks_cannot_prove_queries() {
             (32, "lookup", false),
             (36, "<callback>", false),
             (37, "kept", true),
+            (41, "kept", false),
+            (43, "kept", true),
+            (49, "kept", false),
+            (56, "kept", false),
         ]
     );
     insta::assert_snapshot!(

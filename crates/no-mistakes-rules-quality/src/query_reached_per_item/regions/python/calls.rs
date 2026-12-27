@@ -146,6 +146,8 @@ impl PythonVisitor {
             self.temporary_shadows
                 .extend(params.iter().map(|param| param.name().to_string()));
         }
+        self.temporary_shadows
+            .extend(super::bindings::target_names(&lambda.body));
         if let Some(lazy) = callback {
             self.loop_stack.push("each");
             let outer = self.deferred_body;

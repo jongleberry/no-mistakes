@@ -118,6 +118,7 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                     }
                     unresolved => {
                         obscure_aliases(&mut options, ctx, Some(&spread.argument));
+                        spread_keys::conditional_modules(&mut options, spread, ctx);
                         options.incomplete_projects |= unresolved.is_some() || getter_spread;
                         if spread_keys::hides_fields(object, index, spread, ctx) {
                             options.hidden_fields = true;

@@ -165,9 +165,13 @@ impl ScopeVisitor<'_> {
         &mut self,
         params: &oxc_ast::ast::FormalParameters<'_>,
         writes: &crate::embedded::walk::stable_binds::Writes,
+        body: Option<&oxc_ast::ast::FunctionBody<'_>>,
     ) {
         if self.domains().import_names.is_empty() {
             return;
+        }
+        if let Some(body) = body {
+            self.bind_selectors(params, body);
         }
         let stable = writes.parameters(params, |_| true);
         for p in &params.items {

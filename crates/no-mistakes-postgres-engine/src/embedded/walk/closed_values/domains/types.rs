@@ -17,9 +17,7 @@ impl ScopeVisitor<'_> {
             self.note_local_value(id, super::subsets::Local::Number);
         }
         if p.optional {
-            if matches!(ty.type_annotation, TSType::TSStringKeyword(_)) {
-                self.note_local_value(id, super::subsets::Local::OptionalString(id.span.start));
-            } else if let Some(values) = self.optional_strings(&ty.type_annotation) {
+            if let Some(values) = self.optional_strings(&ty.type_annotation) {
                 self.note_local_value(id, super::subsets::Local::Optional(values));
             }
             return;

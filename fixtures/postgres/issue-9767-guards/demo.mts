@@ -32,3 +32,8 @@ export function copies(name?:string){
  const b=names.filter(n=>!name||n===name)
  return read(`SELECT ${a.map(n=>`${n}.id`).join(',')} FROM ${b.map(n=>`${n}`).join(',')}`)
 }
+export function guardedSelection(name?:string){
+ if(name!=='red')return
+ const selected=names.filter(n=>!name||n===name)
+ return read(`SELECT * FROM ${selected.map(n=>`${n}`).join(',')}`)
+}

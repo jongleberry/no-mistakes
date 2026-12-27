@@ -76,7 +76,12 @@ impl Walker<'_> {
             self.push_command(node, Vec::new(), false, false, false);
         }
         if let Some(body) = node.child_by_field_name("body") {
+            let first = self.commands.len();
             self.walk(body, self.scoped && pipeline, self.scoped && outgoing);
+            // The caller can capture, pipe or redirect a function's stdout.
+            for command in &mut self.commands[first..] {
+                command.redirected_output = true;
+            }
         }
         let mut cursor = node.walk();
         for child in node.named_children(&mut cursor) {

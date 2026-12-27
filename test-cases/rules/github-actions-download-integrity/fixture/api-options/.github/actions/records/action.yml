@@ -16,3 +16,7 @@ runs:
         curl --remote-name -X POST https://api.example.com/file
         exec > result.json
         curl -X POST https://api.example.com/build
+    - shell: bash
+      run: |
+        fetch() { curl -X POST https://api.example.com/build; }
+        fetch > result.json

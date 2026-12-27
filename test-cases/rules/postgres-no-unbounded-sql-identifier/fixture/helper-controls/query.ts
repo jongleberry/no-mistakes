@@ -17,3 +17,7 @@ export function lookup(name: string) {
 function identity(input: string) { return input; }
 const bound = identity.bind(null, process.env.SCHEMA);
 query(`SELECT ${bound("id")} FROM users`);
+
+function choose(a: string, b: string) { return a; }
+choose = (a, b) => b;
+query(`SELECT ${choose("id", process.env.SCHEMA)} FROM users`);

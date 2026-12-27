@@ -52,6 +52,13 @@ fn finish_import_facts(mut collector: ImportCollector, program: &Program<'_>) ->
         })
         .collect::<FxHashSet<_>>();
 
+    // The declaration's returns cannot describe a replacement callable.
+    if collector.collect_value_flow {
+        collector
+            .value_flow
+            .opaque_identifier_returns
+            .extend(reassigned_callable_ids.iter().copied());
+    }
     if collector.value_flow.held_client.enabled {
         collector.value_flow.held_client.reassigned = reassigned_callable_ids;
     }

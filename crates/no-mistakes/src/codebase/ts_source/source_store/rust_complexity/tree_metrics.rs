@@ -35,6 +35,7 @@ pub(super) fn collect(
     };
     let mut scope = Vec::<String>::new();
     let mut namespace = String::new();
+    let mut bodies = Vec::new();
     let mut functions = Vec::<(FunctionComplexity, &str)>::new();
     let mut pending = vec![(root, 0, None::<usize>)];
     while let Some((node, depth, mut owner)) = pending.pop() {
@@ -46,6 +47,11 @@ pub(super) fn collect(
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());
+                if matches!(node.kind(), "method" | "singleton_method") {
+                    if let Some(body) = node.child_by_field_name("body") {
+                        bodies.push((functions.len(), body.start_position().row as u32 + 1));
+                    }
+                }
                 functions.push((
                     FunctionComplexity {
                         file: file.into(),
@@ -72,7 +78,13 @@ pub(super) fn collect(
         );
         pending[offset..].reverse();
     }
-    Ok(native::standard(functions))
+    let mut projection = native::standard(functions);
+    for (index, line) in bodies {
+        projection
+            .body_starts
+            .insert(projection.standard[index].name.clone(), line);
+    }
+    Ok(projection)
 }
 
 fn generated(root: Node<'_>, source: &str) -> bool {

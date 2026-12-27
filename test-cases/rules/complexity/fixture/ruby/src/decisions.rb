@@ -58,3 +58,8 @@ class Settings
     end
   end
 end
+
+def choose(flag, a, b)
+  class << (flag ? a : b)
+  end
+end

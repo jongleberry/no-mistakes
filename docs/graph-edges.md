@@ -884,6 +884,8 @@ extra test costs less than a missing one. The same holds for a function from
   covers immediate visible children; glob support is a
   static-pattern heuristic and does not execute glob libraries.
 - `vitest-setup` is created only for statically resolved Vitest or Jest setup modules.
+  Vitest uses this edge for custom `runner`, `environment` and
+  `snapshotEnvironment` modules too. Built-ins contribute no edge.
   Jest also supports `setupFilesAfterEnv` and `globalTeardown` alongside
   `setupFiles` and `globalSetup`.
   Dynamic or unresolved declarations do not guess an edge; test planning emits

@@ -17,6 +17,9 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) const TEST
     "include",
     "exclude",
     "projects",
+    "runner",
+    "environment",
+    "snapshotEnvironment",
     "setupFiles",
     "globalSetup",
 ];

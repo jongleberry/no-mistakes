@@ -357,6 +357,13 @@ in `test.projects` is likewise independent of its referencing config. A static
 inline `extends: './vite.config.js'` inherits the referenced config's setup
 fields before local values. Explicit values replace inherited fields and `[]`
 clears them.
+Use a literal path or package name for `test.runner` and
+`test.snapshotEnvironment`. For `test.environment`, use a relative path
+or the suffix of a `vitest-environment-*` package. These modules and their
+imports select the owning tests through `vitest-setup`. A project with
+`extends: true` inherits each option unless it supplies its own value.
+A built-in environment or runner replaces an inherited custom one.
+
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or
 static-spread declaration order.
@@ -555,7 +562,7 @@ still strict: discovery errors such as invalid include patterns are returned.
 
 Resolved setup edges use `via: ["vitest-setup"]`; optional aligned
 `via_details` records `{ type: "vitest-setup", field: "setupFiles" |
-"globalSetup" }`. `tests why` and `tests graph` expose the same structured
+"globalSetup" | "runner" | "environment" | "snapshotEnvironment" }`. `tests why` and `tests graph` expose the same structured
 `detail`.
 
 ## `tests why`

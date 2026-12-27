@@ -46,23 +46,6 @@ that fail to parse are reported as `unanalyzable` without aborting the rest of
 the run. The similarity of a clone joined across unmatched lines is the ratio
 of matched tokens to tokens in the longer joined span.
 
-## First-run configuration
-
-For a first run, start with one folder and longer blocks.
-
-```yaml
-version: 2
-rules:
-  - rule: duplication
-    scope: repository
-    include: ["src/**/*.go", "src/**/*.py"]
-    options:
-      minLines: 10
-      minTokens: 50
-```
-
-Add `includeGenerated: true` under `options` to check files with generated headers.
-
 ## Options and defaults
 
 ```yaml
@@ -97,6 +80,23 @@ records the sorted paths, token fingerprints and source-order ordinals. A new
 copy changes the target, so it needs a fresh decision. Two-copy targets keep
 their partner path and fingerprints, with an ordinal for repeated occurrences.
 Existing pair exceptions still apply before copies are grouped.
+
+## First-run configuration
+
+For a first run, start with one folder and longer blocks.
+
+```yaml
+version: 2
+rules:
+  - rule: duplication
+    scope: repository
+    include: ["src/**/*.go", "src/**/*.py"]
+    options:
+      minLines: 10
+      minTokens: 50
+```
+
+Add `includeGenerated: true` under `options` to check files with generated headers.
 
 ## Valid example
 

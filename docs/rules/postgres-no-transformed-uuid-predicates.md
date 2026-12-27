@@ -2,6 +2,9 @@
 
 # `postgres-no-transformed-uuid-predicates`
 
+Embedded SQL is supported in JavaScript and TypeScript. At maximum effort,
+configured drivers also support Rust, Python, C# and Swift.
+
 ## Why and when
 
 An index on a UUID column stores UUID values. Casting the column or applying a

@@ -106,3 +106,15 @@ pub(super) fn collect_runner_tests(
     }
     Ok(tests)
 }
+
+pub(super) fn runner_tests(request: &super::scope::SeedScopeRequest<'_>) -> Result<Vec<PathBuf>> {
+    collect_runner_tests(
+        request.root,
+        request.args,
+        request.config,
+        request.tsconfig,
+        request.visible_paths,
+        request.root_visible_paths,
+        request.prepared_test_projects,
+    )
+}

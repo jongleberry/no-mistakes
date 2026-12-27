@@ -8,6 +8,7 @@ pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
+    pub php_names: Option<Box<SubjectSymbols>>,
     pub go_names: Option<Box<SubjectSymbols>>,
     pub package: Option<String>,
     pub module: Option<String>,
@@ -33,6 +34,12 @@ pub(crate) struct LangFileFacts {
     pub enqueue_lines: Vec<usize>,
     pub worker_lines: Vec<usize>,
     pub mods: Vec<String>,
+    pub go_embeds: Vec<String>,
+    /// Literal read targets, resolved against the visible inventory at graph projection.
+    pub runtime_files: Vec<PathBuf>,
+    /// Links traversed by resolve(), independent of the final read target.
+    pub runtime_links: Vec<PathBuf>,
+    pub runtime_dirs: Vec<PathBuf>,
 }
 pub(crate) use super::rust_members::RustMembers;
 
@@ -45,12 +52,11 @@ pub(crate) struct PhpClass {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
-    /// Each import path can bind several names. None uses the declared package name.
-    pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>,
+    pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>, // None uses the package name.
     pub go_methods: BTreeSet<String>,
-    /// Named literals may be maps or structs. Keep possible keys out of test correspondence.
-    pub go_possible_keys: BTreeSet<String>,
+    pub go_possible_keys: BTreeSet<String>, // Possible fields stay out of test correspondence.
     pub go_selectors: BTreeMap<String, BTreeSet<String>>,
+    pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
     pub namespace: String,
     pub declarations: BTreeSet<String>,

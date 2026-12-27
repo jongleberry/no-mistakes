@@ -65,7 +65,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-lock-ordering: include [\"src/lock.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-lock-ordering."
+      ]
     }
   },
   "unmatched_non_ts_factory": {

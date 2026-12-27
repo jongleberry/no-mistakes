@@ -47,16 +47,6 @@ impl ReferenceFacts<'_> {
         by_target
     }
 
-    pub(crate) fn linked_sources(
-        &self,
-        declaration: &Path,
-        undecided: &UndecidedSources,
-    ) -> BTreeSet<PathBuf> {
-        self.linked_sources_map(undecided)
-            .remove(declaration)
-            .unwrap_or_default()
-    }
-
     pub(crate) fn reference_files(
         &self,
         declaration: &Path,

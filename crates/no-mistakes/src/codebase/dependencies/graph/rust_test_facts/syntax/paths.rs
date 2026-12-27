@@ -22,12 +22,49 @@ impl Parsed {
         self.record_use_of(path, None, true);
     }
 
+    fn is_generic_start(&self, path: &syn::Path) -> bool {
+        !self.generic_types.is_empty()
+            && path.leading_colon.is_none()
+            && path.segments.first().is_some_and(|segment| {
+                let name = segment.ident.unraw();
+                self.generic_types
+                    .iter()
+                    .any(|generic| name == generic.as_str())
+            })
+    }
+
     fn record_use_of(
         &mut self,
         path: &syn::Path,
         qualified: Option<&syn::QSelf>,
         macro_call: bool,
     ) {
+        if let Some(qualifier) = qualified.filter(|q| q.position == 0) {
+            if let syn::Type::Path(ty) = qualifier.ty.as_ref() {
+                if ty.qself.is_none()
+                    && !path.segments.is_empty()
+                    && !self.is_generic_start(&ty.path)
+                {
+                    let segments = ty
+                        .path
+                        .segments
+                        .iter()
+                        .chain(&path.segments)
+                        .map(|segment| segment.ident.unraw().to_string())
+                        .collect();
+                    self.paths.push(ScopedPath {
+                        block: self.block,
+                        scope: self.scope.clone(),
+                        absolute: ty.path.leading_colon.is_some(),
+                        import: Some(false),
+                        use_line: None,
+                        macro_call,
+                        segments,
+                    });
+                }
+            }
+            return;
+        }
         let module_segments = qualified.map_or(path.segments.len(), |qualifier| qualifier.position);
         if module_segments < 2 {
             // `<T as Trait>::name` names the trait, and `<T>::name` no path.
@@ -36,15 +73,7 @@ impl Parsed {
             }
             return;
         }
-        if !self.generic_types.is_empty()
-            && path.leading_colon.is_none()
-            && path.segments.first().is_some_and(|segment| {
-                let name = segment.ident.unraw();
-                self.generic_types
-                    .iter()
-                    .any(|generic| name == generic.as_str())
-            })
-        {
+        if self.is_generic_start(path) {
             return;
         }
         self.paths.push(ScopedPath {

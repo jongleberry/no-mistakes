@@ -27,6 +27,10 @@ Python f-strings and calls on recognized Python client objects also appear
 in test files. Direct module literals keep the normal test exclusions.
 Use a fixed path prefix such as `f"/users/{uid}"`. An opaque f-string such
 as `f"{base}/{path}"` produces a `python-http-unresolved` warning.
+On an unverified receiver only URL-like f-strings warn. A leading slash,
+a scheme with `://` or a leading interpolation followed by a slash qualifies.
+Plain string literals on these receivers stay quiet. Keep each interpolation
+in its own path segment to avoid an unresolved warning.
 For an imported client, helper result or fixture parameter, make the constructor
 visible in the caller to prove the receiver. Use a literal loopback HTTPX
 `base_url` to retain its path prefix. An absolute URL overrides the base.

@@ -10,8 +10,13 @@ use ruff_python_ast::{Expr, ExprCall};
 use ruff_text_size::Ranged;
 use urls::{local_path, template};
 
-const CLIENT: &str = "<http client>";
 const FLASK: &str = "<flask app>";
+const CLIENT: &str = "<http client>";
+pub(super) const POSSIBLE_CLIENT: &str = "<possible http client>";
+
+pub(super) fn may_be_client(binding: &str) -> bool {
+    binding.starts_with(CLIENT) || matches!(binding, POSSIBLE_CLIENT | "requests" | "httpx")
+}
 
 #[derive(Default)]
 pub(in super::super) struct Clients {
@@ -136,7 +141,7 @@ impl Reads<'_, '_> {
             if bound.is_none() && matches!(receiver.as_ref(), Expr::Name(_)) {
                 return;
             }
-            if !raw.starts_with(['/', '\0']) && !raw.contains('/') {
+            if !urls::looks_like_url(&raw) {
                 return;
             }
         }

@@ -809,8 +809,11 @@ For example, `requests.get(f"/users/{uid}/edit")` reaches a Django
 `python-http-unresolved` warning. A fixed external host stays outside the graph.
 For HTTPX clients a loopback `base_url` contributes its path prefix, and an
 absolute request URL overrides that base. An interpolated port preserves
-a known host. An interpolated host, an unknown base on a relative request,
-or an unverified client supplied by a fixture or helper produces a warning.
+a known host. For f-strings, an interpolated host, an unknown base on a relative request,
+or a partial segment such as `f"/v{version}/users"` produces a warning.
+An unverified receiver, such as a fixture parameter or a name with conflicting
+client bindings, warns only for URL-like f-strings. A literal on that receiver
+and a mapping key such as `f"{name}_URL"` stay quiet.
 Python plans retain package fallback when only these additional calls reach
 tests. Explicit concatenation, percent formatting and `.format()` stay non-edges.
 

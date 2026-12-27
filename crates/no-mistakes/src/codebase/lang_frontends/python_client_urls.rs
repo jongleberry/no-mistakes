@@ -45,6 +45,12 @@ fn is_absolute(raw: &str) -> bool {
     raw.starts_with("//") || raw.split_once("://").is_some_and(|(s, _)| !s.contains('/'))
 }
 
+// An unverified receiver may be a mapping. Only URL-shaped templates
+// justify a warning, including a dynamic base followed by a path.
+pub(super) fn looks_like_url(raw: &str) -> bool {
+    raw.starts_with('/') || raw.starts_with("\0/") || is_absolute(raw)
+}
+
 pub(super) fn local_path(raw: &str, base: Option<&str>) -> Result<Option<String>, ()> {
     let raw = raw.split(['?', '#']).next().unwrap_or_default();
     let path = if is_absolute(raw) {
@@ -74,6 +80,14 @@ pub(super) fn local_path(raw: &str, base: Option<&str>) -> Result<Option<String>
             raw.trim_start_matches('/')
         )
     };
+    // The route matcher understands a whole parameter segment. Treating
+    // v{version} as v:param would silently miss literal routes like /v1.
+    if path
+        .split('/')
+        .any(|part| part.contains('\0') && part != "\0")
+    {
+        return Err(());
+    }
     static_client_path(&path.replace('\0', ":param"), false)
         .map(Some)
         .ok_or(())

@@ -243,3 +243,32 @@ fn jsx_in_js_gives_the_literals_of_its_jsx_twin() {
     assert_eq!(values("src/markup.js"), ["nav.home", "nav.setting"]);
     assert_eq!(values("src/markup-twin.jsx"), values("src/markup.js"));
 }
+
+#[test]
+fn source_policy_paths_warn_for_automatic_skips_only() {
+    let root = fixture_root().join("../../source-policy/fixture");
+    for args in [
+        &["string-literals"][..],
+        &[
+            "static-call-properties",
+            "--callee",
+            "helper",
+            "--property",
+            "key",
+        ],
+    ] {
+        let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .current_dir(&root)
+            .args(args)
+            .args(["large.ts", "vendor/listed.ts", "--format", "paths"])
+            .output()
+            .unwrap();
+        assert_eq!(stdout(&output), "");
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(
+            stderr.contains("large.ts: exceeds filesystem.maxFileSize"),
+            "{stderr}"
+        );
+        assert!(!stderr.contains("listed.ts"));
+    }
+}

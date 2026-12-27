@@ -24,11 +24,23 @@ impl std::fmt::Display for SourceReadError {
 impl std::error::Error for SourceReadError {}
 
 impl AnalysisSession {
+    /// An explicitly named source belongs to the selecting project's read
+    /// policy even when its path is outside the project inventory.
+    pub(crate) fn read_named_source(&self, root: &Path, path: &Path) -> SourceReadResult {
+        let path = normalize_path(path);
+        let sources = self.dataset(root).sources_for(root);
+        Self::read_from(&sources, path)
+    }
+
     /// Read through the canonical store for the most-specific prepared dataset.
     /// This keeps source identity stable when one fact universe spans roots.
     pub fn read_source(&self, path: &Path) -> SourceReadResult {
         let path = normalize_path(path);
         let sources = self.source_store_for_path(&path);
+        Self::read_from(&sources, path)
+    }
+
+    fn read_from(sources: &super::SourceStore, path: PathBuf) -> SourceReadResult {
         let result = if crate::codebase::dependencies::extract::is_indexable(&path) {
             sources.read_source_path(&path)
         } else {

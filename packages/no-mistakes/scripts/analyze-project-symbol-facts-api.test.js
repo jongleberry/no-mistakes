@@ -1,3 +1,4 @@
+const { withSizeFixture } = require("./api-tests/size-fixture");
 const assert = require("node:assert/strict");
 const test = globalThis.test || require("node:test").test;
 const { join } = require("node:path");
@@ -209,22 +210,25 @@ test("route diagnostics identify skipped sources", { skip: !compiled }, async ()
   assert.deepEqual(batch.reports[0].result.diagnostics, report.diagnostics);
 });
 
-test("complexity honors project source settings", { skip: !compiled }, async () => {
-  const api = require("../index.js");
-  const size = join(policyRoot, "../size");
-  const limited = await api.complexity({ root: size, files: ["unlimited/bundle.ts"] });
-  assert.equal(limited.filesAnalyzed, 0);
-  assert.match(limited.unanalyzable[0].reason, /filesystem.maxFileSize/);
-  const restored = await api.complexity({ root: join(size, "unlimited") });
-  assert.deepEqual(restored.unanalyzable, []);
-  assert.equal(restored.functions[0].name, "answer");
-  const skipped = await api.complexity({
-    root: policyRoot,
-    files: ["app.min.js", "vendor/listed.ts"],
-  });
-  assert.match(skipped.unanalyzable[0].reason, /filesystem.skipMinified/);
-  assert.match(skipped.unanalyzable[1].reason, /filesystem.skipFiles/);
-});
+test(
+  "complexity honors project source settings",
+  { skip: !compiled },
+  withSizeFixture(async (size) => {
+    const api = require("../index.js");
+    const limited = await api.complexity({ root: size, files: ["unlimited/bundle.ts"] });
+    assert.equal(limited.filesAnalyzed, 0);
+    assert.match(limited.unanalyzable[0].reason, /filesystem.maxFileSize/);
+    const restored = await api.complexity({ root: join(size, "unlimited") });
+    assert.deepEqual(restored.unanalyzable, []);
+    assert.equal(restored.functions[0].name, "answer");
+    const skipped = await api.complexity({
+      root: policyRoot,
+      files: ["app.min.js", "vendor/listed.ts"],
+    });
+    assert.match(skipped.unanalyzable[0].reason, /filesystem.skipMinified/);
+    assert.match(skipped.unanalyzable[1].reason, /filesystem.skipFiles/);
+  }),
+);
 
 test("standalone source readers honor listed files", { skip: !compiled }, async () => {
   const api = require("../index.js");
@@ -253,3 +257,20 @@ test("standalone source readers honor listed files", { skip: !compiled }, async 
     ["control.ts"],
   );
 });
+
+test(
+  "external named inputs use the selected project limit",
+  { skip: !compiled },
+  withSizeFixture(async (size) => {
+    const api = require("../index.js");
+    const root = join(policyRoot, "../unlimited-external");
+    const file = join(size, "unlimited/bundle.ts");
+    const options = { root, files: [file] };
+    const symbols = await api.symbols({ ...options, mode: "list" });
+    assert.equal(symbols.files[0].exports[0].name, "answer");
+    const sql = await api.sqlRelations({ ...options, importSpecifier: "@example/db" });
+    assert.deepEqual(sql.unresolved, []);
+    const registry = await api.registryExtension({ root, registryFile: file });
+    assert.deepEqual(registry.entries, []);
+  }),
+);

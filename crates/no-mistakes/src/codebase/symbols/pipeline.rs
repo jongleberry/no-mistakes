@@ -112,7 +112,7 @@ fn collect_entries_with_timings(
         .map(|path| {
             let normalized = crate::codebase::ts_resolver::normalize_path(path);
             let source = session
-                .read_source(&normalized)
+                .read_named_source(&root, &normalized)
                 .with_context(|| format!("reading {}", normalized.display()))?;
             let symbols = session
                 .with_legacy_symbols_program(

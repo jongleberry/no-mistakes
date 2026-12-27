@@ -48,7 +48,7 @@ pub(crate) fn run_with_session(
     let path = crate::config::resolve(root, registry_file);
     session.registry_extension_report(root, &path, || {
         let source = session
-            .read_source(&path)
+            .read_named_source(root, &path)
             .map_err(|error| anyhow::anyhow!("cannot read {}: {error}", path.display()))?;
         let rel = relative_slash_path(root, &path);
         session

@@ -94,7 +94,9 @@ fn compute(args: &StringLiteralsArgs) -> Result<StringLiteralsReport> {
 }
 
 pub fn run(args: StringLiteralsArgs) -> Result<ExitCode> {
-    super::file_facts::print(&compute(&args)?, args.json, args.format)
+    let report = compute(&args)?;
+    report.diagnostics.warn_source_skips();
+    super::file_facts::print(&report, args.json, args.format)
 }
 
 pub fn run_json(args: StringLiteralsArgs) -> Result<String> {

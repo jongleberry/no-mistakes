@@ -82,7 +82,9 @@ impl PreparedSqlRelations {
         if !is_indexable(path) {
             return Err("unsupported-file");
         }
-        let source = session.read_source(path).map_err(|_| "unreadable-file")?;
+        let source = session
+            .read_named_source(&self.root, path)
+            .map_err(|_| "unreadable-file")?;
         session
             .with_recovered_program(path, &source, |program, parsed, parse_error| {
                 let failure = parse_error.map(|_| ParseFailure {

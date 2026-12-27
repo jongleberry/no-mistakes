@@ -114,7 +114,9 @@ fn compute(args: &StaticCallPropertiesArgs) -> Result<StaticCallPropertiesReport
 }
 
 pub fn run(args: StaticCallPropertiesArgs) -> Result<ExitCode> {
-    super::file_facts::print(&compute(&args)?, args.json, args.format)
+    let report = compute(&args)?;
+    report.diagnostics.warn_source_skips();
+    super::file_facts::print(&report, args.json, args.format)
 }
 
 pub fn run_json(args: StaticCallPropertiesArgs) -> Result<String> {

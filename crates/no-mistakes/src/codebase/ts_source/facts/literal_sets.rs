@@ -1,6 +1,7 @@
 use no_mistakes_ts_analysis::text::line_number;
 use oxc_ast::ast::{
-    BindingPattern, Declaration, Program, Statement, TSTypeAliasDeclaration, VariableDeclaration,
+    BindingPattern, Declaration, ExportDefaultDeclarationKind, Program, Statement,
+    TSTypeAliasDeclaration, VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
 use std::collections::{BTreeMap, BTreeSet};
@@ -36,11 +37,24 @@ pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
     for statement in &program.body {
         let declaration = match statement {
             Statement::ExportDeclaration(export) => Some(&export.declaration),
+            Statement::ExportDefaultDeclaration(export) => {
+                if let ExportDefaultDeclarationKind::TSInterfaceDeclaration(interface) =
+                    &export.declaration
+                {
+                    property::interface(&mut collector, interface);
+                }
+                continue;
+            }
             other => other.as_declaration(),
         };
-        property::collect(&mut collector, declaration);
         match declaration {
-            Some(Declaration::TSTypeAliasDeclaration(alias)) => collector.alias(alias),
+            Some(Declaration::TSTypeAliasDeclaration(alias)) => {
+                property::alias(&mut collector, alias);
+                collector.alias(alias);
+            }
+            Some(Declaration::TSInterfaceDeclaration(interface)) => {
+                property::interface(&mut collector, interface)
+            }
             Some(Declaration::VariableDeclaration(vars)) => collector.constants(vars),
             _ => {}
         }

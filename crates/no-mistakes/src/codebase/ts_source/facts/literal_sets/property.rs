@@ -1,30 +1,34 @@
-use super::{line_number, Collector, Declaration, LiteralSet, Target};
-use oxc_ast::ast::{PropertyKey, TSLiteral, TSSignature, TSType};
-use oxc_span::GetSpan;
+use super::{line_number, Collector, LiteralSet, Target};
+use oxc_ast::ast::{
+    PropertyKey, TSInterfaceDeclaration, TSLiteral, TSSignature, TSType, TSTypeAliasDeclaration,
+};
 
-pub(super) fn collect(collector: &mut Collector<'_, '_>, declaration: Option<&Declaration<'_>>) {
-    let Some(declaration) = declaration else {
-        return;
-    };
-    let (name, members) = match declaration {
-        Declaration::TSTypeAliasDeclaration(alias) => {
-            let members = match alias.type_annotation.without_parenthesized() {
-                TSType::TSTypeLiteral(object) if alias.type_parameters.is_none() => {
-                    Some(object.members.as_slice())
-                }
-                _ => None,
-            };
-            (alias.id.name.as_str(), members)
+pub(super) fn alias(collector: &mut Collector<'_, '_>, alias: &TSTypeAliasDeclaration<'_>) {
+    let members = match alias.type_annotation.without_parenthesized() {
+        TSType::TSTypeLiteral(object) if alias.type_parameters.is_none() => {
+            Some(object.members.as_slice())
         }
-        Declaration::TSInterfaceDeclaration(interface) => {
-            let simple = interface.type_parameters.is_none() && interface.extends.is_empty();
-            (
-                interface.id.name.as_str(),
-                simple.then_some(interface.body.body.as_slice()),
-            )
-        }
-        _ => return,
+        _ => None,
     };
+    collect(collector, alias.id.name.as_str(), alias.span.start, members);
+}
+
+pub(super) fn interface(collector: &mut Collector<'_, '_>, interface: &TSInterfaceDeclaration<'_>) {
+    let simple = interface.type_parameters.is_none() && interface.extends.is_empty();
+    collect(
+        collector,
+        interface.id.name.as_str(),
+        interface.span.start,
+        simple.then_some(interface.body.body.as_slice()),
+    );
+}
+
+fn collect(
+    collector: &mut Collector<'_, '_>,
+    name: &str,
+    start: u32,
+    members: Option<&[TSSignature<'_>]>,
+) {
     for &target in &collector.targets {
         let Target::TypeProperty {
             name: wanted,
@@ -36,7 +40,7 @@ pub(super) fn collect(collector: &mut Collector<'_, '_>, declaration: Option<&De
         if wanted != name {
             continue;
         }
-        let line = line_number(collector.source, declaration.span().start);
+        let line = line_number(collector.source, start);
         let set = collector
             .sets
             .entry(target.clone())

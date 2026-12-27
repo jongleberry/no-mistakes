@@ -15,7 +15,9 @@ rules:
         - {name: Duplicate, file: Duplicate.mts, kind: ts-literal-union, target: Duplicate, property: state}
         - {name: Generic, file: Generic.mts, kind: ts-literal-union, target: Generic, property: state}
         - {name: Urgency, file: Ticket.mts, kind: ts-literal-union, target: Ticket, property: urgency}
+        - {name: Named, file: Response.mts, kind: ts-literal-union, target: Named, property: state}
       comparisons:
+        - {left: Named, right: Expected}
         - {left: Urgency, right: Expected}
         - {left: Ticket, right: Expected}
         - {left: Response, right: Expected}

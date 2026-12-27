@@ -53,7 +53,10 @@ pub(super) fn collect(
         match event(node, source) {
             Event::Skip => continue,
             Event::Namespace(prefix) => namespace = prefix,
-            Event::Enter(name) => scope.push(name),
+            Event::Enter(name) => {
+                scope.push(name);
+                owner = None;
+            }
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());

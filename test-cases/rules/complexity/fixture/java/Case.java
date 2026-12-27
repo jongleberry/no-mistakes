@@ -16,3 +16,11 @@ class Case {
         return result;
     }
 }
+
+class LocalScope {
+    void outer(boolean flag) {
+        class Local {
+            int value = flag ? 1 : 0;
+        }
+    }
+}

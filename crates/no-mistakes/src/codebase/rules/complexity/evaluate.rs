@@ -176,7 +176,12 @@ fn collect_single_file(
             unanalyzable: Vec::new(),
         });
     }
-    let source = match sources.read_path(path) {
+    let read = if path.extension().is_some_and(|ext| ext == "py") {
+        crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
+    } else {
+        sources.read_path(path)
+    };
+    let source = match read {
         Ok(source) => source,
         Err(error) => {
             return Ok(FileComplexityInput {

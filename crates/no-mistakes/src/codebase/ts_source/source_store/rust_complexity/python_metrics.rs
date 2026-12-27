@@ -10,7 +10,7 @@ pub(super) fn collect(
     file: &str,
 ) -> Result<native::Projections, String> {
     if source
-        .lines()
+        .split(['\r', '\n'])
         .take_while(|line| line.trim().is_empty() || line.starts_with('#'))
         .any(|line| line.starts_with("# Code generated ") && line.ends_with(" DO NOT EDIT."))
     {
@@ -21,7 +21,9 @@ pub(super) fn collect(
         file,
         source,
         starts: std::iter::once(0)
-            .chain(source.match_indices('\n').map(|(i, _)| i + 1))
+            .chain(source.match_indices(['\n', '\r']).filter_map(|(i, ch)| {
+                (ch == "\n" || source.as_bytes().get(i + 1) != Some(&b'\n')).then_some(i + 1)
+            }))
             .collect(),
         scope: vec![],
         functions: vec![],
@@ -102,7 +104,10 @@ impl<'a> Visitor<'a> for Walk<'_> {
     fn visit_expr(&mut self, expr: &'a Expr) {
         match expr {
             Expr::Lambda(lambda) => {
-                return self.enter("<lambda>", lambda.range(), |w| w.visit_expr(&lambda.body))
+                if let Some(parameters) = &lambda.parameters {
+                    self.visit_parameters(parameters);
+                }
+                return self.enter("<lambda>", lambda.range(), |w| w.visit_expr(&lambda.body));
             }
             Expr::If(_) => self.add(1),
             Expr::BoolOp(b) => self.add(b.values.len().saturating_sub(1)),

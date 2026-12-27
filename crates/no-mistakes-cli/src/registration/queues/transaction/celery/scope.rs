@@ -82,7 +82,7 @@ impl ScopeBinding for Binding {
         match self {
             Self::Local => {}
             Self::Deferred(body) => {
-                u.deferred.insert(body.0.start().to_u32(), body.clone());
+                u.deferred.insert(body.expr.start().to_u32(), body.clone());
             }
             Self::ModuleArgument => u.module_argument = true,
             Self::CeleryModule => u.celery_module = true,
@@ -145,11 +145,11 @@ pub(super) fn resolve_uncertain_attr(u: &CeleryUncertain, attr: &str) -> Option<
     (!next.is_empty()).then_some(Binding::Uncertain(next))
 }
 
-pub(super) fn resolve_uncertain_call(u: &CeleryUncertain) -> Option<Binding> {
-    let mut next = CeleryUncertain::default();
-    if u.celery_cls {
-        next.celery_app = true;
-    }
+pub(super) fn resolve_uncertain_call(
+    u: &CeleryUncertain,
+    mut next: CeleryUncertain,
+) -> Option<Binding> {
+    next.celery_app |= u.celery_cls;
     next.external |= u.external;
     next.celery_app |= u.celery_app;
     next.task |= u.task;

@@ -35,6 +35,24 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/generators.py",
           "import": "delay",
+          "line": 115,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(outer)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/generators.py",
+          "import": "delay",
+          "line": 132,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(view)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/generators.py",
+          "import": "delay",
           "line": 26,
           "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
           "rule": "queue-no-enqueue-in-transaction",
@@ -374,6 +392,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "list(jobs)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/generators.py",
+          "import": "delay",
+          "line": 117,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(initial)",
           "target": "send_receipt"
         },
         {

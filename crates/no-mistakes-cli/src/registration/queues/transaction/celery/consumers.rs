@@ -128,13 +128,17 @@ pub(super) fn wrapped(name: &str, call: &ExprCall, scope: &Scope) -> Option<Bind
 
 // An imported adapter may return a lazy view of any of its inputs. Keep
 // both the deferred origins and the result's external provenance.
-pub(super) fn external_result(call: &ExprCall, scope: &Scope) -> Binding {
+pub(super) fn deferred_arguments(call: &ExprCall, scope: &Scope) -> CeleryUncertain {
     let args = call
         .arguments
         .args
         .iter()
         .chain(call.arguments.keywords.iter().map(|kw| &kw.value));
-    let mut joined = deferred_inputs(args, scope);
+    deferred_inputs(args, scope)
+}
+
+pub(super) fn external_result(call: &ExprCall, scope: &Scope) -> Binding {
+    let mut joined = deferred_arguments(call, scope);
     if joined.deferred.is_empty() {
         Binding::External
     } else {
@@ -148,7 +152,7 @@ fn deferred_inputs<'a>(inputs: impl Iterator<Item = &'a Expr>, scope: &Scope) ->
     for input in inputs {
         match resolve_expr(input, scope) {
             Some(Binding::Deferred(body)) => {
-                joined.deferred.insert(body.0.start().to_u32(), body);
+                joined.deferred.insert(body.expr.start().to_u32(), body);
             }
             Some(Binding::Uncertain(u)) => joined.deferred.extend(u.deferred),
             _ => {}

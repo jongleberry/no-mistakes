@@ -102,3 +102,31 @@ def reread(items, flag):
         jobs = schedule(items)
         list(jobs)
         list(jobs)
+
+
+def captured_input(items):
+    jobs = (send_receipt.delay(i) for i in items)
+    outer = (x for x in jobs)
+    jobs = []
+    initial = []
+    empty = (x for x in initial)
+    initial = schedule(items)
+    with transaction.atomic():
+        list(outer)
+        list(empty)
+        list(initial)
+
+
+def conditional_adapter(items, flag):
+    from itertools import islice
+
+    def discard(source, count):
+        return []
+
+    adapter = discard
+    if flag:
+        adapter = islice
+    jobs = schedule(items)
+    view = adapter(jobs, 1)
+    with transaction.atomic():
+        list(view)

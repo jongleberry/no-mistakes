@@ -134,7 +134,7 @@ pub(super) fn resolve_expr(expr: &Expr, scope: &Scope) -> Option<Binding> {
             b if b.is_external() => Some(Binding::External),
             _ => None,
         },
-        Expr::Generator(_) => super::generators::defer(expr, None),
+        Expr::Generator(_) => super::generators::defer(expr, None, scope),
         Expr::Call(call) => resolve_call(call, scope),
         _ => None,
     }
@@ -156,9 +156,11 @@ fn resolve_call(call: &ruff_python_ast::ExprCall, scope: &Scope) -> Option<Bindi
         }
         func => match resolve_expr(func, scope) {
             Some(Binding::Helper(h)) if h.generator => {
-                super::generators::defer(&Expr::Call(call.clone()), Some(h))
+                super::generators::defer(&Expr::Call(call.clone()), Some(h), scope)
             }
-            Some(Binding::Uncertain(u)) => resolve_uncertain_call(&u),
+            Some(Binding::Uncertain(u)) => {
+                resolve_uncertain_call(&u, super::consumers::deferred_arguments(call, scope))
+            }
             Some(b) if b.is_external() => Some(super::consumers::external_result(call, scope)),
             _ => None,
         },

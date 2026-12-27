@@ -154,13 +154,13 @@ impl CallFinder<'_, '_, '_> {
     ) {
         let mut inner = self.scope.clone();
         for (index, gen) in generators.iter().enumerate() {
-            CallFinder {
-                scope: &inner,
-                out: self.out,
-                ..*self
-            }
-            .consume(&gen.iter, Consumption::Full);
             if !deferred || index != 0 {
+                CallFinder {
+                    scope: &inner,
+                    out: self.out,
+                    ..*self
+                }
+                .consume(&gen.iter, Consumption::Full);
                 find_calls(
                     self.source,
                     self.targets,

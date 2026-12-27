@@ -12,13 +12,17 @@ use ruff_text_size::Ranged;
 use std::rc::Rc;
 
 #[derive(Clone, Debug)]
-pub(super) struct Deferred(pub(super) Rc<Expr>, pub(super) Option<Helper>);
+pub(super) struct Deferred {
+    pub(super) expr: Rc<Expr>,
+    helper: Option<Helper>,
+    first: Option<Rc<Binding>>,
+}
 
 // Within a file the source range identifies this generator expression or
 // helper call. Retain the original helper even if its name gets rebound.
 impl PartialEq for Deferred {
     fn eq(&self, other: &Self) -> bool {
-        self.0.range() == other.0.range() && self.1 == other.1
+        self.expr.range() == other.expr.range() && self.helper == other.helper
     }
 }
 impl Eq for Deferred {}
@@ -50,7 +54,11 @@ impl<'ast> Visitor<'ast> for Yield {
 
 impl CallFinder<'_, '_, '_> {
     pub(super) fn consume(&mut self, expr: &Expr, mode: Consumption) {
-        let deferred = match resolve_expr(expr, self.scope) {
+        self.consume_binding(expr, mode, resolve_expr(expr, self.scope));
+    }
+
+    fn consume_binding(&mut self, expr: &Expr, mode: Consumption, binding: Option<Binding>) {
+        let deferred = match binding {
             Some(Binding::Deferred(body)) => body,
             Some(Binding::Uncertain(u)) if !u.deferred.is_empty() => {
                 for body in u.deferred.values() {
@@ -62,14 +70,14 @@ impl CallFinder<'_, '_, '_> {
         };
         let proven = self.in_tx == TxState::Definite
             && !matches!(mode, Consumption::Unknown)
-            && !(matches!(mode, Consumption::Partial) && deferred.1.is_some())
-            && !(matches!(expr, Expr::Name(_)) && deferred.0.start() > expr.start());
+            && !(matches!(mode, Consumption::Partial) && deferred.helper.is_some())
+            && !(matches!(expr, Expr::Name(_)) && deferred.expr.start() > expr.start());
         self.iterate(&deferred, expr, proven);
     }
 
     fn iterate(&mut self, deferred: &Deferred, site: &Expr, proven: bool) {
         let line = line_number(self.source, site.start().to_u32());
-        let id = deferred.0.start().to_u32();
+        let id = deferred.expr.start().to_u32();
         if self.out.iterating.len() >= 24
             || self.out.iterations >= 1024
             || !self.out.iterating.insert(id)
@@ -85,8 +93,24 @@ impl CallFinder<'_, '_, '_> {
             self.out.helpers.len(),
             self.out.closures.len(),
         );
-        match (deferred.0.as_ref(), deferred.1) {
-            (Expr::Generator(g), _) => self.walk_comp(&g.generators, [g.elt.as_ref()], true),
+        match (deferred.expr.as_ref(), deferred.helper) {
+            (Expr::Generator(g), _) => {
+                // Only the first iterable is captured at creation. All other
+                // clauses and the element expression read their current scope.
+                if let (Some(first), Some(origin)) = (g.generators.first(), &deferred.first) {
+                    let mode = if resolve_expr(&first.iter, self.scope).as_ref()
+                        == Some(origin.as_ref())
+                    {
+                        Consumption::Full
+                    } else {
+                        // Without a live reference we cannot prove that the
+                        // original iterator has not already been drained.
+                        Consumption::Unknown
+                    };
+                    self.consume_binding(&first.iter, mode, Some(origin.as_ref().clone()));
+                }
+                self.walk_comp(&g.generators, [g.elt.as_ref()], true);
+            }
             (Expr::Call(call), Some(helper)) => self.record_helper(call, line, helper, None),
             _ => {}
         }
@@ -126,6 +150,26 @@ impl CallFinder<'_, '_, '_> {
     }
 }
 
-pub(super) fn defer(expr: &Expr, helper: Option<Helper>) -> Option<Binding> {
-    Some(Binding::Deferred(Deferred(Rc::new(expr.clone()), helper)))
+pub(super) fn defer(
+    expr: &Expr,
+    helper: Option<Helper>,
+    scope: &super::bindings::Scope,
+) -> Option<Binding> {
+    let first = match expr {
+        Expr::Generator(g) => g
+            .generators
+            .first()
+            .and_then(|gen| resolve_expr(&gen.iter, scope))
+            .filter(|value| {
+                matches!(value, Binding::Deferred(_))
+                    || matches!(value, Binding::Uncertain(u) if !u.deferred.is_empty())
+            })
+            .map(Rc::new),
+        _ => None,
+    };
+    Some(Binding::Deferred(Deferred {
+        expr: Rc::new(expr.clone()),
+        helper,
+        first,
+    }))
 }

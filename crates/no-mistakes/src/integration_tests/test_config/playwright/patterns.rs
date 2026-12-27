@@ -40,33 +40,16 @@ pub(super) fn effective(
     test_ignore: Option<Patterns>,
     directory_unknown: bool,
     unproved_binding: bool,
-    ownership: bool,
 ) -> (Patterns, Patterns) {
     // Root discovery can recover the first argument of a merged defineConfig.
     // Later arguments may override either matcher, even in a named project.
     if directory_unknown && unproved_binding {
         return (super::projects::default_test_match(), Patterns::default());
     }
-    let mut include = test_match
+    let include = test_match
         .or_else(|| root.test_match.clone())
         .unwrap_or_else(super::projects::default_test_match);
-    let mut ignore = Patterns::project_ignore(
-        root.test_ignore.clone(),
-        test_ignore,
-        directory_unknown || ownership,
-    );
-    if ownership {
-        // Playwright prepends **/ before matching either string pattern.
-        // Add it inside testDir, before materializing regex hits as literals.
-        for patterns in [&mut include, &mut ignore] {
-            patterns.globs.retain(|glob| !glob.starts_with("./"));
-            for glob in &mut patterns.globs {
-                if !glob.starts_with("**/") {
-                    glob.insert_str(0, "**/");
-                }
-            }
-        }
-    }
+    let ignore = Patterns::project_ignore(root.test_ignore.clone(), test_ignore, directory_unknown);
     (include, ignore)
 }
 
@@ -127,7 +110,6 @@ pub(super) fn merge_project(
     project: Option<Options>,
     directory_unknown: bool,
     unproved_binding: bool,
-    ownership: bool,
 ) -> PlaywrightProject {
     let has_project = project.is_some();
     let project = project.unwrap_or_default();
@@ -154,7 +136,6 @@ pub(super) fn merge_project(
         project.test_ignore,
         directory_unknown,
         unproved_binding,
-        ownership,
     );
     PlaywrightProject {
         dependencies: project.dependencies.unwrap_or_default(),
@@ -172,4 +153,21 @@ pub(super) fn merge_project(
         test_ignore,
         directory_unknown,
     }
+}
+
+pub(super) fn record_selection(
+    selection: &mut crate::codebase::testing_analysis::integration::PlaywrightSelection,
+    project: &PlaywrightProject,
+    test_ignore: Patterns,
+) {
+    use crate::codebase::playwright_facts::test_patterns::PatternOptions;
+    use crate::codebase::testing_analysis::integration::PlaywrightSelectionProject;
+    selection.projects.push(PlaywrightSelectionProject {
+        name: project.policy_name.clone(),
+        directory: (!project.directory_unknown).then(|| project.test_dir(&selection.root)),
+        patterns: PatternOptions {
+            test_match: project.test_match.clone(),
+            test_ignore,
+        },
+    });
 }

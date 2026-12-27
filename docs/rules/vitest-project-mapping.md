@@ -23,8 +23,8 @@ test. Files selected by a Playwright project and files that import the
 `test` function from `@playwright/test` are skipped. Importing only
 `expect` or a type leaves the file subject to the rule. A Playwright
 `testIgnore` pattern can therefore leave a spec without an owner.
-Playwright looks for a glob at any depth below `testDir`, but a single star
-only matches within one path segment. An explicit `projects: []` selects
+Playwright matches string globs without regard to case at any depth below
+`testDir`. A single star only matches within one path segment. An explicit `projects: []` selects
 no specs. If a dynamic setting could change a finding, the check reports
 incomplete selection for that file. This includes a project list computed
 at runtime. A project's own `testIgnore` replaces the root value, so an

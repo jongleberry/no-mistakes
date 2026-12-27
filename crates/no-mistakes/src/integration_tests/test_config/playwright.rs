@@ -67,8 +67,8 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 UnresolvedPlaywrightCause::Import,
             );
         }
-        if let DirectoryPolicy::Ownership(unknown) = policy {
-            unknown.set(true);
+        if let DirectoryPolicy::Ownership(selection) = policy {
+            selection.borrow_mut().unknown = true;
         }
         return Ok(ParsedPlaywrightConfig::default());
     };
@@ -83,30 +83,29 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
     }
-    let ownership = matches!(policy, DirectoryPolicy::Ownership(_));
-    if let DirectoryPolicy::Ownership(unknown) = policy {
-        if uncertain || unresolved.is_some() {
-            unknown.set(true);
-            // An opaque list must not invent a root project. Known entries
-            // in a partly read array can still prove their own matches.
-            if uncertain || project_options.is_empty() {
-                return Ok(parsed);
-            }
+    // Keep the broad discovery project even if it cannot prove ownership.
+    // A dynamic list can add projects, but a known entry may still select a file.
+    let selection = match policy {
+        DirectoryPolicy::Ownership(selection) => {
+            selection.borrow_mut().unknown |= uncertain || unresolved.is_some();
+            let fallback = unresolved.is_some() && project_options.is_empty();
+            (!uncertain && !fallback && !empty).then_some(selection)
         }
-    }
-    // Playwright supplies a default project only for an absent list.
-    if ownership && empty {
-        return Ok(parsed);
-    }
-    let merge = |project, known: bool| {
-        patterns::merge_project(
-            config_dir,
-            &root_options,
-            project,
-            !known,
-            uncertain,
-            ownership,
-        )
+        _ => None,
+    };
+    let merge = |project: Option<Options>, known: bool| {
+        let ignore = selection.map(|_| {
+            project
+                .as_ref()
+                .and_then(|p| p.test_ignore.clone())
+                .or_else(|| root_options.test_ignore.clone())
+                .unwrap_or_default()
+        });
+        let merged = patterns::merge_project(config_dir, &root_options, project, !known, uncertain);
+        if let (Some(selection), Some(ignore)) = (selection, ignore) {
+            patterns::record_selection(&mut selection.borrow_mut(), &merged, ignore);
+        }
+        merged
     };
     let mut any_unknown_dir = false;
     if project_options.is_empty() {

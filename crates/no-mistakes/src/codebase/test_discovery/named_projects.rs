@@ -2,13 +2,11 @@ mod ownership;
 use super::projects;
 use super::types::TestRunner;
 use super::{compile_project_filter, resolve_tsconfig_lossy, ProjectTestFilter};
-use crate::codebase::playwright_facts::paths::proof_globs;
 use crate::codebase::testing_analysis::integration::DirectoryFallback;
 use crate::codebase::ts_resolver::{resolve_tsconfig_from_visible_and_sources, TsConfig};
 use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::runner_config::with_unresolved_vitest_projects;
-use globset::GlobSet;
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -40,7 +38,7 @@ pub(crate) struct NamedProjects {
     projects: Vec<(Option<String>, ProjectFiles)>,
     /// Vitest configs that were not fully read, with the line of the first gap.
     unresolved: BTreeMap<PathBuf, u32>,
-    unknown_projects: bool,
+    ownership: ownership::Index,
 }
 
 pub(crate) enum Ownership {
@@ -52,8 +50,7 @@ pub(crate) enum Ownership {
 enum ProjectFiles {
     Filter {
         filter: Box<ProjectTestFilter>,
-        confirmed: bool,
-        proof: Option<Box<(GlobSet, GlobSet)>>,
+        explicit: bool,
     },
     Directory(Box<DirectoryFallback>),
 }
@@ -82,7 +79,12 @@ impl NamedProjects {
         visible: &[PathBuf],
         tsconfig: &TsConfig,
     ) -> Self {
-        let unknown = std::cell::Cell::new(false);
+        let selection = std::cell::RefCell::new(
+            crate::codebase::testing_analysis::integration::PlaywrightSelection {
+                root: root.to_owned(),
+                ..Default::default()
+            },
+        );
         let (projects, unresolved) = with_unresolved_vitest_projects(|| {
             if runner != TestRunner::Playwright
                 || !config
@@ -100,10 +102,10 @@ impl NamedProjects {
                 runner,
                 visible,
                 &catalog,
-                crate::integration_tests::project_config::DirectoryPolicy::Ownership(&unknown),
+                crate::integration_tests::project_config::DirectoryPolicy::Ownership(&selection),
             )
             .unwrap_or_else(|_| {
-                unknown.set(true);
+                selection.borrow_mut().unknown = true;
                 projects::explicit_policy_projects(root, config, runner)
             })
         });
@@ -115,17 +117,7 @@ impl NamedProjects {
                     Some(directory) => ProjectFiles::Directory(directory.clone()),
                     None => ProjectFiles::Filter {
                         filter: Box::new(compile_project_filter(&project).ok()?),
-                        confirmed: project.matcher_warnings.is_empty(),
-                        // A Playwright testDir supplies a scope, including at
-                        // the root. Explicit policy globs retain their own syntax.
-                        proof: if runner == TestRunner::Playwright && project.scope.is_some() {
-                            Some(Box::new((
-                                proof_globs(&project.include).ok()?,
-                                proof_globs(&project.exclude).ok()?,
-                            )))
-                        } else {
-                            None
-                        },
+                        explicit: project.scope.is_none(),
                     },
                 };
                 Some((name, files))
@@ -134,7 +126,7 @@ impl NamedProjects {
         Self {
             projects,
             unresolved,
-            unknown_projects: unknown.get(),
+            ownership: ownership::Index::new(selection.into_inner(), config),
         }
     }
 

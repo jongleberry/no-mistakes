@@ -91,3 +91,18 @@ pub(crate) struct DirectoryFallback {
     pub(crate) names_complete: bool,
     pub(crate) patterns: crate::codebase::playwright_facts::test_patterns::PatternOptions,
 }
+
+/// Ownership uses the runner's matchers, while discovery may retain extra
+/// candidates. Both views come from the same parse of the project list.
+#[derive(Default)]
+pub(crate) struct PlaywrightSelection {
+    pub(crate) root: PathBuf,
+    pub(crate) unknown: bool,
+    pub(crate) projects: Vec<PlaywrightSelectionProject>,
+}
+
+pub(crate) struct PlaywrightSelectionProject {
+    pub(crate) name: Option<String>,
+    pub(crate) directory: Option<PathBuf>,
+    pub(crate) patterns: crate::codebase::playwright_facts::test_patterns::PatternOptions,
+}

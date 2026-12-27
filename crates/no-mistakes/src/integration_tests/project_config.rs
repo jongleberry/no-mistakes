@@ -1,5 +1,6 @@
 use super::test_config;
 use super::types::{ConfigProject, Framework};
+use crate::codebase::testing_analysis::integration::PlaywrightSelection;
 use crate::codebase::ts_resolver::{ImportResolution, TsConfig};
 use crate::config::v2::schema::StringOrList;
 use anyhow::{Context, Result};
@@ -67,7 +68,7 @@ pub(crate) enum DirectoryPolicy<'a> {
     Strict,
     KnownOnly(&'a std::cell::OnceCell<String>),
     /// Only actual runner selections prove ownership. Flag opaque project lists.
-    Ownership(&'a std::cell::Cell<bool>),
+    Ownership(&'a std::cell::RefCell<PlaywrightSelection>),
 }
 
 pub(crate) fn load_with_directory_policy(

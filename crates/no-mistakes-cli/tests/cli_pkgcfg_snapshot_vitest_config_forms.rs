@@ -92,6 +92,16 @@ fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
         "vitest_project_mapping_playwright_patterns",
         &[
             case(
+                "case",
+                "test-cases/rules/vitest-project-mapping/playwright-case",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "shared",
+                "test-cases/rules/vitest-project-mapping/playwright-shared",
+                ".no-mistakes.yml",
+            ),
+            case(
                 "empty",
                 "test-cases/rules/vitest-project-mapping/playwright-empty",
                 ".no-mistakes.yml",

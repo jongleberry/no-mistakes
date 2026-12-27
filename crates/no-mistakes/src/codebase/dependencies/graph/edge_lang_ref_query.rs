@@ -1,3 +1,4 @@
+include!("rust_ref_query.rs");
 
 pub(crate) enum ReferenceFacts<'a> {
     Lang(&'a LangFactMap, EdgeKind, EdgeKind),
@@ -6,11 +7,10 @@ pub(crate) enum ReferenceFacts<'a> {
 }
 
 impl ReferenceFacts<'_> {
-    pub(crate) fn linked_sources(
+    pub(crate) fn linked_sources_map(
         &self,
-        declaration: &Path,
         undecided: &UndecidedSources,
-    ) -> BTreeSet<PathBuf> {
+    ) -> HashMap<PathBuf, BTreeSet<PathBuf>> {
         let mut edges = Vec::new();
         let interner = PathInterner::new();
         let kind = match self {
@@ -27,12 +27,24 @@ impl ReferenceFacts<'_> {
                 EdgeKind::DotnetReference
             }
         };
-        let linked = edges
-            .iter()
-            .filter(|edge| edge.2 == kind && edge.1.as_file() == Some(declaration))
-            .filter_map(|edge| edge.0.as_file().map(Path::to_path_buf));
-        let open = undecided.get(declaration).into_iter().flatten();
-        linked.chain(open.cloned()).collect()
+        let mut by_target: HashMap<PathBuf, BTreeSet<PathBuf>> = HashMap::new();
+        for (from, to, edge_kind) in edges {
+            if edge_kind == kind {
+                if let (Some(src), Some(dst)) = (from.as_file(), to.as_file()) {
+                    by_target
+                        .entry(dst.to_path_buf())
+                        .or_default()
+                        .insert(src.to_path_buf());
+                }
+            }
+        }
+        for (target, sources) in undecided {
+            by_target
+                .entry(target.clone())
+                .or_default()
+                .extend(sources.iter().cloned());
+        }
+        by_target
     }
 
     pub(crate) fn reference_files(
@@ -80,37 +92,6 @@ impl ReferenceFacts<'_> {
         }
         reverse
     }
-}
-
-fn lang_name_files(
-    facts: &LangFactMap,
-    kind: EdgeKind,
-    declaration: &Path,
-    name: &str,
-    linked: &BTreeSet<PathBuf>,
-) -> BTreeSet<PathBuf> {
-    let Some(target) = facts.files.get(declaration) else {
-        return BTreeSet::new();
-    };
-    if kind == EdgeKind::GoReference {
-        return go_name_files(facts, target, name, linked);
-    }
-    let mut sources = BTreeSet::new();
-    if !facts.declarations.get(name).is_some_and(|paths| paths.contains(declaration)) {
-        return sources;
-    }
-    for file in linked.iter().filter_map(|path| facts.files.get(path)) {
-        if file.path == declaration
-            || (kind != EdgeKind::PythonReference && !file.references.iter().any(|item| item == name)) {
-            continue;
-        }
-        if reference_target_allowed(kind, facts, file, target, name, (&[], &[]))
-            || rust_name_is_open(kind, facts, file, target, name)
-        {
-            sources.insert(file.path.clone());
-        }
-    }
-    sources
 }
 
 fn swift_name_files(
@@ -183,9 +164,10 @@ fn dotnet_name_files(
     };
     for file in facts.files.values() {
         if file.path == declaration
-            || !owners
-                .iter()
-                .any(|owner| file.member_refs.contains(&(owner.clone(), name.to_string())))
+            || !owners.iter().any(|owner| {
+                file.member_refs
+                    .contains(&(owner.clone(), name.to_string()))
+            })
         {
             continue;
         }

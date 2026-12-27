@@ -30,6 +30,13 @@ pub(super) struct Navigations<'a> {
 }
 
 impl NavigationModules for Navigations<'_> {
+    fn unresolved_mount(&self) -> bool {
+        matches!(
+            self.context.route_index.next_mount,
+            no_mistakes_playwright::analysis::context::AppMount::Unresolved { .. }
+        )
+    }
+
     fn resolve(&self, specifier: &str, importer: &Path) -> Option<PathBuf> {
         let key = (importer.to_path_buf(), specifier.to_owned());
         if let Some(cached) = self.resolve_cache.get(&key) {
@@ -106,15 +113,25 @@ impl Navigations<'_> {
             .zip(evaluated.into_par_iter())
             .map(|(test_file, mut found)| {
                 crate::diagnostics::with_observer(observer.clone(), || {
-                    let urls = std::mem::take(&mut found.urls);
+                    let urls = reachability::resolve_relative(self, test_file, &mut found);
                     let base_urls = test_file.base_urls();
                     let opened: Vec<_> = urls
                         .iter()
-                        .filter_map(|url| {
-                            self.context
-                                .route_index
-                                .normalize_visit(url, &base_urls)
-                                .or_else(|| test_file.unread_origin_path(url))
+                        .flat_map(|url| {
+                            let paths = self.context.route_index.navigation_paths(url, &base_urls);
+                            if paths.is_empty() {
+                                return test_file
+                                    .unread_origin_path(url)
+                                    .and_then(|path| {
+                                        self.context
+                                            .route_index
+                                            .diagnostic_path(&path)
+                                            .map(str::to_owned)
+                                    })
+                                    .into_iter()
+                                    .collect();
+                            }
+                            paths
                         })
                         .map(|url| (test_file.path.clone(), url))
                         .collect();
@@ -156,31 +173,27 @@ impl Navigations<'_> {
             for file in found.unparsed {
                 add(file, None, &every_page);
             }
+            let bases = test_file.base_urls();
             for (url, file, line) in found.partial {
-                let Some(url) = self
-                    .context
-                    .route_index
-                    .normalize_visit(&url, &test_file.base_urls())
-                else {
-                    continue;
-                };
-                let pages = unlinked
-                    .entry(url)
-                    .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
-                if !pages.is_empty() {
-                    add(file, Some(line), pages);
+                let visits = self.context.route_index.visits(&url, &bases);
+                if !visits.uncertain.is_empty() {
+                    let paths = visits
+                        .uncertain
+                        .iter()
+                        .map(|page| RepoPath::resolve_os_path(self.context.root, page))
+                        .collect();
+                    add(file.clone(), Some(line), &with_layouts(paths));
+                }
+                for path in visits.paths.into_iter().filter(|path| path.contains("${")) {
+                    let pages = unlinked
+                        .entry(path)
+                        .or_insert_with_key(|url| with_layouts(self.unlinked_pages(url)));
+                    if !pages.is_empty() {
+                        add(file.clone(), Some(line), pages);
+                    }
                 }
             }
         }
         (edges, navigations)
-    }
-
-    fn unlinked_pages(&self, url: &str) -> Vec<PathBuf> {
-        let routes = self.context.route_index.unlinked(url);
-        let files = routes.iter().map(|route| route.route_file.as_str());
-        files
-            .map(|file| RepoPath::resolve_os_path(self.context.root, file))
-            .chain(super::config::possible(self.context.route_index, Some(url)))
-            .collect()
     }
 }

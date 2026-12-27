@@ -19,7 +19,7 @@ pub(super) struct View {
     pub abs_file: PathBuf,
     frontend: Frontend,
     pub(super) facts: Facts,
-    linked_sources: OnceCell<BTreeSet<PathBuf>>,
+    linked_sources: OnceCell<HashMap<PathBuf, BTreeSet<PathBuf>>>,
     undecided: OnceCell<UndecidedSources>,
 }
 
@@ -59,23 +59,18 @@ impl View {
     }
 
     pub(super) fn reference_files(&self, name: &str) -> BTreeSet<PathBuf> {
-        self.reference_files_in(&self.abs_file, name, true)
+        self.reference_files_from(&self.abs_file, name)
     }
 
     pub(super) fn reference_files_from(&self, decl_file: &Path, name: &str) -> BTreeSet<PathBuf> {
-        self.reference_files_in(decl_file, name, false)
-    }
-
-    fn reference_files_in(&self, decl_file: &Path, name: &str, cache: bool) -> BTreeSet<PathBuf> {
         let facts = self.as_ref_facts();
         let undecided = self.undecided.get_or_init(|| facts.undecided_sources());
-        let link = || facts.linked_sources(decl_file, undecided);
-        if cache {
-            let linked = self.linked_sources.get_or_init(link);
-            facts.reference_files(decl_file, name, linked)
-        } else {
-            facts.reference_files(decl_file, name, &link())
-        }
+        let by_target = self
+            .linked_sources
+            .get_or_init(|| facts.linked_sources_map(undecided));
+        let empty = BTreeSet::new();
+        let linked = by_target.get(decl_file).unwrap_or(&empty);
+        facts.reference_files(decl_file, name, linked)
     }
 
     pub(super) fn reverse_adjacency(&self) -> HashMap<PathBuf, BTreeSet<PathBuf>> {

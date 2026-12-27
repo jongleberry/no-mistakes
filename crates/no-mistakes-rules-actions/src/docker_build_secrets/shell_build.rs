@@ -95,8 +95,8 @@ pub(super) fn check_script_with_dir(
         return;
     };
     let root = tree.root_node();
-    if root.has_error() {
-        let line = ctx.base_line + first_error_row(root).unwrap_or(0);
+    if let Some(row) = first_error_row(root, &masked) {
+        let line = ctx.base_line + row;
         ctx.report_unresolved(line, "shell script contains a syntax error", diagnostics);
         return;
     }
@@ -115,17 +115,44 @@ pub(super) fn check_script_with_dir(
     .walk(root, &mut dir);
 }
 
-fn first_error_row(node: Node<'_>) -> Option<usize> {
+fn first_error_row(node: Node<'_>, source: &str) -> Option<usize> {
+    if node.is_error() && arithmetic_base(node, source) {
+        return None;
+    }
     if node.is_error() || node.is_missing() {
         return Some(node.start_position().row);
     }
     let mut cursor = node.walk();
     for child in node.children(&mut cursor) {
         if child.has_error() {
-            if let Some(row) = first_error_row(child) {
+            if let Some(row) = first_error_row(child, source) {
                 return Some(row);
             }
         }
     }
     None
+}
+
+// Tree-sitter splits 10#$1 into an ERROR containing just "10#" and a
+// separate parameter expansion. Keep walking the expansion and its siblings.
+fn arithmetic_base(node: Node<'_>, source: &str) -> bool {
+    let base = source[node.byte_range()].strip_suffix('#');
+    if !matches!(base.and_then(|n| n.parse::<u8>().ok()), Some(2..=64))
+        || !source[node.end_byte()..].starts_with('$')
+    {
+        return false;
+    }
+    let enclosing = std::iter::successors(node.parent(), Node::parent).find(|node| {
+        !matches!(
+            node.kind(),
+            "binary_expression"
+                | "unary_expression"
+                | "parenthesized_expression"
+                | "ternary_expression"
+        )
+    });
+    enclosing.is_some_and(|node| {
+        node.kind() == "arithmetic_expansion"
+            || (node.kind() == "compound_statement" && source[node.byte_range()].starts_with("(("))
+    })
 }

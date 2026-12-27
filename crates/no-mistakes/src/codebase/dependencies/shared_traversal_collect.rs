@@ -54,12 +54,9 @@ pub fn collect_and_filter_entries_prepared(
         interner: shared.session.interner(),
     });
     let allowed = relationship_filter(&args.relationships);
-    validate_direction(
-        &direction,
-        &entrypoints,
-        has_callable_relationship(allowed.as_ref()),
-    )?;
-    if matches!(direction, Direction::Dependents) && !has_callable_relationship(allowed.as_ref()) {
+    let callable = has_callable_relationship(allowed.as_ref());
+    validate_direction(&direction, &entrypoints, callable)?;
+    if matches!(direction, Direction::Dependents) && !callable {
         validate_native_roots(shared, &entrypoints, args.include_symbols)?;
     }
     let deleted_diagnostics =
@@ -181,6 +178,7 @@ pub fn collect_and_filter_entries_prepared(
         shared,
         allowed.as_ref(),
         direction,
+        &entrypoints,
         [&roots, &before],
         &entries,
     )?);

@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 #[derive(Default)]
 pub(super) struct Writes {
-    arguments: BTreeSet<String>,
+    reads: BTreeSet<String>,
     calls: BTreeSet<String>,
     consumed: BTreeSet<String>,
     assigned: BTreeSet<String>,
@@ -35,7 +35,7 @@ impl Effects {
             };
             let writes = self.skipped.entry(id).or_insert_with(|| Writes::scan(node));
             changed.mutated.extend(writes.mutated.iter().cloned());
-            for name in &writes.arguments {
+            for name in &writes.reads {
                 if matches!(scope.get(name), Some(Binding::Deferred(_)))
                     || matches!(scope.get(name), Some(Binding::Uncertain(u)) if !u.deferred.is_empty())
                 {
@@ -138,9 +138,9 @@ impl Writes {
                     result.assigned.insert(name.clone());
                 }
             }
-            for name in &body.arguments {
+            for name in &body.reads {
                 if frame.owner(name).is_none() {
-                    result.arguments.insert(name.clone());
+                    result.reads.insert(name.clone());
                 }
             }
             for name in &body.mutated {

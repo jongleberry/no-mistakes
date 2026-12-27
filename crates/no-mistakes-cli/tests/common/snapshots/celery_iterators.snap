@@ -456,6 +456,59 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "target": "unanalyzable"
         },
         {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 100,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "handlers[0].delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 101,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 115,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 126,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 99,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "line": 26,
+          "message": "Cannot finish checking Celery enqueues because nested helper expansion reached its limit. Simplify the helper call chain or check the remaining calls manually.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "batch()",
+          "target": "unanalyzable"
+        },
+        {
           "file": "src/shop/rebound.py",
           "import": "delay",
           "line": 13,
@@ -693,6 +746,60 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "send_receipt.delay(11)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 35,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(1)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 53,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 54,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tasks.send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 64,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 82,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/reads.py",
+          "import": "delay",
+          "line": 83,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "tasks.send_receipt.delay()",
           "target": "send_receipt"
         },
         {

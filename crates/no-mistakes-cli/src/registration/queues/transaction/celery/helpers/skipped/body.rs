@@ -1,5 +1,5 @@
 mod calls;
-use super::super::super::consumers;
+
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Alias, CmpOp, Comprehension, Expr, ExprContext, Stmt, StmtFunctionDef};
 use std::collections::{BTreeMap, BTreeSet};
@@ -7,7 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(super) struct Body<'a> {
     aliases: BTreeMap<String, Vec<&'a Expr>>,
-    pub(super) arguments: BTreeSet<String>,
+    pub(super) reads: BTreeSet<String>,
     pub(super) defs: BTreeMap<String, &'a StmtFunctionDef>,
     pub(super) calls: BTreeSet<String>,
     pub(super) consumed: BTreeSet<String>,
@@ -21,24 +21,27 @@ impl<'ast> Body<'ast> {
     // work list bounds cycles and repeated references to the same input.
     pub(super) fn follow_aliases(&mut self) {
         let aliases = std::mem::take(&mut self.aliases);
-        self.mutated.extend(
-            self.arguments
-                .iter()
-                .filter(|name| aliases.contains_key(*name))
-                .cloned(),
-        );
-        let mut processed = BTreeSet::new();
-        while let Some(name) = self.mutated.pop_first() {
-            if !processed.insert(name.clone()) {
-                continue;
-            }
-            if let Some(values) = aliases.get(&name) {
-                for value in values {
-                    self.capture(value);
+        // Preserve the kind of access across aliases. A read can advance a
+        // deferred cursor, but only a store or mutator changes other roots.
+        let mut mutations = BTreeSet::new();
+        let mut reads = BTreeSet::new();
+        loop {
+            let (name, write) = if let Some(name) = self.mutated.pop_first() {
+                (name, true)
+            } else if let Some(name) = self.reads.pop_first() {
+                (name, false)
+            } else {
+                break;
+            };
+            let seen = if write { &mut mutations } else { &mut reads };
+            if seen.insert(name.clone()) {
+                for value in aliases.get(&name).into_iter().flatten() {
+                    self.process(value, write);
                 }
             }
         }
-        self.mutated = processed;
+        self.mutated = mutations;
+        self.reads = reads;
         let mut calls = self.calls.clone();
         while let Some(name) = calls.pop_first() {
             for value in aliases.get(&name).into_iter().flatten() {
@@ -54,11 +57,20 @@ impl<'ast> Body<'ast> {
         }
     }
 
-    fn capture(&mut self, mut value: &'ast Expr) {
+    fn read(&mut self, value: &'ast Expr) {
+        self.process(value, false);
+    }
+
+    fn process(&mut self, mut value: &'ast Expr, write: bool) {
         loop {
             match value {
                 Expr::Name(n) => {
-                    self.mutated.insert(n.id.to_string());
+                    let roots = if write {
+                        &mut self.mutated
+                    } else {
+                        &mut self.reads
+                    };
+                    roots.insert(n.id.to_string());
                     return;
                 }
                 Expr::Attribute(a) => value = &a.value,
@@ -66,9 +78,9 @@ impl<'ast> Body<'ast> {
                 Expr::Call(c) => {
                     if let Expr::Name(n) = c.func.as_ref() {
                         self.consumed.insert(n.id.to_string());
-                        if let Some(inputs) = consumers::adapter_inputs(&n.id, c) {
+                        if let Some(inputs) = self.adapter_inputs(c, &n.id) {
                             for input in inputs {
-                                self.capture(input);
+                                self.read(input);
                             }
                         }
                     }
@@ -94,7 +106,7 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
     }
 
     fn visit_comprehension(&mut self, c: &'ast Comprehension) {
-        self.capture(&c.iter);
+        self.read(&c.iter);
         self.visit_expr(&c.iter);
         for condition in &c.ifs {
             self.visit_expr(condition);
@@ -113,7 +125,7 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
                 self.assigned.insert(n.name.to_string());
             }
             Stmt::For(n) => {
-                self.capture(&n.iter);
+                self.read(&n.iter);
                 visitor::walk_stmt(self, stmt);
             }
             Stmt::Assign(n) => {
@@ -129,7 +141,7 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
                     .iter()
                     .any(|t| matches!(t, Expr::Tuple(_) | Expr::List(_)))
                 {
-                    self.capture(&n.value);
+                    self.read(&n.value);
                 }
                 visitor::walk_stmt(self, stmt);
             }
@@ -146,20 +158,20 @@ impl<'ast> Visitor<'ast> for Body<'ast> {
                 }
                 return;
             }
-            Expr::Starred(s) if s.ctx == ExprContext::Load => self.capture(&s.value),
-            Expr::YieldFrom(y) => self.capture(&y.value),
+            Expr::Starred(s) if s.ctx == ExprContext::Load => self.read(&s.value),
+            Expr::YieldFrom(y) => self.read(&y.value),
             Expr::Compare(c) => {
                 for (op, rhs) in c.ops.iter().zip(c.comparators()) {
                     if matches!(op, CmpOp::In | CmpOp::NotIn) {
-                        self.capture(rhs);
+                        self.read(rhs);
                     }
                 }
             }
             Expr::Name(n) if n.ctx != ExprContext::Load => {
                 self.assigned.insert(n.id.to_string());
             }
-            Expr::Attribute(a) if a.ctx != ExprContext::Load => self.capture(&a.value),
-            Expr::Subscript(s) if s.ctx != ExprContext::Load => self.capture(&s.value),
+            Expr::Attribute(a) if a.ctx != ExprContext::Load => self.process(&a.value, true),
+            Expr::Subscript(s) if s.ctx != ExprContext::Load => self.process(&s.value, true),
             Expr::Call(call) => self.call(call),
             _ => {}
         }

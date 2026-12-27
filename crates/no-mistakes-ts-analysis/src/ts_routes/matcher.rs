@@ -4,6 +4,7 @@ use rustc_hash::FxHashSet;
 /// Preprocessing for `reference`:
 /// - Strip trailing `/` (unless it IS `/`)
 /// - Split at `?` and `#` and take the first part
+///
 /// Segment comparison:
 /// - If `defined_pattern` segment starts with `:` → matches any single non-empty segment
 ///   (including `:param` substituted references)

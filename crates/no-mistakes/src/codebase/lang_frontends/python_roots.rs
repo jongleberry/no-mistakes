@@ -98,7 +98,7 @@ pub(super) fn resolve(
         }
         if let Some(scope) = bindings.get(&file.path) {
             for target in &scope.targets {
-                let mut prefix = target.module.as_str();
+                let mut prefix = target.value.as_str();
                 while let Ok(found) = resolve(prefix) {
                     if let Some(path) = found {
                         strings.push((file.path.clone(), target, path));

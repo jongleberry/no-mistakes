@@ -28,6 +28,8 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    /// Function offsets that can receive the monkeypatch fixture.
+    pub(super) monkeypatch: BTreeSet<u32>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,

@@ -63,7 +63,9 @@ impl Reader<'_> {
                 .partition_point(|end| *end < arg.start().to_usize())
                 + 1;
             let api = api.replace("<monkeypatch>", "monkeypatch");
-            self.file.gaps.insert(format!("Cannot resolve computed {api} target on line {line}. Use a literal dotted name or run the package tests."));
+            let message = format!("Cannot resolve computed {api} target on line {line}. Use a literal dotted name or run the package tests.");
+            let gap = self.string_dependency(&call.func, message);
+            self.file.gaps.insert(gap);
             return;
         };
         let target = literal.value.to_str();
@@ -78,20 +80,17 @@ impl Reader<'_> {
             !part.is_empty() && part.chars().all(|ch| ch == '_' || ch.is_alphanumeric())
         }) {
             self.file.absolute.insert(target.to_owned());
-            let target = self.string_dependency(&call.func, target);
+            let target = self.string_dependency(&call.func, target.to_owned());
             self.file.targets.insert(target);
         }
     }
 
-    fn string_dependency(&self, func: &Expr, module: &str) -> super::StringTarget {
+    fn string_dependency(&self, func: &Expr, value: String) -> super::StringTarget {
         let mut base = func;
         while let Expr::Attribute(attr) = base {
             base = &attr.value;
         }
-        let mut target = super::StringTarget {
-            module: module.to_owned(),
-            guard: None,
-        };
+        let mut target = super::StringTarget { value, guard: None };
         if let Expr::Name(name) = base {
             let local = name.id.as_str();
             let start = self.file.bound.get(local).copied().unwrap_or_default();

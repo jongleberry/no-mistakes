@@ -28,6 +28,7 @@ struct Scope {
 
 struct Reader<'a> {
     file: Names,
+    monkeypatch: BTreeSet<u32>,
     postponed: bool,
     annotation: bool,
     definitions: BTreeMap<usize, &'a ruff_python_ast::StmtFunctionDef>,
@@ -53,8 +54,10 @@ impl Names {
         package: Option<&str>,
         root: Option<&Path>,
         source: &str,
+        monkeypatch: BTreeSet<u32>,
     ) -> Self {
         let mut reader = Reader {
+            monkeypatch,
             file: Self {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
                 ..Self::default()

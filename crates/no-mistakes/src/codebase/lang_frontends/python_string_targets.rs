@@ -1,6 +1,6 @@
 #[derive(PartialEq, Eq, PartialOrd, Ord)]
 pub(super) struct StringTarget {
-    pub(super) module: String,
+    pub(super) value: String,
     // Lexical binding and star imports visible at this call. Branch joins can
     // truncate the module list before linking.
     guard: Option<(String, String, Vec<String>)>,

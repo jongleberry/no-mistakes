@@ -13,7 +13,7 @@ pub(super) struct Names {
     pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
     imported_routes: Vec<(String, super::super::http_evidence::NativeRouteFact)>,
-    gaps: BTreeSet<String>,
+    gaps: BTreeSet<StringTarget>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
     classes: Vec<String>,
@@ -64,7 +64,8 @@ pub(super) fn link(
             scope
                 .gaps
                 .iter()
-                .map(|message| (source.clone(), message.clone())),
+                .filter(|gap| gap.visible(modules, names, source))
+                .map(|gap| (source.clone(), gap.value.clone())),
         );
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)

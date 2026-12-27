@@ -8,6 +8,7 @@ fn extract_http_routes(source: &str) -> Vec<(String, String)> {
         None,
         None,
         source,
+        Default::default(),
     );
     let mut routes = super::extract_http_routes(source);
     routes.extend(scope.routes.drain(..).map(|r| (r.path, r.handler)));

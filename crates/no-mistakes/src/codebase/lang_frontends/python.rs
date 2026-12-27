@@ -36,13 +36,22 @@ pub(crate) fn collect_python_facts(
     let absolute = dashmap::DashSet::new();
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
         let tree = super::pytest::parse(path, source, sources, &parse_gaps);
-        if let Some(parsed) =
+        let mut monkeypatch = Default::default();
+        if let Some(mut parsed) =
             super::pytest::extract(path, source, sources, &layout, tree.as_deref())
         {
+            monkeypatch = std::mem::take(&mut parsed.monkeypatch);
             fixtures.insert(path.to_owned(), parsed);
         }
-        let (file, names, scope) =
-            parse_python_file(root, path, &roots, packages, source, tree.as_deref());
+        let (file, names, scope) = parse_python_file(
+            root,
+            path,
+            &roots,
+            packages,
+            source,
+            tree.as_deref(),
+            monkeypatch,
+        );
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
         }
@@ -80,6 +89,7 @@ fn parse_python_file(
     packages: &[String],
     source: &str,
     tree: Option<&ruff_python_ast::ModModule>,
+    monkeypatch: std::collections::BTreeSet<u32>,
 ) -> (LangFileFacts, Vec<String>, Option<Names>) {
     let text = strip_comments_keep_strings(source);
     let symbols = super::strip::mask_strings(&text);
@@ -88,7 +98,8 @@ fn parse_python_file(
         crate::codebase::ts_resolver::normalize_path(&crate::config::resolve(root, Path::new(name)))
     });
     let dir = package_root.as_deref();
-    let mut scope = tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source));
+    let mut scope =
+        tree.map(|tree| Names::read(tree, path, package.as_deref(), dir, source, monkeypatch));
     let module = imports::python_module(package.as_deref(), package_root.as_deref(), path);
     let (imports, absolute) = match &mut scope {
         Some(scope) => scope.imports(),
@@ -178,23 +189,4 @@ fn python_ref_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]+)\b").expect("ref"))
 }
 
-fn celery_enqueue_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Za-z_]\w*)\.(?:delay|apply_async)\s*\(").expect("enqueue"))
-}
-
-fn celery_named_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"@(?:shared_task|[\w.]+\.task)\([^)]*name\s*=\s*["']([^"']+)["']"#)
-            .expect("named")
-    })
-}
-
-fn celery_fn_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)@(?:shared_task|[\w.]+\.task)(?:\([^)]*\))?\s*\n\s*(?:async\s+)?def\s+([A-Za-z_]\w*)")
-            .expect("fn task")
-    })
-}
+include!("python_celery_regex.rs");

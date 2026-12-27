@@ -27,7 +27,7 @@ impl<'a> Reader<'a> {
                 deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
-            let pytest = matches!(&body, Deferred::Function(f) if f.name.starts_with("test") || !f.decorator_list.is_empty());
+            let pytest = matches!(&body, Deferred::Function(f) if self.monkeypatch.contains(&f.name.range.start().to_u32()));
             let params = match body {
                 Deferred::Generator(_) => None,
                 Deferred::Function(f) => Some(&*f.parameters),

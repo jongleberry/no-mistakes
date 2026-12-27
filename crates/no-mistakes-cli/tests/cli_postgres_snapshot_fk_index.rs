@@ -153,6 +153,7 @@ fn postgres_goose_forward_schema() {
         "rollback-gaps",
         "rollback-name",
         "rollback-index",
+        "rollback-settings",
     ]
     .map(|name| {
         let root = rules_path("postgres-fk-index", "fixture", name);

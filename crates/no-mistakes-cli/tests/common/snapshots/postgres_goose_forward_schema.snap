@@ -220,5 +220,43 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "rollback-settings": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "index \"public\".\"jobs_state\" was already created in migrations/001.sql. Remove the repeated definition or document why the replacement is intentional.",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX IF NOT EXISTS jobs_state ON jobs (state);",
+          "target": "repeated-migration-definition"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "migrations/002.sql:4: SQL matching this rule must not change PostgreSQL setting `search_path`",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "SET search_path TO public;",
+          "target": "setting:search_path"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

@@ -272,6 +272,10 @@ applies under both `eslint --fix` and `oxlint --fix` (including
   assertions (including variable-bound queries such as
   `const btn = screen.getByRole("button"); expect(btn).toBeDefined();`) rewrite
   their matcher to `.toBeInTheDocument()`.
+- The rule withholds fixes that remove an assertion in a locally referenced
+  helper or method, even when the caller's count is unknown. This protects
+  `expect.assertions(n)` and `expect.hasAssertions()`. The diagnostic remains.
+  Matcher replacements that keep the assertion are still available.
 - Otherwise, the autofix drops the `expect(...)` wrapper and keeps only the
   direct query call (`expect(screen.getByText("Save")).toBeDefined();` becomes
   `screen.getByText("Save");`).
@@ -283,8 +287,8 @@ applies under both `eslint --fix` and `oxlint --fix` (including
   `"jestDomSetup": true` so both ESLint and `oxlint --fix` rewrite direct and
   variable-bound assertions to `.toBeInTheDocument()`.
 - `getAllBy*` and `findAllBy*` never rewrite to `.toBeInTheDocument()` because
-  that matcher accepts a single element; they always drop the `expect(...)`
-  wrapper instead (for direct calls).
+  that matcher accepts a single element; they can drop the `expect(...)`
+  wrapper for direct calls when the count guard permits it.
 - `findBy*` and `findAllBy*` autofixes always preserve or insert `await` so a
   fix never leaves a floating promise. When the enclosing function is not
   `async`, the finding is reported without a fix.

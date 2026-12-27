@@ -1,0 +1,122 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "loops": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "app/each.py",
+          "line": 10,
+          "message": "app/each.py:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 2\")",
+          "target": "offset"
+        },
+        {
+          "file": "app/each.py",
+          "line": 14,
+          "message": "app/each.py:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 3\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "app/each.py",
+          "line": 19,
+          "message": "app/each.py:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 4\")",
+          "target": "offset#4"
+        },
+        {
+          "file": "app/each.py",
+          "line": 23,
+          "message": "app/each.py:23: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 5\")",
+          "target": "offset#5"
+        },
+        {
+          "file": "app/each.py",
+          "line": 25,
+          "message": "app/each.py:25: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 6\")",
+          "target": "offset#6"
+        },
+        {
+          "file": "app/each.py",
+          "line": 5,
+          "message": "app/each.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 1\")",
+          "target": "offset#2"
+        },
+        {
+          "file": "app/until.py",
+          "line": 10,
+          "message": "app/until.py:10: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 2\")",
+          "target": "offset"
+        },
+        {
+          "file": "app/until.py",
+          "line": 14,
+          "message": "app/until.py:14: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 3\")",
+          "target": "offset#3"
+        },
+        {
+          "file": "app/until.py",
+          "line": 19,
+          "message": "app/until.py:19: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 4\")",
+          "target": "offset#4"
+        },
+        {
+          "file": "app/until.py",
+          "line": 23,
+          "message": "app/until.py:23: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 5\")",
+          "target": "offset#5"
+        },
+        {
+          "file": "app/until.py",
+          "line": 25,
+          "message": "app/until.py:25: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 6\")",
+          "target": "offset#6"
+        },
+        {
+          "file": "app/until.py",
+          "line": 5,
+          "message": "app/until.py:5: do not use SQL OFFSET; use cursor pagination, LIMIT + 1, COUNT, EXISTS, or ROW_NUMBER() instead",
+          "rule": "postgres-no-offset",
+          "sourceLine": "cursor.execute(\"SELECT id FROM a OFFSET 1\")",
+          "target": "offset#2"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-no-offset"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

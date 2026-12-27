@@ -1023,7 +1023,11 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through cursors obtained from
+module, including a guarded import with no competing binding. A function-local
+declaration hides an outer name throughout the function. A receiver that can
+change on a previous loop iteration loses its proof. Changing a connection
+setting such as `autocommit` leaves earlier calls visible. Django queries are
+checked through cursors obtained from
 `django.db.connection`, whether the code imports the connection or the database
 module directly or under an alias. After `import django.db`, importing
 `django` or a sibling such as `django.conf` keeps the database connection

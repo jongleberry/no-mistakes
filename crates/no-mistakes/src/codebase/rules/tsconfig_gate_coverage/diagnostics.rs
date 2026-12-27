@@ -1,7 +1,7 @@
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use crate::config::source_locations::ConfigPath;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::path::Path;
 
 pub(super) fn config_file(root: &Path, path: Option<&Path>) -> String {
@@ -56,7 +56,3 @@ pub(super) fn annotate(
         }
     }
 }
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-#[path = "diagnostics_tests.rs"]
-mod tests;

@@ -74,7 +74,14 @@ fn is_reference_directive(line: &str) -> bool {
     if !tag.starts_with("<reference") {
         return false;
     }
-    roxmltree::Document::parse(tag).is_ok_and(|doc| {
+    // TypeScript stops at the self-closing tag. Let the XML reader locate
+    // its end, then validate just that element and its attributes.
+    let mut reader = quick_xml::Reader::from_str(tag);
+    if !matches!(reader.read_event(), Ok(quick_xml::events::Event::Empty(_))) {
+        return false;
+    }
+    let reference = &tag[..reader.buffer_position() as usize];
+    roxmltree::Document::parse(reference).is_ok_and(|doc| {
         let element = doc.root_element();
         element.has_tag_name("reference")
             && (["types", "path", "lib"]

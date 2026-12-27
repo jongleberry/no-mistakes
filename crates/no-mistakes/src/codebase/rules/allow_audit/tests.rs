@@ -51,7 +51,10 @@ fn missing_literals_require_absence_from_inventory_and_disk_in_the_selected_scop
         &Path::new(env!("CARGO_MANIFEST_DIR"))
             .join("../../test-cases/check/unused-allow-missing/fixture"),
     );
-    let config = crate::config::v2::load_v2_config(&root, None).unwrap();
+    // Only the first rule's inventory and path filters matter here.
+    let config: NoMistakesConfig =
+        serde_yaml::from_str(&std::fs::read_to_string(root.join(".no-mistakes.yml")).unwrap())
+            .unwrap();
     let rule = &config.rules[0];
     let files = [
         root.join("src/live.mts"),

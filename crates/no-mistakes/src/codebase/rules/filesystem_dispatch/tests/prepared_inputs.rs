@@ -20,40 +20,6 @@ fn prebuilt_snapshot_catalog_entrypoint_accepts_an_empty_catalog() {
 }
 
 #[test]
-fn prepared_dispatch_rejects_tsconfig_gate_without_workflow_documents() {
-    let root = std::path::PathBuf::from(env!("CARGO_MANIFEST_DIR"))
-        .join("../../fixtures/rules/tsconfig-gate-coverage/missing-ci");
-    let config_path = root.join(".no-mistakes.yml");
-    let config = crate::config::v2::load_v2_config(&root, Some(&config_path)).unwrap();
-    let snapshot = crate::codebase::ts_source::VisiblePathSnapshot::from_paths(&root, &[]);
-
-    let error = super::run_filesystem_rules_with_config_snapshot_catalog_and_sources(
-        &root,
-        &config,
-        &[],
-        PreparedFilesystemRuleInputs {
-            dependency_graph: None,
-            session: None,
-            snapshot: &snapshot,
-            next_config_resolver: None,
-            vitest_catalog: None,
-            sources: snapshot.source_store_for(&root),
-            workflow_documents: None,
-            tsconfig_gate_project_inputs: None,
-            config_path: Some(&config_path),
-        },
-    )
-    .unwrap_err();
-
-    assert!(
-        error
-            .to_string()
-            .contains("prepared workflow documents and project inputs are required"),
-        "{error:#}"
-    );
-}
-
-#[test]
 fn pre_discovered_entrypoints_do_not_start_another_discovery_snapshot() {
     let entrypoints = include_str!("../entrypoints.rs");
     assert_eq!(

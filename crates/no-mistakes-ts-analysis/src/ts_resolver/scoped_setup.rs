@@ -99,6 +99,10 @@ impl<'a> ScopedImportResolver<'a> {
                 .configs
                 .iter()
                 .any(|c| !c.custom_conditions.is_empty()),
+            has_possible_custom_conditions: catalog
+                .configs
+                .iter()
+                .any(|c| !c.possible_custom_conditions.is_empty()),
             importer_selections: ScopedArc::new(ImporterSelectionCache {
                 selections: ScopedDashMap::new(),
                 builds: ScopedAtomicUsize::new(0),

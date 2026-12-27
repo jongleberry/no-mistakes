@@ -82,7 +82,8 @@ fn classify_template_prefix(
         }
         prefixes.extend(entry_slashes);
     }
-    let external_import = workspace.imports_external_package(&probe, importer, load);
+    let external_import =
+        workspace.imports_external_package_with_conditions(&probe, importer, load, conditions);
     let package_dir = if !external_import {
         workspace
             .target_package_for_specifier(&probe, importer, load, conditions)

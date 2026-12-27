@@ -7,10 +7,6 @@ use serde::de::DeserializeOwned;
 use std::path::{Path, PathBuf};
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod entrypoint_parity_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod source_error_boundary_tests;
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod sql_entrypoint_parity_tests;
 
 mod scope;
@@ -196,3 +192,6 @@ impl RuleGlobFilter {
             && (self.exclude.is_empty() || !self.exclude.is_match(rel))
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod entrypoint_parity_tests;

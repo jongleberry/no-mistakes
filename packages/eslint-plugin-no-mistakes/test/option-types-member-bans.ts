@@ -65,6 +65,7 @@ export const sourceBan: RestrictedApiTarget = {
   source: "pkg",
   importedNamePattern: ".*",
   allImportDeclarations: true,
+  allowDynamicImports: true,
   includeSubpaths: true,
 };
 

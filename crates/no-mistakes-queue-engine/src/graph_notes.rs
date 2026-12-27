@@ -16,6 +16,20 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for (path, facts) in facts {
+        if crate::file_scope::file_in_scope(root, path, crate::QueueSide::Workers, test_scope) {
+            out.extend(
+                facts
+                    .unresolved_processor_paths
+                    .iter()
+                    .map(|line| Diagnostic {
+                        kind: DiagnosticKind::ProcessorWarning,
+                        severity: Severity::Warning,
+                        file: relative_string(root, path),
+                        line: *line,
+                        message: "cannot determine queue processor path".into(),
+                    }),
+            );
+        }
         let side = crate::QueueSide::Enqueues;
         let enqueue_side = crate::file_scope::file_in_scope(root, path, side, test_scope);
         if crate::file_scope::policy_in_scope(root, path, side, test_scope)
@@ -60,12 +74,29 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
             .filter(|p| crate::file_scope::producer_in_scope(root, p, test_scope))
             .filter_map(|p| unresolved_producer(root, p)),
     );
-    out.extend(
-        workers
-            .iter()
-            .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
-            .filter_map(|w| unresolved_worker(root, w)),
-    );
+    for worker in workers
+        .iter()
+        .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
+    {
+        let mut warn = |kind, message: &str| {
+            out.push(Diagnostic {
+                kind,
+                severity: Severity::Warning,
+                file: relative_string(root, &worker.site.file),
+                line: worker.site.line,
+                message: message.to_string(),
+            });
+        };
+        if worker.queue.is_none() {
+            warn(
+                DiagnosticKind::AnalysisNote,
+                "dynamic or unresolved queue worker",
+            );
+        }
+        if let Some(message) = processor_warning(worker, facts) {
+            warn(DiagnosticKind::ProcessorWarning, message);
+        }
+    }
     dedup_sorted(out)
 }
 
@@ -79,12 +110,16 @@ fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagn
     })
 }
 
-fn unresolved_worker(root: &Path, worker: &InternalWorker) -> Option<Diagnostic> {
-    worker.queue.is_none().then(|| Diagnostic {
-        kind: DiagnosticKind::AnalysisNote,
-        severity: Severity::Warning,
-        file: relative_string(root, &worker.site.file),
-        line: worker.site.line,
-        message: "dynamic or unresolved queue worker".to_string(),
-    })
+fn processor_warning(
+    worker: &InternalWorker,
+    facts: &HashMap<PathBuf, FileFacts>,
+) -> Option<&'static str> {
+    let module = worker.site.processor_specifier.as_ref()?;
+    let Some(file) = &worker.site.processor_file else {
+        return Some("cannot resolve queue worker processor");
+    };
+    let processor = &facts[file];
+    (module.uncertain_dispatch(processor)
+        || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor)))
+    .then_some("cannot determine job dispatch in queue worker processor")
 }

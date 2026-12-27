@@ -11,6 +11,7 @@ fn predeclare_program_value_bindings(collector: &mut ImportCollector, program: &
     for statement in &program.body {
         match statement {
             Statement::VariableDeclaration(declaration) => {
+                collector.note_each_tables(declaration);
                 collector.record_static_commonjs_bindings(declaration, true);
                 record_created_require_declaration(collector, declaration);
             }
@@ -113,6 +114,9 @@ fn predeclare_class_binding(collector: &mut ImportCollector, class: &Class<'_>) 
 }
 
 fn predeclare_import_bindings(collector: &mut ImportCollector, import: &ImportDeclaration<'_>) {
+    if collector.collect_identifier_provenance && import.source.value == "vitest" {
+        collector.vitest_each.enabled = true;
+    }
     note_created_require_import(collector, import);
     collector.record_bounded_import(import);
     let Some(specifiers) = &import.specifiers else {

@@ -37,9 +37,6 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
     collector.bindings.collect_imported(program);
     collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
-    collector
-        .bindings
-        .invalidate(collector.writes, &mut collector.links);
     collector.bindings.finish_captures();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
@@ -51,6 +48,9 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
             }
         }
     }
+    collector
+        .bindings
+        .invalidate(collector.writes, &mut collector.links);
     collector.bindings.index_evidence(collector.links);
     collector.bindings
 }

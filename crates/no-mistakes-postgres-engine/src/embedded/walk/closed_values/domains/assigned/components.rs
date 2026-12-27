@@ -13,6 +13,7 @@ pub(super) struct Components {
     /// Scope-indexed, then name: the component a binding belongs to, for
     /// bindings at least one share edge touches.
     ids: FxHashMap<usize, FxHashMap<String, usize>>,
+    earliest_scope: Vec<usize>,
     mutated: Vec<bool>,
     escaped: Vec<u32>,
 }
@@ -26,10 +27,7 @@ fn root(parent: &mut [usize], mut at: usize) -> usize {
 }
 
 impl Components {
-    pub(super) fn build(
-        shares: &[ShareEdge],
-        effects: impl Fn(usize, &str) -> (bool, Option<u32>),
-    ) -> Self {
+    pub(super) fn build(shares: &[ShareEdge]) -> Self {
         let mut ids: FxHashMap<usize, FxHashMap<String, usize>> = FxHashMap::default();
         let mut parent: Vec<usize> = Vec::new();
         let mut edges = Vec::with_capacity(shares.len());
@@ -51,29 +49,38 @@ impl Components {
                 parent[a] = b;
             }
         }
-        let mut escaped = vec![u32::MAX; parent.len()];
-        let mut mutated = vec![false; parent.len()];
-        for (scope, names) in &ids {
-            for (name, &node) in names {
-                let (written, first) = effects(*scope, name);
-                if written {
-                    let component = root(&mut parent, node);
-                    mutated[component] = true;
-                    escaped[component] = escaped[component].min(first.unwrap_or(u32::MAX));
-                }
-            }
-        }
-        // The root answers for every member, so fold each node's id to its
-        // component root once: lookups never walk the parent chain again.
-        for names in ids.values_mut() {
+        // Scope indices increase in visit order. The first scope in the
+        // component decides which loops can carry the object across iterations.
+        let mut earliest_scope = vec![usize::MAX; parent.len()];
+        for (&scope, names) in &mut ids {
             for node in names.values_mut() {
                 *node = root(&mut parent, *node);
+                earliest_scope[*node] = earliest_scope[*node].min(scope);
             }
         }
         Self {
             ids,
-            mutated,
-            escaped,
+            earliest_scope,
+            mutated: vec![false; parent.len()],
+            escaped: vec![u32::MAX; parent.len()],
+        }
+    }
+
+    pub(super) fn earliest_scope(&self, scope: usize, name: &str) -> usize {
+        self.ids
+            .get(&scope)
+            .and_then(|names| names.get(name))
+            .map_or(scope, |&id| self.earliest_scope[id])
+    }
+
+    pub(super) fn record_effects(&mut self, scopes: &[super::Scope]) {
+        for (&scope, names) in &self.ids {
+            for (name, &id) in names {
+                self.mutated[id] |= scopes[scope].mutated.contains(name);
+                if let Some(&first) = scopes[scope].escaped.get(name) {
+                    self.escaped[id] = self.escaped[id].min(first);
+                }
+            }
         }
     }
 

@@ -14,11 +14,12 @@ use oxc_ast_visit::Visit;
 impl ScopeVisitor<'_> {
     pub(in crate::embedded::walk) fn collect_domains(&mut self, program: &Program<'_>) {
         if !self.head_calls_only {
-            close_module(
+            let domains = &mut self.literal_objects.closed.domains;
+            domains.reassigned = super::assigned::Assigned::collect(
                 program,
-                self.source,
-                &mut self.literal_objects.closed.domains,
+                Some(self.functions.imported_sql_tags()),
             );
+            close_module(program, self.source, domains);
         }
     }
 }
@@ -147,8 +148,6 @@ pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Do
             }
         }
     }
-    // Even without closed arrays, key narrowing needs every write.
-    domains.reassigned = super::assigned::Assigned::collect(program);
     if candidates.is_empty()
         && speculative_objects.is_empty()
         && filtered::roots(program).next().is_none()

@@ -1,11 +1,11 @@
 "use strict";
+const { TEST_MODULES: MODULES } = require("./test-modules");
 
 const { staticImportSource } = require("./async-target-bindings");
 const { requireSource } = require("./async-target-sources");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
 const { unwrap, memberName } = require("./test-message-expect");
 const RUNNERS = new Set(["test", "it"]);
-const MODULES = new Set(["vitest", "@jest/globals", "@playwright/test"]);
 
 function namespace(node, context, seen) {
   node = unwrap(node);

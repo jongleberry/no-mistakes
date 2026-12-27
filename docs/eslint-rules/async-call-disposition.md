@@ -5,6 +5,10 @@
 Configured async boundaries, such as enqueue or scheduling helpers, must make
 their promise disposition explicit. A bare call can silently lose a rejection.
 
+A callback passed to `mock` or `vi.fn` from `bun:test` can return a configured promise.
+The same applies to an implementation installed through `vi.mocked`. A bare call in a
+block still needs an explicit disposition.
+
 ## Disallowed
 
 ```ts

@@ -1,4 +1,5 @@
 "use strict";
+const { BUN, mockApi, EXPECT_MODULES } = require("./test-modules");
 
 const { unwrapExpression, unwrapTransparentParent } = require("./async-ast");
 const {
@@ -91,14 +92,15 @@ function propertiesWritten(
 }
 
 // Distinguish framework namespaces from the vi/jest object: vitest.fn is not vi.fn.
+function mockExport(source, name) {
+  if (source === BUN && name === "mock") return "fn";
+  return mockApi(source, name) ? "api" : null;
+}
 function frameworkObject(node, context, seen = new Set()) {
   node = unwrapExpression(node);
   if (node?.type === "MemberExpression") {
     const namespace = frameworkObject(node.object, context, seen);
-    return (namespace === "vitest" && memberPropertyName(node) === "vi") ||
-      (namespace === "@jest/globals" && memberPropertyName(node) === "jest")
-      ? "api"
-      : null;
+    return mockExport(namespace, memberPropertyName(node));
   }
   if (
     node?.type !== "Identifier" ||
@@ -111,13 +113,11 @@ function frameworkObject(node, context, seen = new Set()) {
   const def = variable.defs[0];
   if (def.type === "ImportBinding") {
     const source = staticImportSource(def);
-    if (source !== "vitest" && source !== "@jest/globals") return null;
+    if (!EXPECT_MODULES.has(source)) return null;
     if (["ImportNamespaceSpecifier", "TSImportEqualsDeclaration"].includes(def.node.type))
       return source;
     const name = def.node.imported?.name;
-    return (source === "vitest" && name === "vi") || (source === "@jest/globals" && name === "jest")
-      ? "api"
-      : null;
+    return mockExport(source, name);
   }
   const init = stableConstInitializer(node, context, seen);
   return init ? frameworkObject(init, context, seen) : null;
@@ -141,6 +141,7 @@ function mockCall(node, context, seen = new Set()) {
   }
   if (node?.type !== "CallExpression") return false;
   const callee = unwrapExpression(node.callee);
+  if (frameworkObject(callee, context) === "fn") return true;
   if (callee?.type !== "MemberExpression") return false;
   const method = memberPropertyName(callee);
   if (frameworkObject(callee.object, context) === "api") {
@@ -158,6 +159,7 @@ function returnsThroughMock(fn, context) {
   const call = callback.parent;
   if (call?.type !== "CallExpression" || call.arguments[0] !== callback) return false;
   const callee = unwrapExpression(call.callee);
+  if (frameworkObject(callee, context) === "fn") return true;
   if (callee.type !== "MemberExpression") return false;
   const method = memberPropertyName(callee);
   if (method === "fn") return frameworkObject(callee.object, context) === "api";

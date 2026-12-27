@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES } = require("./test-modules");
 
 const {
   frameworkBindingModule,
@@ -41,7 +42,7 @@ function realModuleCall(call, specifier, paramVariable, mock, context) {
     const framework = frameworkBindingModule(call.callee.object, context);
     const prop = memberPropertyName(call.callee);
     if (literalString(call.arguments[0]) !== specifier) return false;
-    if (prop === "importActual" && mock?.framework === "vitest" && framework === "vitest") {
+    if (prop === "importActual" && VI_MODULES.has(framework) && mock?.framework === framework) {
       return "async";
     }
     if (
@@ -112,7 +113,7 @@ function collectReturnedObjects(node, objects) {
 }
 
 function analyzeFactory(factory, specifier, mock, context) {
-  const param = mock?.framework === "vitest" ? factoryParam(factory) : null;
+  const param = VI_MODULES.has(mock?.framework) ? factoryParam(factory) : null;
   const paramVariable = param ? resolveVariable(param, context) : null;
   const body = unwrapExpression(factory?.type === "ObjectExpression" ? factory : factory?.body);
   const objects = [];
@@ -140,7 +141,7 @@ function spreadPreservesRealModule(prop, analysis, specifier, mock, context) {
 
 function factoryPreservesExports(factory, specifier, mock, context, preservingHelpers = []) {
   if (!isFunctionNode(factory)) return false;
-  const param = mock?.framework === "vitest" ? factoryParam(factory) : null;
+  const param = VI_MODULES.has(mock?.framework) ? factoryParam(factory) : null;
   const paramVariable = param ? resolveVariable(param, context) : null;
   return Boolean(
     bodyPreservationKind(factory, {

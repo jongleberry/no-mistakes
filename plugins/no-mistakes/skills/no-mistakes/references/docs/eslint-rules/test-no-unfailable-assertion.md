@@ -13,6 +13,10 @@ dereference with an extra `toBeDefined()`.
 
 This rule is opt-in and disabled by default in both presets.
 
+An assertion such as `expect(screen.getByText("ready")).toBeDefined()` is equally
+redundant with `expect` from `bun:test`. The query already throws when the element is
+absent.
+
 ## Codes and severity
 
 Each shape reports its own ESLint `messageId`, and each code's severity

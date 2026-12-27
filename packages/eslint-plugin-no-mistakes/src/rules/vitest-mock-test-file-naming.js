@@ -4,6 +4,7 @@ const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned } = require("./async-target-bindings");
+const { bunExport } = require("./module-mock-framework");
 const { literalString } = require("./logical-call");
 const { frameworkBindingOpaque, isFrameworkBinding } = require("./module-mock-framework");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
@@ -102,7 +103,9 @@ function mockMember(node, context, seen = new Set()) {
   if (method === "call" || method === "apply") {
     return mockMember(callee.object, context, seen);
   }
+  if (method === "module") return bunExport(callee.object, context, "mock");
   if (!MOCK_METHODS.has(method)) return false;
+  if (bunExport(callee.object, context, "vi")) return true;
   const object = unwrapSequence(callee.object);
   if (object?.type === "Identifier") {
     return isFrameworkBinding(object, context) && !isDefaultImport(object, context);
@@ -114,10 +117,6 @@ function mockMember(node, context, seen = new Set()) {
     object.object?.type === "Identifier" &&
     isFrameworkBinding(object.object, context)
   );
-}
-
-function isMockingCall(node, context) {
-  return mockMember(node.callee, context);
 }
 
 function stableAliasTarget(node, context, seen) {
@@ -193,7 +192,7 @@ module.exports = Object.assign(
       return {
         CallExpression(node) {
           if (suppressed(node)) return;
-          if (isMockingCall(node, context)) usesMocking = true;
+          if (mockMember(node.callee, context)) usesMocking = true;
           else if (opaqueMock(node, context) || destructuredOpaqueMock(node, context))
             opaque = true;
         },

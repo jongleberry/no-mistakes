@@ -10,6 +10,9 @@ behavior. It fails only when someone edits that file on purpose, and then the
 test is edited to match. This rule is opt-in and is disabled by default in both
 presets; enable it at `"warn"` for advisory adoption or `"error"` to enforce.
 
+With `bun:test`, a top-level `mock.module("node:fs", factory)` leaves earlier reads
+visible to the rule. Bun hoists `vi.mock`, so its filesystem exemption covers the file.
+
 ## What it catches
 
 In JavaScript and TypeScript files named `*.test.*` or `*.spec.*`, the rule

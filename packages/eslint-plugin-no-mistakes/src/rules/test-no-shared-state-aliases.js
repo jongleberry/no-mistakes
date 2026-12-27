@@ -1,4 +1,5 @@
 "use strict";
+const { RUNNER_MODULES } = require("./test-modules");
 
 const { unwrapSequence } = require("./async-ast");
 const { importSpecifierName } = require("./test-no-shared-state-callees");
@@ -103,7 +104,7 @@ function isDescribeBinding(
 
 function recordImportedTests(node, testCalleeNames, namespaces, testAliases) {
   if (node.importKind === "type") return;
-  if (node.source.value !== "vitest" && node.source.value !== "@playwright/test") return;
+  if (!RUNNER_MODULES.has(node.source.value)) return;
   for (const specifier of node.specifiers) {
     if (specifier.importKind === "type") continue;
     if (specifier.type === "ImportNamespaceSpecifier" && specifier.local?.name) {

@@ -32,6 +32,10 @@ whether the matcher passes, including any `.not`, before reporting.
 
 This rule is opt-in and disabled by default in both presets.
 
+An assertion such as `expect(screen.getByText("ready")).toBeDefined()` is equally
+redundant with `expect` from `bun:test`. The query already throws when the element is
+absent.
+
 ## Disallowed
 
 ```ts

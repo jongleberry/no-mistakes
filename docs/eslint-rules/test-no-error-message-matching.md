@@ -5,6 +5,9 @@
 Error text changes frequently and is often user-facing copy. Tests should prove
 the stable error type, code, or structured behavior instead.
 
+The rule follows imports from `bun:test`, including
+`runner.expect(error.message).toBe("failed")` when `runner` is the module namespace.
+
 ## Disallowed
 
 ```ts

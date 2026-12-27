@@ -1,4 +1,5 @@
 "use strict";
+const { VI_MODULES } = require("./test-modules");
 
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { requireResolution, requireSource } = require("./async-target-sources");
@@ -35,7 +36,9 @@ function reassignedVitestRequire(callee, context, seen = new Set()) {
   const member =
     init?.type === "MemberExpression" ? staticName(init.property, init.computed) : null;
   if (init?.type === "MemberExpression" && member === null) return false;
-  return requireSource(loaded, context) === "vitest" && (member === null || TEST_NAMES.has(member));
+  return (
+    VI_MODULES.has(requireSource(loaded, context)) && (member === null || TEST_NAMES.has(member))
+  );
 }
 
 function reassignedDestructuredRunner(root, context, namespaces, seen = new Set()) {
@@ -60,7 +63,7 @@ function reassignedDestructuredRunner(root, context, namespaces, seen = new Set(
   const init = unwrapExpression(def.node.init);
   if (
     hasLaterWrite(variable) &&
-    (requireSource(init, context) === "vitest" ||
+    (VI_MODULES.has(requireSource(init, context)) ||
       (init?.type === "Identifier" && isUnshadowedNamespace(init, context, namespaces)))
   )
     return true;
@@ -114,14 +117,14 @@ function unknownComputedExport(root, context) {
   if (init?.type === "MemberExpression" && init.computed && def.node.id?.type === "Identifier") {
     const loaded = moduleLoad(init.object, context);
     return (
-      loaded?.source === "vitest" &&
+      VI_MODULES.has(loaded?.source) &&
       loaded.exportName === "*" &&
       staticName(init.property, true) === null
     );
   }
   if (def.node?.id?.type !== "ObjectPattern") return false;
   const loaded = moduleLoad(def.node.init, context);
-  if (loaded?.source !== "vitest" || loaded.exportName !== "*") return false;
+  if (!VI_MODULES.has(loaded?.source) || loaded.exportName !== "*") return false;
   return patternExport(def.node.id, root.name) === null;
 }
 
@@ -170,7 +173,7 @@ function importEqualsNamespace(root, context) {
   const reference = node.moduleReference;
   return (
     reference?.type === "TSExternalModuleReference" &&
-    literalString(reference.expression) === "vitest"
+    VI_MODULES.has(literalString(reference.expression))
   );
 }
 
@@ -190,7 +193,7 @@ function renamedNonRunner(root, context) {
   const def = variable?.defs.length === 1 ? variable.defs[0] : null;
   if (def?.type !== "Variable" || def.node?.id?.type !== "ObjectPattern") return false;
   const loaded = moduleLoad(def.node.init, context);
-  if (loaded?.source !== "vitest" || loaded.exportName !== "*") return false;
+  if (!VI_MODULES.has(loaded?.source) || loaded.exportName !== "*") return false;
   const exported = patternExport(def.node.id, root.name);
   return exported !== null && !TEST_NAMES.has(exported);
 }

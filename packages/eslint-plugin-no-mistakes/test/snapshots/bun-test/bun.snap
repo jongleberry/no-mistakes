@@ -1,0 +1,256 @@
+{
+  "test-no-skips": [
+    {
+      "column": 6,
+      "endColumn": 10,
+      "endLine": 7,
+      "file": "suite.test.ts",
+      "line": 7,
+      "message": "Test modifier 'skip' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    },
+    {
+      "column": 7,
+      "endColumn": 11,
+      "endLine": 8,
+      "file": "suite.test.ts",
+      "line": 8,
+      "message": "Test modifier 'only' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    },
+    {
+      "column": 10,
+      "endColumn": 14,
+      "endLine": 9,
+      "file": "suite.test.ts",
+      "line": 9,
+      "message": "Test modifier 'todo' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    },
+    {
+      "column": 13,
+      "endColumn": 19,
+      "endLine": 10,
+      "file": "suite.test.ts",
+      "line": 10,
+      "message": "Test modifier 'skipIf' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    },
+    {
+      "column": 42,
+      "endColumn": 46,
+      "endLine": 33,
+      "file": "suite.test.ts",
+      "line": 33,
+      "message": "Test modifier 'skip' can remove CI coverage. Run the complete test and provide its required environment, or explicitly allow this modifier.",
+      "messageId": "modifier",
+      "ruleId": "no-mistakes/test-no-skips",
+      "severity": 2
+    }
+  ],
+  "no-vitest-sequential": [
+    {
+      "column": 1,
+      "endColumn": 17,
+      "endLine": 32,
+      "file": "suite.test.ts",
+      "line": 32,
+      "message": "Use parallel tests instead of .sequential.",
+      "messageId": "sequential",
+      "ruleId": "no-mistakes/no-vitest-sequential",
+      "severity": 2
+    }
+  ],
+  "test-no-config-mirror-assertion": [],
+  "test-no-style-class-assertion": [
+    {
+      "column": 3,
+      "endColumn": 43,
+      "endLine": 19,
+      "file": "suite.test.ts",
+      "line": 19,
+      "message": "Avoid asserting on styling class names. Assert the behavior instead: toBeVisible() / not.toBeVisible(), the accessible name or role, an aria-* state (aria-expanded, aria-selected, aria-current), or a data-* attribute the component sets for its state.",
+      "messageId": "styleClassAssertion",
+      "ruleId": "no-mistakes/test-no-style-class-assertion",
+      "severity": 2
+    }
+  ],
+  "vitest-mock-test-file-naming": [
+    {
+      "column": 1,
+      "endColumn": 1,
+      "endLine": 35,
+      "file": "suite.test.ts",
+      "line": 1,
+      "message": "Tests that mock modules (vi.mock/vi.doMock) must use a .mock.test.<ext> filename. vi.fn()/vi.spyOn stubs do not count.",
+      "messageId": "needsMock",
+      "ruleId": "no-mistakes/vitest-mock-test-file-naming",
+      "severity": 2
+    }
+  ],
+  "test-no-async-to-throw": [
+    {
+      "column": 3,
+      "endColumn": 32,
+      "endLine": 20,
+      "file": "suite.test.ts",
+      "line": 20,
+      "message": "toThrow observes synchronous errors. Await expect(promise).rejects.toThrow() for rejection or assert fulfillment with resolves.",
+      "messageId": "asyncThrow",
+      "ruleId": "no-mistakes/test-no-async-to-throw",
+      "severity": 2
+    }
+  ],
+  "test-no-wall-time-assertions": [
+    {
+      "column": 3,
+      "endColumn": 51,
+      "endLine": 15,
+      "file": "suite.test.ts",
+      "line": 15,
+      "message": "Avoid asserting on elapsed wall time. Assert on observable behavior or control time with fake timers.",
+      "messageId": "wallTime",
+      "ruleId": "no-mistakes/test-no-wall-time-assertions",
+      "severity": 2
+    }
+  ],
+  "test-no-unfailable-assertion": [
+    {
+      "column": 3,
+      "endColumn": 50,
+      "endLine": 16,
+      "file": "suite.test.ts",
+      "line": 16,
+      "message": "[advisory] Testing Library 'getByText' already throws when nothing matches. Assert on visible content, attributes, or state instead.",
+      "messageId": "throwing-query",
+      "ruleId": "no-mistakes/test-no-unfailable-assertion",
+      "severity": 2
+    }
+  ],
+  "test-no-delayed-rejects": [
+    {
+      "column": 9,
+      "endColumn": 32,
+      "endLine": 23,
+      "file": "suite.test.ts",
+      "line": 23,
+      "message": "Attach a rejection observer to this const promise before awaiting coordination; the promise can reject before expect(...).rejects observes it.",
+      "messageId": "delayedReject",
+      "ruleId": "no-mistakes/test-no-delayed-rejects",
+      "severity": 2
+    }
+  ],
+  "vitest-timeout-cap": [
+    {
+      "column": 4,
+      "endColumn": 9,
+      "endLine": 24,
+      "file": "suite.test.ts",
+      "line": 24,
+      "message": "Vitest timeout exceeds 30000 ms. Fix the slow wait or test setup rather than hiding hangs with a larger timeout.",
+      "messageId": "timeout",
+      "ruleId": "no-mistakes/vitest-timeout-cap",
+      "severity": 2
+    }
+  ],
+  "module-mock-preserve-exports": [
+    {
+      "column": 1,
+      "endColumn": 35,
+      "endLine": 26,
+      "file": "suite.test.ts",
+      "line": 26,
+      "message": "Module mock factory must spread the real module to preserve exports.",
+      "messageId": "preserve",
+      "ruleId": "no-mistakes/module-mock-preserve-exports",
+      "severity": 2
+    }
+  ],
+  "module-mock-boundary": [
+    {
+      "column": 1,
+      "endColumn": 35,
+      "endLine": 26,
+      "file": "suite.test.ts",
+      "line": 26,
+      "message": "Module mock boundary does not allow mocking internal module \"./dep\".",
+      "messageId": "boundary",
+      "ruleId": "no-mistakes/module-mock-boundary",
+      "severity": 2
+    }
+  ],
+  "test-no-shared-state": [
+    {
+      "column": 3,
+      "endColumn": 10,
+      "endLine": 13,
+      "file": "suite.test.ts",
+      "line": 13,
+      "message": "Shared mutable module-scope state between tests: use local variables inside each test instead.",
+      "messageId": "shared",
+      "ruleId": "no-mistakes/test-no-shared-state",
+      "severity": 2
+    }
+  ],
+  "test-no-error-message-matching": [
+    {
+      "column": 3,
+      "endColumn": 39,
+      "endLine": 18,
+      "file": "suite.test.ts",
+      "line": 18,
+      "message": "Do not assert on err.message; check the error type or code instead.",
+      "messageId": "message",
+      "ruleId": "no-mistakes/test-no-error-message-matching",
+      "severity": 2
+    },
+    {
+      "column": 1,
+      "endColumn": 44,
+      "endLine": 34,
+      "file": "suite.test.ts",
+      "line": 34,
+      "message": "Do not assert on err.message; check the error type or code instead.",
+      "messageId": "message",
+      "ruleId": "no-mistakes/test-no-error-message-matching",
+      "severity": 2
+    }
+  ],
+  "test-no-fixed-temp-paths": [],
+  "test-no-nullish-tolerant-assertion": [
+    {
+      "column": 3,
+      "endColumn": 70,
+      "endLine": 17,
+      "file": "suite.test.ts",
+      "line": 17,
+      "message": "Assertion disjunction passes whenever the checked value is nullish. Assert the concrete expected value or branch explicitly instead.",
+      "messageId": "nullish-disjunction",
+      "ruleId": "no-mistakes/test-no-nullish-tolerant-assertion",
+      "severity": 2
+    }
+  ],
+  "test-no-typed-enqueue-fake": [
+    {
+      "column": 1,
+      "endColumn": 29,
+      "endLine": 28,
+      "file": "suite.test.ts",
+      "line": 28,
+      "message": "Type the enqueue fake with an explicit argument tuple, or use the real function with a mocked queue.",
+      "messageId": "typedEnqueueFake",
+      "ruleId": "no-mistakes/test-no-typed-enqueue-fake",
+      "severity": 2
+    }
+  ],
+  "async-call-disposition": [],
+  "no-import-only-test-files": []
+}

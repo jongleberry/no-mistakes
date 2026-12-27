@@ -6,9 +6,12 @@ A fake that copies a production enqueue function's type changes with that
 function. An explicit argument tuple gives the test its own contract for
 inputs such as queue options.
 
+Both `vi.fn<typeof enqueueEmail>()` and `mock<typeof enqueueEmail>()` from `bun:test`
+copy the configured enqueue contract.
+
 ## What it catches
 
-The rule reports Vitest and Jest enqueue fakes whose parameter contract is
+The rule reports Bun, Vitest and Jest enqueue fakes whose parameter contract is
 copied from a configured import:
 
 - Direct or namespace `vi.fn` / `jest.fn` calls typed with `typeof enqueueEmail`,

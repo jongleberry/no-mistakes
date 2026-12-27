@@ -1,4 +1,5 @@
 "use strict";
+const { MOCK_NAMESPACES } = require("./test-modules");
 
 const { rule } = require("../helpers");
 const { ruleSuppression } = require("../rule-suppression");
@@ -58,7 +59,7 @@ module.exports = rule(
         mockAliases.declare(node.id, node.init);
       },
       ImportDeclaration(node) {
-        if (node.source.value !== "vitest" && node.source.value !== "@jest/globals") return;
+        if (!MOCK_NAMESPACES.has(node.source.value)) return;
         for (const specifier of node.specifiers) {
           if (specifier.type !== "ImportSpecifier") continue;
           mockAliases.declareImport(

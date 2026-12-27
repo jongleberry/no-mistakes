@@ -1,4 +1,5 @@
 "use strict";
+const { BUN } = require("./test-modules");
 const { rule, options } = require("../helpers");
 const { memberName, testBinding, isContextObject } = require("./test-no-skips-bindings");
 const { isContextSkipAlias } = require("./test-no-skips-context");
@@ -157,8 +158,11 @@ module.exports = rule(
     return {
       MemberExpression(node) {
         const modifier = memberName(node, context);
-        if (!banned.has(modifier) || suppressed(node.property)) return;
+        const conditional = modifier === "if" || modifier === "todoIf";
+        const policy = conditional ? (modifier === "if" ? "runIf" : "todo") : modifier;
+        if (!banned.has(policy) || suppressed(node.property)) return;
         const test = testBinding(node.object, context);
+        if (conditional && test?.framework !== BUN) return;
         let invoked = node;
         while (isTransparentExpression(invoked.parent)) invoked = invoked.parent;
         const contextCall =

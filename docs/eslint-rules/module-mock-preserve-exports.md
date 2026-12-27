@@ -5,6 +5,10 @@
 An internal module mock that replaces its full export object can hide consumers
 of the exports that the test did not intend to replace.
 
+A factory in `bun:test` can drop exports through `mock.module`, `vi.mock` or
+`vi.doMock`. Spreading `...await importOriginal()` from the factory parameter preserves
+the real exports.
+
 ## Disallowed
 
 ```ts

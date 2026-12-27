@@ -86,6 +86,9 @@ parameters is named `job`. Local named processor functions can be declared
 before the worker registration. Worker job names come from literal,
 same-file constant, or imported-string job-name equality comparisons and
 `switch` labels on that job name; renamed imports and barrel re-exports resolve.
+Same-file constants can refer to other constants by lexical binding.
+Imported equality and switch names keep wildcard coverage when other names
+can reach a handler after the comparison, in an `else`, or in a `default` case.
 A leading `if (job.name !== NAME) return;` (also `!=`) narrows the
 processor only as its first direct statement. The mismatch branch must contain
 only a bare return, a thrown string literal, or `throw new Error("skip")` with

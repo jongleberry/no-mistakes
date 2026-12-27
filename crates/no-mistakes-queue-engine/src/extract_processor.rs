@@ -24,7 +24,7 @@ pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpr
                     visitor.visit_expression(value);
                     return;
                 }
-                if let Some(local) = imported {
+                if let Some(local) = imported.filter(|_| !equality || !visitor.imported_fallback) {
                     note_job_import(visitor, local);
                     // The recognized import operand must not also count as dynamic dispatch.
                     visitor.visit_expression(value);
@@ -44,7 +44,7 @@ pub(super) fn note_switch(visitor: &mut QueueVisitor<'_>, stmt: &SwitchStatement
         let (job, imported) = dispatch_value(visitor, test);
         if let Some(job) = job {
             note_job(visitor, job);
-        } else if let Some(local) = imported {
+        } else if let Some(local) = imported.filter(|_| !visitor.imported_fallback) {
             note_job_import(visitor, local);
         } else {
             note_dynamic(visitor);
@@ -112,16 +112,27 @@ fn dispatch_value(
         return (static_string(value), None);
     };
     let name = id.name.as_str();
-    if visitor.facts.string_imports.contains_key(name) {
-        return (
-            None,
-            crate::extract_job_id::is_imported_callee(visitor, value).then(|| name.to_owned()),
-        );
+    if visitor.facts.string_imports.contains_key(name)
+        && crate::extract_job_id::is_imported_callee(visitor, value)
+    {
+        return (None, Some(name.to_owned()));
     }
-    let job = crate::extract_job_id::referenced_symbol(visitor, id)
-        .and_then(|symbol| visitor.job_id_consts.get(&symbol))
-        .cloned();
-    (job, None)
+    (local_job(visitor, id), None)
+}
+
+// The processor index contains only const initializers, keyed by lexical
+// binding. Bound the walk by its size so cyclic aliases stay dynamic.
+fn local_job(visitor: &QueueVisitor<'_>, id: &IdentifierReference<'_>) -> Option<String> {
+    let mut symbol = crate::extract_job_id::referenced_symbol(visitor, id)?;
+    for _ in 0..visitor.processor_consts.len() {
+        match visitor.processor_consts.get(&symbol)? {
+            Expression::Identifier(next) => {
+                symbol = crate::extract_job_id::referenced_symbol(visitor, next)?;
+            }
+            value => return static_string(value),
+        }
+    }
+    None
 }
 
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
@@ -167,7 +178,7 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
 
 #[path = "extract_processor_if.rs"]
 mod if_guards;
-pub(super) use if_guards::entry_guard;
+pub(super) use if_guards::{entry_guard, has_fallback};
 
 #[cfg(test)]
 #[path = "extract_processor_tests.rs"]

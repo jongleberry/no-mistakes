@@ -64,3 +64,26 @@ fn global_error(visitor: &QueueVisitor<'_>, callee: &Expression<'_>) -> bool {
             .zip(id.reference_id.get())
             .is_some_and(|(scope, reference)| scope.get_reference(reference).symbol_id().is_none())
 }
+
+// Only narrow newly supported imports when a name missing every comparison
+// and case can leave the body without running other work. Local names retain
+// their existing matching rules.
+pub(crate) fn has_fallback(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> bool {
+    body.statements.iter().any(|stmt| match stmt {
+        Statement::IfStatement(branch) => {
+            !matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
+                if matches!(test.operator, BinaryOperator::Equality | BinaryOperator::StrictEquality)
+                    && (visitor.tracks_job_name(&test.left) || visitor.tracks_job_name(&test.right)))
+                || branch.alternate.as_ref().is_some_and(|alt| !exits_without_work(visitor, alt))
+        }
+        Statement::SwitchStatement(switch) => {
+            !visitor.tracks_job_name(&switch.discriminant)
+                || switch.cases.iter().any(|case| {
+                    case.test.is_none()
+                        && !matches!(case.consequent.as_slice(), [only]
+                            if exits_without_work(visitor, only) || matches!(only, Statement::BreakStatement(_)))
+                })
+        }
+        _ => !exits_without_work(visitor, stmt),
+    })
+}

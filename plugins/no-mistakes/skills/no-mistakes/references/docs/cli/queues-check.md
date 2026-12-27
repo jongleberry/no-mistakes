@@ -192,6 +192,9 @@ Worker job names come from dispatches on the processor's job name, such as
 `task.name === "send"` or `switch (task.name)`. Names can be literals,
 same-file constants or imported strings, including renamed imports through a
 barrel and constants published with `export { SEND as JOB }`.
+Same-file constants can refer to other constants by lexical binding.
+Imported equality and switch names keep wildcard coverage when other names
+can reach a handler after the comparison, in an `else`, or in a `default` case.
 A leading `if (task.name !== NAME) return;` (also `!=`) narrows the
 processor only as its first direct statement. The mismatch branch must contain
 only a bare return, a thrown string literal, or `throw new Error("skip")` with

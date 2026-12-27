@@ -224,3 +224,30 @@ fn only_unshadowed_constants_and_processor_entry_guards_narrow_dispatch() {
         );
     }
 }
+
+#[test]
+fn dispatch_matrix_preserves_local_findings_and_imported_fallbacks() {
+    let report = analyze_project(&fixture("processor-matrix"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 45);
+    for worker in &report.workers {
+        let name = worker.queue_name.as_deref().unwrap();
+        let (source, form) = name.split_once('-').unwrap();
+        // Local equality and switch fallbacks retain main's findings pending #10106.
+        let wildcard = form == "mismatch"
+            || (matches!(source, "import" | "renamed" | "barrel")
+                && matches!(form, "after" | "else" | "default"));
+        assert_eq!(worker.wildcard, wildcard, "{name}");
+        let findings: Vec<_> = report
+            .check
+            .iter()
+            .filter(|row| row.queue_name.as_deref() == Some(name))
+            .map(|row| (row.kind.as_str(), row.job.as_deref()))
+            .collect();
+        if wildcard {
+            assert!(findings.is_empty(), "{name}: {findings:?}");
+        } else {
+            assert_eq!(worker.jobs, ["send"], "{name}");
+            assert_eq!(findings, [("unmatched-producer", Some("other"))], "{name}");
+        }
+    }
+}

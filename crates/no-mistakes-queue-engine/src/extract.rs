@@ -136,6 +136,7 @@ fn extract_queue_facts<'a>(
         active_processor: None,
         current_case: None,
         entry_guard: None,
+        imported_fallback: true,
         sweep_labels: Vec::new(),
         single_flight: Default::default(),
         namespace_imports: HashMap::new(),

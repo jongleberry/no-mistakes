@@ -14,12 +14,22 @@ pub fn project_go_directory(
     let language = tree_sitter_go::LANGUAGE.into();
     let mut packages = HashMap::<_, Names>::new();
     let mut parsed = Vec::new();
+    let mut incomplete = false;
+    let mut incomplete_tests = false;
     let mut findings = Vec::new();
     for (file, source, selected) in files {
         let Some((source, tree)) = source
             .as_deref()
             .and_then(|source| parse(source, &language).map(|tree| (source, tree)))
         else {
+            // Without a readable package clause this file may shadow a
+            // built-in in any package in this directory. Test code only
+            // affects test files. Respect the report filter either way.
+            if file.ends_with("_test.go") {
+                incomplete_tests = true;
+            } else {
+                incomplete = true;
+            }
             if *selected {
                 findings.extend(resolve::unreadable(file, ctx));
             }
@@ -41,7 +51,10 @@ pub fn project_go_directory(
     }
     for (file, source, tree, package, is_test) in parsed {
         let sources = [false, true].into_iter().filter(|&test| !test || is_test);
-        let mut names = Names::default();
+        let mut names = Names {
+            incomplete: incomplete || (is_test && incomplete_tests),
+            ..Names::default()
+        };
         for package_names in sources.filter_map(|test| packages.get(&(package, test))) {
             names.functions.extend(&package_names.functions);
             names.other.extend(&package_names.other);
@@ -56,6 +69,7 @@ pub fn project_go_directory(
 pub(super) struct Names<'a> {
     pub(super) functions: HashSet<&'a str>,
     pub(super) other: HashSet<&'a str>,
+    pub(super) incomplete: bool,
 }
 
 fn declarations<'a>(node: Node<'_>, source: &'a str, names: &mut Names<'a>) {

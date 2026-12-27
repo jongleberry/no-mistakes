@@ -6,17 +6,18 @@ use std::collections::{HashMap, HashSet};
 pub(super) struct Imports<'s> {
     packages: HashMap<&'s str, &'s str>,
     package_names: HashSet<&'s str>,
-    dot: bool,
+    unknown_names: bool,
 }
 
 impl<'s> Imports<'s> {
     pub(super) fn collect(
         root: Node<'_>,
         source: &'s str,
-        package_names: HashSet<&'s str>,
+        package: super::go_package::Names<'s>,
     ) -> Self {
         let mut imports = Self {
-            package_names,
+            package_names: package.other,
+            unknown_names: package.incomplete,
             ..Self::default()
         };
         for declaration in children(root).filter(|child| child.kind() == "import_declaration") {
@@ -46,7 +47,7 @@ impl<'s> Imports<'s> {
             |name| text(name, source),
         );
         match name {
-            "." => self.dot = true,
+            "." => self.unknown_names = true,
             "_" => {}
             _ => {
                 self.packages.insert(name, path);
@@ -77,7 +78,7 @@ impl Walker<'_> {
                 | "println"
                 | "real"
                 | "recover"
-        ) && !self.go_imports.dot
+        ) && !self.go_imports.unknown_names
             && !self.go_imports.packages.contains_key(name)
             && !self.go_imports.package_names.contains(name)
             && !self.function_values.contains(name)

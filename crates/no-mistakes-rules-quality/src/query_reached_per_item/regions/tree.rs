@@ -50,7 +50,7 @@ fn scan_tree<'a>(
     package: go_package::Names<'a>,
 ) -> Scan {
     let (mut function_values, go_types) = scopes::declarations(tree.root_node(), source, extension);
-    function_values.extend(package.functions);
+    function_values.extend(&package.functions);
     let mut walker = Walker {
         source,
         extension,
@@ -58,7 +58,7 @@ fn scan_tree<'a>(
         function_values,
         go_types,
         go_imports: if extension == "go" {
-            go::Imports::collect(tree.root_node(), source, package.other)
+            go::Imports::collect(tree.root_node(), source, package)
         } else {
             Default::default()
         },

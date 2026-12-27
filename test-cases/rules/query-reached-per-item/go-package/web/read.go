@@ -134,3 +134,12 @@ func scopes(item any, jobs chan int) {
 }
 
 func sameFile(labels int) { fmt.Sprint(labels) }
+
+func worker(value func()) {
+	store.Visit(value)
+}
+
+func workerVar() {
+	var value func()
+	store.Visit(value)
+}

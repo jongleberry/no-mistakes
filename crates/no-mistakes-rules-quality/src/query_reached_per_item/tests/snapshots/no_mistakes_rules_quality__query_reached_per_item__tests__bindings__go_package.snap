@@ -290,5 +290,37 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
         "detail": "the target is not a configured sink or a local function whose calls are proven"
       }
     ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 139,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 139,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 144,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 144,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
   }
 ]

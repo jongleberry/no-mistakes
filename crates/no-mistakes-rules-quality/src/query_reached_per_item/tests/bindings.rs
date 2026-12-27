@@ -71,6 +71,14 @@ fn findings(file: &str) -> Vec<super::RuleFinding> {
 }
 
 fn analyze_fixture(directory: &str, file: &str) -> Vec<super::RuleFinding> {
+    analyze_with_policy(directory, file, Unanalyzable::Advise)
+}
+
+fn analyze_with_policy(
+    directory: &str,
+    file: &str,
+    policy: Unanalyzable,
+) -> Vec<super::RuleFinding> {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/rules/query-reached-per-item")
         .join(directory);
@@ -84,7 +92,7 @@ fn analyze_fixture(directory: &str, file: &str) -> Vec<super::RuleFinding> {
         file,
         Some(&source),
         file.rsplit_once('.').unwrap().1,
-        &ctx(&sinks, Unanalyzable::Advise),
+        &ctx(&sinks, policy),
     )
 }
 
@@ -245,6 +253,8 @@ fn go_shadowing_is_package_scoped() {
             ("<callback>", false),
             ("<callback>", false),
             ("<callback>", false),
+            ("<callback>", false),
+            ("<callback>", false),
             ("<callback>", false)
         ]
     );
@@ -281,6 +291,75 @@ fn nested_writes_and_generator_callbacks_cannot_prove_queries() {
     );
     insta::assert_snapshot!(
         "python_rebinding",
+        serde_json::to_string_pretty(&findings).unwrap()
+    );
+}
+
+#[test]
+fn directly_consumed_generators_preserve_query_proofs() {
+    let findings = analyze_fixture("python-scopes", "py/consumers.py");
+    let probes: Vec<_> = findings
+        .iter()
+        .map(|f| (f.line, f.import.as_deref(), f.target.is_some()))
+        .collect();
+    assert_eq!(
+        probes,
+        [
+            (5, Some("db.query"), true),
+            (7, Some("db.query"), true),
+            (8, Some("db.query"), true),
+            (9, Some("db.query"), true),
+            (10, Some("db.query"), true),
+            (12, Some("db.query"), true),
+            (14, Some("db.query"), true),
+            (15, Some("db.query"), true),
+            (20, Some("db.query"), true),
+            (24, Some("<callback>"), false),
+            (25, Some("<callback>"), false),
+            (26, Some("<callback>"), false),
+            (30, Some("<callback>"), false),
+            (34, Some("db.query"), true),
+            (35, Some("db.query"), true),
+            (40, Some("<callback>"), false),
+        ]
+    );
+    let enforced = analyze_with_policy("python-scopes", "py/consumers.py", Unanalyzable::Ignore);
+    assert_eq!(
+        enforced
+            .iter()
+            .map(|finding| finding.line)
+            .collect::<Vec<_>>(),
+        [5, 7, 8, 9, 10, 12, 14, 15, 20, 34, 35]
+    );
+    insta::assert_snapshot!(
+        "consumed_generators",
+        serde_json::to_string_pretty(&findings).unwrap()
+    );
+}
+
+#[test]
+fn go_methods_and_unreadable_siblings_have_distinct_scopes() {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/query-reached-per-item/go-package/methods");
+    let source = std::fs::read_to_string(root.join("read.go")).unwrap();
+    let mut files = vec![("read.go".to_owned(), Some(source.into()), true)];
+    let ctx = ctx(&[], Unanalyzable::Advise);
+    let project = super::super::project_go_directory;
+    let clean = project(&files, &ctx);
+    assert!(clean.is_empty(), "{clean:#?}");
+    files.push(("missing_test.go".to_owned(), None, false));
+    assert!(project(&files, &ctx).is_empty());
+    files.push(("missing.go".to_owned(), None, false));
+    let findings = project(&files, &ctx);
+    assert_eq!(
+        findings
+            .iter()
+            .map(|f| f.import.as_deref())
+            .collect::<Vec<_>>(),
+        [Some("append"), Some("len")]
+    );
+    insta::assert_snapshot!(
+        "unreadable_sibling",
         serde_json::to_string_pretty(&findings).unwrap()
     );
 }

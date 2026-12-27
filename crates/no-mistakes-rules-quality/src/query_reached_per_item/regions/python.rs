@@ -137,8 +137,9 @@ impl<'a> Visitor<'a> for PythonVisitor {
                     self.visit_expr(value);
                 }
             }
+            Stmt::Assign(assign) => self.visit_assignment(assign),
             Stmt::For(stmt_for) => {
-                self.visit_expr(&stmt_for.iter);
+                self.visit_iterable(&stmt_for.iter, stmt_for.is_async);
                 self.loop_stack.push("for");
                 self.visit_expr(&stmt_for.target);
                 self.visit_body(&stmt_for.body);
@@ -163,8 +164,14 @@ impl<'a> Visitor<'a> for PythonVisitor {
                 if let Some(name) = self.fn_stack.last().filter(|_| !self.deferred_body) {
                     self.scan.generators.insert(name.clone());
                 }
-                walk_expr(self, expr);
+                if let Expr::YieldFrom(delegate) = expr {
+                    self.visit_iterable(&delegate.value, false);
+                } else {
+                    walk_expr(self, expr);
+                }
             }
+            Expr::Starred(star) => self.visit_iterable(&star.value, false),
+            Expr::Compare(compare) => self.visit_comparison(compare),
             Expr::Call(call) => self.visit_call(call, false),
             Expr::Await(expr) => match &*expr.value {
                 Expr::Call(call) => self.visit_call(call, true),

@@ -81,7 +81,10 @@ pub(super) fn declarations<'a>(
     let mut names = std::collections::HashSet::new();
     let mut nodes = vec![node];
     while let Some(node) = nodes.pop() {
-        if let Some(name) = syntax::function_name(node) {
+        // A Go method belongs to its receiver, never to the package namespace.
+        if let Some(name) = syntax::function_name(node)
+            .filter(|_| extension != "go" || node.kind() == "function_declaration")
+        {
             names.insert(super::text(name, source));
         }
         if extension == "go" {
@@ -122,18 +125,21 @@ pub(super) fn go_local(mut node: Node<'_>, source: &str, name: &str) -> bool {
         }
         // Look only at earlier declarations in the current scope. In particular,
         // a short declaration is still out of scope on its own right-hand side.
-        if children(parent)
+        if let Some(function) = children(parent)
             .take_while(|child| *child != node)
-            .any(|child| go_declares(child, source, name))
+            .filter_map(|child| go_declares(child, source, name))
+            .last()
         {
-            return true;
+            return !function;
         }
         node = parent;
     }
     false
 }
 
-fn go_declares(node: Node<'_>, source: &str, name: &str) -> bool {
+// A matching declaration shadows the package binding. An explicitly
+// function-typed value still needs the unknown callback policy.
+fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
     match node.kind() {
         "parameter_list"
         | "type_parameter_list"
@@ -141,12 +147,12 @@ fn go_declares(node: Node<'_>, source: &str, name: &str) -> bool {
         | "var_spec_list"
         | "const_declaration"
         | "type_declaration"
-        | "labeled_statement" => children(node).any(|child| go_declares(child, source, name)),
+        | "labeled_statement" => children(node).find_map(|child| go_declares(child, source, name)),
         "for_clause" => node
             .child_by_field_name("initializer")
-            .is_some_and(|init| go_declares(init, source, name)),
+            .and_then(|init| go_declares(init, source, name)),
         "short_var_declaration" | "range_clause" | "receive_statement" => {
-            go_left(node, "left", source, name)
+            go_left(node, "left", source, name).then_some(false)
         }
         "parameter_declaration"
         | "variadic_parameter_declaration"
@@ -159,9 +165,12 @@ fn go_declares(node: Node<'_>, source: &str, name: &str) -> bool {
             let found = node
                 .children_by_field_name("name", &mut cursor)
                 .any(|id| super::text(id, source) == name);
-            found
+            found.then(|| {
+                node.child_by_field_name("type")
+                    .is_some_and(|ty| ty.kind() == "function_type")
+            })
         }
-        _ => false,
+        _ => None,
     }
 }
 

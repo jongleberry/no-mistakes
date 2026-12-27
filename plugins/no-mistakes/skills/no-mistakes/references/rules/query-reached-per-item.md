@@ -746,7 +746,11 @@ containing only clean calls also stays clean.
   construction, but defers its body. Direct synchronous consumers such as
   `sum`, `any`, `all`, `list` or a known string's `join`, and positional
   expansion such as `gather(*(query(i) for i in ids))`, run
-  the body immediately. A shadowed consumer stays unproven.
+  the body immediately. For direct generator expressions, the rule also
+  follows `for` and comprehension sources, `yield from`, membership tests,
+  unpacking, single iterable arguments to `min` or `max`, a known list's
+  `extend`, and set and dictionary updates. Storing or returning a generator
+  leaves execution unproven, as does passing it to a shadowed consumer.
   Explicit iterator advances (`next`,
   `anext`) can resume unknown generator code. These and dynamic `exec` and
   `eval` calls remain unproven. Lambda parameters and assignment
@@ -762,7 +766,11 @@ containing only clean calls also stays clean.
   constant, variable or type passed as an argument alone does not imply
   a callback. Local bindings such as parameters and range variables take
   precedence over a package function of the same name in that scope.
-  A test file does not shadow production code. Formatting
+  A local declaration with an explicit function type can still represent
+  a callback. A Go method named `len` does not shadow the built-in.
+  When a sibling is unreadable, even if excluded from reports, ordinary
+  built-in calls in the directory stay unproven because that file could
+  shadow them. A test file does not shadow production code. Formatting
   and string operations stay clean. Calls through I/O packages such as
   `database/sql` and `net/http`, and higher-order calls such as
   `sort.Slice(items, store.Less)`, `strings.ContainsFunc` and `rand.Shuffle`,

@@ -50,9 +50,39 @@ impl<'a> Writes<'a> {
         }
     }
 
+    // An enclosing function can replace a module binding before a nested
+    // global reads it. An ordinary local shadow leaves the module untouched.
+    pub(super) fn nested_globals(&self, module: &mut Scope) {
+        for name in self.globals.intersection(&self.bound) {
+            module.remove(*name);
+        }
+    }
+
     pub(super) fn exclude_writes(&self, names: &mut Scope) {
         for target in &self.mutations {
-            names::hide_target(names, target);
+            // Only changes to the executor chain affect an earlier iteration.
+            // Connection settings such as autocommit leave the receiver intact.
+            let Expr::Attribute(attr) = target else {
+                continue;
+            };
+            if matches!(
+                attr.attr.as_str(),
+                "execute"
+                    | "executemany"
+                    | "cursor"
+                    | "connect"
+                    | "connection"
+                    | "db"
+                    | "transaction"
+            ) {
+                let mut owner = attr.value.as_ref();
+                while let Expr::Attribute(parent) = owner {
+                    owner = &parent.value;
+                }
+                if let Expr::Name(name) = owner {
+                    names.remove(name.id.as_str());
+                }
+            }
         }
         names.retain(|name, _| !self.bound.contains(name.as_str()));
     }

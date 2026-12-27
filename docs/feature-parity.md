@@ -1018,7 +1018,8 @@ Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 queries that pass bind arguments. Functions can use driver imports from the
 module, including a guarded import with no competing binding. A function-local
 declaration hides an outer name throughout the function. A receiver that can
-change on a previous loop iteration loses its proof. Django queries are
+change on a previous loop iteration loses its proof. Changing a connection
+setting such as `autocommit` leaves earlier calls visible. Django queries are
 checked through cursors obtained from
 `django.db.connection`, whether the code imports the connection or the database
 module directly or under an alias. A method named `cursor` alone gives no

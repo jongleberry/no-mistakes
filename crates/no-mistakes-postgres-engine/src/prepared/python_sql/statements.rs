@@ -30,10 +30,17 @@ impl Collector<'_> {
     ) {
         let mut deferred = Vec::new();
         self.block(body, names, None, &mut deferred);
+        let globals = module
+            .filter(|_| !deferred.is_empty())
+            .cloned()
+            .map(|mut names| {
+                writes.nested_globals(&mut names);
+                names
+            });
         for (function, mut local) in deferred {
             let module_position = module.is_none().then(|| function.range.start().to_u32());
             writes.inherit(&mut local, names, module_position);
-            let globals = module.unwrap_or(&local);
+            let globals = globals.as_ref().unwrap_or(&local);
             let mut inner = local.clone();
             let nested = Writes::collect(&function.body);
             nested.exclude_locals(&mut inner, globals);

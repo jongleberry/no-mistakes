@@ -104,7 +104,7 @@ fn python_receiver_binding_paths() {
         ("app/captures.py", &[]),
         ("controls/functions.py", &[6, 13, 27, 70]),
         ("controls/mutations.py", &[]),
-        ("controls/loops.py", &[6, 8, 10, 25]),
+        ("controls/loops.py", &[6, 8, 10, 25, 43, 50, 58]),
     ] {
         let source = std::fs::read_to_string(fixture.join(file)).unwrap();
         let (calls, _) = extract(&source, false).unwrap();

@@ -68,3 +68,11 @@ def outer_shadow(psycopg2):
     def use_module():
         global psycopg2
         psycopg2.connect("").cursor().execute("SELECT 11")
+
+def replace_global():
+    global psycopg2
+    import sqlite3 as psycopg2
+    def inner():
+        global psycopg2
+        psycopg2.connect("").cursor().execute("SELECT id FROM a OFFSET 23")
+    inner()

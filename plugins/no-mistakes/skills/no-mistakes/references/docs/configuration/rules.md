@@ -1294,7 +1294,9 @@ declarations select the outer binding. Calls on arbitrary parameters and
 receivers reassigned to an unknown value have no executor proof.
 
 Inside a loop, keep the receiver unchanged across iterations or establish it
-before the call on each iteration. A pattern capture can survive a failed
+before the call on each iteration. Changing `autocommit` after a query leaves
+the earlier call visible. Replacing `cursor.execute` can affect the next
+iteration. A pattern capture can survive a failed
 match guard, so choose a distinct name for the captured value.
 
 For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.

@@ -64,6 +64,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/linden-object-clean.spec.ts",
                 "specs/linnet-alias-clean.spec.ts",
                 "specs/linnet-clean.spec.ts",
+                "specs/mock-server.spec.ts",
                 "specs/namespace-native.spec.ts",
                 "specs/native-active.spec.ts",
                 "specs/oriole-alias-clean.spec.ts",

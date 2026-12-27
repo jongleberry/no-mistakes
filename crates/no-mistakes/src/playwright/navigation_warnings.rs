@@ -46,9 +46,18 @@ pub(crate) fn for_selection(
                 .insert(relative_path(root, &navigation.spec));
         }
     }
+    let suites = graph.playwright_navigations().uncertain_suites.iter()
+        .filter(|(path, _, _)| discovered.contains(path.as_path()))
+        .map(|(path, line, receiver)| Warning {
+            r#type: "playwright-navigation-unresolved".into(),
+            file: relative_path(root, path),
+            line: Some(*line),
+            message: format!("Cannot determine whether {receiver}.use changes the project page. Use a statically bound test and literal options."),
+        });
     specs
         .into_iter()
         .map(|((file, line), specs)| warning(file, line, &specs))
+        .chain(suites)
         .collect()
 }
 

@@ -9,13 +9,11 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
     let target = root.join("apps/web/src/runtime/value.ts");
     let cache = ImportResolutionCache::default();
     let key = ResolveKey {
-        paths_require_base_url_match: false,
         importing_file: Arc::from(importer),
         specifier: Arc::from("@runtime/value"),
     };
     cache.raw_entries.insert(key.clone(), Some(target.clone()));
     let classification_key = ClassificationKey {
-        paths_require_base_url_match: false,
         importing_file: Arc::clone(&key.importing_file),
         specifier: Arc::clone(&key.specifier),
         policy: ClassificationPolicy::Standard,
@@ -31,12 +29,6 @@ fn import_resolution_cache_clear_removes_raw_and_classified_entries() {
         },
     );
 
-    let mut projected = key.clone();
-    projected.paths_require_base_url_match = true;
-    let mut projected_classification = classification_key.clone();
-    projected_classification.paths_require_base_url_match = true;
-    assert!(!cache.raw_entries.contains_key(&projected));
-    assert!(!cache.final_entries.contains_key(&projected_classification));
     cache.clear();
 
     assert!(cache.raw_entries.get(&key).is_none());
@@ -48,15 +40,16 @@ fn classification_keys_include_workspace_projection() {
     let workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let other_workspace = crate::workspace_resolution::IndexedWorkspaceMap::default();
     let key = ClassificationKey {
-        paths_require_base_url_match: false,
         importing_file: Arc::from(Path::new("src/a.ts")),
         specifier: Arc::from("./b"),
         policy: ClassificationPolicy::Standard,
         load: crate::workspace_resolution::WorkspaceLoadKind::Import,
         workspace: workspace.projection_key(),
     };
-    let mut other = key.clone();
-    other.workspace = other_workspace.projection_key();
+    let other = ClassificationKey {
+        workspace: other_workspace.projection_key(),
+        ..key.clone()
+    };
 
     assert_ne!(key, other);
 }
@@ -64,13 +57,14 @@ fn classification_keys_include_workspace_projection() {
 #[test]
 fn interned_resolve_keys_hit_shared_cache() {
     let interner = crate::path_interner::PathInterner::new();
-    let key = |path: &str| ResolveKey {
-        paths_require_base_url_match: false,
-        importing_file: interner.intern_path(path),
+    let first = ResolveKey {
+        importing_file: interner.intern_path("src/a.ts"),
         specifier: interner.intern_str("./b"),
     };
-    let first = key("src/a.ts");
-    let second = key("src/./a.ts");
+    let second = ResolveKey {
+        importing_file: interner.intern_path("src/./a.ts"),
+        specifier: interner.intern_str("./b"),
+    };
     assert!(Arc::ptr_eq(&first.importing_file, &second.importing_file));
     assert_eq!(first, second);
 
@@ -82,21 +76,22 @@ fn interned_resolve_keys_hit_shared_cache() {
 #[test]
 fn local_arc_resolve_keys_match_interned_keys_by_path_bytes() {
     let interner = crate::path_interner::PathInterner::new();
-    let lookup = ResolveKey {
-        paths_require_base_url_match: false,
+    let lookup_key = ResolveKey {
         importing_file: interner.intern_path("src/./a.ts"),
         specifier: interner.intern_str("./b"),
     };
     let local = ResolveKey {
-        paths_require_base_url_match: false,
         importing_file: Arc::from(normalize_path(Path::new("src/a.ts"))),
         specifier: Arc::from("./b"),
     };
-    assert!(!Arc::ptr_eq(&lookup.importing_file, &local.importing_file));
-    assert_eq!(lookup, local);
+    assert!(!Arc::ptr_eq(
+        &lookup_key.importing_file,
+        &local.importing_file
+    ));
+    assert_eq!(lookup_key, local);
 
     let cache = ImportResolutionCache::default();
-    cache.raw_entries.insert(lookup, None);
+    cache.raw_entries.insert(lookup_key, None);
     assert!(cache.raw_entries.get(&local).is_some());
 }
 
@@ -111,37 +106,52 @@ pub(super) fn fixture(name: &str) -> PathBuf {
         .join(name)
 }
 
-fn tsconfig_fixture(name: &str) -> PathBuf {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig");
-    normalize_path(&root.join(name))
-}
-
 pub(super) fn workspace_tsconfig_fixture() -> PathBuf {
-    tsconfig_fixture("workspace-resolution")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/workspace-resolution"),
+    )
 }
 
 pub(super) fn absolute_glob_rules_fixture() -> PathBuf {
-    tsconfig_fixture("absolute-glob-rules")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/absolute-glob-rules"),
+    )
 }
 
 pub(super) fn exact_include_files_fixture() -> PathBuf {
-    tsconfig_fixture("exact-include-files")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/exact-include-files"),
+    )
 }
 
 pub(super) fn include_config_directory_fixture() -> PathBuf {
-    tsconfig_fixture("include-config-directory")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/include-config-directory"),
+    )
 }
 
 pub(super) fn bracket_config_directory_fixture() -> PathBuf {
-    tsconfig_fixture("bracket-config-directory")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/bracket-config-directory"),
+    )
 }
 
 pub(super) fn trailing_directory_include_tsconfig_fixture() -> PathBuf {
-    tsconfig_fixture("trailing-directory-include")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../fixtures/tsconfig/trailing-directory-include"),
+    )
 }
 
 pub(super) fn paths_precedence_tsconfig_fixture() -> PathBuf {
-    tsconfig_fixture("paths-precedence")
+    normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../fixtures/tsconfig/paths-precedence"),
+    )
 }
 
 #[test]

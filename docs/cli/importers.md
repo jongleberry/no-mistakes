@@ -23,8 +23,8 @@ importer.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/importers.md)
 
-A nested project's `baseUrl` can resolve a bare name for its callers.
-If a nested `paths` mapping shadows that file, the mapped file gets the edge.
-Aliases that have no matching file under `baseUrl` stay scoped to root and
-workspace projects.
+A nested project's `baseUrl` and effective `paths` apply together. An alias
+can point outside the base directory even when no file under it matches the
+specifier. Relative targets inherited through `extends` use the nested
+`baseUrl`. A root alias that does not apply to the caller adds no edge.
 An explicit `--tsconfig` selects one configuration for all callers.

@@ -85,14 +85,17 @@ fn covering_imports_honor_paths_before_the_nested_base_url() {
 
 #[test]
 fn covering_imports_keep_inherited_root_paths_alongside_the_nested_base_url() {
-    for target in ["shared/amber.ts", "reef/coral.ts"] {
-        let mut query = args(target, false);
-        query.root = Some(importers_fixture_root("amber-inheritance"));
-        assert_eq!(
-            compute(&query).unwrap().direct_importers,
-            ["reef/reader.ts"]
-        );
-    }
+    let mut query = args("shared/amber.ts", false);
+    query.root = Some(importers_fixture_root("amber-inheritance"));
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["lagoon/reader.ts", "reef/reader.ts"]
+    );
+    query.file = "reef/coral.ts".into();
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["reef/reader.ts"]
+    );
 }
 
 #[test]
@@ -218,9 +221,7 @@ fn tests_flag_does_not_broaden_direct_importers_to_runner_scoped_aliases() {
 }
 
 #[test]
-fn target_reexport_tsconfig_does_not_broaden_ordinary_importers() {
-    // `exports-of` may resolve aliases from its nested target tsconfig, but
-    // ordinary reverse edges remain rooted in the root/workspace catalog.
+fn covering_imports_use_the_nested_alias_for_imports_and_reexports() {
     let fixture =
         crate::codebase::queries::test_support::materialize_root_fixture("nested-target-alias");
     let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
@@ -234,8 +235,11 @@ fn target_reexport_tsconfig_does_not_broaden_ordinary_importers() {
     })
     .unwrap();
 
-    assert!(report.direct_importers.is_empty());
-    assert_eq!(report.dependents_count, 0);
+    assert_eq!(
+        report.direct_importers,
+        ["nested/src/alias-consumer.ts", "nested/src/barrel.ts"]
+    );
+    assert_eq!(report.dependents_count, 2);
 }
 
 #[test]

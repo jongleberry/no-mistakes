@@ -4,6 +4,10 @@ A signature change can break callers even when imports stay the same. Each
 matching call identifies its location and, where known, the enclosing caller,
 argument count, spreads and coarse argument shapes.
 
+A TypeScript caller can reach an exported function through a nested project's
+`paths` mapping even when the target lies outside its `baseUrl`. A root alias
+that does not apply to the caller cannot establish a call site.
+
 TypeScript assertions and `satisfies` preserve the identity of an exported
 arrow or function expression. For example, calls to `export const paint =
 ((shade: string) => shade) as Paint` still appear under `paint`.

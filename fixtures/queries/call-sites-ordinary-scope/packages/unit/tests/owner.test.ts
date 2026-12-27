@@ -1,3 +1,3 @@
 import { subject } from '@unit/subject'
-// Only the runner catalog owns this alias; ordinary call-sites cannot resolve it.
+// The nested baseUrl and paths apply in both ordinary and runner reports.
 subject('runner alias')

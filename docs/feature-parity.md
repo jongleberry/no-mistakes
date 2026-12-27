@@ -21,12 +21,12 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby, Java and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Go and Python
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Java, Go and Python
 complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
@@ -34,6 +34,9 @@ JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff
 Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
 tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
+
+Java files expose the same per-function `complexity` and LCOV-based `crap`
+findings in CLI and async Node check reports.
 
 The PostgreSQL statement family also checks configured Rust SQLx functions
 and inline SQLx query macros through CLI `check` and async Node `check()`. Bounded statements, explicit columns,

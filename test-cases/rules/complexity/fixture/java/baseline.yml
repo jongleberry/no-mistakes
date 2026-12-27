@@ -1,0 +1,6 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: [Pricing.java, Case.java]
+    options: { max: 1, baselineFile: baseline.json }

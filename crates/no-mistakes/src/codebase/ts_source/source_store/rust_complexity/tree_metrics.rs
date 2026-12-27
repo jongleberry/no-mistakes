@@ -1,3 +1,4 @@
+mod java;
 mod php;
 mod ruby;
 use super::{native, FunctionComplexity, Path, SourceStore};
@@ -31,6 +32,7 @@ pub(super) fn collect(
     let event = match path.extension().and_then(|ext| ext.to_str()) {
         Some("php") => php::event,
         Some("rb") => ruby::event,
+        Some("java") => java::event,
         _ => event,
     };
     let mut scope = Vec::<String>::new();
@@ -51,7 +53,13 @@ pub(super) fn collect(
         match event(node, source) {
             Event::Skip => continue,
             Event::Namespace(prefix) => namespace = prefix,
-            Event::Enter(name) => scope.push(name),
+            Event::Enter(name) => {
+                scope.push(name);
+                // Ruby class bodies and superclass expressions execute immediately.
+                if !file.ends_with(".rb") {
+                    owner = None;
+                }
+            }
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());

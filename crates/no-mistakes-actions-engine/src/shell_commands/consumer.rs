@@ -45,7 +45,7 @@ pub(super) fn feeds_shell(source: &Text, node: Node<'_>, depth: usize) -> bool {
 }
 
 /// A shell reads its input without `-c` and without a script file to run.
-fn shell_reads_input(args: &[Word]) -> bool {
+pub(super) fn shell_reads_input(args: &[Word]) -> bool {
     let mut from_input = false;
     let mut args = args.iter();
     while let Some(word) = args.next() {

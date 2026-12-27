@@ -103,7 +103,10 @@ fn build_report_and_relationships(
         let imported = super::hono_imports::imported_routes(
             root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
         );
-        for site in file_facts.routes.iter().chain(&imported) {
+        let express = super::mounts::express::routes(
+            root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
+        );
+        for site in file_facts.routes.iter().chain(&imported).chain(&express) {
             for route in expand_site(root, site, facts, &mounts) {
                 let relationship = RelationshipEdge {
                     from: RelationshipNode::File(crate::config::resolve(

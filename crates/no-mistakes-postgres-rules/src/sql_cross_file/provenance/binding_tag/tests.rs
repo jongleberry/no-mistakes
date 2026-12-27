@@ -218,3 +218,64 @@ fn plain_literal_calls_share_the_tag_shape_without_interpolations() {
         facts.value_flow.bindings.clone()
     ));
 }
+
+#[test]
+fn cross_file_member_tags_share_the_write_proof() {
+    use crate::sql_cross_file::fixtures::collect_ts_facts;
+    use crate::sql_fragment_escape::tags::{is_fragment_binding, TagFacts};
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres-facts/embedded/member-cross-file.ts");
+    let ts = Arc::new(
+        collect_ts_facts(std::slice::from_ref(&path))
+            .remove(&path)
+            .unwrap(),
+    );
+    let mut facts = CheckFactMap::default();
+    facts.files.push(path.clone());
+    facts.ts.insert(
+        path.clone(),
+        Arc::new(CheckFileFacts {
+            ts: ts.clone(),
+            ..Default::default()
+        }),
+    );
+    let bindings = Bindings::new(&facts);
+    let view = TagFacts {
+        imported_bindings: &ts.imported_bindings,
+        value_flow: &ts.value_flow,
+    };
+    for (name, member) in [
+        ("direct", "unsafe"),
+        ("parent", "tools.sql"),
+        ("viaAlias", "nested.raw"),
+        ("computed", "dynamic.sql"),
+        ("stable", "nested.stable"),
+    ] {
+        let tags = [no_mistakes_postgres_engine::TrustedSqlTag {
+            module: "@example/db".into(),
+            name: format!("sql.{member}"),
+        }];
+        let binding = ts
+            .value_flow
+            .bindings
+            .iter()
+            .find(|b| b.name == name)
+            .unwrap();
+        let call = ts
+            .value_flow
+            .calls
+            .iter()
+            .find(|c| c.source_callee == format!("tag.{member}"))
+            .unwrap();
+        assert_eq!(
+            super::is_parameterized_tag(&bindings, &path, call, &tags),
+            name == "stable",
+            "{name}"
+        );
+        assert_eq!(
+            is_fragment_binding(view, &tags, binding),
+            name == "stable",
+            "{name}"
+        );
+    }
+}

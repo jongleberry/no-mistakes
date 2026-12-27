@@ -15,7 +15,7 @@ pub(super) fn fixture(name: &str) -> PathBuf {
         .join("fixture")
 }
 
-fn root_fixture(name: &str) -> PathBuf {
+pub(super) fn root_fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))
         .join("../../fixtures/server-routes")
         .join(name)

@@ -17,13 +17,18 @@ pub(super) fn collect(
     }
     let forwarders = modules::forwarders(module_bindings, program, semantic);
     crate::diagnostics::hot_files::with_file(path, || {
-        extract_import_facts_with_forwarders(
+        let mut facts = extract_import_facts_with_forwarders(
             program,
             source,
             plan,
             (context, path),
             forwarders,
             mapper::binding_spans(semantic, mapper_bindings_needed),
-        )
+        );
+        no_mistakes_postgres_engine::query_annotation::mark_member_tags(
+            program,
+            &mut facts.value_flow,
+        );
+        facts
     })
 }

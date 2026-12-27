@@ -25,6 +25,7 @@ export interface PostgresLockReasonOptions {
   /** Structured executor option properties whose values select an executor override, such as `{ name: "query" }` for `{ query: tx }`. */
   executorOptions?: { name: string }[];
   /** Trusted tagged template helpers whose interpolated SQL is scanned. */
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   /** Which argument of a function from `importSpecifier` is SQL, counted from zero; without `statementArgument`, none is. */
   libraryFunctions?: { name: string; statementArgument?: number }[];

@@ -118,7 +118,7 @@ fn registration_binding<'a>(
             "fail" | "fixme" => playwright_only = true,
             "todo" => todo = true,
             modifier @ ("if" | "todoIf" | "skipIf" | "runIf" | "each" | "for") if curried => {
-                factory = Some(modifier)
+                factory = Some(modifier);
             }
             "describe" if !describe => describe = true,
             _ => return None,

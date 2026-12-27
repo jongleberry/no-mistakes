@@ -6,7 +6,7 @@ use exec::{shell_exit, ShellExit};
 mod exec;
 mod returning;
 mod state;
-use crate::shell_commands::Command;
+use crate::shell_commands::{Command, FunctionDefinition};
 use rustc_hash::FxHashMap;
 use state::ShellTermination;
 
@@ -24,7 +24,10 @@ pub(in crate::container_image_policy::workflow::run) struct TerminationStates {
 }
 
 impl TerminationStates {
-    pub(in crate::container_image_policy::workflow::run) fn new(commands: &[Command]) -> Self {
+    pub(in crate::container_image_policy::workflow::run) fn new(
+        commands: &[Command],
+        functions: &[FunctionDefinition],
+    ) -> Self {
         let mut states = Self {
             reachability: vec![Reachability::Reachable; commands.len()],
             after: vec![Reachability::Reachable; commands.len()],
@@ -47,7 +50,7 @@ impl TerminationStates {
                 &mut returned,
             ));
             returning::apply(commands, command, &mut returned);
-            if let Some(reachability) = exit_reachability(commands, command) {
+            if let Some(reachability) = exit_reachability(commands, command, functions, position) {
                 shell.write(command.subshell_scope, reachability);
             }
             states.after[index] = shell.current().max(returning::before(
@@ -129,8 +132,13 @@ impl TerminationStates {
     }
 }
 
-fn exit_reachability(commands: &[Command], command: &Command) -> Option<Reachability> {
-    let shell_exit = shell_exit(command)?;
+fn exit_reachability(
+    commands: &[Command],
+    command: &Command,
+    functions: &[FunctionDefinition],
+    position: usize,
+) -> Option<Reachability> {
+    let shell_exit = shell_exit(command, functions, position)?;
     if command.in_command_substitution
         || command.in_process_substitution
         || command.pipeline.is_some()

@@ -1,7 +1,7 @@
 //! Shell replacement through `exec`.
 
 use crate::container_image_policy::workflow::run::binding_updates::builtin_target_index;
-use crate::shell_commands::Command;
+use crate::shell_commands::{Command, FunctionDefinition};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(super) enum ShellExit {
@@ -9,14 +9,25 @@ pub(super) enum ShellExit {
     Possible,
 }
 
-pub(super) fn shell_exit(command: &Command) -> Option<ShellExit> {
+pub(super) fn shell_exit(
+    command: &Command,
+    functions: &[FunctionDefinition],
+    position: usize,
+) -> Option<ShellExit> {
     let target = builtin_target_index(command)?;
     let word = command.words.get(target)?;
+    if !matches!(word.text(), "exit" | "exec") {
+        return None;
+    }
+    if target == 0
+        && functions
+            .iter()
+            .any(|function| function.name == word.text() && function.end <= position)
+    {
+        return Some(ShellExit::Possible);
+    }
     if word.text() == "exit" {
         return Some(ShellExit::Definite);
-    }
-    if word.text() != "exec" {
-        return None;
     }
     exec_shell_exit(command, target + 1)
 }

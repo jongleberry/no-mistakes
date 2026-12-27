@@ -21,7 +21,7 @@ pub(in crate::container_image_policy::workflow::run) fn collect_builds(
     };
     let env = env::literal_env(context.document, step);
     let expanded_scripts = super::unread::ExpandedScripts::new(&script);
-    let termination = super::certainty::TerminationStates::new(&script.commands);
+    let termination = super::certainty::TerminationStates::new(&script.commands, &script.functions);
     let docker_shadowing = super::function_shadows::DockerShadowing::new(&script.functions);
     let mut removal = false;
     let mut visit = |command_index: usize, effective: &FxHashMap<String, String>| {

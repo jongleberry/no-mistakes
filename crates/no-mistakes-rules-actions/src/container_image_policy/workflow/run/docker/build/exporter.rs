@@ -11,16 +11,26 @@ pub(in crate::container_image_policy::workflow::run) enum LocalWrite {
 pub(super) struct Exporters {
     explicit: bool,
     docker: bool,
+    load: Load,
     unknown: bool,
+}
+
+#[derive(Default, PartialEq, Eq)]
+enum Load {
+    #[default]
+    Unset,
+    Enabled,
+    Disabled,
+    Unknown,
 }
 
 impl Exporters {
     pub(super) fn load(&mut self, value: Option<&str>) {
-        match boolean(value) {
-            Some(true) => self.docker = true,
-            Some(false) => {}
-            None => self.unknown = true,
-        }
+        self.load = match boolean(value) {
+            Some(true) => Load::Enabled,
+            Some(false) => Load::Disabled,
+            None => Load::Unknown,
+        };
     }
 
     pub(super) fn push(&mut self, value: Option<&str>) {
@@ -43,10 +53,10 @@ impl Exporters {
     }
 
     pub(super) fn finish(self, default_write: LocalWrite) -> LocalWrite {
-        if self.docker {
+        if self.docker || self.load == Load::Enabled {
             return LocalWrite::Yes;
         }
-        if self.unknown {
+        if self.unknown || self.load == Load::Unknown {
             return LocalWrite::Unknown;
         }
         if self.explicit {

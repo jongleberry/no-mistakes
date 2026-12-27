@@ -1,6 +1,9 @@
 //! Runtime shell-option writes applied in source order.
 
-use super::{command_backgrounded, command_definitely_runs, command_start, shell_scope};
+use super::{
+    command_backgrounded, command_definitely_runs, command_start, shell_scope, Reachability,
+    TerminationStates,
+};
 use crate::container_image_policy::workflow::run::binding_updates::builtin_target_index;
 use crate::shell_commands::{Command, Word};
 use rustc_hash::FxHashMap;
@@ -21,7 +24,10 @@ pub(in crate::container_image_policy::workflow::run) struct ShellOptionStates {
 }
 
 impl ShellOptionStates {
-    pub(in crate::container_image_policy::workflow::run) fn new(commands: &[Command]) -> Self {
+    pub(in crate::container_image_policy::workflow::run) fn new(
+        commands: &[Command],
+        termination: &TerminationStates,
+    ) -> Self {
         let mut states = Self {
             errexit_disabled: vec![false; commands.len()],
             pipefail: vec![None; commands.len()],
@@ -40,9 +46,13 @@ impl ShellOptionStates {
             let pipefail_shell = pipefail_shells.entry(boundary).or_default();
             pipefail_shell.expire_before(position);
             expire_noexec_path(commands, command, boundary, &mut noexec_shells, position);
+            let reachability = termination.reachability_before(commands, index);
             states.errexit_disabled[index] = errexit_disabled;
             states.pipefail[index] = pipefail_shell.current();
             states.noexec[index] = noexec_active(commands, command, &noexec_shells);
+            if reachability == Reachability::Unreachable {
+                continue;
+            }
             if disables_errexit(command) {
                 errexit_disabled = true;
             }
@@ -52,13 +62,20 @@ impl ShellOptionStates {
                 let before = noexec_shell.current();
                 noexec_shell.write(
                     command.subshell_scope,
-                    before.advance(write, definite_write(commands, command)),
+                    before.advance(
+                        write,
+                        definite_write(commands, command)
+                            && reachability == Reachability::Reachable,
+                    ),
                 );
             }
             let Some(write) = pipefail_write(command) else {
                 continue;
             };
-            if write && !command_definitely_runs(commands, command) {
+            if write
+                && (!command_definitely_runs(commands, command)
+                    || reachability != Reachability::Reachable)
+            {
                 continue;
             }
             if isolated_option_write(commands, command) {

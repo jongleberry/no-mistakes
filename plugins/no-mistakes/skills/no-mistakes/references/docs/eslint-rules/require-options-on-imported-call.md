@@ -295,7 +295,8 @@ await send(request, { agent }, extra); // tooManyArguments
   to flag `{ mode: "quiet", delay: 2 }`. Remove `delay` for quiet mode.
   A ternary value can trigger the check in either arm. Inline object spreads,
   including ternaries and `flag && { delay }`, contribute possible siblings.
-  The check tries up to 32 distinct guards, one at a time. It skips conflicts
+  The check tries up to 32 simple flags or strict comparisons against literals,
+  one at a time. It skips unresolved compound tests and conflicts
   that would require assuming multiple unrelated guards together. Repeated
   member reads can invoke getters, so use a local `const` to share their value.
   Unknown spreads and dynamic keys invalidate earlier evidence. An entry's

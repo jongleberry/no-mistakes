@@ -15,30 +15,8 @@ const PRESENT = 2;
 const UNTOUCHED = 4;
 const MAX_GUARDS = 32;
 
-// Only share tests that avoid calls, getters and implicit coercion. A member
-// expression can return a different getter result on each evaluation.
-function canShareGuard(expression, sourceCode) {
-  const node = unwrapExpression(expression);
-  switch (node.type) {
-    case "Identifier":
-      return hasStableReads(node, sourceCode);
-    case "ThisExpression":
-    case "Literal":
-      return true;
-    case "LogicalExpression":
-    case "BinaryExpression":
-      return (
-        ["&&", "||", "??", "===", "!=="].includes(node.operator) &&
-        canShareGuard(node.left, sourceCode) &&
-        canShareGuard(node.right, sourceCode)
-      );
-    case "UnaryExpression":
-      return node.operator === "!" && canShareGuard(node.argument, sourceCode);
-    default:
-      return false;
-  }
-}
-
+// Never assume that an arbitrary expression can take either branch. For
+// example, two comparisons in a conjunction may exclude one another.
 function guardOf(test, sourceCode) {
   const node = unwrapExpression(test);
   if (node.type === "UnaryExpression" && node.operator === "!") {
@@ -47,14 +25,24 @@ function guardOf(test, sourceCode) {
   }
   const truth = guardTruth(node, sourceCode);
   if (truth !== null) return { positive: truth };
-  if (!canShareGuard(node, sourceCode)) return { key: node, positive: true };
-  if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)) {
-    const operands = [node.left, node.right].map((operand) =>
-      sourceCode.getText(unwrapExpression(operand)),
-    );
-    return { key: JSON.stringify(operands), positive: node.operator === "===" };
+  if (node.type === "Identifier" && hasStableReads(node, sourceCode)) {
+    return { key: node.name, positive: true };
   }
-  return { key: "test:" + sourceCode.getText(node), positive: true };
+  if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)) {
+    const left = unwrapExpression(node.left);
+    const right = unwrapExpression(node.right);
+    const [name, value] = left.type === "Identifier" ? [left, right] : [right, left];
+    if (
+      name.type === "Identifier" &&
+      value.type === "Literal" &&
+      !value.regex &&
+      typeof value.value !== "bigint" &&
+      hasStableReads(name, sourceCode)
+    ) {
+      return { key: JSON.stringify([name.name, value.value]), positive: node.operator === "===" };
+    }
+  }
+  return { key: null };
 }
 
 // Evaluate once without assumptions, then with each guard true and false.
@@ -68,6 +56,7 @@ function hasStandaloneConflict(object, entry, sourceCode) {
     if (!guards.has(test)) guards.set(test, guardOf(test, sourceCode));
     const { key, positive } = guards.get(test);
     if (key === undefined) return positive ? yes() : no();
+    if (key === null) return yes() & no();
     if (keys.size < MAX_GUARDS) keys.add(key);
     if (assumed?.key === key) return assumed.value === positive ? yes() : no();
     return yes() & no();

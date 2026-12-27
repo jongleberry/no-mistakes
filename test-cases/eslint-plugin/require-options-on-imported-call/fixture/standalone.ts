@@ -30,7 +30,7 @@ const comparison = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" &&
 const distinct = { ...(kind === "a" && { mode: "quiet" }), ...(kind === "b" && { delay }) };
 const compound = { mode: flag && ready ? "quiet" : "normal", ...(!(flag && ready) && { delay }) };
 // These guards agree, so both options can be present.
-const matching = { mode: flag && ready ? "quiet" : "normal", ...((flag && ready) && { delay }) };
+const matching = { mode: ready ? "quiet" : "normal", ...(!ready ? {} : { delay }) };
 const sameKind = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" ? {} : { delay }) };
 
 // Repeated expressions that can change state are independent evaluations.
@@ -83,3 +83,11 @@ const useUndefined = { mode: (undefined ?? true) ? "normal" : "quiet", delay };
 const either = { mode: ((flag ? 0 : null) ?? false) ? "quiet" : "normal", delay };
 const infinity = { mode: Infinity ? "normal" : "quiet", delay };
 const notNumber = { mode: (NaN ?? true) ? "quiet" : "normal", delay };
+function impossible(kind: string, on: boolean) {
+  const both = kind === "a" && kind === "b";
+  const direct = { mode: kind === "a" && kind === "b" ? "quiet" : "normal", delay };
+  const indirect = { mode: both ? "quiet" : "normal", delay };
+  const inverted = { mode: on && !on ? "quiet" : "normal", delay };
+  const always = { mode: on || !on ? "normal" : "quiet", delay };
+  return [direct, indirect, inverted, always];
+}

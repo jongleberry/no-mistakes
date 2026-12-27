@@ -27,7 +27,12 @@ function hasLaterWrite(variable) {
 
 function hasStableReads(identifier, sourceCode) {
   const variable = findVariable(sourceCode, identifier);
-  if (variable) return !hasLaterWrite(variable);
+  if (variable) {
+    if (hasLaterWrite(variable)) return false;
+    // An initializer can hide a contradictory condition behind a name.
+    const init = unwrapExpression(variable.defs[0]?.node?.init);
+    return !init || ["CallExpression", "MemberExpression"].includes(init.type);
+  }
   // Undeclared globals have no binding. Their reads and writes propagate to
   // the outermost scope as unresolved references.
   let scope = sourceCode.getScope(identifier);

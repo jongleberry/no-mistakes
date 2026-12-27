@@ -88,13 +88,17 @@ impl Bases {
                     Stmt::ClassDef(_) => {}
                     Stmt::Expr(expr) if expr.value.is_string_literal_expr() => {}
                     Stmt::FunctionDef(f)
-                        if f.decorator_list.is_empty() && f.name.as_str() != name => {}
+                        if f.decorator_list.is_empty() && f.name.as_str() != name =>
+                    {
+                        cases.shadow(f.name.as_str())
+                    }
                     _ => return true,
                 }
                 let Stmt::ClassDef(class) = stmt else {
                     continue;
                 };
                 if class.name.as_str() != name {
+                    cases.shadow(class.name.as_str());
                     continue;
                 }
                 if found

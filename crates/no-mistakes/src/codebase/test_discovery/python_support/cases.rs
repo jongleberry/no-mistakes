@@ -10,6 +10,12 @@ pub(super) struct Cases {
 }
 
 impl Cases {
+    pub(super) fn shadow(&mut self, name: &str) {
+        self.modules.remove(name);
+        self.cases.remove(name);
+        self.project.remove(name);
+    }
+
     pub(super) fn import(&mut self, stmt: &Stmt, local: &dyn Fn(&str) -> bool) {
         let (module, aliases, relative) = match stmt {
             Stmt::Import(import) => ("", &import.names, false),
@@ -29,6 +35,7 @@ impl Cases {
                 name
             };
             let bound = alias.asname.as_ref().map_or(name, |id| id.as_str());
+            self.shadow(bound);
             let root = if module.is_empty() { name } else { module };
             if relative || local(root.split('.').next().unwrap_or_default()) {
                 let level = match stmt {

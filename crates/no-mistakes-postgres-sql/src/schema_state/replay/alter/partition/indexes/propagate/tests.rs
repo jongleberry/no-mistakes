@@ -24,6 +24,7 @@ fn propagation_reuses_namespace_evidence_until_invalidated() {
         "measurement_indexes.sql",
         facts.ddl_facts(),
         0,
+        false,
     );
     let children = partition_children(&state);
     let mut occupied = OccupiedIndexNames::default();

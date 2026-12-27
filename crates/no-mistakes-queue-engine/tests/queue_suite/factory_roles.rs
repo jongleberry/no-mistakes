@@ -67,3 +67,54 @@ fn configured_factory_roles_resolve_aliases_and_name_dead_jobs() {
         report.diagnostics
     );
 }
+
+#[test]
+fn factory_implementations_leave_one_site_per_call() {
+    let report = analyze_project(&fixture("factory-implementations"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{report:#?}");
+    assert!(report.check.is_empty(), "{report:#?}");
+    assert_eq!(report.producers.len(), 1);
+    assert_eq!(report.workers.len(), 1);
+    assert_eq!(report.producers[0].file, "src/use.ts");
+    assert_eq!(report.producers[0].job.as_deref(), Some("welcome"));
+    assert_eq!(report.workers[0].file, "src/use.ts");
+    assert!(
+        report
+            .edges
+            .iter()
+            .any(|edge| { edge.from == "src/use.ts" && edge.to == "src/queue.ts#welcome" }),
+        "{report:#?}"
+    );
+}
+
+#[test]
+fn factory_implementations_preserve_unresolved_sites() {
+    let report = analyze_project(&fixture("factory-implementation-controls"), None, &[]).unwrap();
+    assert!(
+        report.check.iter().any(|finding| {
+            finding.kind == "debounce-ttl"
+                && finding.file == "src/wrappers.ts"
+                && finding.line == 10
+        }),
+        "{report:#?}"
+    );
+    let mut sites = report
+        .diagnostics
+        .iter()
+        .map(|note| (note.file.as_str(), note.line))
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            ("src/use.ts", 5),       // Dynamic imported worker call.
+            ("src/use.ts", 6),       // Dynamic imported enqueue call.
+            ("src/use.ts", 10),      // Private lookalike.
+            ("src/wrappers.ts", 7),  // Shadowed receiver.
+            ("src/wrappers.ts", 9),  // Separate nested operation.
+            ("src/wrappers.ts", 14), // Different processor.
+            ("src/wrappers.ts", 20), // Reassigned job.
+        ],
+        "{report:#?}"
+    );
+}

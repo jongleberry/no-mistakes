@@ -17,6 +17,7 @@ use std::path::Path;
 
 mod bindings;
 mod enqueue_calls;
+pub(super) mod forwarding;
 mod helpers;
 mod import_reference;
 mod owners;
@@ -48,6 +49,7 @@ pub(super) struct QueueVisitor<'a> {
     pub queue_name_index: HashMap<String, usize>,
     pub wrapper_mutations: super::enqueue_wrapper::Mutations,
     pub wrapper_factories: super::enqueue_wrapper::Factories<'a>,
+    pub forwarding: FxHashMap<u32, forwarding::Forwarding>,
     pub enqueue_factories: HashMap<String, (usize, usize, Option<usize>)>,
     pub worker_factories: HashMap<String, (usize, usize)>,
     pub scheduler_factories: FxHashMap<SymbolId, usize>,
@@ -119,12 +121,10 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_factory::note_export(self, decl);
         walk::walk_export_named_declaration(self, decl);
     }
-
     fn visit_export_from_declaration(&mut self, decl: &ExportFromDeclaration<'a>) {
         super::extract_factory::note_export_from(self, decl);
         walk::walk_export_from_declaration(self, decl);
     }
-
     fn visit_export_all_declaration(&mut self, decl: &ExportAllDeclaration<'a>) {
         super::extract_factory::note_export_all(self, decl);
         walk::walk_export_all_declaration(self, decl);

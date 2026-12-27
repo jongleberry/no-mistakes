@@ -27,6 +27,14 @@ proven can make them fail, and one that has accepted the gap can hide them. It i
 separate from the top-level setting because a project can be strict about its
 queues before the rest of its code is ready.
 
+## Queue factory calls
+
+A queue wrapper can serve many jobs. When a configured worker or positional
+enqueue factory forwards its parameters directly, the imported calls identify
+the jobs and queues. Reporting the generic parameters as unresolved would add
+a warning even when every call is known. A call with a dynamic name still
+gets a warning at the call site.
+
 ## Defaults set by a queue factory
 
 Many projects create their queues through one function that sets retries and

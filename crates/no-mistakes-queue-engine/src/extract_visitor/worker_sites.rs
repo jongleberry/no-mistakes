@@ -15,7 +15,9 @@ type Name = (Option<String>, Option<String>);
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_constructed_worker(&mut self, new_expr: &NewExpression<'a>) {
-        if !self.is_worker_constructor(&new_expr.callee) {
+        if !self.is_worker_constructor(&new_expr.callee)
+            || self.forwards_worker(&new_expr.arguments)
+        {
             return;
         }
         let start = new_expr.span.start;

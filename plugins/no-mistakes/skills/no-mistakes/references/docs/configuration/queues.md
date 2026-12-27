@@ -68,6 +68,12 @@ positional enqueue factory records a producer at the wrapper call. `options`
 is the argument index of that call's options object; self-dedup, debounce, invalid
 jobId, and mixed-priority checks read it the same way they read `queue.add`'s third argument.
 
+For a directly exported function or `const` function, forward the configured
+positions unchanged to `new Worker(name, processor)` or `queue.add(job, data)`.
+These operations count at the imported factory calls. Check those calls for
+unresolved names. A shadowed or reassigned parameter, a different processor,
+or a nested function keeps its own site.
+
 `jobScheduler` names a wrapper that registers a repeated job. `template` is the argument
 index of the job template. [`queues check`](../cli/queues-check.md) reads that
 argument the same way it reads the third argument of `upsertJobScheduler`.

@@ -42,7 +42,7 @@ struct Reader<'a> {
     active_calls: std::collections::BTreeSet<usize>,
     call_names: Vec<String>,
     deferred: Vec<Deferred<'a>>,
-    exits: Vec<Exits>,
+    exits: Vec<Exits<'a>>,
     scopes: Vec<Scope>,
     path: &'a Path,
     package: Option<&'a str>,

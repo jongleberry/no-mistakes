@@ -141,7 +141,14 @@ impl Reader<'_> {
         let mut guards = Vec::new();
         if let Expr::Name(name) = base {
             let local = name.id.as_str();
-            let (_, owner) = self.lookup_binding(local);
+            let (_, mut owner) = self.lookup_binding(local);
+            if owner == 0 {
+                owner = self
+                    .scopes
+                    .iter()
+                    .rposition(|scope| scope.global_writes.contains_key(local))
+                    .unwrap_or(0);
+            }
             if let Some(inherited) = self.scopes[owner].guards.get(local) {
                 guards.clone_from(inherited);
             }
@@ -188,3 +195,5 @@ impl Reader<'_> {
 include!("python_route_decorators.rs");
 
 include!("python_router_factory.rs");
+
+include!("python_mock_args.rs");

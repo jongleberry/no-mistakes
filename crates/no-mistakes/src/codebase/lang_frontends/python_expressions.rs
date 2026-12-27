@@ -85,6 +85,7 @@ impl<'a> Reader<'a> {
             Expr::Call(call) if self.direct_call(call) => return,
             Expr::Call(call) => {
                 if !self.annotation {
+                    self.track_loop_call(call);
                     self.string_target(call);
                 }
                 self.enqueue(call);
@@ -165,6 +166,10 @@ impl<'a> Reader<'a> {
     }
     fn function(&mut self, function: &'a ruff_python_ast::StmtFunctionDef) {
         self.worker(function);
+        if self.mock_injects_monkeypatch(function) {
+            self.monkeypatch
+                .remove(&function.name.range.start().to_u32());
+        }
         // The parameter names only become local in the body.
         for decorator in &function.decorator_list {
             self.route(&decorator.expression, function.name.as_str());

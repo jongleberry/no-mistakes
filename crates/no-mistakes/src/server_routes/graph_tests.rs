@@ -169,3 +169,12 @@ fn inline_commonjs_router_tracks_computed_export_writes() {
     assert_eq!(report.diagnostics.len(), 1);
     assert_eq!(report.diagnostics[0].line, 4);
 }
+
+#[test]
+fn inline_commonjs_router_uses_factory_receiver_evidence_and_warns_on_dynamic_mounts() {
+    let report = analyze_project(&fixture("inline-factory"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/gallery/west/art"]);
+    let lines: Vec<_> = report.diagnostics.iter().map(|d| d.line).collect();
+    assert_eq!(lines, [4, 5]);
+}

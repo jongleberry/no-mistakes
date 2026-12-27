@@ -1,11 +1,13 @@
 mod access;
 mod postgres_stage;
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod private_indexes_tests;
 mod types;
 #[path = "map_views.rs"]
 mod views;
 use super::{CheckFactStats, PlaywrightSettingsKey, PlaywrightTestFacts};
 use crate::codebase::playwright_facts::{
-    selectors::AppSelector, text::AppTextTarget, StaticExportValues,
+    selectors::AppSelector, text::AppTextTarget, DiscoveredTestFile, StaticExportValues,
 };
 use crate::codebase::testing_analysis::{
     dynamic_imports::TestFacts,
@@ -34,19 +36,12 @@ use types::{
     RouteReachableFilesCache,
 };
 
-pub(crate) type PlaywrightTestFilesByProject = Arc<
-    Vec<(
-        Option<String>,
-        Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
-    )>,
->;
+pub(crate) type PlaywrightTestFilesByProject =
+    Arc<Vec<(Option<String>, Arc<Vec<DiscoveredTestFile>>)>>;
 pub(crate) type PlaywrightTestFilesBySettings =
     Arc<HashMap<PlaywrightSettingsKey, PreparedPlaywrightTests>>;
 
-pub type PreparedPlaywrightTests = (
-    Arc<Vec<crate::codebase::playwright_facts::DiscoveredTestFile>>,
-    Arc<Vec<String>>,
-);
+pub type PreparedPlaywrightTests = (Arc<Vec<DiscoveredTestFile>>, Arc<Vec<String>>);
 
 #[derive(Default)]
 pub struct CheckFactMap {

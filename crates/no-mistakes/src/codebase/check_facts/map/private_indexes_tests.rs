@@ -1,5 +1,4 @@
-use super::CheckFactMap;
-use crate::codebase::check_facts::CheckFileFacts;
+use super::{CheckFactMap, CheckFileFacts};
 use std::{path::Path, sync::Arc};
 
 #[test]

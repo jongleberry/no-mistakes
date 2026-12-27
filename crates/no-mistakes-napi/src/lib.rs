@@ -84,6 +84,7 @@ mod tests_path_spellings;
 #[cfg(test)]
 mod tests_queue_waits;
 #[cfg(test)]
+mod tests_ts_child_ownership;
 #[cfg(test)]
 mod tests_ts_resolution_followups;
 #[cfg(test)]

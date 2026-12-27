@@ -43,6 +43,83 @@ fn args(file: &str, tests: bool) -> ImportersArgs {
 }
 
 #[test]
+fn covering_imports_honor_paths_before_the_nested_base_url() {
+    for (target, reader, shadowed) in [
+        (
+            "reef/src/other/citrine.ts",
+            "reef/src/reader.ts",
+            &["reef/src/citrine.ts"][..],
+        ),
+        (
+            "shoal/src/other/beryl.ts",
+            "shoal/src/reader.ts",
+            &["shoal/src/beryl.ts"][..],
+        ),
+        (
+            "shoal/src/rare/jasper.ts",
+            "shoal/src/jeweler.ts",
+            &[
+                "shoal/src/stones/jasper.ts",
+                "shoal/src/other/stones/jasper.ts",
+            ][..],
+        ),
+    ] {
+        for tests in [false, true] {
+            let mut query = args(target, tests);
+            query.root = Some(importers_fixture_root("citrine-shadow"));
+            assert_eq!(
+                compute(&query).unwrap().direct_importers,
+                [reader],
+                "{target}"
+            );
+            for path in shadowed {
+                query.file = path.into();
+                assert!(
+                    compute(&query).unwrap().direct_importers.is_empty(),
+                    "{path}"
+                );
+            }
+        }
+    }
+}
+
+#[test]
+fn covering_imports_keep_inherited_root_paths_alongside_the_nested_base_url() {
+    let mut query = args("shared/amber.ts", false);
+    query.root = Some(importers_fixture_root("amber-inheritance"));
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["lagoon/reader.ts", "reef/reader.ts"]
+    );
+    query.file = "reef/coral.ts".into();
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["reef/reader.ts"]
+    );
+}
+
+#[test]
+fn covering_imports_respect_nested_base_url_and_forced_config() {
+    let mut query = args("reef/src/pearl.ts", false);
+    query.root = Some(importers_fixture_root("pearl-owner"));
+    assert_eq!(
+        compute(&query).unwrap().direct_importers,
+        ["reef/src/deep/shell.ts"]
+    );
+    query.tsconfig = Some("tsconfig.json".into());
+    assert!(compute(&query).unwrap().direct_importers.is_empty());
+}
+
+#[test]
+fn covering_imports_include_the_referenced_json_module() {
+    let mut query = args("fixtures/quartz.json", false);
+    query.root = Some(importers_fixture_root("quartz-data"));
+    assert_eq!(compute(&query).unwrap().direct_importers, ["stone.ts"]);
+    query.file = "fixtures/unused.json".into();
+    assert!(compute(&query).unwrap().direct_importers.is_empty());
+}
+
+#[test]
 fn lists_direct_importers_and_count() {
     let json = run_json(args("util.ts", false)).unwrap();
     let value: serde_json::Value = serde_json::from_str(&json).unwrap();
@@ -144,9 +221,7 @@ fn tests_flag_does_not_broaden_direct_importers_to_runner_scoped_aliases() {
 }
 
 #[test]
-fn target_reexport_tsconfig_does_not_broaden_ordinary_importers() {
-    // `exports-of` may resolve aliases from its nested target tsconfig, but
-    // ordinary reverse edges remain rooted in the root/workspace catalog.
+fn covering_imports_use_the_nested_alias_for_imports_and_reexports() {
     let fixture =
         crate::codebase::queries::test_support::materialize_root_fixture("nested-target-alias");
     let root = crate::codebase::ts_resolver::normalize_path(fixture.path());
@@ -160,8 +235,11 @@ fn target_reexport_tsconfig_does_not_broaden_ordinary_importers() {
     })
     .unwrap();
 
-    assert!(report.direct_importers.is_empty());
-    assert_eq!(report.dependents_count, 0);
+    assert_eq!(
+        report.direct_importers,
+        ["nested/src/alias-consumer.ts", "nested/src/barrel.ts"]
+    );
+    assert_eq!(report.dependents_count, 2);
 }
 
 #[test]

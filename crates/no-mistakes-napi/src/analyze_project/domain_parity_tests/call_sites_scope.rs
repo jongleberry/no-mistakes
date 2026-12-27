@@ -50,11 +50,11 @@ fn prepared_call_sites_preserve_ordinary_catalog_and_runner_config_callers() {
     let file = "packages/unit/src/subject.ts";
     let standalone = ordinary_call_sites(&root, file, "subject");
     let sites = standalone["callSites"].as_array().unwrap();
-    assert_eq!(sites.len(), 2, "{standalone:#?}");
+    assert_eq!(sites.len(), 3, "{standalone:#?}");
     assert!(sites.iter().all(|site| {
         matches!(
             site["file"].as_str(),
-            Some("packages/unit/vitest.config.ts" | "playwright.config.ts")
+            Some("packages/unit/tests/owner.test.ts" | "packages/unit/vitest.config.ts" | "playwright.config.ts")
         )
     }));
 

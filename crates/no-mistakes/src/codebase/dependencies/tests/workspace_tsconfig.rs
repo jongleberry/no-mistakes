@@ -49,3 +49,48 @@ fn shared_traversal_prepares_workspace_config_ownership() {
         )
     }));
 }
+
+#[test]
+fn covering_imports_match_forward_and_reverse_traversals() {
+    use super::{run_json, sorted_graph_paths, Direction, TraverseArgs};
+
+    for (fixture, reader, target) in [
+        (
+            "citrine-shadow",
+            "reef/src/reader.ts",
+            "reef/src/other/citrine.ts",
+        ),
+        (
+            "citrine-shadow",
+            "shoal/src/reader.ts",
+            "shoal/src/other/beryl.ts",
+        ),
+        (
+            "citrine-shadow",
+            "shoal/src/jeweler.ts",
+            "shoal/src/rare/jasper.ts",
+        ),
+        ("quartz-data", "stone.ts", "fixtures/quartz.json"),
+        ("pearl-owner", "reef/src/deep/shell.ts", "reef/src/pearl.ts"),
+    ] {
+        let root = crate::codebase::ts_resolver::normalize_path(
+            &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+                .join("../../fixtures/importers")
+                .join(fixture),
+        );
+        for (file, direction, expected) in [
+            (reader, Direction::Deps, target),
+            (target, Direction::Dependents, reader),
+        ] {
+            let args = TraverseArgs {
+                files: vec![file.into()],
+                root: Some(root.clone()),
+                depth: Some(1),
+                ..Default::default()
+            };
+            let json = run_json(args, direction).unwrap();
+            let report = serde_json::from_str::<serde_json::Value>(&json).unwrap();
+            assert_eq!(sorted_graph_paths(&report), [expected], "{json}");
+        }
+    }
+}

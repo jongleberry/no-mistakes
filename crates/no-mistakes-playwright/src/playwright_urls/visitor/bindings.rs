@@ -7,7 +7,7 @@ pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
-    imports: std::collections::HashMap<SymbolId, String>,
+    imports: no_mistakes_ts_facts::fx::FxHashMap<SymbolId, String>,
     options: Vec<SymbolId>,
     safe_keys: Vec<SymbolId>,
 }

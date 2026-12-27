@@ -8,7 +8,7 @@ pub(super) type Selected = Vec<(Path, SymbolId)>;
 #[derive(Default)]
 pub(super) struct Fields {
     rest: HashSet<SymbolId>,
-    offsets: HashMap<SymbolId, usize>,
+    offsets: no_mistakes_ts_facts::fx::FxHashMap<SymbolId, usize>,
     pub(super) rest_arguments: Vec<(SymbolId, usize, SymbolId)>,
     pub(super) forwarded: Vec<(SymbolId, usize, Selected)>,
     parameters: HashMap<(SymbolId, usize), Selected>,

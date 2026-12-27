@@ -20,3 +20,7 @@ runs:
       run: |
         fetch() { curl -X POST https://api.example.com/build; }
         fetch > result.json
+    - shell: bash
+      run: |
+        curl -T payload.bin https://example.com/upload https://example.com/artifact
+        curl --upload-file payload.bin --url https://example.com/upload

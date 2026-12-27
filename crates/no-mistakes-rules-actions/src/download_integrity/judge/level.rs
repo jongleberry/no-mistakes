@@ -98,7 +98,7 @@ impl Walk<'_> {
                 continue;
             };
             let args = command.words.get(arg_at + 1..).unwrap_or(&[]);
-            let candidates = operands::url_words(&name, args);
+            let mut candidates = operands::url_words(&name, args);
             let unknown = self
                 .low
                 .then(|| options::unproven_argument(&name, args, &candidates, indirect_command))
@@ -123,9 +123,9 @@ impl Walk<'_> {
                 && !command.redirected_output
                 && options::dynamic_option(&name, args).is_none()
                 && !candidates.iter().any(|operand| dynamic(operand.text))
-                && super::curl::sends_only(args)
             {
-                continue;
+                let sent = super::curl::sent_urls(args, candidates.len());
+                candidates.drain(..sent);
             }
             let env = env.as_ref().and_then(|bindings| {
                 let original = if expanded.is_some() {

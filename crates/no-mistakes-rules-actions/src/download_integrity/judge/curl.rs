@@ -10,12 +10,15 @@ pub(super) fn redirects_shell(command: &Command) -> bool {
 
 // An explicit method overrides the method implied by a request body.
 // Ambiguous transfers and response destinations stay in the download check.
-pub(super) fn sends_only(args: &[Word]) -> bool {
+pub(super) fn sent_urls(args: &[Word], candidates: usize) -> usize {
     let mut method = None;
     let mut body = false;
+    let mut uploads = 0;
+    let mut urls = 0;
     let mut words = args.iter().map(|word| word.text.as_str());
     while let Some(token) = words.next() {
         if token == "--" {
+            urls += words.count();
             break;
         }
         if token.starts_with("--") {
@@ -26,6 +29,7 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                 "--request" => method = Some(value.or_else(|| words.next()).unwrap_or_default()),
                 "--data" | "--data-raw" | "--data-binary" | "--data-ascii" | "--data-urlencode"
                 | "--form" | "--form-string" | "--json" | "--upload-file" => {
+                    uploads += usize::from(key == "--upload-file");
                     body = true;
                     if value.is_none() {
                         words.next();
@@ -41,7 +45,7 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                 | "--verbose"
                 | "--include"
                 | "--no-progress-meter" => {}
-                "--output" => return false,
+                "--output" => return 0,
                 _ if verify::takes_url_slot("curl", key)
                     || matches!(
                         key,
@@ -54,11 +58,12 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                             | "--cacert"
                     ) =>
                 {
+                    urls += usize::from(key == "--url");
                     if value.is_none() {
                         words.next();
                     }
                 }
-                _ => return false,
+                _ => return 0,
             }
         } else if let Some(cluster) = token.strip_prefix('-') {
             for (index, option) in cluster.char_indices() {
@@ -73,16 +78,28 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                         if option == 'X' {
                             method = Some(value);
                         }
+                        uploads += usize::from(option == 'T');
                         body |= matches!(option, 'd' | 'F' | 'T');
                         break;
                     }
                     's' | 'S' | 'f' | 'L' | 'k' | 'v' | 'i' | 'q' | 'g' | 'N' | '4' | '6' => {}
-                    _ => return false,
+                    _ => return 0,
                 }
             }
+        } else {
+            urls += 1;
         }
     }
-    method.map_or(body, |name| {
+    // Each upload file applies to just one URL. Later URLs can still fetch bytes.
+    let sends = method.map_or(body, |name| {
         matches!(name, "POST" | "PUT" | "PATCH" | "DELETE")
-    })
+    });
+    if !sends || (uploads > 0 && urls != candidates) {
+        return 0;
+    }
+    if uploads > 0 {
+        uploads.min(urls)
+    } else {
+        candidates
+    }
 }

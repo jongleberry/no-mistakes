@@ -53,7 +53,7 @@ pub struct ImportBinding {
 #[derive(Debug, Clone)]
 pub struct CommonJsMount {
     pub parent: String,
-    pub prefix: String,
+    pub prefix: Option<String>,
     pub source: String,
     pub line: usize,
 }

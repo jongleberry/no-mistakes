@@ -4,6 +4,7 @@ use crate::server_routes::route_paths::RoutePaths;
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+pub(super) mod child;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 pub(super) mod test_support;
 
@@ -35,9 +36,15 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
             let target = resolver.resolve(&mount.source, path);
             let module = target.as_ref().and_then(|path| facts.get(path));
             let child = module.and_then(child::commonjs_export);
-            let (Some(child_file), Some(child)) = (target, child) else {
+            let (Some(child_file), Some(child), Some(prefix)) = (target, child, &mount.prefix)
+            else {
                 if !file.evidence_only || module.is_some_and(|child| !child.evidence_only) {
-                    warn(path, mount.line, "Cannot resolve CommonJS router export");
+                    let message = if mount.prefix.is_none() {
+                        "Cannot resolve CommonJS mount prefix"
+                    } else {
+                        "Cannot resolve CommonJS router export"
+                    };
+                    warn(path, mount.line, message);
                 }
                 continue;
             };
@@ -46,15 +53,14 @@ pub(super) fn resolve_mounts_with_resolver<'a>(
                 parent: mount.parent.clone(),
                 child_file,
                 child,
-                prefix: Some(mount.prefix.clone()),
+                prefix: Some(prefix.clone()),
                 hono: false,
             });
         }
-        if file.evidence_only {
-            continue;
-        }
         for (index, mount) in file.mounts.iter().enumerate() {
-            if visited.contains(&(path, index)) {
+            if visited.contains(&(path, index))
+                || (file.evidence_only && !file.bindings.contains_key(&mount.child))
+            {
                 continue;
             }
             if let Some((child_file, child)) =
@@ -105,8 +111,6 @@ pub(super) fn prefixes_for(
     prefixes.dedup();
     prefixes
 }
-
-pub(super) mod child;
 
 pub(super) fn mount_prefixes(
     file: &Path,

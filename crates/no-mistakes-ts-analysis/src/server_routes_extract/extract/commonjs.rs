@@ -130,22 +130,37 @@ impl super::ServerRouteVisitor<'_> {
         if member.property.name != "use" {
             return;
         }
-        let [prefix, Argument::CallExpression(loader)] = call.arguments.as_slice() else {
+        let Some((first, rest)) = call.arguments.split_first() else {
             return;
         };
-        if !loader.callee.is_specific_id("require") {
-            return;
-        }
-        let Some(prefix) = self.literal_arg(prefix) else {
-            self.warn_route(call.span.start, "Cannot resolve CommonJS mount prefix");
-            return;
-        };
-        let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
-            self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
-            return;
-        };
-        let source = no_mistakes_ts_facts::ast::js_literal(source);
-        if source.starts_with("./") || source.starts_with("../") {
+        for arg in rest {
+            let Argument::CallExpression(loader) = arg else {
+                continue;
+            };
+            if !loader.callee.is_specific_id("require") {
+                continue;
+            }
+            let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
+                self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
+                continue;
+            };
+            let source = no_mistakes_ts_facts::ast::js_literal(source);
+            if !source.starts_with("./") && !source.starts_with("../") {
+                continue;
+            }
+            let prefix = match first {
+                Argument::FunctionExpression(_) | Argument::ArrowFunctionExpression(_) => {
+                    Some(String::new())
+                }
+                Argument::Identifier(id)
+                    if self
+                        .named_handler_query_params
+                        .contains_key(id.name.as_str()) =>
+                {
+                    Some(String::new())
+                }
+                _ => self.literal_arg(first),
+            };
             self.facts
                 .commonjs_mounts
                 .push(crate::server_routes_extract::model::CommonJsMount {

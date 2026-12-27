@@ -31,6 +31,10 @@ omitted.
 
 Node API: `serverRouteEdges(options)`.
 
-For a top-level `app.use("/market", require("./goods"))`, check that the
-child assigns its router directly to `module.exports`. Inspect the warnings
-from `server routes` if the mount cannot be resolved.
+For a top-level `app.use("/market", auth, require("./goods"), require("./tools"))`,
+check that each local module assigns its router directly to `module.exports`.
+Both routers inherit the first argument. A local function passed first as
+middleware adds no prefix. Use `server routes --filter goods.js` to check
+one child, including ancestors mounted by name. If the parent reports
+`Cannot resolve CommonJS mount prefix`, check the runtime prefix before
+using the local path. Use a literal or a constant string for a static path.

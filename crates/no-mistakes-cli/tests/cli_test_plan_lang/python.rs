@@ -340,6 +340,25 @@ fn impacted_checks_reports_unresolved_python_imports_once() {
 
 /// A format without a place for warnings prints them on stderr.
 #[test]
+fn sibling_paths_report_the_required_root() {
+    let root = fixture("issue-9909");
+    for (folder, command, expected) in [
+        ("client", &["server", "edges"][..], "tests.go.modules"),
+        ("standalone", &["dependents", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../missing.py"], "input file"),
+    ] {
+        let folder = root.join(folder);
+        let mut args = command.to_vec();
+        args.extend(["--root", folder.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(!output.status.success());
+        let message = format!("{}{}", stdout(&output), String::from_utf8_lossy(&output.stderr));
+        assert!(message.contains(expected) && message.contains("outside --root"), "{message}");
+    }
+}
+
+#[test]
 fn every_report_format_shows_unresolved_python_imports() {
     let root = layout("outside");
     let root = root.to_str().unwrap();
@@ -418,23 +437,5 @@ fn ignored_changed_python_tests_include_their_helpers() {
     ] {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
-    }
-}
-
-#[test]
-fn sibling_paths_report_the_required_root() {
-    let root = fixture("issue-9909");
-    for (folder, command, expected) in [
-        ("client", &["server", "edges"][..], "tests.go.modules"),
-        ("standalone", &["dependents", "../api/shop/views.py"], "input file"),
-        ("standalone", &["dependencies", "../api/shop/views.py"], "input file"),
-    ] {
-        let folder = root.join(folder);
-        let mut args = command.to_vec();
-        args.extend(["--root", folder.to_str().unwrap(), "--format", "json"]);
-        let output = run(&args);
-        assert!(!output.status.success());
-        let message = format!("{}{}", stdout(&output), String::from_utf8_lossy(&output.stderr));
-        assert!(message.contains(expected) && message.contains("outside --root"), "{message}");
     }
 }

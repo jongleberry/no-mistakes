@@ -10,7 +10,7 @@ explain why a particular route is affected.
 A single inventory covers the analysis root. A repository cannot supply
 route or import evidence when it sits outside that inventory. Put the config
 in the common parent of `api`, `client` and `consumer` and use that parent as
-the root. Language directories and project roots are relative to it.
+the root. Language directories are relative to it.
 
 ```yaml
 tests:

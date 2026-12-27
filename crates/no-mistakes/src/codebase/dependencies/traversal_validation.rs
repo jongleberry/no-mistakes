@@ -42,10 +42,12 @@ pub fn traversal_needs_symbol_facts(args: &TraverseArgs) -> bool {
         })
 }
 
-fn validate_entrypoint_roots(root: &Path, entries: &[Entrypoint]) -> Result<()> {
-    for entry in entries {
-        if entry.node.as_file().is_some() && entry.file.exists() {
-            crate::config::require_in_root(root, &entry.file, "input file")?;
+fn validate_entrypoint_roots(root: &Path, entries: &[Entrypoint], args: &TraverseArgs) -> Result<()> {
+    for (entry, raw) in entries.iter().zip(&args.files) {
+        if entry.node.as_file().is_some() {
+            // Missing paths can have a working-directory fallback outside the root.
+            let path = if entry.file.exists() { &entry.file } else { raw };
+            crate::config::require_in_root(root, path, "input file")?;
         }
     }
     Ok(())

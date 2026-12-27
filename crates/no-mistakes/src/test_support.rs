@@ -35,3 +35,12 @@ pub fn rule_fixture_root(rule: &str) -> std::path::PathBuf {
 
 mod policy_advisories;
 pub use policy_advisories::{without_hygiene_advisories, without_hygiene_advisory_json};
+
+#[cfg(feature = "test-support")]
+mod queue_graph;
+#[cfg(feature = "test-support")]
+pub mod registered;
+#[cfg(feature = "test-support")]
+pub use queue_graph::queue_graph;
+#[cfg(feature = "test-support")]
+pub mod entrypoints;

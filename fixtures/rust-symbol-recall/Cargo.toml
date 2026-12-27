@@ -1,0 +1,3 @@
+[workspace]
+members = ["ledger", "notes", "client"]
+resolver = "2"

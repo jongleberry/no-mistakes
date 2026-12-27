@@ -5,16 +5,25 @@ use oxc_ast::ast::{Argument, CallExpression};
 use oxc_syntax::operator::LogicalOperator;
 
 impl Writes<'_, '_> {
+    pub(super) fn member_key(&self, member: &oxc_ast::ast::MemberExpression<'_>) -> Option<String> {
+        if self.next_mount.is_some() {
+            if let oxc_ast::ast::MemberExpression::ComputedMemberExpression(index) = member {
+                if let Expression::NumericLiteral(value) = index.expression.get_inner_expression() {
+                    return Some(value.value.to_string());
+                }
+            }
+        }
+        member
+            .static_property_name()
+            .and_then(|key| key.as_str())
+            .map(str::to_owned)
+    }
+
     pub(super) fn roots(&self, expression: &Expression<'_>) -> Vec<Target> {
         let mut value = expression.get_inner_expression();
         let mut suffix = Vec::new();
         while let Some(member) = value.get_member_expr() {
-            suffix.push(
-                member
-                    .static_property_name()
-                    .and_then(|key| key.as_str())
-                    .map(str::to_owned),
-            );
+            suffix.push(self.member_key(member));
             value = member.object().get_inner_expression();
         }
         suffix.reverse();

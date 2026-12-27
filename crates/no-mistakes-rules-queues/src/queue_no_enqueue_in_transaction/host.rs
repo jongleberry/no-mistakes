@@ -32,9 +32,20 @@ pub struct TransactionApplication<'a> {
     pub files: Vec<PathBuf>,
 }
 
+/// A configured name need not appear as a source import in the graph.
+pub enum ConfiguredModule {
+    File(PathBuf),
+    External,
+    Unknown,
+}
+
 /// Call-graph and file-facts host interface for `queue-no-enqueue-in-transaction`.
 pub trait TransactionRuleHost: Sync {
     type Site: CallSiteView;
+
+    fn configured_module(&self, _from: &Path, _specifier: &str) -> ConfiguredModule {
+        ConfiguredModule::Unknown
+    }
 
     fn call_sites_in_file(&self, file: &Path) -> &[Self::Site];
     fn clean_file_facts(&self, file: &Path) -> Option<TransactionFileFacts<'_>>;

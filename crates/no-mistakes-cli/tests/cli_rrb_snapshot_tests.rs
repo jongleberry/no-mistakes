@@ -24,19 +24,19 @@ fn correspondence(label: &'static str, scenario: &str) -> Case {
 
 #[test]
 fn test_email_domain_policy_json_matches_snapshot() {
+    let email = |label, dir: &str| {
+        c(
+            label,
+            &format!("test-email-domain-policy/{dir}"),
+            ".no-mistakes.yml",
+        )
+    };
     assert_saved_fixture(
         "test_email_domain_policy",
         &[
-            c(
-                "fail",
-                "test-email-domain-policy/fixture",
-                ".no-mistakes.yml",
-            ),
-            c(
-                "suppressions",
-                "test-email-domain-policy/suppressions",
-                ".no-mistakes.yml",
-            ),
+            email("fail", "fixture"),
+            email("suppressions", "suppressions"),
+            email("urls", "unit-fixture/urls"),
         ],
     );
 }
@@ -309,20 +309,16 @@ fn test_no_duplicate_bodies_escapes_human_and_path_records() {
 
 #[test]
 fn test_no_dependency_pins_json_matches_snapshot() {
+    let pins = |label| {
+        c(
+            label,
+            &format!("test-no-dependency-pins/fixture/{label}"),
+            ".no-mistakes.yml",
+        )
+    };
     assert_saved_fixture(
         "test_no_dependency_pins",
-        &[
-            c(
-                "fail",
-                "test-no-dependency-pins/fixture/fail",
-                ".no-mistakes.yml",
-            ),
-            c(
-                "pass",
-                "test-no-dependency-pins/fixture/pass",
-                ".no-mistakes.yml",
-            ),
-        ],
+        &[pins("comments"), pins("fail"), pins("pass")],
     );
 }
 

@@ -79,5 +79,71 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "urls": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "contact.test.txt",
+          "import": "contact@example.com",
+          "line": 4,
+          "message": "contact.test.txt: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceLine": "mailto:contact@example.com",
+          "target": "example.com"
+        },
+        {
+          "file": "contact.test.txt",
+          "import": "encoded%40example.com",
+          "line": 3,
+          "message": "contact.test.txt: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceLine": "encoded%40example.com",
+          "target": "example.com"
+        },
+        {
+          "file": "contact.test.txt",
+          "import": "path@example.com",
+          "line": 5,
+          "message": "contact.test.txt: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceLine": "https://user@example.com/path@example.com?to=query@example.com",
+          "target": "example.com"
+        },
+        {
+          "file": "contact.test.txt",
+          "import": "plain@example.com",
+          "line": 2,
+          "message": "contact.test.txt: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceLine": "https://alice@example.com/path plain@example.com",
+          "target": "example.com"
+        },
+        {
+          "file": "contact.test.txt",
+          "import": "query@example.com",
+          "line": 5,
+          "message": "contact.test.txt: test email fixtures must not use `example.com`",
+          "rule": "test-email-domain-policy",
+          "sourceLine": "https://user@example.com/path@example.com?to=query@example.com",
+          "target": "example.com"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-email-domain-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

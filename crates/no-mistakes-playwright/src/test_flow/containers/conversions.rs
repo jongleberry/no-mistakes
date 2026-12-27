@@ -54,16 +54,18 @@ impl<'ast> References<'_, '_, 'ast> {
         } else {
             self.own_getters(properties, kind == Conversion::Copy);
         }
-        for item in properties {
+        for item in super::members::effective_accessors(properties) {
             match item {
                 ObjectPropertyKind::MethodProperty(method)
                     if method.kind == oxc_ast::ast::ObjectMethodKind::Get
+                        && (child != Conversion::Json || !self.symbol_key(&method.key))
                         && matches!(child, Conversion::Json | Conversion::DeepRead) =>
                 {
                     self.convert_returns(method.value.body.as_deref(), child);
                 }
                 ObjectPropertyKind::ObjectProperty(field)
                     if matches!(child, Conversion::Json | Conversion::DeepRead)
+                        && (child != Conversion::Json || !self.symbol_key(&field.key))
                         && !prototype(field) =>
                 {
                     self.converted(&field.value, child);

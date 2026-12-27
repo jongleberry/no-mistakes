@@ -3,12 +3,15 @@ fn call_target_identity(
     call: &crate::codebase::dependencies::extract::FunctionCall,
     callee: &str,
 ) -> crate::codebase::dependencies::extract::CallTargetIdentity {
-    if callee == call.callee {
-        return call.target_identity;
-    }
     let binding = callee
         .split_once('.')
         .map_or(callee, |(binding, _)| binding);
+    if callee == call.callee {
+        if !file.awaited.is_empty() && awaited_binding(file, call, binding).is_some() {
+            return CallTargetIdentity::ModuleExport;
+        }
+        return call.target_identity;
+    }
     if file.imported.contains_key(binding) {
         crate::codebase::dependencies::extract::CallTargetIdentity::ModuleExport
     } else if resolve_local_call_scope(
@@ -72,10 +75,9 @@ fn resolve_local_call_scope<'a>(
         }
         scope = current.rsplit_once('/').map(|(parent, _)| parent);
     }
-    known.get(target_function).map(String::as_str)
-        .or_else(|| {
+    known.get(target_function).map(String::as_str).or_else(|| {
         known
             .get(target_function.replace('.', "/").as_str())
             .map(String::as_str)
-        })
+    })
 }

@@ -1,3 +1,10 @@
+/// Declaration files only satisfy an import that is erased, because they do not
+/// emit a runtime module.
+fn is_declaration_file(path: &Path) -> bool {
+    let bytes = path.as_os_str().as_encoded_bytes();
+    bytes.ends_with(b".d.ts") || bytes.ends_with(b".d.mts") || bytes.ends_with(b".d.cts")
+}
+
 /// The file whose imports are classified.
 #[derive(Clone, Copy)]
 pub(super) struct Importer<'a> {

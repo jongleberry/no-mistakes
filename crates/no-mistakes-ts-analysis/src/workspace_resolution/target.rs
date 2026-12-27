@@ -151,9 +151,11 @@ impl IndexedWorkspaceMap {
             && self
                 .nearest_package(importer)
                 .and_then(|package| matching_subpath(package.imports.as_ref()?, specifier))
-                .and_then(|(value, capture)| match conditional_target(value, load, true, conditions) {
-                    PackageTarget::Selected(raw) => mapped_path(raw, capture),
-                    _ => None,
+                .and_then(|(value, capture)| {
+                    match conditional_target(value, load, true, conditions) {
+                        PackageTarget::Selected(raw) => mapped_path(raw, capture),
+                        _ => None,
+                    }
                 })
                 // CommonJS converts imports redirects to file paths. A builtin
                 // produces a node: URL, which only the ESM loader accepts here.

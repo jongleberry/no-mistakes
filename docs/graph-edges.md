@@ -1206,6 +1206,10 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
+Go production files cannot depend on test declarations. Only tests in the
+same directory can refer to another `_test.go` file. Tests still depend on
+production files in their own package and packages they import.
+
 A `go-ref` edge stays in the file's own package or leads to a package that an
 import path names. The import path of a configured folder is the module line of
 the nearest `go.mod` at or above it, plus the folder below that file. An import
@@ -1264,6 +1268,18 @@ count it, because missing a real use costs more there.
 [`forbidden-dependencies`](rules/forbidden-dependencies.md) reports it as
 unanalyzable when a forbidden file lies behind it. `tests plan cargo` follows
 written paths and Rust names only, so none of these matches by name affect it.
+
+For a Rust method query, `dependents` also reports `unplaced-rust-name` for
+a matching call on a value whose type is unknown, including calls to private
+and trait methods. The caller must be in the same package or one that can
+reach the declaration, unless package ownership or reachability is unknown.
+This warning adds no edge.
+
+An inherent implementation on a type alias belongs to the underlying type.
+A written call through either name reaches the implementation file. Alias
+chains follow the declaring module at every step, so two inline modules
+can use the same alias for different types. A re-export used as a constant
+pattern keeps downstream callers even when a method shares its name.
 
 Names match across all packages, as if nothing were known, where the closure
 cannot be proven:

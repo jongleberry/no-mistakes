@@ -10,13 +10,14 @@ pub(in crate::tests) fn setup_consumers<'a>(
     index: &super::ProjectConsumers<'a>,
     file: &'a PathBuf,
     root: &Path,
+    deleted: bool,
 ) -> BTreeSet<&'a PathBuf> {
-    let pending: Vec<_> = if let Some(owners) = index.owners.get(file.as_path()) {
+    let mut pending: Vec<_> = if let Some(owners) = index.owners.get(file.as_path()) {
         owners
             .iter()
             .map(|&((config, name), uncertain)| (config, name, uncertain))
             .collect()
-    } else if !file.is_file() {
+    } else if deleted {
         index.deleted_owners(root, file)
     } else {
         return BTreeSet::new();
@@ -25,23 +26,34 @@ pub(in crate::tests) fn setup_consumers<'a>(
         .iter()
         .map(|&(config, name, _)| (config, name))
         .collect();
-    let mut possible = AffectedProjects::default();
-    expand_dependents(
-        index,
-        file,
-        &origins,
-        &mut BTreeSet::new(),
-        pending,
-        &mut AffectedProjects::default(),
-        &mut possible,
-    );
-    possible
-        .files
-        .keys()
-        .filter_map(|key| index.tests.get(key))
-        .flatten()
-        .copied()
-        .collect()
+    let mut tests = BTreeSet::new();
+    let mut seen = BTreeSet::new();
+    while !pending.is_empty() {
+        let mut possible = AffectedProjects::default();
+        expand_dependents(
+            index,
+            file,
+            &origins,
+            &mut seen,
+            std::mem::take(&mut pending),
+            &mut AffectedProjects::default(),
+            &mut possible,
+        );
+        // A possible consumer can be a prerequisite in another config.
+        // Even a literal dependency after that first uncertain hop stays possible.
+        for key in possible.files.keys() {
+            for &test in index.tests.get(key).into_iter().flatten() {
+                if tests.insert(test) {
+                    for &((config, name), _) in
+                        index.owners.get(test.as_path()).into_iter().flatten()
+                    {
+                        pending.push((config, name, true));
+                    }
+                }
+            }
+        }
+    }
+    tests
 }
 
 /// The configured planner knows project names even when a prerequisite

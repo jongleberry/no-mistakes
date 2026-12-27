@@ -13,8 +13,21 @@ pub fn statements_except(
     check_copied_columns: bool,
     skip: impl Fn((usize, usize)) -> bool,
 ) -> impl Iterator<Item = (usize, &str, bool)> {
-    let parsed = file
-        .unanalyzable_statements
+    statements_with_gaps(
+        file,
+        &file.unanalyzable_statements,
+        check_copied_columns,
+        skip,
+    )
+}
+
+pub fn statements_with_gaps<'a>(
+    file: &'a SqlSchemaFileFacts,
+    gaps: &'a [crate::SqlUnanalyzableStatement],
+    check_copied_columns: bool,
+    skip: impl Fn((usize, usize)) -> bool,
+) -> impl Iterator<Item = (usize, &'a str, bool)> {
+    let parsed = gaps
         .iter()
         .filter(move |s| !skip((s.line, s.column)))
         .map(|statement| {

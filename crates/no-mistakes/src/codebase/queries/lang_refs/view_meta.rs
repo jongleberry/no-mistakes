@@ -103,15 +103,20 @@ pub(super) fn rust_re_exports_of(
         .re_exports
         .iter()
         .filter(|item| {
-            item.original == original_name
-                && (item.source_paths.contains(&source.path)
-                    || (!item.resolved
-                        && !item.absolute
-                        && re_export_source_matches(
-                            item.source_module.as_deref(),
-                            source,
-                            lang_facts,
-                        )))
+            if item.original != original_name {
+                return false;
+            }
+            if re_export_file == source_file {
+                // Resolution excludes the declaring file from source_paths.
+                return !item.absolute
+                    && item.scope.is_empty()
+                    && (item.segments.len() == 1
+                        || matches!(item.segments.as_slice(), [prefix, _] if prefix == "self"));
+            }
+            item.source_paths.contains(&source.path)
+                || (!item.resolved
+                    && !item.absolute
+                    && re_export_source_matches(item.source_module.as_deref(), source, lang_facts))
         })
         .map(|item| (item.exported.clone(), item.line))
         .collect();

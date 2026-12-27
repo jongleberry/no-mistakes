@@ -1,0 +1,6 @@
+{
+  "rules": { "no-var": "error" },
+  "overrides": [
+    { "files": ["src/[id]/*.ts"], "excludeFiles": [false], "rules": { "no-eval": "off" } }
+  ]
+}

@@ -5,6 +5,7 @@ use oxc_ast::ast::{
 };
 mod collect;
 mod lexical;
+mod shared;
 pub(super) use collect::collect_fragment_bindings;
 pub(super) use lexical::FragmentBindings;
 pub(in crate::embedded) use lexical::Read;

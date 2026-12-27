@@ -18,8 +18,9 @@ pub(super) fn parameters<'a>(
     let use_defaults = |params: &FormalParameters<'_>| {
         params.items.iter().enumerate().any(|(index, param)| {
             param.initializer.is_some()
-                && supplied(arguments, index, bindings, written)
-                    .is_none_or(|value| super::patterns::maybe_undefined(value, bindings))
+                && supplied(arguments, index, bindings, written).is_none_or(|value| {
+                    super::patterns::maybe_undefined(value, bindings, Some(written))
+                })
         })
     };
     let mut callee = call.callee.get_inner_expression();
@@ -119,7 +120,9 @@ pub(super) fn bind_arguments<'a>(
         // Arguments use caller scope. Defaults can refer to earlier parameters.
         let argument = supplied(arguments, index, &caller, written);
         if let Some(default) = param.initializer.as_deref().filter(|_| {
-            argument.is_some_and(|value| super::patterns::maybe_undefined(value, &caller))
+            argument.is_some_and(|value| {
+                super::patterns::maybe_undefined(value, &caller, Some(written))
+            })
         }) {
             super::patterns::possible_default(&param.pattern, default, bindings);
         }

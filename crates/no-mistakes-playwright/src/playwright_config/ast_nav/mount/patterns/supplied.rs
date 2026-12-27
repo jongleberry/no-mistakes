@@ -8,6 +8,14 @@ pub(in super::super) fn supplied<'a>(
     bindings: &BTreeMap<String, &'a Expression<'a>>,
     written: Option<&crate::playwright_config::writes::MountWrites>,
 ) -> Option<&'a Expression<'a>> {
+    selected_value(value, bindings, written).map(|_| resolve(value, bindings))
+}
+
+fn selected_value<'a>(
+    value: &'a Expression<'a>,
+    bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&super::MountWrites>,
+) -> Option<&'a Expression<'a>> {
     let original = resolve(value, bindings);
     let mut inner = original;
     let mut keys = Vec::new();
@@ -44,7 +52,7 @@ pub(in super::super) fn supplied<'a>(
             return Some(original);
         }
         let Some(Some(key)) = keys.pop() else {
-            return (!inner.is_undefined() && !inner.is_void()).then_some(original);
+            return (!inner.is_undefined() && !inner.is_void()).then_some(inner);
         };
         let selected = match inner {
             Expression::ObjectExpression(object) => match lookup(object, bindings, &key) {
@@ -76,7 +84,7 @@ pub(super) fn selected<'a>(
 ) -> Option<(&'a super::BindingPattern<'a>, &'a Expression<'a>)> {
     if let super::BindingPattern::AssignmentPattern(default) = pattern {
         let supplied = value.and_then(|expr| supplied(expr, bindings, written));
-        if supplied.is_some_and(|expr| maybe_undefined(expr, bindings)) {
+        if supplied.is_some_and(|expr| maybe_undefined(expr, bindings, written)) {
             possible_default(&default.left, &default.right, bindings);
         }
         return Some((&default.left, supplied.unwrap_or(&default.right)));
@@ -88,12 +96,15 @@ pub(super) fn selected<'a>(
 pub(in super::super) fn maybe_undefined<'a>(
     value: &'a Expression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&super::MountWrites>,
 ) -> bool {
     let mut pending = vec![value];
     let mut seen = BTreeSet::new();
     while let Some(value) = pending.pop() {
-        let inner = resolve(value, bindings);
-        if !seen.insert(inner.span().end) {
+        let Some(inner) = selected_value(value, bindings, written) else {
+            return true;
+        };
+        if !seen.insert((inner.span().start, inner.span().end)) {
             continue;
         }
         match inner {
@@ -102,10 +113,13 @@ pub(in super::super) fn maybe_undefined<'a>(
             }
             Expression::LogicalExpression(choice) => pending.extend([&choice.left, &choice.right]),
             Expression::SequenceExpression(seq) => pending.extend(seq.expressions.last()),
-            Expression::Identifier(_)
+            Expression::StaticMemberExpression(_)
+            | Expression::ComputedMemberExpression(_)
+            | Expression::Identifier(_)
             | Expression::CallExpression(_)
             | Expression::ChainExpression(_) => return true,
-            _ if inner.is_void() => return true,
+            Expression::AssignmentExpression(assign) => pending.push(&assign.right),
+            Expression::AwaitExpression(wait) => pending.push(&wait.argument),
             _ => {}
         }
     }

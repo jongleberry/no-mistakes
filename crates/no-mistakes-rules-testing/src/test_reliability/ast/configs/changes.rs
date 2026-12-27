@@ -134,7 +134,8 @@ impl<'ast> Collector<'_, 'ast> {
                 let effect = if force_opaque {
                     WriteEffect::Opaque
                 } else {
-                    classify_write_effect(&path, is_first_arg, is_array, guard)
+                    let plain = is_array || self.is_plain_write_target_symbol(symbol, &path);
+                    classify_write_effect(&path, is_first_arg, is_array, plain, guard)
                 };
                 return Some((write_span.end, unconditional, effect));
             }

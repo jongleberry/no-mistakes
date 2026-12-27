@@ -14,9 +14,10 @@ pub(in super::super) fn classify_write_effect<'ast>(
     path: &MemberPath<'ast>,
     is_first_arg: bool,
     is_array: bool,
+    plain_target: bool,
     guard: WriteGuard<'ast>,
 ) -> WriteEffect<'ast> {
-    if path.touches_prototype() {
+    if path.touches_prototype() || (!is_array && !plain_target) {
         return WriteEffect::Opaque;
     }
     if is_first_arg {

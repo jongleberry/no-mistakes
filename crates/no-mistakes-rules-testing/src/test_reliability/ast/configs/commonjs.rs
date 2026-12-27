@@ -154,7 +154,8 @@ impl<'ast> Collector<'_, 'ast> {
             let effect = if target.force_opaque {
                 WriteEffect::Opaque
             } else {
-                classify_write_effect(&path, target.is_first_arg, target.is_array, guard)
+                let plain = target.is_array || self.is_plain_write_target_expr(chosen_expr, &path);
+                classify_write_effect(&path, target.is_first_arg, target.is_array, plain, guard)
             };
             return Some(CommonJsWrite {
                 span: target.span,

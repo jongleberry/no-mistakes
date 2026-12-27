@@ -1,4 +1,4 @@
-use super::guard_extra4_tests::{collect_with_visits, retry_flags, serial_flags};
+use super::guard_extra4_tests::{collect_locs, collect_with_visits, retry_flags, serial_flags};
 use super::{Shape, SourceDemand};
 
 #[test]
@@ -81,4 +81,50 @@ fn ts_import_equals_process_invalidates_env_correlation() {
 
     let type_only = "import type p = require('node:process'); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });";
     assert_eq!(serial_flags(type_only), (false, false));
+}
+
+#[test]
+fn setter_provenance_prevents_narrowing_property_writes() {
+    assert_eq!(
+        retry_flags("const opts = { retries: 2, set reset(value) { this.retries = 0; } }; opts.reset = true; test.describe.configure(opts);"),
+        (false, true),
+    );
+    let cross = "const opts = { mode: 'serial', set retries(value) { this.mode = 'parallel'; } }; opts.retries = 0; test.describe.configure(opts);";
+    assert_eq!((serial_flags(cross).0, retry_flags(cross).1), (false, true));
+    assert_eq!(
+        retry_flags(
+            "const opts = { retries: 2 }; opts.timeout = 5000; test.describe.configure(opts);"
+        ),
+        (true, true),
+    );
+    let vt = SourceDemand {
+        vitest_config: true,
+        ..Default::default()
+    };
+    let vitest = "const cfg = { test: { retry: 2, set reset(value) { this.retry = 0; } } }; cfg.test.reset = true; export default cfg;";
+    let locs = collect_locs(vitest, "vitest.config.ts", vt);
+    assert_eq!(
+        (
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
+        ),
+        (true, false),
+    );
+    let pw = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    let cjs = "module.exports = { retries: 2, set reset(value) { this.retries = 0; } }; module.exports.reset = true;";
+    let locs = collect_locs(cjs, "playwright.config.cjs", pw);
+    assert_eq!(
+        (
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
+            locs.iter()
+                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
+        ),
+        (true, false),
+    );
 }

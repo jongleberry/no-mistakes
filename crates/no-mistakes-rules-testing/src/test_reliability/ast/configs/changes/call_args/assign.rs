@@ -1,5 +1,6 @@
 use super::super::super::super::Collector;
 use super::super::super::exports::Export;
+use super::super::super::member_path::MemberPath;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_semantic::SymbolId;
@@ -69,16 +70,7 @@ impl<'ast> Collector<'_, 'ast> {
                 .bindings
                 .symbol(id)
                 .is_some_and(|sym| self.is_plain_object_symbol(sym)),
-            Expression::StaticMemberExpression(member)
-                if member.property.name == "exports"
-                    && matches!(
-                        unwrap_ts_wrappers(&member.object),
-                        Expression::Identifier(id)
-                            if id.name == "module" && self.bindings.symbol(id).is_none()
-                    ) =>
-            {
-                self.is_plain_cjs_exports()
-            }
+            other if self.is_module_exports_member(other) => self.is_plain_cjs_exports(),
             _ => false,
         }
     }
@@ -107,16 +99,7 @@ impl<'ast> Collector<'_, 'ast> {
                     self.is_safe_object_spread(&l.left) && self.is_safe_object_spread(&l.right)
                 }
             },
-            Expression::StaticMemberExpression(member)
-                if member.property.name == "exports"
-                    && matches!(
-                        unwrap_ts_wrappers(&member.object),
-                        Expression::Identifier(id)
-                            if id.name == "module" && self.bindings.symbol(id).is_none()
-                    ) =>
-            {
-                self.is_plain_cjs_exports()
-            }
+            other if self.is_module_exports_member(other) => self.is_plain_cjs_exports(),
             other if other.as_member_expression().is_some() => {
                 let mut root = other;
                 while let Some(member) = root.as_member_expression() {
@@ -132,6 +115,43 @@ impl<'ast> Collector<'_, 'ast> {
             }
             _ => false,
         }
+    }
+
+    pub(in super::super::super) fn is_plain_write_target_expr(
+        &self,
+        expr: &'ast Expression<'ast>,
+        path: &MemberPath<'ast>,
+    ) -> bool {
+        let Expression::ObjectExpression(obj) = unwrap_ts_wrappers(self.resolve_const(expr)) else {
+            return false;
+        };
+        if !self.is_plain_object_literal_obj(obj) {
+            return false;
+        }
+        if path.depth() <= 1 {
+            return true;
+        }
+        if path.depth() > 2 {
+            return false;
+        }
+        path.first_property()
+            .and_then(|root| {
+                self.read_constants
+                    .fn_cache
+                    .lookup_entry_property(&obj.properties, root)
+            })
+            .and_then(|prop| prop.value)
+            .is_some_and(|v| self.is_plain_object_literal(self.resolve_const(v)))
+    }
+
+    pub(in super::super::super) fn is_plain_write_target_symbol(
+        &self,
+        sym: SymbolId,
+        path: &MemberPath<'ast>,
+    ) -> bool {
+        self.bindings
+            .any_var_initializer(sym)
+            .is_some_and(|init| self.is_plain_write_target_expr(init, path))
     }
 
     pub(super) fn is_object_passthrough(

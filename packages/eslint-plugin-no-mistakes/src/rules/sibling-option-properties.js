@@ -28,10 +28,15 @@ function hasLaterWrite(variable) {
 function hasStableReads(identifier, sourceCode) {
   const variable = findVariable(sourceCode, identifier);
   if (variable) {
-    if (hasLaterWrite(variable)) return false;
-    // An initializer can hide a contradictory condition behind a name.
-    const init = unwrapExpression(variable.defs[0]?.node?.init);
-    return !init || ["CallExpression", "MemberExpression"].includes(init.type);
+    if (variable.defs.length !== 1 || hasLaterWrite(variable)) return false;
+    const def = variable.defs[0];
+    if (def.type === "Parameter") return true;
+    if (def.type !== "Variable" || def.node.id.type !== "Identifier") return false;
+    // Ambient declarations represent external inputs. An ordinary declaration
+    // without an initializer has no value to assume, even in comparisons.
+    if (def.parent?.declare) return true;
+    const init = unwrapExpression(def.node.init);
+    return init?.type === "CallExpression" || init?.type === "MemberExpression";
   }
   // Undeclared globals have no binding. Their reads and writes propagate to
   // the outermost scope as unresolved references.
@@ -116,7 +121,17 @@ function guardValues(expression, sourceCode, values) {
         values.set(init, result);
         return result;
       }
-      if (!findVariable(sourceCode, node)?.defs.length) {
+      const variable = findVariable(sourceCode, node);
+      const def = variable?.defs[0];
+      if (
+        variable?.defs.length === 1 &&
+        def.type === "Variable" &&
+        !def.node.init &&
+        !def.parent?.declare &&
+        !variable.references.some((ref) => ref.isWrite())
+      )
+        return NULLISH;
+      if (!variable?.defs.length) {
         if (node.name === "undefined") return NULLISH;
         if (node.name === "NaN") return FALSY;
         if (node.name === "Infinity") return TRUTHY;

@@ -91,3 +91,12 @@ function impossible(kind: string, on: boolean) {
   const always = { mode: on || !on ? "normal" : "quiet", delay };
   return [direct, indirect, inverted, always];
 }
+function uninitialized() {
+  let local;
+  const noValue = { mode: local ? "quiet" : "normal", delay };
+  const noSpread = { mode: "quiet", ...(local && { delay }) };
+  const noComparison = { mode: local === "quiet" ? "quiet" : "normal", delay };
+  function helper() {}
+  const callable = { mode: helper ? "normal" : "quiet", delay };
+  return [noValue, noSpread, noComparison, callable];
+}

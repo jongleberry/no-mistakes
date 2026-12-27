@@ -5,7 +5,7 @@ const { ruleSuppression } = require("../rule-suppression");
 const { unwrapExpression, unwrapSequence } = require("./async-ast");
 const { isReassigned } = require("./async-target-bindings");
 const { bunExport, bunMockApi } = require("./module-mock-framework");
-const { literalString } = require("./logical-call");
+const { literalString, patternExport } = require("./ast-property-name");
 const { frameworkBindingOpaque, isFrameworkBinding } = require("./module-mock-framework");
 const { reportUnanalyzable, UNANALYZABLE_SCHEMA } = require("./rule-unanalyzable");
 const { resolveVariable } = require("./test-no-shared-state-aliases");
@@ -55,17 +55,8 @@ function propertyName(node, computed) {
 }
 
 function patternMock(pattern, name, native = false) {
-  return pattern.properties.some((property) => {
-    if (property.type !== "Property") return false;
-    let value = property.value;
-    while (value?.type === "AssignmentPattern") value = value.left;
-    const key = property.computed ? literalString(property.key) : propertyName(property.key, false);
-    return (
-      value?.type === "Identifier" &&
-      value.name === name &&
-      (native ? key === "module" : MOCK_METHODS.has(key))
-    );
-  });
+  const key = patternExport(pattern, name);
+  return native ? key === "module" : MOCK_METHODS.has(key);
 }
 
 function destructuredOpaqueMock(node, context) {

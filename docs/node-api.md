@@ -97,6 +97,12 @@ A process launch from a folder that cannot be read appears there with kind
 or may not join two crates appears as `unplaced-rust-name`, so an empty result
 is not read as proof that two files are unrelated.
 
+For a Rust method, `dependents()` also returns `unplaced-rust-name` when a
+call on a value could use that method and the receiver type is unknown.
+This includes private and trait methods. The diagnostic identifies the possible
+caller in `file` and the queried file in `candidates`. Known unrelated packages
+are excluded. A matching method name alone creates no dependency.
+
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of
 `testsPlan()`, `testsImpact()` and `impactedChecks()`. Without it, a missing

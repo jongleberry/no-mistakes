@@ -145,3 +145,9 @@ method on a value of an unwritten type, or a path that leads to no file.
 `file` is the possible user and `candidates` the declaring file. No edge is
 drawn: check the file before treating it as unaffected. `tests impact` follows
 it, and `dead-exports` and `call-sites` count it.
+
+For `dependents src/record.rs#len`, check each `.len()` receiver in the
+reported files. This warning includes private and trait methods and skips
+packages known to have no route to the target. Unknown package scope keeps
+the warning. Query an associated function at the file containing its
+`impl`, even if the implementation names a type alias.

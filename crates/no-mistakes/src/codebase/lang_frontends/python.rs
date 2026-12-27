@@ -10,6 +10,8 @@ use names::Names;
 mod http;
 #[path = "python_names.rs"]
 mod names;
+#[path = "python_reads.rs"]
+mod reads;
 #[path = "python_roots.rs"]
 mod roots;
 
@@ -47,8 +49,12 @@ pub(crate) fn collect_python_facts(
         if let Some(parsed) = tree.as_deref().filter(|_| source.contains("urlpatterns")) {
             urls.insert(path.to_owned(), http::read(parsed, source));
         }
-        let (file, names, scope) =
+        let (mut file, names, scope) =
             parse_python_file(root, path, &roots, packages, source, tree.as_deref());
+        if let Some(tree) = tree.as_deref() {
+            (file.runtime_files, file.runtime_links) =
+                reads::extract(path, tree, sources.inventory());
+        }
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);
         }

@@ -40,6 +40,7 @@ impl ServerRouteVisitor<'_> {
                 first,
                 Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)
             )
+            || matches!(first, Argument::Identifier(id) if self.framework_for(id.name.as_str()) == super::Framework::Express)
             || self.literal_handler(first)
         {
             (Some("/".to_owned()), call.arguments.as_slice())

@@ -1,0 +1,14 @@
+import express, { Router } from "express";
+import { auth } from "./auth";
+import goods from "./goods.js";
+import { makeRouter } from "./factory";
+const app = express();
+const first = Router();
+const second = Router();
+first.get("/one", handler);
+second.get("/two", handler);
+app.use(first, second);
+const endpoint = app.route("/users");
+endpoint.get(auth, handler);
+app.use("/api", auth, goods);
+app.use("/factory", makeRouter());

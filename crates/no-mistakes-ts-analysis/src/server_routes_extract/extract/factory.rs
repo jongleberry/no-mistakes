@@ -2,7 +2,7 @@ use super::{helpers::binding_name, ServerRouteVisitor};
 use crate::server_routes_extract::model::Framework;
 use oxc_ast::ast::{Expression, Statement, VariableDeclarationKind};
 
-impl<'a> ServerRouteVisitor<'a> {
+impl ServerRouteVisitor<'_> {
     // Two factories commonly both call their local variable "router".
     // Qualify registrations while their visitor ranges are still known.
     fn finish_factory(
@@ -32,9 +32,10 @@ impl<'a> ServerRouteVisitor<'a> {
                     continue;
                 };
                 let Some(init) = &decl.init else { continue };
-                if !self
-                    .binding_from_expr(init)
-                    .is_some_and(|b| b.framework == Framework::Express)
+                let Some(binding) = self.binding_from_expr(init) else {
+                    continue;
+                };
+                if binding.framework != Framework::Express
                     || !matches!(init, Expression::CallExpression(_))
                 {
                     continue;
@@ -46,6 +47,7 @@ impl<'a> ServerRouteVisitor<'a> {
                         .as_ref()
                         .is_some_and(|expr| expr.is_specific_id(local.as_str()));
                 let key = format!("#express:{name}:{local}");
+                self.facts.bindings.insert(key.clone(), binding);
                 if proven {
                     self.facts
                         .express_factories

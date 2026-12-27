@@ -50,25 +50,38 @@ pub(in crate::server_routes) fn routes<'a>(
     routes
 }
 
+enum Child<'a> {
+    Middleware,
+    Router(&'a Path, &'a str),
+}
+
 fn child<'a>(
-    path: &'a PathBuf,
+    path: &'a Path,
     local: &'a str,
     factory: bool,
     facts: &'a HashMap<PathBuf, FileFacts>,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
-) -> Option<(&'a PathBuf, &'a str)> {
+) -> Option<Child<'a>> {
     let file = &facts[path];
     let (target, file, binding) = if let Some(import) = imports.get(path, file, local) {
         let (target, module, name) = resolve_export(path, import, None, facts, imports, resolver)?;
-        (target, module, module.exports.get(name)?.as_str())
+        if !factory && matches!(module.hono_exports.get(name), Some(HonoExport::Handler)) {
+            return Some(Child::Middleware);
+        }
+        let local = match name {
+            "default" => module.exports.get(name).or(module.commonjs_export.as_ref()),
+            _ => module.exports.get(name),
+        }?;
+        (target.as_path(), module, local.as_str())
     } else {
         (path, file, local)
     };
     if factory {
-        return Some((target, file.express_factories.get(binding)?));
+        return Some(Child::Router(target, file.express_factories.get(binding)?));
     }
-    (file.bindings.get(binding)?.framework == Framework::Express).then_some((target, binding))
+    (file.bindings.get(binding)?.framework == Framework::Express)
+        .then_some(Child::Router(target, binding))
 }
 
 pub(super) fn resolve_mount<'a>(
@@ -79,11 +92,13 @@ pub(super) fn resolve_mount<'a>(
     mounts: &mut Vec<ResolvedMount>,
     warn: &mut impl FnMut(&Path, usize, &str),
 ) {
-    let Some((target, binding)) = child(path, &mount.child, site.factory, facts, imports, resolver)
-    else {
+    let Some(child) = child(path, &mount.child, site.factory, facts, imports, resolver) else {
         if !facts[path].evidence_only {
             warn(path, site.line, "Cannot resolve Express child router");
         }
+        return;
+    };
+    let Child::Router(target, binding) = child else {
         return;
     };
     let prefix = mount.prefix.clone().or_else(|| {
@@ -101,7 +116,7 @@ pub(super) fn resolve_mount<'a>(
     mounts.push(ResolvedMount {
         parent_file: path.clone(),
         parent: mount.parent.clone(),
-        child_file: target.clone(),
+        child_file: target.to_path_buf(),
         child: binding.to_owned(),
         prefix,
         hono: false,

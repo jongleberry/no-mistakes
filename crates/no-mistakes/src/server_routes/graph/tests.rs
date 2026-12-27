@@ -1,4 +1,5 @@
-use super::{analyze_project, root_fixture};
+use super::analyze_project;
+use crate::server_routes::tests::root_fixture;
 
 #[test]
 fn express_static_paths_barrels_and_factories_share_mounted_edges() {
@@ -54,4 +55,24 @@ fn express_static_paths_barrels_and_factories_share_mounted_edges() {
             (35, "Cannot resolve Express child router"),
         ]
     );
+}
+
+#[test]
+fn express_controls_preserve_middleware_and_router_bindings() {
+    let root = root_fixture("express-controls");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let mut routes: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    routes.sort_unstable();
+    assert_eq!(
+        routes,
+        ["/api/goods", "/factory/item", "/one", "/two", "/users"]
+    );
+
+    let path = root.join("routes/factory.ts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    assert!(crate::ast::with_program(&path, &source, |program, _| {
+        crate::server_routes::has_server_route_shape_from_program(&path, &source, program)
+    })
+    .unwrap());
 }

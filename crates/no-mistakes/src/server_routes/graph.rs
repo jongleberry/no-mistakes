@@ -181,3 +181,5 @@ pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "graph_tests.rs"]
 mod graph_tests;
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod inline_commonjs_tests;

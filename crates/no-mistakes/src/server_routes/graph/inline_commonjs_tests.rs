@@ -1,4 +1,5 @@
-use super::{analyze_project, fixture};
+use super::analyze_project;
+use crate::server_routes::tests::fixture;
 
 #[test]
 fn inline_commonjs_router_checks_every_argument_after_the_prefix() {

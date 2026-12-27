@@ -204,6 +204,3 @@ fn inline_commonjs_router_warns_for_selected_child_with_uncertain_export() {
     assert_eq!(report.diagnostics[0].file, "app.js");
     assert_eq!(report.diagnostics[0].line, 4);
 }
-
-#[path = "tests/inline_commonjs.rs"]
-mod inline_commonjs;

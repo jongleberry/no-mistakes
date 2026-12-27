@@ -1,7 +1,7 @@
 use super::super::diagnostics::QueryDiagnostics;
 use super::super::shared::rel_str;
 use super::CallSite;
-use crate::codebase::dependencies::extract::{InvocationKind, ValueExpression};
+use crate::codebase::dependencies::extract::{ImportKind, InvocationKind, ValueExpression};
 use crate::codebase::dependencies::graph::{CallRoot, DepGraph};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -33,7 +33,7 @@ pub(super) fn project_sites(
         .graph
         .resolve_exported_value_binding(file, export_name)
         .filter(|(producer, local)| {
-            projection.facts.get(*producer).is_some_and(|facts| {
+            projection.facts.get(producer).is_some_and(|facts| {
                 facts.value_flow.bindings.iter().any(|binding| {
                     binding.scope == 0
                         && binding.name == *local
@@ -82,6 +82,23 @@ fn sites_for_file(
     if invocations.is_empty() && value.is_none() {
         return Vec::new();
     }
+    // Use the import targets already selected for this caller. Enabling extra
+    // selector edges here would widen the graph shared with batched checks.
+    let mut imports = crate::fx::fx_set();
+    if let Some(target) = value {
+        for binding in facts
+            .imported_bindings
+            .iter()
+            .filter(|binding| !binding.is_type_only)
+        {
+            let resolved = graph
+                .resolved_import_file_for_kind(path, &binding.specifier, ImportKind::Static)
+                .and_then(|module| graph.resolve_exported_value_binding(module, &binding.imported));
+            if resolved == Some(target) {
+                imports.insert(binding.local.as_str());
+            }
+        }
+    }
     // Value flow and the graph share normalized names (including call/apply).
     // Match the raw argument shapes by the complete expression span.
     let spans: crate::fx::FxHashSet<_> = facts
@@ -92,7 +109,7 @@ fn sites_for_file(
             invocations.contains(&(call.offset, call.source_callee.as_str()))
                 || (!call.bound
                     && value.is_some_and(|target| {
-                        calls_factory_result(graph, path, &call.callee, target)
+                        calls_factory_result(&imports, path, &call.callee, target)
                     }))
         })
         .map(|call| (call.offset, call.end))
@@ -114,7 +131,7 @@ fn sites_for_file(
 }
 
 fn calls_factory_result(
-    graph: &DepGraph,
+    imports: &crate::fx::FxHashSet<&str>,
     path: &Path,
     callee: &ValueExpression,
     (producer, local): (&Path, &str),
@@ -125,13 +142,10 @@ fn calls_factory_result(
             scope: Some(0),
             ..
         } => path == producer && name == local,
-        // Imports have no local lexical frame. The canonical selector follows
-        // aliases and barrels, while a parameter or block shadow has its own scope.
+        // Imports have no local lexical frame. Shadows have their own scope.
         ValueExpression::Named {
             name, scope: None, ..
-        } => graph
-            .imported_value(path, name)
-            .is_some_and(|(file, binding)| file == producer && binding == local),
+        } => imports.contains(name.as_str()),
         _ => false,
     }
 }

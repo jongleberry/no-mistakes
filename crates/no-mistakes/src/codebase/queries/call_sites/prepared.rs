@@ -72,7 +72,6 @@ fn build_graph(
 ) -> anyhow::Result<DepGraph> {
     let plan = GraphBuildPlan {
         calls: true,
-        value_import_selectors: true,
         ..GraphBuildPlan::imports_and_workspace()
     };
     // Lightweight call queries do not load domain configuration.

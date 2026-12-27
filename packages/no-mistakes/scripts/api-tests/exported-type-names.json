@@ -316,6 +316,7 @@
   "MermaidValidationDiagnosticCode",
   "MermaidValidationOptions",
   "MermaidValidationResult",
+  "MockRuleTestTargets",
   "ModuleOutput",
   "ModuleOutputsResult",
   "NeedsEdge",

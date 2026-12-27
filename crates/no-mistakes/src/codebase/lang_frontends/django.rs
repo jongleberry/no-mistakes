@@ -10,7 +10,7 @@ mod conditional;
 mod mounts;
 pub(crate) use mounts::mount;
 
-#[derive(Default)]
+#[derive(Default, Clone)]
 pub(crate) struct Urls {
     pub(crate) routes: Vec<NativeRouteFact>,
     includes: Vec<(String, String, usize)>,
@@ -21,6 +21,7 @@ struct Reader<'a> {
     source: &'a str,
     newlines: Vec<usize>,
     routers: BTreeMap<&'a str, Vec<&'a ExprCall>>,
+    lists: BTreeMap<&'a str, Urls>,
     result: Urls,
 }
 
@@ -39,55 +40,9 @@ fn name(expr: &Expr) -> Option<&str> {
     }
 }
 
-pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
-    let mut reader = Reader {
-        source,
-        newlines: source.match_indices('\n').map(|(pos, _)| pos).collect(),
-        routers: BTreeMap::new(),
-        result: Urls::default(),
-    };
-    for stmt in &tree.body {
-        match stmt {
-            Stmt::Assign(a) => {
-                for target in &a.targets {
-                    let Expr::Name(id) = target else { continue };
-                    if id.id.as_str() == "urlpatterns" {
-                        reader.patterns(&a.value, "");
-                    } else if let Expr::Call(call) = a.value.as_ref() {
-                        if matches!(name(&call.func), Some("DefaultRouter" | "SimpleRouter")) {
-                            reader.routers.insert(id.id.as_str(), Vec::new());
-                        }
-                    }
-                }
-            }
-            Stmt::AugAssign(a) if name(&a.target) == Some("urlpatterns") => {
-                reader.patterns(&a.value, "");
-            }
-            Stmt::Expr(e) => {
-                let Expr::Call(call) = e.value.as_ref() else {
-                    continue;
-                };
-                let Expr::Attribute(method) = call.func.as_ref() else {
-                    continue;
-                };
-                if name(&method.value) == Some("urlpatterns") {
-                    match (method.attr.as_str(), call.arguments.args.as_ref()) {
-                        ("append" | "extend", [value]) => reader.patterns(value, ""),
-                        _ => reader.gap(call),
-                    }
-                } else if method.attr.as_str() == "register" {
-                    if let Some(router) =
-                        name(&method.value).and_then(|key| reader.routers.get_mut(key))
-                    {
-                        router.push(call);
-                    }
-                }
-            }
-            _ => conditional::check(stmt, &mut reader),
-        }
-    }
-    reader.result
-}
+#[path = "django_statements.rs"]
+mod statements;
+pub(crate) use statements::read;
 
 impl Reader<'_> {
     fn line(&self, node: &impl Ranged) -> usize {
@@ -104,6 +59,7 @@ impl Reader<'_> {
 
     fn patterns(&mut self, expr: &Expr, prefix: &str) {
         match expr {
+            Expr::Name(_) => self.named(expr, prefix),
             Expr::List(items) => self.items(&items.elts, prefix),
             Expr::Tuple(items) => self.items(&items.elts, prefix),
             Expr::BinOp(sum) if sum.op == ruff_python_ast::Operator::Add => {

@@ -102,6 +102,10 @@ fn changed_python_helpers_select_the_tests_that_use_them() {
 #[test]
 fn django_mounted_routes_and_gaps() {
     let root = fixture("issue-9903");
+    for (client, mounted) in [("client/mounted.ts", true), ("client/unmounted.ts", false)] {
+        let files = paths(&root, DEFAULT, "dependencies", client);
+        assert_eq!(files.iter().any(|p| p == "app/shop/inner_urls.py"), mounted, "{files:?}");
+    }
     let filtered = query(&root, DEFAULT, &["server", "routes", "--filter", "app/shop/inner_urls.py", "--format", "json"]);
     let child: Vec<Value> = serde_json::from_str(&filtered).unwrap();
     assert_eq!(child.len(), 1, "{filtered}");
@@ -142,8 +146,8 @@ fn django_reports_unresolved_mounts_and_patterns() {
     }
     assert!(warnings.contains("Unresolved Django URL pattern"), "{warnings}");
     let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
-    assert_eq!(routes.len(), 6, "{routes:?}");
-    for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator"] {
+    assert_eq!(routes.len(), 8, "{routes:?}");
+    for path in ["/a/hello", "/b/hello", "/extra", "/health", "/ready", "/decorator", "/named", "/v1/nested"] {
         assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }

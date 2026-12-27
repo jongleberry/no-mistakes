@@ -5,9 +5,17 @@ use std::path::PathBuf;
 
 /// Resolve include names in the configured module inventory. A module mounted
 /// twice contributes both prefixes, never an extra top-level route.
-pub(crate) fn mount(facts: &mut LangFactMap, mut urls: BTreeMap<PathBuf, Urls>, roots: &[PathBuf]) {
+pub(crate) fn mount(
+    facts: &mut LangFactMap,
+    mut urls: BTreeMap<PathBuf, Urls>,
+    roots: &[PathBuf],
+    repository: &std::path::Path,
+) {
     let mut modules = BTreeMap::<String, BTreeSet<PathBuf>>::new();
     for path in urls.keys() {
+        if let Some(name) = module_from_path(repository, path) {
+            modules.entry(name).or_default().insert(path.clone());
+        }
         for root in roots.iter().filter(|r| path.starts_with(r)) {
             // A configured package directory can itself be the first import component.
             let init = no_mistakes_invocation::RepoPath::resolve_os_path(root, "__init__.py");

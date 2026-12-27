@@ -1,3 +1,4 @@
+use crate::codebase::lang_frontends::django_routes as django;
 use crate::codebase::lang_frontends::{
     lang_config_from_v2, lang_config_is_empty, LangFileFacts, NativeHttpCallFact,
 };
@@ -10,8 +11,6 @@ use globset::GlobSet;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-#[path = "lang_django.rs"]
-mod django;
 #[path = "lang_native.rs"]
 mod native;
 

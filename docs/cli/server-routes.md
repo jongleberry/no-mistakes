@@ -66,6 +66,9 @@ exported or its two middleware registrations share a chain.
 
 A static `include("shop.inner_urls")` mounts the child routes under the
 parent prefix. Each route points at its declaration in the child file.
+HTTP dependency queries use the same mounted paths. A local list or tuple
+can supply patterns by name. Reassigning `urlpatterns` replaces earlier
+entries unless the new expression includes them.
 Literal `path` entries and simple anchored `re_path` patterns keep their
 source lines. Unresolved includes, dynamic paths and regular expressions
 that cannot be reduced to a literal generate diagnostics.

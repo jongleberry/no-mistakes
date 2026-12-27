@@ -60,7 +60,7 @@ pub(crate) fn collect_python_facts(
     for (path, error) in sources.unread_sources(|_, unread| unread == language) {
         sources.record_python_error(&path, error);
     }
-    http::mount(&mut facts, urls.into_iter().collect(), &roots);
+    http::mount(&mut facts, urls.into_iter().collect(), &roots, root);
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,

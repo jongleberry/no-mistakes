@@ -3,5 +3,9 @@ projects:
     type: server
     root: app
     routes: ["**/*.py"]
+  api:
+    type: server
+    root: services/api
+    routes: ["**/*.py"]
 tests:
-  python: { packages: [app] }
+  python: { packages: [app, services/api] }

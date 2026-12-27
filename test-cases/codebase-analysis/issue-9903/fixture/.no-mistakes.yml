@@ -5,3 +5,8 @@ projects:
     routes: ["**/*.py"]
 tests:
   python: { packages: [app] }
+rules:
+  - rule: route-consistency
+    scope: repository
+    options:
+      backendPrefixes: ["/"]

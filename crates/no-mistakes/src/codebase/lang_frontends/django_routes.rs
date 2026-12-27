@@ -4,7 +4,7 @@ use crate::codebase::lang_frontends::NativeRouteFact;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-pub(super) fn project(
+pub(crate) fn project(
     file: &LangFileFacts,
     files: &BTreeMap<PathBuf, LangFileFacts>,
     included: impl Fn(&Path) -> bool,

@@ -71,11 +71,15 @@ impl<'a> Visitor<'a> for Walk<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
             Stmt::FunctionDef(f) => {
+                for decorator in &f.decorator_list {
+                    self.visit_decorator(decorator);
+                }
+                self.visit_parameters(&f.parameters);
                 return self.enter(
                     f.name.as_str(),
                     TextRange::new(f.name.start(), f.end()),
                     |w| w.visit_body(&f.body),
-                )
+                );
             }
             Stmt::ClassDef(c) => {
                 self.scope.push(c.name.to_string());

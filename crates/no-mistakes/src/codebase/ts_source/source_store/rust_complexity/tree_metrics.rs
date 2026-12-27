@@ -67,7 +67,7 @@ fn generated(root: Node<'_>, source: &str) -> bool {
         if node.kind() != "comment" {
             break;
         }
-        let line = &source[node.byte_range()];
+        let line = source[node.byte_range()].trim_end_matches('\r');
         if node.start_position().column == 0
             && line.starts_with("// Code generated ")
             && line.ends_with(" DO NOT EDIT.")

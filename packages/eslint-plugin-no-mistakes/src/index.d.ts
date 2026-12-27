@@ -48,6 +48,7 @@ declare namespace plugin {
     exportRoles?: Record<string, Record<string, PlaywrightTimeoutExportRole>>;
     configFiles?: string[];
     banOverrides?: boolean;
+    overrideTestNames?: string[];
   }
 
   export type PlaywrightRuleUnanalyzable = "finding" | "ignore";

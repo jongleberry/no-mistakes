@@ -1981,6 +1981,190 @@
       "file": "fixture.test.ts",
       "findings": [
         {
+          "column": 1,
+          "endColumn": 23,
+          "endLine": 1,
+          "file": "fixture.test.ts",
+          "line": 1,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 14,
+          "endColumn": 23,
+          "endLine": 2,
+          "file": "fixture.test.ts",
+          "line": 2,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 7,
+          "endLine": 3,
+          "file": "fixture.test.ts",
+          "line": 3,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 13,
+          "endColumn": 27,
+          "endLine": 5,
+          "file": "fixture.test.ts",
+          "line": 5,
+          "message": "Playwright suite timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 23,
+          "endColumn": 31,
+          "endLine": 9,
+          "file": "fixture.test.ts",
+          "line": 9,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 17,
+          "endLine": 10,
+          "file": "fixture.test.ts",
+          "line": 10,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        }
+      ],
+      "name": "injected names",
+      "options": {
+        "banOverrides": true,
+        "overrideTestNames": [
+          "test",
+          "fixture"
+        ]
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [
+        {
+          "column": 1,
+          "endColumn": 26,
+          "endLine": 3,
+          "file": "fixture.test.ts",
+          "line": 3,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 15,
+          "endColumn": 27,
+          "endLine": 4,
+          "file": "fixture.test.ts",
+          "line": 4,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 1,
+          "endColumn": 8,
+          "endLine": 5,
+          "file": "fixture.test.ts",
+          "line": 5,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 25,
+          "endLine": 8,
+          "file": "fixture.test.ts",
+          "line": 8,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 16,
+          "endColumn": 25,
+          "endLine": 9,
+          "file": "fixture.test.ts",
+          "line": 9,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        },
+        {
+          "column": 3,
+          "endColumn": 9,
+          "endLine": 10,
+          "file": "fixture.test.ts",
+          "line": 10,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration.",
+          "messageId": "override",
+          "ruleId": "no-mistakes/playwright-test-timeout-cap",
+          "severity": 2
+        }
+      ],
+      "name": "injected registrations",
+      "options": {
+        "banOverrides": true,
+        "overrideTestNames": [
+          "test",
+          "fixture"
+        ],
+        "registrationPackages": [
+          "./approved-test"
+        ]
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [],
+      "name": "injected without ban",
+      "options": {
+        "overrideTestNames": [
+          "test",
+          "fixture"
+        ]
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [],
+      "name": "injected without names",
+      "options": {
+        "banOverrides": true
+      },
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "fixture.test.ts",
+      "findings": [
+        {
           "column": 17,
           "endColumn": 22,
           "endLine": 3,
@@ -2945,6 +3129,56 @@
         }
       ],
       "name": "aliases-and-destructuring",
+      "options": null,
+      "rule": "playwright-test-timeout-cap"
+    },
+    {
+      "file": "injected.ts",
+      "findings": [
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "injected.ts",
+          "line": 1,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 14,
+          "file": "injected.ts",
+          "line": 2,
+          "message": "Playwright slow reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 1,
+          "file": "injected.ts",
+          "line": 3,
+          "message": "Playwright slow effective timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 13,
+          "file": "injected.ts",
+          "line": 5,
+          "message": "Playwright suite timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 23,
+          "file": "injected.ts",
+          "line": 9,
+          "message": "Playwright setTimeout reference overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        },
+        {
+          "code": "no-mistakes(playwright-test-timeout-cap)",
+          "column": 3,
+          "file": "injected.ts",
+          "line": 10,
+          "message": "Playwright runtime timeout overrides the project deadline. Remove the override and keep the deadline in project configuration."
+        }
+      ],
+      "name": "injected",
       "options": null,
       "rule": "playwright-test-timeout-cap"
     },

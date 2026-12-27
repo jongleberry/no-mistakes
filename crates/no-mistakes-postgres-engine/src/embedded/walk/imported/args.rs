@@ -6,6 +6,7 @@ mod call_result;
 mod capture_guard;
 mod conditional;
 mod destructured;
+pub(super) mod fixed;
 mod fragment;
 mod holder_arms;
 mod holder_copy;

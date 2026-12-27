@@ -72,10 +72,10 @@ pub enum SiteArg {
     /// exports and calls to external packages outside SQL tag modules.
     ProvenScalar,
     /// An identifier bound by an import, whose export the per-file walk cannot
-    /// see. The completion resolves it against the exporting module: a proven
-    /// scalar becomes [`Self::Scalar`], a fragment with known text a
-    /// [`Self::Fragment`], anything else [`Self::Hidden`]. A program never
-    /// runs on it unresolved.
+    /// see. The completion resolves it against the exporting module: a recorded
+    /// scalar becomes [`Self::ProvenScalar`], a fragment with known text a
+    /// [`Self::Fragment`], a fragment without it [`Self::Hidden`], and an export
+    /// with no record [`Self::Scalar`]. A program never runs on it unresolved.
     Imported(String),
     /// A call of an imported function. The completion reads the export's
     /// return before trusting the result as a scalar or a fragment.

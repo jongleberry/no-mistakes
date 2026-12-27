@@ -301,3 +301,12 @@ fn delegated_returns_and_fixed_helpers_preserve_fragment_arguments() {
         )],
     );
 }
+
+#[test]
+fn fixed_helpers_keep_ordinary_binds_beside_imported_scalars() {
+    assert_marked(
+        &fixture("ordinary-binds"),
+        ".no-mistakes.yml",
+        &["src/uses.mts"],
+    );
+}

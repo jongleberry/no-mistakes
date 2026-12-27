@@ -1,5 +1,5 @@
 use super::Driver;
-use ruff_python_ast::{Alias, Expr};
+use ruff_python_ast::{Alias, Expr, Stmt};
 use ruff_text_size::Ranged;
 use std::collections::BTreeMap;
 
@@ -13,6 +13,15 @@ pub(super) enum Binding {
     Connection(Driver),
     Cursor(Driver),
     Transaction,
+}
+
+pub(super) fn same_package(root: &str, binding: Binding) -> bool {
+    matches!(
+        (root, binding),
+        ("django", Binding::DjangoPackage)
+            | ("psycopg", Binding::Module(Driver::Psycopg))
+            | ("psycopg2", Binding::Module(Driver::Psycopg2))
+    )
 }
 
 fn module_driver(module: &str) -> Option<Driver> {
@@ -65,7 +74,30 @@ pub(super) fn retain_factories(names: &mut Scope) {
     });
 }
 
-pub(super) fn import(
+pub(super) fn import_statement(names: &mut Scope, stmt: &Stmt) {
+    match stmt {
+        Stmt::Import(import) => bind_imports(names, &import.names, false, None),
+        Stmt::ImportFrom(import) => bind_imports(
+            names,
+            &import.names,
+            true,
+            (import.level == 0)
+                .then_some(import.module.as_deref())
+                .flatten(),
+        ),
+        _ => {}
+    }
+}
+
+pub(super) fn alias_name(alias: &Alias) -> &str {
+    let original = alias.name.as_str();
+    alias.asname.as_ref().map_or_else(
+        || original.split('.').next().unwrap_or(original),
+        |name| name.as_str(),
+    )
+}
+
+fn bind_imports(
     names: &mut Scope,
     aliases: &[Alias],
     from_import: bool,
@@ -77,16 +109,14 @@ pub(super) fn import(
             names.clear();
             continue;
         }
-        let local = alias.asname.as_ref().map_or_else(
-            || original.split('.').next().unwrap_or(original),
-            |name| name.as_str(),
-        );
+        let local = alias_name(alias);
         // Unaliased imports bind the same package. Keep the original proof
         // and its position so an intervening import also survives a branch join.
         if !from_import
             && alias.asname.is_none()
-            && local == "django"
-            && matches!(names.get(local), Some((Binding::DjangoPackage, _)))
+            && names
+                .get(local)
+                .is_some_and(|&(kind, _)| same_package(local, kind))
         {
             continue;
         }
@@ -119,7 +149,9 @@ pub(super) fn import(
 
 pub(super) fn resolve(expression: &Expr, names: &Scope) -> Option<Binding> {
     match expression {
-        Expr::Name(name) => names.get(name.id.as_str()).map(|&(kind, _)| kind),
+        Expr::Name(name) => names
+            .get(name.id.as_str())
+            .and_then(|&(kind, start)| (name.start().to_u32() >= start).then_some(kind)),
         Expr::Attribute(attr) => match (resolve(&attr.value, names)?, attr.attr.as_str()) {
             (Binding::DjangoPackage, "db") => Some(Binding::Module(Driver::Django)),
             (Binding::Module(Driver::Django), "connection") => {

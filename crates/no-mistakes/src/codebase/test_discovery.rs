@@ -62,7 +62,7 @@ include!("test_discovery/prepared_vitest_setup.rs");
 include!("test_discovery/discover.rs");
 include!("test_discovery/api.rs");
 
-fn resolve_tsconfig_lossy(
+pub(crate) fn resolve_tsconfig_lossy(
     root: &Path,
     visible_paths: &[PathBuf],
 ) -> crate::codebase::ts_resolver::TsConfig {

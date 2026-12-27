@@ -12,6 +12,13 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "e2e/orphan.spec.ts",
+          "line": 1,
+          "message": "e2e/orphan.spec.ts: Vitest test file does not map to any Vitest project",
+          "rule": "vitest-project-mapping",
+          "sourceLine": "export const orphan = true;"
+        },
+        {
           "file": "e2e/skip/cart.spec.ts",
           "line": 1,
           "message": "e2e/skip/cart.spec.ts: Vitest test file does not map to any Vitest project",

@@ -104,3 +104,32 @@ fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
         ],
     );
 }
+
+#[test]
+fn vitest_mapping_prepares_playwright_in_the_shared_store() {
+    use no_mistakes::codebase::{rules, ts_resolver, ts_source::VisiblePathSnapshot};
+    let (_, root, path) = super::check_json_case::case(
+        "mixed",
+        "test-cases/rules/vitest-project-mapping/playwright",
+        ".no-mistakes.yml",
+    );
+    let mut config = no_mistakes::config::v2::load_v2_config(&root, Some(&path)).unwrap();
+    let snapshot = VisiblePathSnapshot::new(&root);
+    let visible = snapshot.paths_for(&root);
+    let sources = snapshot.source_store_for(&root);
+    let tsconfig = ts_resolver::resolve_tsconfig_from_visible_and_sources(
+        None,
+        &root,
+        &visible,
+        sources.as_ref(),
+    )
+    .unwrap();
+    rules::prepare_runner_projects(&root, &mut config, &visible, &sources, &tsconfig);
+    let reads = sources.physical_read_count();
+    let playwright = visible
+        .iter()
+        .find(|file| file.ends_with("playwright.config.ts"))
+        .unwrap();
+    sources.read_source_path(playwright).unwrap();
+    assert_eq!(sources.physical_read_count(), reads);
+}

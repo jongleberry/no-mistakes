@@ -17,6 +17,7 @@ pub(in crate::codebase::rules) fn runner_projects(
     root: &Path,
     config: &NoMistakesConfig,
     visible: &[PathBuf],
+    tsconfig: &crate::codebase::ts_resolver::TsConfig,
 ) -> RunnerProjects {
     let mut loaded = RunnerProjects::default();
     for rule in config.rule_applications(super::RULE_ID) {
@@ -26,7 +27,7 @@ pub(in crate::codebase::rules) fn runner_projects(
                 _ => &mut loaded.playwright,
             };
             slot.get_or_insert_with(|| {
-                Arc::new(NamedProjects::load(root, config, runner, visible))
+                Arc::new(NamedProjects::load(root, config, runner, visible, tsconfig))
             });
         }
     }
@@ -37,6 +38,7 @@ pub(in crate::codebase::rules) fn runner_projects(
                 config,
                 TestRunner::Playwright,
                 visible,
+                tsconfig,
             ))
         });
     }
@@ -50,7 +52,7 @@ pub(super) fn load<'a>(
     snapshot: &VisiblePathSnapshot,
 ) -> Vec<TestTarget<'a>> {
     load_with(config, rule, |runner| {
-        NamedProjects::load(root, config, runner, &snapshot.paths_for(root))
+        NamedProjects::from_snapshot(root, config, runner, snapshot)
     })
 }
 
@@ -61,7 +63,8 @@ pub(super) fn load_from_files<'a>(
     visible: &[PathBuf],
 ) -> Vec<TestTarget<'a>> {
     load_with(config, rule, |runner| {
-        NamedProjects::load(root, config, runner, visible)
+        let tsconfig = test_discovery::resolve_tsconfig_lossy(root, visible);
+        NamedProjects::load(root, config, runner, visible, &tsconfig)
     })
 }
 

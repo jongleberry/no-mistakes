@@ -3,6 +3,8 @@ use super::types::TestRunner;
 use super::{compile_project_filter, resolve_tsconfig_lossy, ProjectTestFilter};
 use crate::codebase::playwright_facts::paths::proof_globs;
 use crate::codebase::testing_analysis::integration::DirectoryFallback;
+use crate::codebase::ts_resolver::{resolve_tsconfig_from_visible_and_sources, TsConfig};
+use crate::codebase::ts_source::VisiblePathSnapshot;
 use crate::config::v2::schema::NoMistakesConfig;
 use crate::integration_tests::runner_config::with_unresolved_vitest_projects;
 use globset::GlobSet;
@@ -55,15 +57,31 @@ enum ProjectFiles {
 }
 
 impl NamedProjects {
+    pub(crate) fn from_snapshot(
+        root: &Path,
+        config: &NoMistakesConfig,
+        runner: TestRunner,
+        snapshot: &VisiblePathSnapshot,
+    ) -> Self {
+        let visible = snapshot.paths_for(root);
+        let sources = snapshot.source_store_for(root);
+        let tsconfig =
+            resolve_tsconfig_from_visible_and_sources(None, root, &visible, sources.as_ref())
+                .unwrap_or_else(|_| resolve_tsconfig_lossy(root, &[]));
+        crate::integration_tests::runner_config::with_request_sources(sources, || {
+            Self::load(root, config, runner, &visible, &tsconfig)
+        })
+    }
+
     pub(crate) fn load(
         root: &Path,
         config: &NoMistakesConfig,
         runner: TestRunner,
         visible: &[PathBuf],
+        tsconfig: &TsConfig,
     ) -> Self {
-        let tsconfig = resolve_tsconfig_lossy(root, visible);
         let (projects, unresolved) = with_unresolved_vitest_projects(|| {
-            runner_projects_lossy_from_visible(root, config, runner, visible, &tsconfig)
+            runner_projects_lossy_from_visible(root, config, runner, visible, tsconfig)
         });
         let projects = projects
             .into_iter()

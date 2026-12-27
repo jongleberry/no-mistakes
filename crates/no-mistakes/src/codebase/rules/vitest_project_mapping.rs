@@ -29,12 +29,8 @@ pub(crate) fn check_with_files_and_catalog(
     let playwright = match config.runner_projects.playwright.as_deref() {
         Some(prepared) => prepared,
         None => {
-            standalone = NamedProjects::load(
-                root,
-                config,
-                TestRunner::Playwright,
-                &snapshot.paths_for(root),
-            );
+            standalone =
+                NamedProjects::from_snapshot(root, config, TestRunner::Playwright, snapshot);
             &standalone
         }
     };
@@ -62,7 +58,8 @@ pub(crate) fn check_with_files_and_catalog(
     // Uncertain ownership matters only if it can change an actual finding.
     let mut confirmed = Vec::new();
     for finding in findings {
-        let path = root.join(&finding.file);
+        let path =
+            no_mistakes_invocation::RepoPath::resolve_native_path(root, Path::new(&finding.file));
         match playwright.ownership(&path, &finding.file) {
             Ownership::Confirmed => {}
             Ownership::Excluded => confirmed.push(finding),

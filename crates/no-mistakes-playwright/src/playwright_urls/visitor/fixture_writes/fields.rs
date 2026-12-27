@@ -1,12 +1,14 @@
 use super::{BindingPattern, Expression, HashMap, HashSet, SymbolId, Visitor};
 use oxc_ast::ast::ObjectPropertyKind;
 
+mod paths;
 type Path = Vec<Option<String>>;
 pub(super) type Selected = Vec<(Path, SymbolId)>;
 
 #[derive(Default)]
 pub(super) struct Fields {
     parameters: HashMap<(SymbolId, usize), Selected>,
+    paths: HashMap<SymbolId, Selected>,
     writes: HashMap<SymbolId, Vec<Path>>,
     objects: HashMap<SymbolId, Selected>,
     pub(super) calls: Vec<(SymbolId, usize, Selected)>,
@@ -49,10 +51,11 @@ impl Fields {
     }
 
     pub(super) fn connect(
-        self,
+        mut self,
         aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
         written: &mut super::Writes,
     ) {
+        self.propagate(aliases, written);
         for (callee, index, values) in self.calls {
             let mut pending = vec![callee];
             let mut seen = HashSet::new();
@@ -95,42 +98,6 @@ fn matches_path(left: &[Option<String>], right: &[Option<String>]) -> bool {
 }
 
 impl Visitor<'_> {
-    pub(super) fn record_member_path(&mut self, value: &Expression<'_>) {
-        let mut inner = value.get_inner_expression();
-        let mut path = Path::new();
-        while let Some(member) = inner.as_member_expression() {
-            let key = match inner {
-                Expression::ComputedMemberExpression(index) => {
-                    match index.expression.get_inner_expression() {
-                        Expression::NumericLiteral(number) => Some(number.value.to_string()),
-                        _ => member
-                            .static_property_name()
-                            .and_then(|key| key.as_str())
-                            .map(str::to_owned),
-                    }
-                }
-                _ => member
-                    .static_property_name()
-                    .and_then(|key| key.as_str())
-                    .map(str::to_owned),
-            };
-            path.push(key);
-            inner = member.object().get_inner_expression();
-        }
-        if path.is_empty() {
-            return;
-        }
-        path.reverse();
-        for root in self.sources(inner) {
-            self.helpers
-                .fields
-                .writes
-                .entry(root)
-                .or_default()
-                .push(path.clone());
-        }
-    }
-
     pub(super) fn remember_fields(&mut self, id: SymbolId, value: &Expression<'_>) {
         let fields = self.argument_fields(value);
         if !fields.is_empty() {

@@ -76,6 +76,7 @@ impl Visitor<'_> {
     }
 
     fn alias(&mut self, alias: SymbolId, value: &Expression<'_>) {
+        self.alias_path(alias, value);
         let parents = self.sources(value);
         if !parents.is_empty() {
             self.aliases.entry(alias).or_default().extend(parents);

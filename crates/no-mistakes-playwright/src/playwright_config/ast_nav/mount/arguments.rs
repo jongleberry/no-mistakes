@@ -36,10 +36,21 @@ pub(super) fn values<'a>(
 }
 
 pub(super) fn array<'a>(
-    value: &'a Expression<'a>,
+    array: &'a oxc_ast::ast::ArrayExpression<'a>,
     bindings: &BTreeMap<String, &'a Expression<'a>>,
+    written: Option<&MountWrites>,
 ) -> Arguments<'a> {
-    expand(vec![(Some(value), true)], bindings, None)
+    // The caller checks writes to the outer array at the selected index.
+    // Nested spreads must consult the array they read before flattening.
+    let pending = array.elements.iter().rev().map(element).collect();
+    expand(pending, bindings, written)
+}
+
+fn element<'a>(item: &'a ArrayExpressionElement<'a>) -> (Option<&'a Expression<'a>>, bool) {
+    match item {
+        ArrayExpressionElement::SpreadElement(spread) => (Some(&spread.argument), true),
+        _ => (item.as_expression(), false),
+    }
 }
 
 fn expand<'a>(
@@ -85,10 +96,7 @@ fn expand<'a>(
             }
         }
         remaining -= 1;
-        pending.extend(array.elements.iter().rev().map(|element| match element {
-            ArrayExpressionElement::SpreadElement(spread) => (Some(&spread.argument), true),
-            _ => (element.as_expression(), false),
-        }));
+        pending.extend(array.elements.iter().rev().map(element));
     }
     Arguments {
         values,

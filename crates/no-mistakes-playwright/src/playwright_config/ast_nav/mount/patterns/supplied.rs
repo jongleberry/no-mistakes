@@ -52,11 +52,11 @@ pub(in super::super) fn supplied<'a>(
                 Property::Value(entry, _) => &entry.value,
                 _ => return Some(original),
             },
-            Expression::ArrayExpression(_) => {
+            Expression::ArrayExpression(literal) => {
                 let Ok(index) = key.parse::<usize>() else {
                     return Some(original);
                 };
-                let array = super::super::arguments::array(inner, bindings);
+                let array = super::super::arguments::array(literal, bindings, written);
                 if array.incomplete && index >= array.values.len() {
                     return Some(original);
                 }

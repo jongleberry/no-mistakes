@@ -100,8 +100,8 @@ pub(super) fn bind_pattern<'a>(
                     pending.extend(selected(&field.value, item, bindings, written));
                 }
             }
-            (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(_)) => {
-                let array = super::arguments::array(inner, bindings);
+            (BindingPattern::ArrayPattern(fields), Expression::ArrayExpression(literal)) => {
+                let array = super::arguments::array(literal, bindings, written);
                 if let Some(rest) = fields.rest.as_ref().filter(|_| written.is_some()) {
                     if let Some(name) = super::super::binding_identifier_name(&rest.argument) {
                         bindings.insert(format!("@{name}:{}", fields.elements.len()), inner);

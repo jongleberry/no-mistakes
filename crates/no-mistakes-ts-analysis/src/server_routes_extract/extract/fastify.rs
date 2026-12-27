@@ -92,7 +92,7 @@ impl<'a> ServerRouteVisitor<'a> {
                 } else {
                     self.warn_route(
                         call.span.start,
-                        "Cannot resolve Fastify route method or URL",
+                        crate::server_routes_extract::model::UNRESOLVED_ROUTE,
                     );
                 }
                 false

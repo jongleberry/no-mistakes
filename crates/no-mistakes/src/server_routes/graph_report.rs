@@ -104,7 +104,7 @@ fn build_report_and_relationships(
                 .iter()
                 .map(|(line, message)| Diagnostic {
                     severity: Severity::Warning,
-                    affected_files: Default::default(),
+                    affected_files: callbacks::affected_files(root, path, message),
                     file: relative_string(root, path),
                     line: *line,
                     message: message.clone(),

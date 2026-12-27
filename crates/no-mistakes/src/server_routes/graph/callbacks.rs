@@ -83,3 +83,15 @@ pub(super) fn omissions<'a>(
         }
     })
 }
+
+pub(super) fn affected_files(
+    root: &std::path::Path,
+    path: &std::path::Path,
+    message: &str,
+) -> std::collections::BTreeSet<String> {
+    if message == no_mistakes_ts_analysis::server_routes_extract::model::UNRESOLVED_ROUTE {
+        [super::relative_string(root, path)].into()
+    } else {
+        Default::default()
+    }
+}

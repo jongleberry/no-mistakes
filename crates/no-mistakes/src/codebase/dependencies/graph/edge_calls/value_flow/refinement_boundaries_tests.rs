@@ -32,6 +32,7 @@ fn with_fixture(
     };
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&config);
     let inputs = GraphEdgeBuildInputs {
+        route_projection: Default::default(),
         root: &root,
         tsconfig: &config,
         tsconfig_catalog: None,

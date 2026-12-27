@@ -74,6 +74,7 @@ fn collect_remaining_edges(
     let dotnet = prepare_dotnet_http_facts(edge_inputs, sources);
     let swift = prepare_swift_http_facts(edge_inputs, sources);
     let edge_inputs = &GraphEdgeBuildInputs {
+        route_projection: edge_inputs.route_projection.clone(),
         dotnet_facts: edge_inputs.dotnet_facts.or(dotnet.as_ref()),
         swift_facts: edge_inputs.swift_facts.or(swift.as_ref()),
         interner: edge_inputs.interner.clone(),

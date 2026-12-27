@@ -20,6 +20,7 @@ pub(super) fn add(
         .graph
         .link_unreadable_launches(files.iter().map(PathBuf::as_path));
     impact_graph.graph.link_name_gaps();
+    impact_graph.graph.link_route_gaps();
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]

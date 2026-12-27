@@ -38,6 +38,7 @@ impl DepGraph {
             test_runtime: OnceLock::new(),
             go: Default::default(),
             swift_warnings: Vec::new(),
+            route_gaps: Default::default(),
             launch_gaps: Vec::new(),
             name_gaps: Vec::new(),
             version_gaps: Vec::new(),

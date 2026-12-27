@@ -7,7 +7,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
     route_files: &[PathBuf],
     prepared: &dyn crate::codebase::dependencies::graph::TsFactLookup,
     session: &crate::codebase::analysis_session::AnalysisSession,
-) -> Vec<ServerRoute> {
+) -> ProjectReport {
     let root = root.canonicalize().unwrap_or(root.to_path_buf());
     let mut facts = route_files
         .iter()
@@ -23,8 +23,8 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     if let Some(catalog) = tsconfig_catalog {
         let resolver = ScopedImportResolver::new_in_session(catalog, &visible, session);
-        return build_report_with_resolver(&root, &facts, None, &resolver).routes;
+        return build_report_with_resolver(&root, &facts, None, &resolver);
     }
     let resolver = ImportResolver::new_in_session(tsconfig, Some(&visible), session);
-    build_report_with_resolver(&root, &facts, None, &resolver).routes
+    build_report_with_resolver(&root, &facts, None, &resolver)
 }

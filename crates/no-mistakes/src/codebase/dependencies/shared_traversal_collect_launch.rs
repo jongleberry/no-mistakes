@@ -42,8 +42,13 @@ fn graph_gap_diagnostics(
     let wants = |kind| allowed.is_none_or(|kinds| kinds.contains(&kind));
     let (launches, names) = (wants(EdgeKind::ProcessSpawn), wants(EdgeKind::RustUse));
     let mut diagnostics = Vec::new();
-    if launches || names {
+    let routes = wants(EdgeKind::RouteRef) || wants(EdgeKind::HttpCall);
+    if launches || names || routes {
         let graph = report_graph(use_symbols, shared, allowed)?;
+        if routes && !graph.route_omissions().is_empty() {
+            let answered = answered_files([roots, before], entries);
+            diagnostics.extend(graph.route_diagnostics(&answered, matches!(direction, Direction::Deps), wants));
+        }
         if launches {
             // For dependencies, only what the report keeps starts a launch.
             let reached = match direction {

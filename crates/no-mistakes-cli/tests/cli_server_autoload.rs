@@ -146,3 +146,84 @@ fn nested_autoload_callbacks_keep_fastify_object_routes_and_diagnostics() {
         "{warnings}"
     );
 }
+
+#[test]
+fn url_filter_warns_for_an_unresolved_route_object() {
+    let root = server_fixture("fastify-selectors");
+    let output = run(&[
+        "server",
+        "--root",
+        root.to_str().unwrap(),
+        "--json",
+        "routes",
+        "/computed",
+    ]);
+    assert!(output.status.success());
+    assert_eq!(stdout(&output).trim(), "[]");
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert!(
+        warnings.contains("routes/team/index.js:5: Cannot resolve Fastify route method or URL"),
+        "{warnings}"
+    );
+}
+
+#[test]
+fn autoload_graph_reports_missing_links_and_plans_possible_clients() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/fastify-unknown-graph/fixture");
+    let root = root.to_str().unwrap();
+    let query = |args: &[&str]| {
+        let mut args = args.to_vec();
+        args.extend(["--root", root, "--format", "json"]);
+        let output = run(&args);
+        let stderr = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{args:?}: {stderr}");
+        let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        (result, stderr.into_owned())
+    };
+    let handler = "backend/routes/status.ts";
+    for (command, file, kind) in [
+        ("dependencies", "src/client.ts", "route"),
+        ("dependencies", "src/helper.ts", "http"),
+        ("dependents", handler, "route"),
+        ("dependents", handler, "http"),
+    ] {
+        let (report, stderr) = query(&[command, file, "--relationship", kind]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+        let diagnostics = report["diagnostics"].as_array().unwrap();
+        assert_eq!(diagnostics.len(), 1, "{command} {kind}: {report}");
+        assert_eq!(diagnostics[0]["kind"], "omitted-server-route");
+        assert_eq!(diagnostics[0]["file"], "backend/app.ts");
+        assert_eq!(diagnostics[0]["line"], 4);
+        assert_eq!(diagnostics[0]["candidates"], serde_json::json!([handler]));
+        assert!(
+            stderr.contains("backend/app.ts:4: Cannot resolve Fastify"),
+            "{stderr}"
+        );
+    }
+    let (unrelated, _) = query(&["dependencies", "src/api.ts"]);
+    assert_eq!(unrelated["diagnostics"], serde_json::json!([]));
+    let (plan, _) = query(&["tests", "plan", "vitest", "--changed-file", handler]);
+    assert_eq!(
+        plan["selected_tests"][0]["test_file"], "src/client.test.ts",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][1]["test_file"], "src/helper.test.ts",
+        "{plan}"
+    );
+    assert_eq!(
+        plan["selected_tests"][1]["reasons"][0]["path"][1],
+        "src/helper.ts#read"
+    );
+    assert!(
+        plan["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|warning| warning["type"] == "omitted-server-route"
+                && warning["file"] == "backend/app.ts"),
+        "{plan}"
+    );
+    assert_eq!(plan["fallback_triggered"], false);
+}

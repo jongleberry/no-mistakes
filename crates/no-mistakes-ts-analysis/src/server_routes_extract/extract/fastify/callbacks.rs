@@ -58,7 +58,7 @@ impl<'a> ServerRouteVisitor<'a> {
             } else {
                 callback.diagnostics.push((
                     line_number(self.source, call.span.start),
-                    "Cannot resolve Fastify route method or URL".into(),
+                    crate::server_routes_extract::model::UNRESOLVED_ROUTE.into(),
                 ));
             }
         }

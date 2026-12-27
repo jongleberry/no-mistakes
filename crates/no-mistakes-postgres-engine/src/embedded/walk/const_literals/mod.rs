@@ -31,6 +31,10 @@ pub(super) struct LiteralObjects {
     /// scope pops, so a copy inside one function never chains a same-named
     /// binding in a sibling into its mutation component.
     pub(in crate::embedded::walk) holder_aliases: Vec<(usize, String, String)>,
+    /// The same edges indexed both ways by name: component queries expand
+    /// one binding's neighbors instead of scanning the whole vector, so many
+    /// captured reads over many aliases stay linear in the edge count.
+    alias_adjacency: HashMap<String, Vec<String>>,
     /// `let` bindings a holder is recorded for, per scope: rebindable, so a
     /// read inside a nested function cannot know which replacement the
     /// invocation sees. Scoped exactly as the holders are — a flat name set
@@ -64,7 +68,7 @@ impl LiteralObjects {
         self.fragment_consts.pop();
         self.holders.pop();
         self.mutable_holders.pop();
-        self.holder_aliases.retain(|(depth, ..)| *depth < self.holders.len());
+        self.retain_live_aliases();
     }
     fn object<'a>(&'a self, scopes: &'a [HashMap<String, BindingState>], name: &str) -> Option<&'a Members> {
         for (frame, scope) in self.frames.iter().zip(scopes).rev() {

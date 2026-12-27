@@ -51,6 +51,36 @@ impl LiteralObjects {
         let depth = depth_of(copy).max(depth_of(source));
         self.holder_aliases
             .push((depth, copy.to_string(), source.to_string()));
+        self.alias_adjacency
+            .entry(copy.to_string())
+            .or_default()
+            .push(source.to_string());
+        self.alias_adjacency
+            .entry(source.to_string())
+            .or_default()
+            .push(copy.to_string());
+    }
+    /// The bindings one share edge away from `name`: the component queries
+    /// expand neighbors through this index instead of scanning every edge.
+    pub(in crate::embedded::walk) fn alias_neighbors(&self, name: &str) -> &[String] {
+        self.alias_adjacency.get(name).map_or(&[], Vec::as_slice)
+    }
+    /// Drop the edges whose owning scope popped, rebuilding the index so a
+    /// sibling scope later reaching the same depth never revives one.
+    pub(super) fn retain_live_aliases(&mut self) {
+        let live = self.holders.len();
+        self.holder_aliases.retain(|(depth, ..)| *depth < live);
+        self.alias_adjacency.clear();
+        for (_, copy, source) in &self.holder_aliases {
+            self.alias_adjacency
+                .entry(copy.clone())
+                .or_default()
+                .push(source.clone());
+            self.alias_adjacency
+                .entry(source.clone())
+                .or_default()
+                .push(copy.clone());
+        }
     }
     pub(in crate::embedded::walk) fn poison_holder(
         &mut self,
@@ -61,19 +91,11 @@ impl LiteralObjects {
         // mutation through any alias reaches the records of them all.
         let mut tainted = vec![name.to_string()];
 
-        let aliases = self.holder_aliases.clone();
         let mut at = 0;
         while at < tainted.len() {
             let current = tainted[at].clone();
             at += 1;
-            for (_, copy, source) in aliases.iter().cloned() {
-                let other = if copy == current {
-                    source
-                } else if source == current {
-                    copy
-                } else {
-                    continue;
-                };
+            for other in self.alias_neighbors(&current).to_vec() {
                 if !tainted.contains(&other) {
                     tainted.push(other);
                 }

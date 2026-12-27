@@ -11,11 +11,9 @@ fn alias_component(visitor: &ScopeVisitor<'_>, name: &str) -> Vec<String> {
     let mut index = 0;
     while index < component.len() {
         let reach = component[index].clone();
-        for (_, copy, source) in &visitor.literal_objects.holder_aliases {
-            for (from, to) in [(copy, source), (source, copy)] {
-                if *from == reach && !component.contains(to) {
-                    component.push(to.clone());
-                }
+        for neighbor in visitor.literal_objects.alias_neighbors(&reach) {
+            if !component.contains(neighbor) {
+                component.push(neighbor.clone());
             }
         }
         index += 1;

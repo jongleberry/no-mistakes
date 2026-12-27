@@ -49,6 +49,15 @@ impl InternalProducer {
 }
 
 impl InternalWorker {
+    pub(super) fn processor_targets(&self, job: &str) -> &[std::path::PathBuf] {
+        self.alternative_targets
+            .get(job)
+            .map(Vec::as_slice)
+            .unwrap_or_else(|| {
+                std::slice::from_ref(self.site.processor_file.as_ref().unwrap_or(&self.site.file))
+            })
+    }
+
     pub(super) fn job_keys(&self) -> Vec<(JobKey, &Self)> {
         let Some(queue) = &self.queue else {
             return Vec::new();

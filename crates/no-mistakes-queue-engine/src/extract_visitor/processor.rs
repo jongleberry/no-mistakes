@@ -6,6 +6,8 @@ use crate::source::line_number;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
+mod alternatives;
+pub(crate) use alternatives::arms;
 mod wrappers;
 pub(crate) use wrappers::ProcessorBindings;
 
@@ -37,7 +39,9 @@ impl<'a> QueueVisitor<'a> {
                 .or(expr),
             _ => expr,
         };
-        if expr.is_some_and(|expr| self.local_function(expr)) {
+        if expr.is_some_and(|expr| {
+            self.note_alternatives(expr, worker_start) || self.local_function(expr)
+        }) {
             return (None, true);
         }
         let module = expr.and_then(|expr| self.module_reference(expr));

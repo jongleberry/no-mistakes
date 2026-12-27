@@ -12,7 +12,7 @@ pub(super) struct Candidate {
     /// Which argument is the processor, when no callee name has to resolve first.
     pub processor: Option<usize>,
     /// Local processor candidates, including either arm of a conditional.
-    pub args: Vec<Vec<String>>,
+    pub args: Vec<Vec<(u32, String)>>,
     /// Where the declaration starts, which names the worker.
     pub start: u32,
 }
@@ -76,35 +76,37 @@ impl Index {
         // Only a `super(...)` call names a processor, and it is where the walk records
         // the worker.
         let mut start = class.span.start;
-        let processor = match shape {
-            Some(ClassWorker::Extends { super_call, .. }) => super_call
-                .inspect(|call| start = call.span.start)
-                .and_then(|call| call.arguments.get(1)?.as_expression())
-                .and_then(|arg| match arg.get_inner_expression() {
-                    Expression::Identifier(id) => Some(id.name.to_string()),
-                    _ => None,
-                }),
-            Some(ClassWorker::Processor { .. }) => None,
+        let mut names = Vec::new();
+        match shape {
+            Some(ClassWorker::Extends {
+                super_call: Some(call),
+                ..
+            }) => {
+                start = call.span.start;
+                if let Some(expr) = call.arguments.get(1).and_then(Argument::as_expression) {
+                    processor_names(expr, &mut names);
+                }
+            }
+            Some(_) => {}
             None => return,
-        };
+        }
         self.workers.push(Candidate {
             scope: self.scope,
             callee: String::new(),
             constructed: true,
             processor: Some(1),
-            args: vec![Vec::new(), processor.into_iter().collect()],
+            args: vec![Vec::new(), names],
             start,
         });
     }
 }
 
-fn processor_names(expr: &Expression<'_>, names: &mut Vec<String>) {
-    match expr.get_inner_expression() {
-        Expression::Identifier(id) => names.push(id.name.to_string()),
-        Expression::ConditionalExpression(branch) => {
-            processor_names(&branch.consequent, names);
-            processor_names(&branch.alternate, names);
+fn processor_names(expr: &Expression<'_>, names: &mut Vec<(u32, String)>) {
+    if let Some(pair) = crate::extract_visitor::arms(expr) {
+        for arm in pair {
+            processor_names(arm, names);
         }
-        _ => {}
+    } else if let Expression::Identifier(id) = expr.get_inner_expression() {
+        names.push((id.span.start, id.name.to_string()));
     }
 }

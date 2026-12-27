@@ -30,7 +30,10 @@ pub(super) struct Index {
 }
 
 impl Index {
-    pub(super) fn processor_spans(mut self) -> Vec<(u32, u32, u32)> {
+    pub(super) fn processor_spans(
+        mut self,
+        bodies: &mut FxHashMap<u32, u32>,
+    ) -> Vec<(u32, u32, u32)> {
         self.invalidate_writes();
         let mut spans = Vec::new();
         for Candidate {
@@ -56,8 +59,9 @@ impl Index {
                     None => continue,
                 },
             };
-            for name in args.get(processor).into_iter().flatten() {
+            for (reference, name) in args.get(processor).into_iter().flatten() {
                 if let Binding::Callable(span) = self.lookup(*scope, name) {
+                    bodies.insert(*reference, span.start);
                     spans.push((span.start, span.end, *start));
                 }
             }

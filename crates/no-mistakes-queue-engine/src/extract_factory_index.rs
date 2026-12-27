@@ -45,9 +45,10 @@ pub(crate) fn queue_index<'a>(
         class_imports: ClassImports::default(),
     };
     collector.visit_program(program);
+    let mut bindings = collector.processor_consts;
     QueueIndex {
-        processor_consts: collector.processor_consts,
-        processor_spans: collector.index.processor_spans(),
+        processor_spans: collector.index.processor_spans(&mut bindings.local_bodies),
+        processor_consts: bindings,
         object_bindings: collector.object_bindings.into_bindings(),
         class_fields: collector.class_fields,
     }

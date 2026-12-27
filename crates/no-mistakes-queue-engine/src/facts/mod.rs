@@ -123,6 +123,8 @@ pub struct FileData {
     pub default_export_alias: Option<String>,
     pub producers: Vec<ProducerSite>,
     pub workers: Vec<WorkerSite>,
+    /// Imported alternatives by worker index, resolved with the ordinary processor catalog.
+    pub processor_alternatives: HashMap<usize, Vec<ProcessorModule>>,
     pub diagnostics: Vec<(usize, String)>,
     pub policy_notes: Vec<(usize, &'static str, crate::types::DiagnosticKind)>,
     pub debounce_ttl_abstentions: Vec<usize>,

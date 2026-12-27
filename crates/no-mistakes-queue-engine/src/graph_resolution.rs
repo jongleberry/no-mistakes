@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 mod factory_defaults;
 mod field_imports;
 mod job_option_sites;
+mod processor;
 mod producer_library;
 mod queue_origin;
 mod value_exports;
@@ -42,7 +43,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
     let mut out = Vec::new();
     let mut reachable_by_file: HashMap<PathBuf, HashSet<PathBuf>> = HashMap::new();
     for (path, file) in facts {
-        for site in &file.workers {
+        for (index, site) in file.workers.iter().enumerate() {
             let queue = site.queue_name.as_ref().and_then(|name| {
                 definitions.get(name).map(|file| QueueKey {
                     queue_file: file.clone(),
@@ -50,13 +51,14 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                 })
             });
             let mut site = site.clone();
-            site.processor_file = site
-                .processor_specifier
-                .as_ref()
-                .and_then(|spec| resolver.resolve(&spec.source, path))
-                .and_then(|path| remapper.remap(&path));
+            let alternative_targets = processor::resolve(
+                &mut site,
+                file.processor_alternatives.get(&index).map(Vec::as_slice),
+                facts,
+                resolver,
+                remapper,
+            );
             resolve_sweep_modules(root, path, &mut site, facts, resolver, remapper);
-            adopt_processor_jobs(&mut site, facts);
             let reachable_files =
                 if queue.is_none() && site.queue_name.is_none() && site.queue_name_import.is_none()
                 {
@@ -70,6 +72,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
             out.push(InternalWorker {
                 site,
                 queue,
+                alternative_targets,
                 reachable_files,
             });
         }
@@ -161,33 +164,4 @@ fn reachable_worker_files<R: ImportResolverFacade>(
         }
     }
     visited
-}
-
-fn adopt_processor_jobs(
-    site: &mut crate::extract::WorkerSite,
-    facts: &HashMap<PathBuf, FileFacts>,
-) {
-    if !site.jobs.is_empty() {
-        return;
-    }
-    let Some(file) = &site.processor_file else {
-        return;
-    };
-    // `processor_file` is remapped from `facts.keys()`.
-    let processor = &facts[file];
-    let Some(module) = &site.processor_specifier else {
-        return;
-    };
-    if processor.has_default_function && !module.selects_default(processor) {
-        return;
-    }
-    site.dispatch_uncertain = module.uncertain_dispatch(processor);
-    let jobs = processor.referenced_jobs.clone();
-    if jobs.is_empty() {
-        return;
-    }
-    site.jobs = jobs;
-    // Unknown dispatch prevents unmatched-producer findings without
-    // inventing worker edges for jobs outside the literal set.
-    site.wildcard = module.uncertain_dispatch(processor);
 }

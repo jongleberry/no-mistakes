@@ -172,6 +172,7 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
             class_worker: false,
         },
         queue: Some(queue_key(root, cluster)),
+        alternative_targets: Default::default(),
         reachable_files: Default::default(),
     }
 }

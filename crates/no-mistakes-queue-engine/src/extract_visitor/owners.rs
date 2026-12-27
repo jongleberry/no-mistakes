@@ -5,13 +5,17 @@
 //! declaration starts, and becomes an index into `facts.workers` only in
 //! [`WorkerOwners::settle`], after the walk has recorded every worker. Its
 //! caller supplies the one declaration-start-to-index map.
-use crate::extract_model::{FileData, SweepCall};
+use crate::extract_model::{FileData, ProcessorModule, SweepCall};
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::ops::Range;
 
 #[derive(Default)]
 pub(crate) struct WorkerOwners {
-    stack: Vec<Vec<u32>>,
+    stack: Vec<(u32, Vec<u32>)>,
+    pub(super) alternatives: FxHashMap<u32, Vec<u32>>,
+    pub(super) imported: FxHashMap<u32, Vec<ProcessorModule>>,
+    pub(super) unread: FxHashSet<u32>,
+    filtered: FxHashSet<u32>,
     pub(crate) literal_depth: Option<usize>,
     pub(super) discarded_callbacks: FxHashSet<u32>,
     read: FxHashSet<u32>,
@@ -24,9 +28,9 @@ pub(crate) struct WorkerOwners {
 }
 
 impl WorkerOwners {
-    pub(crate) fn enter(&mut self, starts: Vec<u32>) {
+    pub(crate) fn enter(&mut self, body: u32, starts: Vec<u32>) {
         self.read.extend(&starts);
-        self.stack.push(starts);
+        self.stack.push((body, starts));
     }
 
     pub(crate) fn leave(&mut self) {
@@ -38,23 +42,31 @@ impl WorkerOwners {
     }
 
     pub(crate) fn shared_processor(&self) -> bool {
-        self.stack.last().is_some_and(|owners| owners.len() > 1)
+        self.stack
+            .last()
+            .is_some_and(|(_, owners)| owners.len() > 1)
     }
 
     pub(crate) fn note_job(&mut self, job: String) {
-        for &worker in self.stack.last().into_iter().flatten() {
+        let Some((body, owners)) = self.stack.last() else {
+            return;
+        };
+        self.filtered.insert(*body);
+        for &worker in owners {
             self.jobs.entry(worker).or_default().push(job.clone());
         }
     }
 
     pub(crate) fn note_dynamic(&mut self) {
-        self.dynamic.extend(self.stack.last().into_iter().flatten());
+        if let Some((_, owners)) = self.stack.last() {
+            self.dynamic.extend(owners);
+        }
     }
 
     // Dispatch belongs to every registration. A producer or sweep needs
     // one enclosing queue and cannot pick an arbitrary registration.
     fn unique_owner(&self) -> Option<u32> {
-        let [worker] = self.stack.last()?.as_slice() else {
+        let [worker] = self.stack.last()?.1.as_slice() else {
             return None;
         };
         Some(*worker)
@@ -93,8 +105,8 @@ impl WorkerOwners {
         }
         for (start, &index) in recorded {
             let worker = &mut facts.workers[index];
-            // An opaque wrapper preserves literal evidence but cannot prove
-            // the callback is the registered processor for every job.
+            // A wrapper proven to discard its callback leaves the worker a
+            // wildcard with no jobs. What it registers instead is unknown.
             if self.discarded_callbacks.contains(start) {
                 continue;
             }
@@ -102,8 +114,19 @@ impl WorkerOwners {
             worker.jobs.sort();
             worker.jobs.dedup();
             worker.dispatch_read = worker.local_processor && self.read.contains(start);
-            worker.dispatch_uncertain = self.dynamic.contains(start);
-            worker.wildcard = worker.jobs.is_empty() || worker.dispatch_uncertain;
+            worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
+            // The union of literal matches is exhaustive only when each
+            // possible local body contributed its own filter.
+            let open = self
+                .alternatives
+                .get(start)
+                .is_some_and(|bodies| bodies.iter().any(|body| !self.filtered.contains(body)));
+            let imported = self.imported.remove(start);
+            worker.wildcard =
+                worker.dispatch_uncertain || open || (worker.jobs.is_empty() && imported.is_none());
+            if let Some(modules) = imported {
+                facts.processor_alternatives.insert(index, modules);
+            }
         }
     }
 }

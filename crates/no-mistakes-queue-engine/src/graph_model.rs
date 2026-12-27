@@ -109,6 +109,7 @@ pub struct InternalProducer {
 pub struct InternalWorker {
     pub site: crate::extract::WorkerSite,
     pub queue: Option<QueueKey>,
+    pub alternative_targets: std::collections::HashMap<String, Vec<PathBuf>>,
     pub reachable_files: HashSet<PathBuf>,
 }
 

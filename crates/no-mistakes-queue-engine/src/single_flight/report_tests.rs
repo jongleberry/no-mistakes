@@ -76,6 +76,7 @@ fn worker_with_sweep(root: &Path, queue: &QueueKey, job: &str, sweep: SweepCall)
             class_worker: false,
         },
         queue: Some(queue.clone()),
+        alternative_targets: Default::default(),
         reachable_files: HashSet::new(),
     }
 }

@@ -24,7 +24,7 @@ mod import_reference;
 mod owners;
 mod processor;
 pub(super) use owners::WorkerOwners;
-pub(crate) use processor::ProcessorBindings;
+pub(crate) use processor::{arms, ProcessorBindings};
 mod queue_bindings;
 mod rate_limit;
 pub(super) use rate_limit::State as RateLimitState;

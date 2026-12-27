@@ -7,6 +7,7 @@ use oxc_syntax::symbol::SymbolId;
 
 #[derive(Default)]
 pub(crate) struct ProcessorBindings<'a> {
+    pub local_bodies: FxHashMap<u32, u32>,
     pub values: FxHashMap<SymbolId, &'a Expression<'a>>,
     parameters: FxHashMap<SymbolId, SymbolId>,
     replacements: FxHashMap<SymbolId, (u32, SymbolId)>,

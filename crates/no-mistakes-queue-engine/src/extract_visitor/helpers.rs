@@ -162,7 +162,7 @@ impl QueueVisitor<'_> {
             .filter(|record| record.0 == start && record.1 == end)
             .map(|record| record.2)
             .collect();
-        self.workers.enter(owners);
+        self.workers.enter(start, owners);
         true
     }
 }

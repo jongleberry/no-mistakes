@@ -34,6 +34,13 @@ known fields such as `job.data`, passing the name directly to `console.log`,
 or returning the name directly (including an arrow expression) does not
 filter jobs.
 
+When a worker chooses between processors with `?:`, `||` or `??`, each
+readable arm contributes its literal links. Only filters in every arm can
+exclude other names. For example, `flag ? emailOnly : allJobs` keeps the
+email link. An invoice producer can still match if `allJobs` accepts any
+job or its body is unavailable. If both arms filter, `queues check` can
+report producers outside their combined set of names.
+
 A literal filter limits the graph to the names it matches. The analyzer
 does not infer that a `default` branch processes other jobs or that code
 after an `if` runs for every name. A fallback that saves the job and one
@@ -42,9 +49,11 @@ names can appear unmatched even when the fallback processes them.
 
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
-passing the name to another function. Using the whole job as a value also
-makes dispatch uncertain, including `dispatch(job)`, `run({ job })` and
-`const { name } = job`.
+passing the name to another function. Passing the whole job to `dispatch(job)` or
+destructuring it can hide dispatch for any name that reaches that code.
+Inside a literal case or after a guard such as
+`if (job.name !== "send-email") return`, only that name reaches the call.
+Other producers can still be reported as unmatched.
 
 The analyzer recognizes a local synchronous function that simply returns
 its sole parameter unchanged when called with an inline function. That

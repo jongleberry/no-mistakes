@@ -19,3 +19,9 @@ const overridden = { mode: "quiet", ...(flag ? { delay } : {}), delay: undefined
 const unknown = { mode: "quiet", delay, ...extra };
 // no-mistakes-disable-next-line require-options-on-imported-call
 const ignored = { mode: "quiet", delay };
+const opposite = { mode: flag ? "quiet" : "normal", ...(flag ? {} : { delay }) };
+const separate = { ...(flag ? { mode: "quiet" } : {}), ...(!flag && { delay }) };
+const absent = { mode: flag ? "quiet" : "normal", delay: flag ? undefined : 2 };
+const cleared = { mode: "quiet", delay, [key]: 1 };
+const disabled = { mode: "quiet", ...(false && { delay }) };
+const opaque = { mode: "quiet", ...(isReady() ? {} : { delay: undefined }) };

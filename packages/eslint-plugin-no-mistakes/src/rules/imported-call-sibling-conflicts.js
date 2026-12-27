@@ -6,6 +6,7 @@ const {
   resolveStaticLiteral,
   staticKey,
 } = require("./sibling-option-properties");
+const { hasStandaloneConflict } = require("./standalone-sibling-conflicts");
 
 const MAX_OBJECT_PATH_SEGMENTS = 16;
 
@@ -112,57 +113,9 @@ function matchesWhen(property, entry, sourceCode) {
   return resolved.known && resolved.value === entry.whenValue;
 }
 
-// Each possible object has just two relevant facts. Keep at most four states
-// even across many spreads, without combining mutually exclusive spread arms.
-const TRIGGER = 1;
-const FORBIDDEN = 2;
-
-function objectStates(expression, states, entry, sourceCode) {
-  const node = unwrapExpression(expression);
-  if (node.type === "ConditionalExpression") {
-    return new Set([
-      ...objectStates(node.consequent, states, entry, sourceCode),
-      ...objectStates(node.alternate, states, entry, sourceCode),
-    ]);
-  }
-  if (node.type === "LogicalExpression" && node.operator === "&&") {
-    return new Set([...states, ...objectStates(node.right, states, entry, sourceCode)]);
-  }
-  if (node.type !== "ObjectExpression") return new Set([0]);
-  for (const property of node.properties) {
-    if (property.type === "SpreadElement") {
-      states = objectStates(property.argument, states, entry, sourceCode);
-      continue;
-    }
-    const key = staticKey(property);
-    if (key == null) states = new Set([0]);
-    else if (key === entry.whenProperty) {
-      const matches =
-        property.kind === "init" && possibleTrigger(property.value, entry, sourceCode);
-      states = new Set([...states].map((state) => (state & FORBIDDEN) | (matches ? TRIGGER : 0)));
-    } else if (key === entry.forbidProperty) {
-      const present = isForbiddenPropertyPresent(property, sourceCode);
-      states = new Set([...states].map((state) => (state & TRIGGER) | (present ? FORBIDDEN : 0)));
-    }
-  }
-  return states;
-}
-
-function possibleTrigger(value, entry, sourceCode) {
-  const node = unwrapExpression(value);
-  if (node.type === "ConditionalExpression") {
-    return (
-      possibleTrigger(node.consequent, entry, sourceCode) ||
-      possibleTrigger(node.alternate, entry, sourceCode)
-    );
-  }
-  const resolved = resolveStaticLiteral(node, sourceCode);
-  return resolved.known && resolved.value === entry.whenValue;
-}
-
 function hasConflict(object, entry, sourceCode, standalone) {
   if (standalone) {
-    return objectStates(object, new Set([0]), entry, sourceCode).has(TRIGGER | FORBIDDEN);
+    return hasStandaloneConflict(object, entry, sourceCode);
   }
   const props = effectiveProperties(object);
   return (

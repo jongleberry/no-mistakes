@@ -127,7 +127,7 @@ wrapped regex
 and cannot contain an unescaped `/` (`/^@acme\/http$/` is valid;
 `/^@acme/http$/` and `/abs/**` are rejected). Optional
 `propertyMatch?: "any" | "all"` defaults to `"any"`. Optional
-`forbiddenSiblingOptions` forbids a sibling option when another sibling (optionally
+`forbiddenSiblingOptions` forbids `forbidProperty` when `whenProperty` (optionally
 under a nested `objectPath`) has an exact literal `whenValue` (`string | number |
 boolean | null`). Set `forbiddenSiblingOptions` at the top level to check every
 object literal in scope, including conditional values and conditional object

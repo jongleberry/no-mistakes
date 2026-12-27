@@ -29,3 +29,19 @@ export async function dynamicProperties() {
   await query(remote()); // GAP
   await query(pageQuery(aliased.page)); // CLEAN
 }
+
+import { pattern, count, interpolate } from "./helpers.mts";
+export async function selections() {
+  await query(pattern()); // GAP
+  await query(count()); // CLEAN
+  await query(interpolate(({ nested: { lock: sql`FOR UPDATE` } }).nested.lock)); // GAP
+}
+
+import { keyed, rest, first, tail, defaulted } from "./helpers.mts";
+export async function otherPatterns() {
+  await query(keyed()); // GAP
+  await query(rest()); // GAP
+  await query(first()); // GAP
+  await query(tail()); // GAP
+  await query(defaulted()); // CLEAN
+}

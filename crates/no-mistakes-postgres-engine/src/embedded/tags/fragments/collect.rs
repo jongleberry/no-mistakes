@@ -13,6 +13,7 @@ use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
 
 mod functions;
+mod patterns;
 
 /// Fragment ownership, including aliases, parameter defaults and helpers.
 pub(in crate::embedded::tags) fn collect_fragment_bindings(
@@ -136,6 +137,10 @@ impl<'a> Visit<'a> for Collector<'_> {
             (&declarator.id, &declarator.init)
         {
             self.binding(self.bindings.declaration(ident.span.start), init);
+        } else if let Some(init) = &declarator.init {
+            let root = Binding::Literal(declarator.id.span().start);
+            self.record((false, root.clone()), init);
+            self.project(&declarator.id, root);
         }
         walk::walk_variable_declarator(self, declarator);
     }

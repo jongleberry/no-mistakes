@@ -14,3 +14,15 @@ import { ACCESSOR, REMOTE, VALUE } from "./choices.mts";
 export function accessor() { return sql`SELECT id FROM members ${ACCESSOR}`; }
 export function remote() { return sql`SELECT id FROM members ${REMOTE}`; }
 export function pageQuery(page) { return sql`SELECT id FROM members LIMIT ${page} OFFSET ${VALUE}`; }
+
+import { FROM_PATTERN, COUNT } from "./choices.mts";
+export function pattern() { return sql`SELECT id FROM members ${FROM_PATTERN}`; }
+export function count() { return sql`SELECT id FROM members LIMIT ${COUNT}`; }
+export function interpolate(value) { return sql`SELECT id FROM members ${value}`; }
+
+import { FROM_KEY, FROM_REST, FIRST, FROM_TAIL, DEFAULTED } from "./choices.mts";
+export function keyed() { return sql`SELECT id FROM members ${FROM_KEY}`; }
+export function rest() { return sql`SELECT id FROM members ${FROM_REST.lock}`; }
+export function first() { return sql`SELECT id FROM members ${FIRST}`; }
+export function tail() { return sql`SELECT id FROM members ${FROM_TAIL[0]}`; }
+export function defaulted() { return sql`SELECT id FROM members LIMIT ${DEFAULTED}`; }

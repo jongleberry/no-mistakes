@@ -29,3 +29,17 @@ const dynamic = {
 export const ACCESSOR = dynamic.lock;
 export const REMOTE = dynamic.imported;
 export const VALUE = dynamic.page;
+
+const { lock, page: count } = { lock: sql`FOR UPDATE`, page: 7 };
+const fromPattern = { sibling: sql`FOR SHARE`, lock, count };
+export const FROM_PATTERN = fromPattern.lock;
+export const COUNT = fromPattern.count;
+
+const source = { lock: sql`FOR UPDATE`, page: 10 };
+const { [key]: byKey, ...rest } = source;
+const [first, , size = 3, ...tail] = [source.lock, source.page, 4, source.lock];
+export const FROM_KEY = byKey;
+export const FROM_REST = rest;
+export const FIRST = first;
+export const FROM_TAIL = tail;
+export const DEFAULTED = size;

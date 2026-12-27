@@ -37,18 +37,16 @@ impl<'e, 'a> Read<'e, 'a> {
                 Expression::StaticMemberExpression(member) => {
                     (&member.object, member.property.name.as_str().into())
                 }
-                Expression::ComputedMemberExpression(member) => match &member.expression {
-                    Expression::StringLiteral(key) => (&member.object, js_literal(key)),
-                    _ => return None,
-                },
+                Expression::ComputedMemberExpression(member) => {
+                    (&member.object, property(&member.expression)?)
+                }
                 Expression::ChainExpression(chain) => match &chain.expression {
                     ChainElement::StaticMemberExpression(member) => {
                         (&member.object, member.property.name.as_str().into())
                     }
-                    ChainElement::ComputedMemberExpression(member) => match &member.expression {
-                        Expression::StringLiteral(key) => (&member.object, js_literal(key)),
-                        _ => return None,
-                    },
+                    ChainElement::ComputedMemberExpression(member) => {
+                        (&member.object, property(&member.expression)?)
+                    }
                     _ => return None,
                 },
                 _ => return None,
@@ -56,5 +54,13 @@ impl<'e, 'a> Read<'e, 'a> {
             path.push(name);
             expr = unwrap_ts_wrappers(object);
         }
+    }
+}
+
+fn property<'a>(expression: &Expression<'a>) -> Option<Cow<'a, str>> {
+    match unwrap_ts_wrappers(expression) {
+        Expression::StringLiteral(key) => Some(js_literal(key)),
+        Expression::NumericLiteral(key) => Some(Cow::Owned(key.value.to_string())),
+        _ => None,
     }
 }

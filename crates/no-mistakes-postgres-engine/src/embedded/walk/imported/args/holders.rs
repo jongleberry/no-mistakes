@@ -152,3 +152,23 @@ pub(super) fn selected(object: SiteArg, name: &str) -> Option<SiteArg> {
         .find(|(key, _)| key == name)
         .map(|(_, arg)| arg)
 }
+
+pub(super) fn member(
+    visitor: &ScopeVisitor<'_>,
+    expression: &Expression<'_>,
+    member: &oxc_ast::ast::StaticMemberExpression<'_>,
+) -> Option<SiteArg> {
+    match super::value(visitor, &member.object, false) {
+        Some(object) => selected(object, member.property.name.as_str())
+            .or_else(|| super::scalar(visitor, expression)),
+        None => {
+            // Only a lexical read can recover a plain sibling after the parent
+            // failed. An unsupported inline expression has no binding to check.
+            let read = crate::embedded::tags::fragments::Read::of(expression)?;
+            if read.called {
+                return None;
+            }
+            super::scalar(visitor, expression)
+        }
+    }
+}

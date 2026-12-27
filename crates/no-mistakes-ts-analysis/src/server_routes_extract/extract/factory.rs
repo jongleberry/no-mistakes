@@ -3,14 +3,14 @@ use crate::server_routes_extract::model::Framework;
 use oxc_ast::ast::{Expression, Statement, VariableDeclarationKind};
 
 impl ServerRouteVisitor<'_> {
-    // Two factories commonly both call their local variable "router".
-    // Qualify registrations while their visitor ranges are still known.
+    // Qualify same-named routers while visitor ranges are known.
     fn finish_factory(
         &mut self,
         name: &str,
         body: &[Statement<'_>],
         start: (usize, usize, usize),
         synchronous: bool,
+        no_params: bool,
     ) {
         let (routes, paths, mounts) = start;
         let (returned, setup) = match body.split_last() {
@@ -24,6 +24,11 @@ impl ServerRouteVisitor<'_> {
                     Statement::VariableDeclaration(_) | Statement::ExpressionStatement(_)
                 )
             });
+        if straight && no_params && setup.is_empty() {
+            if let Some(expr) = returned {
+                self.returned_router(name, expr);
+            }
+        }
         for stmt in setup {
             let Statement::VariableDeclaration(vars) = stmt else {
                 continue;
@@ -79,6 +84,22 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
+    fn returned_router(&mut self, name: &str, expr: &Expression<'_>) {
+        let Expression::Identifier(id) = expr.get_inner_expression() else {
+            return;
+        };
+        let router = id.name.as_str();
+        if self.const_strings.is_router(router) {
+            let factory = self
+                .facts
+                .express_factories
+                .entry(name.to_owned())
+                .or_default();
+            factory.returned = Some(router.to_owned());
+            factory.routers.push(router.to_owned());
+        }
+    }
+
     fn factory_start(&self) -> (usize, usize, usize) {
         (
             self.facts.routes.len(),
@@ -131,12 +152,13 @@ impl<'a> ServerRouteVisitor<'a> {
         let module = self.const_strings.module_scope()
             && matches!(func.r#type, oxc_ast::ast::FunctionType::FunctionDeclaration);
         self.visit_bun_function(func, flags);
-        if let (true, Some(id), Some(body)) = (module, &func.id, &func.body) {
+        if let (true, Some(body)) = (module, &func.body) {
             self.finish_factory(
-                id.name.as_str(),
+                func.id.as_ref().map_or("default", |id| id.name.as_str()),
                 &body.statements,
                 start,
                 !func.r#async && !func.generator,
+                func.params.is_empty(),
             );
         }
     }
@@ -150,7 +172,15 @@ impl<'a> ServerRouteVisitor<'a> {
         match &decl.init {
             Some(Expression::ArrowFunctionExpression(arrow)) => {
                 if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-                    self.finish_factory(name, &body.statements, start, !arrow.r#async);
+                    self.finish_factory(
+                        name,
+                        &body.statements,
+                        start,
+                        !arrow.r#async,
+                        arrow.params.is_empty(),
+                    );
+                } else if !arrow.r#async && arrow.params.is_empty() {
+                    self.returned_router(name, arrow.body.to_expression());
                 }
             }
             Some(Expression::FunctionExpression(function)) => {
@@ -160,6 +190,7 @@ impl<'a> ServerRouteVisitor<'a> {
                         &body.statements,
                         start,
                         !function.r#async && !function.generator,
+                        function.params.is_empty(),
                     );
                 }
             }

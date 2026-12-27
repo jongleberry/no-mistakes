@@ -72,3 +72,7 @@ in the configured route sources. Use a string or a template without
 substitutions for an imported path. In a factory, assign the router to a
 local constant and return it directly. Check warnings at the mount before
 assuming a child is reachable without a prefix.
+
+Use a literal or an imported string constant for a mount prefix. An opaque
+property or call such as `config.apiPrefix` or `getPrefix()` can also be
+middleware. Without path evidence, `use()` keeps the child at `/` silently.

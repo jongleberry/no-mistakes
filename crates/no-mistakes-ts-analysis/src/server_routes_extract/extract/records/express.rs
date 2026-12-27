@@ -37,7 +37,8 @@ impl ServerRouteVisitor<'_> {
         // An imported first argument can itself be a router. Keep it as
         // a pathless child until the export is known, and defer the prefix
         // of the remaining children to the same resolver.
-        let pathless = rest.is_empty() || self.middleware_first(first);
+        let pathless = rest.is_empty()
+            || (literal.is_none() && imported_prefix.is_none() && !self.path_evidence(first));
         for (position, arg) in call.arguments.iter().enumerate() {
             if position == 0 && !pathless && imported_prefix.is_none() {
                 continue;
@@ -64,7 +65,10 @@ impl ServerRouteVisitor<'_> {
                     if self.literal_handler(arg) {
                         continue;
                     }
-                    (child, false)
+                    match self.const_strings.saved_call(&child) {
+                        Some(callee) => (callee.to_owned(), true),
+                        None => (child, false),
+                    }
                 }
             };
             let index = self.facts.mounts.len();
@@ -89,18 +93,17 @@ impl ServerRouteVisitor<'_> {
         }
     }
 
-    fn middleware_first(&self, arg: &Argument<'_>) -> bool {
+    // Unknown expressions are legal middleware. Only withhold the root
+    // mount if we have positive evidence for Express's path overload.
+    fn path_evidence(&self, arg: &Argument<'_>) -> bool {
         match arg {
-            Argument::Identifier(id) => {
-                let name = id.name.as_str();
-                self.framework_for(name) == super::Framework::Express
-                    || self.const_strings.is_handler(name)
-                    || self.const_strings.call_result(name)
-            }
-            Argument::FunctionExpression(_)
-            | Argument::ArrowFunctionExpression(_)
-            | Argument::StaticMemberExpression(_) => true,
-            Argument::CallExpression(call) => !self.path_builder(call),
+            Argument::Identifier(id) => self.const_strings.dynamic_path(id.name.as_str()),
+            Argument::TemplateLiteral(_) | Argument::RegExpLiteral(_) => true,
+            Argument::CallExpression(call) => self.path_builder(call),
+            Argument::ArrayExpression(array) => array
+                .elements
+                .iter()
+                .any(|item| self.literal_element(item).is_some()),
             _ => false,
         }
     }

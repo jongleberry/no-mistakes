@@ -141,10 +141,15 @@ pub(super) fn resolve_mount<'a>(
         Some(Child::Router(target, binding)) => {
             let prefix = mount.prefix.clone().or_else(|| {
                 let first = site.imported_prefix.as_ref()?;
-                match child(path, first, false, facts, imports, resolver) {
-                    Some(Child::Middleware | Child::Router(..)) => Some("/".to_owned()),
-                    _ => imported_path(path, first, facts, imports, resolver),
-                }
+                imported_path(path, first, facts, imports, resolver).or_else(|| {
+                    // An unresolved import used in a route path position is
+                    // evidence of a prefix. Other values can be middleware.
+                    (!facts[path]
+                        .express_paths
+                        .iter()
+                        .any(|(name, _)| name == first))
+                    .then(|| "/".to_owned())
+                })
             });
             if prefix.is_none() && !facts[target].evidence_only {
                 warn(path, site.line, "Cannot resolve Express mount prefix");

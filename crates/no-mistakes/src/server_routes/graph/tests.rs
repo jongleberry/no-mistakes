@@ -245,3 +245,48 @@ fn express_bootstraps_and_pathless_middleware_keep_main_routes() {
         Some("/version")
     );
 }
+
+#[test]
+fn express_use_requires_path_evidence_before_suppressing_routes() {
+    let root = root_fixture("express-use");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let routes: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    assert_eq!(
+        routes,
+        [
+            "/accounts",
+            "/users",
+            "/events",
+            "/sessions",
+            "/settings",
+            "/reports",
+            "/billing",
+            "/storage",
+            "/logs",
+            "/alerts",
+            "/history",
+            "/imported"
+        ]
+    );
+}
+
+#[test]
+fn express_ambiguous_middleware_and_identifiable_factory_results() {
+    let root = root_fixture("express-ambiguous");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let routes: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    assert_eq!(
+        routes,
+        [
+            "/config",
+            "/computed",
+            "/env",
+            "/external",
+            "/api/existing",
+            "/api/saved",
+            "/api/anonymous"
+        ]
+    );
+}

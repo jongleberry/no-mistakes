@@ -99,6 +99,9 @@ impl Assigned {
                 &mut |name| self.write(name),
             );
             self.note_target_roots(target);
+            // A loop target is the assignment it is: its defaulted positions
+            // supply their own object exactly as the assignment form's do.
+            super::target_defaults::note_target_defaulted_shares(self, target);
         }
     }
 }

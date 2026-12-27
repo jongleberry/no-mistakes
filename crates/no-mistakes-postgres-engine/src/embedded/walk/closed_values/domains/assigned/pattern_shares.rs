@@ -34,8 +34,17 @@ pub(super) fn keyed_sources(object: &ObjectExpression<'_>, key: &str) -> Vec<Str
     }
     let after = direct.map_or(0, |(pos, _)| pos + 1);
     for candidate in object.properties.iter().skip(after) {
-        if let Property::SpreadProperty(spread) = candidate {
-            collect_shared(&spread.argument, &mut shared);
+        match candidate {
+            Property::SpreadProperty(spread) => collect_shared(&spread.argument, &mut shared),
+            // A computed property whose key the analysis cannot read may
+            // supply or overwrite the requested one, exactly as a spread
+            // may; before the direct property it could do neither.
+            Property::ObjectProperty(candidate)
+                if no_mistakes_ts_facts::ast::property_key_name(&candidate.key).is_none() =>
+            {
+                collect_shared(&candidate.value, &mut shared);
+            }
+            _ => {}
         }
     }
     shared

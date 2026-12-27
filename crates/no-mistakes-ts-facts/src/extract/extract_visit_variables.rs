@@ -186,7 +186,7 @@ fn visit_variable_declaration_with_values(
     declaration: &VariableDeclaration<'_>,
 ) {
     visit_variable_declaration_with_bindings(collector, declaration);
-    // Receiver identity is shared by all call-graph consumers.
+    collector.record_awaited_imports(declaration);
     collector.record_bounded_declaration(declaration);
     collector.record_mutable_cursor_bindings(declaration);
     collector.record_callable_declaration_bindings(declaration);

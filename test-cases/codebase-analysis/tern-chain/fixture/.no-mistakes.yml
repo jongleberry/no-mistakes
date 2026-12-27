@@ -1,0 +1,5 @@
+tests:
+  playwright:
+    configs:
+      - first.config.ts
+      - second.config.ts

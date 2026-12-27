@@ -7,20 +7,39 @@ use serde_json::Value;
 pub(in crate::codebase::rules::lint_rule_enforcement) enum Level {
     Error,
     Lower,
+    UnsupportedGlob,
     /// Options can narrow a rule, so its ban is not proven at any severity.
     Options,
 }
 
+pub(in crate::codebase::rules::lint_rule_enforcement) enum Shortfall {
+    UnsupportedGlob,
+    Other(&'static str),
+}
+
+impl Shortfall {
+    pub(in crate::codebase::rules::lint_rule_enforcement) fn message(
+        &self,
+        id: &str,
+        config_file: &str,
+    ) -> String {
+        let reason = match self {
+            Self::UnsupportedGlob => format!(r#"an override setting this rule uses an unsupported file glob. Rewrite it in {config_file} as separate supported globs such as ["*.js", "*.ts"]."#),
+            Self::Other(detail) => format!("{detail}. Enable it at error for this file in {config_file} and remove any suppression."),
+        };
+        format!("Required lint rule `{id}` is unproven: {reason}")
+    }
+}
+
 impl Level {
     /// Why this level does not prove the rule, or `None` when it does.
-    pub(in crate::codebase::rules::lint_rule_enforcement) fn shortfall(
-        self,
-    ) -> Option<&'static str> {
+    pub(in crate::codebase::rules::lint_rule_enforcement) fn shortfall(self) -> Option<Shortfall> {
         match self {
             Self::Error => None,
-            Self::Lower => Some("the rule is not enabled at error for this file"),
+            Self::UnsupportedGlob => Some(Shortfall::UnsupportedGlob),
+            Self::Lower => Some(Shortfall::Other("the rule is not enabled at error for this file")),
             Self::Options => {
-                Some("the rule is set with options, which may narrow it; set it to `error` without options")
+                Some(Shortfall::Other("the rule is set with options, which may narrow it; set it to `error` without options"))
             }
         }
     }

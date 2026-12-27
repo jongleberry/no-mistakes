@@ -22,3 +22,19 @@ pub(crate) const NATIVE_FULL_PROFILE: &str = "native-full";
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod coverage_tests;
+
+#[cfg(feature = "test-support")]
+impl BaselineCoverage {
+    pub fn checked_for_test(&self, entry: &BaselineEntry) -> bool {
+        self.checked(entry)
+    }
+
+    pub fn observed_for_test(
+        self,
+        config: &crate::config::v2::NoMistakesConfig,
+        session: &crate::codebase::analysis_session::AnalysisSession,
+        directives: &crate::codebase::rules::disable_directive_audit::PreparedDisableDirectives,
+    ) -> anyhow::Result<Self> {
+        self.with_observed_advisories(config, &[], &[], session, directives)
+    }
+}

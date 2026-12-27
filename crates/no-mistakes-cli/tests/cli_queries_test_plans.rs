@@ -159,3 +159,5 @@ mod cargo_unproven_traces;
 mod cli_native_plan_tsconfig;
 #[path = "cli_missing_base.rs"]
 mod cli_missing_base;
+#[path = "cli_missing_base_conditions.rs"]
+mod cli_missing_base_conditions;

@@ -27,6 +27,8 @@ pub(super) use project::project;
 
 #[derive(Default)]
 pub(super) struct Parsed {
+    pub(super) has_trait_impl: bool,
+    pub(super) origins: macros::origins::Origins,
     pub(super) formatting: macros::Dispatch,
     pub(super) std_feature_cfg: bool,
     pub(super) test_only: bool,

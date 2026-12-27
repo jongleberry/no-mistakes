@@ -22,6 +22,26 @@ pub(super) fn resolved(location: &Location) -> Option<Resolved<'_>> {
     })
 }
 
+enum UnreadSite<'a> {
+    Source(&'a str, &'a Location),
+    Override(&'a str, &'a Location),
+}
+
+impl UnreadSite<'_> {
+    fn finding(self, unread: &Unread<'_>, max: u64) -> Option<RuleFinding> {
+        match self {
+            Self::Source(file, entry) => unread.finding(file, entry, max),
+            Self::Override(file, site) => {
+                let mut finding = unread.finding(file, site, max)?;
+                finding.message = format!(
+                    "cannot determine Playwright retries: a later config layer may replace a retry count above {max} in this imported project list. Lower the count in the list or write the projects as object literals in one config."
+                );
+                Some(finding)
+            }
+        }
+    }
+}
+
 impl Resolved<'_> {
     /// Keep source allowlists and unread entries intact. Only a potential
     /// violation depends on whether a later project replaces this count.
@@ -31,13 +51,13 @@ impl Resolved<'_> {
         source: &'a str,
         entry: &'a Location,
         max: u64,
-    ) -> Option<(&'a str, &'a Location)> {
+    ) -> Option<UnreadSite<'a>> {
         match entry.shape {
-            Shape::UnreadRetry(..) => Some((source, entry)),
+            Shape::UnreadRetry(..) => Some(UnreadSite::Source(source, entry)),
             Shape::Retry(_, count) | Shape::ReplaceableRetry(_, count)
                 if count.is_none_or(|count| count > max) =>
             {
-                Some((config, self.override_site?))
+                Some(UnreadSite::Override(config, self.override_site?))
             }
             _ => None,
         }
@@ -61,12 +81,12 @@ pub(super) fn findings(
             &entry.location,
             ctx.max_retries,
         ) {
-            Some((file, location)) => {
+            Some(site) => {
                 *complete = false;
                 let entry_excused = ctx.suppress(&entry_relative, project);
                 let config_excused = ctx.suppress_path(config_relative);
                 if !entry_excused && !config_excused && ctx.unread.fails() {
-                    found.extend(ctx.unread.finding(file, location, ctx.max_retries));
+                    found.extend(site.finding(&ctx.unread, ctx.max_retries));
                 }
             }
             None => {
@@ -98,7 +118,7 @@ pub(super) fn advisories(
     let mut found = Vec::new();
     for entry in resolved.entries {
         let entry_relative = relative_slash_path(root, &entry.file);
-        let Some((file, location)) = resolved.unread_site(
+        let Some(site) = resolved.unread_site(
             config_relative,
             &entry_relative,
             &entry.location,
@@ -113,7 +133,7 @@ pub(super) fn advisories(
         {
             continue;
         }
-        let mut finding = unread.finding(file, location, max_retries);
+        let mut finding = site.finding(unread, max_retries);
         if let Some((finding, message)) = finding.as_mut().zip(custom_message) {
             finding.message = with_message(Some(message), std::mem::take(&mut finding.message));
         }

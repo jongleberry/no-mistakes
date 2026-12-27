@@ -37,6 +37,10 @@ impl HonoState {
                         self.namespaces.insert(spec.local.name.to_string());
                         continue;
                     }
+                    ImportDeclarationSpecifier::ImportNamespaceSpecifier(spec) => {
+                        self.value_namespaces.insert(spec.local.name.to_string());
+                        continue;
+                    }
                     _ => continue,
                 };
                 if hono {
@@ -103,6 +107,17 @@ impl ServerRouteVisitor<'_> {
     }
 
     pub(in crate::server_routes_extract::extract) fn record_hono_exports(&mut self) {
+        // Direct function exports were collected before assignments were visited.
+        // A cleared binding still identifies a builder, but its old path is stale.
+        for (name, value) in &mut self.facts.hono_exports {
+            if let HonoExport::PathBuilder(path) = value {
+                if !self.const_strings.is_unbound(name)
+                    && self.const_strings.function(name).is_none()
+                {
+                    *path = None;
+                }
+            }
+        }
         for (export, local) in &self.facts.exports {
             let value = if let Some(function) = self.const_strings.function(local) {
                 function.clone()

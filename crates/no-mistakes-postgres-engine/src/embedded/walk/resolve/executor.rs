@@ -81,6 +81,7 @@ fn resolve_call_at(
             return recovered;
         }
     }
+    let argument = argument.map(|arg| copy_text(visitor, arg).unwrap_or(arg));
     argument_call(visitor, call, callee, argument)
 }
 
@@ -146,4 +147,29 @@ pub(in crate::embedded::walk) fn executor_call_from_binding(
             ..Default::default()
         }
     })
+}
+
+fn copy_text<'e, 'a>(
+    visitor: &ScopeVisitor<'_>,
+    arg: &'e Expression<'a>,
+) -> Option<&'e Expression<'a>> {
+    use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+    let Expression::CallExpression(call) = unwrap_ts_wrappers(arg) else {
+        return None;
+    };
+    let Expression::Identifier(id) = unwrap_ts_wrappers(&call.callee) else {
+        return None;
+    };
+    if call.optional
+        || visitor.shadowed_locally(&id.name)
+        || !visitor
+            .literal_objects
+            .closed
+            .domains
+            .copy_streams
+            .contains(id.name.as_str())
+    {
+        return None;
+    }
+    call.arguments.first()?.as_expression()
 }

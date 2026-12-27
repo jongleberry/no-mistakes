@@ -19,8 +19,8 @@ pub(super) use finds::destructured_row;
 pub(super) struct Uses {
     pub(super) strings: FxHashSet<String>,
     shadows: shadows::Shadows,
+    indexed: FxHashMap<String, Vec<copies::Projection>>,
     locals: Vec<(String, u32, u32, u32)>,
-    /// `const copy = list.filter(..)`, checked like `locals`.
     copies: Vec<(String, u32, u32, u32)>,
     callbacks: callbacks::Callbacks,
     arguments: arguments::Arguments,
@@ -38,7 +38,6 @@ impl<'a> Visit<'a> for Uses {
         self.shadows.enter(kind);
         self.callbacks.enter(kind);
     }
-    // Strict comparisons read their operands without passing them to user code.
     fn visit_binary_expression(&mut self, expression: &BinaryExpression<'a>) {
         if matches!(
             expression.operator,
@@ -51,6 +50,7 @@ impl<'a> Visit<'a> for Uses {
         walk::walk_binary_expression(self, expression);
     }
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        self.note_projection_use(id);
         if !self.safe.contains(&id.span.start) {
             if !self.shadows.contains(id) {
                 self.unsafe_names.insert(id.name.to_string());

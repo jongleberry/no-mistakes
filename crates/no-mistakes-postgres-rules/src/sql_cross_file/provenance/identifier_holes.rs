@@ -1,6 +1,6 @@
 //! Map recovered placeholder indexes onto the template holes that occupy them.
 use super::bindings::Bindings;
-use super::identifier_positions::aligned;
+use super::identifier_positions::{aligned, aligned_with_bounds};
 use crate::sql_cross_file::prepared::Facts;
 use no_mistakes_ts_facts::extract::ValueExpression;
 
@@ -16,7 +16,8 @@ pub(super) fn split<'a>(
     call: &SqlCall<'_>,
     bindings: &Bindings<'a>,
 ) -> Option<(Vec<&'a ValueExpression>, Vec<&'a ValueExpression>)> {
-    let (indexes, max_index) = aligned(call.call)?;
+    let mut bounds = Default::default();
+    let (indexes, max_index) = aligned_with_bounds(call.call, &mut bounds)?;
     let value_call = facts
         .get_ts_facts(&call.file)?
         .value_flow
@@ -38,7 +39,7 @@ pub(super) fn split<'a>(
     let outside = holes
         .iter()
         .enumerate()
-        .filter(|(offset, _)| !taken[*offset])
+        .filter(|(offset, _)| !taken[*offset] && !bounds.contains(&((*offset + 1) as u32)))
         .map(|(_, hole)| *hole)
         .collect();
     Some((selected, outside))

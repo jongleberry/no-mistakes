@@ -56,7 +56,7 @@ impl<'a> ScopeVisitor<'a> {
         self.shadow_parameter_generics(function.type_parameters.as_deref());
         self.record_params(&function.params);
         self.record_stable_tests(&function.params, &writes);
-        self.defer_parameters(&function.params, &writes);
+        self.defer_parameters(&function.params, &writes, function.body.as_deref());
         self.prepare_function_taint(&function.params, function.body.as_deref());
         // A named function expression shadows outer helpers only in its own
         // body. LocalFunctions does not resolve through this self-reference,
@@ -139,7 +139,7 @@ impl<'a> ScopeVisitor<'a> {
         self.shadow_parameter_generics(arrow.type_parameters.as_deref());
         self.record_params(&arrow.params);
         self.record_stable_tests(&arrow.params, &writes);
-        self.defer_parameters(&arrow.params, &writes);
+        self.defer_parameters(&arrow.params, &writes, arrow.body.as_function_body());
         self.prepare_arrow_taint(&arrow.params, &arrow.body);
         self.enter_function(arrow.span.start, false);
         self.enter_plain_function(None, arrow.span.start);

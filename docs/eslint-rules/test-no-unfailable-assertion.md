@@ -21,6 +21,10 @@ comparison as one value, assuming plain data. A getter, proxy or
 coercion hook that returns a different value on each read can make two such
 reads differ, and the rule cannot see that from a single file.
 
+When a test checks the error from a deliberately failing assertion, the
+failure is the behavior under test. For primitive constants the rule checks
+whether the matcher passes, including any `.not`, before reporting.
+
 This rule is opt-in and disabled by default in both presets.
 
 ## Disallowed
@@ -46,6 +50,8 @@ expect(user!.name).toBe("Alice");
 ```ts
 import { expect } from "vitest";
 import { screen } from "@testing-library/react";
+
+expect(() => expect(1).toBe(2)).toThrow();
 
 let current = "init";
 const before = current;

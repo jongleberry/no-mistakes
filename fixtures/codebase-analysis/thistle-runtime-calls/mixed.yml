@@ -1,0 +1,10 @@
+tests:
+  vitest:
+    configs: controls.config.ts
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots:
+        - file: mocked.test.ts
+        - file: uncalled.test.ts

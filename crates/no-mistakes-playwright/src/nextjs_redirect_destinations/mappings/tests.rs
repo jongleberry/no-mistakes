@@ -128,9 +128,11 @@ fn a_mounted_root_can_continue_a_literal_or_captured_chain() {
     )
     .unwrap();
     assert!(mappings.shadows_page("/"));
-    for path in ["/market/gate", "/market/aisle/42"] {
-        assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
-    }
+    assert_eq!(
+        mappings.resolve("/market/gate").unwrap().1.as_deref(),
+        Some("/fruit/42")
+    );
+    assert_eq!(mappings.resolve("/market/aisle/42").unwrap().1, None);
 }
 
 #[test]
@@ -187,4 +189,27 @@ fn incoming_rewrites_can_serve_a_redirected_page() {
         mappings.resolve("/alias/42").unwrap().1.as_deref(),
         Some("/old/42")
     );
+}
+
+#[test]
+fn only_identity_wrappers_can_prove_a_destination() {
+    let path = std::path::Path::new("next.config.ts");
+    for source in [
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/arguments.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/async.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/destructure.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/different.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/factory.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/member.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/parameters.ts"),
+        include_str!("../../../../../test-cases/playwright/larch-controls/wrappers/transform.ts"),
+    ] {
+        let mappings = no_mistakes_ts_facts::ast::with_program(path, source, |program, _| {
+            super::collect(path, Some(program))
+        })
+        .unwrap();
+        assert!(mappings.incomplete, "{source}");
+        assert!(!mappings.has_rules(), "{source}");
+        assert_eq!(mappings.resolve("/old"), None, "{source}");
+    }
 }

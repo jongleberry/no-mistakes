@@ -17,6 +17,7 @@ pub struct EffectiveConfig {
     default_allow_js: bool,
     pub out_dir: Option<PathBuf>,
     custom_conditions: Option<Vec<String>>,
+    custom_conditions_shadowed: bool,
     pub module_resolution: Option<Option<String>>,
     module: Option<Option<String>>,
     missing_base: bool,
@@ -54,6 +55,7 @@ impl EffectiveConfig {
             default_allow_js,
             out_dir: None,
             custom_conditions: None,
+            custom_conditions_shadowed: false,
             module_resolution: None,
             module: None,
             missing_base: false,
@@ -68,12 +70,13 @@ impl EffectiveConfig {
 
     fn missing_base(&mut self) {
         self.missing_base = true;
-        // Keep the last readable module for package conditions, as EmitOptions
-        // does for node_module_mode. It cannot decide a default across this gap.
+        // Keep the last readable module and conditions for test-plan recall,
+        // mirroring node_module_mode. Neither is confirmed across this gap.
         self.module_shadowed = true;
-        // Preserve the readable value for confirmed edges. A later unread base
-        // can override an inherited opt-out for planning purposes.
-        self.json_shadowed = self.resolve_json.flatten() == Some(false);
+        self.custom_conditions_shadowed = true;
+        // A missing base can enable JSON even with a known resolution mode.
+        // Keep the readable value for confirmed edges until a later setting wins.
+        self.json_shadowed = self.resolve_json.flatten() != Some(true);
         self.module_resolution = None;
     }
 
@@ -96,7 +99,10 @@ impl EffectiveConfig {
         if base.excludes.is_some() { self.excludes = base.excludes; }
         if base.allow_js.is_some() { self.allow_js = base.allow_js; }
         if base.out_dir.is_some() { self.out_dir = base.out_dir; }
-        if base.custom_conditions.is_some() { self.custom_conditions = base.custom_conditions; }
+        if base.custom_conditions.is_some() {
+            self.custom_conditions = base.custom_conditions;
+            self.custom_conditions_shadowed = base.custom_conditions_shadowed;
+        }
         if base.module_resolution.is_some() { self.module_resolution = base.module_resolution; }
         if base.resolve_json.is_some() {
             self.resolve_json = base.resolve_json;
@@ -131,15 +137,24 @@ impl EffectiveConfig {
         })
     }
 
+    fn resolved_mode(&self) -> Option<&str> {
+        self.mode_is_known().then(|| {
+            no_mistakes_ts_facts::module_resolution::effective_mode(
+                self.module_for_resolution()
+                    .as_ref()
+                    .and_then(|value| value.as_deref()),
+                self.module_resolution
+                    .as_ref()
+                    .and_then(|value| value.as_deref()),
+            )
+        })
+    }
+
     fn resolves_json(&self) -> bool {
         let module = self.module_for_resolution().as_ref().and_then(|value| value.as_deref());
         self.resolve_json.flatten().unwrap_or_else(|| {
             matches!(module, Some("node20" | "nodenext"))
-                || (self.mode_is_known()
-                    && no_mistakes_ts_facts::module_resolution::effective_mode(
-                        module,
-                        self.module_resolution.as_ref().and_then(|value| value.as_deref()),
-                    ) == "bundler")
+                || self.resolved_mode() == Some("bundler")
         })
     }
 

@@ -72,11 +72,17 @@ fn binding_live_at(query: BindingLivenessQuery<'_>) -> bool {
     ) {
         return false;
     }
-    let Some(caller_id) = query.caller_id else {
-        return false;
-    };
-    query
-        .invocation_offsets
-        .get(&caller_id)
-        .is_none_or(|offsets| offsets.iter().all(|offset| *offset >= query.declared_at))
+    caller_runs_after(query.caller_id, query.invocation_offsets, query.declared_at)
+}
+
+fn caller_runs_after(
+    caller: Option<CallableId>,
+    invocation_offsets: &FxHashMap<CallableId, Vec<u32>>,
+    declared_at: u32,
+) -> bool {
+    caller.is_some_and(|id| {
+        invocation_offsets
+            .get(&id)
+            .is_none_or(|offsets| offsets.iter().all(|offset| *offset >= declared_at))
+    })
 }

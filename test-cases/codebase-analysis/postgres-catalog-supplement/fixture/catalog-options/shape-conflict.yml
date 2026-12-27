@@ -1,0 +1,6 @@
+postgresCatalog:
+  sqlInclude: [shape-conflict.sql]
+rules:
+  - rule: postgres-array-columns
+    scope: repository
+    options: { schemaCatalogPath: shape-conflict.json }

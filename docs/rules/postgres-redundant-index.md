@@ -5,6 +5,10 @@
 Use this rule during schema review to remove duplicate write and maintenance
 cost from indexes that add no lookup power.
 
+The default SQL scan checks declarations in files. A rule-local catalog path
+requires catalog mode so a successful SQL scan cannot be mistaken for a check
+of the supplied snapshot.
+
 ## What it catches/requires
 
 A live btree index is redundant when its keys are a strict prefix of another

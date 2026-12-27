@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  factory: { factory: ['@maker', make] }

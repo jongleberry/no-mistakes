@@ -1,0 +1,19 @@
+imports:
+  - { resource: arguments.yml }
+  - { resource: calls.yml }
+  - { resource: configurator.yml }
+  - { resource: cycle.yml }
+  - { resource: excluded.yml }
+  - { resource: explicit.yml }
+  - { resource: factory.yml }
+  - { resource: imported.yml }
+  - { resource: inline-factory.yml }
+  - { resource: local.yml }
+  - { resource: missing.yml }
+  - { resource: parameter.yml }
+  - { resource: properties.yml }
+  - { resource: resource.yml }
+  - { resource: stack.yml }
+  - { resource: unknown.yml }
+  - { resource: id.yml }
+  - { resource: outside.yml }

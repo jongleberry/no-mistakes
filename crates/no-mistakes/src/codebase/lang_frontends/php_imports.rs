@@ -1,6 +1,8 @@
 use super::super::facts::{LangFactMap, SubjectSymbols};
 use std::collections::BTreeMap;
-use std::path::Path;
+use std::path::{Path, PathBuf};
+
+pub(super) type Declarations = BTreeMap<String, Vec<(Option<String>, PathBuf)>>;
 
 pub(super) fn parse(path: &Path, source: &str) -> Option<Box<SubjectSymbols>> {
     if !path.extension().is_some_and(|ext| ext == "php") {
@@ -13,7 +15,7 @@ pub(super) fn parse(path: &Path, source: &str) -> Option<Box<SubjectSymbols>> {
 
 /// A class import is absolute even inside a namespace. The general symbol
 /// index also stores short names for queries, so it cannot answer this lookup.
-pub(super) fn link(facts: &mut LangFactMap) {
+pub(super) fn declarations(facts: &LangFactMap) -> Declarations {
     let mut declarations = BTreeMap::new();
     for file in facts.files.values() {
         if let Some(names) = &file.php_names {
@@ -25,6 +27,10 @@ pub(super) fn link(facts: &mut LangFactMap) {
             }
         }
     }
+    declarations
+}
+
+pub(super) fn link(facts: &mut LangFactMap, declarations: &Declarations) {
     for file in facts.files.values_mut() {
         let Some(names) = &file.php_names else {
             continue;

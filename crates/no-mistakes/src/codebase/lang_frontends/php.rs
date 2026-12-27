@@ -34,10 +34,11 @@ pub(crate) fn collect_php_facts(
     let mut facts = collect_files_parallel(files, SourceLanguage::Php, sources, |path, source| {
         parse_php_file(path, &roots, apps, laravel, symfony, source)
     });
+    let declarations = imports::declarations(&facts);
     if symfony {
-        services::link(&mut facts, &roots, sources);
+        services::link(&mut facts, &roots, sources, &declarations);
     }
-    imports::link(&mut facts);
+    imports::link(&mut facts, &declarations);
     facts
 }
 #[path = "php_imports.rs"]
@@ -183,7 +184,6 @@ fn php_alias_use_re() -> &'static Regex {
             .expect("alias use")
     })
 }
-
 fn php_use_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?m)^\s*use\s+([A-Za-z_\\][A-Za-z0-9_\\]*)").expect("use"))

@@ -10,16 +10,22 @@ use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+mod definition;
 mod resource;
 
 #[derive(Default)]
 struct Services {
-    names: BTreeSet<String>,
+    definitions: Vec<definition::Definition>,
     imports: Vec<PathBuf>,
     classes: Vec<PathBuf>,
 }
 
-pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceStore) {
+pub(super) fn link(
+    facts: &mut LangFactMap,
+    roots: &[PathBuf],
+    sources: &SourceStore,
+    declarations: &super::imports::Declarations,
+) {
     let mut pending = Vec::new();
     for root in roots {
         for name in [
@@ -34,6 +40,7 @@ pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceS
             }
         }
     }
+    let mut containers = std::collections::BTreeMap::new();
     let mut seen = BTreeSet::new();
     while let Some(path) = pending.pop() {
         if !seen.insert(path.clone()) {
@@ -44,21 +51,47 @@ pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceS
             continue;
         };
         let mut services = Services::default();
-        if let Err(error) = services.parse(&path, &source, facts) {
-            let error = std::io::Error::new(
-                std::io::ErrorKind::InvalidData,
-                format!("{SERVICE_ANALYSIS}{error:#}"),
-            );
-            sources.record_unread_source(&path, SourceLanguage::Php, &error);
-            facts.unread_files.insert(path.clone());
-        }
+        let parsed = services.parse(&path, &source, facts);
         pending.extend(services.imports.iter().cloned());
         let file = facts.files.get_mut(&path).expect("queued inventory file");
-        file.resolved_imports.extend(services.imports);
-        file.resolved_imports.extend(services.classes);
-        file.php_names
-            .get_or_insert_with(Default::default)
-            .php_imports = services.names;
+        file.resolved_imports.append(&mut services.imports);
+        file.resolved_imports.append(&mut services.classes);
+        containers
+            .entry(file.package.clone())
+            .or_insert_with(Vec::new)
+            .push((path, services, parsed));
+    }
+
+    // Index the loaded container before resolving children. Templates may
+    // appear later in the same document or in a different imported file.
+    for files in containers.values() {
+        let mut parents = definition::Parents::new();
+        for (_, services, _) in files {
+            services.index(&mut parents);
+        }
+        for (path, services, parsed) in files {
+            let file = facts.files.get_mut(path).expect("loaded service file");
+            let names = &mut file
+                .php_names
+                .get_or_insert_with(Default::default)
+                .php_imports;
+            let resolved = services.resolve(&parents, names);
+            let missing = names.iter().find(|name| !declarations.contains_key(*name));
+            let message = parsed
+                .as_ref()
+                .err()
+                .or(resolved.as_ref().err())
+                .map(|e| format!("{e:#}"))
+                .or_else(|| missing.map(|name| format!("no PHP declaration for {name}")));
+            if let Some(message) = message {
+                let error = std::io::Error::new(
+                    std::io::ErrorKind::InvalidData,
+                    format!("{SERVICE_ANALYSIS}{message}"),
+                );
+                sources.record_unread_source(path, SourceLanguage::Php, &error);
+                facts.unread_files.insert(path.clone());
+            }
+        }
     }
 }
 
@@ -137,39 +170,6 @@ impl Services {
             "unresolved YAML import {raw}"
         );
         self.imports.push(target);
-        Ok(())
-    }
-
-    fn entry(&mut self, id: &str, value: &Value, dir: &Path, facts: &LangFactMap) -> Result<()> {
-        if matches!(id, "_defaults" | "_instanceof")
-            || value.as_str().is_some_and(|v| v.starts_with('@'))
-            || present(value.get("alias")).is_some()
-        {
-            return Ok(());
-        }
-        ensure!(
-            value.is_null() || value.is_mapping() || value.is_sequence(),
-            "unsupported definition"
-        );
-        for flag in ["synthetic", "abstract"] {
-            if let Some(v) = present(value.get(flag)) {
-                if v.as_bool().context("expected boolean service flag")? {
-                    return Ok(());
-                }
-            }
-        }
-        if let Some(resource) = present(value.get("resource")) {
-            return resource::expand(id, resource, value, dir, facts, &mut self.classes);
-        }
-        let name = match present(value.get("class")) {
-            Some(class) => class.as_str().context("expected class name")?,
-            None => id,
-        };
-        let name = name.strip_prefix('\\').unwrap_or(name);
-        if name.split('\\').all(identifier) {
-            self.names
-                .insert(name.replace('\\', ".").to_ascii_lowercase());
-        }
         Ok(())
     }
 }

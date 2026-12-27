@@ -1,3 +1,6 @@
+#[path = "symfony.rs"]
+mod symfony;
+
 use super::{fixture, paths, query, Value, DEFAULT};
 
 #[test]
@@ -200,7 +203,13 @@ fn symfony_service_dependencies_and_test_reachability() {
         let plan: Value = serde_json::from_str(&output).unwrap();
         assert_eq!(super::selected(&plan), expected, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
-        assert_eq!(plan["warnings"], serde_json::json!([]));
+        let warnings = plan["warnings"].as_array().unwrap();
+        assert_eq!(warnings.len(), 1, "{plan}");
+        assert_eq!(warnings[0]["file"], services);
+        assert!(warnings[0]["message"]
+            .as_str()
+            .unwrap()
+            .contains("%implementation%"));
     }
     assert!(paths(&root, DEFAULT, "dependencies", "config/unrelated.yaml").is_empty());
     for config in ["laravel.yml", "plain.yml"] {

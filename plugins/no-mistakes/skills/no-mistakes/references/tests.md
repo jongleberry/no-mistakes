@@ -591,12 +591,17 @@ a list of constructor arguments. Empty sections and null options are ignored.
 A PSR-4 namespace ending in a backslash can register a relative directory
 with `resource:`.
 Use a relative path or a list of paths or globs for `exclude:`, relative
-to the declaring YAML file. Aliases, parameterized class names, abstract
-and synthetic definitions supply no class edge. When a service analysis
-warning names an import or class, other resolvable entries still contribute
-edges. Enable `unaccountedChangedFilesFallback` in the PHP plan environment
-to add all remaining tests when a changed service file or any YAML it imports
-has an analysis gap. Check YAML syntax, the namespace and the configured app roots.
+to the declaring YAML file. A concrete child inherits the nearest explicit
+class through `parent:`, including templates in imported files. Aliases,
+abstract templates and synthetic services supply no class edge themselves.
+
+Check warnings for missing, ambiguous or cyclic parents, parameterized or
+unresolved classes, unreadable PHP files, factories without an explicit class,
+stacks and nested `!service` definitions. Other resolvable entries still
+contribute edges. Enable `unaccountedChangedFilesFallback` in the PHP
+`ci` plan environment and pass `--environment ci` to add the remaining tests
+when a changed service file or any YAML it imports has an analysis gap.
+Check YAML syntax, the namespace and the configured app roots.
 Replace dynamic resources, resource globs or directory imports with explicit
 directories for PSR-4 and individual files for imports.
 

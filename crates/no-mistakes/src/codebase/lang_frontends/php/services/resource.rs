@@ -39,11 +39,19 @@ pub(super) fn expand(
     let excludes = exclusions(dir, present(definition.get("exclude")))?;
     let mut found = false;
     let mut result = Ok(());
-    for (path, file) in facts
+    // Failed reads never enter facts.files. Check the same exclusions and
+    // class-name rules for both inventories, keeping all readable matches.
+    let readable = facts
         .files
         .range(folder.clone()..)
         .take_while(|(p, _)| p.starts_with(&folder))
-    {
+        .map(|(path, file)| (path, file.php_names.as_ref()));
+    let unread = facts
+        .unread_files
+        .range(folder.clone()..)
+        .take_while(|p| p.starts_with(&folder))
+        .map(|path| (path, None));
+    for (path, names) in readable.chain(unread) {
         if !path.extension().is_some_and(|ext| ext == "php") {
             continue;
         }
@@ -58,11 +66,7 @@ pub(super) fn expand(
             continue;
         }
         let name = format!("{prefix}{}", suffix.replace('/', ".").to_ascii_lowercase());
-        if file
-            .php_names
-            .as_ref()
-            .is_some_and(|names| names.declarations.contains(&name))
-        {
+        if names.is_some_and(|names| names.declarations.contains(&name)) {
             classes.push(path.clone());
         } else if result.is_ok() {
             result = Err(anyhow::anyhow!("missing PSR-4 declaration for {name}"));

@@ -1,0 +1,3 @@
+services:
+  App\Order: ~
+  explicit: { class: App\Mailer }

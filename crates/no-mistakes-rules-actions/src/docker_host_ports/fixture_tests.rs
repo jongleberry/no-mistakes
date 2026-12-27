@@ -53,3 +53,34 @@ fn saved_workflow_covers_optional_wrapper_arguments_and_port_variables() {
         ]
     );
 }
+
+#[test]
+fn matrix_expressions_choose_commands_but_not_arguments() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules")
+        .join(tests::RULE_ID)
+        .join("fixture/operands");
+    for file in [
+        ".github/workflows/commands.yml",
+        ".github/workflows/arguments.yml",
+    ] {
+        let source = std::fs::read_to_string(root.join(file)).unwrap();
+        let value: serde_yaml::Value = serde_yaml::from_str(&source).unwrap();
+        let steps = value["jobs"]["preview"]["steps"].as_sequence().unwrap();
+        // Four shell forms, seven command names and six positions.
+        assert_eq!(steps.len(), 4 * 7 * 6);
+        let lines = crate::script_expressions::step_run_lines(&source, false);
+        let expected: Vec<_> = lines
+            .iter()
+            .filter(|_| file.ends_with("commands.yml"))
+            .map(|step| step.item_line)
+            .collect();
+        for workspace in [false, true] {
+            let (hits, unknown) =
+                check_parsed_with_workspace(file, &source, &value, false, workspace);
+            assert!(hits.is_empty(), "{file} {workspace}");
+            let actual: Vec<_> = unknown.iter().map(|hit| hit.line).collect();
+            assert_eq!(actual, expected, "{file} {workspace}");
+        }
+    }
+}

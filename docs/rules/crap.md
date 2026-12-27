@@ -3,7 +3,7 @@
 ## Why and when
 
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests
-leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swift, Go and Python.
+leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swift, PHP, Go and Python.
 
 Go and Python accept LCOV as well as Go cover profiles and coverage.py JSON.
 Run coverage before checking. Go counters apply to block start lines with
@@ -37,6 +37,10 @@ score = CC² × (1 − coverage)³ + CC
 
 A function with complexity 6 scores 42 with zero coverage, 10.5 with half
 coverage, and 6 with full coverage. The rule compares the unrounded score.
+
+For PHP, use LCOV records for the `.php` source paths. The rule uses the
+same function, method and closure spans as [complexity](complexity.md).
+An uncovered PHP function with two nested `if` statements scores 12.
 
 ## Valid example
 

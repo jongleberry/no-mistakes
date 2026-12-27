@@ -1,7 +1,9 @@
+mod php;
 use super::{native, FunctionComplexity, Path, SourceStore};
 use tree_sitter::Node;
 
 enum Event {
+    Enter(String),
     Callable(String),
     Decision,
     Other,
@@ -23,12 +25,17 @@ pub(super) fn collect(
     if root.has_error() {
         return Err("failed to parse source: syntax error".into());
     }
+    let event = match path.extension().and_then(|ext| ext.to_str()) {
+        Some("php") => php::event,
+        _ => event,
+    };
     let mut scope = Vec::<String>::new();
     let mut functions = Vec::<(FunctionComplexity, &str)>::new();
     let mut pending = vec![(root, 0, None::<usize>)];
     while let Some((node, depth, mut owner)) = pending.pop() {
         scope.truncate(depth);
         match event(node, source) {
+            Event::Enter(name) => scope.push(name),
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());
@@ -64,12 +71,18 @@ pub(super) fn collect(
 fn generated(root: Node<'_>, source: &str) -> bool {
     let mut cursor = root.walk();
     for node in root.named_children(&mut cursor) {
-        if node.kind() != "comment" {
+        if node.kind() == "php_tag" {
+            continue;
+        }
+        if !matches!(
+            node.kind(),
+            "comment" | "line_comment" | "multiline_comment" | "block_comment"
+        ) {
             break;
         }
         let line = source[node.byte_range()].trim_end_matches('\r');
         if node.start_position().column == 0
-            && line.starts_with("// Code generated ")
+            && (line.starts_with("// Code generated ") || line.starts_with("# Code generated "))
             && line.ends_with(" DO NOT EDIT.")
         {
             return true;

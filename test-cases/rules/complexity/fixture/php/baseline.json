@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "src/branch.php", "symbol": "classify", "max": 3, "reason": "Legacy branches" }
+  ]
+}

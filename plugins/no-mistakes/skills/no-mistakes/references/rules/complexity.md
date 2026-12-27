@@ -5,7 +5,7 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript, Rust, C#, Swift, Go and Python with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C#, Swift, PHP, Go and Python with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
@@ -59,6 +59,11 @@ not inflate the outer function):
   - `try` / `catch` clauses (Promise `.catch()` method calls add `0`)
   - optional chaining (`?.`, `?.[ ]`, `?.( )`) when `options.countOptionalChaining: true` (default `false`)
   - TypeScript type annotations, conditional types, and overload signatures without bodies add `0`
+- **PHP (tree-sitter)**: Functions, concrete methods, anonymous functions and
+  arrow functions start separate counts. Each `if`, `elseif`, loop, ternary,
+  `catch`, non-default `switch` case or non-default `match` arm adds one.
+  `&&`, `||`, `and`, `or`, `??` and `??=` each add one. Grouped values in a
+  single `match` arm count once. Abstract methods have no body to score.
 - **Rust (`syn`)**:
   - `if` / `else if` (including `if let`) and `let ... else` diverging branches
   - `while` (including `while let`), `for`, and `loop`

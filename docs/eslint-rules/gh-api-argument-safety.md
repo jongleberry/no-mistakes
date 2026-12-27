@@ -14,6 +14,10 @@ configured wrappers, this rule follows same-file `promisify(execFile)` and
 single-file `const` argument arrays when every reference is a plain read as the
 launcher's argument.
 
+An optional check also covers reusable arrays and unknown launchers. It treats
+every array literal starting with `"api"` as GitHub CLI arguments, so enable it
+only where unrelated data is unlikely to use that prefix.
+
 ## Disallowed
 
 ```ts

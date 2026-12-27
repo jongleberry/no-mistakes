@@ -19,6 +19,8 @@ use no_mistakes_rules_quality::crap::{
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
+mod body_lines;
+mod go_profile;
 mod scope;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 mod tests;
@@ -83,6 +85,9 @@ fn run_application(
     limits.config = config_entries(root, config, sources, rule);
     limits.baseline_rows = baseline_rows(root, limits.baseline_file.as_deref(), sources);
     let filter = RulePathFilter::new(root, config, rule)?;
+    // A module outside the rule's scope can claim the same profile key.
+    // Resolve against the inventory, then score only the selected inputs.
+    let mut coverage = go_profile::load(root, files, sources, &options.lcov_files);
     let mut paths = eligible_paths(files, &filter);
     let selection = Selection::prepare(root, &options.scope, &paths, session)?;
     paths.retain(|path| selection.includes_file(&relative_slash_path(root, path)));
@@ -114,7 +119,8 @@ fn run_application(
                         rule: RULE_ID.to_owned(),
                         file: file.to_owned(),
                         line: 1,
-                        message: rule.with_message(format!("could not use CRAP baseline: {error:#}")),
+                        message: rule
+                            .with_message(format!("could not use CRAP baseline: {error:#}")),
                         import: None,
                         target: Some("invalid-baseline".to_owned()),
                         causes: Vec::new(),
@@ -126,13 +132,7 @@ fn run_application(
         }
         None => BaselineIndex::build(RULE_ID, None, &options.limits.exceptions)?,
     };
-    let coverage = LineCoverage::from_lcov_inputs(
-        &no_mistakes_invocation::RepoPath::slash_os_display(root),
-        options
-            .lcov_files
-            .iter()
-            .map(|file| read_lcov(root, file, sources)),
-    );
+    body_lines::register(&mut coverage, root, &paths, sources);
     let policy = config.effective_rule_analysis(rule)?.unanalyzable;
     let mut output = evaluate_with_diagnostic_filter(
         EvaluateRequest {
@@ -164,17 +164,28 @@ fn run_application(
         let message = rule.with_message(problem);
         let target = "unanalyzable".to_owned();
         let entry = ("scope.paths", index);
-        output.unanalyzable(policy, options.limits.config.finding(RULE_ID, entry, message, target));
+        output.unanalyzable(
+            policy,
+            options
+                .limits
+                .config
+                .finding(RULE_ID, entry, message, target),
+        );
     }
     Ok(output)
 }
 
 /// Invalid UTF-8 is tolerated (the parser reports it); any other read failure is `None`.
-fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> {
+fn read_lcov(
+    root: &Path,
+    file: &str,
+    sources: &SourceStore,
+    resolve_go: impl FnMut(&str) -> Option<String>,
+) -> Option<Vec<u8>> {
     let path =
         sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;
     match sources.read_path(&path) {
-        Ok(text) => Some(text.as_bytes().to_vec()),
+        Ok(text) => no_mistakes_rules_quality::crap::profiles::as_lcov(&text, resolve_go),
         Err(error) => error
             .get_ref()
             .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())

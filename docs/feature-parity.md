@@ -21,16 +21,16 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), C# and Swift (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and Swift
-complexity against LCOV line coverage in CLI and async Node check reports.
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Go and Python
+complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
-JavaScript and TypeScript (`oxc`, reusing the single shared parse) and Rust,
+JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
 Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
 tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
@@ -227,9 +227,11 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression. Python `boto3` DynamoDB
 operations (`languages: ["python"]`) and Celery transaction enqueue checks
-(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+(`beginTransactions` with `celery` `delay`/`apply_async`/`retry`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
-and `analyzeDynamodb()`.
+and `analyzeDynamodb()`. Celery checks follow synchronous helpers in the same
+file, recognize bound tasks, and match relative imports to configured task
+exports. Passing a callback to `transaction.on_commit` defers its work.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.
@@ -317,15 +319,16 @@ command. See [test-no-skips](eslint-rules/test-no-skips.md).
 
 The opt-in CLI and Node check [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md)
 finds identical test bodies and same-suite statement prefixes in selected
-JavaScript, TypeScript, Rust, C#, Swift, and Go test files. It recognizes direct
+JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
-xUnit/NUnit/MSTest, Swift Testing/XCTest, and Go `testing.T`.
+xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
+RSpec, and JUnit.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
 
 - [`test-no-skips`](rules/test-no-skips.md) reports skip/ignore/disable
-  directives in explicitly selected Rust, C#, Swift, and Go test files.
+  directives in explicitly selected Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files.
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) adds
   `language: go`, `language: csharp`, and `language: swift` alongside `rust`
   and `typescript`.
@@ -611,7 +614,7 @@ per-language surface when those stacks are configured.
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
@@ -993,7 +996,10 @@ path(prefix + "/users/", views.user_list)
 
 A shared `unittest.TestCase` with only setup or teardown code contributes
 dependencies to its users without producing an empty pytest command. Test
-methods, `runTest` and potential inherited tests keep a file in the plan.
+methods, including an assigned or inherited `runTest`, keep the case in the
+plan. A helper containing only a plain zero-argument `runTest` function
+or its direct import has no command. A re-export can expose a case under
+the same name, so an uncertain provider keeps the command.
 An empty subclass of an imported helper can also be excluded when the base
 defines no tests and supplies none through its own bases.
 
@@ -1023,7 +1029,11 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through cursors obtained from
+module, including a guarded import with no competing binding. A function-local
+declaration hides an outer name throughout the function. A receiver that can
+change on a previous loop iteration loses its proof. Changing a connection
+setting such as `autocommit` leaves earlier calls visible. Django queries are
+checked through cursors obtained from
 `django.db.connection`, whether the code imports the connection or the database
 module directly or under an alias. After `import django.db`, importing
 `django` or a sibling such as `django.conf` keeps the database connection

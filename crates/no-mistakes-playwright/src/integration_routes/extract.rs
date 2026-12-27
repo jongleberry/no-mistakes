@@ -138,6 +138,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
                 self.occurrences.push(RouteOccurrence {
                     source: self.config.clone(),
                     occurrence: TestOccurrence {
+                        suite_path: Vec::new(),
                         value: url,
                         status: TestStatus::Active,
                         scope: TestOccurrenceScope::Test,

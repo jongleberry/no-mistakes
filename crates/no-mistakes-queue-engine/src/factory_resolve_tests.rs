@@ -14,6 +14,8 @@ fn worker(queue_name: Option<&str>) -> WorkerSite {
         queue_name: queue_name.map(str::to_string),
         queue_name_import: None,
         jobs: Vec::new(),
+        job_imports: Vec::new(),
+        dynamic_dispatch: false,
         processor_specifier: None,
         processor_file: None,
         sweep_calls: Vec::new(),

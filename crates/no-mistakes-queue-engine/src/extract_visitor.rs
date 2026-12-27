@@ -10,11 +10,9 @@ use oxc_ast::ast::{
     VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::scope::ScopeFlags;
-use oxc_syntax::symbol::SymbolId;
+use oxc_syntax::{scope::ScopeFlags, symbol::SymbolId};
 use std::collections::{HashMap, HashSet};
 use std::path::Path;
-
 mod bindings;
 mod branches;
 mod enqueue_calls;
@@ -38,6 +36,7 @@ pub(super) struct QueueVisitor<'a> {
     pub facts: FileData,
     pub processor_consts: ProcessorBindings<'a>,
     pub const_strings: HashMap<String, String>,
+    pub dispatch_strings: FxHashMap<SymbolId, String>,
     pub job_id_consts: FxHashMap<SymbolId, String>,
     pub job_id_flows: FxHashSet<SymbolId>,
     pub job_id_queues: FxHashSet<SymbolId>,
@@ -64,6 +63,8 @@ pub(super) struct QueueVisitor<'a> {
     pub scoping: Option<&'a oxc_semantic::Scoping>,
     pub wait_aliases: FxHashMap<SymbolId, u32>,
     pub current_case: Option<String>,
+    pub entry_guard: Option<u32>,
+    pub dispatch_fallback: bool,
     pub sweep_labels: Vec<String>,
     pub single_flight: super::single_flight::State,
     pub namespace_imports: HashMap<String, String>,
@@ -91,6 +92,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
 
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
+        super::extract_processor::note_string(self, decl);
         super::extract_job_id::note_const(self, decl);
         super::single_flight::note_variable(self, decl);
         self.note_rate_limit_const(decl);

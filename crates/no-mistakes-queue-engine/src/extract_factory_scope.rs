@@ -38,7 +38,13 @@ pub(crate) fn visit_body<'a>(visitor: &mut QueueVisitor<'a>, body: &FunctionBody
     crate::number_scope::hide_function_vars(visitor, &body.statements);
     crate::number_scope::prepare_statements(visitor, &body.statements);
     mask_statements(visitor, &body.statements);
+    let previous = visitor.entry_guard;
+    visitor.entry_guard = crate::extract_processor::entry_guard(visitor, body);
+    let fallback = visitor.dispatch_fallback;
+    visitor.dispatch_fallback = crate::extract_processor::has_fallback(visitor, body);
     walk::walk_function_body(visitor, body);
+    visitor.dispatch_fallback = fallback;
+    visitor.entry_guard = previous;
 }
 
 pub(crate) fn visit_catch<'a>(visitor: &mut QueueVisitor<'a>, catch: &CatchClause<'a>) {

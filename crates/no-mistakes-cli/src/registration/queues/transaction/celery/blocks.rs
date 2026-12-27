@@ -1,4 +1,5 @@
 use super::bindings::{self as b, Scope};
+use super::consumers::Consumption;
 use super::scope::{self, TxState};
 use super::walk::Walker;
 use no_mistakes_dynamodb_engine::python::scope_flow::Flow;
@@ -9,6 +10,21 @@ use no_mistakes_dynamodb_engine::python::scope_flow::{
 use ruff_python_ast::{Expr, Stmt, StmtFor, StmtWhile, StmtWith};
 
 impl Walker<'_, '_> {
+    fn iteration(&mut self, expr: &Expr, scope: &Scope, in_tx: TxState, mode: Consumption) {
+        if !self.collect_only {
+            if let Some((in_tx, out)) = self.effects.destination(in_tx) {
+                super::calls::CallFinder {
+                    source: self.source,
+                    targets: self.targets,
+                    scope,
+                    in_tx,
+                    out,
+                }
+                .consume(expr, mode);
+            }
+        }
+    }
+
     fn eval_target(&mut self, target: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
         let mut subexprs = Vec::new();
         visit_target_subexprs(target, &mut |e| subexprs.push(e));
@@ -21,6 +37,14 @@ impl Walker<'_, '_> {
         match stmt {
             Stmt::Assign(node) => {
                 let bound = b::resolve_expr(&node.value, scope);
+                if node
+                    .targets
+                    .iter()
+                    .any(|target| matches!(target, Expr::Tuple(_) | Expr::List(_)))
+                {
+                    self.iteration(&node.value, scope, in_tx, Consumption::Partial);
+                    super::reads::advance(&node.value, scope, true);
+                }
                 self.eval_expr(&node.value, scope, in_tx, false);
                 for target in &node.targets {
                     self.eval_target(target, scope, in_tx, false);
@@ -37,6 +61,9 @@ impl Walker<'_, '_> {
                 scope::assign(&node.target, bound, scope);
             }
             Stmt::AugAssign(node) => {
+                // An overloaded update such as += can iterate its operand.
+                self.iteration(&node.value, scope, in_tx, Consumption::Unknown);
+                super::reads::advance(&node.value, scope, false);
                 self.eval_expr(&node.value, scope, in_tx, false);
                 self.eval_target(&node.target, scope, in_tx, false);
                 hide_target(&node.target, scope);
@@ -76,7 +103,11 @@ impl Walker<'_, '_> {
     }
 
     pub(super) fn visit_for(&mut self, node: &StmtFor, scope: &mut Scope, in_tx: TxState) -> bool {
+        let mode = super::consumers::loop_mode(&node.body);
+        self.iteration(&node.iter, scope, in_tx, mode);
         self.eval_expr(&node.iter, scope, in_tx, false);
+        // The body can read the same iterator before the loop finishes.
+        super::reads::advance(&node.iter, scope, false);
         let non_empty = is_non_empty_iter(&node.iter);
         self.eval_target(&node.target, scope, in_tx, !non_empty);
         let mut target_scope = scope.clone();

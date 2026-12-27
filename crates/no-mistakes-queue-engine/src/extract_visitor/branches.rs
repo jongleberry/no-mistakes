@@ -1,9 +1,7 @@
 use super::QueueVisitor;
-use crate::extract_helpers::literal_expr;
-use crate::extract_processor::note_job;
+use crate::extract_processor::{note_case, note_condition};
 use oxc_ast::ast::{Expression, IfStatement, Statement, SwitchStatement};
 use oxc_ast_visit::{walk, Visit};
-use oxc_syntax::operator::BinaryOperator;
 
 // An escape in a literal arm says nothing about any other name. Keep the
 // restriction within this statement list and function, even for closures.
@@ -21,35 +19,16 @@ pub(super) fn statements<'a>(visitor: &mut QueueVisitor<'a>, statements: &[State
     visitor.workers.literal_depth = outer;
 }
 
-fn condition(visitor: &QueueVisitor<'_>, branch: &IfStatement<'_>) -> Option<(String, bool)> {
-    let Expression::BinaryExpression(test) = branch.test.get_inner_expression() else {
-        return None;
-    };
-    let positive = match test.operator {
-        BinaryOperator::Equality | BinaryOperator::StrictEquality => true,
-        BinaryOperator::Inequality | BinaryOperator::StrictInequality => false,
-        _ => return None,
-    };
-    for (name, value) in [(&test.left, &test.right), (&test.right, &test.left)] {
-        if visitor.tracks_job_name(name) {
-            return Some((literal_expr(value, &visitor.const_strings)?, positive));
-        }
-    }
-    None
-}
-
-/// Returns whether only the literal name reaches the next statement.
+/// Returns whether only the matched name reaches the next statement.
 pub(super) fn visit_branch<'a>(visitor: &mut QueueVisitor<'a>, branch: &IfStatement<'a>) -> bool {
-    let Some((job, positive)) = condition(visitor, branch) else {
+    let positive = match branch.test.get_inner_expression() {
+        Expression::BinaryExpression(test) => note_condition(visitor, test),
+        _ => None,
+    };
+    let Some(positive) = positive else {
         walk::walk_if_statement(visitor, branch);
         return false;
     };
-    let guard = !positive && crate::single_flight::terminates(&branch.consequent);
-    if !positive && !guard && branch.alternate.is_none() {
-        walk::walk_if_statement(visitor, branch);
-        return false;
-    }
-    note_job(visitor, job);
     let outer = visitor.workers.literal_depth;
     let literal = Some(visitor.function_stack.len());
     if positive {
@@ -64,17 +43,15 @@ pub(super) fn visit_branch<'a>(visitor: &mut QueueVisitor<'a>, branch: &IfStatem
         visitor.visit_statement(other);
         visitor.workers.literal_depth = outer;
     }
-    guard
-        || (positive
-            && branch
-                .alternate
-                .as_ref()
-                .is_some_and(crate::single_flight::terminates))
+    !positive
+        || branch
+            .alternate
+            .as_ref()
+            .is_some_and(crate::single_flight::terminates)
 }
 
 pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStatement<'a>) {
     let tracks = visitor.tracks_job_name(&stmt.discriminant);
-    crate::extract_processor::note_switch(visitor, stmt);
     if !tracks {
         visitor.visit_expression(&stmt.discriminant);
     }
@@ -94,7 +71,11 @@ pub(crate) fn visit_switch<'a>(visitor: &mut QueueVisitor<'a>, stmt: &SwitchStat
                 })
             })
             .flatten();
-        open |= label.is_none();
+        open |= tracks
+            && !case
+                .test
+                .as_ref()
+                .is_some_and(|test| note_case(visitor, test));
         let previous = visitor.current_case.clone();
         if label.is_some() {
             reaching.extend(label.iter().cloned());

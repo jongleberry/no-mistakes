@@ -7,6 +7,8 @@ use tree_sitter::{Node, Parser};
 
 #[derive(Default)]
 pub struct Projections {
+    /// First executable body lines keyed by FunctionComplexity::body_key.
+    pub body_starts: std::collections::BTreeMap<String, u32>,
     pub standard: Vec<FunctionComplexity>,
     pub optional_chaining: Vec<FunctionComplexity>,
 }
@@ -147,5 +149,30 @@ fn decision(node: Node<'_>) -> bool {
             .is_some_and(|p| matches!(p.kind(), "switch_section" | "switch_entry")),
         "switch_expression_arm" => !node.child(0).is_some_and(|n| n.kind() == "discard"),
         _ => false,
+    }
+}
+
+/// Assign stable identities to overloaded callables collected from a prepared tree.
+pub fn standard(mut functions: Vec<(FunctionComplexity, &str)>) -> Projections {
+    // Appending a closure must not rename the first one and invalidate its baseline.
+    let mut ordinals = std::collections::BTreeMap::new();
+    for (function, _) in &mut functions {
+        if function.name.ends_with("<closure>") || function.name.ends_with("<lambda>") {
+            let index = ordinals.entry(function.name.clone()).or_insert(0usize);
+            *index += 1;
+            if *index > 1 {
+                function.name.push_str(&format!("#{index}"));
+            }
+        }
+    }
+    disambiguate_duplicate_names(&mut functions, |text| callable_fingerprint(text));
+    let standard = functions
+        .into_iter()
+        .map(|(function, _)| function)
+        .collect::<Vec<_>>();
+    Projections {
+        body_starts: Default::default(),
+        optional_chaining: standard.clone(),
+        standard,
     }
 }

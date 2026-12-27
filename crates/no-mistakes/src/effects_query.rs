@@ -47,6 +47,8 @@ pub struct EffectCallSite {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EffectsReport {
+    #[serde(flatten)]
+    pub diagnostics: Option<crate::codebase::queries::QueryDiagnostics>,
     pub kind: String,
     pub entry: String,
     pub call_sites: Vec<EffectCallSite>,
@@ -130,7 +132,7 @@ pub fn run(
             config_path,
             tsconfig_path: tsconfig,
             explicit_root: &entry_abs,
-            config_before_facts: true,
+            config_before_selection: true,
             fact_plan: crate::codebase::ts_source::facts::TsFactPlan {
                 imports: true,
                 function_calls: true,

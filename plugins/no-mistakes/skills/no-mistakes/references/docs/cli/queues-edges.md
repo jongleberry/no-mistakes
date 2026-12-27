@@ -39,7 +39,10 @@ readable arm contributes its literal links. Only filters in every arm can
 exclude other names. For example, `flag ? emailOnly : allJobs` keeps the
 email link. An invoice producer can still match if `allJobs` accepts any
 job or its body is unavailable. If both arms filter, `queues check` can
-report producers outside their combined set of names.
+report producers outside their combined set of names. This also applies
+when a processor starts with a guard such as
+`if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported
+string. Resolving that name leaves any other processor’s fallback intact.
 
 A literal filter limits the graph to the names it matches. The analyzer
 does not infer that a `default` branch processes other jobs or that code

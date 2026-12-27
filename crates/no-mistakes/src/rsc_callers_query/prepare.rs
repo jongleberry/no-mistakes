@@ -26,7 +26,7 @@ pub fn run(
             config_path,
             tsconfig_path: tsconfig,
             explicit_root: &component_abs,
-            config_before_facts: false,
+            config_before_selection: false,
             fact_plan: crate::codebase::ts_source::facts::TsFactPlan {
                 imports: true,
                 function_calls: true,

@@ -113,6 +113,15 @@ impl Fields {
                     }
                 }
                 BindingPattern::ArrayPattern(fields) => {
+                    if let Some(rest) = &fields.rest {
+                        if let BindingPattern::BindingIdentifier(id) = &rest.argument {
+                            if let Some(symbol) = id.symbol_id.get() {
+                                self.rest.insert(symbol);
+                                self.offsets.insert(symbol, fields.elements.len());
+                                bindings.push((path.clone(), symbol));
+                            }
+                        }
+                    }
                     for (index, item) in fields.elements.iter().enumerate() {
                         if let Some(field) = item.as_binding_pattern() {
                             let mut nested = path.clone();
@@ -134,8 +143,8 @@ impl Fields {
         written: &mut HashSet<SymbolId>,
     ) {
         let mut pending: Selected = written.iter().map(|id| (Path::new(), *id)).collect();
-        for (id, paths) in &self.writes {
-            pending.extend(paths.iter().map(|path| (path.clone(), *id)));
+        for (id, paths) in self.writes.drain() {
+            pending.extend(paths.into_iter().map(|path| (path, id)));
         }
         // Self-selections can double the number of paths at each depth.
         // Budget each symbol separately so traversal order cannot exhaust
@@ -149,6 +158,19 @@ impl Fields {
             }
             if !paths.insert(path.clone()) {
                 continue;
+            }
+            // Translate the first selection back to the original array,
+            // counting holes as well as bound elements before the rest.
+            let mut path = path;
+            if let (Some(offset), Some(Some(key))) = (self.offsets.get(&id), path.first_mut()) {
+                let Some(index) = key
+                    .parse::<usize>()
+                    .ok()
+                    .and_then(|i| i.checked_add(*offset))
+                else {
+                    continue;
+                };
+                *key = index.to_string();
             }
             if !path.is_empty() {
                 self.writes.entry(id).or_default().push(path.clone());

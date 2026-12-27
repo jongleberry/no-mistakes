@@ -76,6 +76,11 @@ same file. With no exclusions, callers outside reporting filters still count.
 The measured end-to-end cost and exact revision provenance are in the
 [valueFlowExclude performance comparison](../development/value-flow-exclude-performance.md).
 
+[Filesystem settings](../configuration/filesystem.md) can omit a source
+entirely. Its importers still resolve it, but checks that need its contents
+can report incomplete analysis. Size and minification warnings identify
+the setting that excluded the file.
+
 ### Unused exclusions
 
 With `reportUnusedAllowEntries: report`, each rule application audits its

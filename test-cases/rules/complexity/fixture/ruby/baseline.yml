@@ -1,0 +1,8 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/branch.rb", "src/closures.rb"]
+    options:
+      max: 2
+      baselineFile: baseline.json

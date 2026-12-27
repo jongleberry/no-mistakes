@@ -21,6 +21,11 @@ pub fn needs_wait_scoping(
 
 pub use super::enqueue_wrapper::needs_scoping as needs_enqueue_scoping;
 
+pub fn needs_dispatch_scoping(source: &str) -> bool {
+    (source.contains("name") || source.contains('\\'))
+        && (source.contains("==") || source.contains("!=") || source.contains("switch"))
+}
+
 pub fn needs_job_id_scoping(source: &str) -> bool {
     source.contains("jobId") || source.contains('\\')
 }
@@ -102,6 +107,7 @@ fn extract_queue_facts<'a>(
         facts: Default::default(),
         processor_consts: index.processor_consts,
         const_strings: HashMap::new(),
+        dispatch_strings: Default::default(),
         job_id_consts: Default::default(),
         job_id_flows: Default::default(),
         job_id_queues: Default::default(),
@@ -130,6 +136,8 @@ fn extract_queue_facts<'a>(
         claimed_processors: Vec::new(),
         active_processor: None,
         current_case: None,
+        entry_guard: None,
+        dispatch_fallback: true,
         sweep_labels: Vec::new(),
         single_flight: Default::default(),
         namespace_imports: HashMap::new(),
@@ -152,7 +160,7 @@ fn extract_queue_facts<'a>(
         visitor.worker_rate_limit.worker_indices(),
     );
     visitor.bind_class_fields();
-    super::extract_factory::publish_reexported_queues(&mut visitor.facts);
+    super::extract_factory::publish_reexported_queues(&mut visitor.facts, program);
     super::single_flight::finish(&mut visitor);
     if !visitor.non_queue_declarations.is_empty() {
         // Job options and producer edges must agree on proven non-queue receivers.

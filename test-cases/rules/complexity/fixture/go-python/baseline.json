@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "entries": [
+    { "file": "fan.go", "symbol": "Worker::Run", "max": 5 }
+  ]
+}

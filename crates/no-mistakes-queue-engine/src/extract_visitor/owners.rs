@@ -20,6 +20,7 @@ pub(crate) struct WorkerOwners {
     pub(super) discarded_callbacks: FxHashSet<u32>,
     read: FxHashSet<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
+    job_imports: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
     pub(crate) observations: FxHashSet<u32>,
     producers: Vec<(usize, u32)>,
@@ -54,6 +55,19 @@ impl WorkerOwners {
         self.filtered.insert(*body);
         for &worker in owners {
             self.jobs.entry(worker).or_default().push(job.clone());
+        }
+    }
+
+    pub(crate) fn note_job_import(&mut self, local: String) {
+        let Some((body, owners)) = self.stack.last() else {
+            return;
+        };
+        self.filtered.insert(*body);
+        for &worker in owners {
+            self.job_imports
+                .entry(worker)
+                .or_default()
+                .push(local.clone());
         }
     }
 
@@ -113,6 +127,9 @@ impl WorkerOwners {
             worker.jobs = self.jobs.remove(start).unwrap_or_default();
             worker.jobs.sort();
             worker.jobs.dedup();
+            worker.job_imports = self.job_imports.remove(start).unwrap_or_default();
+            worker.job_imports.sort();
+            worker.job_imports.dedup();
             worker.dispatch_read = worker.local_processor && self.read.contains(start);
             worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
             // The union of literal matches is exhaustive only when each
@@ -122,8 +139,10 @@ impl WorkerOwners {
                 .get(start)
                 .is_some_and(|bodies| bodies.iter().any(|body| !self.filtered.contains(body)));
             let imported = self.imported.remove(start);
+            // Resolving a pending name must not close another arm's fallback.
+            worker.dynamic_dispatch = worker.dispatch_uncertain || open;
             worker.wildcard =
-                worker.dispatch_uncertain || open || (worker.jobs.is_empty() && imported.is_none());
+                worker.dynamic_dispatch || (worker.jobs.is_empty() && imported.is_none());
             if let Some(modules) = imported {
                 facts.processor_alternatives.insert(index, modules);
             }

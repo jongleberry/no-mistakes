@@ -109,6 +109,8 @@ impl<'a> QueueVisitor<'a> {
             dispatch_read: false,
             dispatch_uncertain: false,
             jobs: Vec::new(),
+            job_imports: Vec::new(),
+            dynamic_dispatch: false,
             processor_specifier,
             processor_file: None,
             class_worker,

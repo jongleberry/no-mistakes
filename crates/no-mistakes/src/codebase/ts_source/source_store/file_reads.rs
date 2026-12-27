@@ -4,7 +4,50 @@ use std::cell::Cell;
 use std::path::Path;
 use std::sync::Arc;
 
+use super::policy::{minified_error, packed, size_error};
+
 impl SourceStore {
+    // Different report policies share the immutable physical bytes. A rejected
+    // path or size never asks the backing store to load the payload.
+    pub(super) fn projected_read(&self, path: &Path, raw: &Self) -> super::SourceReadOutcome {
+        let (limit, minified) = self.constraints(path).map_err(std::sync::Arc::new)?;
+        if limit != 0 && std::fs::metadata(path).is_ok_and(|meta| meta.len() > limit) {
+            return Err(std::sync::Arc::new(self.skip(path, size_error(limit))));
+        }
+        if minified && raw.packed_sample(path)? {
+            return Err(Arc::new(self.skip(path, minified_error())));
+        }
+        let result = raw.read_path(path);
+        let bytes = match &result {
+            Ok(text) => Some(text.as_bytes()),
+            Err(error) => error
+                .get_ref()
+                .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())
+                .map(|e| e.as_bytes()),
+        };
+        if minified && bytes.is_some_and(packed) {
+            return Err(std::sync::Arc::new(self.skip(path, minified_error())));
+        }
+        result
+    }
+
+    fn load(&self, path: &Path) -> SourceReadOutcome {
+        if let Some(raw) = &self.physical {
+            return self.projected_read(path, raw);
+        }
+        self.record_source_read(path);
+        match self.read_utf8_observed(path) {
+            Ok(source) => {
+                self.increment("source.bytes", source.len() as u64);
+                Ok(source)
+            }
+            Err(error) => {
+                self.increment("source.read_errors", 1);
+                Err(Arc::new(error))
+            }
+        }
+    }
+
     #[doc(hidden)]
     pub fn read(&self, id: FileId) -> Option<SourceReadOutcome> {
         let path = self.inventory.path(id)?;
@@ -14,17 +57,7 @@ impl SourceStore {
         let result = slot
             .get_or_init(|| {
                 physical_read.set(true);
-                self.record_source_read(path);
-                match self.read_utf8_observed(path) {
-                    Ok(source) => {
-                        self.increment("source.bytes", source.len() as u64);
-                        Ok(source)
-                    }
-                    Err(error) => {
-                        self.increment("source.read_errors", 1);
-                        Err(Arc::new(error))
-                    }
-                }
+                self.load(path)
             })
             .clone();
         if !physical_read.get() {
@@ -48,17 +81,7 @@ impl SourceStore {
         let result = cell
             .get_or_init(|| {
                 physical_read.set(true);
-                self.record_source_read(&path);
-                match self.read_utf8_observed(&path) {
-                    Ok(source) => {
-                        self.increment("source.bytes", source.len() as u64);
-                        Ok(source)
-                    }
-                    Err(error) => {
-                        self.increment("source.read_errors", 1);
-                        Err(Arc::new(error))
-                    }
-                }
+                self.load(&path)
             })
             .clone();
         if !physical_read.get() {

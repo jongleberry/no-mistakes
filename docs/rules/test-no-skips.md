@@ -1,4 +1,4 @@
-<!-- cspell:ignore rstest Skipf subtests -->
+<!-- cspell:ignore pytestmark xfail rstest Skipf subtests xdescribe xcontext importorskip -->
 
 # `test-no-skips`
 
@@ -14,7 +14,7 @@ removed rather than silently bypassed.
 For JavaScript and TypeScript (Vitest and Playwright), use the file-local
 ESLint/Oxlint plugin rule
 [`no-mistakes/test-no-skips`](../eslint-rules/test-no-skips.md). This Rust
-`check` rule covers Rust, C#, Swift, and Go using each language's real parser
+`check` rule covers Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin using each language's real parser
 and only reports skips in files matched by the rule's required `include` globs.
 
 For Rust, the declaring module determines where a selected file finds test
@@ -32,12 +32,76 @@ recognized tests still produce findings.
 
 ## What it catches
 
-| Language | Parser | Constructs |
-| --- | --- | --- |
-| Rust | `syn` | `#[ignore]`, `#[ignore = "..."]`, `#[cfg(any())]`, `#[cfg(false)]`, and `#[cfg_attr(..., ignore)]` on recognized test functions (`#[test]`, `#[tokio::test]`, `#[async_std::test]`, `#[actix_rt::test]`, `#[rstest]`), including direct and glob-re-exported aliases imported or re-exported in the same module or separate module files. |
-| C# | `tree-sitter-c-sharp` | xUnit `[Fact(Skip = ...)]` / `[Theory(Skip = ...)]` / data-attribute `Skip` (a literal `Skip = null` leaves the test enabled), NUnit `[Ignore]` / `[Explicit]` / `TestCase` `Ignore`, MSTest `[Ignore]`, and `Assert.Ignore` / `Assume.That` / `Assert.Inconclusive`, respecting `using` directives and type aliases. |
-| Swift | `tree-sitter-swift` | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). The test class can inherit `XCTestCase` through another class or a type alias, and its methods can be in an `extension`. |
-| Go | `tree-sitter-go` | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional. |
+| Language | Parser                | Constructs                                                                                                                                                                                                                                                                                                                                                         |
+| -------- | --------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Rust     | `syn`                 | `#[ignore]`, `#[ignore = "..."]`, `#[cfg(any())]`, `#[cfg(false)]`, and `#[cfg_attr(..., ignore)]` on recognized test functions (`#[test]`, `#[tokio::test]`, `#[async_std::test]`, `#[actix_rt::test]`, `#[rstest]`), including direct and glob-re-exported aliases imported or re-exported in the same module or separate module files.                          |
+| C#       | `tree-sitter-c-sharp` | xUnit `[Fact(Skip = ...)]` / `[Theory(Skip = ...)]` / data-attribute `Skip` (a literal `Skip = null` leaves the test enabled), NUnit `[Ignore]` / `[Explicit]` / `TestCase` `Ignore`, MSTest `[Ignore]`, and `Assert.Ignore` / `Assume.That` / `Assert.Inconclusive`, respecting `using` directives and type aliases.                                              |
+| Swift    | `tree-sitter-swift`   | Swift Testing `@Test(.disabled(...))`, `@Suite(.enabled(if: ...))`, `@Test(.enabled(if: ...))`, and XCTest `XCTSkip` / `XCTSkipIf` / `XCTSkipUnless` inside test methods (rejecting unrelated member calls like `FakeSkipper.XCTSkip()`). The test class can inherit `XCTestCase` through another class or a type alias, and its methods can be in an `extension`. |
+| Go       | `tree-sitter-go`      | `Skip`, `Skipf`, and `SkipNow` on `*testing.T`, `*testing.B`, and `*testing.F` parameters, including aliased imports, `Run` subtests, and `Fuzz` callbacks. Skips inside `if` or `switch` blocks are conditional.                                                                                                                                                  |
+
+Python recognizes pytest and unittest skips on test functions, methods and
+classes, including `pytestmark`, `xfail`, `self.skipTest()`, `raise unittest.SkipTest`
+and calls to `pytest.skip()` or `pytest.xfail()`. A missing dependency check with
+`pytest.importorskip()` counts as conditional. A raised `SkipTest` counts in
+module code, pytest functions and plain test classes too. The collector
+inspects `setUpModule` and `tearDownModule`, and pytest setup and teardown
+for modules, functions, classes and methods. Unittest hooks are checked even
+on shared bases or subclasses with no local tests. This includes asynchronous
+setup and teardown on `IsolatedAsyncioTestCase`.
+
+Nested pytest classes inherit outer marks. A local base can contribute marks,
+test methods and hooks even if its name does not start with `Test`. Method
+lookup respects overrides, including in unittest mixins. A group skip appears once at its
+declaration. A same-file alias such as `offline = pytest.mark.skip` works
+as a decorator or in `pytestmark`. Conflicting mark bindings and dynamic
+`pytestmark` values produce an analysis gap. A conditional write inside
+`if` or `try` can change an earlier value. When the final mark is uncertain
+the rule reports an analysis gap. A later unconditional `pytestmark = []`
+clears an earlier skip. The collector follows local subclasses of `unittest.TestCase`
+and `IsolatedAsyncioTestCase`. It does not trace skips re-exported through
+helper modules such as `from helpers import skip` or `from .helpers import disabled`.
+A direct `__test__ = False` excludes a Python module or class. Pytest classes
+that define `__init__` or `__new__` are excluded unless they inherit from `unittest.TestCase`.
+Conditional decorators and guarded calls follow `allow: [conditional]`. This includes
+the right side of a short-circuit expression in Python, Ruby and PHP.
+PHPUnit discovery follows base classes across selected files and accepts public
+`test*` methods and methods marked with `#[PHPUnit\Framework\Attributes\Test]`,
+including imported aliases. Legacy `@test` comments are outside this scope.
+These tests and their `setUp`, `setUpBeforeClass`, `tearDown` and
+`tearDownAfterClass` hooks can call `markTestSkipped` or
+`markTestIncomplete` through `$this`, `self`, `static` or `parent`.
+A skip in a selected trait used directly by a PHPUnit class produces an
+analysis gap because the consuming class may replace that method.
+
+The check does not run pytest fixtures, per-parameter marks, empty parameter
+policies, custom collection or selection filters. It does not expand unittest
+suite loaders, cleanup callbacks or custom decorators. An expected failure
+still executes. PHPUnit requirement attributes, attribute-based hooks, empty
+providers and dependency outcomes are outside the check.
+
+RSpec groups can use `xdescribe` or `xcontext`. A described `it`, `example` or
+`specify` without a block is pending unless a block is forwarded. The rule
+reports their `x` variants and direct `skip` and `pending` calls in examples
+and hooks. A pending example with a block still runs.
+
+Group and example metadata accepts `:skip`, `:pending` and truthy values such
+as `skip: :offline` and `pending: 0`. False and nil leave the flag off.
+Expressions, computed keys and hash expansion go through `unanalyzable`
+when the final flags remain uncertain. RSpec filters (`if`, `unless`, focus
+and exclusions), global configuration, shared example expansion and lazy
+helpers are outside the check.
+
+Java and Kotlin JUnit classes
+and tests use `@Disabled` for Jupiter or `@Ignore` for JUnit 4. Class checks include Jupiter
+`@Nested` suites, inherited tests in the same file, `@TestFactory` and
+`@TestTemplate`. Kotlin's `kotlin.test.Test` accepts either runner's disable
+annotation, and `kotlin.test.Ignore` applies to either runner's tests.
+A Jupiter disable on a JUnit 4 test alone leaves it enabled.
+The JVM check does not evaluate assumptions, runtime aborts, custom runners,
+tag filters or composed annotations. Jupiter environment conditions, custom
+execution conditions and non-JVM Kotlin runners are outside its scope.
+When a skip depends on an unresolved Python, PHP or JVM base class, the
+rule reports it as `unanalyzable`.
 
 Non-test helper functions and unrelated attributes or method names with the
 same spelling are ignored. Unparseable files produce a structured `incomplete`

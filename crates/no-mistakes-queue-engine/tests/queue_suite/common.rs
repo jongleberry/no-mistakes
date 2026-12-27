@@ -1,8 +1,8 @@
 use anyhow::Result;
 use no_mistakes_queue_engine::extract::{
-    extract_program_with_scoping, needs_enqueue_scoping, needs_job_id_scoping,
-    needs_rate_limit_scoping, needs_scheduler_scoping, needs_wait_scoping, waits_in_scope,
-    FileFacts,
+    extract_program_with_scoping, needs_dispatch_scoping, needs_enqueue_scoping,
+    needs_job_id_scoping, needs_rate_limit_scoping, needs_scheduler_scoping, needs_wait_scoping,
+    waits_in_scope, FileFacts,
 };
 use no_mistakes_queue_engine::graph_build::build_report;
 use no_mistakes_queue_engine::graph_model::{build_filter, ProjectReport};
@@ -154,6 +154,7 @@ pub fn extract_program_with_factories(
     let record_waits = waits_in_scope(path, root, &roles.wait_scopes);
     let semantic = (!roles.single_flight.is_empty()
         || source.contains("Worker")
+        || needs_dispatch_scoping(source)
         || needs_job_id_scoping(source)
         || needs_enqueue_scoping(source, roles)
         || needs_rate_limit_scoping(source)

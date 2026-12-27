@@ -59,10 +59,10 @@ pub(crate) fn run(args: EffectsArgs) -> Result<ExitCode> {
         &entry,
         &categories,
         depth,
-    );
-    let report = report?;
+    )?;
     super::query_render::print_query_report(
         &report,
+        report.diagnostics.as_ref(),
         report.paths(),
         effective_format,
         print_human,

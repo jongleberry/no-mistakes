@@ -68,6 +68,9 @@ export interface EffectCallSite {
 }
 
 export interface EffectsReport {
+  /** Present when a source skip can hide results. */
+  partial?: true;
+  incompleteFiles?: QueryIncompleteFile[];
   kind: string;
   entry: string;
   callSites: EffectCallSite[];
@@ -96,6 +99,9 @@ export interface RscCaller {
 }
 
 export interface RscCallersReport {
+  /** Present when a source skip can hide results. */
+  partial?: true;
+  incompleteFiles?: QueryIncompleteFile[];
   component: string;
   callers: RscCaller[];
 }

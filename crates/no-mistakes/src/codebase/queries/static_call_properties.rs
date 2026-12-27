@@ -72,6 +72,12 @@ pub struct StaticCallPropertiesReport {
     diagnostics: QueryDiagnostics,
 }
 
+impl AsRef<QueryDiagnostics> for StaticCallPropertiesReport {
+    fn as_ref(&self) -> &QueryDiagnostics {
+        &self.diagnostics
+    }
+}
+
 impl Report for StaticCallPropertiesReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         self.diagnostics.write_human(w)?;
@@ -100,6 +106,7 @@ fn compute(args: &StaticCallPropertiesArgs) -> Result<StaticCallPropertiesReport
     let prepared = PreparedStaticCallProperties::new(args, &cwd)?;
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(prepared.root(), None)?;
     let plan = TsFactPlan {
         static_calls: true,
         ..TsFactPlan::default()

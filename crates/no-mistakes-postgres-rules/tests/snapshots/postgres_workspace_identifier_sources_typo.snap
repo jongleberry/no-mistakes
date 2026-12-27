@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "typo": {
@@ -38,6 +38,30 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-unbounded-sql-identifier",
           "sourceLine": "return read(`/* localParents */ SELECT object_id FROM ${table} WHERE subject_id = $1`, [id]);",
           "target": "table"
+        },
+        {
+          "file": "apps/worker/hierarchy.ts",
+          "line": 17,
+          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return read(`SELECT object_id FROM ${getRelationTableNameOrThrow({ subject: \"topic\", predicate: \"parent\", object: \"topic\" })} WHERE subject_id = $1`, [id]);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "apps/worker/hierarchy.ts",
+          "line": 21,
+          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return read(`SELECT object_id FROM ${await getRelationTableNameOrThrow({ subject: \"topic\", predicate: \"parent\", object: \"topic\" })}`);",
+          "target": "identifier-provenance"
+        },
+        {
+          "file": "apps/worker/hierarchy.ts",
+          "line": 25,
+          "message": "Cannot verify the helper's SQL identifier. Return only literal names or pass data as bind values.",
+          "rule": "postgres-no-unbounded-sql-identifier",
+          "sourceLine": "return read(`SELECT object_id FROM ${flag ? getRelationTableNameOrThrow({ subject: \"topic\", predicate: \"parent\", object: \"topic\" }) : \"items\"}`);",
+          "target": "identifier-provenance"
         }
       ],
       "skills": [

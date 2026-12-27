@@ -16,6 +16,7 @@ pub(super) fn executed_call(source: &str, call: &ExprCall, names: &Scope) -> Opt
         (Binding::Connection(Driver::Psycopg) | Binding::Cursor(Driver::Psycopg), "execute") => {
             Driver::Psycopg
         }
+        (Binding::Cursor(Driver::Django), "execute") => Driver::Django,
         (Binding::Cursor(Driver::Psycopg2), "execute" | "executemany") => Driver::Psycopg2,
         _ => return None,
     };
@@ -58,7 +59,7 @@ fn query_argument<'a>(
     let many = callee == "executemany";
     let binds_name = match driver {
         _ if many => "vars_list",
-        Driver::Psycopg => "params",
+        Driver::Psycopg | Driver::Django => "params",
         Driver::Psycopg2 => "vars",
     };
     let positional = &call.arguments.args;
@@ -70,7 +71,8 @@ fn query_argument<'a>(
     for keyword in &call.arguments.keywords {
         // `**kwargs` has no name.
         match keyword.arg.as_ref()?.as_str() {
-            "query" if query.is_none() => query = Some(&keyword.value),
+            "sql" if driver == Driver::Django && query.is_none() => query = Some(&keyword.value),
+            "query" if driver != Driver::Django && query.is_none() => query = Some(&keyword.value),
             name if name == binds_name && binds.is_none() => binds = Some(&keyword.value),
             "prepare" | "binary" if driver == Driver::Psycopg => {}
             _ => return None,

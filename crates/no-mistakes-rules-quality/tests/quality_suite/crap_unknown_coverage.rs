@@ -160,3 +160,69 @@ fn complexity_mode_leaves_a_recorded_file_without_span_data_to_the_policy() {
     assert_eq!(output.findings.len(), 1);
     assert!(output.findings[0].message.contains("no usable LCOV"));
 }
+
+#[test]
+fn usable_shard_added_after_empty_input_restores_scoring() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let mut coverage = LineCoverage::from_lcov_inputs("/repository", [None::<&[u8]>]);
+    let before = check(30, UnknownCoverage::Unanalyzable, &coverage, &baseline);
+    assert_eq!(before.findings[0].target.as_deref(), Some("unanalyzable"));
+    coverage.add_lcov(fixture("ceiling-zero.lcov").as_bytes());
+    let after = check(30, UnknownCoverage::Unanalyzable, &coverage, &baseline);
+    assert_eq!(after.findings.len(), 1);
+    assert_eq!(after.findings[0].target.as_deref(), Some("classify"));
+    assert!(after.findings[0].message.contains("CRAP score 90.00"));
+}
+
+#[test]
+fn no_configured_shards_preserves_explicit_complexity_fallback() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let coverage =
+        LineCoverage::from_lcov_inputs("/repository", std::iter::empty::<Option<&[u8]>>());
+    let result = check(8, UnknownCoverage::Complexity, &coverage, &baseline);
+    assert_eq!(result.findings.len(), 1);
+    assert_eq!(result.findings[0].target.as_deref(), Some("classify"));
+}
+
+#[test]
+fn readable_empty_shard_preserves_complexity_fallback() {
+    let file = "fixtures/metrics/crap/fallback.rs";
+    let files = [FileComplexityInput {
+        file: file.to_owned(),
+        functions: collect_rust_complexity(&fixture("fallback.rs"), file).unwrap(),
+        unanalyzable: Vec::new(),
+    }];
+    let coverage = LineCoverage::from_lcov_inputs("/repository", [Some(fixture("no-lines.lcov"))]);
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    for max in [1, 2] {
+        let options = CompiledCrapOptions::compile(CrapRuleOptions {
+            max: Some(max),
+            lcov_files: vec!["fixtures/metrics/crap/no-lines.lcov".to_owned()],
+            unknown_coverage: UnknownCoverage::Complexity,
+            ..Default::default()
+        })
+        .unwrap();
+        for policy in [
+            Unanalyzable::Report,
+            Unanalyzable::Advise,
+            Unanalyzable::Ignore,
+        ] {
+            let output = evaluate(EvaluateRequest {
+                files: &files,
+                coverage: &coverage,
+                options: &options,
+                baseline: &baseline,
+                unanalyzable: policy,
+                message: None,
+                includes: &|_| true,
+            });
+            assert!(output.advisories.is_empty());
+            if max == 1 {
+                assert_eq!(output.findings.len(), 1);
+                assert_eq!(output.findings[0].target.as_deref(), Some("over_limit"));
+            } else {
+                assert!(output.findings.is_empty());
+            }
+        }
+    }
+}

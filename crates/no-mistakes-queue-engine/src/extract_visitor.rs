@@ -21,6 +21,7 @@ pub(super) mod forwarding;
 mod helpers;
 mod import_reference;
 mod owners;
+mod processor;
 pub(super) use owners::WorkerOwners;
 mod queue_bindings;
 mod rate_limit;
@@ -33,6 +34,7 @@ pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
     pub facts: FileData,
+    pub processor_consts: FxHashMap<SymbolId, &'a oxc_ast::ast::Expression<'a>>,
     pub const_strings: HashMap<String, String>,
     pub job_id_consts: FxHashMap<SymbolId, String>,
     pub job_id_flows: FxHashSet<SymbolId>,
@@ -87,12 +89,10 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         self.note_rate_limit_const(decl);
         self.note_variable(decl);
     }
-
     fn visit_throw_statement(&mut self, stmt: &ThrowStatement<'a>) {
         self.note_rate_limit_throw(stmt);
         walk::walk_throw_statement(self, stmt);
     }
-
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
         super::single_flight::note(self, call);
         super::job_options::note_call(self, call);

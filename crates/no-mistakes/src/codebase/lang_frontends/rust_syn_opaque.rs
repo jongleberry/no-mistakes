@@ -46,7 +46,6 @@ fn is_parsed_std_macro_name(name: &str) -> bool {
             | "debug_assert_eq"
             | "debug_assert_ne"
             | "vec"
-            | "matches"
             | "format"
             | "format_args"
             | "write"
@@ -125,21 +124,6 @@ fn std_macro_args_parse_name(name: &str, tokens: &proc_macro2::TokenStream) -> b
     use syn::parse::Parser;
     if matches!(name, "include" | "include_bytes" | "include_str") {
         return true;
-    }
-    if name == "matches" {
-        return (|input: syn::parse::ParseStream<'_>| {
-            let _: syn::Expr = input.parse()?;
-            input.parse::<syn::Token![,]>()?;
-            let _ = syn::Pat::parse_multi_with_leading_vert(input)?;
-            if input.peek(syn::Token![if]) {
-                input.parse::<syn::Token![if]>()?;
-                let _: syn::Expr = input.parse()?;
-            }
-            let _ = input.parse::<Option<syn::Token![,]>>()?;
-            Ok(())
-        })
-        .parse2(tokens.clone())
-        .is_ok();
     }
     let exprs = syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
     if exprs.parse2(tokens.clone()).is_ok() {

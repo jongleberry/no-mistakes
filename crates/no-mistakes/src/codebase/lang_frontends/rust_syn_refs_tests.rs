@@ -35,3 +35,17 @@ fn a_repeated_rust_name_is_copied_only_once() {
     assert_eq!(visitor.references.len(), 2);
     assert!(visitor.paths.contains("crate.shape.Shape"));
 }
+
+#[test]
+fn matches_macro_keeps_bare_constant_patterns_opaque() {
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/rust-name-resolution/crates/shop/src/scoped/patterns.rs",
+    );
+    let source = std::fs::read_to_string(path).expect("read patterns fixture");
+    let file = syn::parse_file(&source).expect("parse patterns fixture");
+    let mut captures = BTreeMap::new();
+    let mut members = RustMembers::default();
+    collect_references(&file, None, &mut captures, &mut members, false);
+    assert!(members.has_opaque_ref("STEP"), "{:?}", members.opaque_refs);
+}

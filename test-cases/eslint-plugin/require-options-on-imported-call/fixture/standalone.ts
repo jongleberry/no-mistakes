@@ -104,3 +104,7 @@ function uninitialized() {
 // No-op spreads preserve both siblings.
 const nothing = { mode: "quiet", delay: 2, ...null };
 const optionalTrace = { mode: "quiet", delay: 2, ...(opts.trace ? { trace: true } : undefined) };
+
+// Getters execute while the object is being copied.
+const removed = { mode: "quiet", ...{ get trace() { delete this.delay; return true; }, delay: 2 } };
+const emptyGetter = { mode: "quiet", ...{ get delay() {} } };

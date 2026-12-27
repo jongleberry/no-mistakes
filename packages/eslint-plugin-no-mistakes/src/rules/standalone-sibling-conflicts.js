@@ -45,6 +45,18 @@ function guardOf(test, sourceCode) {
   return { key: null };
 }
 
+// Copying a getter can change later properties, even if its own key is
+// unrelated. Only a single literal return is safe to read as data here.
+function hasUnknownGetter(property) {
+  if (property.kind !== "get") return false;
+  const statements = property.value.body.body;
+  return (
+    statements.length !== 1 ||
+    statements[0].type !== "ReturnStatement" ||
+    unwrapExpression(statements[0].argument)?.type !== "Literal"
+  );
+}
+
 // Evaluate once without assumptions, then with each guard true and false.
 // Keep only facts shared by both arms of an unrelated guard. This proves
 // co-occurrence without enumerating combinations of independent conditions.
@@ -100,6 +112,7 @@ function hasStandaloneConflict(object, entry, sourceCode) {
       // Falsy primitives contribute no enumerable properties.
       return guardTruth(node, sourceCode) === false ? facts : 0;
     }
+    if (node !== object && node.properties.some(hasUnknownGetter)) return 0;
     for (const property of node.properties) {
       if (property.type === "SpreadElement") {
         // Spreading copies values, never the source's accessor descriptor.

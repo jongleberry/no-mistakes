@@ -83,7 +83,7 @@ impl ServerRouteVisitor<'_> {
                     local: local.to_owned(),
                     imported: "default".into(),
                     source: source.to_owned(),
-                })
+                });
             }
             "bun" => {
                 self.bun.bun_module_names.insert(local.to_string());

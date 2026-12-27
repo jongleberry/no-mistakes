@@ -148,7 +148,22 @@ impl ServerRouteVisitor<'_> {
             Some(Argument::ArrowFunctionExpression(f)) => Some(&f.params),
             Some(Argument::FunctionExpression(f)) => Some(&f.params),
             Some(Argument::Identifier(id)) => {
-                self.facts.plugin_name = Some(id.name.to_string());
+                // fastify-plugin returns the same function. Keep properties set
+                // through the exported alias when resolving its inner handler.
+                let inner = id.name.to_string();
+                if let Some(alias) = self.facts.plugin_name.replace(inner.clone()) {
+                    let facts = &mut self.facts;
+                    if let Some(props) = facts.plugin_assignments.remove(&alias) {
+                        facts
+                            .plugin_assignments
+                            .entry(inner.clone())
+                            .or_default()
+                            .extend(props);
+                    }
+                    if let Some(enabled) = facts.plugin_enabled.remove(&Some(alias)) {
+                        facts.plugin_enabled.insert(Some(inner), enabled);
+                    }
+                }
                 None
             }
             _ => None,

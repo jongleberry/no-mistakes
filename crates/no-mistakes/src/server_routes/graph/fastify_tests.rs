@@ -34,6 +34,7 @@ fn fastify_autoload_options_keep_static_siblings_and_warn_on_callbacks() {
             "/public/schedule",
             "/v1/boats/:id/owner",
             "/v1/legacy/status",
+            "/v1/people/members",
             "/v1/staff/roster",
             "/v1/team/list"
         ]

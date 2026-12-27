@@ -1,0 +1,1 @@
+fetch("/remote/42");

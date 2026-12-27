@@ -25,6 +25,9 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    pub route_diagnostics: Vec<(usize, String)>,
+    pub route_parents: Vec<(PathBuf, String, usize)>,
+    pub route_targets: BTreeSet<PathBuf>,
     pub route_handlers: Vec<(String, String)>,
     pub routes: Vec<super::http_evidence::NativeRouteFact>,
     pub http_calls: Vec<String>,
@@ -75,8 +78,7 @@ pub(crate) struct LangFactMap {
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
-    pub implicit_initializers:
-        std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
+    pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,

@@ -1,5 +1,18 @@
-use super::guard_extra4_tests::{collect_locs, collect_with_visits, retry_flags, serial_flags};
-use super::{Shape, SourceDemand};
+use super::guard_extra4_tests::{collect_with_visits, retry_flags, serial_flags};
+use super::{Location, Shape, SourceDemand};
+use oxc_allocator::Allocator;
+use std::path::Path;
+
+fn collect_ast(source: &str, filename: &str, demand: SourceDemand) -> Vec<Location> {
+    let path = Path::new(filename);
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    super::collect(demand, source, &parsed.program, &built.semantic)
+}
 
 #[test]
 fn accessor_member_reads_and_destructuring_invalidate_alias_containers() {
@@ -101,32 +114,50 @@ fn setter_provenance_prevents_narrowing_property_writes() {
         vitest_config: true,
         ..Default::default()
     };
-    let vitest = "const cfg = { test: { retry: 2, set reset(value) { this.retry = 0; } } }; cfg.test.reset = true; export default cfg;";
-    let locs = collect_locs(vitest, "vitest.config.ts", vt);
-    assert_eq!(
-        (
-            locs.iter()
-                .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
-            locs.iter()
-                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
-        ),
-        (true, false),
-    );
     let pw = SourceDemand {
         playwright_config: true,
         ..Default::default()
     };
-    let cjs = "module.exports = { retries: 2, set reset(value) { this.retries = 0; } }; module.exports.reset = true;";
-    let locs = collect_locs(cjs, "playwright.config.cjs", pw);
-    assert_eq!(
-        (
+    for (src, file, demand) in [
+        ("const cfg = { test: { retry: 2, set reset(value) { this.retry = 0; } } }; cfg.test.reset = true; export default cfg;", "vitest.config.ts", vt),
+        ("module.exports = { retries: 2, set reset(value) { this.retries = 0; } }; module.exports.reset = true;", "playwright.config.cjs", pw),
+    ] {
+        let locs = collect_ast(src, file, demand);
+        let unread = locs.iter().any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+        let stale = locs.iter().any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
+        assert_eq!((unread, stale), (true, false), "{src}");
+    }
+}
+
+#[test]
+fn cjs_returns_and_expr_steps_cover_control_flow() {
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let cfg = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    let clean_s = include_str!("../../../../../test-cases/rules/test-no-retries/fixture/configure-and-exports/tests/configure-step-expr-clean.spec.ts");
+    let uncert_s = include_str!("../../../../../test-cases/rules/test-no-retries/fixture/ast-unit/configure-step-expr-uncertain.spec.ts");
+    let clean_r = include_str!("../../../../../test-cases/rules/test-no-retries/fixture/configure-and-exports/playwright/cjs-control-flow-returns-clean.config.cjs");
+    let unread_r = include_str!("../../../../../test-cases/rules/test-no-retries/fixture/ast-unit/cjs-control-flow-returns-unread.config.cjs");
+    for (src, name, demand, want) in [
+        (clean_s, "step-clean.spec.ts", pw, (false, false)),
+        (uncert_s, "step-uncertain.spec.ts", pw, (false, true)),
+        (clean_r, "ret-clean.config.cjs", cfg, (true, false)),
+        (unread_r, "ret-unread.config.cjs", cfg, (false, true)),
+    ] {
+        let locs = collect_ast(src, name, demand);
+        let got = (
             locs.iter()
-                .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
+                .any(|l| matches!(l.shape, Shape::Serial(_) | Shape::Retry(_, Some(0)))),
             locs.iter()
-                .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))),
-        ),
-        (true, false),
-    );
+                .any(|l| matches!(l.shape, Shape::UnreadSerial(_) | Shape::UnreadRetry(..))),
+        );
+        assert_eq!(got, want, "{name}");
+    }
 }
 
 #[test]
@@ -135,9 +166,7 @@ fn enclosing_choices_are_cached_across_single_call_helper_chains() {
         playwright_tests: true,
         ..Default::default()
     };
-    let configures: String = (0..32)
-        .map(|_| "test.describe.configure({ retries: 0 });\n")
-        .collect();
+    let configures = "test.describe.configure({ retries: 0 });\n".repeat(32);
     let chain: String = (1..=32)
         .map(|i| format!("function f{i}() {{ f{}(); }}\n", i - 1))
         .collect();
@@ -145,28 +174,19 @@ fn enclosing_choices_are_cached_across_single_call_helper_chains() {
         "import {{ test }} from \"@playwright/test\";\nfunction f0() {{\n{configures}}}\n{chain}f32();\n"
     );
     let (locs, _, _, steps) = collect_with_visits(&src, "spec.ts", pw);
-    assert!(
-        steps <= 200,
-        "expected linear call-guard ancestor walks, got {steps}"
+    assert!(steps <= 200, "expected linear walks, got {steps}");
+    let got = (
+        locs.iter()
+            .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))),
+        locs.iter()
+            .any(|l| matches!(l.shape, Shape::UnreadRetry(..))),
     );
-    assert!(locs
-        .iter()
-        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
-    assert!(!locs
-        .iter()
-        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
-
-    let guarded_configures: String = (0..8)
-        .map(|_| "test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });\n")
-        .collect();
-    let guarded = format!(
-        "function f0() {{\n{guarded_configures}}}\nfunction f1() {{ f0(); }}\nfunction f2() {{ f1(); }}\nif (process.env.CI) {{ f2(); }}"
-    );
+    assert_eq!(got, (true, false));
+    let g =
+        "test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });\n".repeat(8);
+    let guarded = format!("function f0() {{\n{g}}}\nfunction f1() {{ f0(); }}\nfunction f2() {{ f1(); }}\nif (process.env.CI) {{ f2(); }}");
     assert_eq!(serial_flags(&guarded), (false, false));
-
-    let entry_cycle = "function f1() { test.describe.configure({ mode: 'serial' }); f0(); } function f0() { f1(); test.describe.configure({ mode: 'serial' }); } f0();";
-    assert_eq!(serial_flags(entry_cycle), (true, false));
-
-    let pure_cycle = "function f0() { test.describe.configure({ mode: 'serial' }); f1(); } function f1() { f0(); }";
-    assert_eq!(serial_flags(pure_cycle), (false, true));
+    let cycle = "function f1() { test.describe.configure({ mode: 'serial' }); f0(); } function f0() { f1(); test.describe.configure({ mode: 'serial' }); } f0();";
+    assert_eq!(serial_flags(cycle), (true, false));
+    assert_eq!(serial_flags("function f0() { test.describe.configure({ mode: 'serial' }); f1(); } function f1() { f0(); }"), (false, true));
 }

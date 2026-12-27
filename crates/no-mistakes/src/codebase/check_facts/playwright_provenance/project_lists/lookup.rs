@@ -1,4 +1,4 @@
-use super::targets::changes_target;
+use super::targets::{changes_target, Kind};
 use super::{nested_target, resolve_repo_key, ExportKey};
 use crate::codebase::check_facts::CheckFileFacts;
 use crate::codebase::testing_analysis::reliability::{ImportedLocation, Location};
@@ -25,7 +25,7 @@ impl Lookup {
 }
 
 enum Step<'a> {
-    List(&'a [Location]),
+    Resolved(&'a [Location]),
     Redirect(Option<ExportKey>),
     Unreadable,
     Stars(&'a [String]),
@@ -37,16 +37,12 @@ fn classify<'a>(
     visible: &PathSet,
     file: &Path,
     name: &str,
-    vitest: bool,
+    kind: Kind,
     facts: &'a CheckFileFacts,
 ) -> Step<'a> {
     if let Some(exported) = &facts.exported_project_lists {
-        if let Some(list) = exported.lists.get(name) {
-            return Step::List(if vitest {
-                &list.vitest
-            } else {
-                &list.playwright
-            });
+        if let Some(locations) = kind.locations(exported, name) {
+            return Step::Resolved(locations);
         }
         if let Some(alias) = exported.aliases.get(name) {
             return Step::Redirect(resolve_repo_key(resolver, visible, file, alias));
@@ -82,27 +78,29 @@ pub(super) fn enqueue_next(
     visible: &PathSet,
     file: &Path,
     name: &str,
-    vitest: bool,
+    kind: Kind,
     facts: &CheckFileFacts,
-    next: &mut Vec<(PathBuf, Arc<str>, bool)>,
+    next: &mut Vec<(PathBuf, Arc<str>, Kind)>,
 ) {
-    match classify(resolver, visible, file, name, vitest, facts) {
-        Step::List(locations) => {
+    match classify(resolver, visible, file, name, kind, facts) {
+        Step::Resolved(locations) => {
             for location in locations {
-                if let Some((target, dep_name)) = nested_target(resolver, visible, file, location) {
-                    next.push((target, dep_name, vitest));
+                if let Some(((target, dep_name), kind)) =
+                    nested_target(resolver, visible, file, location)
+                {
+                    next.push((target, dep_name, kind));
                 }
             }
         }
         Step::Redirect(Some(target)) if !changes_target(resolver, file, facts, &target) => {
-            next.push((target.0, target.1, vitest));
+            next.push((target.0, target.1, kind));
         }
         Step::Stars(specs) => {
             for spec in specs {
                 let import = ImportRef::new(spec, name);
                 if let Some(target) = resolve_repo_key(resolver, visible, file, &import) {
                     if !changes_target(resolver, file, facts, &target) {
-                        next.push((target.0, target.1, vitest));
+                        next.push((target.0, target.1, kind));
                     }
                 }
             }
@@ -117,13 +115,13 @@ pub(super) fn resolve_export(
     facts: &FileIdMap<CheckFileFacts>,
     support: &FxHashMap<PathBuf, CheckFileFacts>,
     key: &ExportKey,
-    vitest: bool,
+    kind: Kind,
     visiting: &mut FxHashSet<ExportKey>,
 ) -> Lookup {
     if !visiting.insert(key.clone()) {
         return Lookup::Unreadable;
     }
-    let result = resolve_inner(resolver, visible, facts, support, key, vitest, visiting);
+    let result = resolve_inner(resolver, visible, facts, support, key, kind, visiting);
     visiting.remove(key);
     result
 }
@@ -134,7 +132,7 @@ fn resolve_inner(
     facts: &FileIdMap<CheckFileFacts>,
     support: &FxHashMap<PathBuf, CheckFileFacts>,
     (file, name): &ExportKey,
-    vitest: bool,
+    kind: Kind,
     visiting: &mut FxHashSet<ExportKey>,
 ) -> Lookup {
     let Some(file_facts) = support
@@ -144,13 +142,13 @@ fn resolve_inner(
     else {
         return Lookup::Unreadable;
     };
-    match classify(resolver, visible, file, name.as_ref(), vitest, file_facts) {
-        Step::List(locations) => {
+    match classify(resolver, visible, file, name.as_ref(), kind, file_facts) {
+        Step::Resolved(locations) => {
             let mut entries = Vec::with_capacity(locations.len());
             for location in locations {
-                if let Some(target) = nested_target(resolver, visible, file, location) {
+                if let Some((target, kind)) = nested_target(resolver, visible, file, location) {
                     if let Lookup::Found(nested) =
-                        resolve_export(resolver, visible, facts, support, &target, vitest, visiting)
+                        resolve_export(resolver, visible, facts, support, &target, kind, visiting)
                     {
                         entries.extend(nested);
                         continue;
@@ -167,7 +165,7 @@ fn resolve_inner(
             if changes_target(resolver, file, file_facts, &target) {
                 Lookup::Unreadable
             } else {
-                resolve_export(resolver, visible, facts, support, &target, vitest, visiting)
+                resolve_export(resolver, visible, facts, support, &target, kind, visiting)
             }
         }
         Step::Redirect(None) | Step::Unreadable => Lookup::Unreadable,
@@ -178,7 +176,7 @@ fn resolve_inner(
                 let import = ImportRef::new(spec, name);
                 let next = match resolve_repo_key(resolver, visible, file, &import) {
                     Some(target) if !changes_target(resolver, file, file_facts, &target) => {
-                        resolve_export(resolver, visible, facts, support, &target, vitest, visiting)
+                        resolve_export(resolver, visible, facts, support, &target, kind, visiting)
                     }
                     _ => Lookup::Unreadable,
                 };

@@ -5,9 +5,10 @@ use oxc_ast::ast::{
 };
 use rustc_hash::FxHashSet;
 
+use super::values;
 mod mutation;
 
-/// Fast syntactic check for whether a module may export a local project list,
+/// Fast check for an exported project, list, possible identity function,
 /// alias to one, or mutate a binding imported from a re-exported module.
 pub fn has_local_project_list_exports(program: &Program<'_>) -> bool {
     let mut imported = FxHashSet::default();
@@ -43,6 +44,10 @@ pub fn has_local_project_list_exports(program: &Program<'_>) -> bool {
                 track_var_decl(decl, &mut candidates, &mut mut_names);
             }
             Statement::ExportDeclaration(e) => {
+                if matches!(&e.declaration, Declaration::FunctionDeclaration(f) if values::candidate(f))
+                {
+                    return true;
+                }
                 if let Declaration::VariableDeclaration(decl) = &e.declaration {
                     track_var_decl(decl, &mut candidates, &mut mut_names);
                 }
@@ -57,6 +62,14 @@ pub fn has_local_project_list_exports(program: &Program<'_>) -> bool {
         }
     }
     let exports_candidate = program.body.iter().any(|stmt| match stmt {
+        Statement::ExportDefaultDeclaration(e)
+            if matches!(
+                &e.declaration,
+                oxc_ast::ast::ExportDefaultDeclarationKind::FunctionDeclaration(f) if values::candidate(f)
+            ) =>
+        {
+            true
+        }
         Statement::ExportDefaultDeclaration(e) => e
             .declaration
             .as_expression()
@@ -131,7 +144,9 @@ fn has_const_list_decl(declaration: &Declaration<'_>, candidates: &FxHashSet<&st
 
 fn is_candidate_value(expr: &Expression<'_>, candidates: &FxHashSet<&str>) -> bool {
     match unwrap_ts_wrappers(expr) {
-        Expression::ArrayExpression(_) => true,
+        Expression::ArrayExpression(_) | Expression::ObjectExpression(_) => true,
+        Expression::ArrowFunctionExpression(a) => a.params.items.len() == 1,
+        Expression::FunctionExpression(f) => values::candidate(f),
         Expression::ConditionalExpression(c) => {
             is_candidate_value(&c.consequent, candidates)
                 && is_candidate_value(&c.alternate, candidates)

@@ -40,6 +40,14 @@ pub(super) fn collect(
     let mut pending = vec![(root, 0, None::<usize>)];
     while let Some((node, depth, mut owner)) = pending.pop() {
         scope.truncate(depth);
+        let receiver = if node.kind() == "singleton_method" {
+            node.child_by_field_name("object")
+        } else {
+            None
+        };
+        if let Some(object) = receiver {
+            pending.push((object, depth, owner));
+        }
         match event(node, source) {
             Event::Skip => continue,
             Event::Namespace(prefix) => namespace = prefix,
@@ -47,8 +55,8 @@ pub(super) fn collect(
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());
-                if matches!(node.kind(), "method" | "singleton_method") {
-                    if let Some(body) = node.child_by_field_name("body") {
+                if path.extension().is_some_and(|ext| ext == "rb") {
+                    if let Some(body) = ruby::body(node) {
                         bodies.push((functions.len(), body.start_position().row as u32 + 1));
                     }
                 }
@@ -74,6 +82,7 @@ pub(super) fn collect(
         let mut cursor = node.walk();
         pending.extend(
             node.children(&mut cursor)
+                .filter(|child| Some(*child) != receiver)
                 .map(|child| (child, scope.len(), owner)),
         );
         pending[offset..].reverse();

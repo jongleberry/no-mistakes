@@ -24,6 +24,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "src/callback.rb",
+          "line": 1,
+          "message": "function `<closure>` has CRAP score 6.00 (complexity 2, 0.0% line coverage), above limit 4; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "handler = ->(flag) do",
+          "target": "<closure>"
+        },
+        {
           "file": "src/decisions.rb",
           "line": 3,
           "message": "function `Billing::Plan::self.route` has cyclomatic complexity 24 which exceeds threshold 1; split into smaller helpers or simplify branching",
@@ -78,6 +86,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "complexity",
           "sourceLine": "def choose(flag, a, b)",
           "target": "choose"
+        },
+        {
+          "file": "src/decisions.rb",
+          "line": 67,
+          "message": "function `install` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def install(flag, a, b)",
+          "target": "install"
         }
       ],
       "warnings": []

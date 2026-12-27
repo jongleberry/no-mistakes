@@ -39,3 +39,12 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
         _ => Event::Other,
     }
 }
+
+pub(super) fn body(node: Node<'_>) -> Option<Node<'_>> {
+    let body = node.child_by_field_name("body")?;
+    if node.kind() == "lambda" {
+        body.child_by_field_name("body")
+    } else {
+        Some(body)
+    }
+}

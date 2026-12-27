@@ -63,3 +63,9 @@ def choose(flag, a, b)
   class << (flag ? a : b)
   end
 end
+
+def install(flag, a, b)
+  def (flag ? a : b).route
+    42
+  end
+end

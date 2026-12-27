@@ -15,3 +15,10 @@ export async function branches() {
   await query(inline()); // GAP
   await query(plain()); // CLEAN
 }
+
+import { computed, array, sizes } from "./helpers.mts";
+export async function containers() {
+  await query(computed()); // GAP
+  await query(array()); // GAP
+  await query(sizes()); // CLEAN
+}

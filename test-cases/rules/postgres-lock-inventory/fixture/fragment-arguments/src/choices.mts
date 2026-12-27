@@ -11,3 +11,10 @@ export const CHOICE = config.choice;
 export const LOGICAL = config.logical;
 export const INLINE = config.inline;
 export const PLAIN = config.plain;
+
+const computed = { sibling: sql`FOR SHARE`, [key]: sql`FOR UPDATE`, size: 5 };
+const grouped = { sibling: sql`FOR SHARE`, locks: [{ lock: sql`FOR UPDATE` }, { page: 3 }] };
+export const COMPUTED = computed.lock;
+export const SIZE = computed.size;
+export const LOCKS = grouped.locks;
+export const PAGE = grouped.locks["1"].page;

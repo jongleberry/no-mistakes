@@ -11,6 +11,15 @@ impl Collector<'_> {
     // contains a fragment. Retain every possible holder of the result.
     pub(super) fn record_sources(&mut self, key: &Key, init: &Expression<'_>) {
         match unwrap_ts_wrappers(init) {
+            Expression::ArrayExpression(array) => {
+                let source = (false, Binding::Literal(array.span.start));
+                self.record_elements(&source, array);
+                self.bindings
+                    .aliases
+                    .entry(key.clone())
+                    .or_default()
+                    .push(source);
+            }
             Expression::ConditionalExpression(choice) => {
                 self.record_sources(key, &choice.consequent);
                 self.record_sources(key, &choice.alternate);
@@ -45,6 +54,22 @@ impl Collector<'_> {
         }
     }
 
+    fn record_elements(&mut self, key: &Key, array: &oxc_ast::ast::ArrayExpression<'_>) {
+        let mut fields = Vec::new();
+        for (index, item) in array.elements.iter().enumerate() {
+            if let Some(value) = item.as_expression() {
+                let name = index.to_string();
+                self.record((key.0, key.1.clone().property(&name)), value);
+                fields.push(Field::Named(name));
+            } else if matches!(item, oxc_ast::ast::ArrayExpressionElement::SpreadElement(_)) {
+                // The remaining positions depend on the spread length.
+                fields.push(Field::Spread(None));
+                break;
+            }
+        }
+        self.bindings.objects.insert(key.clone(), fields);
+    }
+
     /// Each property of an object literal as a binding of its own. An imported
     /// name that a later spread may replace counts as a fragment where a tag may
     /// write it into the text, because what it holds is not known.
@@ -71,6 +96,9 @@ impl Collector<'_> {
                 continue;
             };
             let Some(name) = property_key_name(&property.key) else {
+                // Like an unknown spread, a dynamic key can supply or replace
+                // any property except one written later in the literal.
+                fields.push(Field::Spread(None));
                 continue;
             };
             fields.push(Field::Named(name.to_string()));

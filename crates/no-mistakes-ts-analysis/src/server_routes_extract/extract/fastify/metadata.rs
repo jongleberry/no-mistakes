@@ -134,23 +134,19 @@ impl ServerRouteVisitor<'_> {
 }
 
 impl ServerRouteVisitor<'_> {
-    pub(super) fn is_plugin_wrapper(&self, callee: &Expression<'_>) -> bool {
-        match callee {
-            Expression::Identifier(id) => {
-                self.commonjs_plugins
-                    .get(id.name.as_str())
-                    .is_some_and(|(s, _)| s == "fastify-plugin")
-                    || self
-                        .facts
-                        .imports
-                        .iter()
-                        .any(|i| i.source == "fastify-plugin" && i.local == id.name.as_str())
-            }
-            callee => {
-                super::super::commonjs::server_module_from_require(callee).as_deref()
-                    == Some("fastify-plugin")
-            }
+    // Local barrels need the project resolver. Keep the candidate and its
+    // options together until the graph can confirm the wrapper's identity.
+    pub(super) fn wrapper_candidate(&mut self, name: &str, callee: &Expression<'_>) -> bool {
+        let Some((source, imported)) = self.plugin_source(callee) else {
+            return false;
+        };
+        if source == "fastify-plugin" {
+            return true;
         }
+        self.facts
+            .plugin_wrappers
+            .insert(name.into(), (source, imported));
+        true
     }
 
     pub(in crate::server_routes_extract::extract) fn plugin_wrapper(
@@ -160,7 +156,7 @@ impl ServerRouteVisitor<'_> {
         let Expression::CallExpression(call) = expr else {
             return;
         };
-        if !self.is_plugin_wrapper(&call.callee) {
+        if !self.wrapper_candidate("default", &call.callee) {
             return;
         }
         self.facts.plugin_scope = super::functions::scope(call);

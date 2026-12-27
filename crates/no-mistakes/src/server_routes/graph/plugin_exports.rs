@@ -6,6 +6,17 @@ use std::{
     path::{Path, PathBuf},
 };
 
+mod wrappers;
+
+fn forward<'a>(file: &'a FileFacts, name: &str, local: &str) -> Option<(&'a String, &'a String)> {
+    file.reexports.get(name).map(|(s, n)| (s, n)).or_else(|| {
+        file.imports
+            .iter()
+            .find(|i| i.local == local && file.exports.contains_key(name))
+            .map(|i| (&i.source, &i.imported))
+    })
+}
+
 pub(super) struct Target {
     pub path: PathBuf,
     pub receiver: Option<String>,
@@ -23,6 +34,7 @@ pub(super) fn resolve(
     files: &mut HashMap<PathBuf, FileFacts>,
     resolver: &dyn ImportResolution,
 ) -> HashMap<(PathBuf, usize), Target> {
+    wrappers::resolve(files, resolver);
     let mut targets = HashMap::new();
     let mut loaders = HashMap::new();
     for (path, file) in files.iter() {
@@ -73,12 +85,7 @@ fn select(
         }
         let file = files.get(&path)?;
         let local = file.exports.get(&name).unwrap_or(&name);
-        let forward = file.reexports.get(&name).map(|(s, n)| (s, n)).or_else(|| {
-            file.imports
-                .iter()
-                .find(|i| i.local == *local && file.exports.contains_key(&name))
-                .map(|i| (&i.source, &i.imported))
-        });
+        let forward = forward(file, &name, local);
         if let Some((spec, imported)) = forward {
             if spec == "@fastify/autoload" && imported == "default" {
                 return Some(Selection::Loader);

@@ -1,6 +1,7 @@
 mod autoload;
 mod callbacks;
 mod functions;
+mod helpers;
 mod metadata;
 use super::{
     const_string,
@@ -59,6 +60,7 @@ impl<'a> ServerRouteVisitor<'a> {
 
     pub(super) fn fastify_call(&mut self, call: &CallExpression<'a>) -> bool {
         let Expression::StaticMemberExpression(member) = &call.callee else {
+            self.direct_helper(call);
             return false;
         };
         let Some(parent) = object_identifier(&member.object) else {

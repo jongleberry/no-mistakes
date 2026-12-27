@@ -66,6 +66,7 @@ pub struct CommonJsMount {
 pub struct PluginMount {
     pub bound: bool,
     pub imported: String,
+    pub wrapper_key: String,
     pub wrapper: Option<PluginScope>,
     pub loader: Autoload,
     pub parent: String,
@@ -90,6 +91,8 @@ pub struct RegisterCallback {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub mounted_receivers: std::collections::HashSet<String>,
+    pub plugin_wrappers: HashMap<String, (String, String)>,
     pub plugin_scopes: HashMap<String, PluginScope>,
     pub plugin_functions: HashMap<String, String>,
     pub plugin_stars: Vec<String>,

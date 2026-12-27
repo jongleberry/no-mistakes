@@ -20,13 +20,14 @@ pub(super) fn resolve(
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,
-) {
+) -> Vec<Vec<(PathBuf, String)>> {
+    let mut seeds = Vec::new();
     let registrations: Vec<_> = facts
         .iter()
         .flat_map(|(source, file)| file.autoloads.iter().map(move |load| (source, load)))
         .collect();
     if registrations.is_empty() {
-        return;
+        return seeds;
     }
     let (candidates, indexed) = group_candidates(
         facts,
@@ -34,10 +35,10 @@ pub(super) fn resolve(
     );
     let (imported, opaque) = sibling_loads(&candidates, &indexed, modules, resolver);
     for (source, load) in registrations {
+        let mut omitted = Vec::new();
         let mut affected_files = std::collections::BTreeSet::new();
         for &(path, child, folder) in &candidates[&load.dir.as_deref()] {
-            // An opaque directory provides no ownership evidence across
-            // independent applications in sibling source trees.
+            // Keep opaque directory candidates inside this application.
             if path == source
                 || (load.dir.is_none()
                     && source.parent().is_some_and(|base| !path.starts_with(base)))
@@ -48,8 +49,6 @@ pub(super) fn resolve(
                 .dir
                 .as_ref()
                 .and_then(|dir| folder.strip_prefix(dir).ok());
-            // An index excludes sibling modules. A mount without a path
-            // also prevents the graph's unmounted local-path fallback.
             let enabled = plugin_enabled(child);
             let sibling = indexed.contains(folder) && !is_index(path);
             if sibling
@@ -58,6 +57,7 @@ pub(super) fn resolve(
                 && enabled != Some(false)
             {
                 affected_files.insert(relative_string(root, path));
+                omitted.extend(child.plugin_receiver.iter().map(|key| (path.to_owned(), key.clone())));
             }
             let skipped = sibling || is_hook(path) || enabled == Some(false);
             let prefix = load
@@ -77,12 +77,12 @@ pub(super) fn resolve(
                     .as_ref()
                     .is_none_or(|receiver| receiver == binding);
                 let prefix = prefix.clone().filter(|_| selected);
-                // Keep the empty mount. Local subplugins get their paths from register.
                 if !skipped
                     && prefix.is_none()
-                    && (selected || !child.plugin_functions.values().any(|key| key == binding))
+                    && (selected || !super::plugins::separate(child, binding))
                 {
                     affected_files.insert(relative_string(root, path));
+                    omitted.push((path.to_owned(), binding.clone()));
                 }
                 mounts.push(ResolvedMount {
                     parent_file: source.clone(),
@@ -108,6 +108,7 @@ pub(super) fn resolve(
                         .join(", "),
                 );
             }
+            seeds.push(omitted);
             diagnostics.push(Diagnostic {
                 severity: Severity::Warning,
                 affected_files,
@@ -117,6 +118,7 @@ pub(super) fn resolve(
             });
         }
     }
+    seeds
 }
 
 fn sibling_loads<'a>(

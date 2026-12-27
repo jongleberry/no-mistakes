@@ -44,7 +44,7 @@ impl<'a> ServerRouteVisitor<'a> {
         let Expression::CallExpression(call) = init else {
             return;
         };
-        if !self.is_plugin_wrapper(&call.callee) {
+        if !self.wrapper_candidate(name, &call.callee) {
             return;
         }
         match call.arguments.first() {

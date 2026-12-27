@@ -93,7 +93,9 @@ impl<'a> ServerRouteVisitor<'a> {
             .first()
             .and_then(Argument::as_expression)
             .and_then(|expr| match expr {
-                Expression::CallExpression(w) if self.is_plugin_wrapper(&w.callee) => {
+                Expression::CallExpression(w)
+                    if self.wrapper_candidate(&format!("call@{}", call.span.start), &w.callee) =>
+                {
                     wrapper = Some(super::functions::scope(w));
                     self.plugin_source(w.arguments.first()?.as_expression()?)
                 }
@@ -104,6 +106,7 @@ impl<'a> ServerRouteVisitor<'a> {
                 bound,
                 imported,
                 wrapper,
+                wrapper_key: format!("call@{}", call.span.start),
                 loader: self.loader(call, &parent),
                 source,
                 parent,

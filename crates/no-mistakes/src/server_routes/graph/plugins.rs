@@ -62,7 +62,8 @@ pub(super) fn mount(
     registrations: Vec<Registration>,
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,
-) {
+) -> Vec<Vec<(PathBuf, String)>> {
+    let mut seeds = Vec::new();
     for Registration {
         source,
         target,
@@ -77,6 +78,7 @@ pub(super) fn mount(
         // An index may load siblings indirectly. Autoload already withholds
         // their local paths and records the loader as the omission source.
         if !plugin.bound
+            && source != target
             && super::autoload::is_index(&source)
             && source.parent() == target.parent()
             && mounts
@@ -101,17 +103,16 @@ pub(super) fn mount(
                 .map(|(outer, path)| join_paths_for_matching(&outer, &path)),
             PluginScope::Unknown => None,
         };
-        let mut omitted = receiver.is_none();
+        let mut omitted = Vec::new();
         for binding in bindings(child) {
             let selected = receiver.as_ref() == Some(binding);
             if target == source && !selected {
                 continue;
             }
             let prefix = prefix.clone().filter(|_| selected);
-            omitted |= prefix.is_none()
-                && (selected
-                    || (child.plugin_receiver.as_ref() != Some(binding)
-                        && !child.plugin_functions.values().any(|key| key == binding)));
+            if prefix.is_none() && (selected || !separate(child, binding)) {
+                omitted.push((target.clone(), binding.clone()));
+            }
             mounts.push(ResolvedMount {
                 parent_file: source.clone(),
                 parent: plugin.parent.clone(),
@@ -121,7 +122,8 @@ pub(super) fn mount(
                 requires_parent: true,
             });
         }
-        if omitted {
+        if receiver.is_none() || !omitted.is_empty() {
+            seeds.push(omitted);
             let file = relative_string(root, &target);
             diagnostics.push(Diagnostic {
                 severity: Severity::Warning,
@@ -139,37 +141,18 @@ pub(super) fn mount(
             });
         }
     }
+    seeds
 }
 
-// A static child mount still loses its public path when its parent is omitted.
-// Follow only Fastify mounts, preserving the originating line and stopping cycles.
-pub(super) fn propagate(root: &Path, mounts: &[ResolvedMount], diagnostics: &mut [Diagnostic]) {
-    if !diagnostics.iter().any(|d| !d.affected_files.is_empty()) {
-        return;
-    }
-    let mut children = HashMap::<_, Vec<_>>::new();
-    for mount in mounts.iter().filter(|m| m.prefix.is_some()) {
-        children
-            .entry(relative_string(root, &mount.parent_file))
-            .or_default()
-            .push(relative_string(root, &mount.child_file));
-    }
-    for diagnostic in diagnostics {
-        let mut pending: Vec<_> = diagnostic.affected_files.iter().cloned().collect();
-        let mut added = std::collections::BTreeSet::new();
-        while let Some(parent) = pending.pop() {
-            for child in children.get(&parent).into_iter().flatten() {
-                if diagnostic.affected_files.insert(child.clone()) {
-                    added.insert(child.as_str());
-                    pending.push(child.clone());
-                }
-            }
-        }
-        for child in added {
-            diagnostic.message.push_str(", ");
-            diagnostic.message.push_str(child);
-        }
-    }
+// Sibling exports have independent mounts. A private function needs evidence
+// that a registration or a forwarded receiver supplies its path.
+pub(super) fn separate(file: &FileFacts, binding: &String) -> bool {
+    file.plugin_receiver.as_ref() == Some(binding)
+        || file
+            .exports
+            .values()
+            .any(|name| file.plugin_functions.get(name) == Some(binding))
+        || file.mounted_receivers.contains(binding)
 }
 
 pub(super) fn bindings(file: &FileFacts) -> HashSet<&String> {

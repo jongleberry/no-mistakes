@@ -151,6 +151,7 @@ fn analyze_project_with_prepared_inner<T>(
 mod callbacks;
 mod plugin_exports;
 mod plugins;
+mod propagation;
 include!("graph_route_defs.rs");
 
 include!("graph_report.rs");

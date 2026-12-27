@@ -19,6 +19,18 @@ pub(super) fn resolve(
     let targets = super::plugin_exports::resolve(files, resolver);
     let mut owned = autoloaded(files);
     let registrations = super::plugins::registrations(files, targets, &mut owned, unresolved);
+    for registration in &registrations {
+        let target = &registration.target;
+        if registration.source == target.path {
+            if let Some(receiver) = &target.receiver {
+                files
+                    .get_mut(&target.path)
+                    .unwrap()
+                    .mounted_receivers
+                    .insert(receiver.clone());
+            }
+        }
+    }
     for (path, file) in files {
         if file.register_callbacks.is_empty() && file.plugin_routes.is_empty() {
             continue;

@@ -89,9 +89,10 @@ fn build_report_and_relationships(
         });
     });
     let start = mounts.len();
-    autoload::resolve(root, facts, modules, resolver, &mut mounts, &mut diagnostics);
-    plugins::mount(root, facts, plugins, &mut mounts, &mut diagnostics);
-    plugins::propagate(root, &mounts[start..], &mut diagnostics);
+    let first = diagnostics.len();
+    let mut seeds = autoload::resolve(root, facts, modules, resolver, &mut mounts, &mut diagnostics);
+    seeds.extend(plugins::mount(root, facts, plugins, &mut mounts, &mut diagnostics));
+    propagation::apply(root, &mounts[start..], &mut diagnostics[first..], seeds);
     for (path, file_facts) in facts.iter() {
         diagnostics.extend(
             file_facts

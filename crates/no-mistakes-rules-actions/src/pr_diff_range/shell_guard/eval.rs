@@ -66,3 +66,37 @@ fn is_plain_event_literal(word: &Word) -> bool {
             byte.is_ascii_lowercase() || byte.is_ascii_digit() || matches!(byte, b'_' | b'-')
         })
 }
+
+impl super::GuardScan<'_> {
+    pub(super) fn judge_condition(
+        &self,
+        cond_start: usize,
+        cond_cmd_idx: usize,
+        then_idx: usize,
+        then_start: usize,
+        prev_already_taken: bool,
+        already_taken: &mut bool,
+    ) -> bool {
+        if prev_already_taken {
+            return true;
+        }
+        if then_idx != cond_cmd_idx + 1
+            || self.script[cond_start..then_start].contains(['<', '>', '|', '&'])
+        {
+            return false;
+        }
+        match eval_condition(
+            &self.commands[cond_cmd_idx].words,
+            self.env,
+            &self.mutated_vars,
+            self.mutated_all,
+        ) {
+            OnMergeGroup::AlwaysFalse => true,
+            OnMergeGroup::AlwaysTrue => {
+                *already_taken = true;
+                false
+            }
+            OnMergeGroup::Unknown => false,
+        }
+    }
+}

@@ -1,0 +1,18 @@
+on: [pull_request, merge_group]
+jobs:
+  graph:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          BASE: |
+            ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -n "$BASE" ]; then echo "$BASE"; fi
+      - env:
+          BASE: ${{ github.event.pull_request.base.ref }}
+        run: |
+          if [ -z "$BASE" ]; then
+            ./check.sh && # Exit only after a successful check
+              exit 0
+          fi
+          echo "$BASE"

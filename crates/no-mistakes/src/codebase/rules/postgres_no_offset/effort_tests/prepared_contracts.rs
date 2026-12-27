@@ -38,6 +38,12 @@ fn missing_prepared_inputs_fail_while_cached_parser_errors_remain_authoritative(
 #[test]
 fn mixed_invalid_sql_abstains_and_unavailable_max_statements_fall_back_to_literals() {
     let mut cfg = load(".no-mistakes.low-advise.yml");
+    // This assertion covers embedded executor verdicts only.
+    cfg.rules[0]
+        .options
+        .as_mapping_mut()
+        .unwrap()
+        .remove("sqlInclude");
     cfg.rules[0].options.as_mapping_mut().unwrap().insert(
         "include".into(),
         serde_yaml::from_str("[src/invalid.ts]").unwrap(),

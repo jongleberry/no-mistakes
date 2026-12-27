@@ -5,6 +5,7 @@ use super::*;
 // - `edges`: the raw count repeats a Go use that both the package link and name match report.
 //   For Rails, only admin/users#index reaches Admin::UsersController. The
 //   six unqualified routes (one GET and five resources) reach UsersController.
+//   Four qualified reads also reach the explicit Admin namespace in services.
 
 #[test]
 fn language_frontend_adapters_drive_production_collectors() {

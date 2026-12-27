@@ -1,0 +1,3 @@
+SELECT id FROM a WHERE id = %s OFFSET 10;
+SELECT id FROM a WHERE id = %(name)s OFFSET 20;
+SELECT id%s FROM a OFFSET 30;

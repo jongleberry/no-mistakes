@@ -230,6 +230,8 @@ When a Playwright setup spec changes, `tests plan` without a framework and
 name or dependency list cannot be read statically. The report warns with
 `playwright-project-dependency-unresolved`. Projects without dependencies
 stay out of this expansion.
+A spec shared by two projects can pull in dependents of either project,
+even when only one project runs the changed prerequisite.
 
 For Playwright, a changed Next.js page selects specs that navigate to it — including
 specs whose navigation path interpolates an unresolvable value (e.g.
@@ -304,6 +306,11 @@ import or drops top-level code, and also when the component is new. With
 `--changed-file` and no diff, a plan sees only the current file, so it does not
 select those pages, although such a change can affect them. Use `--diff` or
 `--base` for it.
+
+For a test that needs the real module, use a literal path with
+`vi.importActual` or `jest.requireActual`. The graph recognizes the runner
+globals and named imports from `vitest` or `@jest/globals`, including renamed
+imports. Check the receiver for a shadowing local binding if a test is missing.
 
 For Vitest, a `dependencies` reason through a pure barrel can name the
 selected re-export as `file#export`. Use `tests why` to inspect a narrowed

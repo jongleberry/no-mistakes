@@ -121,8 +121,6 @@ statements: an advisory means analysis is incomplete, not that PostgreSQL accept
 the SQL. Successfully parsed `DO` statements still contribute facts and findings. At the top level, examples of complete
 recognized forms that advise include:
 
-- Complete `CREATE EXTENSION [IF NOT EXISTS] name` with optional `WITH`,
-  `SCHEMA`, `VERSION`, and `CASCADE` options; each option may occur at most once.
 - `CREATE USER name [WITH]` with boolean login, inheritance, role/database
   creation, superuser, replication, or row-security bypass flags. Other user
   options still require separate parser support.
@@ -136,6 +134,11 @@ recognized forms that advise include:
 
 This list is not exhaustive. Malformed or unrecognized statements retain
 findings.
+
+Keep valid top-level `CREATE EXTENSION` statements in place when fixing an
+unreadable neighbor. The parser also accepts `ALTER COLUMN` settings for
+statistics, storage and column options, plus qualified names such as
+`GROUP BY rollup.id` or `GROUP BY cube.id`. These need no suppression.
 
 Privileges are `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`,
 `TRIGGER`, `USAGE`, `CREATE`, `EXECUTE`, and `MAINTAIN`. `view` and each `table`

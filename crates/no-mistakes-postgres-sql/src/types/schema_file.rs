@@ -121,6 +121,8 @@ pub struct SqlSchemaFileFacts {
     pub rollback_lines: Vec<std::ops::Range<usize>>,
     /// Schema projection that keeps executable DO blocks and leaves stored routines opaque.
     pub ddl_projection: Option<Box<SqlSchemaFileFacts>>,
+    /// Full-script gaps when migration replay omits rollback sections.
+    pub script_gaps: Option<Vec<SqlUnanalyzableStatement>>,
     pub unanalyzable_statements: Vec<SqlUnanalyzableStatement>,
     pub tables: Vec<SqlCreateTableMetadata>,
     /// Qualified CREATE/ALTER/DROP operations in statement order for live-column catalogs.
@@ -168,6 +170,12 @@ impl SqlSchemaFileFacts {
             .range(..pos)
             .next_back()
             .map(|(_, p)| p)
+    }
+
+    pub fn script_gaps(&self) -> &[SqlUnanalyzableStatement] {
+        self.script_gaps
+            .as_deref()
+            .unwrap_or(&self.unanalyzable_statements)
     }
 
     pub fn ddl_facts(&self) -> &Self {

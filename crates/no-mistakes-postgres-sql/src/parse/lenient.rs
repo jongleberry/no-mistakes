@@ -9,12 +9,13 @@ use chunks::split_statement_tokens;
 pub(crate) use chunks::{last_statement_terminator, next_policy_chunk};
 pub(super) use chunks::{located_chunks, next_non_ws, skip_ws};
 mod create_compat;
-mod fallback;
+pub(super) mod fallback;
 mod pg_ast;
 pub(super) mod pg_ident;
 pub(crate) use pg_ident::{attribute, col_id};
 mod query_compat;
 mod recover;
+pub(super) use recover::failure::column_storage;
 pub(crate) use recover::failure::{
     extension_has_version, foreign_server_schema_change, foreign_table_schema_move,
 };
@@ -63,10 +64,10 @@ pub fn parse_postgres_sql_lenient_with_sources(
     sql: &str,
     normalized: &str,
 ) -> Vec<LocatedStatement> {
-    parse_with_normalized_sources(sql, normalized, false, true, false, None)
+    parse_with_normalized_sources(sql, normalized, false, true, false, tokenize)
 }
 
-fn parse_with_sources(
+pub(super) fn parse_with_sources(
     sql: &str,
     fragment: bool,
     allow_concurrent_detach: bool,
@@ -79,8 +80,12 @@ fn parse_with_sources(
         fragment,
         allow_concurrent_detach,
         procedural_body,
-        None,
+        tokenize,
     )
+}
+
+fn tokenize(text: &str) -> Vec<TokenWithSpan> {
+    super::unicode::tokenize_escape_continuations(text, false)
 }
 
 pub(super) fn parse_with_normalized_sources(
@@ -89,13 +94,10 @@ pub(super) fn parse_with_normalized_sources(
     fragment: bool,
     allow_concurrent_detach: bool,
     procedural_body: bool,
-    original: Option<&std::cell::OnceCell<Vec<TokenWithSpan>>>,
+    tokens: impl FnOnce(&str) -> Vec<TokenWithSpan>,
 ) -> Vec<LocatedStatement> {
     let (separated, head_map) = super::distinct_group::separate_with_head_map(normalized);
-    let mut located = super::unicode::tokenize_escape_continuations(&separated, false);
-    if let Some(original) = original {
-        original.get_or_init(|| located.clone());
-    }
+    let mut located = tokens(&separated);
     let original_heads = super::original_head::OriginalHeads::capture(&located);
     // Capture recursive headers before other compatibility rewrites can change their heads.
     let recursive_views = super::recursive_view::prepare(&mut located);

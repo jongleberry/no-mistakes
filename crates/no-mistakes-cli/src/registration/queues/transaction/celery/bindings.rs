@@ -1,8 +1,7 @@
 pub(super) use super::scope::tx_boundary_state;
 use super::scope::{resolve_uncertain_attr, resolve_uncertain_call, CeleryUncertain};
-use no_mistakes_dynamodb_engine::python::syntax::{kwarg, str_literal};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
-use ruff_python_ast::{Decorator, Expr, StmtImport, StmtImportFrom};
+use ruff_python_ast::{Expr, StmtImport, StmtImportFrom};
 use std::collections::BTreeMap;
 
 pub(super) type Scope = BTreeMap<String, Binding>;
@@ -15,6 +14,8 @@ pub(super) enum Binding {
     SharedTask,
     CeleryApp,
     Task(String),
+    BoundTask(String),
+    Helper(u32),
     Module(String),
     TxBoundary,
     External,
@@ -65,10 +66,32 @@ pub(super) fn apply_import(import: &StmtImport, scope: &mut Scope, targets: &Tar
     }
 }
 
-pub(super) fn apply_import_from(import: &StmtImportFrom, scope: &mut Scope, targets: &Targets<'_>) {
-    let module = (import.level == 0)
-        .then_some(import.module.as_deref())
-        .flatten();
+fn relative_module(file: &str, import: &StmtImportFrom) -> Option<String> {
+    let mut parent = file;
+    for _ in 0..import.level {
+        parent = parent.rsplit_once('/')?.0;
+    }
+    let mut module = parent.replace('/', ".");
+    if let Some(suffix) = &import.module {
+        module.push('.');
+        module.push_str(suffix.as_str());
+    }
+    Some(module)
+}
+
+pub(super) fn apply_import_from(
+    import: &StmtImportFrom,
+    scope: &mut Scope,
+    targets: &Targets<'_>,
+    file: &str,
+) {
+    let relative;
+    let module = if import.level == 0 {
+        import.module.as_deref()
+    } else {
+        relative = relative_module(file, import);
+        relative.as_deref()
+    };
     for alias in &import.names {
         let orig = alias.name.as_str();
         if orig == "*" {
@@ -149,51 +172,8 @@ pub(super) fn resolve_export(
 }
 
 pub(super) fn task_target(expr: &Expr, scope: &Scope, targets: &Targets<'_>) -> Option<String> {
-    if let Some(Binding::Task(task)) = resolve_expr(expr, scope) {
+    if let Some(Binding::Task(task) | Binding::BoundTask(task)) = resolve_expr(expr, scope) {
         return Some(task);
     }
     resolve_export(expr, scope, |p| targets.publishers.contains(p))
-}
-
-pub(super) fn task_decorator_binding(
-    decorators: &[Decorator],
-    fn_name: &str,
-    scope: &Scope,
-) -> Option<Binding> {
-    let task = |e: Option<String>| Some(Binding::Task(e.unwrap_or_else(|| fn_name.to_owned())));
-    let (mut unanalyzable, mut uncertain) = (false, false);
-    for dec in decorators {
-        let (target, exp) = match &dec.expression {
-            Expr::Call(c) => (c.func.as_ref(), kwarg(c, "name").and_then(str_literal)),
-            other => (other, None),
-        };
-        match target {
-            Expr::Name(n) => match scope.get(n.id.as_str()) {
-                Some(Binding::SharedTask) => return task(exp),
-                Some(Binding::ExternalSharedTask) => unanalyzable = true,
-                Some(Binding::Uncertain(u)) if u.shared_task || u.external => uncertain = true,
-                _ => {}
-            },
-            Expr::Attribute(a) => match (resolve_expr(&a.value, scope), a.attr.as_str()) {
-                (Some(Binding::CeleryApp), "task")
-                | (Some(Binding::CeleryModule), "task" | "shared_task") => return task(exp),
-                (Some(Binding::Uncertain(u)), "task" | "shared_task")
-                    if u.celery_app || u.celery_module || u.external =>
-                {
-                    uncertain = true;
-                }
-                (Some(b), "task" | "shared_task") if b.is_external() => unanalyzable = true,
-                _ => {}
-            },
-            _ => {}
-        }
-    }
-    if uncertain {
-        Some(Binding::Uncertain(CeleryUncertain {
-            task: true,
-            ..Default::default()
-        }))
-    } else {
-        unanalyzable.then_some(Binding::External)
-    }
 }

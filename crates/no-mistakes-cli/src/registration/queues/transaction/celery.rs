@@ -1,6 +1,9 @@
 mod bindings;
 mod blocks;
 mod calls;
+mod functions;
+mod helpers;
+mod publish;
 mod scope;
 mod walk;
 
@@ -47,8 +50,9 @@ pub(crate) fn collect(
             ) else {
                 continue;
             };
-            for (line, method, kind) in walk::violations(&module, &source, &targets) {
-                let file = relative_slash_path(request.root, &path);
+            let file = relative_slash_path(request.root, &path);
+            for (line, method, kind) in walk::violations(&module, &source, &targets, &file) {
+                let file = file.clone();
                 match kind {
                     calls::FindingKind::Definite(task) => {
                         let label = task.as_deref().map_or_else(
@@ -71,6 +75,7 @@ pub(crate) fn collect(
                     }
                     calls::FindingKind::UnanalyzableExternal
                     | calls::FindingKind::UnanalyzableRebound
+                    | calls::FindingKind::UnanalyzableHelper
                     | calls::FindingKind::UnanalyzableReboundTx => {
                         let body = match kind {
                             calls::FindingKind::UnanalyzableExternal => format!(
@@ -78,6 +83,9 @@ pub(crate) fn collect(
                             ),
                             calls::FindingKind::UnanalyzableRebound => format!(
                                 "Cannot verify Celery `.{method}(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit."
+                            ),
+                            calls::FindingKind::UnanalyzableHelper => format!(
+                                "Cannot verify Celery `.{method}(...)` inside transaction because the helper is conditionally rebound across branches. Keep the helper binding unambiguous, or move the call after commit."
                             ),
                             calls::FindingKind::UnanalyzableReboundTx => format!(
                                 "Cannot verify Celery `.{method}(...)` because its enclosing transaction boundary is conditionally rebound across branches. Keep the transaction boundary unambiguous, or move the call after commit."
@@ -106,7 +114,7 @@ pub(crate) fn collect(
 }
 
 fn has_celery_publisher(targets: &Targets<'_>) -> bool {
-    ["delay", "apply_async", "send_task"]
+    ["delay", "apply_async", "send_task", "retry"]
         .iter()
         .any(|method| targets.publishers.contains(&("celery", method)))
 }

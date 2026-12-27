@@ -1,14 +1,12 @@
-use super::bindings::{resolve_expr, task_target, Binding, Scope};
-use super::scope::{uncertain_matches_pair, TxState};
-use super::walk::Violation;
+use super::bindings::{resolve_expr, Scope};
+use super::helpers::Calls;
+use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
     as_comprehension, classify_expr, hide_target, visit_defaults, ExprKind,
 };
-use no_mistakes_dynamodb_engine::python::syntax::{line_number, pos_or_kwarg, str_literal};
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 
-use ruff_python_ast::{Comprehension, Expr, ExprCall};
-use ruff_text_size::Ranged;
+use ruff_python_ast::{Comprehension, Expr};
 
 pub(super) fn find_calls(
     source: &str,
@@ -16,7 +14,7 @@ pub(super) fn find_calls(
     expr: &Expr,
     scope: &Scope,
     in_tx: TxState,
-    out: &mut Vec<Violation>,
+    out: &mut Calls,
 ) {
     inspect_calls(source, targets, expr, &mut scope.clone(), in_tx, out, false);
 }
@@ -27,7 +25,7 @@ pub(super) fn inspect_calls(
     expr: &Expr,
     scope: &mut Scope,
     in_tx: TxState,
-    out: &mut Vec<Violation>,
+    out: &mut Calls,
     conditional: bool,
 ) {
     no_mistakes_dynamodb_engine::python::scope_flow::evaluate(
@@ -48,12 +46,12 @@ pub(super) fn inspect_calls(
     );
 }
 
-struct CallFinder<'a, 'b, 'c> {
-    source: &'a str,
-    targets: &'a Targets<'b>,
-    scope: &'a Scope,
-    in_tx: TxState,
-    out: &'c mut Vec<Violation>,
+pub(super) struct CallFinder<'a, 'b, 'c> {
+    pub(super) source: &'a str,
+    pub(super) targets: &'a Targets<'b>,
+    pub(super) scope: &'a Scope,
+    pub(super) in_tx: TxState,
+    pub(super) out: &'c mut Calls,
 }
 
 impl CallFinder<'_, '_, '_> {
@@ -101,6 +99,7 @@ pub(super) enum FindingKind {
     UnanalyzableExternal,
     UnanalyzableRebound,
     UnanalyzableReboundTx,
+    UnanalyzableHelper,
 }
 
 impl CallFinder<'_, '_, '_> {
@@ -133,66 +132,6 @@ impl CallFinder<'_, '_, '_> {
         }
         for elt in elts {
             find_calls(self.source, self.targets, elt, &inner, self.in_tx, self.out);
-        }
-    }
-
-    fn check_call(&mut self, call: &ExprCall) {
-        let Expr::Attribute(attr) = call.func.as_ref() else {
-            return;
-        };
-        let static_method = match attr.attr.as_str() {
-            "send_task" => "send_task",
-            "delay" => "delay",
-            "apply_async" => "apply_async",
-            _ => return,
-        };
-        if !self.targets.publishers.contains(&("celery", static_method)) {
-            return;
-        }
-        let line = line_number(self.source, call.range().start().to_u32());
-        let receiver = resolve_expr(&attr.value, self.scope);
-        if static_method == "send_task" {
-            match receiver {
-                Some(Binding::CeleryApp) => {
-                    let task = pos_or_kwarg(call, 0, "name").and_then(str_literal);
-                    let kind = if self.in_tx == TxState::Definite {
-                        FindingKind::Definite(task)
-                    } else {
-                        FindingKind::UnanalyzableReboundTx
-                    };
-                    self.out.push((line, "send_task", kind));
-                }
-                Some(Binding::Uncertain(u)) if u.celery_app || u.celery_module || u.external => {
-                    self.out
-                        .push((line, "send_task", FindingKind::UnanalyzableRebound));
-                }
-                Some(b) if b.is_external() => {
-                    self.out
-                        .push((line, "send_task", FindingKind::UnanalyzableExternal));
-                }
-                _ => {}
-            }
-            return;
-        }
-        if let Some(task) = task_target(&attr.value, self.scope, self.targets) {
-            let kind = if self.in_tx == TxState::Definite {
-                FindingKind::Definite(Some(task))
-            } else {
-                FindingKind::UnanalyzableReboundTx
-            };
-            self.out.push((line, static_method, kind));
-        } else if matches!(
-            &receiver,
-            Some(Binding::Uncertain(u))
-                if u.task
-                    || u.external
-                    || uncertain_matches_pair(u, |p| self.targets.publishers.contains(p))
-        ) {
-            self.out
-                .push((line, static_method, FindingKind::UnanalyzableRebound));
-        } else if receiver.is_some_and(|b| b.is_external()) {
-            self.out
-                .push((line, static_method, FindingKind::UnanalyzableExternal));
         }
     }
 }

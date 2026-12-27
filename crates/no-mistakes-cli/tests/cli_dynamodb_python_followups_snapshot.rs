@@ -162,3 +162,17 @@ fn python_exiting_branches_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn celery_tasks_check_json_snapshot() {
+    let root = crate::check_json_snapshot::rules_path(
+        "queue-no-enqueue-in-transaction",
+        "fixture",
+        "celery-tasks",
+    );
+    let config = root.join(".no-mistakes.yml");
+    let reports = assert_saved_fixture_report("celery_tasks", &[("tasks", root, config)], &[], &[]);
+    let report = &reports["tasks"]["report"];
+    assert_eq!(report["rules"].as_array().unwrap().len(), 9);
+    assert_eq!(report["advisories"].as_array().unwrap().len(), 2);
+}

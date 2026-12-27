@@ -1,0 +1,94 @@
+use super::bindings::{resolve_expr, task_target, Binding};
+use super::calls::{CallFinder, FindingKind};
+use super::scope::{uncertain_matches_pair, TxState};
+use no_mistakes_dynamodb_engine::python::syntax::{line_number, pos_or_kwarg, str_literal};
+use ruff_python_ast::{Expr, ExprCall};
+use ruff_text_size::Ranged;
+
+impl CallFinder<'_, '_, '_> {
+    pub(super) fn check_call(&mut self, call: &ExprCall) {
+        let line = || line_number(self.source, call.range().start().to_u32());
+        let Expr::Attribute(attr) = call.func.as_ref() else {
+            match resolve_expr(&call.func, self.scope) {
+                Some(Binding::Helper(id)) => self.out.helpers.push((
+                    line(),
+                    id,
+                    (self.in_tx == TxState::Uncertain)
+                        .then_some(FindingKind::UnanalyzableReboundTx),
+                )),
+                Some(Binding::Uncertain(u)) => self.out.helpers.extend(
+                    u.helpers
+                        .into_iter()
+                        .map(|id| (line(), id, Some(FindingKind::UnanalyzableHelper))),
+                ),
+                _ => {}
+            }
+            return;
+        };
+        let static_method = match attr.attr.as_str() {
+            "send_task" => "send_task",
+            "delay" => "delay",
+            "retry" => "retry",
+            "apply_async" => "apply_async",
+            _ => return,
+        };
+        if !(self.targets.publishers.contains(&("celery", static_method))
+            || static_method == "retry"
+                && self.targets.publishers.contains(&("celery", "apply_async")))
+        {
+            return;
+        }
+        let receiver = resolve_expr(&attr.value, self.scope);
+        if static_method == "retry" && !matches!(receiver, Some(Binding::BoundTask(_))) {
+            return;
+        }
+        let line = line();
+        if static_method == "send_task" {
+            match receiver {
+                Some(Binding::CeleryApp) => {
+                    let task = pos_or_kwarg(call, 0, "name").and_then(str_literal);
+                    let kind = if self.in_tx == TxState::Definite {
+                        FindingKind::Definite(task)
+                    } else {
+                        FindingKind::UnanalyzableReboundTx
+                    };
+                    self.out.findings.push((line, "send_task", kind));
+                }
+                Some(Binding::Uncertain(u)) if u.celery_app || u.celery_module || u.external => {
+                    self.out
+                        .findings
+                        .push((line, "send_task", FindingKind::UnanalyzableRebound));
+                }
+                Some(b) if b.is_external() => {
+                    self.out
+                        .findings
+                        .push((line, "send_task", FindingKind::UnanalyzableExternal));
+                }
+                _ => {}
+            }
+            return;
+        }
+        if let Some(task) = task_target(&attr.value, self.scope, self.targets) {
+            let kind = if self.in_tx == TxState::Definite {
+                FindingKind::Definite(Some(task))
+            } else {
+                FindingKind::UnanalyzableReboundTx
+            };
+            self.out.findings.push((line, static_method, kind));
+        } else if matches!(
+            &receiver,
+            Some(Binding::Uncertain(u))
+                if u.task
+                    || u.external
+                    || uncertain_matches_pair(u, |p| self.targets.publishers.contains(p))
+        ) {
+            self.out
+                .findings
+                .push((line, static_method, FindingKind::UnanalyzableRebound));
+        } else if receiver.is_some_and(|b| b.is_external()) {
+            self.out
+                .findings
+                .push((line, static_method, FindingKind::UnanalyzableExternal));
+        }
+    }
+}

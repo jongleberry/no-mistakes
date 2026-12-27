@@ -5,9 +5,13 @@ while a scoped transaction handle is live.
 In Go, a direct Asynq `Enqueue` or `EnqueueContext` call inside a configured inline callback can race
 the commit even when the task name is dynamic. Constructing the task there and submitting after commit is safe
 from that race.
-In Python, a direct Celery `.delay`, `.apply_async`, or `send_task` call inside a configured
-`beginTransactions` `with` block or decorated function can race the commit. Creating a signature
-with `.s(...)`, deferring via a lambda callback, or submitting after the block exits stays clean.
+In Python, a Celery `.delay`, `.apply_async`, or `send_task` call inside a configured
+transaction can race the commit. A synchronous helper that calls `send_receipt.delay(order)`
+has the same risk as a direct call. Inside a task with `bind=True`, retrying the
+task also publishes a message. The rule recognizes the task through its first
+positional parameter and resolves relative imports such as `from .tasks import send_receipt`.
+Creating a signature with `.s(...)`, passing a deferred callback to
+`transaction.on_commit`, or submitting after the block exits stays clean.
 Receivers rebound unconditionally before a call drop their task binding; receivers rebound on only
 some control-flow branches stay reported as `unanalyzable`.
 For a built-in call such as `this.items().slice(1)`, the receiver is local

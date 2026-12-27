@@ -362,11 +362,21 @@ Move the submission after commit or use a transactional outbox.
 Configure `beginTransactions` with the transaction module and export (for
 example `example.db` / `atomic`, or `django.db.transaction` / `atomic`) and
 `publishers` with `module: celery` and one or more of `delay`, `apply_async`,
-or `send_task`. Optionally list imported task functions by `(module, export)`.
+`retry`, or `send_task`. In a task decorated with `bind=True`, the first
+positional parameter represents the task. Configuring `apply_async` also covers
+its `retry` method, which resubmits the task. To identify imported tasks, list
+their absolute `(module, export)` pair. For example, in `shop/views.py`,
+`from .tasks import send_receipt` matches `shop.tasks` / `send_receipt`.
+
+The rule follows plain synchronous helpers in the same file and reports the
+call inside the transaction. To defer a helper, pass a lambda, a
+`functools.partial`, or a nested function to `transaction.on_commit`.
+Calling the helper while constructing the callback still runs it immediately.
+
 The check inspects `with` / `async with` blocks and functions decorated with a
 configured transaction boundary. Unreadable or unparseable Python files are
 reported individually under the rule's `unanalyzable` policy. Calls to `.delay`, `.apply_async`, or `.send_task` on imported apps, `current_app`,
-factory-built apps, relative task imports, or receivers conditionally rebound
+factory-built apps, unconfigured imported tasks, or receivers conditionally rebound
 across branches inside a transaction also follow the rule's `unanalyzable`
 policy; receivers traced to local unrelated objects or unconditionally rebound
 before the call stay clean. Signatures (`.s(...)`), deferred lambdas, and

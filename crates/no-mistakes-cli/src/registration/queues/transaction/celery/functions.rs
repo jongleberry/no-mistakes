@@ -1,0 +1,125 @@
+use super::bindings::{self as b, resolve_expr, Binding, Scope};
+use super::scope::{CeleryUncertain, TxState};
+use super::walk::Walker;
+use no_mistakes_dynamodb_engine::python::{
+    scope_flow::bind_params,
+    syntax::{bool_literal, kwarg, str_literal},
+};
+use ruff_python_ast::{Decorator, Expr, StmtFunctionDef};
+use ruff_text_size::Ranged;
+
+fn helper_id(node: &StmtFunctionDef) -> Option<u32> {
+    // A generator or coroutine does not execute its body when called.
+    (node.decorator_list.is_empty()
+        && !node.is_async
+        && !ruff_python_ast::helpers::any_over_body(&node.body, |expr| {
+            matches!(expr, Expr::Yield(_) | Expr::YieldFrom(_))
+        }))
+    .then(|| node.start().to_u32())
+}
+
+fn task_decorator_binding(
+    decorators: &[Decorator],
+    fn_name: &str,
+    scope: &Scope,
+) -> (Option<Binding>, bool) {
+    let (mut unanalyzable, mut uncertain) = (false, false);
+    for dec in decorators {
+        let (target, exp) = match &dec.expression {
+            Expr::Call(c) => (c.func.as_ref(), kwarg(c, "name").and_then(str_literal)),
+            other => (other, None),
+        };
+        let task = |e: Option<String>| {
+            let bound = matches!(&dec.expression, Expr::Call(c) if kwarg(c, "bind").and_then(bool_literal) == Some(true));
+            (
+                Some(Binding::Task(e.unwrap_or_else(|| fn_name.to_owned()))),
+                bound,
+            )
+        };
+        match target {
+            Expr::Name(n) => match scope.get(n.id.as_str()) {
+                Some(Binding::SharedTask) => return task(exp),
+                Some(Binding::ExternalSharedTask) => unanalyzable = true,
+                Some(Binding::Uncertain(u)) if u.shared_task || u.external => uncertain = true,
+                _ => {}
+            },
+            Expr::Attribute(a) => match (resolve_expr(&a.value, scope), a.attr.as_str()) {
+                (Some(Binding::CeleryApp), "task")
+                | (Some(Binding::CeleryModule), "task" | "shared_task") => return task(exp),
+                (Some(Binding::Uncertain(u)), "task" | "shared_task")
+                    if u.celery_app || u.celery_module || u.external =>
+                {
+                    uncertain = true;
+                }
+                (Some(b), "task" | "shared_task") if b.is_external() => unanalyzable = true,
+                _ => {}
+            },
+            _ => {}
+        }
+    }
+    let binding = if uncertain {
+        Some(Binding::Uncertain(CeleryUncertain {
+            task: true,
+            ..Default::default()
+        }))
+    } else {
+        unanalyzable.then_some(Binding::External)
+    };
+    (binding, false)
+}
+
+impl Walker<'_, '_> {
+    pub(super) fn visit_function(
+        &mut self,
+        node: &ruff_python_ast::StmtFunctionDef,
+        scope: &mut Scope,
+        in_tx: TxState,
+    ) {
+        let (task_binding, bound) = task_decorator_binding(&node.decorator_list, &node.name, scope);
+        for dec in &node.decorator_list {
+            self.eval_expr(&dec.expression, scope, in_tx, false);
+        }
+        for d in node
+            .parameters
+            .iter_non_variadic_params()
+            .filter_map(|p| p.default.as_deref())
+        {
+            self.eval_expr(d, scope, in_tx, false);
+        }
+        let helper = helper_id(node);
+        if !self.collect_only && (!in_tx.is_active() || helper.is_some()) {
+            let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
+                acc.enter(b::tx_boundary_state(&d.expression, scope, self.targets))
+            });
+            let mut inner = if self.in_function {
+                scope.clone()
+            } else {
+                self.module_scope.clone()
+            };
+            bind_params(&node.parameters, &mut inner, b::Binding::Local);
+            if let (true, Some(Binding::Task(name)), Some(param)) = (
+                bound,
+                &task_binding,
+                node.parameters
+                    .posonlyargs
+                    .first()
+                    .or_else(|| node.parameters.args.first()),
+            ) {
+                inner.insert(param.name().to_string(), Binding::BoundTask(name.clone()));
+            }
+            let enclosing = std::mem::replace(&mut self.effects.current, helper);
+            let prev_fn = self.in_function;
+            let (prev_loop, prev_try) =
+                (self.loop_exits.take(), std::mem::take(&mut self.try_states));
+            self.in_function = true;
+            self.stmts(&node.body, &mut inner, tx);
+            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
+            self.in_function = prev_fn;
+            self.effects.current = enclosing;
+        }
+        scope.remove(node.name.as_str());
+        if let Some(binding) = task_binding.or_else(|| helper.map(Binding::Helper)) {
+            scope.insert(node.name.to_string(), binding);
+        }
+    }
+}

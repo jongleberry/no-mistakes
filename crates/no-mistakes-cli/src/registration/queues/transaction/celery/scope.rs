@@ -33,6 +33,7 @@ pub(super) struct CeleryUncertain {
     pub(super) shared_task: bool,
     pub(super) celery_app: bool,
     pub(super) task: bool,
+    pub(super) helpers: BTreeSet<u32>,
     pub(super) external: bool,
 }
 
@@ -44,6 +45,7 @@ impl CeleryUncertain {
             && !self.celery_cls
             && !self.shared_task
             && !self.celery_app
+            && self.helpers.is_empty()
             && !self.task
             && !self.external
     }
@@ -55,6 +57,7 @@ impl CeleryUncertain {
         self.celery_cls |= other.celery_cls;
         self.shared_task |= other.shared_task;
         self.celery_app |= other.celery_app;
+        self.helpers.extend(other.helpers);
         self.task |= other.task;
         self.external |= other.external;
     }
@@ -69,7 +72,10 @@ impl ScopeBinding for Binding {
             Self::CeleryCls => u.celery_cls = true,
             Self::SharedTask => u.shared_task = true,
             Self::CeleryApp => u.celery_app = true,
-            Self::Task(_) => u.task = true,
+            Self::Task(_) | Self::BoundTask(_) => u.task = true,
+            Self::Helper(id) => {
+                u.helpers.insert(*id);
+            }
             Self::Module(prefix) => {
                 u.module_prefixes.insert(prefix.clone());
             }

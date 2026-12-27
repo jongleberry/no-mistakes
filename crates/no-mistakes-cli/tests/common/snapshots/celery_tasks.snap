@@ -1,0 +1,126 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "tasks": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 35,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver comes from outside this module. Bind the task or Celery app locally, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "unknown.delay(page)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 74,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because the helper is conditionally rebound across branches. Keep the helper binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send(page)",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "shop/views.py",
+          "import": "apply_async",
+          "line": 14,
+          "message": "Celery task `shop.sweep` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "self.apply_async(args=[page + 2])",
+          "target": "shop.sweep"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 13,
+          "message": "Celery task `shop.sweep` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "self.delay(page + 1)",
+          "target": "shop.sweep"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 21,
+          "message": "Celery task `cleanup` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task.delay(page)",
+          "target": "cleanup"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 31,
+          "message": "Celery task `local_task` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "helper(page)",
+          "target": "local_task"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 32,
+          "message": "Celery task `local_task` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "relay(page)",
+          "target": "local_task"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 33,
+          "message": "Celery task `local_task` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "local_task.delay(page)",
+          "target": "local_task"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 34,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(page)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "delay",
+          "line": 93,
+          "message": "Celery task `local_task` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "recursive(page)",
+          "target": "local_task"
+        },
+        {
+          "file": "shop/views.py",
+          "import": "retry",
+          "line": 15,
+          "message": "Celery task `shop.sweep` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "raise self.retry()",
+          "target": "shop.sweep"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

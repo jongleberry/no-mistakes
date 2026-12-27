@@ -227,9 +227,11 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression. Python `boto3` DynamoDB
 operations (`languages: ["python"]`) and Celery transaction enqueue checks
-(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+(`beginTransactions` with `celery` `delay`/`apply_async`/`retry`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
-and `analyzeDynamodb()`.
+and `analyzeDynamodb()`. Celery checks follow synchronous helpers in the same
+file, recognize bound tasks, and match relative imports to configured task
+exports. Passing a callback to `transaction.on_commit` defers its work.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.

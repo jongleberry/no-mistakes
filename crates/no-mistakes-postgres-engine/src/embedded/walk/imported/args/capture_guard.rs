@@ -26,6 +26,22 @@ fn alias_component(visitor: &ScopeVisitor<'_>, name: &str) -> Vec<String> {
     component
 }
 
+/// Calls can invalidate a fragment holder even after its contents became
+/// unreadable. A plain parameter or row has no such record.
+pub(super) fn has_fragment_holder(visitor: &ScopeVisitor<'_>, name: &str) -> bool {
+    let recorded = |name: &str| {
+        visitor
+            .literal_objects
+            .holder_entry(&visitor.scopes, name)
+            .is_some()
+    };
+    recorded(name)
+        || alias_component(visitor, name)
+            .iter()
+            .skip(1)
+            .any(|alias| recorded(alias))
+}
+
 /// Whether a read of `name` here crosses a function boundary into uncertainty:
 /// a mutable binding may be replaced, and an object any member write targets —
 /// const or not, directly or through a sharing alias — may have been mutated,

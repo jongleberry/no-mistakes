@@ -141,6 +141,9 @@ impl ScopeVisitor<'_> {
     }
     pub(super) fn poison_closed_roots(&mut self, roots:Vec<String>) { self.literal_objects.poisoned.extend(roots); }
     pub(in crate::embedded::walk) fn mutates_object(&self, name: &str, position: u32) -> bool { self.literal_objects.closed.domains.reassigned.mutates_object(name, position) }
+    pub(in crate::embedded::walk) fn call_may_write(&self, name: &str, position: u32) -> bool {
+        self.literal_objects.closed.domains.reassigned.call_may_write(name, position)
+    }
     pub(in crate::embedded::walk) fn mutates_shared(&self, name: &str, position: u32) -> bool { self.literal_objects.closed.domains.reassigned.mutates_shared(name, position) }
     pub(in crate::embedded::walk) fn declares_locally(&self, name: &str, position: u32) -> bool { self.literal_objects.closed.domains.reassigned.declares_locally(name, position) }
     pub(super) fn classified_const_template(&self, expr: &Expression<'_>, is_const: bool) -> (Option<String>, EmbeddedSqlKind) {

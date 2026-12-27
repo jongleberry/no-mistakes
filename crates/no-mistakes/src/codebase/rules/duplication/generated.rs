@@ -39,6 +39,13 @@ pub(super) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         .unwrap()
     });
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
+    // Rust permits whitespace and comments between #! and an attribute's [.
+    if language == DuplicationLanguage::Rust
+        && source.starts_with("#!")
+        && ra_ap_rustc_lexer::strip_shebang(source).is_none()
+    {
+        return false;
+    }
     let header = match language {
         DuplicationLanguage::Go => return GO.is_match(source),
         DuplicationLanguage::Python

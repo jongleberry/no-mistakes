@@ -1,4 +1,8 @@
 impl Reader<'_> {
+    fn patch_parameter(marker: &str) -> bool {
+        marker.starts_with("<parameter:") && marker.ends_with('>')
+    }
+
     fn patch_origin(api: &str, known: bool) -> (bool, Option<super::Origin>) {
         use super::Origin;
         if known || matches!(api, "mock.patch" | "unittest.mock.patch") {
@@ -8,7 +12,7 @@ impl Reader<'_> {
             if matches!(receiver, "<context>" | "<monkeypatch>") {
                 return (true, Some(Origin::Monkey));
             }
-            if receiver.starts_with("<parameter:") && receiver.ends_with('>') {
+            if Self::patch_parameter(receiver) {
                 return (true, Some(Origin::Parameter(receiver.into())));
             }
         }

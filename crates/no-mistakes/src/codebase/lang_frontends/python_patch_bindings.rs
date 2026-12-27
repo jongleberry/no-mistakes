@@ -74,9 +74,7 @@ impl Reader<'_> {
         };
         let origin = match marker.as_str() {
             "<monkeypatch>" | "<context>" => super::Origin::Direct,
-            id if id.starts_with("<parameter:") && id.ends_with('>') => {
-                super::Origin::Parameter(id.into())
-            }
+            id if Self::patch_parameter(id) => super::Origin::Parameter(id.into()),
             _ => return,
         };
         let callee = match self.patch_qualified(&call.func) {
@@ -110,10 +108,15 @@ impl Reader<'_> {
         let Some(Expr::Name(name)) = item.optional_vars.as_deref() else {
             return;
         };
-        let marker = match self.qualified(&call.func).as_deref() {
-            Some("pytest.MonkeyPatch.context") => "<context>",
-            // Keep the fixture identity so project overrides still suppress this use.
-            Some("<monkeypatch>.context") => "<monkeypatch>",
+        let Some(api) = self.patch_qualified(&call.func) else {
+            return;
+        };
+        // A scoped receiver has the same fixture or parameter provenance as
+        // its parent. Only the pytest class establishes a new direct origin.
+        let marker = match api.strip_suffix(".context") {
+            Some("pytest.MonkeyPatch" | "<context>") => "<context>",
+            Some("<monkeypatch>") => "<monkeypatch>",
+            Some(receiver) if Self::patch_parameter(receiver) => receiver,
             _ => return,
         };
         self.bind_marker(name.id.as_str(), marker, &self.star_guards(&call.func));

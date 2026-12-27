@@ -51,6 +51,8 @@ pub(super) fn resolve<'a>(
         .flat_map(|rel| rel.iter().chain(rel.file_stem()))
         .filter_map(|part| part.to_str())
         .collect();
+    let in_repository =
+        |name: &str| first_segments.contains(name.split('.').next().unwrap_or_default());
     let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
     let mut resolved = super::names::Modules::new();
@@ -65,7 +67,7 @@ pub(super) fn resolve<'a>(
         let mut targets = BTreeMap::new();
         let resolve =
             |import: &str, gaps: &mut BTreeMap<String, PathBuf>| -> Result<Option<PathBuf>, ()> {
-                if !first_segments.contains(import.split('.').next().unwrap_or_default()) {
+                if !in_repository(import) {
                     return Ok(None);
                 }
                 let mut found = packages[own].find(facts, import, true);
@@ -107,6 +109,10 @@ pub(super) fn resolve<'a>(
         }
         if let Some(scope) = bindings.get(&file.path) {
             for target in &scope.targets {
+                // Like ordinary imports, external patch targets have no local edge or gap.
+                if !in_repository(&target.value) {
+                    continue;
+                }
                 let mut prefix = target.value.as_str();
                 let mut diagnostics = BTreeMap::new();
                 let mut resolved_path = None;
@@ -133,7 +139,7 @@ pub(super) fn resolve<'a>(
         if !target.visible(&resolved, bindings, &source, facts, &active) {
             continue;
         }
-        if path.is_none() && diagnostics.is_empty() && target.needs_patch_module() {
+        if diagnostics.is_empty() && target.missing_patch_module(path.as_ref(), bindings) {
             gaps.entry(format!("Cannot resolve patch target module {}. Check the dotted name or run the package tests.", target.value))
                 .or_insert_with(|| source.clone());
         }

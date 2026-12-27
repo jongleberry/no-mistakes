@@ -12,7 +12,7 @@ def test_forwarded(monkeypatch):
 
 
 def test_missing(monkeypatch):
-    monkeypatch.setattr("absent.pricing.price", 2)
+    monkeypatch.setattr("shop.missing.price", 2)
 
 
 def test_exported():
@@ -20,3 +20,17 @@ def test_exported():
 
     with patch(input()):
         pass
+
+
+def test_missing_in_regular_package(monkeypatch):
+    monkeypatch.setattr("regular.missing.price", 2)
+    monkeypatch.setattr("regular.Prices.price", 3)
+
+
+def computed_context(receiver):
+    with receiver.context() as scoped:
+        scoped.delattr(input())
+
+
+def test_computed_context(monkeypatch):
+    computed_context(monkeypatch)

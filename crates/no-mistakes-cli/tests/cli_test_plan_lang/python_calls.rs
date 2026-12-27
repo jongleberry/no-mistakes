@@ -73,19 +73,38 @@ fn python_patch_provenance_selects_only_verified_consumers() {
         "tests/test_context.py",
         "tests/test_export.py",
         "tests/test_forward.py",
+        "tests/test_forward_context.py",
         "tests/test_helper.py",
+        "tests/test_helper_context.py",
         "tests/test_keyword.py",
         "tests/test_named.py",
         "tests/test_nested.py",
+        "tests/test_nested_context.py",
+        "tests/test_nested_keyword.py",
+        "tests/test_nested_set.py",
         "tests/test_qualified.py",
+        "tests/test_triple_context.py",
     ]);
     let warnings = report["warnings"].as_array().unwrap();
-    assert_eq!(warnings.len(), 4, "{warnings:?}");
-    assert!(warnings.iter().all(|w| w["type"] == "python-import-unresolved"
-        && w["file"] == "tests/test_dynamic.py"));
+    assert_eq!(warnings.len(), 18, "{warnings:?}");
+    assert!(warnings.iter().all(|w| w["type"] == "python-import-unresolved"));
+    for (case, method) in [
+        ("helper_context", "setattr"),
+        ("forward_context", "setattr"),
+        ("nested_set", "setattr"),
+        ("nested_keyword", "setattr"),
+        ("nested_context", "delattr"),
+        ("triple_context", "setattr"),
+    ] {
+        let file = format!("tests/test_{case}.py");
+        for detail in [format!("module shop.missing_{case}."), format!("computed monkeypatch.{method}")] {
+            assert!(warnings.iter().any(|w| w["file"] == file
+                && w["message"].as_str().unwrap().contains(&detail)), "{file}: {warnings:?}");
+        }
+    }
     for detail in ["monkeypatch.setattr target on line 3", "monkeypatch.setattr target on line 7",
-        "absent.pricing", "unittest.mock.patch"] {
-        assert!(warnings.iter().any(|w| w["message"].as_str().unwrap().contains(detail)), "{warnings:?}");
+        "module shop.missing.", "module regular.missing.", "unittest.mock.patch", "monkeypatch.delattr target on line 32"] {
+        assert!(warnings.iter().any(|w| w["file"] == "tests/test_dynamic.py" && w["message"].as_str().unwrap().contains(detail)), "{warnings:?}");
     }
 }
 
@@ -97,4 +116,12 @@ fn conditional_python_strings_keep_the_level_consumer_without_import_warnings() 
     assert_eq!(selected(&report), ["tests/test_settings.py"]);
     let warnings = report["warnings"].as_array().unwrap();
     assert!(!warnings.iter().any(|warning| warning["file"] == "settings.py"), "{warnings:?}");
+}
+
+#[test]
+fn python_external_patch_targets_are_quiet() {
+    let root = fixture("python-10073");
+    let report = plan(&root, DEFAULT, "tests/test_external.py", &[]);
+    let warnings = report["warnings"].as_array().unwrap();
+    assert!(!warnings.iter().any(|warning| warning["file"] == "tests/test_external.py"), "{warnings:?}");
 }

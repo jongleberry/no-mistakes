@@ -12,6 +12,17 @@ pub(in crate::embedded) struct Read<'e, 'a> {
 }
 
 impl<'e, 'a> Read<'e, 'a> {
+    // Retain the receiver when a dynamic key prevents exact projection.
+    pub(in crate::embedded::tags::fragments) fn base(mut expr: &'e Expression<'a>) -> Option<Self> {
+        loop {
+            expr = match unwrap_ts_wrappers(expr) {
+                Expression::StaticMemberExpression(member) => &member.object,
+                Expression::ComputedMemberExpression(member) => &member.object,
+                other => return Self::of(other),
+            };
+        }
+    }
+
     pub(in crate::embedded) fn of(expr: &'e Expression<'a>) -> Option<Self> {
         let mut path = Vec::new();
         let mut expr = unwrap_ts_wrappers(expr);

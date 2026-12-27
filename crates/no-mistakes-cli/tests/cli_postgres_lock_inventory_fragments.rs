@@ -165,7 +165,11 @@ fn an_imported_fragment_reports_its_lock_strength_and_wait_policy() {
 
 #[test]
 fn exported_properties_keep_only_the_selected_fragment_subtree() {
-    for name in ["fragment-properties", "fragment-arguments"] {
+    for name in [
+        "fragment-properties",
+        "fragment-arguments",
+        "ordinary-helper-values",
+    ] {
         assert_marked(&fixture(name), ".no-mistakes.yml", &["src/use.mts"]);
     }
 }

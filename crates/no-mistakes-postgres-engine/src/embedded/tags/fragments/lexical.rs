@@ -5,6 +5,7 @@ use oxc_ast::ast::{
     BindingPattern, Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program,
     Statement, VariableDeclaration, VariableDeclarationKind,
 };
+mod evidence;
 mod properties;
 #[path = "lexical/read.rs"]
 mod read;
@@ -75,6 +76,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) offsets: FxHashMap<u32, u32>,
     pub(super) aliases: FxHashMap<Key, Vec<Key>>,
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
+    pub(super) related: FxHashSet<Binding>,
     pub(super) opaque: FxHashSet<Key>,
     pub(super) written: FxHashMap<Key, FxHashSet<String>>,
     pub(super) keys: FxHashSet<Key>,

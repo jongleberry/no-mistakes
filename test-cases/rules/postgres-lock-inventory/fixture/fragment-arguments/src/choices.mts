@@ -106,3 +106,13 @@ const nestedSource = { sibling: sql`FOR SHARE`, lock: 1 };
 const outer = { nestedSource };
 outer.nestedSource.lock = sql`FOR UPDATE`;
 export const WRITTEN_NESTED = nestedSource.lock;
+
+const computedPath = { sibling: sql`FOR SHARE`, nested: { order: 1 } };
+computedPath[key].order = sql`FOR UPDATE`;
+export const COMPUTED_PATH = computedPath.nested.order;
+
+const noSibling = { choice: identity(clauses) };
+export const RETURNED = noSibling.choice;
+const writeOnly = { nested: { order: 1 } };
+writeOnly[key].order = sql`FOR UPDATE`;
+export const WRITE_ONLY = writeOnly.nested.order;

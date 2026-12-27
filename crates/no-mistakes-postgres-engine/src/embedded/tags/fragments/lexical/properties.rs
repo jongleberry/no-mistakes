@@ -8,15 +8,23 @@ impl FragmentBindings {
     // and are not themselves aliases of the source object.
     pub(in crate::embedded::tags::fragments) fn invalidate(
         &mut self,
-        mut pending: Vec<(Key, Option<String>)>,
+        mut pending: Vec<(Key, Option<String>, Option<Binding>)>,
+        links: &mut Vec<(Binding, Binding)>,
     ) {
         let mut seen = crate::fx::FxHashSet::default();
-        while let Some((key, name)) = pending.pop() {
-            if !seen.insert((key.clone(), name.clone())) {
+        while let Some((key, name, value)) = pending.pop() {
+            if let Some(source) = &value {
+                links.push((source.clone(), key.1.clone()));
+            }
+            if !seen.insert((key.clone(), name.clone(), value.clone())) {
                 continue;
             }
             if let Some(aliases) = self.aliases.get(&key) {
-                pending.extend(aliases.iter().map(|source| (source.clone(), name.clone())));
+                pending.extend(
+                    aliases
+                        .iter()
+                        .map(|source| (source.clone(), name.clone(), value.clone())),
+                );
             }
             if let Binding::Property(parent, property) = &key.1 {
                 let owner = (key.0, parent.as_ref().clone());
@@ -25,11 +33,11 @@ impl FragmentBindings {
                     remaining: 256,
                 };
                 if let Some(Some(source)) = search.field(&owner, property, false) {
-                    pending.push((source, name.clone()));
+                    pending.push((source, name.clone(), value.clone()));
                 }
             }
         }
-        for (key, name) in seen {
+        for (key, name, _) in seen {
             if let Some(name) = name {
                 self.written.entry(key).or_default().insert(name);
             } else {
@@ -46,9 +54,10 @@ impl FragmentBindings {
             facts: self,
             remaining: 256,
         };
-        // Only the holder check treats an uncertain selection as a possible
-        // fragment. Exact-tag recovery still gets to prove scalar defaults.
-        search.check(&key, descendants).unwrap_or(descendants)
+        // Losing the precise path matters only for a possible fragment source.
+        search
+            .check(&key, descendants)
+            .unwrap_or_else(|| descendants && self.related.contains(key.1.root()))
     }
 }
 
@@ -82,10 +91,7 @@ impl Search<'_> {
             return None;
         }
         for source in self.facts.aliases.get(key).into_iter().flatten() {
-            let mut root = &source.1;
-            while let Binding::Property(parent, _) = root {
-                root = parent;
-            }
+            let root = source.1.root();
             if self.facts.imported.contains(root) || self.facts.parameters.contains(root) {
                 return None;
             }
@@ -112,6 +118,7 @@ impl Search<'_> {
     fn field(&mut self, key: &Key, name: &str, required: bool) -> Option<Option<Key>> {
         self.step()?;
         if self.facts.opaque.contains(key)
+            || self.facts.opaque.contains(&(key.0, key.1.root().clone()))
             || self
                 .facts
                 .written

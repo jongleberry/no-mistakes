@@ -62,3 +62,10 @@ export function viaDynamic() { return sql`SELECT id FROM members ${VIA_DYNAMIC}`
 
 import { WRITTEN_NESTED } from "./choices.mts";
 export function writtenNested() { return sql`SELECT id FROM members ${WRITTEN_NESTED}`; }
+
+import { COMPUTED_PATH } from "./choices.mts";
+export function computedPath() { return sql`SELECT id FROM members ${COMPUTED_PATH}`; }
+
+import { RETURNED, WRITE_ONLY } from "./choices.mts";
+export function returned() { return sql`SELECT id FROM members ${RETURNED.lock}`; }
+export function writeOnly() { return sql`SELECT id FROM members ${WRITE_ONLY}`; }

@@ -10,6 +10,7 @@ impl Collector<'_> {
     // Exact fragment dependencies alone cannot describe an object that
     // contains a fragment. Retain every possible holder of the result.
     pub(super) fn record_sources(&mut self, key: &Key, init: &Expression<'_>) {
+        self.operand_sources(key, unwrap_ts_wrappers(init));
         match unwrap_ts_wrappers(init) {
             Expression::ArrayExpression(array) => {
                 let source = (false, Binding::Literal(array.span.start));
@@ -55,6 +56,9 @@ impl Collector<'_> {
                                     | Expression::YieldExpression(_)
                                     | Expression::AssignmentExpression(_)
                             ) {
+                                if let Some(read) = Read::base(value) {
+                                    self.links.push((self.bindings.key(&read).1, key.1.clone()));
+                                }
                                 self.bindings.opaque.insert(key.clone());
                             }
                             return;
@@ -126,12 +130,14 @@ impl Collector<'_> {
             let Some(name) = property_key_name(&property.key) else {
                 // Like an unknown spread, a dynamic key can supply or replace
                 // any property except one written later in the literal.
+                self.possible_source(key, &property.value);
                 fields.push(Field::Spread(None));
                 continue;
             };
             if name == "__proto__" && !property.shorthand && !property.key.is_computed() {
                 // Inherited fields are unknown, but every own field wins,
                 // including those written before the prototype initializer.
+                self.possible_source(key, &property.value);
                 fields.insert(0, Field::Spread(None));
                 continue;
             }

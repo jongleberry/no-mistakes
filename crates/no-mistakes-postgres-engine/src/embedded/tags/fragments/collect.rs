@@ -31,11 +31,15 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         helper_names: crate::fx::FxHashMap::default(),
         return_targets: Vec::new(),
         writes: Vec::new(),
+        links: Vec::new(),
+        write_source: None,
     };
     collector.bindings.collect_imported(program);
     collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
-    collector.bindings.invalidate(collector.writes);
+    collector
+        .bindings
+        .invalidate(collector.writes, &mut collector.links);
     collector.bindings.finish_captures();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
@@ -47,6 +51,7 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
             }
         }
     }
+    collector.bindings.index_evidence(collector.links);
     collector.bindings
 }
 
@@ -57,7 +62,9 @@ struct Collector<'t> {
     dependents: FxHashMap<Key, Vec<Key>>,
     helper_names: FxHashMap<u32, Binding>,
     return_targets: Vec<Option<Key>>,
-    writes: Vec<(Key, Option<String>)>,
+    writes: Vec<(Key, Option<String>, Option<Binding>)>,
+    write_source: Option<Binding>,
+    links: Vec<(Binding, Binding)>,
 }
 
 impl Collector<'_> {
@@ -131,15 +138,12 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assignment.left {
-            self.binding(
-                self.bindings.binding(ident.name.as_str(), ident.span.start),
-                &assignment.right,
-            );
-            self.visit_expression(&assignment.right);
-        } else {
-            walk::walk_assignment_expression(self, assignment);
+        if let Some(source) = self.assignment_source(assignment) {
+            let previous = self.write_source.replace(source);
+            self.visit_assignment_target(&assignment.left);
+            self.write_source = previous;
         }
+        self.visit_expression(&assignment.right);
     }
 
     // Destructuring and loop targets have no single initializer to record.

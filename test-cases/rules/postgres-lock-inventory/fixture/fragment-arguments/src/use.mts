@@ -101,3 +101,14 @@ import { writtenNested } from "./helpers.mts";
 export async function afterNestedWrite() {
   await query(writtenNested()); // GAP
 }
+
+import { computedPath } from "./helpers.mts";
+export async function afterComputedWrite() {
+  await query(computedPath()); // GAP
+}
+
+import { returned, writeOnly } from "./helpers.mts";
+export async function noSibling() {
+  await query(returned()); // GAP
+  await query(writeOnly()); // GAP
+}

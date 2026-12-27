@@ -6,14 +6,66 @@ use no_mistakes_ts_facts::ast::{for_each_bound_identifier, property_key_name};
 use oxc_span::GetSpan;
 
 impl Collector<'_> {
+    pub(super) fn assignment_source(
+        &mut self,
+        assignment: &super::AssignmentExpression<'_>,
+    ) -> Option<Binding> {
+        if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assignment.left {
+            self.binding(
+                self.bindings.binding(ident.name.as_str(), ident.span.start),
+                &assignment.right,
+            );
+            return None;
+        }
+        let source = Binding::Literal(assignment.left.span().start);
+        self.record((false, source.clone()), &assignment.right);
+        Some(source)
+    }
+
+    // Keep a link to possible inputs for results that cannot be projected.
+    // An input is evidence only if a fragment or import reaches it.
+    pub(super) fn operand_sources(&mut self, target: &super::Key, value: &Expression<'_>) {
+        let arguments = match value {
+            Expression::CallExpression(call) => {
+                if let Some(read) = Read::base(&call.callee) {
+                    self.links
+                        .push((self.bindings.key(&read).1, target.1.clone()));
+                }
+                &call.arguments
+            }
+            Expression::NewExpression(new) => &new.arguments,
+            Expression::AwaitExpression(awaited) => {
+                return self.possible_source(target, &awaited.argument)
+            }
+            _ => return,
+        };
+        for argument in arguments {
+            if let Some(expr) = argument.as_expression() {
+                self.possible_source(target, expr);
+            }
+        }
+    }
+
+    pub(super) fn possible_source(&mut self, target: &super::Key, value: &Expression<'_>) {
+        let source = Binding::Literal(value.span().start);
+        self.record((false, source.clone()), value);
+        self.links.push((source, target.1.clone()));
+    }
+
     pub(super) fn record_write(&mut self, target: &AssignmentTarget<'_>) {
         if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
             self.assigned(id);
         } else if let Some(member) = target.as_member_expression() {
             if let Some(read) = Read::of(member.object()) {
                 let name = member.static_property_name().and_then(|name| name.as_str());
+                self.writes.push((
+                    self.bindings.key(&read),
+                    name.map(str::to_owned),
+                    self.write_source.clone(),
+                ));
+            } else if let Some(read) = Read::base(member.object()) {
                 self.writes
-                    .push((self.bindings.key(&read), name.map(str::to_owned)));
+                    .push((self.bindings.key(&read), None, self.write_source.clone()));
             }
         }
     }
@@ -45,6 +97,9 @@ impl Collector<'_> {
 
     pub(super) fn assigned(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) {
         let binding = self.bindings.binding(id.name.as_str(), id.span.start);
+        if let Some(source) = &self.write_source {
+            self.links.push((source.clone(), binding.clone()));
+        }
         self.bindings.opaque.insert((false, binding.clone()));
         self.bindings.opaque.insert((true, binding));
     }
@@ -82,11 +137,11 @@ impl Collector<'_> {
                     if let Some(name) = property_key_name(&prop.key) {
                         self.project(&prop.value, source.clone().property(&name));
                     } else {
-                        self.unknown_pattern(&prop.value);
+                        self.unknown_pattern(&prop.value, &source);
                     }
                 }
                 if let Some(rest) = &object.rest {
-                    self.unknown_pattern(&rest.argument);
+                    self.unknown_pattern(&rest.argument, &source);
                 }
             }
             BindingPattern::ArrayPattern(array) => {
@@ -96,15 +151,16 @@ impl Collector<'_> {
                     }
                 }
                 if let Some(rest) = &array.rest {
-                    self.unknown_pattern(&rest.argument);
+                    self.unknown_pattern(&rest.argument, &source);
                 }
             }
         }
     }
 
-    fn unknown_pattern(&mut self, pattern: &BindingPattern<'_>) {
+    fn unknown_pattern(&mut self, pattern: &BindingPattern<'_>, source: &Binding) {
         for_each_bound_identifier(pattern, &mut |id| {
             let target = self.bindings.declaration(id.span.start);
+            self.links.push((source.clone(), target.clone()));
             self.bindings.opaque.insert((false, target));
         });
     }

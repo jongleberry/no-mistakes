@@ -79,6 +79,11 @@ pub(super) fn collect<'a>(
         semantic: &built.semantic,
         tags,
         imports: OnceCell::new(),
+        writes: if tags.iter().any(|tag| tag.name.contains('.')) {
+            crate::query_annotation::trust::tag_writes(program)
+        } else {
+            HashSet::new()
+        },
     };
     let mut units = Units::default();
     let mut memo = fragments::FragmentMemo::default();

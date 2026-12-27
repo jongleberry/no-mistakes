@@ -8,7 +8,12 @@ no-mistakes fetches /users web/app/users/page.tsx --format md
 ```
 
 Use this to understand page-to-API coupling and route ownership without running
-Next.js. Unproven fetch URLs are still reported. A non-literal argument other
+Next.js. Unproven fetch URLs are still reported. For `fetch(PATH)`, a local or
+imported `const` initialized with a string, a template without substitutions,
+or a sum of string literals gives the URL in `path` and keeps `PATH` in
+`rawPath`. Renamed imports, named re-exports and a barrel consisting solely
+of one `export *` are supported. Reading the value through a barrel does
+not add calls from the re-exported module. An unresolved argument other
 than a static `new Request(...)` (inline or unescaped local `const`) uses
 `path` `"dynamic"`. A template uses its text and is marked dynamic when it
 contains expressions. Those calls also appear in `unsupported` with `reason`
@@ -22,7 +27,14 @@ URL strings and `URL` objects stay `GET`.
 
 A page's fetches include those of the modules it imports and renders or calls. A
 module is followed whole: importing one helper lists every call the module can
-reach through `import` statements. A route lists each call site once for each
+reach through `import` statements. Rendering `<Card />` with
+`const Card = lazy(() => import("./Card"))` also follows the fixed module.
+This includes `React.lazy` and named exports selected by
+`.then(m => ({ default: m.Card }))`. An imported JSX tag follows the named
+or default lazy export, including renamed imports and re-exports. The
+loader's path resolves from its declaration file, and a `"use client"`
+boundary there applies to the component. An unused lazy binding or a computed
+import does not add the module. A route lists each call site once for each
 side it runs on, however many imported modules lead to it. A `"use client"` or
 `"use server"` file runs on one side, so a page and a client component that
 both import it list that call once. A file with no directive runs on the side

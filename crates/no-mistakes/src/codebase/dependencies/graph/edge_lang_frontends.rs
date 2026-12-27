@@ -2,6 +2,7 @@ use crate::codebase::lang_frontends::{
     scan_kafka_file, topic_identity, LangFactMap, LangFileFacts, LangFrontendConfig, RustMembers,
 };
 include!("rust_symbol_edges.rs");
+include!("php_edges.rs");
 struct FrontendEdgeFlags<'a> {
     resources: &'a [PathBuf],
     symbols: bool,
@@ -101,17 +102,7 @@ fn collect_language_frontend_edges(
             interner,
             correspondence_facts,
         );
-        if !facts.php.files.is_empty() {
-            emit_parsed_subject_edges(&facts.php, facts.php_subjects(), EdgeKind::PhpReference, &mut edges, interner);
-        }
-        emit_lang_edges(
-            &facts.php,
-            EdgeKind::PhpUse,
-            EdgeKind::PhpUse,
-            &mut edges,
-            interner,
-            correspondence_facts,
-        );
+        emit_php_edges(&facts, &mut edges, interner, correspondence_facts);
         emit_package_edges(&facts.php, EdgeKind::PhpPackage, &mut edges, interner);
         emit_lang_edges(
             &facts.java,

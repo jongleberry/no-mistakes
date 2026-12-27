@@ -1,0 +1,34 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "rust_module_reexport": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/tools/plant.rs",
+          "line": 2,
+          "message": "production export `unused` is imported only by configured tests or test helpers; move it into a configured test-helper root or remove its export. Production APIs should serve production code",
+          "rule": "production-exports-only-used-by-tests",
+          "sourceLine": "pub fn unused() {}",
+          "target": "unused"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "production-exports-only-used-by-tests"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

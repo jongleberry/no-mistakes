@@ -1,9 +1,9 @@
 use super::parse::{ParsedRustFile, RustUse};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
-use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_mod_path};
+use super::resolve_paths::{extend_mod, follow_all_visited, is_local_or_ws_path, resolve_mod_path};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(super) fn index_reexports(
@@ -72,4 +72,26 @@ fn unresolved_reexport(
         format!("unresolved Rust re-export `pub use {path}`"),
     ));
     idx.broken_crates.insert(cur_mod.crate_dir.clone());
+}
+
+/// A module alias has no item declaration. Follow the same re-export edges
+/// as an item, but stop at module identities and retain every cfg alternative.
+pub(super) fn imported_modules(
+    cur: &ModKey,
+    segs: &[String],
+    ws: &OrdinaryWorkspace,
+    idx: &ModIndex,
+) -> Vec<ModKey> {
+    if let Some(direct) = resolve_mod_path(cur, segs, ws, idx) { return vec![direct]; }
+    let Some((name, parent)) = segs.split_last() else { return Vec::new() };
+    let Some(module) = resolve_mod_path(cur, parent, ws, idx) else { return Vec::new() };
+    let key = DeclKey { module, name: name.clone() };
+    let mut modules = Vec::new();
+    follow_all_visited(key, false, idx, &mut HashSet::new(), &mut |key, _| {
+        let child = extend_mod(&key.module, std::slice::from_ref(&key.name));
+        if !idx.known_mods.contains(&child) { return false; }
+        modules.push(child);
+        true
+    });
+    modules
 }

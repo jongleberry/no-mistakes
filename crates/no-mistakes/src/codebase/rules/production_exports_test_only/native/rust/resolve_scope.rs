@@ -3,6 +3,7 @@ use super::parse_bindings::{LocalShadow, RustNs};
 use super::resolve_exports::{module_exports, ModuleExports};
 use super::resolve_index::{DeclKey, ModIndex, ModKey};
 use super::resolve_paths::{extend_mod, is_local_or_ws_path, resolve_item_path_all, resolve_mod_path, ScopedMap};
+use super::resolve_reexports::imported_modules;
 use super::resolve_scope_pat::{collect_explicit, collect_globs};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use std::collections::{HashMap, HashSet};
@@ -106,7 +107,7 @@ impl FileScopes {
                 let entry = ScopedBinding { binding: ExplicitBinding::Decl(decl_key), is_cfg_gated: u.is_cfg_gated };
                 push_ns_binding(map, (&u.mod_path, &u.scope, &local), ns, entry);
             }
-            if let Some(target_mod) = resolve_mod_path(&cur_mod, &u.segments, ws, idx) {
+            for target_mod in imported_modules(&cur_mod, &u.segments, ws, idx) {
                 resolved_any = true;
                 let mod_map = if is_test { &mut scopes.test_mod_aliases } else { &mut scopes.prod_mod_aliases };
                 let list = mod_map.entry((u.mod_path.clone(), u.scope.clone(), local.clone())).or_default();

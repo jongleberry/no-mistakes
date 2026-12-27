@@ -77,7 +77,11 @@ pub(super) fn resolve_item_path_all(
 pub(super) fn follow_reexports_all(key: DeclKey, idx: &ModIndex) -> Vec<(DeclKey, bool)> {
     let mut out = Vec::new();
     let mut visited = HashSet::new();
-    follow_all_visited(key, false, idx, &mut visited, &mut out);
+    follow_all_visited(key, false, idx, &mut visited, &mut |key, cfg| {
+        let Some((_, decl)) = idx.decls.get(key) else { return false };
+        push_decl_cfg(&mut out, key.clone(), cfg || decl.is_cfg_gated);
+        !decl.is_cfg_gated
+    });
     out
 }
 
@@ -90,27 +94,21 @@ fn push_decl_cfg(out: &mut Vec<(DeclKey, bool)>, dk: DeclKey, cfg: bool) {
 }
 
 /// `visited` tracks `(DeclKey, path_cfg)` so glob re-export cycles terminate.
-fn follow_all_visited(
+pub(super) fn follow_all_visited(
     key: DeclKey,
     path_cfg: bool,
     idx: &ModIndex,
     visited: &mut HashSet<(DeclKey, bool)>,
-    out: &mut Vec<(DeclKey, bool)>,
+    visit: &mut impl FnMut(&DeclKey, bool) -> bool,
 ) {
     if !visited.insert((key.clone(), path_cfg)) {
         return;
     }
-    let mut has_uncond_direct = false;
-    if let Some((_, decl)) = idx.decls.get(&key) {
-        push_decl_cfg(out, key.clone(), path_cfg || decl.is_cfg_gated);
-        if !decl.is_cfg_gated {
-            has_uncond_direct = true;
-        }
-    }
+    let mut has_uncond_direct = visit(&key, path_cfg);
     if let Some(targets) = idx.reexports.get(&key) {
         for (target_mod, target_name, re_cfg) in targets {
             let next = DeclKey { module: target_mod.clone(), name: target_name.clone() };
-            follow_all_visited(next, path_cfg || *re_cfg, idx, visited, out);
+            follow_all_visited(next, path_cfg || *re_cfg, idx, visited, visit);
             if !*re_cfg {
                 has_uncond_direct = true;
             }
@@ -120,7 +118,7 @@ fn follow_all_visited(
         if let Some(globs) = idx.glob_reexports.get(&key.module) {
             for (target_mod, glob_cfg) in globs {
                 let next = DeclKey { module: target_mod.clone(), name: key.name.clone() };
-                follow_all_visited(next, path_cfg || *glob_cfg, idx, visited, out);
+                follow_all_visited(next, path_cfg || *glob_cfg, idx, visited, visit);
             }
         }
     }

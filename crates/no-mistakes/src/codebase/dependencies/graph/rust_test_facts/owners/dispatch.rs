@@ -34,7 +34,10 @@ pub(super) fn check<'a>(
     let mut writers = PathSet::default();
     let mut formatters = PathSet::default();
     for (_, owner, source) in attached.clone() {
-        if source.formatting.implicit_argument && !implicit.contains(owner) {
+        // A helper can dispatch to a trait implementation in another file
+        // without naming it. This includes operators, coercions and Drop.
+        // An opaque item can generate such an implementation too.
+        if (source.has_trait_impl || source.opaque_item) && !implicit.contains(owner) {
             implicit.extend(graph.transitive_dependents(owner));
         }
         if source.formatting.formatter && !formatters.contains(owner) {

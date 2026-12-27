@@ -1,8 +1,8 @@
 use super::super::checker::{check_dynamic_import, DynamicCheckContext};
 use super::super::{ast, config, reachable, RULE_ID};
-use no_mistakes_rule_kernel::finding::RuleFinding;
 use super::{
-    imported_helpers, matching_test_files_with_filter, resolve_mock_specifiers, setup_mocks,
+    imported_helpers, imported_helpers::resolve_mock_specifiers, matching_test_files_with_filter,
+    setup_mocks,
 };
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::ts_resolver::{ImportResolver, TsConfig};
@@ -10,6 +10,7 @@ use crate::codebase::ts_source::{has_disable_comment, has_disable_file_comment};
 use crate::config::v2::NoMistakesConfig;
 use anyhow::{Context, Result};
 use dashmap::DashMap;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use setup_mocks::{precompute_setup_mock_map, setup_mocks, SetupMockRequest};
 use std::collections::HashSet;
 use std::path::{Path, PathBuf};
@@ -49,8 +50,10 @@ pub(crate) fn check_inner(
         }
         let facts = ast::extract(&file, &source)?;
         let rel_path = crate::codebase::ts_source::relative_slash_path(root, &file);
-        let contexts =
-            config::setup_contexts_for_test_precomputed(&rel_path, setup_data, selected_runners);
+        let contexts = config::executions(&rel_path, setup_data, selected_runners)
+            .into_iter()
+            .map(|execution| execution.files)
+            .collect::<Vec<_>>();
         tests.push((file, source, facts, contexts));
     }
     let context_mocks = setup_mocks::precompute_contexts(
@@ -87,6 +90,7 @@ pub(crate) fn check_inner(
                 &mocks,
             )?);
             let mut check_context = DynamicCheckContext {
+                runtime: None,
                 root,
                 file: &file,
                 resolver: &resolver,
@@ -105,6 +109,7 @@ pub(crate) fn check_inner(
             }
             let reachable = reachable::test_api::collect(
                 reachable::ReachableContext {
+                    runtime: None,
                     named_roots: &[],
                     root,
                     config,

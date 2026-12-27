@@ -5,6 +5,7 @@ use oxc_ast::ast::{Argument, Expression, Program};
 use oxc_span::GetSpan;
 
 mod alternatives;
+mod arguments;
 mod changes;
 mod choices;
 mod combinations;
@@ -41,12 +42,12 @@ impl<'ast> Collector<'_, 'ast> {
                 self.vitest_projects(projects);
             } else {
                 let configs = self.exported_configs(export.as_ref(), Runner::Vitest);
-                self.vitest_config(&configs);
+                self.config_with_argument(export.as_ref(), &configs, Runner::Vitest);
             }
         }
         if demand.playwright_config {
             let configs = self.exported_configs(export.as_ref(), Runner::Playwright);
-            self.playwright_config(&configs);
+            self.config_with_argument(export.as_ref(), &configs, Runner::Playwright);
         }
     }
 

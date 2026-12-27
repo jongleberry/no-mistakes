@@ -2,6 +2,12 @@ use clap::CommandFactory;
 use no_mistakes::cli_entry::Cli;
 use std::process::ExitCode;
 
+// Register only in the executable. Library and Node consumers own their allocator.
+#[cfg(feature = "cli-jemalloc")]
+#[global_allocator]
+static ALLOCATOR: no_mistakes_invocation::platform::CliAllocator =
+    no_mistakes_invocation::platform::CliAllocator;
+
 pub(crate) fn cli_command() -> clap::Command {
     Cli::command()
 }
@@ -36,3 +42,23 @@ mod impacted_checks_args_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
 #[path = "main/help_text_tests.rs"]
 mod help_text_tests;
+
+#[cfg(all(test, feature = "cli-jemalloc"))]
+#[test]
+fn cli_allocator_preserves_aligned_data_grown_and_released_across_workers() {
+    #[repr(align(128))]
+    struct Entry(usize);
+
+    let mut records = vec![Entry(0)];
+    let records = std::thread::spawn(move || {
+        records.extend((1..4096).map(Entry));
+        records
+    })
+    .join()
+    .expect("worker should grow the caller's allocation");
+    assert!(records.as_ptr().is_aligned());
+    assert!(records
+        .iter()
+        .enumerate()
+        .all(|(index, entry)| entry.0 == index));
+}

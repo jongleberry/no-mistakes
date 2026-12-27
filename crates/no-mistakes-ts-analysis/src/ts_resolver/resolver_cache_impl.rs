@@ -44,6 +44,7 @@ impl ImportResolver<'_> {
             let workspace_recognized = workspace_target.is_some()
                 || workspace.recognizes_specifier_from(specifier, importing_file);
             ImportClassification {
+                possible_target: None,
                 resolver_target,
                 workspace_target,
                 workspace_recognized,

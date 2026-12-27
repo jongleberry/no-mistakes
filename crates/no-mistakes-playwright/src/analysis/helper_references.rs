@@ -13,6 +13,7 @@ pub struct SelectorHelperReference {
 
 #[derive(Default)]
 pub struct TestFileAnalysis {
+    pub uncertain_next_visit: bool,
     pub edges: Vec<Edge>,
     pub possible_edges: Vec<Edge>,
     pub helper_references: Vec<SelectorHelperReferenceWithValue>,

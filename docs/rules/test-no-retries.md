@@ -77,7 +77,12 @@ each form next to one that is clean. For `projects`, the rule also follows a
 named or default import through static re-exports to an unchanged `const` array
 in a module of the repository, as the
 [imported project list cases](../../test-cases/rules/test-no-retries/fixture/imported-projects)
-show. If it cannot establish whether a receiver
+show. The rule also follows imported project objects in the list. For example,
+an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
+reported at its definition under the default limit. An exported config wrapped
+in an imported function that only returns its single parameter is judged by
+the argument. A wrapper that changes the config or has multiple returns stays
+unanalyzable. If it cannot establish whether a receiver
 is a Playwright test, the report can mark the analysis incomplete.
 Reruns inside external scripts can escape detection.
 

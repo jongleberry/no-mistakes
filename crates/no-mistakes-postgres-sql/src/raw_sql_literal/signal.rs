@@ -10,11 +10,15 @@ use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, Word};
 
 pub(super) fn has_sql_signal(stmt: &Statement, slice: &StatementSlice<'_>) -> bool {
+    let fromless = matches!(stmt, Statement::Query(query)
+        if matches!(query.body.as_ref(), SetExpr::Select(select) if select.from.is_empty()));
+    has_command_signal(slice, fromless)
+}
+
+pub(super) fn has_command_signal(slice: &StatementSlice<'_>, fromless: bool) -> bool {
     if slice.terminated || slice.has_comment {
         return true;
     }
-    let fromless = matches!(stmt, Statement::Query(query)
-        if matches!(query.body.as_ref(), SetExpr::Select(select) if select.from.is_empty()));
     let mut words = Vec::new();
     for (idx, token) in slice.tokens.iter().enumerate() {
         match &token.token {
@@ -111,7 +115,7 @@ fn second_words(verb: &str) -> &'static [&'static str] {
         "lock" => &["table"],
         "release" => &["savepoint"],
         "deallocate" => &["prepare"],
-        "vacuum" => &["full", "freeze", "verbose"],
+        "vacuum" => &["full", "freeze", "verbose", "analyze", "analyse"],
         "analyze" => &["table", "verbose"],
         "begin" | "start" | "commit" | "rollback" | "end" | "abort" => &[
             "transaction",

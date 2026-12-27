@@ -1,0 +1,15 @@
+import { Hono } from "hono";
+import { users, createRouter } from "./users.ts";
+import { api } from "./bridge.ts";
+const app = new Hono();
+const show = c => c.text("ok");
+const auth = { required: async (_, next) => next(), path: "/hidden" };
+app.use(auth.required).post(show);
+app.get(auth.path).patch(show);
+app.route("/users", users);
+app.route("/api", api);
+const local = createRouter();
+local.get("/here", show);
+app.route("/local", local);
+app.route("/missing", auth);
+app.route("/other", api);

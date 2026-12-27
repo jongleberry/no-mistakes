@@ -1,7 +1,7 @@
 use super::super::{bindings::Runner, Collector};
 use super::choices::Choices;
 use super::combinations::Configs;
-use super::layers::{Config, Layer};
+use super::layers::{Config, Layer, Source};
 use super::project_list::ProjectList;
 use super::unread::Unread;
 use crate::test_reliability::Position;
@@ -24,8 +24,12 @@ impl<'ast> Collector<'_, 'ast> {
         runner: Runner,
     ) -> Vec<(Option<String>, Configs<'ast>)> {
         let mut merged = Vec::new();
-        for part in self.config_parts(config, "projects") {
-            let projects = self.layer_projects(&part.survival, &part.layer, runner);
+        let mut parts = self.config_parts(config, "projects").into_iter().peekable();
+        while let Some(part) = parts.next() {
+            let mut projects = self.layer_projects(&part.survival, &part.layer, runner);
+            if parts.peek().is_some() {
+                defer_overridable_imports(&mut projects);
+            }
             self.merge_layer_projects(
                 &mut merged,
                 projects,
@@ -120,5 +124,19 @@ impl<'ast> Collector<'_, 'ast> {
             }
         }
         groups
+    }
+}
+
+/// A later Playwright layer can replace retries by project name. An import
+/// has no name yet, so its isolated findings cannot decide the merged count.
+fn defer_overridable_imports(projects: &mut [Configs<'_>]) {
+    for config in projects.iter_mut().flat_map(|project| &mut project.0) {
+        for layer in &mut config.layers {
+            if let Source::Unread(unread) = &mut layer.source {
+                if matches!(unread.position, Position::Project | Position::Projects) {
+                    *unread = Unread::at(unread.span);
+                }
+            }
+        }
     }
 }

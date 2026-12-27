@@ -7,7 +7,7 @@ use no_mistakes_rule_kernel::validate_options::{invalid, option};
 /// config or any auto-discovered fragment. Validation only proves that the
 /// comparison can run (a base was given and it has a merge base with HEAD);
 /// the rule reads the base files once and fails the run if one is unreadable.
-pub(super) fn validate(rule: &RuleDef, context: &ValidationContext<'_>) -> Result<()> {
+pub fn validate(rule: &RuleDef, context: &ValidationContext<'_>) -> Result<()> {
     let Some(base) = context
         .config
         .allow_shrink_base

@@ -7,7 +7,6 @@ use super::types::{
 use crate::facts::paths::relative_string;
 use crate::facts::test_file_occurrences::TestFileOccurrences;
 use crate::playwright_tests::{TestOccurrence, TestOccurrenceScope, TestStatus};
-use crate::url::normalize_url;
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -17,8 +16,6 @@ pub fn analyze_prepared_test_occurrences(
     context: &TestAnalysisContext<'_>,
     occurrences: &TestFileOccurrences,
 ) -> TestFileAnalysis {
-    // Legacy route-graph callers only consume direct edges. The full pipeline
-    // appends text edges later with its one shared app-text index.
     analyze_direct_test_occurrences(test_file, context, occurrences)
 }
 
@@ -29,7 +26,7 @@ pub fn analyze_direct_test_occurrences(
 ) -> TestFileAnalysis {
     let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
     let mut urls = SettingUses::new(test_file, &rel_test_file, "baseURL");
-    let mut edges = route_edges(
+    let (mut edges, uncertain_next_visit) = route_edges(
         test_file,
         context,
         &rel_test_file,
@@ -72,11 +69,11 @@ pub fn analyze_direct_test_occurrences(
         possible_edges: Vec::new(),
         helper_references,
         browser_setting_uses,
+        uncertain_next_visit,
     }
 }
 
-/// Link the URLs a spec opens through the code it uses. The spec itself holds no
-/// call to point at, so these edges name no test and no line.
+/// Helper visits have no test or line in the spec.
 pub fn reached_route_edges(
     test_file: &DiscoveredTestFile,
     context: &TestAnalysisContext<'_>,
@@ -94,11 +91,10 @@ pub fn reached_route_edges(
             line: 0,
         })
         .collect();
-    route_edges(test_file, context, &rel_test_file, &urls, |_| ())
+    route_edges(test_file, context, &rel_test_file, &urls, |_| ()).0
 }
 
-/// The absolute URLs a spec opens, itself or through the code it uses, that match
-/// nothing because `baseURL` could not be read.
+/// Absolute visits lost to an unreadable base URL.
 pub fn reached_setting_uses(
     test_file: &DiscoveredTestFile,
     context: &TestAnalysisContext<'_>,
@@ -107,11 +103,12 @@ pub fn reached_setting_uses(
     let rel_test_file = Arc::new(relative_string(context.root, &test_file.path));
     let base_urls = test_file.base_urls();
     let mut uses = SettingUses::new(test_file, &rel_test_file, "baseURL");
+    let routes = context.route_index;
     for (url, file, line) in absolute {
-        if normalize_url(url, &base_urls).is_none() {
+        if routes.normalize_visit(url, &base_urls).is_none() {
             let file =
                 (*file != test_file.path).then(|| Arc::new(relative_string(context.root, file)));
-            uses.record_url(context.route_index, file.as_ref(), *line, url);
+            uses.record_url(routes, file.as_ref(), *line, url);
         }
     }
     uses.into_uses()
@@ -123,7 +120,9 @@ fn route_edges(
     rel_test_file: &Arc<String>,
     urls: &[TestOccurrence<String>],
     mut on_unknown_origin: impl FnMut(&TestOccurrence<String>),
-) -> Vec<Edge> {
+) -> (Vec<Edge>, bool) {
+    let routes = context.route_index;
+    let mut uncertain = false;
     let base_urls = test_file.base_urls();
     let mut edges = Vec::new();
     for raw_url in urls {
@@ -132,11 +131,11 @@ fn route_edges(
         {
             continue;
         }
-        let Some(url) = normalize_url(&raw_url.value, &base_urls) else {
+        let Some(url) = routes.normalize_visit(&raw_url.value, &base_urls) else {
             on_unknown_origin(raw_url);
             continue;
         };
-        let matching_routes = context.route_index.matching(&url);
+        let matching_routes = routes.visit_matches(&url, &mut uncertain);
         let Some(best_specificity) = matching_routes
             .iter()
             .map(|route| route_specificity(&route.segments))
@@ -164,7 +163,7 @@ fn route_edges(
                 }),
         );
     }
-    edges
+    (edges, uncertain)
 }
 
 fn selector_edges(

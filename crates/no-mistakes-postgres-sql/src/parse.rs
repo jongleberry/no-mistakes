@@ -25,7 +25,7 @@ mod lenient;
 pub(crate) use lenient::{
     attribute, col_id, extension_has_version, foreign_server_schema_change,
     foreign_table_schema_move, last_statement_terminator, next_policy_chunk, policy_chunks,
-    procedural_values, ProceduralBodyState,
+    procedural_values, vacuum_chunks_are_valid, ProceduralBodyState,
 };
 mod lock_of_list;
 mod lock_strength;

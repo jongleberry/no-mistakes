@@ -13,6 +13,7 @@ mod coverage;
 mod cross_module;
 mod entrypoint_barrier;
 mod fragment_escape;
+mod parallel;
 mod part0;
 mod part1;
 mod part2;
@@ -32,23 +33,16 @@ pub(super) fn graph_rule_findings_with_session(
     request: GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
 ) -> Result<no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics> {
-    let canonical_graph_failed = session.is_some_and(|session| {
-        matches!(
-            session.check_prerequisite("codebase.canonical-graph"),
-            Some(crate::codebase::check_outcome::Prerequisite::Failed(_))
-        )
-    });
     let mut output = no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics::default();
     let mut correspondence_baselines = Baselines::default();
     let mut audit_baselines = true;
     // Built by the first rule that needs it, then lent to the others.
     let projection = OnceLock::new();
-    if session.is_some_and(|session| session.partial_checks_enabled()) {
+    if let Some(partial) = session.filter(|session| session.partial_checks_enabled()) {
+        let canonical_graph_failed = parallel::failed(partial, "codebase.canonical-graph");
         let production = "production-exports-only-used-by-tests";
         if rule_enabled(request.config, production)
-            && session.is_none_or(|session| {
-                !canonical_graph_failed || session.check_consumer_ready(production)
-            })
+            && (!canonical_graph_failed || partial.check_consumer_ready(production))
         {
             let config = request.config.scoped_for_rule_execution(production, None);
             collect_application(
@@ -62,14 +56,22 @@ pub(super) fn graph_rule_findings_with_session(
                 &projection,
             )?;
         }
-        for consumer in super::outcomes::GRAPH_CONSUMERS {
-            if *consumer == production || !request.config.rule_execution_selects(consumer) {
+        let mut consumers = super::outcomes::GRAPH_CONSUMERS.iter().copied().peekable();
+        while let Some(consumer) = consumers.next() {
+            if consumer == production || !request.config.rule_execution_selects(consumer) {
                 continue;
             }
             if canonical_graph_failed
-                && *consumer != crate::codebase::rules::POSTGRES_SQL_FRAGMENT_ESCAPE
-                && session.is_some_and(|session| !session.check_consumer_ready(consumer))
+                && consumer != crate::codebase::rules::POSTGRES_SQL_FRAGMENT_ESCAPE
+                && !partial.check_consumer_ready(consumer)
             {
+                continue;
+            }
+            if !canonical_graph_failed
+                && parallel::eligible(&request, partial, consumer, consumers.peek().copied())
+            {
+                output.append(parallel::collect(&request, partial, &projection)?);
+                consumers.next();
                 continue;
             }
             for (index, application) in request
@@ -80,22 +82,18 @@ pub(super) fn graph_rule_findings_with_session(
             {
                 let key =
                     crate::codebase::check_outcome::check_application_key(application, index + 1);
-                if matches!(
-                    session.and_then(|session| session.check_prerequisite(&key)),
-                    Some(crate::codebase::check_outcome::Prerequisite::Failed(_))
-                ) {
-                    audit_baselines &= *consumer != test_correspondence::RULE_ID;
+                if parallel::failed(partial, &key) {
+                    audit_baselines &= consumer != test_correspondence::RULE_ID;
                     continue;
                 }
                 let config = request
                     .config
                     .scoped_for_rule_execution(consumer, Some(vec![index + 1]));
-                let scoped = GraphRuleRequest {
-                    config: &config,
-                    ..request
-                };
                 collect_application(
-                    &scoped,
+                    &GraphRuleRequest {
+                        config: &config,
+                        ..request
+                    },
                     session,
                     &mut correspondence_baselines,
                     &mut output,

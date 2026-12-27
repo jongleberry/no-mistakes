@@ -1,3 +1,19 @@
+# .oxlintrc.allow-dynamic.json allow-dynamic-invalid.ts
+eslint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  5: Restricted API 'pkg/sub'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  6: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+oxlint
+  1: Restricted API 'pkg'. Use an allowed API instead.
+  2: Restricted API 'pkg'. Use an allowed API instead.
+  4: Restricted API 'pkg'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  5: Restricted API 'pkg/sub'. Use an allowed API instead. Use a static named import so the imported API can be checked.
+  6: Computed module specifier in import(). Write a static specifier so restricted modules can be checked.
+  7: Restricted API 'pkg'. Use an allowed API instead.
+
 # .oxlintrc.all-imports.json all-imports-invalid.ts
 eslint
   1: Restricted API 'pkg'. Use an allowed API instead.

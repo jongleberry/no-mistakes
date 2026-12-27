@@ -248,6 +248,54 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "target": "raw-sql-literal"
         },
         {
+          "file": "tests/prefix.test.ts",
+          "line": 10,
+          "message": "tests/prefix.test.ts:10: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(String.raw`${prefix} SELECT 2`);",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/prefix.test.ts",
+          "line": 11,
+          "message": "tests/prefix.test.ts:11: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(prefix + ' SELECT ' + '3');",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/prefix.test.ts",
+          "line": 6,
+          "message": "tests/prefix.test.ts:6: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query('BEGIN');",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/prefix.test.ts",
+          "line": 7,
+          "message": "tests/prefix.test.ts:7: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query('VACUUM ANALYZE records');",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/prefix.test.ts",
+          "line": 8,
+          "message": "tests/prefix.test.ts:8: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`${prefix} SELECT 1`);",
+          "target": "raw-sql-literal"
+        },
+        {
+          "file": "tests/prefix.test.ts",
+          "line": 9,
+          "message": "tests/prefix.test.ts:9: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "query(`  ${prefix} /* trace */ SELECT * FROM records WHERE id = ${id}`);",
+          "target": "raw-sql-literal"
+        },
+        {
           "file": "tests/short-prose.test.ts",
           "line": 126,
           "message": "tests/short-prose.test.ts:126: raw SQL literal is not allowed in files matching this rule; move SQL into a dedicated helper or exempt the call",

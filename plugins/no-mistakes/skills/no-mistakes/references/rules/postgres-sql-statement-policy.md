@@ -481,7 +481,9 @@ one string or template literal in included JS/TS/TSX files (excluding
 TypeScript type annotations, non-computed property keys, module specifiers, and
 JSX text children, which are treated as prose) using the project's PostgreSQL
 parser. Template interpolations (`${...}`) and non-literal `+` operands stand
-for one unknown value or identifier. Text that does not parse as one or more
+for one unknown value or identifier inside a statement. Leading interpolations
+and dynamic operands can supply comments, so a complete statement after them
+still counts, as in `` query(`${prefix} SELECT 1`) ``. Text that does not parse as one or more
 PostgreSQL statements stays quiet without an `unanalyzable` diagnostic (for a
 non-parsing `+` chain with dynamic operands, each operand is still checked so
 SQL literals inside calls such as `'x' + run('SELECT 1')` or standalone SQL
@@ -496,7 +498,8 @@ Only PostgreSQL statement variants are allowed. These stay quiet:
 - From-less `SELECT` projecting only bare identifiers or `*`, and
   parentheseless `CALL`.
 - Single bare words without `;` or SQL comments (`'end'`, `'begin'`,
-  `'commit'`).
+  `'commit'`), except for uppercase `BEGIN`, `COMMIT`, `ROLLBACK`, `VACUUM`, and
+  `ANALYZE`.
 - `SHOW` and `RESET` whose parameter is not a plausible PostgreSQL setting: a
   name with `_` or `.`, `ALL`, a one-word setting (`autovacuum`, `bonjour`,
   `datestyle`, `fsync`, `geqo`, `intervalstyle`, `jit`, `port`, `role`,

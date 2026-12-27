@@ -1,6 +1,6 @@
 use super::lex::{assignment, command_words, Lexer, Shell};
 
-pub const RULE_ID: &str = "zsh-readonly-parameter";
+pub use no_mistakes_actions_engine::ids::ZSH_READONLY_PARAMETER as RULE_ID;
 
 #[must_use]
 pub fn has_shebang(source: &str) -> bool {

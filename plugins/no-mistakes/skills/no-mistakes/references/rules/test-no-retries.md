@@ -109,6 +109,12 @@ and Playwright projects with the same name are one project. For `projects`, the
 rule also follows a named or default import, including through static
 re-exports, to an unchanged `const` array in a module of the repository, and
 reports retries or unreadable entries at their lines in that module.
+The rule also follows imported project objects in the list. For example,
+an imported project with `test: { retry: 0 }` passes, while `retry: 2` is
+reported at its definition under the default limit. An exported config wrapped
+in an imported function that only returns its single parameter is judged by
+the argument. A wrapper that changes the config or has multiple returns stays
+unanalyzable.
 
 A conditional between two configs, two `test` blocks, two `projects` lists or
 two spread objects, and each `return` of a callback, is a choice.

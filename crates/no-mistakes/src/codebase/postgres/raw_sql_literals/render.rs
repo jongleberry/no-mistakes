@@ -1,6 +1,16 @@
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BinaryOperator, Expression, TemplateLiteral};
 
+// A leading interpolation can supply a tracing comment. Let the parser judge
+// the remaining literal, keeping placeholders for values inside the statement.
+fn append_hole(out: &mut String, hole_index: &mut usize) {
+    if out.trim_start().is_empty() {
+        return;
+    }
+    *hole_index += 1;
+    let _ = std::fmt::Write::write_fmt(out, format_args!("__nm_hole_{}", *hole_index));
+}
+
 pub(super) fn append_template_text(
     template: &TemplateLiteral<'_>,
     use_raw: bool,
@@ -9,8 +19,7 @@ pub(super) fn append_template_text(
 ) {
     for (index, quasi) in template.quasis.iter().enumerate() {
         if index > 0 {
-            *hole_index += 1;
-            let _ = std::fmt::Write::write_fmt(out, format_args!("__nm_hole_{}", *hole_index));
+            append_hole(out, hole_index);
         }
         if use_raw {
             out.push_str(quasi.value.raw.as_str());
@@ -66,11 +75,7 @@ fn collect_concat_inner<'a>(
         }
         _ => {
             parts.has_dynamic = true;
-            *hole_index += 1;
-            let _ = std::fmt::Write::write_fmt(
-                &mut parts.text,
-                format_args!("__nm_hole_{}", *hole_index),
-            );
+            append_hole(&mut parts.text, hole_index);
             parts.operands.push(expr);
             parts.holes.push(expr);
         }

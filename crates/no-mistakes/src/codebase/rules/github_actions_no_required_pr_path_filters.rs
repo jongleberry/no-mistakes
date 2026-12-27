@@ -2,10 +2,9 @@ use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use anyhow::Result;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_NO_REQUIRED_PR_PATH_FILTERS as RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub use no_mistakes_rules_actions::no_required_pr_path_filters::RULE_ID;
-use no_mistakes_rules_actions::rules::no_required_pr_path_filters as moved;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
@@ -22,7 +21,7 @@ pub(super) fn collect_application_errors(
 ) -> Result<BTreeSet<String>> {
     let sources = super::source_store_for_files(&[]);
     let host = NoMistakesActionsHost::new(root, config, &sources);
-    moved::collect_application_errors(&host, rule)
+    (crate::codebase::rules::rule_set::actions().no_required_pr_path_filters.collect_application_errors)(&host, rule)
 }
 
 pub fn diagnostics_with_files_and_sources(
@@ -33,5 +32,5 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().no_required_pr_path_filters.diagnostics)(&host, files, defer_suppression)
 }

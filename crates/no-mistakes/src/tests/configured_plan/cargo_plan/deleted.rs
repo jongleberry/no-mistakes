@@ -112,8 +112,8 @@ fn has_binary_in(graph: &WorkspaceDepGraph, deps: &[PathBuf]) -> bool {
         .any(|meta| meta.has_binary)
 }
 
-/// Returns true only when a deleted file lives anywhere under its owning
-/// package's `tests/` directory, so downstream workspace crates cannot use it.
+/// Cargo dependencies do not expose a package's `tests/` directory.
+/// Other crates can still mount these files with `#[path]` or `include!`.
 pub(in crate::tests::configured_plan) fn deleted_rs_self_only(
     owner: Option<&Path>,
     path: &Path,

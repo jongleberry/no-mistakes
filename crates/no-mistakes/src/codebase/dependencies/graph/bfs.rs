@@ -27,17 +27,6 @@ fn bfs_excluding_files<'a>(
     bfs_with_file_universe(starts, edges, max_depth, allowed, None, Some(excluded))
 }
 
-fn bfs_in_file_universe_excluding_files<'a>(
-    starts: &'a [NodeId],
-    edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,
-    max_depth: Option<usize>,
-    allowed: Option<&HashSet<EdgeKind>>,
-    file_universe: &crate::fx::PathSet,
-    excluded: &HashSet<PathBuf>,
-) -> Vec<NodeEntry> {
-    bfs_with_file_universe(starts, edges, max_depth, allowed, Some(file_universe), Some(excluded))
-}
-
 fn bfs_with_file_universe<'a>(
     starts: &'a [NodeId],
     edges: crate::edge_index::TraversalEdges<'a, NodeId, EdgeKind>,

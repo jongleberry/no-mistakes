@@ -10,6 +10,11 @@ segment (such as `caches.*.delete`). Names, wildcards, mutation-only mode, and
 messages all come from configuration. The rule does not hardcode an API and
 does not read a call graph.
 
+In a map-heavy scope, a wildcard rule can require a statically known suffix.
+For example, it can flag `factory().items.add()` while allowing
+`registry.items[key]` when the key is unknown. By default, the rule also
+reports uncertainty for that lookup because `items` matches.
+
 ## Disallowed
 
 ```ts

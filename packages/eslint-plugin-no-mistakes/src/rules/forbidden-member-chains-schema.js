@@ -34,6 +34,7 @@ function chain(properties, required) {
     required,
     properties: {
       message: text(512),
+      staticOnly: { type: "boolean" },
       mode: { type: "string", enum: ["all", "mutation"] },
       ...properties,
     },
@@ -127,6 +128,7 @@ function compile(entry) {
   const mode = entry.mode === "mutation" ? "mutation" : "all";
   return {
     wildcard,
+    staticOnly: entry.staticOnly === true,
     parts: body.map((part) => (part === "*" ? WILDCARD : part)),
     message: entry.message,
     path,

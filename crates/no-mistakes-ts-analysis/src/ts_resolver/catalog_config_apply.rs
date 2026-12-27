@@ -92,6 +92,7 @@ impl EffectiveConfig {
             };
         }
         if let Some(module) = compiler.get("module") {
+            self.module_shadowed = false;
             self.module = match module {
                 serde_json::Value::Null => Some(None),
                 serde_json::Value::String(parsed) => Some(Some(parsed.to_ascii_lowercase())),

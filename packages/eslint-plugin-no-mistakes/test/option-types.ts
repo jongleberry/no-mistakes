@@ -114,12 +114,11 @@ export const timeoutCapOptions: PlaywrightTestTimeoutCapOptions = {
   exportRoles: { "@example/widgets": { expect: "assertion" } },
   configFiles: ["playwright.config.ts"],
   banOverrides: true,
+  overrideTestNames: ["test", "fixture"],
 };
 export const defaultTimeoutCapOptions: pluginRequire.PlaywrightTestTimeoutCapOptions = {};
-export const invalidBanOverrides: PlaywrightTestTimeoutCapOptions = {
-  // @ts-expect-error Override ban must be boolean.
-  banOverrides: "yes",
-};
+// @ts-expect-error Override ban must be boolean.
+export const invalidBanOverrides: PlaywrightTestTimeoutCapOptions = { banOverrides: "yes" };
 
 export const awaitOptions: NoTopLevelAwaitOptions = {
   allowInImportMetaMain: false,

@@ -67,6 +67,24 @@ function hasOnlyLauncherReads(variable, isLauncherArg) {
   return true;
 }
 
+function isPlainArgument(node) {
+  const slot = unwrapToCallArg(node);
+  return slot.parent?.type === "CallExpression" && slot.parent.arguments.includes(slot);
+}
+
+// A spread, element write or method call can supply a method outside the literal.
+function isWholeArgv(array, context) {
+  const slot = unwrapToCallArg(array);
+  const parent = slot.parent;
+  if (parent.type !== "VariableDeclarator") {
+    return isPlainArgument(slot) || parent.type === "ExpressionStatement";
+  }
+  if (parent.id.type !== "Identifier" || parent.parent.parent?.type === "ExportNamedDeclaration")
+    return false;
+  const variable = resolveVariable(parent.id, context);
+  return variable?.defs.length === 1 && hasOnlyLauncherReads(variable, isPlainArgument);
+}
+
 function resolveArrayArg(node, context, isLauncherArg) {
   const expr = unwrapExpression(node);
   if (expr?.type === "ArrayExpression") return expr;
@@ -81,4 +99,4 @@ function resolveArrayArg(node, context, isLauncherArg) {
   return init?.type === "ArrayExpression" ? init : null;
 }
 
-module.exports = { createPromisifyResolver, resolveArrayArg, unwrapToCallArg };
+module.exports = { createPromisifyResolver, isWholeArgv, resolveArrayArg, unwrapToCallArg };

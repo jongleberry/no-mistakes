@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 pub(super) const REWRITE: &str = "use a top-level static import, a vi.mock or jest.mock call, or a literal require() in the setup file";
 
 pub(super) struct Outcome {
+    pub(super) reached: Vec<PathBuf>,
     pub(super) mocks: HashSet<PathBuf>,
     pub(super) diagnostics: AnalysisDiagnostics,
 }
@@ -47,6 +48,7 @@ pub(in super::super) fn policy(config: &NoMistakesConfig) -> Result<Policy> {
 }
 
 pub(super) struct Group<'a> {
+    pub(super) runtime: &'a crate::codebase::dependencies::graph::TestRuntimeEdges,
     pub(super) audit: &'a super::receivers::ReceiverAudit,
     pub(super) files: &'a [PathBuf],
     pub(super) root: &'a Path,
@@ -68,7 +70,7 @@ pub(super) fn from_group(group: Group<'_>) -> Result<Outcome> {
         reached.push(setup.clone());
         let mut active = Vec::new();
         mocks.extend(setup_helper_graph::collect(
-            group.graph,
+            (group.graph, Some(group.runtime)),
             setup,
             group.visible_files,
             &mocks,
@@ -94,7 +96,11 @@ pub(super) fn from_group(group: Group<'_>) -> Result<Outcome> {
             diagnostics.unanalyzable(group.unanalyzable, finding(group.root, file, &shape));
         }
     }
-    Ok(Outcome { mocks, diagnostics })
+    Ok(Outcome {
+        reached,
+        mocks,
+        diagnostics,
+    })
 }
 
 fn finding(root: &Path, file: &Path, shape: &classify::Rejected) -> RuleFinding {
@@ -115,7 +121,13 @@ fn finding(root: &Path, file: &Path, shape: &classify::Rejected) -> RuleFinding 
 }
 
 fn resolved(specifiers: &[String], file: &Path, group: &Group<'_>) -> HashSet<PathBuf> {
-    super::super::resolve_mock_specifiers(specifiers, file, group.resolver, Some(group.graph_files))
+    super::super::runtime::resolve_loads(
+        specifiers,
+        file,
+        group.resolver,
+        group.graph_files,
+        group.runtime,
+    )
 }
 
 include!("prepared_classification.rs");

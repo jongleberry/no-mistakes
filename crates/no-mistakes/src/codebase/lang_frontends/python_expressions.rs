@@ -24,7 +24,7 @@ impl<'a> Reader<'a> {
                 }
             }
             self.scopes.push(Scope {
-                deferred_body: matches!(body, Deferred::Function(_)) && !self.writable.is_empty(),
+                deferred_body: matches!(body, Deferred::Function(_)) && self.has_globals,
                 ..Scope::default()
             });
             let params = match body {
@@ -132,15 +132,8 @@ impl<'a> Reader<'a> {
 
 impl<'a> Reader<'a> {
     fn pattern(&mut self, pattern: &'a ruff_python_ast::Pattern) {
-        use ruff_python_ast::Pattern;
         ruff_python_ast::visitor::walk_pattern(self, pattern);
-        let capture = match pattern {
-            Pattern::MatchAs(p) => p.name.as_ref(),
-            Pattern::MatchStar(p) => p.name.as_ref(),
-            Pattern::MatchMapping(p) => p.find_rest(),
-            _ => None,
-        };
-        if let Some(name) = capture {
+        if let Some(name) = pattern_capture(pattern) {
             self.bind(name.as_str(), None);
         }
     }

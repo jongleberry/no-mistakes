@@ -1,5 +1,6 @@
 //! Decide whether a literal string or template text parses as PostgreSQL statements.
 use crate::parse::PreparedSql;
+use sqlparser::keywords::Keyword;
 use sqlparser::tokenizer::{Token, TokenWithSpan, Whitespace};
 
 mod select;
@@ -23,9 +24,18 @@ pub(super) struct StatementSlice<'a> {
 pub fn text_parses_as_sql_statements(text: &str) -> bool {
     let prepared = PreparedSql::new(text);
     let Ok(statements) = prepared.parse() else {
-        return false;
+        // sqlparser lacks PostgreSQL VACUUM options such as ANALYZE.
+        // Require the complete utility grammar and the usual prose filter.
+        if prepared.keyword_is_absent(Keyword::VACUUM) {
+            return false;
+        }
+        let slices = split_statement_slices(prepared.tokens());
+        return matches!(slices.as_slice(), [slice]
+            if matches!(slice.code_tokens().next(), Some(Token::Word(word)) if word.keyword == Keyword::VACUUM)
+                && crate::parse::vacuum_chunks_are_valid(slice.tokens)
+                && signal::has_command_signal(slice, false));
     };
-    if statements.is_empty() || is_single_bare_token(prepared.tokens()) {
+    if statements.is_empty() || is_ambiguous_bare_token(prepared.tokens()) {
         return false;
     }
     let slices = split_statement_slices(prepared.tokens());
@@ -95,22 +105,20 @@ fn push_if_non_empty<'a>(
     }
 }
 
-fn is_single_bare_token(tokens: &[TokenWithSpan]) -> bool {
-    let mut code_tokens = 0usize;
-    let mut has_comment = false;
-    for token in tokens {
-        match &token.token {
-            Token::Whitespace(
-                Whitespace::SingleLineComment { .. } | Whitespace::MultiLineComment(_),
-            ) => has_comment = true,
-            Token::Whitespace(_) | Token::EOF => {}
-            _ => {
-                code_tokens += 1;
-                if code_tokens > 1 {
-                    return false;
-                }
-            }
-        }
-    }
-    code_tokens <= 1 && !has_comment
+fn is_ambiguous_bare_token(tokens: &[TokenWithSpan]) -> bool {
+    // Comments and semicolons already distinguish a command from a label.
+    let mut significant = tokens.iter().map(|item| &item.token).filter(|token| {
+        !matches!(
+            token,
+            Token::Whitespace(Whitespace::Space | Whitespace::Tab | Whitespace::Newline)
+                | Token::EOF
+        )
+    });
+    let (Some(Token::Word(word)), None) = (significant.next(), significant.next()) else {
+        return false;
+    };
+    !matches!(
+        word.value.as_str(),
+        "BEGIN" | "COMMIT" | "ROLLBACK" | "VACUUM" | "ANALYZE"
+    )
 }

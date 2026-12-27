@@ -20,7 +20,7 @@ pub(super) fn dynamic_prefix_judgment(
     let Ok(inserts) = analyze_conflict_inserts(prefix) else {
         return SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail);
     };
-    let findings = analysis::findings_for_inserts("", call.line as usize, &inserts, catalog);
+    let findings = analysis::findings_for_inserts("", call.line as usize, &inserts, catalog, true);
     match targetless_survives(&findings) {
         Some(true) => SqlBranchJudgment::violation(true),
         _ => SqlBranchJudgment::abstain(SqlResidualReason::OpaqueSqlTail),
@@ -35,7 +35,10 @@ pub(super) fn targetless_survives(findings: &[(usize, RuleFinding)]) -> Option<b
         let target = finding.target.as_deref().unwrap_or_default();
         if matches!(
             target,
-            "unresolved-arbiter" | "ambiguous-arbiter" | "unresolved-source-order"
+            "unresolved-arbiter"
+                | "ambiguous-arbiter"
+                | "unresolved-source-order"
+                | "unanalyzable-sql"
         ) {
             continue;
         }

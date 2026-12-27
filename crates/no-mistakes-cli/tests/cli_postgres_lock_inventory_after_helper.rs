@@ -177,3 +177,41 @@ fn query_after_helper_nested_and_spread_options_keep_clean_quiet_and_opaque_gaps
         "{reason:#?}"
     );
 }
+
+#[test]
+fn guarded_executor_requires_a_read_only_body_before_the_property_copy() {
+    let root = rules_path("postgres-lock-inventory", "fixture", "guarded-executor");
+    let report = check_report(&root, ".no-mistakes.yml");
+    assert_eq!(
+        finding_tuples(&report["rules"]),
+        [("src/stamp.ts".to_owned(), 9, "for-update".to_owned())]
+    );
+    let controls = check_report(&root, "controls.yml");
+    let mut findings = finding_tuples(&controls["rules"]);
+    let stamp = findings.split_off(3);
+    assert_eq!(
+        findings,
+        [17, 23, 35].map(|line| (
+            "controls/constructors.ts".to_owned(),
+            line,
+            "unanalyzable".to_owned()
+        ))
+    );
+    let expected = [
+        (19, "for-update"),
+        (25, "unanalyzable"),
+        (31, "unanalyzable"),
+        (37, "for-update"),
+        (43, "unanalyzable"),
+        (49, "unanalyzable"),
+        (55, "unanalyzable"),
+        (62, "unanalyzable"),
+        (71, "for-update"),
+        (77, "unanalyzable"),
+        (85, "unanalyzable"),
+    ];
+    assert_eq!(
+        stamp,
+        expected.map(|(line, target)| ("controls/stamp.ts".to_owned(), line, target.to_owned()))
+    );
+}

@@ -79,7 +79,15 @@ fn build_report_and_relationships(
     let mut routes = Vec::new();
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
-    let mounts = resolve_mounts_with_resolver(facts, resolver);
+    let mut imports = super::hono_imports::ImportIndex::default();
+    let mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line| {
+        diagnostics.push(Diagnostic {
+            severity: Severity::Warning,
+            file: relative_string(root, path),
+            line,
+            message: "Cannot resolve Hono child app".into(),
+        });
+    });
     for (path, file_facts) in facts {
         diagnostics.extend(
             file_facts
@@ -93,7 +101,7 @@ fn build_report_and_relationships(
                 }),
         );
         let imported = super::hono_imports::imported_routes(
-            root, path, file_facts, facts, resolver, &mut diagnostics,
+            root, path, file_facts, facts, &mut imports, resolver, &mut diagnostics,
         );
         for site in file_facts.routes.iter().chain(&imported) {
             for route in expand_site(root, site, facts, &mounts) {
@@ -137,7 +145,7 @@ fn build_report_and_relationships(
     (ProjectReport {
         summary: Summary {
             total_routes: routes.len(),
-            total_files: facts.len(),
+            total_files: facts.values().filter(|file| !file.evidence_only).count(),
             dynamic_routes,
         },
         routes,

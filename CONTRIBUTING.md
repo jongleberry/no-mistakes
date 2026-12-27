@@ -599,6 +599,14 @@ See [the initial surface migration](docs/migrations/deprecated-surfaces.md).
 
 ## Release notes
 
+The ESLint plugin and Rust packages have separate versions. The release
+script selects commits touching `packages/eslint-plugin-no-mistakes` for
+plugin notes and commits touching other paths for Rust notes. For a change
+touching both, qualify each entry with `Section: eslint checks` or
+`Section: rust options` (using any section below). Unqualified entries apply
+to both when both paths changed. Keep the CLI registry in sync when adding
+rules and use the explicit `no-mistakes/` prefix for new plugin suppressions.
+
 A release note lives in its pull request's description until the release is
 written. The repository holds no release-note files. Put a `## Release note`
 section last in the description, before any footer:

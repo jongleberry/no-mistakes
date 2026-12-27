@@ -30,9 +30,21 @@ pub struct ImportedLocation {
 
 #[derive(Default)]
 pub struct ExportedProjectLists {
+    pub projects: rustc_hash::FxHashMap<String, ExportedProjectList>,
+    pub identities: rustc_hash::FxHashSet<String>,
     pub lists: rustc_hash::FxHashMap<String, ExportedProjectList>,
     pub aliases: rustc_hash::FxHashMap<String, playwright_provenance::ImportRef>,
     pub changed_imports: Vec<playwright_provenance::ImportRef>,
+}
+
+impl ExportedProjectLists {
+    pub fn is_empty(&self) -> bool {
+        self.lists.is_empty()
+            && self.projects.is_empty()
+            && self.identities.is_empty()
+            && self.aliases.is_empty()
+            && self.changed_imports.is_empty()
+    }
 }
 
 pub struct ExportedProjectList {
@@ -45,6 +57,8 @@ pub struct SettingsImport {
     pub import: playwright_provenance::ImportRef,
     /// The configuration takes what the import returns.
     pub called: bool,
+    /// Only applies if the callee is proven to return its argument unchanged.
+    pub argument: Option<Vec<Location>>,
     /// What it reads from the export: `test` for `base.test`.
     pub members: Vec<String>,
     /// The module, once the request's import resolver has found it.

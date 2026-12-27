@@ -1,12 +1,11 @@
 use super::config;
 use crate::codebase::dependencies::graph::GraphFiles;
 use crate::codebase::ts_resolver::{normalize_path, ImportResolution};
-use std::collections::HashSet;
 use std::path::{Path, PathBuf};
 
 #[cfg(test)]
 #[path = "standalone/tests/imported_helpers.rs"]
-mod imported_helpers;
+pub(super) mod imported_helpers;
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 #[path = "standalone/tests/legacy.rs"]
 pub(super) mod legacy;
@@ -14,21 +13,16 @@ pub(super) mod legacy;
 #[path = "standalone/tests/setup_mocks.rs"]
 mod setup_mocks;
 
-pub(crate) fn resolve_mock_specifiers(
-    specifiers: &[String],
+pub(super) fn resolve_one(
+    specifier: &str,
     file: &Path,
     resolver: &dyn ImportResolution,
     graph_files: Option<&GraphFiles>,
-) -> HashSet<PathBuf> {
-    specifiers
-        .iter()
-        .map(|specifier| {
-            resolver
-                .resolve(specifier, file)
-                .map(|path| remap_resolved_path(graph_files, path))
-                .unwrap_or_else(|| PathBuf::from(specifier))
-        })
-        .collect()
+) -> PathBuf {
+    resolver
+        .resolve(specifier, file)
+        .map(|path| remap_resolved_path(graph_files, path))
+        .unwrap_or_else(|| PathBuf::from(specifier))
 }
 
 /// Keep resolver results in the lexical namespace owned by the dependency

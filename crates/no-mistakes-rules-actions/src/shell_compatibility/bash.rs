@@ -24,7 +24,7 @@ mod loop_tests;
 #[cfg(test)]
 mod tests;
 
-pub const RULE_ID: &str = "bash-empty-array-nounset";
+pub use no_mistakes_actions_engine::ids::BASH_EMPTY_ARRAY_NOUNSET as RULE_ID;
 
 #[derive(Default)]
 pub struct ScanResult<'a> {

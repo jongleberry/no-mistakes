@@ -30,7 +30,6 @@ pub(super) fn language_rule(framework: TestFramework) -> Option<LanguageFallback
             named_manifest: Some("pyproject.toml"),
             source_extensions: &[".py"],
             test_name_fn: Some(no_mistakes::codebase::test_discovery::is_python_test_name),
-            test_folders: &["/tests/"],
             ..BASE
         },
         TestFramework::Go => LanguageFallbackRule {

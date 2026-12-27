@@ -1,0 +1,13 @@
+effects:
+  postgres:
+    targets:
+      - { module: '@db', export: query }
+rules:
+  - rule: test-no-live-repository-scan
+    scope: repository
+    options:
+      roots: [{ file: scan.ts }]
+  - rule: query-reached-per-item
+    scope: repository
+    options:
+      effects: [postgres]

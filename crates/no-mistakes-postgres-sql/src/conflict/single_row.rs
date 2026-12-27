@@ -117,14 +117,3 @@ pub(super) fn single_valued(expr: &Expr, allow_columns: bool, binds: &[(u32, u32
         _ => false,
     }
 }
-
-pub(super) fn select_list(body: &SetExpr) -> Option<Vec<String>> {
-    let SetExpr::Select(select) = body else {
-        return None;
-    };
-    select
-        .projection
-        .iter()
-        .map(|item| projection_expr(item).map(ToString::to_string))
-        .collect()
-}

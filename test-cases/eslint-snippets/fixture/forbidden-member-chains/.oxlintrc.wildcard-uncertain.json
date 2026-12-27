@@ -13,6 +13,22 @@
         "chains": [
           {
             "receiver": "*",
+            "path": "items.add",
+            "staticOnly": true,
+            "message": "Use the item helper."
+          },
+          {
+            "path": "*.items.remove",
+            "message": "Use the removal helper."
+          },
+          {
+            "path": "*.groups.*.save",
+            "staticOnly": true,
+            "mode": "mutation",
+            "message": "Keep save immutable."
+          },
+          {
+            "receiver": "*",
             "path": ["responses", "create"],
             "message": "Use the shared client."
           },

@@ -165,23 +165,4 @@ pub(super) fn has_skip(text: &str) -> bool {
     false
 }
 
-pub(super) fn skip_comment(comment: &str) -> bool {
-    let rest = comment.trim_start();
-    let Some(rest) = rest.strip_prefix("integrity-check:") else {
-        return false;
-    };
-    let Some(rest) = rest.trim_start().strip_prefix("skip") else {
-        return false;
-    };
-    if !rest.starts_with(char::is_whitespace) {
-        return false;
-    }
-    let Some(rest) = rest.trim_start().strip_prefix("reason=") else {
-        return false;
-    };
-    let slug = rest.trim_end();
-    let mut chars = slug.chars();
-    chars.next().is_some_and(|ch| ch.is_ascii_alphanumeric())
-        && chars.all(|ch| ch.is_ascii_alphanumeric() || ch == '_' || ch == '-')
-        && !slug.contains(char::is_whitespace)
-}
+pub(super) use super::words::skip_comment;

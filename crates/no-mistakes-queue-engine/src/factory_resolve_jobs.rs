@@ -24,7 +24,7 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
         if locals.is_empty() {
             continue;
         }
-        let resolved = locals
+        let resolved_jobs = locals
             .into_iter()
             .map(|local| {
                 let job = follow::lookup(
@@ -38,11 +38,11 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
                 (local, job)
             })
             .collect();
-        resolved_by_file.push((path.clone(), resolved));
+        resolved_by_file.push((path.clone(), resolved_jobs));
     }
-    for (path, resolved) in resolved_by_file {
+    for (path, resolved_jobs) in resolved_by_file {
         if let Some(file) = facts.get_mut(&path) {
-            resolve_file_jobs(file, &resolved);
+            resolve_file_jobs(file, &resolved_jobs);
         }
     }
 }

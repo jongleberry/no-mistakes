@@ -1,7 +1,7 @@
 use syn::{Attribute, Path};
 
-/// Standard macros whose arguments are parsed as expressions/patterns by
-/// `rust_test_facts::syntax::macros`.
+/// Standard macros handled by ordinary syntax analysis. The include visitor
+/// handles include macros separately from expression and pattern arguments.
 pub(super) fn is_parsed_std_macro(path: &Path) -> bool {
     let mut segments = path.segments.iter();
     let Some(first) = segments.next() else {

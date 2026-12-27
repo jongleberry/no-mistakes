@@ -1,0 +1,115 @@
+use super::{fixture, query, DEFAULT};
+
+#[test]
+fn unconfigured_language_reports_setting() {
+    let root = fixture("issue-9926");
+    let links = query(
+        &root,
+        DEFAULT,
+        &[
+            "dependents",
+            "a.py",
+            "--relationship",
+            "md",
+            "--format",
+            "json",
+        ],
+    );
+    assert!(!links.contains("unconfigured-language"), "{links}");
+    for args in [
+        &["dependents", "a.py", "--format", "json"][..],
+        &[
+            "dependents",
+            "a.py",
+            "--relationship",
+            "http",
+            "--format",
+            "json",
+        ],
+        &["dependencies", "b.py", "--format", "json"],
+        &["impacted-checks", "a.py", "--format", "json"],
+        &[
+            "tests",
+            "plan",
+            "python",
+            "--changed-file",
+            "a.py",
+            "--format",
+            "json",
+        ],
+    ] {
+        let output = query(&root, DEFAULT, args);
+        assert!(output.contains("unconfigured-language"), "{output}");
+        assert!(output.contains("tests.python.packages"), "{output}");
+    }
+    let root = root.join("mixed");
+    for args in [
+        &["impacted-checks", "excluded/src/lib.rs", "--format", "json"][..],
+        &[
+            "tests",
+            "plan",
+            "cargo",
+            "--changed-file",
+            "excluded/src/lib.rs",
+            "--format",
+            "json",
+        ],
+    ] {
+        let report = query(&root, DEFAULT, args);
+        assert!(
+            report.contains("unconfigured-language") && report.contains("tests.rust.packages"),
+            "{report}"
+        );
+    }
+    for (file, setting) in [
+        ("other.py", "tests.python.packages"),
+        ("other.go", "tests.go.modules"),
+        ("included/nested/file.go", "tests.go.modules"),
+        ("other.rb", "tests.rails.apps"),
+        ("other.php", "tests.php.apps"),
+        ("included/a.py", ""),
+    ] {
+        let output = query(&root, DEFAULT, &["dependents", file, "--format", "json"]);
+        assert_eq!(
+            output.contains("unconfigured-language"),
+            !setting.is_empty(),
+            "{output}"
+        );
+        assert!(output.contains(setting), "{output}");
+    }
+}
+
+#[test]
+fn rust_scope_tracks_workspace_members_and_active_discovery() {
+    let root = fixture("issue-9926").join("mixed");
+    let file = "enabled/src/lib.rs";
+    let checks = ["impacted-checks", file, "--format", "json"];
+    let mixed = query(&root, "frameworks.yml", &checks);
+    assert!(
+        mixed.contains("\"fallback_triggered\":true") && !mixed.contains("unconfigured-language"),
+        "{mixed}"
+    );
+    let plan = ["tests", "plan", "--changed-file", file, "--format", "json"];
+    let cargo = [
+        "tests",
+        "plan",
+        "cargo",
+        "--changed-file",
+        file,
+        "--format",
+        "json",
+    ];
+    for command in [&checks[..], &plan[..], &cargo[..]] {
+        let covered = query(&root, "workspace.yml", command);
+        assert!(!covered.contains("unconfigured-language"), "{covered}");
+        let automatic = query(&root, "automatic.yml", command);
+        assert_eq!(
+            automatic.contains("unconfigured-language"),
+            command != cargo,
+            "{automatic}"
+        );
+        if command == cargo {
+            assert!(automatic.contains("cargo package fallback"), "{automatic}");
+        }
+    }
+}

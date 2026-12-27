@@ -1,0 +1,41 @@
+name: Update records
+runs:
+  using: composite
+  steps:
+    - run: |
+        curl -Ddownload.headers https://api.example.com/artifact
+        { curl -X POST https://api.example.com/build; } | tee result.json
+        curl -d a=b $CURL_OPTIONS https://api.example.com/records
+        curl --output=record.json --request POST https://api.example.com/copy
+        curl -sSfL -X POST --header 'Accept: application/json' https://api.example.com/update
+      shell: bash
+    - shell: bash
+      run: |
+        curl --proxy-user -demo:example https://api.example.com/download
+        curl --silent --show-error --retry 3 --json @payload.json https://api.example.com/records
+        curl --remote-name -X POST https://api.example.com/file
+        exec > result.json
+        curl -X POST https://api.example.com/build
+    - shell: bash
+      run: |
+        fetch() { curl -X POST https://api.example.com/build; }
+        fetch > result.json
+    - shell: bash
+      run: |
+        curl -T payload.bin https://example.com/upload https://example.com/artifact
+        curl --upload-file payload.bin --url https://example.com/upload
+    - shell: bash
+      run: |
+        curl -X POST https://api.example.com/heredoc -d @- <<EOF > response.json
+        {"a":1}
+        EOF
+        curl -d x https://api.example.com/success && echo ok >> "$GITHUB_OUTPUT"
+        curl -d x https://api.example.com/failure || echo failed >&2
+        true && curl -d x https://api.example.com/last > response.json
+        { curl -d x https://api.example.com/group; } > response.json
+    - shell: bash
+      run: |
+        curl -X "$METHOD" https://api.example.com/separate
+        curl -X"$METHOD" https://api.example.com/attached
+        curl --request "$METHOD" https://api.example.com/long
+        curl --request="$METHOD" https://api.example.com/equals

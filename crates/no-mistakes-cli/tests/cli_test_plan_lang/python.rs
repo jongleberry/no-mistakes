@@ -8,6 +8,8 @@ use std::path::Path;
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "language_scope.rs"]
+mod language_scope;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
@@ -132,6 +134,28 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
             assert!(!files.iter().any(|file| file.ends_with(support)));
         }
     }
+}
+
+#[test]
+fn php_use_requires_a_matching_full_class_name() {
+    let root = fixture("issue-9925");
+    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php", "src/Utils/Polyfill.php"] {
+        let files = paths(&root, DEFAULT, "dependents", file);
+        assert!(files.iter().any(|path| path == "src/Other/TimeSource.php"), "{files:?}");
+        assert!(files.iter().any(|path| path == "shared/TimerConsumer.php"), "{files:?}");
+        let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+        let tests = query(&root, DEFAULT, &args);
+        assert!(tests.lines().any(|path| path == "tests/TimerTest.php"), "{tests}");
+    }
+    let file = "src/Utils/DateTime.php";
+    let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
+    assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/LocalClockTest.php");
+    assert!(paths(&root, DEFAULT, "dependents", "src/Utils/Conditional.php").contains(&"src/Other/LocalClock.php".into()));
+    assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
+    assert_eq!(
+        paths(&root, DEFAULT, "dependents", file),
+        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php", "tests/LocalClockTest.php"]
+    );
 }
 
 #[test]
@@ -395,6 +419,25 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
     }
 }
 
+#[test]
+fn go_test_declarations_stay_local() {
+    let root = fixture("issue-9923");
+    for (file, expected) in [
+        ("web/web.go", &["store/store.go"][..]),
+        ("store/store.go", &[]),
+        ("web/web_test.go", &["store/store.go", "web/helper_test.go", "web/web.go"]),
+    ] {
+        let args = ["dependencies", file, "--depth", "1", "--format", "paths"];
+        let output = query(&root, DEFAULT, &args);
+        let mut files = output.lines().collect::<Vec<_>>();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{file}");
+    }
+    let result = super::plan("go", &root, "core/core.go");
+    assert_eq!(selected(&result), ["store/store_test.go"]);
+    assert_eq!(result["fallback_triggered"], false);
+}
+
 /// `tests/conftest.py` has a hook and calls the Go route over HTTP.
 #[test]
 fn an_unknown_conftest_does_not_widen_a_go_plan() {
@@ -419,4 +462,20 @@ fn ignored_changed_python_tests_include_their_helpers() {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
+}
+
+#[test]
+fn gin_interfaces_and_inline_handlers_have_routes() {
+    let root = fixture("issue-9904");
+    let output = query(&root, DEFAULT, &["server", "routes", "--format", "json"]);
+    let routes: Vec<Value> = serde_json::from_str(&output).unwrap();
+    let found: Vec<_> = routes.iter().map(|row| {
+        if row["file"] == "standard.go" {
+            assert_eq!(row["line"], 6);
+        } else {
+            assert_eq!(row["method"], "GET");
+        }
+        row["route"].as_str().unwrap()
+    }).collect();
+    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes", "/x"]);
 }

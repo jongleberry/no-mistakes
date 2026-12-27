@@ -19,10 +19,16 @@ pub(super) fn boundary<'a>(
         "layout" => parent.parent()?,
         _ => return None,
     };
-    let app = apps.iter().find(|dir| parent.starts_with(dir))?;
-    if no_mistakes_playwright::routes::private_app_folder(parent.strip_prefix(app).ok()?) {
-        return None;
-    }
+    // A public folder can expose the same page in two apps. Search from
+    // the page outward, stopping at the outermost app that routes it.
+    let app = apps
+        .iter()
+        .filter(|dir| {
+            parent
+                .strip_prefix(dir)
+                .is_ok_and(|rel| !no_mistakes_playwright::routes::private_app_folder(rel))
+        })
+        .min_by_key(|dir| dir.as_os_str().len())?;
     start
         .ancestors()
         .take_while(|dir| dir.starts_with(app))

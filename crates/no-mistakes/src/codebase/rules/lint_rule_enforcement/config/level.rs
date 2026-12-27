@@ -3,17 +3,17 @@ use anyhow::{bail, Context, Result};
 use serde_json::Value;
 
 /// What one entry of a lint `rules` map proves about its rule.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Debug, PartialEq, Eq)]
 pub(in crate::codebase::rules::lint_rule_enforcement) enum Level {
     Error,
     Lower,
-    UnsupportedGlob,
+    UnsupportedGlob(String),
     /// Options can narrow a rule, so its ban is not proven at any severity.
     Options,
 }
 
 pub(in crate::codebase::rules::lint_rule_enforcement) enum Shortfall {
-    UnsupportedGlob,
+    UnsupportedGlob(String),
     Other(&'static str),
 }
 
@@ -24,7 +24,14 @@ impl Shortfall {
         config_file: &str,
     ) -> String {
         let reason = match self {
-            Self::UnsupportedGlob => format!(r#"an override setting this rule uses an unsupported file glob. Rewrite it in {config_file} as separate supported globs such as ["*.js", "*.ts"]."#),
+            Self::UnsupportedGlob(pattern) => {
+                let advice = if pattern.contains('{') && pattern.contains('}') {
+                    r#"Split the alternatives into separate supported globs such as ["*.js", "*.ts"]."#
+                } else {
+                    "Use a supported glob or move the rule outside this override."
+                };
+                format!("an override setting this rule uses unsupported file glob `{pattern}` in {config_file}. {advice}")
+            }
             Self::Other(detail) => format!("{detail}. Enable it at error for this file in {config_file} and remove any suppression."),
         };
         format!("Required lint rule `{id}` is unproven: {reason}")
@@ -36,7 +43,7 @@ impl Level {
     pub(in crate::codebase::rules::lint_rule_enforcement) fn shortfall(self) -> Option<Shortfall> {
         match self {
             Self::Error => None,
-            Self::UnsupportedGlob => Some(Shortfall::UnsupportedGlob),
+            Self::UnsupportedGlob(pattern) => Some(Shortfall::UnsupportedGlob(pattern)),
             Self::Lower => Some(Shortfall::Other("the rule is not enabled at error for this file")),
             Self::Options => {
                 Some(Shortfall::Other("the rule is set with options, which may narrow it; set it to `error` without options"))
@@ -71,7 +78,7 @@ impl StaticConfig {
             .iter()
             .rev()
             .filter(|layer| layer.matches(file, false))
-            .filter_map(|layer| layer.rules.get(rule).copied());
+            .filter_map(|layer| layer.rules.get(rule).cloned());
         let last = levels.next().unwrap_or(Level::Lower);
         // ESLint keeps the options of an earlier entry when a later one sets
         // only the severity.

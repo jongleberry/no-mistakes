@@ -5,7 +5,8 @@ fn check_with_files(
     config: &NoMistakesConfig,
     all_files: &[PathBuf],
 ) -> Result<Vec<RuleFinding>> {
-    check_with_files_and_catalog(root, config, all_files, None)
+    let snapshot = VisiblePathSnapshot::new(root);
+    check_with_files_and_catalog(root, config, all_files, None, &snapshot, None, None)
 }
 use crate::config::v2::{
     schema::{RuleDef, RuleScope},
@@ -75,7 +76,16 @@ fn prepared_vitest_catalog_matches_standalone_project_loading() {
         super::super::prepare_vitest_project_catalog(&root, &config, &snapshot, &tsconfig_catalog);
 
     let standalone = check_with_files(&root, &config, &files).unwrap();
-    let prepared = check_with_files_and_catalog(&root, &config, &files, Some(&catalog)).unwrap();
+    let prepared = check_with_files_and_catalog(
+        &root,
+        &config,
+        &files,
+        Some(&catalog),
+        &snapshot,
+        None,
+        None,
+    )
+    .unwrap();
 
     assert_eq!(prepared, standalone);
 }

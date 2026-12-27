@@ -32,6 +32,7 @@ export interface PostgresJsonRelationIdsOptions {
   excludeExecutorNames?: string[];
   executorFactoryNames?: string[];
   executorTypeNames?: string[];
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   /** Policy for executed queries that could not be read and may write a column. The rule is advisory, so "report" does not fail the check (default: "advise"). */
   unanalyzable?: Unanalyzable;

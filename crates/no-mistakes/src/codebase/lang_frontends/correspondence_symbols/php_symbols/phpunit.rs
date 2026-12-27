@@ -1,48 +1,9 @@
-use super::{children, qualified, text, walk, SubjectSymbols};
+use super::{children, qualified, text, walk};
 use crate::codebase::lang_frontends::facts::PhpClass;
 use std::collections::{BTreeMap, BTreeSet};
 use tree_sitter::Node;
 
-/// Record literal targets separately until the receiver's ancestry is known.
-pub(super) fn collect(
-    nodes: &[Node<'_>],
-    namespace: &str,
-    source: &str,
-    symbols: &mut SubjectSymbols,
-) {
-    let mut imports = BTreeMap::new();
-    for &node in nodes {
-        match node.kind() {
-            "namespace_use_declaration" if node.child_by_field_name("type").is_none() => {
-                let prefix = children(node)
-                    .find(|n| n.kind() == "namespace_name")
-                    .map_or("", |n| text(n, source).trim_start_matches('\\'));
-                walk(node, |part| {
-                    if part.kind() == "namespace_use_clause"
-                        && part.child_by_field_name("type").is_none()
-                    {
-                        if let Some(target) = children(part).next() {
-                            let full = text(target, source).trim_start_matches('\\');
-                            let name = part.child_by_field_name("alias").map_or_else(
-                                || full.rsplit('\\').next().unwrap_or(full),
-                                |alias| text(alias, source),
-                            );
-                            imports.insert(name.to_ascii_lowercase(), qualified(prefix, full));
-                        }
-                    }
-                });
-            }
-            "class_declaration" => {
-                if let Some(class) = class(node, namespace, source, &imports) {
-                    symbols.php_classes.push(class);
-                }
-            }
-            _ => {}
-        }
-    }
-}
-
-fn class(
+pub(super) fn class(
     node: Node<'_>,
     namespace: &str,
     source: &str,

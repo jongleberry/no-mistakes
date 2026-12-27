@@ -1,5 +1,8 @@
 # `postgres-required-predicates`
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Configured Rust SQLx literals use the same statement checks as SQL files.

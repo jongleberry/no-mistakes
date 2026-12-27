@@ -28,6 +28,7 @@ pub(super) fn collect_references(
     FxHashSet<String>,
 ) {
     let mut visitor = RefVisitor {
+        hidden_receivers: &mut members.hidden_receivers,
         generated: false,
         in_opaque: false,
         opaque_refs: crate::fx::fx_set(),
@@ -61,6 +62,7 @@ pub(super) fn collect_references(
 }
 
 struct RefVisitor<'a, 'ast> {
+    hidden_receivers: &'a mut FxHashSet<String>,
     generated: bool,
     in_opaque: bool,
     opaque_refs: FxHashSet<String>,
@@ -113,6 +115,12 @@ impl<'ast> Visit<'ast> for RefVisitor<'_, 'ast> {
         }
     }
 
+    fn visit_impl_item_fn(&mut self, item: &'ast syn::ImplItemFn) {
+        if matches!(item.vis, syn::Visibility::Inherited) && item.sig.receiver().is_some() {
+            self.hidden_receivers.insert(item.sig.ident.to_string());
+        }
+        visit::visit_impl_item_fn(self, item);
+    }
     fn visit_item_impl(&mut self, node: &'ast ItemImpl) {
         let previous = self.words.enter(&node.self_ty);
         visit::visit_item_impl(self, node);

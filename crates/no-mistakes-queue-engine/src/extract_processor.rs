@@ -60,16 +60,12 @@ pub(super) fn visit_member<'a>(
     visitor: &mut QueueVisitor<'a>,
     member: &StaticMemberExpression<'a>,
 ) {
-    if member.property.name == "name" {
-        if let Expression::Identifier(object) = &member.object {
-            if visitor
-                .job_frames
-                .iter()
-                .any(|frame| frame.object.as_deref() == Some(object.name.as_str()))
-            {
-                note_dynamic(visitor);
-            }
+    if visitor.tracks_job_object(&member.object) {
+        if member.property.name == "name" {
+            note_dynamic(visitor);
         }
+        // A property read does not pass the whole job to another dispatcher.
+        return;
     }
     walk::walk_static_member_expression(visitor, member);
 }
@@ -92,6 +88,15 @@ pub(super) fn visit_computed_member<'a>(
 }
 
 pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierReference<'_>) {
+    // This fact belongs to imported processors, including arrows and local
+    // bindings exported later. Inline worker matching has its own owner.
+    if visitor
+        .job_frames
+        .iter()
+        .any(|frame| frame.object.as_deref() == Some(id.name.as_str()))
+    {
+        visitor.facts.referenced_jobs_dynamic = true;
+    }
     if visitor.job_frames.iter().any(|frame| {
         frame
             .name_idents

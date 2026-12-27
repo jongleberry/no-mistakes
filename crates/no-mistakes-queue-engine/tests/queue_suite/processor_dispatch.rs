@@ -44,6 +44,7 @@ fn literal_processor_dispatch_remains_precise() {
         ),
         ("imported-inline", vec!["imported-inline-job"]),
         ("local-constant", vec!["local-constant-job"]),
+        ("alias", vec!["alpha", "beta"]),
     ] {
         let worker = report
             .workers
@@ -80,6 +81,9 @@ fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
         ("comparison", vec!["known"]),
         ("cases", vec!["known"]),
         ("inline-mixed", vec!["known"]),
+        ("forwarded", vec!["known"]),
+        ("arrow", vec!["known"]),
+        ("indirect", vec!["known"]),
         ("imported-unresolved", vec![]),
         ("imported-mixed", vec!["imported-inline-job"]),
         ("imported-file-unresolved", vec!["imported-alpha"]),

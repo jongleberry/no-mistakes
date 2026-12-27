@@ -172,14 +172,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "sourceLine": "await loaders[kind](id); // reported"
         },
         {
-          "file": "src/created.mjs",
-          "import": "log[kind]",
-          "line": 9,
-          "message": "per-item call is unanalyzable: for-of `log[kind]` picks its function at run time, and not all of its choices can be read; call the function by name, batch the call before the loop, or add an `allow` entry",
-          "rule": "query-reached-per-item",
-          "sourceLine": "log[kind](id); // reported"
-        },
-        {
           "file": "src/equals.ts",
           "import": "member[kind]",
           "line": 12,

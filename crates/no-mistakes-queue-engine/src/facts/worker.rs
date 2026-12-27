@@ -20,6 +20,42 @@ pub struct SweepCall {
 }
 
 #[derive(Debug, Clone)]
+pub struct ProcessorModule {
+    pub source: String,
+    /// Selected export, if the argument identifies a single export.
+    pub export: Option<String>,
+}
+
+impl ProcessorModule {
+    pub(crate) fn selects_default(&self, processor: &super::FileFacts) -> bool {
+        let Some(export) = &self.export else {
+            return false;
+        };
+        if export == "default" {
+            return true;
+        }
+        // Only a local export can alias the declared default function. An
+        // export-from with the same spelling selects another module's binding.
+        let Some(default) = &processor.default_function_name else {
+            return false;
+        };
+        !processor.export_from.contains_key(export)
+            && ((export == default && processor.exported_values.contains(export))
+                || processor
+                    .reexports
+                    .iter()
+                    .any(|(name, local)| name == export && default == local))
+    }
+
+    pub(crate) fn uncertain_dispatch(&self, processor: &super::FileFacts) -> bool {
+        processor.referenced_jobs_dynamic
+            || (processor.has_default_function
+                && self.selects_default(processor)
+                && !processor.tracked_default_job)
+    }
+}
+
+#[derive(Debug, Clone)]
 pub struct WorkerSite {
     pub file: PathBuf,
     pub line: usize,
@@ -31,9 +67,21 @@ pub struct WorkerSite {
     pub job_imports: Vec<String>,
     /// Dispatch is dynamic for a reason other than a pending imported constant.
     pub dynamic_dispatch: bool,
-    pub processor_specifier: Option<String>,
+    pub processor_specifier: Option<ProcessorModule>,
     pub processor_file: Option<PathBuf>,
     pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
     pub wildcard: bool,
     pub class_worker: bool, // `extends Worker` or `@Processor`.
+}
+
+impl WorkerSite {
+    pub(crate) fn accepts_all_jobs(&self, processor: &super::FileFacts) -> bool {
+        self.jobs.is_empty()
+            && self
+                .processor_specifier
+                .as_ref()
+                .is_some_and(|module| module.selects_default(processor))
+            && processor.tracked_default_job
+            && !processor.referenced_jobs_dynamic
+    }
 }

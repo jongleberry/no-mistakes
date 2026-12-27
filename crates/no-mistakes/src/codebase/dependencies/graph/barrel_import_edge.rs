@@ -122,7 +122,9 @@ fn is_runtime_dependency(kind: EdgeKind) -> bool {
     )
 }
 
-/// Loading the source of such an edge also loads its target.
+/// Propagate load effects along runtime dependencies. Playwright schedules
+/// prerequisite specs separately, so their effects can reach the dependent
+/// test even though its module does not load them.
 pub(super) fn loads_target(kind: EdgeKind) -> bool {
     kind == EdgeKind::ReactRender || is_runtime_dependency(kind)
 }

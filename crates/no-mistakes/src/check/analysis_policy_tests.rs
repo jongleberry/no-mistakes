@@ -206,7 +206,6 @@ fn canonical_policy_wins_valid_alias_conflicts_on_actual_sql() {
     );
 }
 
-#[path = "analysis_policy_tests/effort.rs"]
 mod effort;
-#[path = "analysis_policy_tests/partial.rs"]
 mod partial;
+mod rule_input_warnings;

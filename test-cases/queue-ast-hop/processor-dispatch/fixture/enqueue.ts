@@ -1,4 +1,4 @@
-import { unrelated, literal, mixed, computed, comparison, cases, inline, inlineLiteral, inlineMixed, ambiguous, inlineNamespace, ambiguousDefault, computedDynamic, namespaceMember, factoryDynamic, factoryLiteral, factoryDefault, callback, imported, importedInline, importedUnresolved, localConstant } from './queues';
+import { unrelated, literal, mixed, computed, comparison, cases, inline, inlineLiteral, inlineMixed, ambiguous, inlineNamespace, ambiguousDefault, computedDynamic, namespaceMember, factoryDynamic, factoryLiteral, factoryDefault, callback, imported, importedInline, importedUnresolved, localConstant, alias, forwarded, arrow, indirect } from './queues';
 unrelated.add('real', {});
 literal.add('alpha', {});
 literal.add('beta', {});
@@ -31,3 +31,11 @@ importedInline.add('imported-inline-job', {});
 importedInline.add('imported-inline-unhandled', {});
 importedUnresolved.add('unresolved-real', {});
 localConstant.add('local-constant-job', {});
+alias.add('alpha', {});
+alias.add('beta', {});
+forwarded.add('known', {});
+forwarded.add('other', {});
+arrow.add('known', {});
+arrow.add('other', {});
+indirect.add('known', {});
+indirect.add('other', {});

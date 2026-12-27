@@ -1,0 +1,8 @@
+projects:
+  mill:
+    type: server
+    root: .
+    queues:
+      enqueues: ["loom.ts"]
+      workers:
+        ["worker.ts", "processor.ts", "barrel.ts", "factory.ts", "late.ts", "filter.ts", "alias.ts"]

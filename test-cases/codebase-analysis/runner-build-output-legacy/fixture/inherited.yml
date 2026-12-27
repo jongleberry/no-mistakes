@@ -1,0 +1,2 @@
+filesystem: { followBuildOutput: true }
+tests: { vitest: { configs: [inherited.config.ts] } }

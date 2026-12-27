@@ -3,15 +3,27 @@ use crate::codebase::ts_source::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 use std::collections::BTreeSet;
 
-/// `configDefaults.include` of `vitest/config`, also through its namespace.
-pub(super) fn is_default_include(root: &str, chain: &[String], ctx: &Ctx<'_, '_>) -> bool {
-    let Some(import) = ctx.imports.get(root) else {
-        return false;
-    };
-    let path = std::iter::once(import.imported.as_str())
+/// Resolve Vitest's exported default lists, also through namespace imports.
+pub(super) fn default_patterns(
+    root: &str,
+    chain: &[String],
+    ctx: &Ctx<'_, '_>,
+) -> Option<Vec<String>> {
+    use crate::integration_tests::test_config::vitest::{defaults, merge};
+    let import = ctx.imports.get(root)?;
+    if import.source != "vitest/config" {
+        return None;
+    }
+    let mut path = std::iter::once(import.imported.as_str())
         .filter(|imported| *imported != "*")
         .chain(chain.iter().map(String::as_str));
-    import.source == "vitest/config" && path.eq(["configDefaults", "include"])
+    match (path.next(), path.next(), path.next()) {
+        (Some("configDefaults"), Some("include"), None) => Some(merge::default_include()),
+        (Some("configDefaults"), Some("exclude"), None) => {
+            Some(defaults::exclude(ctx.path.parent()?))
+        }
+        _ => None,
+    }
 }
 
 pub(super) fn static_pattern_object<'a>(

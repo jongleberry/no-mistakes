@@ -1,8 +1,8 @@
 //! Where a file declares a worker: `new Worker`, `extends Worker`, `@Processor`.
 use super::QueueVisitor;
 use crate::class_worker::{class_worker, is_processor, ClassWorker, PROCESSOR_PACKAGE};
-use crate::extract_helpers::{literal_or_import, processor_specifier};
-use crate::extract_model::WorkerSite;
+use crate::extract_helpers::literal_or_import;
+use crate::extract_model::{ProcessorModule, WorkerSite};
 use crate::source::line_number;
 use no_mistakes_ts_facts::syntax_helpers::static_property_key_name;
 use oxc_ast::ast::{
@@ -67,10 +67,7 @@ impl<'a> QueueVisitor<'a> {
             .first()
             .map(|arg| self.resolve_queue_name_arg(arg))
             .unwrap_or((None, None));
-        let specifier = arguments
-            .get(1)
-            .and_then(Argument::as_expression)
-            .and_then(|expr| self.processor_module(expr.get_inner_expression()));
+        let specifier = arguments.get(1).and_then(|arg| self.processor_module(arg));
         let index = self.push_worker(start, name, specifier, class);
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);
@@ -79,21 +76,11 @@ impl<'a> QueueVisitor<'a> {
         }
     }
 
-    fn processor_module(&self, expr: &Expression<'_>) -> Option<String> {
-        if let Expression::Identifier(id) = expr {
-            let imports = &self.facts.imports;
-            if let Some(import) = imports.iter().find(|i| i.local == id.name.as_str()) {
-                return Some(import.source.clone());
-            }
-        }
-        processor_specifier(expr, &self.namespace_imports)
-    }
-
     fn push_worker(
         &mut self,
         start: u32,
         (queue_name, queue_name_import): Name,
-        processor_specifier: Option<String>,
+        processor_specifier: Option<ProcessorModule>,
         class_worker: bool,
     ) -> usize {
         self.facts.workers.push(WorkerSite {

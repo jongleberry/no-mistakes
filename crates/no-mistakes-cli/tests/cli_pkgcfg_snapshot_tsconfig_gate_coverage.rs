@@ -114,6 +114,7 @@ fn tsconfig_gate_coverage_json_matches_snapshot() {
         ("tolerated_background", "tolerated-background"),
         ("tolerated_literal", "tolerated-literal"),
         ("tolerated_prefix", "tolerated-prefix"),
+        ("tolerated_after_install", "tolerated-after-install"),
         ("tolerated_path", "tolerated-path"),
         ("tolerated_env", "tolerated-env"),
         ("tolerated_print", "tolerated-print"),

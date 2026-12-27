@@ -6,8 +6,10 @@ use oxc_ast::ast::{Expression, IdentifierReference};
 use std::collections::HashSet;
 
 pub(in crate::embedded) mod fragments;
+mod path;
 mod raw;
 use fragments::interpolates_sql_fragment;
+pub(crate) use path::{local_members, static_tag, unchanged};
 use raw::is_string_raw_tag;
 pub use raw::is_string_raw_tag_spelling;
 pub(in crate::embedded) use raw::quasi_text;
@@ -19,6 +21,8 @@ pub struct SqlTagNames {
     /// Default imports from `sql-template-strings`, or configured named
     /// `trustedSqlTags` imports, under the file's local names.
     imported: HashSet<String>,
+    member_roots: HashSet<String>,
+    shadows_string: bool,
     raw: HashSet<String>,
     template_strings: HashSet<String>,
     fragments: fragments::FragmentBindings,
@@ -26,6 +30,10 @@ pub struct SqlTagNames {
 
 impl SqlTagNames {
     pub(crate) fn insert_imported(&mut self, name: String) {
+        self.shadows_string |= name == "String" || name.starts_with("String.");
+        if let Some((root, _)) = name.split_once('.') {
+            self.member_roots.insert(root.to_owned());
+        }
         self.imported.insert(name);
     }
     pub(crate) fn insert_template_strings(&mut self, name: String) {
@@ -56,7 +64,15 @@ impl SqlTagNames {
         program: &oxc_ast::ast::Program<'_>,
         sql_statement_types: &HashSet<String>,
     ) {
-        if !self.imported.is_empty() || !sql_statement_types.is_empty() {
+        if self.imported.iter().any(|name| name.contains('.')) {
+            let writes = crate::query_annotation::trust::tag_writes(program);
+            self.imported
+                .retain(|name| !name.contains('.') || unchanged(name, &writes));
+        }
+        if !self.imported.is_empty()
+            || !sql_statement_types.is_empty()
+            || program.source_text.contains("${")
+        {
             self.fragments =
                 fragments::collect_fragment_bindings(program, self, sql_statement_types);
         }
@@ -67,6 +83,16 @@ impl SqlTagNames {
     /// scalar or a fragment; the helper program resolves it across modules instead.
     pub(in crate::embedded) fn is_imported_hole(&self, expr: &Expression<'_>) -> bool {
         self.fragments.is_imported(expr)
+    }
+
+    pub(in crate::embedded) fn shared_builder(&self, at: u32) -> bool {
+        self.fragments.shared_builder(at)
+    }
+    pub(in crate::embedded) fn module_text(
+        &self,
+        at: u32,
+    ) -> Option<&crate::embedded::walk::resolve::functions::provenance::RecoveredSql> {
+        self.fragments.module_text(at)
     }
 
     /// Whether the name is a `const` of a number, text or boolean.
@@ -83,10 +109,9 @@ impl SqlTagNames {
 /// other than a configured SQL tag, such as a parameter that rebinds an
 /// imported tag. Spelling alone never trusts a caller-controlled function.
 ///
-/// A tagged template is trusted only when the tag identifier is recorded in
-/// `imported_sql_tags`: a default import from `sql-template-strings`, a
-/// named `sql` import from that module whose local name is still `sql`, or a
-/// `trustedSqlTags` import. An identifier merely spelled `sql` is unknown.
+/// Trust requires the exact local identifier or static member path recorded
+/// for an imported tag. A named import may be renamed locally. Configuring
+/// a member does not trust its root or sibling members as tags.
 /// Its template stays unanalyzable and the call remains a candidate.
 /// A configured tag parameterizes interpolated values instead of splicing
 /// them into the text. Nothing else — `String.raw` included — offers that
@@ -115,7 +140,7 @@ pub(super) fn interpolating_untrusted_tag(
     };
     if tagged.quasi.expressions.is_empty() {
         return !is_sql_tag(&tagged.tag, is_shadowed, imported_sql_tags)
-            && !is_string_raw_tag(&tagged.tag, is_shadowed);
+            && (imported_sql_tags.shadows_string || !is_string_raw_tag(&tagged.tag, is_shadowed));
     }
     !is_sql_tag(&tagged.tag, is_shadowed, imported_sql_tags)
         || imported_sql_tags.raw(&tagged.tag)
@@ -136,11 +161,9 @@ pub(in crate::embedded) fn is_sql_tag(
     is_shadowed: &mut impl FnMut(&str) -> bool,
     imported_sql_tags: &SqlTagNames,
 ) -> bool {
-    let Expression::Identifier(ident) = unwrap_ts_wrappers(tag) else {
-        return false;
-    };
-    let name = ident.name.as_str();
-    !is_shadowed(name) && imported_sql_tags.contains(name)
+    static_tag(tag).is_some_and(|(root, path)| {
+        !is_shadowed(root.name.as_str()) && imported_sql_tags.contains(&path)
+    })
 }
 
 /// Whether `imported` from `source` is a configured parameterized tag.

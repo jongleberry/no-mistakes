@@ -1,0 +1,6 @@
+CREATE EXTENSION hstore;
+ALTER TABLE orders ALTER COLUMN a SET STATISTICS 100;
+ALTER TABLE orders ALTER COLUMN a SET STORAGE EXTERNAL;
+ALTER TABLE orders ALTER COLUMN a SET (n_distinct = 100);
+SELECT rollup.id FROM orders rollup GROUP BY rollup.id;
+SELECT cube.id FROM orders cube GROUP BY cube.id;

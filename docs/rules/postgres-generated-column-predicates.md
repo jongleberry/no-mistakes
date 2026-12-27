@@ -1,5 +1,7 @@
 # `postgres-generated-column-predicates`
 
+Embedded SQL is supported in JavaScript and TypeScript.
+
 Use `schemaCatalogPath: schema.json` for one baseline or
 `schemaCatalogPaths: [accounts.json, orders.json]` for separate schemas.
 The rule reads each generated column’s `generatedExpression` and primary key

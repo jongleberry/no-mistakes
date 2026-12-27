@@ -56,3 +56,11 @@ new Worker('local-constant', (job) => {
   if (job.name !== LOCAL_CONSTANT_JOB) return;
 });
 new Worker('imported-file-unresolved', importedUnresolvedProcessor);
+import { run as alias } from './literal';
+import forward from './forward';
+new Worker('alias', alias);
+new Worker('forwarded', forward);
+import arrow from './arrow';
+import indirect from './indirect';
+new Worker('arrow', arrow);
+new Worker('indirect', indirect);

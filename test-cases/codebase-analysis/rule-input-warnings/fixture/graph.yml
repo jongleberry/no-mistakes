@@ -1,0 +1,12 @@
+reportUnusedDisableDirectives: ignore
+rules:
+  - rule: postgres-no-mutable-sql-registry
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      importSpecifier: "@example/db"
+  - rule: postgres-no-unbounded-sql-identifier
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      importSpecifier: "@example/db"

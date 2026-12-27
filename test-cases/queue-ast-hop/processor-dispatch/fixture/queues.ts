@@ -23,3 +23,7 @@ export const importedUnresolved = new Queue('imported-unresolved');
 export const importedMixed = new Queue('imported-mixed');
 export const localConstant = new Queue('local-constant');
 export const importedFileUnresolved = new Queue('imported-file-unresolved');
+export const alias = new Queue('alias');
+export const forwarded = new Queue('forwarded');
+export const arrow = new Queue('arrow');
+export const indirect = new Queue('indirect');

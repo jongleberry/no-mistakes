@@ -8,6 +8,10 @@ use oxc_span::GetSpan;
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
 
+fn bump(cell: &Cell<usize>) {
+    cell.set(cell.get() + 1);
+}
+
 #[derive(Default)]
 pub(in super::super::super) struct FnCache<'ast> {
     external_callback_fns: RefCell<FxHashMap<NodeId, bool>>,
@@ -24,6 +28,7 @@ pub(in super::super::super) struct FnCache<'ast> {
     pub(in super::super::super) assign_source_prop_visits: Cell<usize>,
     pub(in super::super::super) assign_call_arg_visits: Cell<usize>,
     pub(in super::super::super) alias_binding_visits: Cell<usize>,
+    pub(in super::super::super) named_fn_boundary_resolutions: Cell<usize>,
     pub(in super::super::super) config_entry_prop_visits: Cell<usize>,
 }
 
@@ -37,32 +42,22 @@ impl<'ast> FnCache<'ast> {
         if !self.entries_props.borrow().contains_key(&key) {
             let mut map = FxHashMap::default();
             for prop in entries {
-                self.config_entry_prop_visits
-                    .set(self.config_entry_prop_visits.get() + 1);
-                match prop {
-                    ObjectPropertyKind::ObjectProperty(p) => {
-                        if let Some(k) = property_key_name(&p.key) {
-                            map.insert(
-                                k.into_owned(),
-                                ConfigProperty {
-                                    key_span: p.key.span(),
-                                    value: Some(&p.value),
-                                },
-                            );
-                        }
+                bump(&self.config_entry_prop_visits);
+                let entry = match prop {
+                    ObjectPropertyKind::ObjectProperty(p) => Some((&p.key, Some(&p.value))),
+                    ObjectPropertyKind::MethodProperty(p) => Some((&p.key, None)),
+                    ObjectPropertyKind::SpreadProperty(_) => None,
+                };
+                if let Some((k, value)) = entry {
+                    if let Some(name) = property_key_name(k) {
+                        map.insert(
+                            name.into_owned(),
+                            ConfigProperty {
+                                key_span: k.span(),
+                                value,
+                            },
+                        );
                     }
-                    ObjectPropertyKind::MethodProperty(p) => {
-                        if let Some(k) = property_key_name(&p.key) {
-                            map.insert(
-                                k.into_owned(),
-                                ConfigProperty {
-                                    key_span: p.key.span(),
-                                    value: None,
-                                },
-                            );
-                        }
-                    }
-                    ObjectPropertyKind::SpreadProperty(_) => {}
                 }
             }
             self.entries_props.borrow_mut().insert(key, map);
@@ -81,8 +76,7 @@ impl<'ast> FnCache<'ast> {
     }
 
     pub(in super::super) fn record_external_fn_ref_visit(&self) {
-        self.external_fn_ref_visits
-            .set(self.external_fn_ref_visits.get() + 1);
+        bump(&self.external_fn_ref_visits);
     }
 
     fn cached_flag<K: Copy + Eq + std::hash::Hash>(
@@ -153,8 +147,7 @@ impl<'ast> FnCache<'ast> {
     }
 
     pub(in super::super) fn record_assign_source_prop_visit(&self) {
-        self.assign_source_prop_visits
-            .set(self.assign_source_prop_visits.get() + 1);
+        bump(&self.assign_source_prop_visits);
     }
 
     pub(in super::super) fn cached_object_assign_call(
@@ -166,13 +159,15 @@ impl<'ast> FnCache<'ast> {
     }
 
     pub(in super::super) fn record_assign_call_arg_visit(&self) {
-        self.assign_call_arg_visits
-            .set(self.assign_call_arg_visits.get() + 1);
+        bump(&self.assign_call_arg_visits);
     }
 
     pub(in super::super) fn record_alias_binding_visit(&self) {
-        self.alias_binding_visits
-            .set(self.alias_binding_visits.get() + 1);
+        bump(&self.alias_binding_visits);
+    }
+
+    pub(in super::super) fn record_named_fn_boundary_resolution(&self) {
+        bump(&self.named_fn_boundary_resolutions);
     }
 
     pub(in super::super) fn check_nested_array_expr(

@@ -3,11 +3,12 @@ use super::super::choices::Choices;
 use super::guard::{has_prior_exit, passthrough_stmt_span, stmt_guard};
 use super::is_transparent_wrapper;
 use oxc_ast::AstKind;
-use oxc_semantic::{NodeId, SymbolId};
+use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
 use rustc_hash::FxHashSet;
 
 mod named;
+use named::BoundarySearch;
 mod step;
 use step::{step_expr, ExprStep};
 
@@ -23,7 +24,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         fn_id: NodeId,
         parents: &mut impl Iterator<Item = NodeId>,
-        visited: &mut FxHashSet<SymbolId>,
+        search: &mut BoundarySearch,
     ) -> FnBoundary {
         let nodes = self.bindings.semantic.nodes();
         let mut span = nodes.kind(fn_id).span();
@@ -44,16 +45,16 @@ impl<'ast> Collector<'_, 'ast> {
                         FnBoundary::Uncertain
                     }
                 }
-                _ => self.named_fn_boundary(fn_id, visited),
+                _ => self.named_fn_boundary(fn_id, search),
             };
         }
-        self.named_fn_boundary(fn_id, visited)
+        self.named_fn_boundary(fn_id, search)
     }
 
     fn enclosing_describe_call(
         &self,
         parents: &mut impl Iterator<Item = NodeId>,
-        visited: &mut FxHashSet<SymbolId>,
+        search: &mut BoundarySearch,
     ) -> FnBoundary {
         let nodes = self.bindings.semantic.nodes();
         match parents.next() {
@@ -63,7 +64,7 @@ impl<'ast> Collector<'_, 'ast> {
                     AstKind::ArrowFunctionExpression(_) | AstKind::Function(_)
                 ) =>
             {
-                self.enclosing_describe_after_fn(fn_id, parents, visited)
+                self.enclosing_describe_after_fn(fn_id, parents, search)
             }
             _ => FnBoundary::Stop,
         }
@@ -73,14 +74,13 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         call_node: NodeId,
     ) -> Choices<'ast> {
-        let mut visited = FxHashSet::default();
-        self.call_enclosing_choices_inner(call_node, &mut visited)
+        self.call_enclosing_choices_inner(call_node, &mut BoundarySearch::new())
     }
 
-    pub(super) fn call_enclosing_choices_inner(
+    fn call_enclosing_choices_inner(
         &self,
         call_node: NodeId,
-        visited: &mut FxHashSet<SymbolId>,
+        search: &mut BoundarySearch,
     ) -> Choices<'ast> {
         let nodes = self.bindings.semantic.nodes();
         let mut child_span = nodes.kind(call_node).span();
@@ -102,10 +102,10 @@ impl<'ast> Collector<'_, 'ast> {
             if !seen_expr_stmt {
                 let b = match parent {
                     AstKind::ArrowFunctionExpression(a) if a.is_expression() => {
-                        Some(self.enclosing_describe_after_fn(parent_id, &mut parents, visited))
+                        Some(self.enclosing_describe_after_fn(parent_id, &mut parents, search))
                     }
                     AstKind::FunctionBody(_) => {
-                        Some(self.enclosing_describe_call(&mut parents, visited))
+                        Some(self.enclosing_describe_call(&mut parents, search))
                     }
                     _ => None,
                 };
@@ -164,7 +164,7 @@ impl<'ast> Collector<'_, 'ast> {
                 if has_prior_exit(&self.read_constants, &b.statements, child_span) {
                     uncertain = true;
                 }
-                match self.enclosing_describe_call(&mut parents, visited) {
+                match self.enclosing_describe_call(&mut parents, search) {
                     FnBoundary::Continue(span) => (seen_expr_stmt, child_span) = (false, span),
                     FnBoundary::Jump(next) => {
                         if !jumped.insert(next) {

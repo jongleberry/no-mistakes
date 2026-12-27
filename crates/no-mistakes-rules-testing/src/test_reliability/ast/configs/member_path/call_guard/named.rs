@@ -6,7 +6,23 @@ use oxc_ast::ast::BindingPattern;
 use oxc_ast::AstKind;
 use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::GetSpan;
-use rustc_hash::FxHashSet;
+use rustc_hash::{FxHashMap, FxHashSet};
+
+pub(super) struct BoundarySearch {
+    visited: FxHashMap<SymbolId, usize>,
+    local_uncertain: FxHashSet<SymbolId>,
+    min_back: usize,
+}
+
+impl BoundarySearch {
+    pub(super) fn new() -> Self {
+        Self {
+            visited: FxHashMap::default(),
+            local_uncertain: FxHashSet::default(),
+            min_back: usize::MAX,
+        }
+    }
+}
 
 impl Collector<'_, '_> {
     fn local_fn_symbol(&self, fn_id: NodeId) -> Option<SymbolId> {
@@ -89,7 +105,7 @@ impl Collector<'_, '_> {
     pub(super) fn named_fn_boundary(
         &self,
         fn_id: NodeId,
-        visited: &mut FxHashSet<SymbolId>,
+        search: &mut BoundarySearch,
     ) -> FnBoundary {
         if self.is_directly_exported_fn(fn_id) {
             return FnBoundary::Stop;
@@ -104,19 +120,31 @@ impl Collector<'_, '_> {
         if !immutable {
             return FnBoundary::Uncertain;
         }
-        if visited.contains(&sym) {
+        if let Some(&anc) = search.visited.get(&sym) {
+            search.min_back = search.min_back.min(anc);
+            return FnBoundary::Uncertain;
+        }
+        if search.local_uncertain.contains(&sym) {
+            search.min_back = 0;
             return FnBoundary::Uncertain;
         }
         if let Some(cached) = self.read_constants.fn_cache.get_named_fn_boundary(sym) {
             return map_named_boundary(cached);
         }
-        visited.insert(sym);
-        let boundary = self.compute_named_fn_boundary(sym, visited);
-        visited.remove(&sym);
-        if visited.is_empty() {
+        let depth = search.visited.len();
+        let saved_back = search.min_back;
+        search.min_back = usize::MAX;
+        search.visited.insert(sym, depth);
+        let boundary = self.compute_named_fn_boundary(sym, search);
+        search.visited.remove(&sym);
+        let sub_back = search.min_back;
+        search.min_back = saved_back.min(sub_back);
+        if sub_back >= depth || !matches!(boundary, NamedFnBoundary::Uncertain) {
             self.read_constants
                 .fn_cache
                 .insert_named_fn_boundary(sym, boundary);
+        } else {
+            search.local_uncertain.insert(sym);
         }
         map_named_boundary(boundary)
     }
@@ -124,8 +152,11 @@ impl Collector<'_, '_> {
     fn compute_named_fn_boundary(
         &self,
         sym: SymbolId,
-        visited: &mut FxHashSet<SymbolId>,
+        search: &mut BoundarySearch,
     ) -> NamedFnBoundary {
+        self.read_constants
+            .fn_cache
+            .record_named_fn_boundary_resolution();
         let scope = self.bindings.semantic.scoping();
         let mut refs = Vec::new();
         for r in scope.get_resolved_references(sym).filter(|r| !r.is_write()) {
@@ -138,7 +169,7 @@ impl Collector<'_, '_> {
             [] => NamedFnBoundary::Uncertain,
             [Some(call_id)] => NamedFnBoundary::SingleCall(*call_id),
             _ if refs.iter().flatten().any(|&call_id| {
-                let c = self.call_enclosing_choices_inner(call_id, visited);
+                let c = self.call_enclosing_choices_inner(call_id, search);
                 c.is_empty() && !c.is_uncertain()
             }) =>
             {

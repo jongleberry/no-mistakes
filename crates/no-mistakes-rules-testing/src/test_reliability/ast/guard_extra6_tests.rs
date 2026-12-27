@@ -3,7 +3,7 @@ use super::{Location, Shape, SourceDemand};
 use oxc_allocator::Allocator;
 use std::path::Path;
 
-fn collect_stats(src: &str) -> (Vec<Location>, [usize; 3]) {
+fn collect_stats(src: &str) -> (Vec<Location>, [usize; 4]) {
     let path = Path::new("spec.ts");
     let allocator = Allocator::default();
     let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
@@ -32,6 +32,7 @@ fn collect_stats(src: &str) -> (Vec<Location>, [usize; 3]) {
             rc.fn_cache.assign_call_arg_visits.get(),
             rc.exit_stmt_visits.get(),
             rc.fn_cache.alias_binding_visits.get(),
+            rc.fn_cache.named_fn_boundary_resolutions.get(),
         ],
     )
 }
@@ -42,7 +43,7 @@ fn object_assign_passthrough_is_cached_per_call() {
     let src = format!(
         "import {{ test }} from \"@playwright/test\";\nconst opts = {{ retries: 0 }};\nObject.assign({{}}{args});\ntest.describe.configure(opts);\n"
     );
-    let (locs, [assign_visits, _, _]) = collect_stats(&src);
+    let (locs, [assign_visits, _, _, _]) = collect_stats(&src);
     assert_eq!(assign_visits, 32, "expected single scan of assign args");
     assert!(locs
         .iter()
@@ -61,7 +62,7 @@ fn do_while_body_exit_summary_is_cached_across_while_test_calls() {
     let src = format!(
         "import {{ test }} from \"@playwright/test\";\ndo {{\n{stmts}}} while (({calls}false));\n"
     );
-    let (locs, [_, exit_visits, _]) = collect_stats(&src);
+    let (locs, [_, exit_visits, _, _]) = collect_stats(&src);
     assert!(
         exit_visits <= 70,
         "expected O(N) exit stmt visits, got {exit_visits}"
@@ -112,7 +113,7 @@ fn destructuring_alias_targets_are_expanded_once_per_declaration() {
     let src = format!(
         "import {{ test }} from \"@playwright/test\";\nconst opts = {{ retries: 0 }};\nconst {{ {keys} }} = {{ {props} }};\ntest.describe.configure(opts);\n"
     );
-    let (locs, [_, _, binding_visits]) = collect_stats(&src);
+    let (locs, [_, _, binding_visits, _]) = collect_stats(&src);
     assert_eq!(
         binding_visits, 32,
         "expected single expansion of destructuring alias bindings"
@@ -134,7 +135,7 @@ fn nested_block_exit_summaries_are_reused_across_ancestors() {
     let src = format!(
         "import {{ test }} from \"@playwright/test\";\n{open}test.describe.configure({{ retries: 0 }});{close}\n"
     );
-    let (locs, [_, exit_visits, _]) = collect_stats(&src);
+    let (locs, [_, exit_visits, _, _]) = collect_stats(&src);
     assert!(
         exit_visits <= 40,
         "expected O(N) exit stmt visits across nested blocks, got {exit_visits}"
@@ -147,4 +148,44 @@ fn nested_block_exit_summaries_are_reused_across_ancestors() {
         .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
     let early = "function run() { { if (process.env.CI) { return; } } { test.describe.configure({ mode: 'serial' }); } }";
     assert_eq!(serial_flags(early), (false, true));
+}
+
+#[test]
+fn named_fn_boundary_summaries_are_reused_across_acyclic_chains() {
+    let mut chain = String::from("function f0() { test.describe.configure({ retries: 0 }); }\n");
+    for i in 1..=20 {
+        let prev = i - 1;
+        chain.push_str(&format!("function f{i}() {{ f{prev}(); f{prev}(); }}\n"));
+    }
+    let src = format!(
+        "import {{ test }} from \"@playwright/test\";\n{chain}if (process.env.CI) f20();\nif (process.env.CI) f20();\n"
+    );
+    let (locs, [_, _, _, resolutions]) = collect_stats(&src);
+    assert!(
+        resolutions <= 25,
+        "expected O(N) boundary resolutions, got {resolutions}"
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+
+    let mut cycle =
+        String::from("function f0() { test.describe.configure({ mode: 'serial' }); f10(); }\n");
+    for i in 1..=10 {
+        let prev = i - 1;
+        cycle.push_str(&format!("function f{i}() {{ f{prev}(); f{prev}(); }}\n"));
+    }
+    let cyclic_src = format!("import {{ test }} from \"@playwright/test\";\n{cycle}");
+    let (locs, [_, _, _, resolutions]) = collect_stats(&cyclic_src);
+    assert!(
+        resolutions <= 15,
+        "expected O(N) cyclic boundary resolutions, got {resolutions}"
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadSerial(_))));
+    assert!(!locs.iter().any(|l| matches!(l.shape, Shape::Serial(_))));
 }

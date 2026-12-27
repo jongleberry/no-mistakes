@@ -976,7 +976,9 @@ path(prefix + "/users/", views.user_list)
 
 A shared `unittest.TestCase` with only setup or teardown code contributes
 dependencies to its users without producing an empty pytest command. Test
-methods, `runTest` and potential inherited tests keep a file in the plan.
+methods, including an assigned or inherited `runTest`, keep the case in the
+plan. A module-level function or import named `runTest` alone gives a helper
+no command.
 An empty subclass of an imported helper can also be excluded when the base
 defines no tests and supplies none through its own bases.
 

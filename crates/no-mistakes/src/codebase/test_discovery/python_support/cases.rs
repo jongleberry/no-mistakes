@@ -1,8 +1,25 @@
 use ruff_python_ast::{Expr, Stmt, StmtClassDef};
 use std::collections::BTreeSet;
 
+#[derive(Clone, Copy, Default)]
+pub(super) enum Scope {
+    #[default]
+    Ordinary,
+    PossibleCase,
+}
+
+impl Scope {
+    pub(super) fn is_test_name(self, name: &str) -> bool {
+        name.starts_with("test")
+            || name.starts_with("Test")
+            || name == "load_tests"
+            || (matches!(self, Self::PossibleCase) && name == "runTest")
+    }
+}
+
 #[derive(Default)]
 pub(super) struct Cases {
+    pub(super) scope: Scope,
     pub(super) conditional: bool,
     uncertain: BTreeSet<String>,
     modules: BTreeSet<String>,

@@ -12,6 +12,11 @@ target. If the task is uncertain, the report retains `test` and warns with
 Playwright resolves `testDir` relative to its config. A nested config owns
 the same specs whether it spells that directory `./e2e` or `e2e`.
 
+A Python helper such as `tests/runner.py` can define or import `runTest`
+without collecting any tests. This name identifies a possible
+`unittest.TestCase` method. At module level it gives the helper no pytest
+command on its own.
+
 For .NET, any configured project or imported MSBuild file that failed to load
 is reported in `warnings` with its path and reason. When every requested file
 belongs to a project that loaded, the command succeeds. When a requested file

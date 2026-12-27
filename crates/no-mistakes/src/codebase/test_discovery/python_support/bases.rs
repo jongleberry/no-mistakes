@@ -1,7 +1,7 @@
 //! Prove that a project base supplies no runnable methods. Missing or
 //! ambiguous providers keep the test in the plan.
-use super::cases::{helper_statement, Cases};
-use super::{is_test_name, read_frontend_source, SourceStore, Stmt};
+use super::cases::{helper_statement, Cases, Scope};
+use super::{read_frontend_source, SourceStore, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -118,7 +118,7 @@ impl Bases {
                     || !class.keywords().is_empty()
                     || class.body.iter().any(|stmt| {
                         !helper_statement(stmt)
-                            || matches!(stmt, Stmt::FunctionDef(f) if is_test_name(f.name.as_str()) || f.name.as_str() == "__init_subclass__")
+                            || matches!(stmt, Stmt::FunctionDef(f) if Scope::PossibleCase.is_test_name(f.name.as_str()) || f.name.as_str() == "__init_subclass__")
                     })
                 {
                     return true;

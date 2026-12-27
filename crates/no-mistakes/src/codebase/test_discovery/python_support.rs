@@ -12,6 +12,7 @@ use crate::codebase::{
     ts_source::SourceStore,
 };
 pub(super) use bases::Bases;
+use cases::Scope;
 use rayon::prelude::*;
 use ruff_python_ast::statement_visitor::{walk_stmt, StatementVisitor};
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef, StmtImportFrom};
@@ -104,6 +105,10 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             Stmt::ClassDef(class) => {
                 let inherited = self.cases.inherits(class, self.may_supply);
                 let enclosing = std::mem::take(&mut self.cases);
+                // An unresolved base may be an alias for unittest.TestCase.
+                if !class.bases().is_empty() {
+                    self.cases.scope = Scope::PossibleCase;
+                }
                 self.visit_body(&class.body);
                 self.cases = enclosing;
                 self.cases.shadow(class.name.as_str());
@@ -113,10 +118,10 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             Stmt::Assign(assign) => assign
                 .targets
                 .iter()
-                .any(|target| binds_test(target, &assign.value)),
+                .any(|target| self.binds_test(target, &assign.value)),
             Stmt::AnnAssign(assign) => {
                 let value = assign.value.as_deref();
-                value.is_some_and(|value| binds_test(&assign.target, value))
+                value.is_some_and(|value| self.binds_test(&assign.target, value))
             }
             Stmt::Expr(statement) => adds_names(&statement.value),
             _ => {
@@ -133,7 +138,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
 impl TestEvidence<'_> {
     /// `@pytest.fixture def test_client()` is a provider, not a test.
     fn is_test_function(&self, function: &StmtFunctionDef) -> bool {
-        is_test_name(function.name.as_str()) && !self.names.has_fixture(function)
+        self.cases.scope.is_test_name(function.name.as_str()) && !self.names.has_fixture(function)
     }
 
     /// `from .cases import *` can re-export tests. `TestClient` from a web
@@ -142,16 +147,33 @@ impl TestEvidence<'_> {
     fn imports_tests(&self, import: &StmtImportFrom) -> bool {
         import.names.iter().any(|alias| {
             let bound = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
-            bound == "*" || is_test_name(bound)
+            bound == "*" || self.cases.scope.is_test_name(bound)
         }) && (import.level > 0
             || import.module.as_ref().is_none_or(|module| {
                 (self.is_first_party)(module.split('.').next().unwrap_or_default())
             }))
     }
-}
 
-fn is_test_name(name: &str) -> bool {
-    name.starts_with("test") || name.starts_with("Test") || matches!(name, "load_tests" | "runTest")
+    /// Unpacking binds the elements, so a container on the right proves nothing. A
+    /// computed target such as `globals()[name]` can bind any name.
+    fn binds_test(&self, target: &Expr, value: &Expr) -> bool {
+        match target {
+            Expr::Name(name) => self.cases.scope.is_test_name(name.id.as_str()) && !is_data(value),
+            Expr::Tuple(_) | Expr::List(_) => self.has_test_name(target),
+            Expr::Subscript(subscript) => subscript.value.is_call_expr(),
+            _ => false,
+        }
+    }
+
+    fn has_test_name(&self, target: &Expr) -> bool {
+        match target {
+            Expr::Name(name) => self.cases.scope.is_test_name(name.id.as_str()),
+            Expr::Tuple(tuple) => tuple.elts.iter().any(|item| self.has_test_name(item)),
+            Expr::List(list) => list.elts.iter().any(|item| self.has_test_name(item)),
+            Expr::Starred(starred) => self.has_test_name(&starred.value),
+            _ => false,
+        }
+    }
 }
 
 /// Literal data is not callable, so `test_users = [...]` is not a test.
@@ -161,27 +183,6 @@ fn is_data(value: &Expr) -> bool {
             value,
             Expr::List(_) | Expr::Tuple(_) | Expr::Dict(_) | Expr::Set(_) | Expr::FString(_)
         )
-}
-
-/// Unpacking binds the elements, so a container on the right proves nothing. A
-/// computed target such as `globals()[name]` can bind any name.
-fn binds_test(target: &Expr, value: &Expr) -> bool {
-    match target {
-        Expr::Name(name) => is_test_name(name.id.as_str()) && !is_data(value),
-        Expr::Tuple(_) | Expr::List(_) => has_test_name(target),
-        Expr::Subscript(subscript) => subscript.value.is_call_expr(),
-        _ => false,
-    }
-}
-
-fn has_test_name(target: &Expr) -> bool {
-    match target {
-        Expr::Name(name) => is_test_name(name.id.as_str()),
-        Expr::Tuple(tuple) => tuple.elts.iter().any(has_test_name),
-        Expr::List(list) => list.elts.iter().any(has_test_name),
-        Expr::Starred(starred) => has_test_name(&starred.value),
-        _ => false,
-    }
 }
 
 /// `setattr(module, name, case)`, `exec(source)` and `globals().update(cases)`.

@@ -53,7 +53,7 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
             site.processor_file = site
                 .processor_specifier
                 .as_ref()
-                .and_then(|spec| resolver.resolve(spec, path))
+                .and_then(|spec| resolver.resolve(&spec.source, path))
                 .and_then(|path| remapper.remap(&path));
             resolve_sweep_modules(root, path, &mut site, facts, resolver, remapper);
             adopt_processor_jobs(&mut site, facts);
@@ -175,6 +175,15 @@ fn adopt_processor_jobs(
     };
     // `processor_file` is remapped from `facts.keys()`.
     let processor = &facts[file];
+    // File-wide dispatch facts from a default function cannot describe a named re-export.
+    if processor.has_default_function
+        && site
+            .processor_specifier
+            .as_ref()
+            .is_some_and(|module| !module.default_export)
+    {
+        return;
+    }
     let jobs = processor.referenced_jobs.clone();
     if jobs.is_empty() {
         return;

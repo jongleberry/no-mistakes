@@ -4,7 +4,7 @@ use anyhow::Result;
 pub(super) use check_output::print_check;
 use no_mistakes::cli::{print_json, Format};
 use no_mistakes::queue::{
-    format_diagnostic, is_check_warning, Diagnostic, Edge, PreparedProjectReport,
+    format_diagnostic, is_check_warning, Diagnostic, DiagnosticKind, Edge, PreparedProjectReport,
 };
 use std::collections::BTreeSet;
 
@@ -60,7 +60,14 @@ fn print_edge_paths(edges: &[Edge]) {
 }
 
 pub(super) fn print_graph_warnings(report: &PreparedProjectReport) {
-    print_diagnostics_stderr(&report.report().diagnostics, true);
+    for diagnostic in &report.report().diagnostics {
+        if diagnostic.kind == DiagnosticKind::ProcessorWarning {
+            no_mistakes::diagnostics::print_stderr(format_args!(
+                "{}",
+                format_diagnostic(diagnostic)
+            ));
+        }
+    }
     for warning in report.unmatched_glob_warnings() {
         no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
     }

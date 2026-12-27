@@ -20,6 +20,12 @@ pub struct SweepCall {
 }
 
 #[derive(Debug, Clone)]
+pub struct ProcessorModule {
+    pub source: String,
+    pub default_export: bool,
+}
+
+#[derive(Debug, Clone)]
 pub struct WorkerSite {
     pub file: PathBuf,
     pub line: usize,
@@ -27,9 +33,21 @@ pub struct WorkerSite {
     /// Local identifier of a queue-name argument that is imported, not a literal.
     pub queue_name_import: Option<String>,
     pub jobs: Vec<String>,
-    pub processor_specifier: Option<String>,
+    pub processor_specifier: Option<ProcessorModule>,
     pub processor_file: Option<PathBuf>,
     pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
     pub wildcard: bool,
     pub class_worker: bool, // `extends Worker` or `@Processor`.
+}
+
+impl WorkerSite {
+    pub(crate) fn accepts_all_jobs(&self, processor: &super::FileFacts) -> bool {
+        self.jobs.is_empty()
+            && self
+                .processor_specifier
+                .as_ref()
+                .is_some_and(|module| module.default_export)
+            && processor.tracked_default_job
+            && !processor.referenced_jobs_dynamic
+    }
 }

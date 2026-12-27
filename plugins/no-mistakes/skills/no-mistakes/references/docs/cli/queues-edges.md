@@ -26,10 +26,14 @@ A glob that matches no file gives a warning on stderr with its file and line. Th
 Node API returns only the rows: read `empty-glob` in the `check` list of
 `queues()`.
 
-For a file processor such as `` `${__dirname}/vat.js` ``, include its source
-in the analyzed project. Check stderr for an unresolved processor before
-treating a missing worker as evidence that the queue has no consumer.
-Use the module's own `__dirname`. A local binding with that name makes the
-path uncertain. An unfiltered default processor can use `job.data` or
-`job.id` directly. Destructuring or forwarding the whole job prevents the
-graph from ruling out a hidden name filter.
+Include the processor source in the analyzed project. Use the module's own
+`__dirname` in `` `${__dirname}/vat.js` `` or `path.join(__dirname, "vat.js")`
+with a default import from `node:path` or `path`. Either expression can be
+assigned to a local `const`. Check stderr for unsupported arguments such as
+factory calls, unresolved modules, and uncertain dispatch. A warning can
+accompany a partial result when only literal job names could be linked.
+
+For queue-wide links use a file path or default import and a default
+function that reads `job.data` or `job.id` directly. Destructuring or
+forwarding the whole job can hide a name filter. Named imports do not
+use the default function to infer queue-wide links.

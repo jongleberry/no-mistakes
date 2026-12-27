@@ -127,6 +127,7 @@ pub(crate) fn note_export_default<'a>(
         ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
             // Outside an inline processor, job_frame only follows a parameter
             // named job. Silence about another parameter proves nothing.
+            visitor.facts.has_default_function = true;
             visitor.facts.tracked_default_job =
                 func.body
                     .as_ref()

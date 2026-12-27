@@ -3,10 +3,15 @@
 The result connects files to related producers, processors and job nodes. A
 change in a producer can affect a worker in another project.
 
-A BullMQ worker can point to a processor beside its module with
-`` `${__dirname}/worker.js` ``. For a default function with a tracked
-`job` parameter and no name filter, the graph links the queue's observed
-jobs. If the parameter or dispatch cannot be analyzed, the CLI warns
-and omits the uncertain link. The CLI warns when it cannot resolve the processor.
+A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
+or `path.join(__dirname, "worker.js")`, directly or through a local
+`const`. A file processor or default import with a tracked, unfiltered
+default function receives all observed jobs on its queue. A named import
+cannot inherit that behavior from an unrelated default export.
+
+The CLI warns on stderr when a processor cannot be followed or its
+dispatch is uncertain. If a processor compares `job.name` with a literal
+and also dispatches dynamically, the graph keeps the literal link and
+warns that other jobs may be missing.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-related.md)

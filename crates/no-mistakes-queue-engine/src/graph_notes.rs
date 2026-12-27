@@ -22,7 +22,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                     .unresolved_processor_paths
                     .iter()
                     .map(|line| Diagnostic {
-                        kind: DiagnosticKind::AnalysisNote,
+                        kind: DiagnosticKind::ProcessorWarning,
                         severity: Severity::Warning,
                         file: relative_string(root, path),
                         line: *line,
@@ -102,18 +102,21 @@ fn unresolved_worker(
         "dynamic or unresolved queue worker"
     } else if worker.site.processor_specifier.is_some() && worker.site.processor_file.is_none() {
         "cannot resolve queue worker processor"
-    } else if worker.site.jobs.is_empty()
-        && worker.site.processor_file.as_ref().is_some_and(|file| {
-            let processor = &facts[file];
-            !processor.tracked_default_job || processor.referenced_jobs_dynamic
-        })
-    {
+    } else if worker.site.processor_file.as_ref().is_some_and(|file| {
+        let processor = &facts[file];
+        processor.referenced_jobs_dynamic
+            || (worker.site.jobs.is_empty() && !worker.site.accepts_all_jobs(processor))
+    }) {
         "cannot determine job dispatch in queue worker processor"
     } else {
         return None;
     };
     Some(Diagnostic {
-        kind: DiagnosticKind::AnalysisNote,
+        kind: if worker.queue.is_none() {
+            DiagnosticKind::AnalysisNote
+        } else {
+            DiagnosticKind::ProcessorWarning
+        },
         severity: Severity::Warning,
         file: relative_string(root, &worker.site.file),
         line: worker.site.line,

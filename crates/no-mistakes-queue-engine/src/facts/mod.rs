@@ -25,7 +25,7 @@ pub use job_options::{
 pub use ordering_key::OrderingKey;
 pub use queue_library::QueueLibrary;
 pub use rate_limit::{RateLimitExport, RateLimitSite, RateLimitSiteKind};
-pub use worker::{SweepCall, WorkerSite};
+pub use worker::{ProcessorModule, SweepCall, WorkerSite};
 pub use worker_rate_limit::{ExportedWorkerBinding, WorkerRateLimitCall, WorkerRateLimitTarget};
 
 #[derive(Debug, Clone)]
@@ -139,6 +139,7 @@ pub struct FileFacts {
     pub referenced_jobs: Vec<String>,
     /// A job-name use outside a literal comparison or switch label keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
+    pub has_default_function: bool,
     /// The default function's input was covered by the job-name visitor.
     pub tracked_default_job: bool,
     pub unresolved_processor_paths: Vec<usize>,

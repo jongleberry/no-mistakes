@@ -4,4 +4,17 @@ projects:
     root: .
     queues:
       enqueues: ["loom.ts"]
-      workers: ["dye.ts", "vat.ts", "dispatch.ts", "fold.ts", "wrong.ts"]
+      workers:
+        [
+          "dye.ts",
+          "vat.ts",
+          "dispatch.ts",
+          "fold.ts",
+          "wrong.ts",
+          "mixed.ts",
+          "finish.ts",
+          "barrel.ts",
+          "factory.ts",
+          "join.ts",
+          "filtered.ts",
+        ]

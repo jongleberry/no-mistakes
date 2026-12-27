@@ -99,6 +99,7 @@ fn extract_queue_facts<'a>(
         path,
         source,
         facts: FileFacts::default(),
+        processor_consts: Default::default(),
         const_strings: HashMap::new(),
         job_id_consts: Default::default(),
         job_id_flows: Default::default(),

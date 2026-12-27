@@ -39,10 +39,7 @@ pub(super) fn index_workers<'a, 'b>(
             continue;
         };
         let processor = &facts[file];
-        if worker.site.jobs.is_empty()
-            && processor.tracked_default_job
-            && !processor.referenced_jobs_dynamic
-        {
+        if worker.site.accepts_all_jobs(processor) {
             by_queue.entry(queue).or_default().push(worker);
         }
     }

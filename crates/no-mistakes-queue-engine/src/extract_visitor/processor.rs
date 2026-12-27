@@ -1,0 +1,116 @@
+use super::QueueVisitor;
+use crate::extract_helpers::{processor_path, processor_specifier};
+use crate::extract_job_id::referenced_symbol;
+use crate::extract_model::ProcessorModule;
+use crate::source::line_number;
+use oxc_ast::ast::{Argument, BindingPattern, CallExpression, Expression, VariableDeclarator};
+use oxc_ast_visit::Visit;
+use oxc_span::GetSpan;
+
+impl<'a> QueueVisitor<'a> {
+    pub(super) fn note_processor_const(&mut self, decl: &VariableDeclarator<'a>) {
+        let (BindingPattern::BindingIdentifier(id), Some(init)) = (&decl.id, &decl.init) else {
+            return;
+        };
+        if let Some(symbol) = id.symbol_id.get() {
+            // Keep the initializer in this visit so a shadowed name cannot select another path.
+            self.processor_consts
+                .insert(symbol, self.alloc(init.get_inner_expression()));
+        }
+    }
+
+    pub(crate) fn processor_module(&mut self, arg: &Argument<'a>) -> Option<ProcessorModule> {
+        let expr = arg.as_expression().map(Expression::get_inner_expression);
+        let expr = match expr {
+            Some(Expression::Identifier(id)) => referenced_symbol(self, id)
+                .and_then(|symbol| self.processor_consts.get(&symbol).copied())
+                .or(expr),
+            _ => expr,
+        };
+        if expr.is_some_and(|expr| self.local_function(expr)) {
+            return None;
+        }
+        let module = expr.and_then(|expr| self.module_reference(expr));
+        if module.is_none() {
+            self.facts
+                .unresolved_processor_paths
+                .push(line_number(self.source, arg.span().start));
+        }
+        module
+    }
+
+    fn local_function(&self, expr: &Expression<'_>) -> bool {
+        if let (Expression::Identifier(id), Some(scope)) = (expr, self.scoping) {
+            return referenced_symbol(self, id)
+                .is_some_and(|symbol| scope.symbol_flags(symbol).is_function());
+        }
+        expr.is_function()
+    }
+
+    fn module_reference(&self, expr: &Expression<'_>) -> Option<ProcessorModule> {
+        let source = match expr {
+            Expression::TemplateLiteral(template) => processor_path(template, self.scoping)?,
+            Expression::CallExpression(call) => self.joined_path(call)?,
+            Expression::Identifier(id) => {
+                if self.scoping.is_some_and(|scope| {
+                    referenced_symbol(self, id)
+                        .is_none_or(|symbol| !scope.symbol_flags(symbol).is_import())
+                }) {
+                    return None;
+                }
+                let import = self
+                    .facts
+                    .imports
+                    .iter()
+                    .find(|i| i.local == id.name.as_str())?;
+                return Some(ProcessorModule {
+                    source: import.source.clone(),
+                    default_export: import.imported == "default",
+                });
+            }
+            _ => {
+                return processor_specifier(expr, &self.namespace_imports).map(|source| {
+                    ProcessorModule {
+                        source,
+                        default_export: false,
+                    }
+                })
+            }
+        };
+        Some(ProcessorModule {
+            source,
+            default_export: true,
+        })
+    }
+
+    fn joined_path(&self, call: &CallExpression<'_>) -> Option<String> {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return None;
+        };
+        let Expression::Identifier(path) = &member.object else {
+            return None;
+        };
+        let [Argument::Identifier(base), Argument::StringLiteral(file)] = call.arguments.as_slice()
+        else {
+            return None;
+        };
+        let scope = self.scoping?;
+        let symbol = referenced_symbol(self, path)?;
+        if member.property.name != "join"
+            || !scope.symbol_flags(symbol).is_import()
+            || base.name != "__dirname"
+            || scope
+                .get_reference(base.reference_id.get()?)
+                .symbol_id()
+                .is_some()
+            || !self.facts.imports.iter().any(|i| {
+                i.local == path.name.as_str()
+                    && i.imported == "default"
+                    && matches!(i.source.as_str(), "path" | "node:path")
+            })
+        {
+            return None;
+        }
+        Some(format!("./{}", no_mistakes_ts_facts::ast::js_literal(file)))
+    }
+}

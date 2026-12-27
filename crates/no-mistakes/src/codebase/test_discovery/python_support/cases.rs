@@ -109,6 +109,7 @@ impl Cases {
     pub(super) fn inherits(
         &mut self,
         class: &StmtClassDef,
+        named: bool,
         may_supply: &dyn Fn(u32, &str) -> bool,
     ) -> bool {
         let bases = class.bases();
@@ -119,6 +120,11 @@ impl Cases {
         if bases.iter().all(|base| {
             if self.standard(base) {
                 return true;
+            }
+            // Only prove a local chain empty when a filename or class name
+            // would otherwise keep it. Other modules retain the usual base checks.
+            if !named && !class.name.starts_with("Test") {
+                return false;
             }
             local = true;
             matches!(base, Expr::Name(name) if self.helpers.contains(name.id.as_str()))

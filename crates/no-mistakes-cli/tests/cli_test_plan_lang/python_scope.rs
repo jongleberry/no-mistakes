@@ -189,3 +189,15 @@ fn python_inheritance_skips_only_proven_empty_chains() {
         "pytest tests/test_local_run.py\n",
     ));
 }
+
+#[test]
+fn python_inheritance_preserves_unnamed_setup_helpers() {
+    let root = fixture("python-setup-chains");
+    let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+        "tests", "targets", "python",
+        "tests/base.py", "tests/setup.py", "tests/classmethod_setup.py", "tests/utilities.py",
+        "tests/named_child.py", "--format", "json",
+    ])).unwrap();
+    assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["tests"][0]["testFile"], "tests/named_child.py");
+}

@@ -11,6 +11,7 @@ mod defaulted;
 mod escapes;
 mod facade;
 mod iterable_shares;
+mod keyed_index;
 mod member_targets;
 mod object_targets;
 mod pattern_shares;

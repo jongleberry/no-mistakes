@@ -11,6 +11,7 @@ pub(super) fn note_object_target_shares(
     object: &ObjectExpression<'_>,
 ) {
     use oxc_ast::ast::AssignmentTargetProperty as Property;
+    let index = super::keyed_index::KeyedIndex::build(object);
     for property in &pattern.properties {
         let (key, binding) = match property {
             Property::AssignmentTargetPropertyIdentifier(identifier) => {
@@ -25,7 +26,7 @@ pub(super) fn note_object_target_shares(
         // A computed key the analysis cannot read may name any property:
         // the position may hold whatever any value of the object holds.
         let shared = match &key {
-            Some(key) => super::pattern_shares::keyed_sources(object, key),
+            Some(key) => index.sources(key),
             None => super::pattern_shares::object_sources(object),
         };
         let local = match &binding {

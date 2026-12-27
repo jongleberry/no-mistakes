@@ -8,48 +8,6 @@ use super::Assigned;
 use oxc_ast::ast::ObjectExpression;
 use oxc_ast::ast::ObjectPropertyKind as Property;
 
-/// Everything a keyed position of an inline object may hold: the last
-/// direct property of the key supplies the value unless a spread after it
-/// overrides it, so the spread's possible sources join exactly as the
-/// direct value's do. Without a direct property every spread may supply
-/// the key.
-pub(super) fn keyed_sources(object: &ObjectExpression<'_>, key: &str) -> Vec<String> {
-    let mut shared = Vec::new();
-    let direct = object
-        .properties
-        .iter()
-        .enumerate()
-        .rev()
-        .find_map(|(pos, candidate)| {
-            let Property::ObjectProperty(candidate) = candidate else {
-                return None;
-            };
-            match no_mistakes_ts_facts::ast::property_key_name(&candidate.key) {
-                Some(name) if name == key => Some((pos, &candidate.value)),
-                _ => None,
-            }
-        });
-    if let Some((_, value)) = direct {
-        collect_shared(value, &mut shared);
-    }
-    let after = direct.map_or(0, |(pos, _)| pos + 1);
-    for candidate in object.properties.iter().skip(after) {
-        match candidate {
-            Property::SpreadProperty(spread) => collect_shared(&spread.argument, &mut shared),
-            // A computed property whose key the analysis cannot read may
-            // supply or overwrite the requested one, exactly as a spread
-            // may; before the direct property it could do neither.
-            Property::ObjectProperty(candidate)
-                if no_mistakes_ts_facts::ast::property_key_name(&candidate.key).is_none() =>
-            {
-                collect_shared(&candidate.value, &mut shared);
-            }
-            _ => {}
-        }
-    }
-    shared
-}
-
 /// The binding pattern a position nests, through any default layer.
 fn nested_pattern<'a, 'p>(
     pattern: &'p oxc_ast::ast::BindingPattern<'a>,
@@ -100,11 +58,12 @@ pub(super) fn note_object_literal_shares(
     pattern: &oxc_ast::ast::ObjectPattern<'_>,
     object: &ObjectExpression<'_>,
 ) {
+    let index = super::keyed_index::KeyedIndex::build(object);
     for property in &pattern.properties {
         // A computed key the analysis cannot read may name any property:
         // the position may hold whatever any value of the object holds.
         let shared = match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-            Some(key) => keyed_sources(object, &key),
+            Some(key) => index.sources(&key),
             None => object_sources(object),
         };
         if let Some(local) = defaulted_binding(&property.value) {

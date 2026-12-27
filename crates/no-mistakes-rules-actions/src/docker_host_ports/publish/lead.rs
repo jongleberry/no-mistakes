@@ -32,6 +32,10 @@ pub(crate) fn skip_prefix(words: &[Word]) -> PrefixResult<'_> {
     let mut changed_dir = false;
     while let Some(word) = words.get(index) {
         let text = command_text(&word.text);
+        if index == 0 && word.append_assignment {
+            index += 1;
+            continue;
+        }
         if text.is_empty() || is_assign(&word.text) || is_assign(text) || LEADING.contains(&text) {
             index += 1;
             continue;

@@ -1,0 +1,12 @@
+on: push
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          failures=()
+          failures+=("$name")
+          "$engine" run image
+          docker run -v "$GITHUB_WORKSPACE:/work" image
+          "tool+=($suffix)" run image
+          labels+=("$(docker run -p 4321:80 image)")

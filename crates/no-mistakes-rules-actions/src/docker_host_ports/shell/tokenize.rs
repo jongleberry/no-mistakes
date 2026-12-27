@@ -19,6 +19,7 @@ struct Tok<'a> {
     line: usize,
     word: String,
     word_line: usize,
+    append_assignment: bool,
     open: bool,
     word_dynamic: bool,
     word_unquoted_dynamic: bool,
@@ -39,6 +40,7 @@ impl<'a> Tok<'a> {
             line: 1,
             word: String::new(),
             word_line: 1,
+            append_assignment: false,
             open: false,
             word_dynamic: false,
             word_unquoted_dynamic: false,
@@ -162,6 +164,7 @@ impl<'a> Tok<'a> {
     fn mark_open(&mut self) {
         if !self.open {
             self.word_line = self.line;
+            self.append_assignment = super::starts_append(&self.chars[self.index..]);
             self.open = true;
         }
     }
@@ -174,6 +177,7 @@ impl<'a> Tok<'a> {
                 line: self.word_line,
                 dynamic: self.word_dynamic,
                 may_split,
+                append_assignment: self.append_assignment,
             });
         }
         self.clear_word();

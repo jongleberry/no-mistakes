@@ -57,10 +57,10 @@ pub(crate) fn implementations(
                     };
                     match init.get_inner_expression() {
                         Expression::ArrowFunctionExpression(f) => {
-                            record(&id.name, f.span.start, &f.params)
+                            record(&id.name, f.span.start, &f.params);
                         }
                         Expression::FunctionExpression(f) => {
-                            record(&id.name, f.span.start, &f.params)
+                            record(&id.name, f.span.start, &f.params);
                         }
                         _ => {}
                     }

@@ -138,3 +138,60 @@ test(
     }
   },
 );
+
+const policyRoot = join(__dirname, "../../../test-cases/codebase-analysis/source-policy/fixture");
+
+test("source skips retain imports and mark missing callers", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const options = { file: "helper.ts", exportName: "helper" };
+  const result = await api.callSites({ root: policyRoot, ...options });
+  assert.equal(result.partial, true);
+  assert.deepEqual(
+    result.callSites.map((site) => site.file),
+    ["control.ts"],
+  );
+  assert.deepEqual(
+    result.incompleteFiles.map((gap) => gap.file),
+    ["app.min.js", "large.ts", "vendor/listed.ts"],
+  );
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ type: "callSites", ...options }],
+  });
+  assert.deepEqual(batch.reports[0].result, result);
+  const deps = await api.dependencies({ root: policyRoot, files: ["vendor.test.ts"] });
+  assert.ok(deps.files.some((entry) => entry.path === "vendor/listed.ts"));
+});
+
+test(
+  "the line sample skips packed JS and keeps generated declarations",
+  { skip: !compiled },
+  async () => {
+    const api = require("../index.js");
+    const { modules } = await api.analyzeTypeScriptModules({
+      root: join(policyRoot, "../sample"),
+      files: ["packed.js", "normal.js", "generated.d.ts"],
+    });
+    assert.equal(modules.length, 3);
+    for (const module of modules) {
+      assert.equal(module.complete, !module.fileName.endsWith("packed.js"));
+    }
+  },
+);
+
+test("batch source settings follow each report's config", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const files = ["large.ts"];
+  const report = { type: "dependencies", files };
+  const limited = await api.importUsages({ root: policyRoot, files });
+  assert.deepEqual(limited.files, []);
+  assert.equal(limited.warnings[0].path, "large.ts");
+  assert.match(limited.warnings[0].message, /filesystem.maxFileSize/);
+  const batch = await api.analyzeProject({
+    root: policyRoot,
+    reports: [{ ...report, config: "unlimited.yml" }, report, { type: "importUsages", files }],
+  });
+  assert.equal(batch.reports[0].result.files[0].path, "helper.ts");
+  assert.deepEqual(batch.reports[1].result.files, []);
+  assert.deepEqual(batch.reports[2].result, limited);
+});

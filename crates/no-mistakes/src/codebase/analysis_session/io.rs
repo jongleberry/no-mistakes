@@ -58,6 +58,23 @@ impl AnalysisSession {
             .map(|dataset| dataset.sources_for(&root))
     }
 
+    /// Lightweight reports historically tolerate a malformed automatic project
+    /// file. An explicit selection still requires a valid configuration.
+    #[doc(hidden)]
+    pub fn prepare_source_config(&self, root: &Path, path: Option<&Path>) -> anyhow::Result<()> {
+        let dataset = self.dataset(root);
+        if dataset.sources_for(root).has_read_policy() {
+            return Ok(());
+        }
+        match dataset.source_config(path) {
+            Ok(config) => dataset
+                .sources_for(root)
+                .configure_reads(root, &config.filesystem),
+            Err(_) if path.is_none() => Ok(()),
+            Err(error) => Err(error),
+        }
+    }
+
     /// Return the invocation's canonical, memoized configuration.
     #[doc(hidden)]
     pub fn config(

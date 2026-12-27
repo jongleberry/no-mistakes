@@ -401,9 +401,9 @@ fn fixtures_path_before_dist_is_not_counted_as_skipped_build_output() {
 fn source_policy(args: &[&str]) -> serde_json::Value {
     let root = Path::new(env!("CARGO_MANIFEST_DIR"))
         .join("../../test-cases/codebase-analysis/source-policy/fixture");
-    let mut argv = args.to_vec();
-    argv.extend(["--root", ".", "--format", "json"]);
-    let output = run(env!("CARGO_BIN_EXE_no-mistakes"), &root, &argv);
+    let mut command = args.to_vec();
+    command.extend(["--root", ".", "--format", "json"]);
+    let output = run(env!("CARGO_BIN_EXE_no-mistakes"), &root, &command);
     serde_json::from_slice(&output.stdout).expect("JSON report")
 }
 

@@ -19,9 +19,20 @@ pub(super) struct ReadPolicy {
 }
 
 impl SourceStore {
+    pub(crate) fn projection(self: &std::sync::Arc<Self>) -> Self {
+        let mut view = Self::new_observed(self.inventory.clone(), self.observer.clone());
+        view.complete_inventory = self.complete_inventory;
+        view.physical = Some(self.clone());
+        view
+    }
+
     pub(crate) fn inherit_policy(&mut self, request: &Self) {
         self.policy = request.policy.clone();
         self.skipped = request.skipped.clone();
+    }
+
+    pub(crate) fn has_read_policy(&self) -> bool {
+        self.policy.get().is_some()
     }
 
     pub(crate) fn configure_reads(
@@ -82,14 +93,14 @@ impl SourceStore {
         self.skipped.get().is_some_and(|map| map.contains_key(path))
     }
 
-    fn skip(&self, path: &Path, error: io::Error) -> io::Error {
+    pub(super) fn skip(&self, path: &Path, error: io::Error) -> io::Error {
         self.skipped
             .get_or_init(Default::default)
             .insert(path.to_owned(), error.to_string());
         error
     }
 
-    pub(super) fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
+    pub(super) fn constraints(&self, path: &Path) -> io::Result<(u64, bool)> {
         let policy = self.policy.get();
         if policy.is_some_and(|p| {
             path.strip_prefix(&p.root)
@@ -98,7 +109,7 @@ impl SourceStore {
             return Err(self.skip(path, io::Error::other(LISTED)));
         }
         if !is_indexable(path) {
-            return std::fs::read(path);
+            return Ok((0, false));
         }
         let minified = policy.is_some_and(|p| p.minified)
             && matches!(
@@ -118,6 +129,14 @@ impl SourceStore {
             return Err(self.skip(path, minified_error()));
         }
         let limit = policy.map_or(DEFAULT_LIMIT, |p| p.limit);
+        Ok((limit, minified))
+    }
+
+    pub(super) fn read_bytes(&self, path: &Path) -> io::Result<Vec<u8>> {
+        let (limit, minified) = self.constraints(path)?;
+        if !is_indexable(path) {
+            return std::fs::read(path);
+        }
         let file = File::open(path)?;
         // Reject regular bundles before allocating their payload. The bounded read
         // also protects against a growing file and streams with no reported size.
@@ -136,7 +155,7 @@ impl SourceStore {
                 .take(SAMPLE as u64)
                 .read_to_end(&mut bytes)?;
             // Require a full sample so a single short generated line cannot decide.
-            if bytes.len() == SAMPLE && bytes.iter().filter(|&&b| b == b'\n').count() < 8 {
+            if packed(&bytes) {
                 return Err(self.skip(path, minified_error()));
             }
         }
@@ -148,13 +167,17 @@ impl SourceStore {
     }
 }
 
-fn size_error(limit: u64) -> io::Error {
+pub(super) fn packed(bytes: &[u8]) -> bool {
+    bytes.len() >= SAMPLE && bytes[..SAMPLE].iter().filter(|&&b| b == b'\n').count() < 8
+}
+
+pub(super) fn size_error(limit: u64) -> io::Error {
     io::Error::other(format!(
         "exceeds filesystem.maxFileSize ({limit} bytes), raise it or set it to 0"
     ))
 }
 
-fn minified_error() -> io::Error {
+pub(super) fn minified_error() -> io::Error {
     io::Error::other(
         "minified JavaScript skipped, set filesystem.skipMinified to false to analyze it",
     )

@@ -138,7 +138,7 @@ impl AnalysisSession {
         .0
     }
 
-    fn dataset_with(
+    pub(crate) fn dataset_with(
         &self,
         root: &Path,
         initialize: impl FnOnce(&Path) -> AnalysisDataset,

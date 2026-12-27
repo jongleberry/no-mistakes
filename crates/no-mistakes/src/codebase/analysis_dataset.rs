@@ -8,6 +8,7 @@ use manifest_cache::ManifestCache;
 
 mod identity;
 mod manifest_cache;
+mod policy;
 mod tsconfig;
 use identity::manifest_key;
 pub(crate) use tsconfig::ConfigWithEmit;
@@ -22,8 +23,8 @@ pub(crate) struct AnalysisDataset {
     visible_paths: Arc<super::ts_source::VisiblePathSnapshot>,
     root_sources: Arc<super::ts_source::SourceStore>,
     workspace: std::sync::OnceLock<Arc<IndexedWorkspaceMap>>,
-    config_path: ManifestCache<crate::config::v2::discover::ConfigSelection>,
-    config: ManifestCache<crate::config::v2::NoMistakesConfig>,
+    config_path: Arc<ManifestCache<crate::config::v2::discover::ConfigSelection>>,
+    config: Arc<ManifestCache<crate::config::v2::NoMistakesConfig>>,
     tsconfig: ManifestCache<ConfigWithEmit>,
 }
 
@@ -55,8 +56,8 @@ impl AnalysisDataset {
             visible_paths,
             root_sources,
             workspace: std::sync::OnceLock::new(),
-            config_path: ManifestCache::default(),
-            config: ManifestCache::default(),
+            config_path: Arc::default(),
+            config: Arc::default(),
             tsconfig: ManifestCache::default(),
         }
     }
@@ -82,7 +83,30 @@ impl AnalysisDataset {
         &self,
         config_path: Option<&Path>,
     ) -> anyhow::Result<LoadedConfig> {
-        self.increment("manifest.requests", 1);
+        let loaded = self.load_config(config_path, true)?;
+        self.root_sources
+            .configure_reads(&self.root, &loaded.0.filesystem)?;
+        Ok(loaded)
+    }
+
+    pub(crate) fn source_config(
+        &self,
+        path: Option<&Path>,
+    ) -> anyhow::Result<Arc<crate::config::v2::NoMistakesConfig>> {
+        self.load_config(path, false).map(|loaded| loaded.0)
+    }
+
+    fn load_config(
+        &self,
+        config_path: Option<&Path>,
+        observe: bool,
+    ) -> anyhow::Result<LoadedConfig> {
+        let record = |metric| {
+            if observe {
+                self.increment(metric, 1)
+            }
+        };
+        record("manifest.requests");
         let visible_paths = self.paths_for(&self.root);
         let selector_key = manifest_key(&self.root, config_path);
         let selected = self.config_path.load(selector_key, || {
@@ -92,9 +116,9 @@ impl AnalysisDataset {
         });
         if selected.value.is_err() {
             if selected.loaded {
-                self.increment("manifest.errors", 1);
+                record("manifest.errors");
             } else {
-                self.increment("manifest.cache_hits", 1);
+                record("manifest.cache_hits");
             }
         }
         let effective_path = selected
@@ -118,12 +142,12 @@ impl AnalysisDataset {
             .map_err(|error| Arc::<str>::from(format!("{error:#}")))
         });
         if loaded.loaded {
-            self.increment("manifest.parses", 1);
+            record("manifest.parses");
             if loaded.value.is_err() {
-                self.increment("manifest.errors", 1);
+                record("manifest.errors");
             }
         } else {
-            self.increment("manifest.cache_hits", 1);
+            record("manifest.cache_hits");
         }
         let config = loaded
             .value

@@ -80,6 +80,7 @@ fn collect_entries_with_timings(
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
     let visible_snapshot = session.visible_paths(&root);
+    session.prepare_source_config(&root, args.config.as_deref())?;
     let visible_paths = visible_snapshot.paths_for(&root);
     let tsconfig = match session.tsconfig(&root, args.tsconfig.as_deref()) {
         Ok(tsconfig) => tsconfig,

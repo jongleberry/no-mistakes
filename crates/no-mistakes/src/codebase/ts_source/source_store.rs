@@ -38,6 +38,7 @@ type YamlDocumentSlots = DashMap<(PathBuf, yaml::YamlProjection), Arc<OnceLock<y
 /// Request-local inventory retaining successful reads and failures until drop.
 #[doc(hidden)]
 pub struct SourceStore {
+    physical: Option<Arc<SourceStore>>,
     skipped: Arc<OnceLock<DashMap<PathBuf, String>>>,
     policy: Arc<OnceLock<policy::ReadPolicy>>,
     python_diagnostics: python::Diagnostics,
@@ -88,6 +89,7 @@ impl SourceStore {
         observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
     ) -> Self {
         Self {
+            physical: None,
             skipped: Arc::default(),
             policy: Arc::default(),
             reads: (0..inventory.len()).map(|_| OnceLock::new()).collect(),

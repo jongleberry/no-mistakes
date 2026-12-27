@@ -37,7 +37,12 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         Some(Extends::Unknown { .. }) => RuntimeAliases::Unknown,
         _ => local,
     };
-    let mut modules = if matches!(project.extends, Some(Extends::True)) {
+    // The project may use root dependencies even when the condition is unreadable.
+    let may_inherit = matches!(
+        project.extends,
+        Some(Extends::True | Extends::Unknown { .. })
+    );
+    let mut modules = if may_inherit {
         root.modules.clone()
     } else {
         Default::default()
@@ -75,9 +80,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             project.setup_files
         } else {
             inherit_setup_files(
-                matches!(project.extends.as_ref(), Some(Extends::True))
-                    .then(|| root.setup_files.clone())
-                    .flatten(),
+                may_inherit.then(|| root.setup_files.clone()).flatten(),
                 project.setup_files,
             )
         },
@@ -85,9 +88,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             project.global_setup
         } else {
             inherit_setup_files(
-                matches!(project.extends.as_ref(), Some(Extends::True))
-                    .then(|| root.global_setup.clone())
-                    .flatten(),
+                may_inherit.then(|| root.global_setup.clone()).flatten(),
                 project.global_setup,
             )
         },

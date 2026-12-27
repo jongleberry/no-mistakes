@@ -94,6 +94,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Case.kt",
+          "line": 35,
+          "message": "function `Flag::constructor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "constructor(flag: Boolean) : this(if (flag) 1 else 0)",
+          "target": "Flag::constructor"
+        },
+        {
+          "file": "Case.kt",
           "line": 5,
           "message": "function `Case::price` has cyclomatic complexity 5 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",

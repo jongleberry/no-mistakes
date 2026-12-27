@@ -94,21 +94,22 @@ impl FragmentBindings {
         !self.keys.is_empty() && self.keys.contains(&self.key(read))
     }
 
-    /// Whether any fragment binding is a property of the read's root, such as
-    /// `settings.filter` when `settings` itself is read. The projection is
-    /// file-wide, so this only decides whether a call is run again, never
-    /// what the value is.
+    /// A whole object may carry a fragment through any descendant. A property
+    /// read carries only its own subtree, never a sibling's fragment.
     pub(super) fn contains_rooted(&self, read: &Read<'_, '_>) -> bool {
         if self.keys.is_empty() || read.called {
             return false;
         }
-        let root = self.binding(read.root.name.as_str(), read.root.span.start);
+        let (_, selected) = self.key(read);
         self.keys.iter().any(|(_, binding)| {
             let mut at = binding;
-            while let Binding::Property(inner, _) = at {
-                at = inner;
+            while let Binding::Property(parent, _) = at {
+                if parent.as_ref() == &selected {
+                    return true;
+                }
+                at = parent;
             }
-            at == &root && binding != &root
+            false
         })
     }
 

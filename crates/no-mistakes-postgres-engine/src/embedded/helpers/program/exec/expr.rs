@@ -89,9 +89,7 @@ impl Machine<'_> {
             Expr::Ident(name) => {
                 let value = match path.lookup(name) {
                     Some(value) => value.clone(),
-                    // An imported plain constant is a scalar the module fixed,
-                    // never a fragment, so the hole binds it like one of the
-                    // file's own constants.
+                    // The import resolver decides which free names bind as values.
                     None if self.callees.scalar_constant(name) => Val::Scalar,
                     None => Val::Free,
                 };

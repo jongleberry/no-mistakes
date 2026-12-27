@@ -91,10 +91,9 @@ pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 
-    /// Whether `name` is a scalar constant of the module, such as an imported
-    /// number or text. Only a proven scalar binds; a fragment, or a value the
-    /// module does not prove, stays unbound. The default keeps every free name
-    /// unbound.
+    /// Whether to bind a free name as a scalar. The import resolver accepts
+    /// missing import or export facts and rejects known fragments. Without
+    /// a resolver, free names stay unbound.
     fn scalar_constant(&mut self, _name: &str) -> bool {
         false
     }

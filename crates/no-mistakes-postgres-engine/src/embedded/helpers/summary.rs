@@ -113,7 +113,7 @@ pub struct ImportedSite {
     /// Line of the call in the caller's file.
     pub line: u32,
     /// `Some(allow_fragment)` reads an exported constant instead of calling a helper.
-    /// The flag is true for a template hole or `.append`, which may take a tagged fragment.
+    /// The flag says whether this use accepts a tagged fragment.
     pub constant: Option<bool>,
     /// What later calls did to the statement this site returned, in order.
     pub given: Vec<super::GivenStep>,

@@ -456,3 +456,15 @@ fn test_no_retries_same_file_constants() {
     });
     assert_saved_fixture("test_reliability_constants", &cases);
 }
+
+#[test]
+fn test_no_retries_constant_values() {
+    let cases = ["values-error", "values-advise", "values-ignore"].map(|name| {
+        (
+            name,
+            rules_path("test-no-retries", "fixture", "values"),
+            rules_path("test-no-retries", "configs", &format!("{name}.yml")),
+        )
+    });
+    assert_saved_fixture("test_reliability_values", &cases);
+}

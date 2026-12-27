@@ -27,7 +27,8 @@ impl<'ast> Collector<'_, 'ast> {
             return if self.is_changed(root) {
                 Configs::unread(expression)
             } else {
-                self.configs(value, runner)
+                // The member still references the object after its initializer runs.
+                self.with_post_writes(|| self.configs(value, runner))
             };
         }
         self.read_configs(expression, runner)

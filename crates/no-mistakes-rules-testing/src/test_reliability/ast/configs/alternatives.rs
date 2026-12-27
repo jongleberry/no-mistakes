@@ -37,16 +37,16 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// The highest retry count that `value` can have under `choices`.
-    pub(in super::super) fn retry_count_under(
+    pub(super) fn config_retry_count(
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,
+        vitest: bool,
     ) -> RetryEval {
         let Some(uncertain) = self.enclosing_uncertainty(choices) else {
             return RetryEval::Known(0);
         };
-        let mut bounds = RetryBounds::default();
+        let mut bounds = RetryBounds::new(vitest);
         let mut budget = MAX_CONDITIONAL_BRANCHES;
         self.retry_walk(value, choices, uncertain, &mut budget, &mut bounds);
         bounds.finish()
@@ -120,6 +120,7 @@ impl<'ast> Collector<'_, 'ast> {
                 }
                 None => bounds.record(None, uncertain.0),
             },
+            leaf if bounds.vitest => bounds.record(self.vitest_count(leaf), uncertain.0),
             leaf => bounds.record(literal_retry_count(leaf), uncertain.0),
         }
     }

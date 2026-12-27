@@ -155,7 +155,7 @@ impl<'ast> Collector<'_, 'ast> {
             "Playwright retries"
         };
         let eval = setting.property.value.map_or(RetryEval::Unverified, |v| {
-            self.retry_count_under(v, &setting.choices)
+            self.config_retry_count(v, &setting.choices, vitest)
         });
         let shape = match eval {
             RetryEval::Known(count) if setting.certain => Shape::Retry(target, Some(count)),

@@ -84,8 +84,10 @@ reported at its definition under the default limit.
 The root config and an imported project list both follow unchanged constants
 in their own file. If `one` is a local object, `...one.test` can include another
 spread such as `...budget`. The rule reports a retry at the property that sets
-it. A Vitest config with an unreadable retry value, such as
-`retry: process.env.RETRY`, follows `unanalyzable`.
+it. Vitest's `retry: { count: 2 }` and `retry: process.env.CI ? 2 : undefined`
+both specify two retries on a reachable path. A branch above the limit still
+produces a finding when another branch is unreadable. A value with no readable
+count, such as `retry: process.env.RETRY`, follows `unanalyzable`.
 
 In Playwright, a later layer can replace the retry count of a project with the
 same name. An imported list with counts within the limit stays clean. If a

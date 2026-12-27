@@ -1,0 +1,391 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "values-advise": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "member.mts",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "const one = { test: shared };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "spread.mts",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "const one = { test: shared };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 13,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown\", retry: process.env.RETRY } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 16,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"getter\", retry: { get count() { return 2; } } } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "browser.mts",
+          "line": 4,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"ci\", retries: process.env.CI ? 2 : undefined },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "browser.mts",
+          "line": 5,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"object\", retries: { count: 2 } },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "browser.mts",
+          "line": 6,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"mixed\", retries: process.env.CI ? process.env.RETRY : 2 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 2,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? 2 : undefined);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 3,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes({ count: 2 });",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 4,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? process.env.RETRY : 2);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "serial.mts",
+          "line": 2,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "const inner = { workers: 1 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "values.mts",
+          "line": 10,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"ci\", retry: process.env.CI ? 2 : undefined } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 11,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"object\", retry: { count: 2 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 12,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "values-error": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "browser.mts",
+          "line": 4,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"ci\", retries: process.env.CI ? 2 : undefined },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "browser.mts",
+          "line": 5,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"object\", retries: { count: 2 } },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "browser.mts",
+          "line": 6,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"mixed\", retries: process.env.CI ? process.env.RETRY : 2 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 2,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? 2 : undefined);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 3,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes({ count: 2 });",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 4,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? process.env.RETRY : 2);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "member.mts",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "const one = { test: shared };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "serial.mts",
+          "line": 2,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "const inner = { workers: 1 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "spread.mts",
+          "line": 3,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "const one = { test: shared };",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 10,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"ci\", retry: process.env.CI ? 2 : undefined } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 11,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"object\", retry: { count: 2 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 12,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 13,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"unknown\", retry: process.env.RETRY } },",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "values.mts",
+          "line": 16,
+          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it inside that project.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"getter\", retry: { get count() { return 2; } } } },",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "values-ignore": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "browser.mts",
+          "line": 4,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"ci\", retries: process.env.CI ? 2 : undefined },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "browser.mts",
+          "line": 5,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"object\", retries: { count: 2 } },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "browser.mts",
+          "line": 6,
+          "message": "Playwright retries configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ name: \"mixed\", retries: process.env.CI ? process.env.RETRY : 2 },",
+          "target": "Playwright retries"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 2,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? 2 : undefined);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 3,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes({ count: 2 });",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "counts.test.ts",
+          "line": 4,
+          "message": "Jest retryTimes configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "jest.retryTimes(process.env.CI ? process.env.RETRY : 2);",
+          "target": "Jest retryTimes"
+        },
+        {
+          "file": "serial.mts",
+          "line": 2,
+          "message": "Playwright workers: 1 limits test parallelism. Isolate test state and let Playwright run tests in parallel.",
+          "rule": "playwright-no-serial",
+          "sourceLine": "const inner = { workers: 1 };",
+          "target": "Playwright workers: 1"
+        },
+        {
+          "file": "values.mts",
+          "line": 10,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"ci\", retry: process.env.CI ? 2 : undefined } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 11,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"object\", retry: { count: 2 } } },",
+          "target": "Vitest test.retry"
+        },
+        {
+          "file": "values.mts",
+          "line": 12,
+          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "rule": "test-no-retries",
+          "sourceLine": "{ test: { name: \"mixed\", retry: process.env.CI ? process.env.RETRY : 2 } },",
+          "target": "Vitest test.retry"
+        }
+      ],
+      "skills": [
+        {
+          "name": "playwright-rules",
+          "rules": [
+            "playwright-no-serial"
+          ]
+        },
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-retries"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

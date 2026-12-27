@@ -1,0 +1,1 @@
+{"rules":{"no-var":"error"},"overrides":[{"files":["*.{js,ts}"],"rules":{"no-var":"error"}}]}

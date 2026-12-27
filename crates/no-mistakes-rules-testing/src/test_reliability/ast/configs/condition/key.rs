@@ -1,6 +1,6 @@
 use super::super::super::Collector;
 use super::super::choices::Choice;
-use super::relation::{ConditionKey, LiteralKey};
+use super::relation::{ConditionKey, LiteralKey, MemberRoot};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
@@ -8,6 +8,19 @@ use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
 pub(super) const MAX_CONDITION_DEPTH: usize = 16;
 
 impl<'ast> Collector<'_, 'ast> {
+    pub(super) fn is_valid_literal_cmp(
+        &self,
+        other: &'ast Expression<'ast>,
+        lit: &LiteralKey,
+        depth: usize,
+    ) -> bool {
+        matches!(lit, LiteralKey::String(_) | LiteralKey::Undefined)
+            || !matches!(
+                self.resolve_value(other, depth),
+                Some(ConditionKey::Member(MemberRoot::Process, _))
+            )
+    }
+
     pub(super) fn comparable_choice(&self, choice: Choice<'ast>) -> Option<(ConditionKey, bool)> {
         self.comparable_expr(choice.test, choice.taken, 0)
     }

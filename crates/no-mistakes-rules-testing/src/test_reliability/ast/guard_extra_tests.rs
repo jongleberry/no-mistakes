@@ -81,6 +81,11 @@ fn computed_process_keys_and_iifes_preserve_safety() {
             "const ci = Boolean(process.env.CI); declare function run(fn: () => void): void; if (ci) run(() => test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }));",
             (true, false),
         ),
+        ("test.describe.configure({ mode: process.env.CI === true ? \"serial\" : \"parallel\" });", (false, true)),
+        ("test.describe.configure({ mode: process.env.CI === 1 ? \"serial\" : \"parallel\" });", (false, true)),
+        ("const { CI } = process.env; test.describe.configure({ mode: CI === true ? \"serial\" : \"parallel\" });", (false, true)),
+        ("test.describe.configure({ mode: process.env.CI === \"true\" ? \"serial\" : \"parallel\" });", (true, false)),
+        ("test.describe.configure({ mode: Boolean(process.env.CI) === true ? \"serial\" : \"parallel\" });", (true, false)),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }

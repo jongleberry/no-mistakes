@@ -110,10 +110,12 @@ impl<'ast> Collector<'_, 'ast> {
                     BinaryOperator::StrictEquality | BinaryOperator::StrictInequality
                 ) =>
             {
-                if self.literal_key(&bin.right).is_some() {
-                    self.is_supported_runtime_condition(&bin.left, depth + 1)
-                } else if self.literal_key(&bin.left).is_some() {
-                    self.is_supported_runtime_condition(&bin.right, depth + 1)
+                if let Some(lit) = self.literal_key(&bin.right) {
+                    self.is_valid_literal_cmp(&bin.left, &lit, depth + 1)
+                        && self.is_supported_runtime_condition(&bin.left, depth + 1)
+                } else if let Some(lit) = self.literal_key(&bin.left) {
+                    self.is_valid_literal_cmp(&bin.right, &lit, depth + 1)
+                        && self.is_supported_runtime_condition(&bin.right, depth + 1)
                 } else {
                     self.is_env_vs_other_runtime(&bin.left, &bin.right, depth + 1)
                 }

@@ -450,3 +450,10 @@ fn imports_run_parent_initializers() {
     }
     assert!(paths(&root, DEFAULT, "dependents", changed).contains(&"tests/test_calc.py".to_owned()));
 }
+
+#[test]
+fn pytest_collects_tests_through_all_parent_packages() {
+    let root = fixture("issue-9922").with_file_name("collection");
+    let result = plan(&root, DEFAULT, "shop/registry.py", &[]);
+    assert!(selected(&result).contains(&"shop/tests/test_smoke.py"), "{result}");
+}

@@ -1,6 +1,6 @@
 use self::{Mode::*, Tone::*};
 
-enum Mode {
+pub enum Mode {
     Light,
     Dark,
 }

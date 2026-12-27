@@ -5,3 +5,4 @@ rules:
       productionRoots: [src]
       testGlobs: ["tests/**/*.rs"]
       unanalyzable: report
+      ignoreExportsUsedInFile: true

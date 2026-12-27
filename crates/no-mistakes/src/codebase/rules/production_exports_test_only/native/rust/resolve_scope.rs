@@ -80,6 +80,10 @@ impl FileScopes {
                         let [prefix, name] = u.segments.as_slice() else { return None };
                         if prefix != "self" || u.is_reexport { return None; }
                         let variants = pf.enum_variants.get(&(u.mod_path.clone(), name.clone()))?;
+                        let owner = DeclKey { module: cur_mod.clone(), name: name.clone() };
+                        if idx.decls.get(&owner).is_some_and(|(_, decl)| decl.ns.contains(RustNs::TYPE)) {
+                            on_use(&owner, &cur_mod, is_test, idx);
+                        }
                         // Variants can be pattern values but have no standalone export key.
                         let mut exports = ModuleExports::default();
                         for variant in variants { exports.external_names.insert(variant.clone(), true); }

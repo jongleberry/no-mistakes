@@ -343,6 +343,10 @@ fn sibling_paths_report_the_required_root() {
     let root = fixture("issue-9909");
     for (folder, command, expected) in [
         ("client", &["server", "edges"][..], "tests.go.modules"),
+        ("swift", &["server", "edges"], "tests.swift.packages"),
+        ("standalone", &["dependencies", "../api/shop/views.py#job:build"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#job:build/step:0"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#procedure:user.get"], "input file"),
         ("standalone", &["dependents", "../api/shop/views.py"], "input file"),
         ("standalone", &["dependencies", "../api/shop/views.py"], "input file"),
         ("standalone", &["dependencies", "../missing.py"], "input file"),

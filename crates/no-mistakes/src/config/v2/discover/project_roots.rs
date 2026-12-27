@@ -25,6 +25,7 @@ pub(super) fn validate(
         ("tests.kotlin.packages", &tests.kotlin.packages),
         ("tests.elixir.apps", &tests.elixir.apps),
         ("tests.dart.packages", &tests.dart.packages),
+        ("tests.swift.packages", &tests.swift.packages),
     ] {
         for folder in folders {
             crate::config::require_in_root(root, Path::new(folder), setting)?;

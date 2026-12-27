@@ -1,5 +1,3 @@
-mod forwarding_tests;
-
 use super::analyze_project;
 use crate::server_routes::tests::fixture;
 

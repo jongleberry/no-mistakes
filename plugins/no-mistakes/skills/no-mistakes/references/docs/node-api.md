@@ -1253,6 +1253,7 @@ and `FiniteSetComparison` from `no-mistakes`. Use the same configuration in
 
 Import `ForbiddenLintSuppressionsOptions` and
 `ForbiddenLintSuppressionDirective` for their public configuration contract.
+For Python and Go, use `noqa`, `ruff: noqa`, `type: ignore`, `nolint` or `lint:ignore`.
 The existing asynchronous `check` → `checkJson` binding returns ordinary
 `RuleFinding` rows: `line` identifies the directive and `target` identifies the
 forbidden lint ID, `*` for a selected blanket disable, or the explicitly enabled

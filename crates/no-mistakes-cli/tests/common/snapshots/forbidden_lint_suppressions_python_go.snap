@@ -1,0 +1,244 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "broken": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "cases/broken.go",
+          "message": "failed to parse Go file"
+        },
+        {
+          "consumer": "forbidden-lint-suppressions",
+          "file": "cases/broken.py",
+          "message": "unexpected EOF while parsing at byte range 26..26"
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "forms": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/more.go",
+          "line": 3,
+          "message": "cases/more.go:3: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA1000 temporary migration",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 5,
+          "message": "cases/more.go:5: `nolint` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 6,
+          "message": "cases/more.go:6: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,unused,errcheck // explanation",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 6,
+          "message": "cases/more.go:6: `nolint` disables forbidden rule `unused`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,unused,errcheck // explanation",
+          "target": "unused"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 8,
+          "message": "cases/more.go:8: `nolint` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint // documented",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 1,
+          "message": "cases/more.py:1: `ruff: noqa` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff: noqa",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 2,
+          "message": "cases/more.py:2: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff: noqa: F401, E501",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 3,
+          "message": "cases/more.py:3: `noqa` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import os  # noqa",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 4,
+          "message": "cases/more.py:4: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import sys  # NOQA: F401, F401, E501  # duplicate",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 6,
+          "message": "cases/more.py:6: `type: ignore` disables forbidden rule `arg-type`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "return \"hello\"  # type: ignore[return-value, arg-type]",
+          "target": "arg-type"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 6,
+          "message": "cases/more.py:6: `type: ignore` disables forbidden rule `return-value`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "return \"hello\"  # type: ignore[return-value, arg-type]",
+          "target": "return-value"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 7,
+          "message": "cases/more.py:7: `type: ignore` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "value = read()  # type: ignore",
+          "target": "*"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "mixed": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "sample.go",
+          "line": 3,
+          "message": "sample.go:3: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "func F() { G() } //nolint:errcheck",
+          "target": "errcheck"
+        },
+        {
+          "file": "sample.js",
+          "line": 1,
+          "message": "sample.js:1: `eslint-disable-next-line` disables forbidden rule `no-console`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "// eslint-disable-next-line no-console",
+          "target": "no-console"
+        },
+        {
+          "file": "sample.py",
+          "line": 1,
+          "message": "sample.py:1: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import os  # noqa: F401",
+          "target": "F401"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "named": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "cases/more.go",
+          "line": 3,
+          "message": "cases/more.go:3: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "//lint:ignore SA1000 temporary migration",
+          "target": "SA1000"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 6,
+          "message": "cases/more.go:6: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,unused,errcheck // explanation",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 6,
+          "message": "cases/more.go:6: `nolint` disables forbidden rule `unused`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:errcheck,unused,errcheck // explanation",
+          "target": "unused"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 2,
+          "message": "cases/more.py:2: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "# ruff: noqa: F401, E501",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 4,
+          "message": "cases/more.py:4: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import sys  # NOQA: F401, F401, E501  # duplicate",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 6,
+          "message": "cases/more.py:6: `type: ignore` disables forbidden rule `arg-type`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "return \"hello\"  # type: ignore[return-value, arg-type]",
+          "target": "arg-type"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 6,
+          "message": "cases/more.py:6: `type: ignore` disables forbidden rule `return-value`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "return \"hello\"  # type: ignore[return-value, arg-type]",
+          "target": "return-value"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

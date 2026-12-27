@@ -14,6 +14,11 @@ rules:
       message: "Fix the component's purity or refs violation instead of disabling its rule."
 ```
 
+To protect Python and Go checks, set `files: ["**/*.py", "**/*.pyi", "**/*.go"]`
+and `ruleIds: [F401, arg-type, errcheck, SA1000]`. Set `banBlanketDisable: true`
+to catch directives without codes. Remove the suppression and fix the unused
+import, argument type or unchecked error.
+
 Use rule-level `include` for skipped directories, for example
 `include: ['tools/build/**', 'spec/fixtures/**']`. Keep `options.files`
 narrow, such as `['**/*.test.mts']`. Rule-level `exclude` still wins.
@@ -59,6 +64,17 @@ For Swift it checks `swiftlint:disable`, `swiftlint:disable:this`,
 comments (ignoring `swiftlint:enable`, prose, strings, and unknown suffixes).
 Syntax errors fail closed in `incomplete`.
 
+For Python, Ruff identifies comment tokens in `.py` and `.pyi` files.
+`# noqa: F401` protects an import from the unused-import check. A file-wide
+`# ruff: noqa` disables every Ruff rule. A bare `# noqa` or `# type: ignore`
+also counts as a blanket disable. `# type: ignore[arg-type]` targets only
+`arg-type`. A string containing `"# noqa: F401"` leaves the check active.
+
+For Go, tree-sitter identifies line comments such as `//nolint:errcheck`,
+`//nolint` and `//lint:ignore SA1000 migration`. The last disables `SA1000`
+and gives a reason. Quoted strings, block comments and `// nolint` with
+a space after the slashes do not count.
+
 Each finding reports the source file, the directive's line, and one forbidden
 rule ID in `target`. A directive that names multiple forbidden IDs produces one
 finding per offending ID. A trailing `--` reason does not become a rule ID.
@@ -80,15 +96,16 @@ implicit whole-repository file selection.
 | `files`             | Required nonempty list of repository-relative source-file globs.                                             |
 | `ruleIds`           | Exact forbidden lint rule IDs; default `[]`.                                                                 |
 | `rulePrefixes`      | Literal forbidden lint rule ID prefixes; default `[]`.                                                       |
-| `directives`        | Selected directive names; defaults to the twelve lint forms below.                                           |
+| `directives`        | Selected directive names; defaults to the lint forms below.                                                  |
 | `banBlanketDisable` | Reject selected lint directives with no listed IDs (and `swiftlint:disable all`); default `false`.           |
 | `message`           | Optional custom explanation; by default the diagnostic names the forbidden suppression and how to remove it. |
 
 The default directive names are `eslint-disable`, `eslint-disable-line`,
 `eslint-disable-next-line`, `oxlint-disable`, `oxlint-disable-line`,
 `oxlint-disable-next-line`, `#pragma warning disable`, `SuppressMessage`,
-`swiftlint:disable`, `swiftlint:disable:this`, `swiftlint:disable:next`, and
-`swiftlint:disable:previous`. A configured `directives` list replaces that default; `[]` selects no directives.
+`swiftlint:disable`, `swiftlint:disable:this`, `swiftlint:disable:next`,
+`swiftlint:disable:previous`, `noqa`, `ruff: noqa`, `type: ignore`, `nolint`, and
+`lint:ignore`. A configured `directives` list replaces that default; `[]` selects no directives.
 An unrelated allowed rule ID does not produce a finding. An empty lint rule
 list (such as `/* eslint-disable */`, `#pragma warning disable`, or
 `// swiftlint:disable`), or `swiftlint:disable all` when `"all"` is not matched

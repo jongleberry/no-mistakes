@@ -1,0 +1,20 @@
+package checks
+
+//lint:ignore SA1000 temporary migration
+func F() {
+	G() //nolint
+	G() //nolint:errcheck,unused,errcheck // explanation
+	G() //nolint:unprotected
+	G() //nolint // documented
+	G() //nolint:
+	G() //nolinting
+	G() // nolint:errcheck
+	G() //lint:ignore SA1000
+}
+
+var s = "//nolint:errcheck"
+var raw = `
+//nolint
+`
+
+/* //nolint:errcheck */

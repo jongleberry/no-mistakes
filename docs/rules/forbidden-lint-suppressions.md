@@ -1,3 +1,5 @@
+<!-- cspell:ignore noqa nolint errcheck -->
+
 # `forbidden-lint-suppressions`
 
 Reject selected lint-suppression directives that disable protected rule IDs.
@@ -46,6 +48,17 @@ For Swift it checks `swiftlint:disable`, `swiftlint:disable:this`,
 `swiftlint:disable:next`, and `swiftlint:disable:previous` in line and block
 comments (ignoring `swiftlint:enable`, prose, strings, and unknown suffixes).
 Swift syntax errors fail closed in `incomplete`.
+
+For Python, Ruff identifies comment tokens in `.py` and `.pyi` files.
+`# noqa: F401` protects an import from the unused-import check. A file-wide
+`# ruff: noqa` disables every Ruff rule. A bare `# noqa` or `# type: ignore`
+also counts as a blanket disable. `# type: ignore[arg-type]` targets only
+`arg-type`. A string containing `"# noqa: F401"` leaves the check active.
+
+For Go, tree-sitter identifies line comments such as `//nolint:errcheck`,
+`//nolint` and `//lint:ignore SA1000 migration`. The last disables `SA1000`
+and gives a reason. Quoted strings, block comments and `// nolint` with
+a space after the slashes do not count.
 
 An explicit include can select tests under normally skipped directories such
 as `build` and `fixtures`. That lets a team protect its own build scripts

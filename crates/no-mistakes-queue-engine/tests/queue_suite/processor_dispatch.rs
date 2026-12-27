@@ -251,3 +251,36 @@ fn dispatch_matrix_preserves_local_findings_and_imported_fallbacks() {
         }
     }
 }
+
+#[test]
+fn processor_scope_and_declaration_order_preserve_dispatch_coverage() {
+    let report = analyze_project(&fixture("processor-recall"), None, &[]).unwrap();
+    assert_eq!(report.workers.len(), 151);
+    let mut expected = vec!["data".to_owned()];
+    for source in ["cast", "satisfies", "assertion", "late"] {
+        for form in ["equal", "guard", "cases", "throws"] {
+            expected.push(format!("{source}-{form}"));
+        }
+    }
+    // Main uses the initial string even after reassignment or with fallback
+    // work (#10106). Only the new guard requires a stable binding.
+    for source in ["stable", "variable", "changed"] {
+        for form in ["equal", "fallback", "cases", "handles", "throws"] {
+            for suffix in ["", "-named", "-callback", "-external"] {
+                expected.push(format!("{source}-{form}{suffix}"));
+            }
+        }
+        if source != "changed" {
+            expected.push(format!("{source}-guard"));
+        }
+    }
+    let mut actual = Vec::new();
+    for row in &report.check {
+        assert_eq!(row.kind, "unmatched-producer", "{row:?}");
+        assert_eq!(row.job.as_deref(), Some("send-invoice"), "{row:?}");
+        actual.push(row.queue_name.clone().unwrap());
+    }
+    actual.sort();
+    expected.sort();
+    assert_eq!(actual, expected);
+}

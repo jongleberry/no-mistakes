@@ -193,8 +193,16 @@ Worker job names come from dispatches on the processor's job name, such as
 same-file constants or imported strings, including renamed imports through a
 barrel and constants published with `export { SEND as JOB }`.
 Same-file constants can refer to other constants by lexical binding.
-Imported equality and switch names keep wildcard coverage when other names
-can reach a handler after the comparison, in an `else`, or in a `default` case.
+For imports, later declarations and strings wrapped in `as const`, `satisfies`
+or `!`, equality and switch dispatch narrow only in the processor body when
+other names cannot reach a handler. A nested callback or named function alone
+cannot narrow these names. A simple `const data = job.data` is allowed before
+the comparison. A default that throws a literal error can narrow, but an
+interpolated error such as `` throw new Error(`unknown ${job.name}`) `` keeps
+wildcard coverage because it reads the job name outside dispatch.
+Earlier plain local string declarations (including `let` and `var`) retain
+their initial value for equality and switch matching even with fallback work
+or reassignment. Mismatch guards do not narrow reassigned bindings.
 A leading `if (task.name !== NAME) return;` (also `!=`) narrows the
 processor only as its first direct statement. The mismatch branch must contain
 only a bare return, a thrown string literal, or `throw new Error("skip")` with

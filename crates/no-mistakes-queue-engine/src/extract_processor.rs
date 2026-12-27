@@ -1,5 +1,5 @@
 //! Collect dispatch facts in the existing queue AST pass, never from source text.
-use super::extract_helpers::{literal_expr, static_string};
+use super::extract_helpers::literal_expr;
 use super::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
     BinaryExpression, ComputedMemberExpression, Expression, IdentifierReference,
@@ -17,14 +17,14 @@ pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpr
     if equality || visitor.entry_guard == Some(expr.span.start) {
         for (name, value) in [(&expr.left, &expr.right), (&expr.right, &expr.left)] {
             if visitor.tracks_job_name(name) {
-                let (job, imported) = dispatch_value(visitor, value);
+                let (job, imported) = dispatch_value(visitor, value, !equality);
                 if let Some(job) = job {
                     note_job(visitor, job);
                     // The recognized name operand must not also count as dynamic dispatch.
                     visitor.visit_expression(value);
                     return;
                 }
-                if let Some(local) = imported.filter(|_| !equality || !visitor.imported_fallback) {
+                if let Some(local) = imported {
                     note_job_import(visitor, local);
                     // The recognized import operand must not also count as dynamic dispatch.
                     visitor.visit_expression(value);
@@ -41,10 +41,10 @@ pub(super) fn note_switch(visitor: &mut QueueVisitor<'_>, stmt: &SwitchStatement
         return;
     }
     for test in stmt.cases.iter().filter_map(|case| case.test.as_ref()) {
-        let (job, imported) = dispatch_value(visitor, test);
+        let (job, imported) = dispatch_value(visitor, test, false);
         if let Some(job) = job {
             note_job(visitor, job);
-        } else if let Some(local) = imported.filter(|_| !visitor.imported_fallback) {
+        } else if let Some(local) = imported {
             note_job_import(visitor, local);
         } else {
             note_dynamic(visitor);
@@ -103,37 +103,10 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     }
 }
 
-fn dispatch_value(
-    visitor: &QueueVisitor<'_>,
-    expr: &Expression<'_>,
-) -> (Option<String>, Option<String>) {
-    let value = expr.get_inner_expression();
-    let Expression::Identifier(id) = value else {
-        return (static_string(value), None);
-    };
-    let name = id.name.as_str();
-    if visitor.facts.string_imports.contains_key(name)
-        && crate::extract_job_id::is_imported_callee(visitor, value)
-    {
-        return (None, Some(name.to_owned()));
-    }
-    (local_job(visitor, id), None)
-}
-
-// The processor index contains only const initializers, keyed by lexical
-// binding. Bound the walk by its size so cyclic aliases stay dynamic.
-fn local_job(visitor: &QueueVisitor<'_>, id: &IdentifierReference<'_>) -> Option<String> {
-    let mut symbol = crate::extract_job_id::referenced_symbol(visitor, id)?;
-    for _ in 0..visitor.processor_consts.len() {
-        match visitor.processor_consts.get(&symbol)? {
-            Expression::Identifier(next) => {
-                symbol = crate::extract_job_id::referenced_symbol(visitor, next)?;
-            }
-            value => return static_string(value),
-        }
-    }
-    None
-}
+#[path = "extract_processor_value.rs"]
+mod value;
+use value::dispatch_value;
+pub(super) use value::note_string;
 
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);

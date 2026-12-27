@@ -6,9 +6,7 @@ use oxc_syntax::operator::BinaryOperator;
 /// Only the processor's entry statement dominates all its work. An imported
 /// processor has no registration span here, so consider top-level functions too.
 pub(crate) fn entry_guard(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> Option<u32> {
-    if visitor.function_stack.len() != 1
-        && visitor.active_processor != visitor.function_stack.last().copied()
-    {
+    if !processor_body(visitor) {
         return None;
     }
     let (first, rest) = body.statements.split_first()?;
@@ -65,11 +63,26 @@ fn global_error(visitor: &QueueVisitor<'_>, callee: &Expression<'_>) -> bool {
             .is_some_and(|(scope, reference)| scope.get_reference(reference).symbol_id().is_none())
 }
 
-// Only narrow newly supported imports when a name missing every comparison
-// and case can leave the body without running other work. Local names retain
-// their existing matching rules.
+fn processor_body(visitor: &QueueVisitor<'_>) -> bool {
+    visitor.function_stack.len() == 1
+        || visitor.active_processor == visitor.function_stack.last().copied()
+}
+
+// A nested callable cannot establish coverage for its enclosing processor.
+// Only the processor body can rule out work for names outside the dispatch.
 pub(crate) fn has_fallback(visitor: &QueueVisitor<'_>, body: &FunctionBody<'_>) -> bool {
+    if !processor_body(visitor) {
+        return true;
+    }
     body.statements.iter().any(|stmt| match stmt {
+        Statement::VariableDeclaration(vars) => {
+            vars.kind != oxc_ast::ast::VariableDeclarationKind::Const
+                || vars.declarations.iter().any(|decl| {
+                    !matches!(&decl.id, oxc_ast::ast::BindingPattern::BindingIdentifier(_))
+                        || !matches!(&decl.init, Some(Expression::StaticMemberExpression(member))
+                            if member.property.name == "data" && visitor.tracks_job_object(&member.object))
+                })
+        }
         Statement::IfStatement(branch) => {
             !matches!(branch.test.get_inner_expression(), Expression::BinaryExpression(test)
                 if matches!(test.operator, BinaryOperator::Equality | BinaryOperator::StrictEquality)

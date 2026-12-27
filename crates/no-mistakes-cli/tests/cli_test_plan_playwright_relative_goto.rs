@@ -73,6 +73,8 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/piper-space-clean.spec.ts",
                 "specs/quill-clean.spec.ts",
                 "specs/quill-rest-clean.spec.ts",
+                "specs/scope-siblings.spec.ts",
+                "specs/scope-untitled.spec.ts",
                 "specs/sprig-clean.spec.ts",
                 "specs/steps.spec.ts",
                 "specs/suites.spec.ts",

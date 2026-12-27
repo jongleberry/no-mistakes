@@ -74,7 +74,6 @@ impl Visits {
             return;
         };
         for spec in plan.paths() {
-            super::suites::link(files, resolver, spec);
             let Some(file) = files.get(spec).and_then(|f| f.visits.as_ref()) else {
                 continue;
             };
@@ -88,6 +87,7 @@ impl Visits {
                 let certain = unique && visit.certain;
                 for url in target.urls.iter().filter(|_| certain) {
                     urls.push(TestOccurrence {
+                        suite_path: call.suite_path.clone(),
                         value: url.clone(),
                         line: call.line,
                         status: call.status,
@@ -113,6 +113,10 @@ impl Visits {
                     no_mistakes_playwright::test_calls::dedup_occurrences_by_identity(values);
                 }
             }
+        }
+        // Classify even specs with no helper calls, after all linked URLs exist.
+        for spec in plan.paths() {
+            super::suites::link(files, resolver, spec);
         }
     }
 }

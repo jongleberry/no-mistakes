@@ -406,10 +406,18 @@ fn opaque_suite_reports_uncertainty_without_losing_the_visit() {
     assert_eq!(output.status.code(), Some(1), "{output:?}");
     let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
     assert_eq!(coverage["summary"]["coveredRoutes"], 1, "{coverage}");
-    assert!(
-        coverage["warnings"].to_string().contains("suite.use"),
-        "{coverage}"
-    );
+    for spec in ["specs/tools.spec.ts", "specs/suite-helper.spec.ts"] {
+        assert!(
+            coverage["warnings"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|warning| {
+                    warning.to_string().contains(spec) && warning.to_string().contains("suite.use")
+                }),
+            "{coverage}"
+        );
+    }
     let plan = report_for(
         "playwright-opaque-suite",
         &[
@@ -422,14 +430,23 @@ fn opaque_suite_reports_uncertainty_without_losing_the_visit() {
             "json",
         ],
     );
-    assert_eq!(
-        plan["selected_tests"][0]["test_file"], "specs/tools.spec.ts",
-        "{plan}"
-    );
-    assert!(
-        navigation_warnings(&plan)
-            .iter()
-            .any(|w| w["file"] == "specs/tools.spec.ts" && w["line"] == 5),
-        "{plan}"
-    );
+    for (spec, line) in [
+        ("specs/tools.spec.ts", 5),
+        ("specs/suite-helper.spec.ts", 7),
+    ] {
+        assert!(
+            plan["selected_tests"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|entry| entry["test_file"] == spec),
+            "{plan}"
+        );
+        assert!(
+            navigation_warnings(&plan)
+                .iter()
+                .any(|w| w["file"] == spec && w["line"] == line),
+            "{plan}"
+        );
+    }
 }

@@ -26,6 +26,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub urls: Vec<playwright_tests::TestOccurrence<String>>,
     pub current_test_name: Option<String>,
     pub current_scope: playwright_tests::TestOccurrenceScope,
+    suite_path: Vec<u32>,
     pub describe_stack: Vec<String>,
     has_base_override: bool,
     project_page: Option<project_base::ProjectPage>,
@@ -65,6 +66,9 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
             .then(|| playwright_tests::registration::Registration::bound(call))
             .flatten();
         let suite = registration.as_ref().is_some_and(|reg| reg.suite());
+        if suite {
+            self.suite_path.push(call.span.start);
+        }
         let start = self.urls.len();
         let inherited = self.has_base_override;
         // An imported fixture may register the callback under any local name.
@@ -92,6 +96,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         }
         self.project_page = outer;
         if suite {
+            self.suite_path.pop();
             if self.has_base_override {
                 self.urls
                     .extract_if(start.., |raw| crate::url::relative_goto(&raw.value))
@@ -171,6 +176,7 @@ pub fn extract_with_static_templates(
         current_test_name: None,
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
+        suite_path: Vec::new(),
         has_base_override: project_bindings.is_empty(),
         project_page: None,
         project_bindings,

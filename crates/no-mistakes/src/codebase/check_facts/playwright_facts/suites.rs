@@ -88,7 +88,7 @@ pub(super) fn link(
     for usage in &test.suite_uses {
         if !test.variants.values().any(|v| {
             v.urls.iter().any(|url| {
-                url.describe_path.starts_with(&usage.describe)
+                url.suite_path.starts_with(&usage.suite_path)
                     && no_mistakes_playwright::url::relative_goto(&url.value)
             })
         }) {
@@ -101,7 +101,7 @@ pub(super) fn link(
         let options = resolve(files, resolver, spec, &usage.argument);
         match (receiver, options) {
             (_, Some(Value::Other)) => {}
-            (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.describe.clone()),
+            (Some(Value::Test), Some(Value::Override)) => overrides.push(usage.suite_path.clone()),
             _ => unknown.push(usage.clone()),
         }
     }
@@ -120,7 +120,7 @@ pub(super) fn link(
             !no_mistakes_playwright::url::relative_goto(&url.value)
                 || !overrides
                     .iter()
-                    .any(|scope| url.describe_path.starts_with(scope))
+                    .any(|scope| url.suite_path.starts_with(scope))
         });
     }
 }

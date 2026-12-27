@@ -11,7 +11,8 @@ const NAMED_SPECS: usize = 3;
 
 /// Report each navigation whose URL is not readable, when it can be the reason
 /// that the plan leaves out a spec. That needs a changed file that some page the
-/// navigation can open uses.
+/// navigation can open uses. Also report unresolved suite settings in every
+/// discovered spec, independent of selection and changed files.
 pub(crate) fn for_selection(
     root: &Path,
     graph: &DepGraph,

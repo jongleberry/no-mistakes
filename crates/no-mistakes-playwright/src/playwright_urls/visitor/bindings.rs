@@ -153,7 +153,7 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
 pub struct SuiteUse {
     pub receiver: String,
     pub argument: String,
-    pub describe: Vec<String>,
+    pub suite_path: Vec<u32>,
     pub line: u32,
 }
 
@@ -169,7 +169,7 @@ impl super::UrlVisitor<'_, '_> {
             bindings.uses.push(SuiteUse {
                 receiver: self.scope.symbol_name(receiver).to_string(),
                 argument: self.scope.symbol_name(argument).to_string(),
-                describe: self.describe_stack.clone(),
+                suite_path: self.suite_path.clone(),
                 line: no_mistakes_ts_analysis::text::byte_offset_to_line(
                     self.source,
                     call.span.start as usize,

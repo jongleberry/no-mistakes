@@ -62,8 +62,11 @@ well would let a client appear to match an endpoint the app never serves.
 A locally re-exported constructor retains its prefix when the router is
 exported or its two middleware registrations share a chain.
 
-### Gin registration sites
+### Go router registrations
 
-A Gin route can be registered through `gin.IRouter` or `gin.IRoutes` as
-well as a concrete engine or group. An inline function still supplies a route
-and a registration line even though it has no named handler declaration.
+Gin registrations can use `gin.IRouter` or `gin.IRoutes` as well as a concrete
+engine or group. All supported Go routers report inline handlers, including
+Gin, Chi, Echo, Fiber and `net/http`. For example, an inline function passed
+to `http.HandleFunc` supplies a route and a registration line. A matching
+client request can link to the registration file even though the handler
+has no separate named declaration.

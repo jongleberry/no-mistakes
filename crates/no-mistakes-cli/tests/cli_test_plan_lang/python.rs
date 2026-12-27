@@ -427,8 +427,12 @@ fn gin_interfaces_and_inline_handlers_have_routes() {
     let output = query(&root, DEFAULT, &["server", "routes", "--format", "json"]);
     let routes: Vec<Value> = serde_json::from_str(&output).unwrap();
     let found: Vec<_> = routes.iter().map(|row| {
-        assert_eq!(row["method"], "GET");
+        if row["file"] == "standard.go" {
+            assert_eq!(row["line"], 6);
+        } else {
+            assert_eq!(row["method"], "GET");
+        }
         row["route"].as_str().unwrap()
     }).collect();
-    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes"]);
+    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes", "/x"]);
 }

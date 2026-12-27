@@ -155,8 +155,8 @@ holds the declaring file, and no edge is drawn. It is also printed on stderr.
 Treat the two files as possibly related. Import the type (`use tally::Ledger;`)
 to get the edge.
 
-### Gin routes
+### Go routes
 
 Run `server routes --format json` to locate a registration made through
-`gin.IRouter` or `gin.IRoutes`. For a function literal, inspect the reported
-file and line. There is no separate handler name to look up.
+`gin.IRouter` or `gin.IRoutes`. For an inline handler on any supported Go router,
+inspect the reported file and line. There is no separate handler name to look up.

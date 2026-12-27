@@ -25,6 +25,7 @@ pub(super) struct DynamicCheckContext<'a> {
     pub(super) findings: &'a mut Vec<RuleFinding>,
 }
 
+#[cfg(test)]
 pub(super) fn check_dynamic_import(ctx: &mut DynamicCheckContext<'_>, import: ast::DynamicImport) {
     let outcome = evaluate_dynamic_import(ctx, import);
     ctx.findings.extend(outcome.findings);
@@ -47,6 +48,7 @@ pub(super) fn evaluate_dynamic_import(
         }
         return DynamicImportOutcome {
             key: DynamicImportKey {
+                offset: import.offset,
                 file: ctx.file.to_path_buf(),
                 line: import.line,
                 specifier: import.specifier,
@@ -82,4 +84,64 @@ pub(super) fn evaluate_dynamic_import(
             )
         },
     )
+}
+
+pub(super) type TimingGaps = Arc<dashmap::DashSet<(PathBuf, usize)>>;
+
+pub(super) struct Coverage {
+    certain: HashSet<PathBuf>,
+    possible: HashSet<PathBuf>,
+}
+
+impl Coverage {
+    // Resolve before intersecting. Two uses can be protected by different
+    // registrations, even through different aliases of the same dependency.
+    pub(super) fn for_uses(
+        mocks: &HashSet<PathBuf>,
+        possible: &HashSet<PathBuf>,
+        offsets: &[(u32, u32)],
+        active: impl Fn((u32, u32), bool) -> HashSet<PathBuf>,
+    ) -> Option<Self> {
+        if offsets.is_empty() && mocks == possible {
+            return None;
+        }
+        let common = |base: &HashSet<PathBuf>, maybe| {
+            let mut sets = offsets.iter().map(|&offset| active(offset, maybe));
+            let mut targets = sets.next().unwrap_or_default();
+            for set in sets {
+                targets.retain(|target| set.contains(target));
+            }
+            targets.extend(base.iter().cloned());
+            targets
+        };
+        Some(Self {
+            certain: common(mocks, false),
+            possible: common(possible, true),
+        })
+    }
+}
+
+pub(super) fn evaluate_timing<'a>(
+    ctx: &mut DynamicCheckContext<'a>,
+    import: ast::DynamicImport,
+    coverage: Option<&'a Coverage>,
+    gaps: &TimingGaps,
+) -> DynamicImportOutcome {
+    let Some(coverage) = coverage else {
+        return evaluate_dynamic_import(ctx, import);
+    };
+    ctx.mocks = &coverage.certain;
+    if coverage.certain == coverage.possible {
+        return evaluate_dynamic_import(ctx, import);
+    }
+    let mut outcome = evaluate_dynamic_import(ctx, import.clone());
+    if !outcome.findings.is_empty() {
+        ctx.mocks = &coverage.possible;
+        let optimistic = evaluate_dynamic_import(ctx, import);
+        if optimistic.findings != outcome.findings {
+            gaps.insert((ctx.file.to_path_buf(), outcome.key.line));
+            outcome.findings = optimistic.findings;
+        }
+    }
+    outcome
 }

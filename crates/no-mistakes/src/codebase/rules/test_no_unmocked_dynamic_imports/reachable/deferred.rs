@@ -1,4 +1,4 @@
-use super::super::checker::{evaluate_dynamic_import, DynamicCheckContext};
+use super::super::checker::{evaluate_timing, DynamicCheckContext};
 use super::super::runtime::runtime_deps_excluding_mocks;
 use super::super::{runtime_deps, RULE_ID};
 use super::{get_or_cache_file, is_under_skipped_dir};
@@ -47,7 +47,12 @@ impl reachable::Host for Adapter<'_> {
     type Report = ReachableResult;
     fn dependencies(&self, file: &Path, mocks: &HashSet<PathBuf>) -> Vec<PathBuf> {
         if mocks.is_empty() {
-            runtime_deps(self.ctx.graph, self.ctx.runtime, file.to_path_buf(), self.ctx.file_universe)
+            runtime_deps(
+                self.ctx.graph,
+                self.ctx.runtime,
+                file.to_path_buf(),
+                self.ctx.file_universe,
+            )
         } else {
             runtime_deps_excluding_mocks(
                 self.ctx.graph,
@@ -102,7 +107,15 @@ impl reachable::Host for Adapter<'_> {
     fn evaluate(&self, file: &Path, import: ast::DynamicImport, result: &mut Self::Report) {
         let ctx = &self.ctx;
         let mut local_findings = Vec::new();
-        let check_context = DynamicCheckContext {
+        let coverage = if import.deferred {
+            self.delayed
+                .by_loader
+                .get(file)
+                .or(self.delayed.common.as_ref())
+        } else {
+            self.delayed.eager.as_ref()
+        };
+        let mut check_context = DynamicCheckContext {
             root: ctx.root,
             file,
             resolver: ctx.resolver,
@@ -110,15 +123,13 @@ impl reachable::Host for Adapter<'_> {
             graph: ctx.graph,
             graph_files: ctx.graph_files,
             file_universe: ctx.file_universe,
-            // A static dependency initializes before the test module can register Bun mocks.
-            mocks: if import.deferred {
-                self.delayed.by_loader.get(file).or(self.delayed.common.as_ref()).unwrap_or(self.mocks)
-            } else {
-                self.mocks
-            },
+            mocks: self.mocks,
             dependency_cache: self.dependency_cache,
             findings: &mut local_findings,
         };
-        super::collect_outcome(result, evaluate_dynamic_import(&check_context, import));
+        super::collect_outcome(
+            result,
+            evaluate_timing(&mut check_context, import, coverage, &self.delayed.gaps),
+        );
     }
 }

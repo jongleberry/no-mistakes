@@ -1,0 +1,87 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "order": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "collection-lazy.ts",
+          "import": "./collection-dep",
+          "line": 1,
+          "message": "dynamic import dependency `collection-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./collection-dep\");",
+          "target": "collection-dep.ts"
+        },
+        {
+          "file": "guard-lazy.ts",
+          "line": 1,
+          "message": "guard-lazy.ts:1: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./guard-dep\");",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "iife-lazy.ts",
+          "import": "./iife-dep",
+          "line": 1,
+          "message": "dynamic import dependency `iife-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const unused = () => import(\"./iife-dep\"); void (async () => { await import(\"./iife-dep\"); })();",
+          "target": "iife-dep.ts"
+        },
+        {
+          "file": "init-lazy.ts",
+          "import": "./init-dep",
+          "line": 1,
+          "message": "dynamic import dependency `init-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "function start() { return import(\"./init-dep\"); }",
+          "target": "init-dep.ts"
+        },
+        {
+          "file": "late-lazy.ts",
+          "import": "./late-dep",
+          "line": 1,
+          "message": "dynamic import dependency `late-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./late-dep\");",
+          "target": "late-dep.ts"
+        },
+        {
+          "file": "module-lazy.ts",
+          "import": "./module-dep",
+          "line": 1,
+          "message": "dynamic import dependency `module-dep.ts` must be mocked",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./module-dep\");",
+          "target": "module-dep.ts"
+        },
+        {
+          "file": "returned-lazy.ts",
+          "line": 1,
+          "message": "returned-lazy.ts:1: cannot prove Bun mock.module runs before this import. Register unconditionally before loading.",
+          "rule": "test-no-unmocked-dynamic-imports",
+          "sourceLine": "export const load = () => import(\"./returned-dep\");",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-unmocked-dynamic-imports"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

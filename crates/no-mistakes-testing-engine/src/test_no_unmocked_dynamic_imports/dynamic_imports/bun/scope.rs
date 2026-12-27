@@ -1,4 +1,4 @@
-use super::{Bun, Registration};
+use super::{execution::sites, Bun, Registration};
 use oxc_ast::AstKind;
 use oxc_semantic::Semantic;
 use oxc_span::GetSpan;
@@ -11,7 +11,7 @@ impl Bun {
             };
             if self.suites.contains(scope) {
                 // describe executes during collection, before even earlier sibling tests.
-                registration.scope = None;
+                registration.collection = true;
             } else if self.hooks.contains(scope) {
                 registration.hook = Some(
                     self.suites
@@ -23,7 +23,24 @@ impl Bun {
                 );
             }
         }
-        if !self.registrations.iter().any(|m| m.hook.is_some()) {
+        for node in semantic.nodes().iter() {
+            if let AstKind::ImportExpression(import) = node.kind() {
+                let starts = sites(semantic, node.id(), import.span.start);
+                if starts.iter().any(|s| s.scope.is_none()) {
+                    self.eager.insert(import.span.start);
+                }
+                if !self.registrations.is_empty() && !starts.is_empty() {
+                    self.direct.insert(
+                        import.span.start,
+                        starts
+                            .iter()
+                            .map(|s| (s.offset, import.span.start))
+                            .collect(),
+                    );
+                }
+            }
+        }
+        if self.registrations.is_empty() {
             return;
         }
         // A sibling test that never references this loader cannot exercise it.
@@ -40,54 +57,41 @@ impl Bun {
             }
             for reference in scopes.get_resolved_references(id) {
                 let start = nodes.get_node(reference.node_id()).span().start;
-                self.uses
-                    .entry(no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned())
-                    .or_default()
-                    .push(start);
+                for site in sites(semantic, reference.node_id(), start) {
+                    self.uses
+                        .entry(no_mistakes_ts_facts::ast::js_literal(&import.source).into_owned())
+                        .or_default()
+                        .push((site.offset, start));
+                }
             }
         }
     }
 
-    pub fn active(&self, offset: u32) -> Vec<String> {
+    pub fn active(&self, position: (u32, u32), possible: bool) -> Vec<String> {
+        let offset = position.0;
+        let collection = self.suites.iter().any(|range| range.contains(&offset));
         let test = self.tests.iter().any(|range| range.contains(&offset));
+        let hook = self.hooks.iter().any(|range| range.contains(&offset));
         self.registrations
             .iter()
-            .filter(|m| m.active(offset, test))
+            .filter(|m| (possible || !m.uncertain) && m.active(position, test, hook, collection))
             .map(|m| m.name.clone())
             .collect()
     }
 
+    // Only collection-time registrations can precede an arbitrary later call.
     pub fn deferred(&self) -> Vec<String> {
-        self.registrations
-            .iter()
-            .filter(|m| {
-                m.scope.is_none()
-                    || (self.tests.is_empty() && m.hook == Some(0..u32::MAX))
-                    || (!self.tests.is_empty()
-                        && self.tests.iter().all(|test| {
-                            m.scope.as_ref() == Some(test) || m.active(test.start, true)
-                        }))
-            })
-            .map(|m| m.name.clone())
-            .collect()
-    }
-
-    pub fn for_uses(&self, offsets: &[u32]) -> Vec<String> {
-        self.registrations
-            .iter()
-            .filter(|m| {
-                offsets.iter().all(|&offset| {
-                    let test = self.tests.iter().any(|range| range.contains(&offset));
-                    m.active(offset, test)
-                })
-            })
-            .map(|m| m.name.clone())
-            .collect()
+        self.active((u32::MAX, u32::MAX), false)
     }
 }
 
 impl Registration {
-    fn active(&self, offset: u32, test: bool) -> bool {
+    fn active(&self, position: (u32, u32), test: bool, hook: bool, collection: bool) -> bool {
+        let offset = position.0;
+        // Bun drains describe callbacks after the test module, before hooks and tests.
+        if self.collection {
+            return test || hook || (collection && position >= self.after);
+        }
         if test
             && self
                 .hook
@@ -97,41 +101,8 @@ impl Registration {
             return true;
         }
         match &self.scope {
-            Some(range) => range.contains(&offset) && offset >= self.after,
-            None => test || offset >= self.after,
+            Some(range) => range.contains(&offset) && position >= self.after,
+            None => test || hook || collection || position >= self.after,
         }
     }
-}
-
-// Only a direct, unconditional call of this declaration runs its body at module load.
-pub(super) fn setup_call(
-    semantic: &Semantic<'_>,
-    function: &oxc_ast::ast::Function<'_>,
-) -> Option<u32> {
-    let id = function.id.as_ref()?.symbol_id.get()?;
-    let scopes = semantic.scoping();
-    let nodes = semantic.nodes();
-    if function.r#async || function.generator || scopes.symbol_is_mutated(id) {
-        return None;
-    }
-    scopes
-        .get_resolved_references(id)
-        .filter_map(|reference| {
-            let mut ancestors = nodes.ancestor_kinds(reference.node_id());
-            let AstKind::CallExpression(call) = ancestors.next()? else {
-                return None;
-            };
-            if call.callee.span().start != nodes.get_node(reference.node_id()).span().start {
-                return None;
-            }
-            matches!(
-                (ancestors.next(), ancestors.next()),
-                (
-                    Some(AstKind::ExpressionStatement(_)),
-                    Some(AstKind::Program(_))
-                )
-            )
-            .then_some(call.span.end)
-        })
-        .min()
 }

@@ -68,6 +68,7 @@ pub(super) fn collect<'a>(
         || !visit_targets.is_empty()
         || (plan.request.dynamic_imports
             && (source.contains("bun:test")
+                || (source.contains("import") && source.contains('('))
                 || source.contains("mock")
                 || source.contains("Mock")
                 || source.contains("\\u")))

@@ -85,7 +85,7 @@ impl<'s> Collector<'s> {
         ) as usize;
         self.facts.dynamic_imports.push(DynamicImport {
             offset: import.span.start,
-            deferred,
+            deferred: deferred && !self.facts.bun.eager.contains(&import.span.start),
             specifier: string_expr(&import.source),
             line,
         });

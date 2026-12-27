@@ -78,3 +78,25 @@ pub(super) fn preloads(projects: &[Project], file: &str, contexts: &mut Vec<Exec
         }
     }
 }
+
+pub(super) fn possible_preloads(
+    shared: &CheckFactMap,
+    setup_files: &[PathBuf],
+    mocks: &std::collections::HashSet<PathBuf>,
+    resolve: impl Fn(&[String], &Path) -> std::collections::HashSet<PathBuf>,
+) -> std::collections::HashSet<PathBuf> {
+    let mut possible = mocks.clone();
+    for setup in setup_files {
+        if let Some(facts) = shared
+            .ts
+            .get(setup)
+            .and_then(|f| f.dynamic_imports.as_ref())
+        {
+            possible.extend(resolve(
+                &facts.bun.active((u32::MAX, u32::MAX), true),
+                setup,
+            ));
+        }
+    }
+    possible
+}

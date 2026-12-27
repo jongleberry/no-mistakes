@@ -148,6 +148,7 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
                                     visible_files: &visible_files,
                                     manual_mocks: &manual_mocks,
                                     setup_mocks,
+                                    setup_files: &execution.files,
                                     shared,
                                     dependency_cache: &projection.cache,
                                     runtime: projection.edges.as_deref().map(|edges| (edges, &projections.gaps)),
@@ -195,6 +196,5 @@ pub(crate) fn check_with_prepared_facts_graph_and_session_with_suppression(
         advisories,
     })
 }
-
 #[cfg(test)]
 mod tests;

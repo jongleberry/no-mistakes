@@ -25,11 +25,16 @@ collection, so even a sibling declared earlier sees it when its tests run.
 A `beforeAll` or `beforeEach` hook covers only tests in its suite and nested
 suites. A mock inside one test does not cover a sibling test.
 
-A synchronous setup function declared in the file can register a mock
-when called directly at module scope. Declaring the function alone leaves
-the dependency unmocked. The rule distinguishes
-module initialization from imports inside functions. It cannot reconstruct
-arbitrary call order across modules.
+Each use of a lazy loader needs a replacement before it starts. Two tests
+can each register their own replacement. A sibling that never calls the
+loader needs none. A directly called setup helper counts at its call site.
+A conditional registration or an unfinished async setup can leave the
+order uncertain. The rule then uses the configured `unanalyzable` behavior.
+
+An immediately invoked function or helper called while a static dependency
+initializes can start the import before the test module runs. A registration
+in that test module is then too late. The rule cannot reconstruct arbitrary
+call order across modules.
 
 ## Why and when
 

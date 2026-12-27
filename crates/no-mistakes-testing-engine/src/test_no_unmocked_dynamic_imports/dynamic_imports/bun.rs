@@ -1,3 +1,4 @@
+mod execution;
 mod scope;
 use super::string_arg;
 use oxc_ast::{ast::CallExpression, AstKind};
@@ -10,7 +11,9 @@ pub struct Bun {
     pub imported: bool,
     pub unread: Vec<usize>,
     pub registrations: Vec<Registration>,
-    pub uses: std::collections::BTreeMap<String, Vec<u32>>,
+    pub uses: std::collections::BTreeMap<String, Vec<(u32, u32)>>,
+    pub direct: std::collections::BTreeMap<u32, Vec<(u32, u32)>>,
+    pub(super) eager: std::collections::HashSet<u32>,
     suites: Vec<Range<u32>>,
     hooks: Vec<Range<u32>>,
     tests: Vec<Range<u32>>,
@@ -19,7 +22,9 @@ pub struct Bun {
 #[derive(Clone)]
 pub struct Registration {
     pub name: String,
-    after: u32,
+    collection: bool,
+    uncertain: bool,
+    after: (u32, u32),
     scope: Option<Range<u32>>,
     hook: Option<Range<u32>>,
 }
@@ -124,34 +129,22 @@ impl Bun {
     }
 
     fn register(&mut self, source: &str, semantic: &Semantic<'_>, call: &CallExpression<'_>) {
-        let mut after = call.span.end;
-        let scope = semantic
-            .nodes()
-            .ancestor_kinds(call.node_id.get())
-            .find_map(|node| match node {
-                AstKind::Function(f) => {
-                    if let Some(end) = scope::setup_call(semantic, f) {
-                        after = end;
-                        return Some(None);
-                    }
-                    Some(Some(f.span.start..f.span.end))
-                }
-                AstKind::ArrowFunctionExpression(f) => Some(Some(f.span.start..f.span.end)),
-                _ => None,
-            })
-            .flatten();
         if let Some(name) = call
             .arguments
             .first()
             .and_then(string_arg)
             .filter(|_| call.arguments.len() >= 2)
         {
-            self.registrations.push(Registration {
-                name,
-                after,
-                scope,
-                hook: None,
-            });
+            for site in execution::sites(semantic, call.node_id.get(), call.span.end) {
+                self.registrations.push(Registration {
+                    name: name.clone(),
+                    after: (site.offset, call.span.end),
+                    scope: site.scope,
+                    collection: false,
+                    uncertain: site.uncertain,
+                    hook: None,
+                });
+            }
         } else {
             self.unread
                 .push(no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line(

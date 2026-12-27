@@ -1,4 +1,4 @@
-use super::super::checker::{check_dynamic_import, DynamicCheckContext};
+use super::super::checker::{evaluate_timing, DynamicCheckContext};
 use super::super::RULE_ID;
 use super::super::{reachable, runtime::resolve_loads};
 use super::PerTestResult;
@@ -25,6 +25,7 @@ pub(super) struct Request<'a> {
     pub(super) graph_files: &'a GraphFiles,
     pub(super) visible_files: &'a crate::fx::PathSet,
     pub(super) manual_mocks: &'a HashSet<PathBuf>,
+    pub(super) setup_files: &'a [PathBuf],
     pub(super) setup_mocks: &'a HashSet<PathBuf>,
     pub(super) shared: &'a CheckFactMap,
     pub(super) dependency_cache: &'a DashMap<PathBuf, Arc<Vec<PathBuf>>>,
@@ -43,6 +44,7 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         graph_files,
         visible_files,
         manual_mocks,
+        setup_files,
         setup_mocks,
         shared,
         dependency_cache,
@@ -100,25 +102,22 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
         return Ok(PerTestResult::default());
     };
     mocks.extend(registrations);
+    let edges = runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0);
+    let resolve =
+        |names: &[String], path: &Path| resolve_loads(names, path, resolver, graph_files, edges);
+    let possible = super::bun::possible_preloads(shared, setup_files, &mocks, resolve);
+    let coverage = |offsets: &[(u32, u32)]| {
+        if facts.bun.registrations.is_empty() && mocks == possible {
+            return None;
+        }
+        let active = |offset, maybe| resolve(&facts.bun.active(offset, maybe), &file);
+        super::super::checker::Coverage::for_uses(&mocks, &possible, offsets, active)
+    };
     let mut direct_findings = Vec::new();
     for import in &facts.dynamic_imports {
         if !defer_suppression && has_disable_comment(source, import.line as u32, RULE_ID) {
             continue;
         }
-        let mut active;
-        let current = if facts.bun.registrations.is_empty() {
-            &mocks
-        } else {
-            active = mocks.clone();
-            active.extend(resolve_loads(
-                &facts.bun.active(import.offset),
-                &file,
-                resolver,
-                graph_files,
-                runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
-            ));
-            &active
-        };
         let mut check_context = DynamicCheckContext {
             runtime,
             root,
@@ -127,39 +126,42 @@ pub(super) fn analyze(request: Request<'_>, file: PathBuf) -> Result<PerTestResu
             graph,
             graph_files: Some(graph_files),
             file_universe: Some(visible_files),
-            mocks: current,
+            mocks: &mocks,
             dependency_cache,
             findings: &mut direct_findings,
         };
-        check_dynamic_import(&mut check_context, import.clone());
+        let active = coverage(
+            facts
+                .bun
+                .direct
+                .get(&import.offset)
+                .map(Vec::as_slice)
+                .unwrap_or(&[(import.offset, import.offset)]),
+        );
+        let outcome = evaluate_timing(
+            &mut check_context,
+            import.clone(),
+            active.as_ref(),
+            &audit.1,
+        );
+        check_context.findings.extend(outcome.findings);
     }
-    let common = resolve_loads(
-        &facts.bun.deferred(),
-        &file,
-        resolver,
-        graph_files,
-        runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
-    );
     let mut delayed = reachable::Delayed {
-        common: (!common.is_empty()).then(|| mocks.union(&common).cloned().collect()),
+        common: coverage(&[(u32::MAX, u32::MAX)]),
+        eager: coverage(&[]),
+        gaps: audit.1.clone(),
         ..Default::default()
     };
-    let mut uses = std::collections::HashMap::<&Path, Vec<u32>>::new();
+    let mut uses = std::collections::HashMap::<&Path, Vec<(u32, u32)>>::new();
     for (specifier, offsets) in &facts.bun.uses {
         if let Some(loader) = graph.resolved_import_file(&file, specifier) {
             uses.entry(loader).or_default().extend_from_slice(offsets);
         }
     }
     for (loader, offsets) in uses {
-        let mut active = resolve_loads(
-            &facts.bun.for_uses(&offsets),
-            &file,
-            resolver,
-            graph_files,
-            runtime.map_or_else(|| graph.test_runtime_overlay(), |r| r.0),
-        );
-        active.extend(mocks.iter().cloned());
-        delayed.by_loader.insert(loader.to_path_buf(), active);
+        if let Some(active) = coverage(&offsets) {
+            delayed.by_loader.insert(loader.to_path_buf(), active);
+        }
     }
     let reachable = reachable::collect_with_deferred_suppression(
         reachable::ReachableContext {

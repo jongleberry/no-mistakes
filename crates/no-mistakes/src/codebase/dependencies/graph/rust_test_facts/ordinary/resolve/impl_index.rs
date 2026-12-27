@@ -3,12 +3,41 @@ use super::{Found, Kind, Trace};
 use crate::fx::{fx_map, FxHashMap};
 use std::path::Path;
 
-/// Maps `owner_decl_file -> type_name -> member_name -> impl_files`.
-pub(super) type ImplIndex<'a> =
-    FxHashMap<&'a Path, FxHashMap<&'a str, FxHashMap<&'a str, Vec<&'a Path>>>>;
+// Module identity distinguishes same-named aliases in inline modules.
+type Owner<'a> = (usize, &'a str);
+type Members<'a> = FxHashMap<&'a str, Vec<&'a Path>>;
+
+#[derive(Default)]
+pub(super) struct ImplIndex<'a> {
+    aliases: FxHashMap<Owner<'a>, Owner<'a>>,
+    members: FxHashMap<Owner<'a>, Members<'a>>,
+}
+
+impl<'a> ImplIndex<'a> {
+    // Bound the walk even for cyclic declarations in incomplete source.
+    fn owner(&self, mut key: Owner<'a>) -> Option<Owner<'a>> {
+        for _ in 0..=self.aliases.len() {
+            let Some(&next) = self.aliases.get(&key) else {
+                return Some(key);
+            };
+            key = next;
+        }
+        None
+    }
+
+    pub(super) fn members(&self, node: usize, name: &'a str, member: &str) -> Option<&[&'a Path]> {
+        self.members
+            .get(&self.owner((node, name))?)?
+            .get(member)
+            .map(Vec::as_slice)
+    }
+}
 
 pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
-    let mut index: ImplIndex<'a> = fx_map();
+    let mut index = ImplIndex {
+        aliases: resolve_aliases(names),
+        members: fx_map(),
+    };
     let mut trace = Trace::new(names);
     for (&impl_file, &parsed) in &names.parsed {
         let Some(mounts) = names.mounts.get(impl_file) else {
@@ -21,9 +50,11 @@ pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
             for &node in nodes {
                 if let Some(hits) = trace.resolve(node, impl_file, owner_path, Kind::Other) {
                     for hit in hits {
-                        if let Found::Item(decl_file, type_name) = hit {
-                            let by_member = index.entry(decl_file).or_default().entry(type_name);
-                            let by_member = by_member.or_default();
+                        if let Found::Item(_, type_name, module) = hit {
+                            let Some(owner) = index.owner((module, type_name)) else {
+                                continue;
+                            };
+                            let by_member = index.members.entry(owner).or_default();
                             for member in members {
                                 let files = by_member.entry(member.as_str()).or_default();
                                 if !files.contains(&impl_file) {
@@ -38,14 +69,11 @@ pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
             }
         }
     }
-    inherit_alias_members(names, &mut index);
     index
 }
 
-/// Resolve each alias in its declaring module. Propagate only the members of
-/// the resolved owner, preserving the alias itself as a distinct symbol.
-fn inherit_alias_members<'a>(names: &Names<'a>, index: &mut ImplIndex<'a>) {
-    let mut aliases = Vec::new();
+fn resolve_aliases<'a>(names: &Names<'a>) -> FxHashMap<Owner<'a>, Owner<'a>> {
+    let mut aliases = fx_map();
     for (&file, parsed) in &names.parsed {
         let Some(mounts) = names.mounts.get(file) else {
             continue;
@@ -58,32 +86,13 @@ fn inherit_alias_members<'a>(names: &Names<'a>, index: &mut ImplIndex<'a>) {
                 let Some(hits) = Trace::new(names).resolve(node, file, path, Kind::Other) else {
                     continue;
                 };
-                if let [Found::Item(owner, name)] = hits.as_slice() {
-                    aliases.push((file, alias.as_str(), *owner, *name));
+                if let [Found::Item(_, name, owner)] = hits.as_slice() {
+                    aliases.insert((node, alias.as_str()), (*owner, *name));
                 }
             }
         }
     }
-    // Each pass consumes at least one alias or stops, including on cycles.
-    loop {
-        let before = aliases.len();
-        aliases.retain(|&(file, alias, owner, name)| {
-            let Some(members) = index.get(owner).and_then(|types| types.get(name)) else {
-                return true;
-            };
-            let inherited = members.clone();
-            index
-                .entry(file)
-                .or_default()
-                .entry(alias)
-                .or_default()
-                .extend(inherited);
-            false
-        });
-        if aliases.len() == before {
-            break;
-        }
-    }
+    aliases
 }
 
 pub(super) fn filter_pure_reexports(

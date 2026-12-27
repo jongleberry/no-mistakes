@@ -70,11 +70,11 @@ impl<'a> Trace<'_, 'a> {
                 }
                 Entry::Item(file, visible) if visible_here(visible) && kind.fits(false) => {
                     self.files.push(file);
-                    found.push(Found::Item(file, key));
+                    found.push(Found::Item(file, key, node));
                 }
                 Entry::Macro(file, visible) if visible_here(visible) && kind.fits(true) => {
                     self.files.push(file);
-                    found.push(Found::Item(file, key));
+                    found.push(Found::Item(file, key, node));
                 }
                 Entry::Import(file, path, visible)
                     if visible_here(visible) && !self.is_open(path) =>

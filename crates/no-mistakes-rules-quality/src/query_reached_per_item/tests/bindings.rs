@@ -178,6 +178,11 @@ fn class_members_and_deferred_calls_do_not_prove_imported_effects() {
             (39, "iterate", false),
             (40, "query", true),
             (42, "query", true),
+            (48, "<callback>", false),
+            (49, "<callback>", false),
+            (50, "<callback>", false),
+            (51, "exec", false),
+            (52, "eval", false),
         ]
     );
     insta::assert_snapshot!(
@@ -210,7 +215,7 @@ fn go_shadowing_is_package_scoped() {
             .iter()
             .map(|f| (f.import.as_deref().unwrap(), f.target.is_some()))
             .collect::<Vec<_>>(),
-        [("len", false), ("cap", false)]
+        [("len", false), ("cap", false), ("sort.Slice", false)]
     );
     insta::assert_snapshot!(
         "go_package",

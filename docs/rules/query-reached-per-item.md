@@ -25,7 +25,11 @@ helper, the rule follows `await fetch(item)` to a query. Collecting calls to
 `fetch(item)` in a list leaves execution unproven. The same applies when
 collecting generators. Sorting a known list can still run a query through its
 `key` callback. Go bindings in sibling files can shadow built-ins across
-the selected package.
+the selected package. A comparator such as `store.Less` passed to
+`sort.Slice` still needs review when the call target is unknown. Python
+`map` and `filter` defer callbacks until iteration. Dynamic code passed to
+`eval` or `exec` can also hide a query. Unproven calls follow
+`options.unanalyzable`.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

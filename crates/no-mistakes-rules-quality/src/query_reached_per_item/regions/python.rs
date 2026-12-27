@@ -26,6 +26,7 @@ pub(super) fn scan(source: &str) -> Scan {
         temporary_shadows: Vec::new(),
         module_bindings: bindings::shadows(parsed.suite(), true),
         direct_definition: true,
+        lazy_callback: false,
         module_functions: parsed
             .suite()
             .iter()
@@ -58,16 +59,11 @@ struct PythonVisitor {
     temporary_shadows: Vec<String>,
     module_bindings: Vec<String>,
     direct_definition: bool,
+    lazy_callback: bool,
     module_functions: Vec<String>,
     known: Vec<known::Scope>,
     shadow_stack: Vec<Vec<String>>,
     loop_stack: Vec<&'static str>,
-}
-
-impl PythonVisitor {
-    fn line_of(&self, offset: usize) -> u32 {
-        self.line_starts.partition_point(|&start| start <= offset) as u32
-    }
 }
 
 impl<'a> Visitor<'a> for PythonVisitor {

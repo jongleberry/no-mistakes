@@ -91,6 +91,44 @@ impl Walker<'_> {
 // Only classify packages by their actual import path. I/O packages and
 // unknown dependencies continue to require proof, including aliased imports.
 fn pure_package(path: &str, export: &str) -> bool {
+    // Callback-taking APIs can dispatch through imported function values
+    // even when no local closure appears in the argument list.
+    if matches!(
+        (path, export),
+        (
+            "sort",
+            "Slice" | "SliceStable" | "SliceIsSorted" | "Search" | "Find"
+        ) | (
+            "strings" | "bytes",
+            "Map"
+                | "IndexFunc"
+                | "LastIndexFunc"
+                | "FieldsFunc"
+                | "FieldsFuncSeq"
+                | "TrimFunc"
+                | "TrimLeftFunc"
+                | "TrimRightFunc"
+        ) | (
+            "slices",
+            "BinarySearchFunc"
+                | "CompareFunc"
+                | "CompactFunc"
+                | "ContainsFunc"
+                | "DeleteFunc"
+                | "EqualFunc"
+                | "IndexFunc"
+                | "IsSortedFunc"
+                | "MaxFunc"
+                | "MinFunc"
+                | "SortFunc"
+                | "SortStableFunc"
+                | "SortedFunc"
+                | "SortedStableFunc"
+        ) | ("maps", "DeleteFunc" | "EqualFunc")
+            | ("time" | "context", "AfterFunc")
+    ) {
+        return false;
+    }
     if path == "fmt" {
         return matches!(
             export,

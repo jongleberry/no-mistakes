@@ -130,5 +130,85 @@ expression: "serde_json::to_string_pretty(&findings).unwrap()"
     "message": "per-item call reaches a configured effect sink; batch the helper, merge the lookup, or add a justified suppression: each `query` reaches `database` via collect → query",
     "import": "query",
     "target": "database: collect → query"
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 48,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 48,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 49,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 49,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 50,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 50,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 51,
+    "message": "per-item call is unanalyzable: for `exec` has no proven target",
+    "import": "exec",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 51,
+        "callee": "exec",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "py/scopes.py",
+    "line": 52,
+    "message": "per-item call is unanalyzable: for `eval` has no proven target",
+    "import": "eval",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "py/scopes.py",
+        "line": 52,
+        "callee": "eval",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
   }
 ]

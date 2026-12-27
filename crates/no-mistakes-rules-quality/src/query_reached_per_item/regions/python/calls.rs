@@ -3,6 +3,10 @@ use super::{Expr, Parameters, PythonVisitor, Visitor};
 use ruff_python_ast::ExprCall;
 
 impl PythonVisitor {
+    fn line_of(&self, offset: usize) -> u32 {
+        self.line_starts.partition_point(|&start| start <= offset) as u32
+    }
+
     pub(super) fn record_call(
         &mut self,
         callee: &str,
@@ -10,6 +14,12 @@ impl PythonVisitor {
         resolved: Option<Target>,
         awaited: bool,
     ) {
+        // Constructing a map or filter iterator does not invoke its callback.
+        let (callee, resolved) = if self.lazy_callback {
+            ("<callback>", None)
+        } else {
+            (callee, resolved)
+        };
         if let Some(function) = self.fn_stack.last() {
             self.scan.body_calls.push((
                 function.clone(),
@@ -76,7 +86,11 @@ impl PythonVisitor {
         for (index, argument) in call.arguments.args.iter().enumerate() {
             if callback == Some(index) {
                 if !matches!(argument, Expr::NoneLiteral(_)) || callee != "filter" {
-                    self.visit_callback(argument, line);
+                    self.visit_callback(
+                        argument,
+                        line,
+                        matches!(callee.as_str(), "map" | "filter"),
+                    );
                 }
             } else {
                 self.visit_unknown_argument(argument, line);
@@ -90,7 +104,7 @@ impl PythonVisitor {
                     .is_some_and(|name| name.as_str() == "key")
             {
                 if !matches!(keyword.value, Expr::NoneLiteral(_)) {
-                    self.visit_callback(&keyword.value, line);
+                    self.visit_callback(&keyword.value, line, false);
                 }
             } else {
                 self.visit_unknown_argument(&keyword.value, line);
@@ -98,12 +112,12 @@ impl PythonVisitor {
         }
     }
 
-    fn visit_callback(&mut self, argument: &Expr, line: u32) {
+    fn visit_callback(&mut self, argument: &Expr, line: u32, lazy: bool) {
         if let Expr::Name(name) = argument {
             let id = name.id.as_str();
             match self.binding(id) {
                 None if super::builtins::function(id) => return,
-                Some(super::known::Binding::Imported(path)) => {
+                Some(super::known::Binding::Imported(path)) if !lazy => {
                     let target = Target::named(path);
                     self.loop_stack.push("each");
                     self.record_call(id, line, Some(target), false);
@@ -123,7 +137,10 @@ impl PythonVisitor {
                     .extend(params.iter().map(|param| param.name().to_string()));
             }
             self.loop_stack.push("each");
+            let outer = self.lazy_callback;
+            self.lazy_callback |= lazy;
             self.visit_expr(&lambda.body);
+            self.lazy_callback = outer;
             self.loop_stack.pop();
             self.temporary_shadows.truncate(previous);
         } else {

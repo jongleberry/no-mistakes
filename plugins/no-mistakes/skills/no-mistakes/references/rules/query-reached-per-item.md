@@ -719,7 +719,7 @@ stay on the TypeScript path.
   per-item calls in that file; selector-narrowed entries (`callee`, `function`,
   `line`) apply only to matching calls.
 
-In Go and Python a built-in call stays clean unless another name shadows it. Its arguments
+In Go and Python ordinary built-in calls stay clean unless a binding shadows them. Its arguments
 are still checked, as are calls inside supported callbacks. A one-hop helper
 containing only clean calls also stays clean.
 
@@ -734,13 +734,16 @@ containing only clean calls also stays clean.
   inside the helper stays unproven unless the caller directly awaits it.
   Calling a generator helper also leaves its body deferred. A known list's
   `sort(key=query)` runs the key callback for each element, so a named
-  import or lambda can still establish an effect.
+  import or lambda can still establish an effect. Python `map` and `filter`
+  construct iterators. Their callbacks stay unproven until execution can be
+  established. The rule also leaves dynamic `exec` and `eval` calls unproven.
 - In Go, import paths identify supported standard library functions, including
   aliases such as `import f "fmt"` followed by `f.Sprint(item)`. A function
   or variable declared in another selected file of the same package can
   shadow a built-in. A test file does not shadow production code. Formatting
   and string operations stay clean. Calls through I/O packages such as
-  `database/sql` and `net/http` still need a configured target or follow
+  `database/sql` and `net/http`, and higher-order calls such as
+  `sort.Slice(items, store.Less)`, still need a configured target or follow
   `options.unanalyzable`. Configured effect targets take priority.
 
 See the saved fixtures in

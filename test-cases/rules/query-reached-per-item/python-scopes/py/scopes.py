@@ -40,3 +40,13 @@ def collect(items):
         values.sort(key=query)
         values.sort(key=str)
         values.sort(key=lambda value: query(value))
+
+
+def pending(items, source):
+    out = []
+    for item in items:
+        out.append(map(query, [item]))
+        out.append(filter(query, [item]))
+        out.append(map(lambda value: query(value), [item]))
+        exec(source)
+        eval(source)

@@ -1,4 +1,5 @@
 //! Python built-ins and actual methods of supported literal types.
+// eval and exec can run arbitrary source, so their effects remain unknown.
 pub(super) fn function(name: &str) -> bool {
     matches!(
         name,
@@ -23,8 +24,6 @@ pub(super) fn function(name: &str) -> bool {
             | "dir"
             | "divmod"
             | "enumerate"
-            | "eval"
-            | "exec"
             | "float"
             | "format"
             | "frozenset"

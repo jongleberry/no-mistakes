@@ -1,0 +1,9 @@
+import { test } from '@playwright/test'
+import { cartPage } from '../cart-page'
+async function prepare(f) {
+  f.page = await cartPage(f.browser)
+}
+test('birch', async fixtures => {
+  await prepare(fixtures)
+  await fixtures.page.goto('42')
+})

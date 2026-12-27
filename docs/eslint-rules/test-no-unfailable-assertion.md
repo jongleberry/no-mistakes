@@ -13,6 +13,11 @@ Library `getBy*` query in `toBeDefined()` or `.not.toBeNull()`, discarding a
 Playwright `Locator` without asserting on it, or guarding a `!.` / `?.`
 dereference with an extra `toBeDefined()`.
 
+A throwing query can succeed without incrementing the test's assertion count.
+Removing `expect` inside a helper could therefore break a caller that uses
+`expect.assertions(1)` or `expect.hasAssertions()`. The rule still reports the
+redundant assertion and keeps fixes that replace the matcher.
+
 Teams often re-export `expect` from a shared helper. The rule trusts only
 helper modules a project lists in `expectSources`, so those assertions get the
 same definite findings while arbitrary helpers stay advisory. It also treats
@@ -20,6 +25,10 @@ two reads of the same property (such as `result.id`), indexed value or simple
 comparison as one value, assuming plain data. A getter, proxy or
 coercion hook that returns a different value on each read can make two such
 reads differ, and the rule cannot see that from a single file.
+
+When a test checks the error from a deliberately failing assertion, the
+failure is the behavior under test. For primitive constants the rule checks
+whether the matcher passes, including any `.not`, before reporting.
 
 This rule is opt-in and disabled by default in both presets.
 
@@ -46,6 +55,8 @@ expect(user!.name).toBe("Alice");
 ```ts
 import { expect } from "vitest";
 import { screen } from "@testing-library/react";
+
+expect(() => expect(1).toBe(2)).toThrow();
 
 let current = "init";
 const before = current;

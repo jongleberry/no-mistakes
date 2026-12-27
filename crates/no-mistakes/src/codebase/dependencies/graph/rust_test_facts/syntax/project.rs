@@ -20,6 +20,33 @@ pub(in super::super) fn project(syntax: &syn::File) -> Parsed {
 }
 
 impl Parsed {
+    pub(super) fn visit_item_scoped(&mut self, item: &syn::Item) {
+        use syn::ext::IdentExt;
+        self.record_declaration(item);
+        let enclosing = std::mem::take(&mut self.generic_types);
+        let locals = std::mem::take(&mut self.locals);
+        let prev_self = std::mem::take(&mut self.self_ty);
+        if let syn::Item::Impl(block) = item {
+            if let syn::Type::Path(owner) = block.self_ty.as_ref() {
+                if owner.qself.is_none() && !owner.path.segments.is_empty() {
+                    let segments = owner
+                        .path
+                        .segments
+                        .iter()
+                        .map(|s| s.ident.unraw().to_string())
+                        .collect();
+                    self.self_ty = Some((self.block, owner.path.leading_colon.is_some(), segments));
+                }
+            }
+        }
+        self.add_generic_types(super::generics::item_generics(item));
+        self.record_item_dependencies(item);
+        self.visit_gated(item);
+        self.self_ty = prev_self;
+        self.generic_types = enclosing;
+        self.locals = locals;
+    }
+
     pub(super) fn record_item_dependencies(&mut self, item: &syn::Item) {
         match item {
             syn::Item::Impl(syn::ItemImpl {
@@ -29,8 +56,65 @@ impl Parsed {
                 self.has_trait_impl = true;
                 self.record_path(path, None);
             }
+            syn::Item::Impl(block) if block.trait_.is_none() => {
+                self.record_inherent_impl(block);
+            }
+            syn::Item::Type(alias) => {
+                use syn::ext::IdentExt;
+                if let syn::Type::Path(ty) = alias.ty.as_ref() {
+                    if ty.qself.is_none() && !self.is_generic_start(&ty.path) {
+                        self.type_aliases
+                            .push((alias.ident.unraw().to_string(), self.owner_path(ty)));
+                    }
+                }
+            }
             syn::Item::Verbatim(tokens) => self.unexpanded.tokens(tokens.clone(), self.spot()),
             _ => {}
+        }
+    }
+
+    fn record_inherent_impl(&mut self, block: &syn::ItemImpl) {
+        use syn::ext::IdentExt;
+        let syn::Type::Path(owner) = block.self_ty.as_ref() else {
+            return;
+        };
+        if owner.qself.is_some() || owner.path.segments.is_empty() {
+            return;
+        }
+        let members: Vec<String> = block
+            .items
+            .iter()
+            .filter_map(|item| {
+                let (vis, ident) = match item {
+                    syn::ImplItem::Fn(i) => (&i.vis, &i.sig.ident),
+                    syn::ImplItem::Const(i) => (&i.vis, &i.ident),
+                    syn::ImplItem::Type(i) => (&i.vis, &i.ident),
+                    _ => return None,
+                };
+                (!matches!(vis, syn::Visibility::Inherited)).then(|| ident.unraw().to_string())
+            })
+            .collect();
+        if members.is_empty() {
+            return;
+        }
+        self.inherent_impls.push((self.owner_path(owner), members));
+    }
+
+    fn owner_path(&self, owner: &syn::TypePath) -> super::ScopedPath {
+        use syn::ext::IdentExt;
+        super::ScopedPath {
+            block: self.block,
+            scope: self.scope.clone(),
+            absolute: owner.path.leading_colon.is_some(),
+            import: Some(false),
+            use_line: None,
+            macro_call: false,
+            segments: owner
+                .path
+                .segments
+                .iter()
+                .map(|s| s.ident.unraw().to_string())
+                .collect(),
         }
     }
 }

@@ -138,6 +138,8 @@ impl ImportCollector {
     }
     pub(in super::super::super::super) fn finish_bounded_value_flow(&mut self) {
         if let Some(reason) = self.value_flow.incomplete_reason.take() {
+            // Pending scopes index the guard vector discarded with this incomplete flow.
+            self.unresolved_guard_scopes.clear();
             self.value_flow = ValueFlowFacts {
                 incomplete_reason: Some(reason),
                 ..Default::default()

@@ -1,4 +1,4 @@
-use crate::extract_model::{EnqueuePriority, FileFacts};
+use crate::extract_model::{EnqueuePriority, FileData};
 use crate::extract_priority::const_nonnegative_integer;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
@@ -59,7 +59,7 @@ pub(super) fn hide_function_vars(visitor: &mut QueueVisitor<'_>, statements: &[S
     hide(visitor, &names.0);
 }
 
-pub(super) fn finish_opaque(facts: &mut FileFacts) {
+pub(super) fn finish_opaque(facts: &mut FileData) {
     if facts.opaque_priority_bindings.is_empty() {
         return;
     }

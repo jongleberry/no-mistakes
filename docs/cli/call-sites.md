@@ -12,9 +12,11 @@ TypeScript assertions and `satisfies` preserve the identity of an exported
 arrow or function expression. For example, calls to `export const paint =
 ((shade: string) => shade) as Paint` still appear under `paint`.
 
-A barrel that forwards a function with `export *` can be queried directly
-when the graph resolves the name to a unique callable. Its callers are the
-same ones reported for the original declaration.
+A barrel that uses `export *` can be queried directly when the graph resolves
+the name to one value export. For example, if `styles.ts` exports the result
+of `makeStyle()` as `button`, querying `button` on the barrel reports the same
+direct calls as querying `styles.ts`. A non-callable result has no direct
+calls. Conflicting stars, missing names and type-only exports are rejected.
 
 For `harvest().then(log)`, querying `harvest` reports one zero-argument call.
 The callback belongs to `then`.

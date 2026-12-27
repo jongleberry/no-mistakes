@@ -10,21 +10,36 @@ fn prefix_match_key(key: &str, prefix: &str, probe: &str) -> Option<String> {
     }
 }
 
-fn strip_prefix_probe_str<'a>(text: &'a str, probe: &str) -> (&'a str, bool) {
-    let before = text.split_once(probe).map_or(text, |(b, _)| b);
-    (before, before.is_empty() || before.ends_with('/'))
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Debug)]
+pub enum NamedPrefixKind {
+    Directory,
+    Partial,
+    Exact,
+}
+
+fn strip_prefix_probe_str<'a>(text: &'a str, probe: &str) -> (&'a str, NamedPrefixKind) {
+    let split = text.split_once(probe);
+    let before = split.map_or(text, |(b, _)| b);
+    let kind = if before.is_empty() || before.ends_with('/') {
+        NamedPrefixKind::Directory
+    } else if split.is_some() {
+        NamedPrefixKind::Partial
+    } else {
+        NamedPrefixKind::Exact
+    };
+    (before, kind)
 }
 
 impl IndexedWorkspaceMap {
     /// Exact and narrower wildcard `exports` or `#imports` entries whose key
-    /// prefix starts with `prefix`, returning `(path, is_dir, fallback_dir)`.
+    /// prefix starts with `prefix`, returning `(path, kind, fallback_dir)`.
     pub fn named_prefix_paths(
         &self,
         prefix: &str,
         importing_file: &Path,
         load: WorkspaceLoadKind,
         conditions: &[String],
-    ) -> Vec<(PathBuf, bool, Option<PathBuf>)> {
+    ) -> Vec<(PathBuf, NamedPrefixKind, Option<PathBuf>)> {
         const PROBE: &str = "__no_mistakes_prefix_probe__";
         if prefix.starts_with('#') {
             return self.named_import_prefix_paths(prefix, importing_file, load, conditions, PROBE);
@@ -54,8 +69,8 @@ impl IndexedWorkspaceMap {
             let Some(raw) = conditional_subpath(exports, &key_probe, load, conditions) else {
                 continue;
             };
-            let (before, is_dir) = strip_prefix_probe_str(&raw, PROBE);
-            results.push((normalize_path(&package.dir.join(before)), is_dir, fallback.clone()));
+            let (before, kind) = strip_prefix_probe_str(&raw, PROBE);
+            results.push((normalize_path(&package.dir.join(before)), kind, fallback.clone()));
         }
         results
     }
@@ -67,7 +82,7 @@ impl IndexedWorkspaceMap {
         load: WorkspaceLoadKind,
         conditions: &[String],
         probe: &str,
-    ) -> Vec<(PathBuf, bool, Option<PathBuf>)> {
+    ) -> Vec<(PathBuf, NamedPrefixKind, Option<PathBuf>)> {
         let Some(package) = self.nearest_package(importing_file) else {
             return Vec::new();
         };
@@ -83,8 +98,8 @@ impl IndexedWorkspaceMap {
                 continue;
             };
             if target.starts_with("./") {
-                let (before, is_dir) = strip_prefix_probe_str(&target, probe);
-                results.push((normalize_path(&package.dir.join(before)), is_dir, None));
+                let (before, kind) = strip_prefix_probe_str(&target, probe);
+                results.push((normalize_path(&package.dir.join(before)), kind, None));
                 continue;
             }
             let Some((name, subpath)) = package_name_and_subpath(&target) else {
@@ -104,12 +119,12 @@ impl IndexedWorkspaceMap {
                     subpath.strip_prefix("./").map(str::to_owned)
                 };
                 if let Some(raw) = raw {
-                    let (before, is_dir) = strip_prefix_probe_str(&raw, probe);
-                    results.push((normalize_path(&target_pkg.dir.join(before)), is_dir, fallback));
+                    let (before, kind) = strip_prefix_probe_str(&raw, probe);
+                    results.push((normalize_path(&target_pkg.dir.join(before)), kind, fallback));
                 }
             } else {
                 for path in self.named_paths_for_load(&target, importing_file, load, conditions) {
-                    results.push((path, false, fallback.clone()));
+                    results.push((path, NamedPrefixKind::Exact, fallback.clone()));
                 }
             }
         }

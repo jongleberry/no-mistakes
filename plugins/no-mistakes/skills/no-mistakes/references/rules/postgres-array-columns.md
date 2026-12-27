@@ -4,8 +4,8 @@ A `projects: [<name>]` entry inherits [`projects.<name>.postgres`](../docs/confi
 
 Flags a column whose `data_type` is an array. Array columns have no per-element
 foreign key, index, or cascade. A reviewed `allow` entry keeps the few arrays
-an external protocol defines. `uuid[]` is never allowlisted: each reference
-belongs in a child row.
+an external protocol defines. By default, the rule rejects `uuid[]` even
+with an allow entry. Store each reference in a child row.
 
 With `unanalyzable: error`, a conditional `COMMENT ON TABLE` or `COMMENT ON COLUMN`
 alone does not require a catalog. Supply type evidence if the column inventory
@@ -136,7 +136,7 @@ includes `smallint`.
 
 `column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason`
 
-`coupon_ids` reports:
+With the default settings, `coupon_ids` triggers this finding.
 
 `column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)`
 

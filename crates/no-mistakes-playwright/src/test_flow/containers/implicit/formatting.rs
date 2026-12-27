@@ -52,11 +52,6 @@ impl<'ast> References<'_, '_, 'ast> {
         {
             return false;
         }
-        if self.custom_inspection(call) {
-            self.facts.operations.invokes_inline = true;
-            self.facts.references.invokes_inline = true;
-            return true;
-        }
         let label = matches!(
             method,
             Some(
@@ -94,30 +89,51 @@ impl<'ast> References<'_, '_, 'ast> {
                 .and_then(|s| s.as_str()),
             _ => None,
         };
-        let Some(format) = format else { return label };
-        let mut chars = format.chars();
         let mut found = label;
-        while chars.any(|c| c == '%') {
-            let kind = match chars.next() {
-                Some('j') => Conversion::Json,
-                Some('s' | 'i' | 'f') => Conversion::StringHint,
-                Some('d') => Conversion::Primitive,
-                Some('o' | 'O' | 'c') => {
-                    args.next();
+        if let Some(format) = format {
+            let mut chars = format.chars();
+            while chars.any(|c| c == '%') {
+                let Some(code) = chars.next() else { break };
+                if !"jsifdoOc".contains(code) {
                     continue;
                 }
-                _ => continue,
-            };
-            let Some(expr) = args.next().and_then(Argument::as_expression) else {
-                break;
-            };
-            self.converted(expr, kind);
-            if walk {
-                self.visit_expression(expr);
+                let Some(expr) = args.next().and_then(Argument::as_expression) else {
+                    break;
+                };
+                found |= self.placeholder(expr, code, walk);
             }
-            found = true;
+        } else {
+            found |= self.inspect_argument(first);
+        }
+        for expr in args.filter_map(Argument::as_expression) {
+            found |= self.inspect_argument(expr);
         }
         found
+    }
+
+    fn inspect_argument(&mut self, expr: &Expression<'ast>) -> bool {
+        if !self.custom_inspection(expr) {
+            return false;
+        }
+        self.facts.operations.invokes_inline = true;
+        self.facts.references.invokes_inline = true;
+        true
+    }
+
+    fn placeholder(&mut self, expr: &Expression<'ast>, code: char, walk: bool) -> bool {
+        let kind = match code {
+            'j' => Conversion::Json,
+            'd' => Conversion::Primitive,
+            'o' | 'O' => return self.inspect_argument(expr),
+            'c' => return false,
+            's' if self.inspect_argument(expr) => return true,
+            _ => Conversion::StringHint,
+        };
+        self.converted(expr, kind);
+        if walk {
+            self.visit_expression(expr);
+        }
+        true
     }
 }
 

@@ -112,7 +112,7 @@ impl<'ast> References<'_, '_, 'ast> {
                 if matches!(kind, Conversion::Primitive | Conversion::StringHint) {
                     self.primitive_hooks(value, &object.properties, kind == Conversion::StringHint);
                 } else {
-                    self.literal_member(value, None, false);
+                    self.own_getters(&object.properties);
                 }
                 for item in &object.properties {
                     match item {
@@ -123,7 +123,8 @@ impl<'ast> References<'_, '_, 'ast> {
                             self.convert_returns(method.value.body.as_deref(), child);
                         }
                         ObjectPropertyKind::ObjectProperty(field)
-                            if matches!(child, Conversion::Json | Conversion::DeepRead) =>
+                            if matches!(child, Conversion::Json | Conversion::DeepRead)
+                                && !prototype(field) =>
                         {
                             self.converted(&field.value, child);
                         }
@@ -176,4 +177,8 @@ impl<'ast> References<'_, '_, 'ast> {
             _ => self.record_target(value),
         }
     }
+}
+
+fn prototype(field: &oxc_ast::ast::ObjectProperty<'_>) -> bool {
+    !field.key.is_computed() && !field.shorthand && field.key.is_specific_static_name("__proto__")
 }

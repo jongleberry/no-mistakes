@@ -1,6 +1,6 @@
 use super::{
-    resolve, Argument, ArrayExpressionElement, CallExpression, Expression, FxHashSet, GetSpan,
-    ObjectPropertyKind, References,
+    resolve, Argument, ArrayExpressionElement, Expression, FxHashSet, GetSpan, ObjectPropertyKind,
+    References,
 };
 use oxc_ast::ast::PropertyKey;
 
@@ -48,13 +48,9 @@ impl<'ast> References<'_, '_, 'ast> {
     // Node inspection can run a custom hook even without format placeholders.
     pub(in crate::test_flow::containers::implicit) fn custom_inspection(
         &self,
-        call: &CallExpression<'ast>,
+        input: &Expression<'ast>,
     ) -> bool {
-        let mut pending: Vec<_> = call
-            .arguments
-            .iter()
-            .filter_map(Argument::as_expression)
-            .collect();
+        let mut pending = vec![input];
         let mut seen = FxHashSet::default();
         while let Some(value) = pending.pop() {
             let value = resolve(self.syntax, value);

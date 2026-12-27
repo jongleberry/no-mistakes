@@ -29,6 +29,7 @@ impl<'ast> References<'_, '_, 'ast> {
 // Only skip the fallback when the selected method has an established
 // primitive result. A later spread or dynamic key may replace it.
 fn primitive_result(properties: &[ObjectPropertyKind<'_>], hook: &str) -> bool {
+    let mut default_string = hook == "toString";
     for item in properties.iter().rev() {
         match item {
             ObjectPropertyKind::MethodProperty(method) => {
@@ -43,6 +44,9 @@ fn primitive_result(properties: &[ObjectPropertyKind<'_>], hook: &str) -> bool {
                 }
             }
             ObjectPropertyKind::ObjectProperty(field) => {
+                if super::prototype(field) {
+                    default_string = false;
+                }
                 let Some(name) = field.key.static_name() else {
                     return false;
                 };
@@ -63,7 +67,7 @@ fn primitive_result(properties: &[ObjectPropertyKind<'_>], hook: &str) -> bool {
             ObjectPropertyKind::SpreadProperty(_) => return false,
         }
     }
-    false
+    default_string
 }
 
 fn literal_return(body: Option<&FunctionBody<'_>>) -> bool {

@@ -1,3 +1,4 @@
+mod enumeration;
 use super::{reads, References};
 use no_mistakes_ts_facts::fx::FxHashSet;
 use oxc_ast::{
@@ -58,6 +59,11 @@ impl<'ast> References<'_, '_, 'ast> {
                 super::members::computed_key(member),
                 false,
             ),
+            AstKind::YieldExpression(expr) if expr.delegate => {
+                if let Some(value) = &expr.argument {
+                    self.iterate(value);
+                }
+            }
             AstKind::SpreadElement(spread) => {
                 if matches!(
                     self.syntax.semantic.nodes().parent_kind(spread.node_id()),
@@ -154,26 +160,6 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
             _ => {}
-        }
-    }
-
-    // Copying enumerable properties reads getters but does not call stored methods.
-    fn read_spread(&mut self, value: &Expression<'ast>) {
-        match value.get_inner_expression() {
-            Expression::ConditionalExpression(choice) => {
-                self.read_spread(&choice.consequent);
-                self.read_spread(&choice.alternate);
-            }
-            Expression::LogicalExpression(choice) => {
-                self.read_spread(&choice.left);
-                self.read_spread(&choice.right);
-            }
-            Expression::SequenceExpression(seq) => {
-                if let Some(last) = seq.expressions.last() {
-                    self.read_spread(last);
-                }
-            }
-            other => self.literal_member(other, None, false),
         }
     }
 

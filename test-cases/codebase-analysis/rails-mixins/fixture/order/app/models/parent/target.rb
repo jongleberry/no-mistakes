@@ -1,0 +1,1 @@
+class Parent::Target; end

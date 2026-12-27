@@ -1,4 +1,5 @@
 "use strict";
+const { BUN, VI_MODULES, TEST_MODULES: modules } = require("./test-modules");
 
 const { promiseMethod } = require("./test-parameter-types");
 const { rule } = require("../helpers");
@@ -7,9 +8,7 @@ const { isFunction, unwrapExpression } = require("./async-ast");
 const { requirePatterns, targetMatches } = require("./async-patterns");
 const { localFunction } = require("./async-consumer-local-proof");
 const { resolveModuleBinding } = require("./module-binding");
-const { EXPECT_MODULES, isExpectCallee, memberName } = require("./test-message-expect");
-
-const modules = new Set([...EXPECT_MODULES, "@playwright/test"]);
+const { isExpectCallee, memberName } = require("./test-message-expect");
 
 const patternList = { type: "array", minItems: 1, items: { type: "string", minLength: 1 } };
 
@@ -144,6 +143,14 @@ module.exports = rule(
         if (assertion?.type !== "CallExpression" || !matchesExpect(assertion.callee, name, context))
           return;
         const subject = unwrapExpression(assertion.arguments[0]);
+        // Bun observes rejection from a callback, but still rejects a promise as the subject.
+        let target = unwrapExpression(assertion.callee);
+        if (memberName(target) === "soft") target = target.object;
+        if (
+          subject?.type !== "CallExpression" &&
+          resolveModuleBinding(target, context)?.source === BUN
+        )
+          return;
         if (subject && asyncSubject(subject, context, imports))
           context.report({ node, messageId: "asyncThrow" });
       },
@@ -158,7 +165,9 @@ function matchesExpect(callee, name, context) {
     if (memberName(target) === "soft") target = unwrapExpression(target.object);
     const binding = resolveModuleBinding(target, context);
     return (
-      binding?.status === "export" && binding.source === "vitest" && binding.exported === "expect"
+      binding?.status === "export" &&
+      VI_MODULES.has(binding.source) &&
+      binding.exported === "expect"
     );
   }
   return isExpectCallee(callee, context, new Set(), modules, {

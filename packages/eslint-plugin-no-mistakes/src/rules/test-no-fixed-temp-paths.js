@@ -12,6 +12,7 @@ const {
   UNRESOLVED,
   bindingResolver,
   isFilesystemMock,
+  NATIVE_MOCK,
 } = require("./test-no-fixed-temp-paths-bindings");
 const { forEachPathArgument } = require("./test-no-fixed-temp-paths-sinks");
 
@@ -107,6 +108,7 @@ module.exports = rule(
     const requireFindings = new Set();
     const advisories = new Set();
     let vitestMocksFs = false;
+    let bunMocked = false;
     let jestMocksFs = false;
     function origin(input) {
       const seen = new Set();
@@ -125,13 +127,15 @@ module.exports = rule(
     }
     return {
       CallExpression(node) {
+        if (bunMocked) return;
         const binding = resolve(node.callee);
         if (binding === UNRESOLVED) {
           if (!suppressed(node)) advisories.add(node);
           return;
         }
         if (isFilesystemMock(node, binding)) {
-          if (binding === "vitest.vi.mock") vitestMocksFs = true;
+          if (binding === NATIVE_MOCK) bunMocked = true;
+          else if (binding === "vitest.vi.mock") vitestMocksFs = true;
           else jestMocksFs = true;
           return;
         }

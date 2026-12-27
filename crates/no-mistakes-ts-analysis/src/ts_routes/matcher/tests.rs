@@ -157,3 +157,18 @@ fn reference_double_star_matches_middle_definition_segments() {
     assert!(matches("/api/**/users", "/api/v1/admin/users"));
     assert!(!matches("/api/**/users", "/api/v1/admin/projects"));
 }
+
+#[test]
+fn uuid_placeholders_preserve_the_surrounding_route() {
+    for segment in ["<uuid:id>", "v-<uuid:id>", "<uuid:id>.json"] {
+        for tail in ["", "/edit"] {
+            let pattern = format!("/users/{segment}{tail}");
+            assert!(matches(&format!("/users/*{tail}"), &pattern));
+            assert!(matches(&format!("/users/:param{tail}"), &pattern));
+            assert!(!matches("/users/*/delete", &pattern));
+        }
+    }
+    assert!(matches("/users/v-*/edit", "/users/v-<uuid:id>/edit"));
+    assert!(matches("/users/:param.json", "/users/<uuid:id>.json"));
+    assert!(!matches("/users/*.txt", "/users/<uuid:id>.json"));
+}

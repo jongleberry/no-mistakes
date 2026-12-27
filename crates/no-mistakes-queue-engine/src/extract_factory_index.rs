@@ -22,10 +22,11 @@ use std::cell::Cell;
 
 #[path = "extract_factory_index_model.rs"]
 mod model;
-use model::{Binding, Index, ProcessorConsts};
+use crate::extract_visitor::ProcessorBindings;
+use model::{Binding, Index};
 
 pub(crate) struct QueueIndex<'a> {
-    pub processor_consts: ProcessorConsts<'a>,
+    pub processor_consts: ProcessorBindings<'a>,
     pub processor_spans: Vec<(u32, u32, u32)>,
     pub object_bindings: ObjectBindings<'a>,
     pub class_fields: ClassFields<'a>,
@@ -44,9 +45,10 @@ pub(crate) fn queue_index<'a>(
         class_imports: ClassImports::default(),
     };
     collector.visit_program(program);
+    let mut bindings = collector.processor_consts;
     QueueIndex {
-        processor_consts: collector.processor_consts,
-        processor_spans: collector.index.processor_spans(),
+        processor_spans: collector.index.processor_spans(&mut bindings.local_bodies),
+        processor_consts: bindings,
         object_bindings: collector.object_bindings.into_bindings(),
         class_fields: collector.class_fields,
     }
@@ -54,7 +56,7 @@ pub(crate) fn queue_index<'a>(
 
 struct Collector<'a, 'r> {
     index: Index,
-    processor_consts: ProcessorConsts<'a>,
+    processor_consts: ProcessorBindings<'a>,
     roles: &'r no_mistakes_rule_kernel::config::queues::QueueFactoryRoles,
     object_bindings: ObjectBindingCollector<'a>,
     class_fields: ClassFields<'a>,
@@ -127,6 +129,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
         if func.is_function_declaration() {
             if let Some(id) = &func.id {
+                self.processor_consts.note_wrapper(func, id);
                 self.index
                     .insert(id.name.as_str(), Binding::Callable(func.span));
             }
@@ -147,7 +150,8 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         if self.index.immutable {
             let decl = self.alloc(decl);
-            self.index.note_const(&mut self.processor_consts, decl);
+            self.index
+                .note_const(&mut self.processor_consts.values, decl);
         }
         walk::walk_variable_declarator(self, decl);
     }

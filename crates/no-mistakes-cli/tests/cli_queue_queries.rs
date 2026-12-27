@@ -311,7 +311,7 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         assert!(output.status.success());
         let edges = json(&output);
         let edges = edges.as_array().unwrap();
-        assert_eq!(edges.len(), 7);
+        assert_eq!(edges.len(), 9);
         assert_eq!(edges[0]["kind"], "queue-enqueue");
         let workers: Vec<_> = edges
             .iter()
@@ -321,11 +321,13 @@ fn queue_processor_path_links_only_the_resolved_processor() {
         assert_eq!(
             workers,
             [
+                ("loom.ts#bleach", "dye.ts"),
                 ("loom.ts#bleach", "finish.ts"),
                 ("loom.ts#bleach", "forward.ts"),
                 ("loom.ts#bleach", "join.ts"),
                 ("loom.ts#bleach", "mixed.ts"),
                 ("loom.ts#bleach", "namespace.ts"),
+                ("loom.ts#bleach", "spawn.ts"),
                 ("loom.ts#bleach", "vat.ts"),
             ]
         );

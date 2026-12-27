@@ -12,7 +12,10 @@ Any Go file in the repository inventory can make a profile record ambiguous,
 even if `include` or the rule's scope excludes it. If a record matches multiple
 files, coverage is unusable for the selected matches, even with
 `unknownCoverage: complexity`.
-Keep the module manifest inside the checked root or supply local paths.
+When checking a subdirectory, an outer `go.mod` can confirm that a file
+shares a nested module's profile key. A shared filename or directory suffix
+alone does not invalidate a known match. To credit coverage directly, keep
+the module manifest inside the checked root or supply local paths.
 Python uses
 `executed_lines` and `missing_lines`. Both use the same score and baseline.
 Python functions and Ruby methods use the first statement of the body as
@@ -116,7 +119,11 @@ In diff scope, the rule reports a shared baseline entry as stale only when
 the diff selects every function with that key and each is within the threshold.
 
 For PHP, use LCOV records for the `.php` source paths. The rule uses the
-same function, method and closure spans as [complexity](complexity.md).
+same callable names as [complexity](complexity.md). Coverage for an anonymous
+function or property hook starts at its first body statement. For an arrow
+body it starts at the expression. Creating a closure on an earlier line
+does not cover its body. When creation and execution share a line, LCOV
+cannot distinguish creating the closure from calling it.
 An uncovered PHP function with two nested `if` statements scores 12.
 
 For Ruby, provide LCOV records for the `.rb` source paths. A block or lambda

@@ -1,4 +1,5 @@
 "use strict";
+const { BUN, EXPECT_MODULES: FRAMEWORK_MODULES } = require("./test-modules");
 
 const { unwrapExpression } = require("./async-ast");
 const { filesystemPathCount } = require("./test-no-fixed-temp-paths-sinks");
@@ -33,8 +34,14 @@ const FRAMEWORK_GLOBALS = new Map([
   ["vi", "vitest.vi"],
   ["jest", "@jest/globals.jest"],
 ]);
-const FRAMEWORK_MODULES = new Set(["vitest", "@jest/globals"]);
-const FRAMEWORK_MOCKS = new Set(["vitest.vi.mock", "@jest/globals.jest.mock"]);
+
+const FRAMEWORK_MOCKS = new Set([
+  `${BUN}.vi.mock`,
+  `${BUN}.jest.mock`,
+  `${BUN}.mock.module`,
+  "vitest.vi.mock",
+  "@jest/globals.jest.mock",
+]);
 
 function supportedModule(source, extraModules) {
   if (!source) return null;
@@ -150,11 +157,19 @@ function bindingResolver(context, extraModules) {
 
 function isFilesystemMock(node, binding, extraMockModules) {
   if (!FRAMEWORK_MOCKS.has(binding)) return false;
+  if (binding === `${BUN}.mock.module` && !topLevelRegistration(node)) return false;
   const source = supportedModule(
     literalString(unwrapExpression(node.arguments[0])),
     extraMockModules,
   );
   return source === "fs" || source === "fs/promises" || Boolean(extraMockModules?.has(source));
+}
+
+// Only a top-level native registration establishes source order. Bun also
+// permits awaiting registration when the factory is asynchronous.
+function topLevelRegistration(node) {
+  const statement = node.parent.type === "AwaitExpression" ? node.parent.parent : node.parent;
+  return statement.type === "ExpressionStatement" && statement.parent.type === "Program";
 }
 
 function isUnshadowedGlobal(node, name, context) {
@@ -165,4 +180,10 @@ function isUnshadowedGlobal(node, name, context) {
   );
 }
 
-module.exports = { UNRESOLVED, bindingResolver, isFilesystemMock, isUnshadowedGlobal };
+module.exports = {
+  NATIVE_MOCK: `${BUN}.mock.module`,
+  UNRESOLVED,
+  bindingResolver,
+  isFilesystemMock,
+  isUnshadowedGlobal,
+};

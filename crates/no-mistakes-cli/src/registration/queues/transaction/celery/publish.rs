@@ -63,7 +63,7 @@ impl CallFinder<'_, '_, '_> {
                 start: offset,
                 offset,
                 scope: self.scope.clone(),
-                action: super::helpers::Action::Publish(Box::new(call.clone())),
+                action: super::helpers::Action::Publish(Box::new(call.clone()), None),
             });
             return;
         }

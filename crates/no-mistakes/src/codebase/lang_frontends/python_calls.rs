@@ -130,13 +130,21 @@ impl<'a> Reader<'a> {
             let old = self.visible_global(&name, self.scopes.len());
             let new = Global::written(&binding, scope.global_imports.get(&name));
             let guards = scope.guards.remove(&name);
-            let changed = old != new || guards.as_ref() != self.scopes[0].guards.get(&name);
+            let factory = scope.factories.contains(&name);
+            let changed = old != new
+                || guards.as_ref() != self.scopes[0].guards.get(&name)
+                || factory
+                || self.scopes[0].factories.contains(&name);
             let uncertain = scope.uncertain_globals.contains(&name)
                 || (decorated && old.ambiguous_provider(&new));
             if self.scopes.len() > 1 {
                 if changed || uncertain {
                     let parent = self.scopes.last_mut().expect("executing scope");
                     parent.global_writes.insert(name.clone(), binding);
+                    parent.factories.remove(&name);
+                    if factory && !uncertain {
+                        parent.factories.insert(name.clone());
+                    }
                     parent.guards.remove(&name);
                     if let Some(paths) = guards {
                         parent.guards.insert(name.clone(), paths);
@@ -158,6 +166,9 @@ impl<'a> Reader<'a> {
                 self.file.uncertain.insert(name);
             } else if changed {
                 self.bind(&name, binding);
+                if factory {
+                    self.scopes[0].factories.insert(name.clone());
+                }
                 if let Some(paths) = guards {
                     self.scopes[0].guards.insert(name.clone(), paths);
                 }
@@ -166,27 +177,6 @@ impl<'a> Reader<'a> {
                 }
             }
         }
-    }
-}
-
-impl Reader<'_> {
-    fn executing(&self) -> bool {
-        self.scopes.len() == 1
-            || self
-                .scopes
-                .last()
-                .is_some_and(|scope| scope.executing || scope.deferred_body)
-    }
-
-    fn in_deferred_body(&self) -> bool {
-        self.scopes.iter().any(|scope| scope.deferred_body)
-    }
-
-    fn writes_exports(&self) -> bool {
-        self.scopes.len() == 1
-            || self.scopes.last().is_some_and(|scope| {
-                scope.executing && scope.globals.contains("__all__") && !self.in_deferred_body()
-            })
     }
 }
 

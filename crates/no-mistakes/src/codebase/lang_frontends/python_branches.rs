@@ -1,9 +1,8 @@
-include!("python_globals.rs");
-
 // Only bindings common to all paths can be used to prove a reference.
 // Keep the uses and imports collected on every reachable path for test plans.
 #[derive(Clone)]
 struct Branch {
+    factories: BTreeSet<String>,
     global_writes: BTreeMap<String, Option<String>>,
     global_imports: BTreeMap<String, (String, String)>,
     uncertain_globals: std::collections::BTreeSet<String>,
@@ -23,6 +22,7 @@ impl Branch {
         let file = &reader.file;
         let scope = reader.scopes.last().expect("module scope");
         Self {
+            factories: scope.factories.clone(),
             global_writes: scope.global_writes.clone(),
             global_imports: scope.global_imports.clone(),
             uncertain_globals: scope.uncertain_globals.clone(),
@@ -40,6 +40,7 @@ impl Branch {
 
     fn restore(self, reader: &mut Reader<'_>) {
         let scope = reader.scopes.last_mut().expect("module scope");
+        scope.factories = self.factories;
         scope.guards = self.guards;
         scope.modules = self.modules;
         scope.global_writes = self.global_writes;
@@ -56,6 +57,7 @@ impl Branch {
     }
 
     fn merge(&mut self, other: Self, reader: &mut Reader<'_>) {
+        self.factories.retain(|name| other.factories.contains(name));
         if self.exports != other.exports {
             self.exports = super::exports::Exports::Unknown;
         }
@@ -122,7 +124,10 @@ impl Branch {
             }
             if !different_stars
                 && reader.scopes.len() == 1
-                && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
+                && [left, right]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| provider(value.as_ref()).is_some())
             {
                 reader.file.uncertain.insert(key.clone());
             }
@@ -192,5 +197,3 @@ impl<'a> Reader<'a> {
         }
     }
 }
-
-include!("python_try.rs");

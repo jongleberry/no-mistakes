@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_class_fields.rs
+assertion_line: 161
 expression: "queues(\"namespace-enqueue-clean\", &[\"edges\"])"
 ---
 [
@@ -37,5 +38,40 @@ expression: "queues(\"namespace-enqueue-clean\", &[\"edges\"])"
     "from": "src/shipping.ts",
     "to": "src/warehouse.ts#direct",
     "kind": "queue-enqueue"
+  },
+  {
+    "from": "src/warehouse.ts#computed",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#direct",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-asserted",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-barrel",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-computed",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-defaulted",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
+  },
+  {
+    "from": "src/warehouse.ts#sent-direct",
+    "to": "src/workers.ts",
+    "kind": "queue-worker"
   }
 ]

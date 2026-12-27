@@ -57,6 +57,7 @@ pub(super) fn collect_alter_table(
     let table_name = relation(&alter.name);
     let constraint_table = names::table_key(&alter.name);
     let index_table = super::qualified_relation(&alter.name);
+    let mut addition = 0;
     for operation in &alter.operations {
         match operation {
             AlterTableOperation::AddConstraint {
@@ -103,7 +104,12 @@ pub(super) fn collect_alter_table(
                     line,
                 });
             }
-            AlterTableOperation::AddColumn { column_def, .. } => {
+            AlterTableOperation::AddColumn {
+                column_def,
+                if_not_exists,
+                ..
+            } => {
+                addition += 1;
                 facts.add_columns.push(SqlAddColumnMetadata {
                     table_name: index_table.clone(),
                     unqualified_table_name: table_name.clone(),
@@ -133,12 +139,11 @@ pub(super) fn collect_alter_table(
                 });
                 for option in &column_def.options {
                     if let ColumnOption::ForeignKey(fk) = &option.option {
-                        facts.foreign_keys.push(fk_metadata(
-                            &table_name,
-                            Some(&column_def.name.value),
-                            fk,
-                            line,
-                        ));
+                        let mut key =
+                            fk_metadata(&table_name, Some(&column_def.name.value), fk, line);
+                        key.conditional_addition =
+                            if_not_exists.then_some((source_order, addition));
+                        facts.foreign_keys.push(key);
                     }
                 }
             }
@@ -167,6 +172,7 @@ fn fk_metadata(
         delete_action: fk.on_delete.as_ref().map(ToString::to_string),
         line,
         table_line: None,
+        conditional_addition: None,
         replay_line: match fk.span().start.line as usize {
             0 => line,
             own => own,

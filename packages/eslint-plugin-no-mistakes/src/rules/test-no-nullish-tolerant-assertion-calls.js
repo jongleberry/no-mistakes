@@ -60,6 +60,7 @@ function isResolvesNotToThrow(assertion, context) {
     return false;
   }
   const source = moduleMember(unwrapNoChain(assertion.expectCall.callee), context)?.source;
+  // Bun and Jest both fail on a fulfilled Error. Only a proven primitive is safe.
   if (source !== "vitest") {
     return matchesResolvedValue(
       assertion.actual,

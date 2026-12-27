@@ -402,6 +402,9 @@ fn integration_visits_do_not_depend_on_browser_redirects() {
     );
 }
 
+#[path = "mounted_visits.rs"]
+mod mounted_visits;
+
 #[test]
 fn next_config_conditional_sources_keep_page_coverage_and_plans() {
     let case = "conditional-sources";

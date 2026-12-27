@@ -14,7 +14,6 @@ use no_mistakes_playwright::navigation::{FileNavigation, NavigationModules};
 
 #[path = "edge_playwright_navigation_reachability.rs"]
 mod reachability;
-use no_mistakes_playwright::url::normalize_url;
 use rayon::prelude::*;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -112,7 +111,9 @@ impl Navigations<'_> {
                     let opened: Vec<_> = urls
                         .iter()
                         .filter_map(|url| {
-                            normalize_url(url, &base_urls)
+                            self.context
+                                .route_index
+                                .normalize_visit(url, &base_urls)
                                 .or_else(|| test_file.unread_origin_path(url))
                         })
                         .map(|url| (test_file.path.clone(), url))
@@ -156,7 +157,11 @@ impl Navigations<'_> {
                 add(file, None, &every_page);
             }
             for (url, file, line) in found.partial {
-                let Some(url) = normalize_url(&url, &test_file.base_urls()) else {
+                let Some(url) = self
+                    .context
+                    .route_index
+                    .normalize_visit(&url, &test_file.base_urls())
+                else {
                     continue;
                 };
                 let pages = unlinked

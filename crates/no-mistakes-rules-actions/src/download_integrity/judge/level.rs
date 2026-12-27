@@ -63,7 +63,7 @@ impl Walk<'_> {
         let mut commands = parsed.commands.into_iter().peekable();
         let mut redirected_until = 0;
         while let Some(mut command) = commands.next() {
-            if super::curl::redirects_shell(&command) {
+            if command.redirects_shell {
                 // An inherited redirect outlives any redirect in a child shell.
                 redirected_until = redirected_until.max(command.shell_end.unwrap_or(usize::MAX));
             }

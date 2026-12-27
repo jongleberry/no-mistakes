@@ -28,3 +28,36 @@ runs:
         curl -d x https://api.example.com/after-definition
         { exec >stage.json; curl -d x https://api.example.com/stage; } | cat
         curl -d x https://api.example.com/after-pipe
+    - shell: bash
+      run: |
+        save() { exec >result.json; }
+        curl -d x https://api.example.com/before
+        (save; curl -d x https://api.example.com/local)
+        curl -d x https://api.example.com/after-child
+        save
+        curl -d x https://api.example.com/upload
+    - shell: bash
+      run: |
+        setup_logging() { exec > >(tee log) 2>&1; }
+        setup_logging
+        curl -d x https://api.example.com/logged
+    - shell: bash
+      run: |
+        child() ( exec >child.json )
+        errors() { exec 2>&1; }
+        child
+        errors
+        curl -d x https://api.example.com/unchanged
+    - shell: bash
+      run: |
+        save() { exec >result.json; }
+        "$handler"
+        curl -d x https://api.example.com/possible
+    - shell: bash
+      run: |
+        wrapper() { save; }
+        save() { { exec >wrapped.json; }; }
+        wrapper | cat
+        curl -d x https://api.example.com/after-stage
+        wrapper
+        curl -d x https://api.example.com/wrapped

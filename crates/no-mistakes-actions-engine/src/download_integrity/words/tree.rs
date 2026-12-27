@@ -3,6 +3,7 @@ use crate::mask::mask_github_expressions;
 use std::ops::Range;
 use tree_sitter::{Node, Parser};
 
+mod functions;
 mod heredoc;
 #[cfg(test)]
 mod parity_tests;
@@ -77,6 +78,7 @@ pub(super) struct Walker<'a> {
     pub(super) unsupported: bool,
     scoped: bool,
     shell_end: Option<usize>,
+    functions: Vec<functions::Function<'a>>,
 }
 
 impl<'a> Walker<'a> {
@@ -99,6 +101,7 @@ impl<'a> Walker<'a> {
             unsupported: false,
             scoped: false,
             shell_end: None,
+            functions: Vec::new(),
         }
     }
 
@@ -106,6 +109,7 @@ impl<'a> Walker<'a> {
         if self.unsupported {
             return None;
         }
+        self.apply_functions();
         self.commands.sort_by_key(|command| command.anchor);
         self.heredoc_ranges.sort_by_key(|range| range.start);
         Some(Parse {
@@ -178,13 +182,15 @@ impl<'a> Walker<'a> {
         pipeline: bool,
         pipes_to_next: bool,
     ) {
+        let redirected_output = walk::redirects_output(node, self.script);
         self.commands.push(Command {
             anchor: self.char_offset(node.start_byte()),
             shell_end: self.shell_end,
             dynamic,
             pipeline,
             pipes_to_next,
-            redirected_output: walk::redirects_output(node, self.script),
+            redirected_output,
+            redirects_shell: redirected_output && functions::exec_only(&words),
             words,
             ..Command::default()
         });

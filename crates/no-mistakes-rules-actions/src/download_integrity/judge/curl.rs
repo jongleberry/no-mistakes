@@ -3,11 +3,6 @@ use super::super::{
     words::{Command, Word},
 };
 
-// A redirection-only exec changes stdout for subsequent commands in this script.
-pub(super) fn redirects_shell(command: &Command) -> bool {
-    command.redirected_output && matches!(command.words.as_slice(), [word] if word.text == "exec")
-}
-
 pub(super) fn exclude_sends(
     command: &Command,
     args: &[Word],

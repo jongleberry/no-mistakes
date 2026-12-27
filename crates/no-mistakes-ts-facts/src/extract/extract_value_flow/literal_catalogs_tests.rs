@@ -101,6 +101,16 @@ fn literal_catalog_callback_grammar_retains_paths_and_rejects_effects() {
         };
         assert!(summaries.get(name).unwrap().is_none(), "{name}");
     }
+    for (expression, expected) in [
+        ("row.key", vec!["key"]),
+        ("row.relation.table", vec!["relation", "table"]),
+        ("row['relation']['table']", vec!["relation", "table"]),
+    ] {
+        let offset = SOURCE.find(expression).unwrap() as u32;
+        let read = &flow.catalogs.reads[&offset];
+        assert_eq!(read.path, expected, "{expression}");
+        assert_eq!(read.path.capacity(), expected.len(), "{expression}");
+    }
     assert_eq!(flow.catalogs.sources.len(), 1);
     assert_eq!(flow.catalogs.sources[0].name, "CATALOG");
     assert_eq!(flow.catalogs.accessors.len(), 1);

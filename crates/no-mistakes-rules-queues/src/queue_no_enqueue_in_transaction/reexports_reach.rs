@@ -45,15 +45,16 @@ pub(in super::super) fn unrelated_star<H: TransactionRuleHost>(
     files: &FxHashSet<PathBuf>,
 ) -> bool {
     let modules = &ctx.targets.transaction_modules;
-    let mut state = ReachState::default();
-    if walk(ctx, from, module, Some(head), modules, &mut state) || !state.crossed_star {
-        return false;
-    }
-    !state.memo.keys().any(|(path, _)| files.contains(path))
+    let mut state = ReachState {
+        configured: Some(files),
+        ..ReachState::default()
+    };
+    !walk(ctx, from, module, Some(head), modules, &mut state) && state.crossed_star
 }
 
 #[derive(Default)]
-struct ReachState {
+struct ReachState<'a> {
+    configured: Option<&'a FxHashSet<PathBuf>>,
     crossed_star: bool,
     stack: FxHashSet<(PathBuf, Option<String>)>,
     memo: FxHashMap<(PathBuf, Option<String>), bool>,
@@ -65,7 +66,7 @@ fn walk<H: TransactionRuleHost>(
     spec: &str,
     export: Option<&str>,
     modules: &FxHashSet<&str>,
-    state: &mut ReachState,
+    state: &mut ReachState<'_>,
 ) -> bool {
     if modules.contains(spec) {
         return true;
@@ -73,6 +74,9 @@ fn walk<H: TransactionRuleHost>(
     let Some(target) = ctx.host.resolve_import_file(from, spec) else {
         return spec.starts_with(['.', '/']);
     };
+    if state.configured.is_some_and(|files| files.contains(target)) {
+        return true;
+    }
     let key = (target.to_path_buf(), export.map(str::to_owned));
     if let Some(done) = state.memo.get(&key) {
         return *done;
@@ -91,7 +95,7 @@ fn walk_target<H: TransactionRuleHost>(
     target: &Path,
     export: Option<&str>,
     modules: &FxHashSet<&str>,
-    state: &mut ReachState,
+    state: &mut ReachState<'_>,
 ) -> bool {
     let Some(tf) = ctx.host.clean_file_facts(target) else {
         return true;
@@ -127,7 +131,7 @@ fn export_binding_reaches<H: TransactionRuleHost>(
     tf: TransactionFileFacts<'_>,
     eb: &ExportedBinding,
     modules: &FxHashSet<&str>,
-    state: &mut ReachState,
+    state: &mut ReachState<'_>,
 ) -> bool {
     if let Some(next_spec) = &eb.specifier {
         let next_export = (eb.local != "*").then_some(eb.local.as_str());
@@ -143,18 +147,22 @@ fn export_binding_reaches<H: TransactionRuleHost>(
             (imp.kind != ImportedBindingKind::Namespace).then_some(imp.imported.as_str());
         return walk(ctx, target, &imp.specifier, next_export, modules, state);
     }
-    !matches!(
-        local::classify_local_export(
-            ctx,
-            target,
-            tf,
-            &eb.local,
-            None,
-            &|spec, _| modules.contains(spec),
-            &mut FxHashMap::default(),
-        ),
-        ResolvedApi::Other
-    )
+    // A local const can point through a configured barrel to a different
+    // implementation file. The alias walker records those intermediate files.
+    let mut visited = FxHashMap::default();
+    let result = local::classify_local_export(
+        ctx,
+        target,
+        tf,
+        &eb.local,
+        None,
+        &|spec, _| modules.contains(spec),
+        &mut visited,
+    );
+    !matches!(result, ResolvedApi::Other)
+        || state
+            .configured
+            .is_some_and(|files| visited.keys().any(|(path, _)| files.contains(path)))
 }
 
 pub(in super::super) fn publisher_typed_params<'a, H: TransactionRuleHost>(

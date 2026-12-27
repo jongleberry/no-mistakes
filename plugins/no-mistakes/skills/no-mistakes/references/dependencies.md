@@ -2,6 +2,20 @@
 
 Find every file that the given file(s) transitively import.
 
+Check `diagnostics` for `unconfigured-language` before treating an empty
+result as proof that a file has no dependencies. The language frontend
+could not cover that input. Add the containing project to the setting
+named in the warning and rerun the query. For example, if a Cargo
+workspace excludes a crate, list that crate explicitly in
+`tests.rust.packages` alongside the workspace root.
+
+`tests plan` and `impacted-checks` report the same diagnostic in `warnings`,
+including when `--generic-only` follows dependencies for command
+`entrypoints`. With no configured Rust packages, active Cargo discovery
+recognizes standalone crates by their own manifests and shared files that
+members compile through `#[path]` or `include!`. A root `Cargo.toml` alone
+does not cover a Rust file that no package owns.
+
 For a persistent production-to-test boundary, configure
 [`forbidden-dependencies`](rules/forbidden-dependencies.md#glob-semantics)
 and run `no-mistakes check --root /path/to/project --format json`. Its glob

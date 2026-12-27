@@ -27,7 +27,7 @@ collecting generators. Sorting a known list can still run a query through its
 `key` callback. Go bindings in sibling files can shadow built-ins across
 the selected package. JSON encoding can dispatch to a custom method.
 Go collection operations such as `sort.Sort` can call user code through
-an interface. In contrast, `sort.Ints` uses a known ordering.
+an interface. Sorting primitive integers uses a known ordering.
 A comparator such as `store.Less` passed to
 `sort.Slice` still needs review when the call target is unknown. Python
 `map` and `filter` defer callbacks until iteration. Advancing an iterator can resume

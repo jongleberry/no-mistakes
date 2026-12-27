@@ -89,7 +89,6 @@ impl Visitor<'_> {
             .and_then(|key| key.as_str())
             .is_none_or(|key| key == "page")
         {
-            self.record_index(member.object());
             self.record_member_path(member.object());
             self.written.extend(self.sources(member.object()));
         }
@@ -153,7 +152,6 @@ impl<'a> Visit<'a> for Visitor<'_> {
         }
         if crate::property_writes::mutates(call, "page") {
             if let Some(target) = call.arguments.first().and_then(|arg| arg.as_expression()) {
-                self.record_index(target);
                 self.record_member_path(target);
                 self.written.extend(self.sources(target));
             }

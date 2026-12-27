@@ -25,6 +25,7 @@ fn occurrence_scope_runnable_only_for_hooks_and_tests() {
 
 fn occurrence(line: u32) -> TestOccurrence<&'static str> {
     TestOccurrence {
+        suite_path: Vec::new(),
         value: "selector",
         status: TestStatus::Active,
         scope: TestOccurrenceScope::Test,

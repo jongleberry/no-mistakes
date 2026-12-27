@@ -159,10 +159,19 @@ fn rust_symbol_dependents_follow_reexports_without_barrel_fanout() {
             collect_and_filter_entries_shared(&args, Direction::Dependents, &root, &mut shared)
                 .unwrap();
         if target == "src/record.rs#inspect" {
-            assert!(result
+            let gap = result
                 .diagnostics
                 .iter()
-                .any(|gap| gap.detail.contains(".inspect()")));
+                .find(|gap| gap.detail.contains(".inspect()"))
+                .expect("unresolved receiver call");
+            assert_eq!(
+                gap.file.as_deref(),
+                Some(std::path::Path::new("src/receiver.rs"))
+            );
+            assert_eq!(
+                gap.candidates,
+                vec![std::path::PathBuf::from("src/record.rs")]
+            );
         }
         let mut paths: Vec<String> = result
             .file_paths()

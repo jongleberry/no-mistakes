@@ -90,18 +90,25 @@ fn receiver_gaps(
         .lang_frontend_facts(&shared.root, &files, &config, &sources);
     let members = &facts.rust.rust_members;
     for (target, name) in methods {
-        if members.get(target).is_some_and(|m| m.has_impl_method(name))
-            && members.iter().any(|(path, m)| {
-                path != target && m.method_calls.contains(name) && !m.has_named_item(target, name)
+        if !members.get(target).is_some_and(|m| m.has_impl_method(name)) {
+            continue;
+        }
+        let mut sources: Vec<_> = members
+            .iter()
+            .filter_map(|(path, m)| {
+                (path != target && m.method_calls.contains(name) && !m.has_named_item(target, name))
+                    .then_some(path)
             })
-        {
+            .collect();
+        sources.sort_unstable();
+        for source in sources {
             gaps.push(TsConfigDiagnostic {
                 kind: TsConfigDiagnosticKind::UnplacedRustName,
                 config: None,
-                file: Some(target.to_owned()),
+                file: Some(source.clone()),
                 line: None,
                 detail: format!("Dependents may be incomplete. Rust receiver types for .{name}() calls could not be resolved."),
-                candidates: Vec::new(),
+                candidates: vec![target.to_owned()],
             });
         }
     }

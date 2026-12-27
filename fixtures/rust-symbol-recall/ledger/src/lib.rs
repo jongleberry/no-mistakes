@@ -1,7 +1,9 @@
 pub mod aliases;
 pub mod archive;
+pub mod backend;
 pub mod catalog;
 pub mod collisions;
+pub mod connect;
 pub mod display;
 pub mod entry;
 pub mod first;

@@ -80,3 +80,15 @@ fn constant_pattern_keeps_callers_despite_associated_function_name() {
         "{report}"
     );
 }
+
+#[test]
+fn conditional_alias_keeps_each_configurations_owner() {
+    for file in ["record", "archive"] {
+        let report = query(&["dependents", &format!("ledger/src/{file}.rs#open")]);
+        let files = report["files"].as_array().expect("files");
+        assert!(
+            files.iter().any(|f| f["path"] == "ledger/src/connect.rs"),
+            "{report}"
+        );
+    }
+}

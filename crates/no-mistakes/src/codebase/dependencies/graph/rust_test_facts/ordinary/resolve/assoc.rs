@@ -58,13 +58,10 @@ pub(super) fn collect_assoc_member<'a>(
     type_name: &'a str,
     member_name: &str,
 ) {
-    let Some(impl_files) = trace
-        .impl_index
-        .and_then(|idx| idx.members(owner, type_name, member_name))
-    else {
+    let Some(index) = trace.impl_index else {
         return;
     };
-    for &impl_file in impl_files {
+    for impl_file in index.members(owner, type_name, member_name) {
         trace.files.push(impl_file);
         trace.hops.push((impl_file, member_name.to_owned()));
     }

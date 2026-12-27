@@ -7,30 +7,45 @@ use std::path::Path;
 type Owner<'a> = (usize, &'a str);
 type Members<'a> = FxHashMap<&'a str, Vec<&'a Path>>;
 
-#[derive(Default)]
+type Aliases<'a> = FxHashMap<Owner<'a>, Vec<Owner<'a>>>;
+
 pub(super) struct ImplIndex<'a> {
-    aliases: FxHashMap<Owner<'a>, Owner<'a>>,
+    aliases: Aliases<'a>,
     members: FxHashMap<Owner<'a>, Members<'a>>,
 }
 
 impl<'a> ImplIndex<'a> {
-    // Bound the walk even for cyclic declarations in incomplete source.
-    fn owner(&self, mut key: Owner<'a>) -> Option<Owner<'a>> {
-        for _ in 0..=self.aliases.len() {
-            let Some(&next) = self.aliases.get(&key) else {
-                return Some(key);
-            };
-            key = next;
-        }
-        None
+    pub(super) fn members<'b>(
+        &'b self,
+        node: usize,
+        name: &'a str,
+        member: &'b str,
+    ) -> impl Iterator<Item = &'a Path> + 'b {
+        owners(&self.aliases, (node, name))
+            .filter_map(move |owner| self.members.get(&owner)?.get(member))
+            .flatten()
+            .copied()
     }
+}
 
-    pub(super) fn members(&self, node: usize, name: &'a str, member: &str) -> Option<&[&'a Path]> {
-        self.members
-            .get(&self.owner((node, name))?)?
-            .get(member)
-            .map(Vec::as_slice)
-    }
+// A module can declare a different alias for each target configuration.
+// Follow every branch once, stopping cycles without choosing a configuration.
+fn owners<'a, 'b>(
+    aliases: &'b Aliases<'a>,
+    key: Owner<'a>,
+) -> impl Iterator<Item = Owner<'a>> + 'b {
+    let mut pending = Vec::new();
+    let mut seen = crate::fx::fx_set();
+    let mut current = Some(key);
+    std::iter::from_fn(move || loop {
+        let owner = current.take().or_else(|| pending.pop())?;
+        let Some(next) = aliases.get(&owner) else {
+            return Some(owner);
+        };
+        if seen.insert(owner) {
+            pending.extend(next.iter().copied());
+        }
+    })
 }
 
 pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
@@ -51,14 +66,13 @@ pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
                 if let Some(hits) = trace.resolve(node, impl_file, owner_path, Kind::Other) {
                     for hit in hits {
                         if let Found::Item(_, type_name, module) = hit {
-                            let Some(owner) = index.owner((module, type_name)) else {
-                                continue;
-                            };
-                            let by_member = index.members.entry(owner).or_default();
-                            for member in members {
-                                let files = by_member.entry(member.as_str()).or_default();
-                                if !files.contains(&impl_file) {
-                                    files.push(impl_file);
+                            for owner in owners(&index.aliases, (module, type_name)) {
+                                let by_member = index.members.entry(owner).or_default();
+                                for member in members {
+                                    let files = by_member.entry(member.as_str()).or_default();
+                                    if !files.contains(&impl_file) {
+                                        files.push(impl_file);
+                                    }
                                 }
                             }
                         }
@@ -72,8 +86,8 @@ pub(super) fn build_impl_index<'a>(names: &Names<'a>) -> ImplIndex<'a> {
     index
 }
 
-fn resolve_aliases<'a>(names: &Names<'a>) -> FxHashMap<Owner<'a>, Owner<'a>> {
-    let mut aliases = fx_map();
+fn resolve_aliases<'a>(names: &Names<'a>) -> Aliases<'a> {
+    let mut aliases: Aliases = fx_map();
     for (&file, parsed) in &names.parsed {
         let Some(mounts) = names.mounts.get(file) else {
             continue;
@@ -86,8 +100,13 @@ fn resolve_aliases<'a>(names: &Names<'a>) -> FxHashMap<Owner<'a>, Owner<'a>> {
                 let Some(hits) = Trace::new(names).resolve(node, file, path, Kind::Other) else {
                     continue;
                 };
-                if let [Found::Item(_, name, owner)] = hits.as_slice() {
-                    aliases.insert((node, alias.as_str()), (*owner, *name));
+                for hit in hits {
+                    if let Found::Item(_, name, owner) = hit {
+                        aliases
+                            .entry((node, alias.as_str()))
+                            .or_default()
+                            .push((owner, name));
+                    }
                 }
             }
         }

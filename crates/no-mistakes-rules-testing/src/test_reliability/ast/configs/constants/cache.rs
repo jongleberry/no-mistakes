@@ -18,6 +18,7 @@ pub(in super::super::super) struct ReadConstants<'ast> {
     unmutated_string_arrays: RefCell<FxHashMap<SymbolId, bool>>,
     first_exit_in_body: RefCell<FxHashMap<usize, Option<u32>>>,
     pub(in super::super) include_post_writes: Cell<bool>,
+    pub(in super::super::super) fn_cache: super::fn_cache::FnCache,
     pub(in super::super) process_mutated: OnceCell<bool>,
     pub(in super::super) top_level_returns: OnceCell<Vec<u32>>,
     pub(in super::super) non_direct_cjs_exports: OnceCell<bool>,

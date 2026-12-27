@@ -1,70 +1,34 @@
 use super::super::super::Collector;
-use super::super::choices::{Choice, Choices};
-use super::guard::{expr_guard, has_prior_exit, passthrough_stmt_span, stmt_guard};
+use super::super::choices::Choices;
+use super::guard::{has_prior_exit, passthrough_stmt_span, stmt_guard};
 use super::is_transparent_wrapper;
 use oxc_ast::AstKind;
-use oxc_semantic::NodeId;
+use oxc_semantic::{NodeId, SymbolId};
 use oxc_span::{GetSpan, Span};
+use rustc_hash::FxHashSet;
 
-enum ExprStep<'ast> {
-    Stmt(Span),
-    Guard(Choice<'ast>, Span),
-    Pass(Span),
-    Uncertain,
-}
+mod named;
+mod step;
+use step::{step_expr, ExprStep};
 
-enum FnBoundary {
+pub(super) enum FnBoundary {
     Continue(Span),
+    Jump(NodeId),
     Uncertain,
     Stop,
-}
-
-fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
-    if let Some(choice) = expr_guard(parent, child) {
-        return ExprStep::Guard(choice, parent.span());
-    }
-    match parent {
-        AstKind::ExpressionStatement(_)
-        | AstKind::ReturnStatement(_)
-        | AstKind::ThrowStatement(_)
-        | AstKind::VariableDeclaration(_)
-        | AstKind::ExportDefaultDeclaration(_) => ExprStep::Stmt(parent.span()),
-        AstKind::IfStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
-        AstKind::WhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
-        AstKind::DoWhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span),
-        AstKind::ForOfStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
-        AstKind::ForInStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span),
-        AstKind::SwitchStatement(s) if s.discriminant.span() == child => ExprStep::Stmt(s.span),
-        AstKind::UnaryExpression(_)
-        | AstKind::AwaitExpression(_)
-        | AstKind::SequenceExpression(_)
-        | AstKind::BinaryExpression(_)
-        | AstKind::VariableDeclarator(_)
-        | AstKind::ArrayExpression(_)
-        | AstKind::ObjectProperty(_)
-        | AstKind::ObjectExpression(_)
-        | AstKind::SpreadElement(_)
-        | AstKind::TemplateLiteral(_)
-        | AstKind::TaggedTemplateExpression(_)
-        | AstKind::NewExpression(_) => ExprStep::Pass(parent.span()),
-        AstKind::CallExpression(c) if !c.optional => ExprStep::Pass(c.span),
-        AstKind::StaticMemberExpression(m) if !m.optional => ExprStep::Pass(m.span),
-        AstKind::ComputedMemberExpression(m) if !m.optional => ExprStep::Pass(m.span),
-        AstKind::LogicalExpression(l) if l.left.span() == child => ExprStep::Pass(l.span),
-        AstKind::ConditionalExpression(c) if c.test.span() == child => ExprStep::Pass(c.span),
-        AstKind::AssignmentExpression(a) if !a.operator.is_logical() => ExprStep::Pass(a.span),
-        _ => ExprStep::Uncertain,
-    }
 }
 
 impl<'ast> Collector<'_, 'ast> {
     fn enclosing_describe_after_fn(
         &self,
-        fn_span: Span,
-        parents: &mut impl Iterator<Item = AstKind<'ast>>,
+        fn_id: NodeId,
+        parents: &mut impl Iterator<Item = NodeId>,
+        visited: &mut FxHashSet<SymbolId>,
     ) -> FnBoundary {
-        let mut span = fn_span;
-        for parent in parents {
+        let nodes = self.bindings.semantic.nodes();
+        let mut span = nodes.kind(fn_id).span();
+        for parent_id in parents {
+            let parent = nodes.kind(parent_id);
             if is_transparent_wrapper(parent) {
                 span = parent.span();
                 continue;
@@ -82,19 +46,26 @@ impl<'ast> Collector<'_, 'ast> {
                         FnBoundary::Stop
                     }
                 }
-                _ => FnBoundary::Stop,
+                _ => self.named_fn_boundary(fn_id, visited),
             };
         }
-        FnBoundary::Stop
+        self.named_fn_boundary(fn_id, visited)
     }
 
     fn enclosing_describe_call(
         &self,
-        parents: &mut impl Iterator<Item = AstKind<'ast>>,
+        parents: &mut impl Iterator<Item = NodeId>,
+        visited: &mut FxHashSet<SymbolId>,
     ) -> FnBoundary {
+        let nodes = self.bindings.semantic.nodes();
         match parents.next() {
-            Some(fn_kind @ (AstKind::ArrowFunctionExpression(_) | AstKind::Function(_))) => {
-                self.enclosing_describe_after_fn(fn_kind.span(), parents)
+            Some(fn_id)
+                if matches!(
+                    nodes.kind(fn_id),
+                    AstKind::ArrowFunctionExpression(_) | AstKind::Function(_)
+                ) =>
+            {
+                self.enclosing_describe_after_fn(fn_id, parents, visited)
             }
             _ => FnBoundary::Stop,
         }
@@ -104,12 +75,22 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         call_node: NodeId,
     ) -> Choices<'ast> {
+        let mut visited = FxHashSet::default();
+        self.call_enclosing_choices_inner(call_node, &mut visited)
+    }
+
+    pub(super) fn call_enclosing_choices_inner(
+        &self,
+        call_node: NodeId,
+        visited: &mut FxHashSet<SymbolId>,
+    ) -> Choices<'ast> {
         let nodes = self.bindings.semantic.nodes();
         let mut child_span = nodes.kind(call_node).span();
         let (mut seen_expr_stmt, mut uncertain) = (false, false);
         let mut found = Vec::new();
-        let mut parents = nodes.ancestor_kinds(call_node);
-        while let Some(parent) = parents.next() {
+        let mut parents = nodes.ancestor_ids(call_node);
+        while let Some(parent_id) = parents.next() {
+            let parent = nodes.kind(parent_id);
             if !seen_expr_stmt && matches!(parent, AstKind::ChainExpression(_)) {
                 uncertain = true;
                 break;
@@ -119,16 +100,22 @@ impl<'ast> Collector<'_, 'ast> {
                 continue;
             }
             if !seen_expr_stmt {
-                let boundary = match parent {
+                let b = match parent {
                     AstKind::ArrowFunctionExpression(a) if a.is_expression() => {
-                        Some(self.enclosing_describe_after_fn(a.span, &mut parents))
+                        Some(self.enclosing_describe_after_fn(parent_id, &mut parents, visited))
                     }
-                    AstKind::FunctionBody(_) => Some(self.enclosing_describe_call(&mut parents)),
+                    AstKind::FunctionBody(_) => {
+                        Some(self.enclosing_describe_call(&mut parents, visited))
+                    }
                     _ => None,
                 };
-                if let Some(b) = boundary {
+                if let Some(b) = b {
                     match b {
                         FnBoundary::Continue(span) => child_span = span,
+                        FnBoundary::Jump(next) => {
+                            (seen_expr_stmt, child_span) = (false, nodes.kind(next).span());
+                            parents = nodes.ancestor_ids(next);
+                        }
                         FnBoundary::Uncertain => {
                             uncertain = true;
                             break;
@@ -170,8 +157,12 @@ impl<'ast> Collector<'_, 'ast> {
                 if has_prior_exit(&self.read_constants, &b.statements, child_span) {
                     uncertain = true;
                 }
-                match self.enclosing_describe_call(&mut parents) {
+                match self.enclosing_describe_call(&mut parents, visited) {
                     FnBoundary::Continue(span) => (seen_expr_stmt, child_span) = (false, span),
+                    FnBoundary::Jump(next) => {
+                        (seen_expr_stmt, child_span) = (false, nodes.kind(next).span());
+                        parents = nodes.ancestor_ids(next);
+                    }
                     FnBoundary::Uncertain => {
                         uncertain = true;
                         break;

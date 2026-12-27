@@ -5,8 +5,10 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
 
 mod cache;
+mod fn_cache;
 mod types;
 pub(in super::super) use cache::ReadConstants;
+pub(super) use fn_cache::NamedFnBoundary;
 pub(super) use types::{ConstWrites, NestedArrays, PrimitiveMembers, SymbolWrites};
 
 impl<'ast> Collector<'_, 'ast> {

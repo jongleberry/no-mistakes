@@ -1,0 +1,50 @@
+use oxc_semantic::{NodeId, SymbolId};
+use rustc_hash::FxHashMap;
+use std::cell::{Cell, OnceCell, RefCell};
+
+#[derive(Clone, Copy)]
+pub(in super::super) enum NamedFnBoundary {
+    SingleCall(NodeId),
+    Stop,
+    Uncertain,
+}
+
+#[derive(Default)]
+pub(in super::super::super) struct FnCache {
+    external_callback_fns: RefCell<FxHashMap<NodeId, bool>>,
+    named_fn_boundaries: RefCell<FxHashMap<SymbolId, NamedFnBoundary>>,
+    pub(in super::super) plain_cjs_exports: OnceCell<bool>,
+    pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
+}
+
+impl FnCache {
+    pub(in super::super) fn cached_external_callback_fn(
+        &self,
+        fn_id: NodeId,
+        compute: impl FnOnce() -> bool,
+    ) -> bool {
+        if let Some(&cached) = self.external_callback_fns.borrow().get(&fn_id) {
+            return cached;
+        }
+        let value = compute();
+        self.external_callback_fns.borrow_mut().insert(fn_id, value);
+        value
+    }
+
+    pub(in super::super) fn record_external_fn_ref_visit(&self) {
+        self.external_fn_ref_visits
+            .set(self.external_fn_ref_visits.get() + 1);
+    }
+
+    pub(in super::super) fn get_named_fn_boundary(&self, sym: SymbolId) -> Option<NamedFnBoundary> {
+        self.named_fn_boundaries.borrow().get(&sym).copied()
+    }
+
+    pub(in super::super) fn insert_named_fn_boundary(
+        &self,
+        sym: SymbolId,
+        boundary: NamedFnBoundary,
+    ) {
+        self.named_fn_boundaries.borrow_mut().insert(sym, boundary);
+    }
+}

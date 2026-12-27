@@ -5,6 +5,7 @@ use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
 mod arrays;
+mod assign;
 mod exports;
 mod primitive;
 mod readonly;
@@ -43,7 +44,11 @@ fn is_value_wrapper(
                     _ => false,
                 }
         }
-        AstKind::ObjectExpression(_) | AstKind::ArrayExpression(_) => true,
+        AstKind::ObjectExpression(obj) => {
+            !matches!(grandparent, Some(AstKind::SpreadElement(_)))
+                || assign::is_plain_object_literal_obj(obj)
+        }
+        AstKind::ArrayExpression(_) => true,
         _ => false,
     }
 }

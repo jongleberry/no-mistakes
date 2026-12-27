@@ -1,8 +1,7 @@
 use super::super::super::super::Collector;
 use super::super::super::member_path::MemberPath;
-use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
+use oxc_ast::ast::{CallExpression, Expression};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
@@ -82,20 +81,6 @@ fn is_readonly_global_method(object: &str, name: &str, allow_console: bool) -> b
     }
 }
 
-fn is_plain_assign_target(expr: &Expression<'_>) -> bool {
-    matches!(
-        unwrap_ts_wrappers(expr),
-        Expression::ObjectExpression(obj)
-            if obj.properties.iter().all(|entry| {
-                matches!(
-                    entry,
-                    ObjectPropertyKind::ObjectProperty(prop)
-                        if property_key_name(&prop.key).is_some_and(|k| k != "__proto__")
-                )
-            })
-    )
-}
-
 impl<'ast> Collector<'_, 'ast> {
     pub(in super::super) fn is_definitely_primitive(&self, expr: &Expression<'_>) -> bool {
         match unwrap_ts_wrappers(expr) {
@@ -117,7 +102,10 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    fn unbound_object_method<'a>(&self, callee: &'a Expression<'a>) -> Option<(&'a str, &'a str)> {
+    pub(super) fn unbound_object_method<'a>(
+        &self,
+        callee: &'a Expression<'a>,
+    ) -> Option<(&'a str, &'a str)> {
         let member = unwrap_ts_wrappers(callee).as_member_expression()?;
         let Expression::Identifier(object) = unwrap_ts_wrappers(member.object()) else {
             return None;
@@ -136,24 +124,6 @@ impl<'ast> Collector<'_, 'ast> {
         }
         self.unbound_object_method(callee)
             .is_some_and(|(object, name)| is_readonly_global_method(object, name, allow_console))
-    }
-
-    pub(super) fn is_object_passthrough(
-        &self,
-        call: &'ast CallExpression<'ast>,
-        arg_index: usize,
-    ) -> bool {
-        let Some(("Object", name)) = self.unbound_object_method(&call.callee) else {
-            return false;
-        };
-        (name == "freeze" && arg_index == 0)
-            || (name == "assign"
-                && arg_index > 0
-                && call
-                    .arguments
-                    .first()
-                    .and_then(Argument::as_expression)
-                    .is_some_and(is_plain_assign_target))
     }
 
     /// Whether `call` is an unbound `Object.*` or `Reflect.*` mutator with the

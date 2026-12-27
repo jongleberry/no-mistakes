@@ -1,5 +1,7 @@
 "use strict";
 
+const { memberPathWritten, typedPathWritten } = require("./postgres-member-writes");
+
 const { resolveVariable } = require("./postgres-query-text");
 const {
   constFragment,
@@ -43,7 +45,8 @@ function hasTrustedSqlTag(node, context, options) {
   }
   if (root.type !== "Identifier") return false;
   const variable = resolveVariable(root, context);
-  if (variable?.references.some((reference) => reference.isWrite())) return false;
+  if (!variable || variable.references.some((reference) => reference.isWrite())) return false;
+  if (suffix && memberPathWritten(variable, suffix.slice(1).split("."))) return false;
   return Boolean(
     variable?.defs.some(
       (def) =>
@@ -113,6 +116,7 @@ function tsLiteralSql(node, checker, ts, options, safeHole, program) {
     root = root.expression;
   }
   if (!ts.isIdentifier(root)) return false;
+  if (suffix && typedPathWritten(root, suffix, checker, ts)) return false;
   const symbol = checker.getSymbolAtLocation(root);
   return Boolean(
     symbol?.declarations?.some((declaration) => {

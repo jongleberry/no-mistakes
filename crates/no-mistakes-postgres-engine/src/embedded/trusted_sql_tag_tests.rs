@@ -137,6 +137,9 @@ fn member_replacement_invalidates_annotation_paths() {
         ("unsafe", false),
         ("tools.sql", false),
         ("second", false),
+        ("nested.unsafe", false),
+        ("nested.stable", true),
+        ("dynamic.unsafe", false),
         ("stable", true),
     ] {
         let options = tags("@example/db", &format!("sql.{name}"));

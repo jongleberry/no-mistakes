@@ -9,3 +9,5 @@ tag["second"] = () => "";
 function shadow(tag: any) {
   tag.stable = null;
 }
+tag["nested"].unsafe = () => "";
+tag.dynamic[key].unsafe = () => "";

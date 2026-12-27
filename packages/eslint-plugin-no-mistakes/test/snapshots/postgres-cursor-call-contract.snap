@@ -544,6 +544,28 @@
         "messageId": "staticQuery",
         "ruleId": "no-mistakes/postgres-cursor-call-contract",
         "severity": 2
+      },
+      {
+        "column": 11,
+        "endColumn": 37,
+        "endLine": 9,
+        "file": "src/member-tag.js",
+        "line": 9,
+        "message": "This PostgreSQL cursor value is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the SQL can be checked. A dynamic module is not a clean result.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/postgres-cursor-call-contract",
+        "severity": 2
+      },
+      {
+        "column": 11,
+        "endColumn": 33,
+        "endLine": 11,
+        "file": "src/member-tag.js",
+        "line": 11,
+        "message": "This PostgreSQL cursor value is not a static import, require, or import-equals binding. Write the module specifier as a string literal so the SQL can be checked. A dynamic module is not a clean result.",
+        "messageId": "unanalyzable",
+        "ruleId": "no-mistakes/postgres-cursor-call-contract",
+        "severity": 2
       }
     ],
     "kind": "invalid",
@@ -561,6 +583,14 @@
           {
             "module": "@example/db",
             "name": "sql.unsafe"
+          },
+          {
+            "module": "@example/db",
+            "name": "sql.tools.unsafe"
+          },
+          {
+            "module": "@example/db",
+            "name": "sql.replaced"
           }
         ]
       }

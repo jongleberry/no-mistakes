@@ -8,7 +8,16 @@ use oxc_span::GetSpan;
 pub(super) fn block(scope: &mut Scope<'_, '_>, statements: &[Statement<'_>]) -> Option<Vec<Stmt>> {
     let mark = scope.declared.len();
     let mut lowered = Vec::with_capacity(statements.len());
-    for statement in statements {
+    let mut remaining = statements;
+    while let Some((statement, tail)) = remaining.split_first() {
+        remaining = tail;
+        if let Some(next) = tail.first() {
+            if let Some(binding) = super::arrays::optional_push(scope, statement, next) {
+                lowered.push(binding);
+                remaining = &tail[1..];
+                continue;
+            }
+        }
         lowered.extend(one(scope, statement)?);
     }
     scope.declared.truncate(mark);
@@ -118,7 +127,8 @@ fn declare(
                 if scope.declared.contains(&name) {
                     return None;
                 }
-                let init = expr::lower(scope, init);
+                let init = super::arrays::mapped_literals(scope, init)
+                    .unwrap_or_else(|| expr::lower(scope, init));
                 scope.declared.push(name.clone());
                 lowered.push(Stmt::Let(name, init));
             }

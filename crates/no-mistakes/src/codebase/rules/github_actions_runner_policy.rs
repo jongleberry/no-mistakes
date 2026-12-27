@@ -55,6 +55,9 @@ pub(super) fn workflows_needing_runner_document(
     files: &[PathBuf],
     sources: &SourceStore,
 ) -> Result<BTreeSet<PathBuf>> {
+    if config.rule_applications(RULE_ID).is_empty() {
+        return Ok(BTreeSet::new());
+    }
     let host = NoMistakesActionsHost::new(root, config, sources);
     (crate::codebase::rules::rule_set::actions().runner_policy.workflows_needing_runner_document)(&host, files)
 }

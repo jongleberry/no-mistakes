@@ -9,14 +9,21 @@ use std::path::{Path, PathBuf};
 pub(in crate::tests) fn setup_consumers<'a>(
     index: &super::ProjectConsumers<'a>,
     file: &'a PathBuf,
+    root: &Path,
 ) -> BTreeSet<&'a PathBuf> {
-    let Some(owners) = index.owners.get(file.as_path()) else {
+    let pending: Vec<_> = if let Some(owners) = index.owners.get(file.as_path()) {
+        owners
+            .iter()
+            .map(|&((config, name), uncertain)| (config, name, uncertain))
+            .collect()
+    } else if !file.is_file() {
+        index.deleted_owners(root, file)
+    } else {
         return BTreeSet::new();
     };
-    let origins = owners.iter().map(|&(key, _)| key).collect();
-    let pending = owners
+    let origins = pending
         .iter()
-        .map(|&((config, name), uncertain)| (config, name, uncertain))
+        .map(|&(config, name, _)| (config, name))
         .collect();
     let mut possible = AffectedProjects::default();
     expand_dependents(

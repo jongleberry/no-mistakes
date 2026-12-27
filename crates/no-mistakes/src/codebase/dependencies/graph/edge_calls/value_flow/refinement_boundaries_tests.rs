@@ -61,7 +61,7 @@ fn scalar_refinement_keeps_construction_and_missing_fact_boundaries() {
     with_fixture(|inputs, facts, resolver| {
         let indexes = CallableResolutionIndexes::default();
         let pass =
-            collect_call_edges_for_core(inputs, facts, resolver, &mut fx_map(), &mut fx_map());
+            collect_call_edges_for_core(inputs, facts, resolver, &mut fx_map(), &mut fx_map(), &mut fx_map());
         let base = pass.sites.first().unwrap();
         let incoming = fx_map();
         let phases = execution_phases::ModuleWriterPhases::default();
@@ -98,7 +98,7 @@ fn worklist_replaces_stale_callable_incoming_without_losing_physical_calls() {
     with_fixture(|inputs, facts, resolver| {
         let indexes = CallableResolutionIndexes::default();
         let mut pass =
-            collect_call_edges_for_core(inputs, facts, resolver, &mut fx_map(), &mut fx_map());
+            collect_call_edges_for_core(inputs, facts, resolver, &mut fx_map(), &mut fx_map(), &mut fx_map());
         assert_eq!(pass.sites.len(), 16);
         let expected = pass.sites.clone();
         // A stale known endpoint must be retired, not retained alongside the new one.

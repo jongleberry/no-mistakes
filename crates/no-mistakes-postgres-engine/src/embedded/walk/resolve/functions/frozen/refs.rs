@@ -15,7 +15,17 @@ pub(super) fn shadows_object(module: &ast::Program<'_>) -> bool {
 
 /// The record is only read as `record[key]` or `Object.hasOwn(record, key)`.
 pub(super) fn references_allowed(module: &ast::Program<'_>, record: &str) -> bool {
+    check_references(module, record, true)
+}
+
+/// A mutable record must never escape, even to a replaceable built-in.
+pub(super) fn reads_only(module: &ast::Program<'_>, record: &str) -> bool {
+    check_references(module, record, false)
+}
+
+fn check_references(module: &ast::Program<'_>, record: &str, frozen: bool) -> bool {
     let mut finder = References {
+        frozen,
         record,
         allowed: Vec::new(),
         scopes: Scopes::default(),
@@ -38,6 +48,7 @@ struct ObjectBinding {
 }
 
 struct References<'a> {
+    frozen: bool,
     record: &'a str,
     allowed: Vec<u32>,
     scopes: Scopes,
@@ -140,7 +151,7 @@ impl<'a> Visit<'a> for References<'a> {
         walk::walk_computed_member_expression(self, member);
     }
     fn visit_call_expression(&mut self, call: &ast::CallExpression<'a>) {
-        if let Some(start) = has_own_record(call, self.record) {
+        if let Some(start) = has_own_record(call, self.record).filter(|_| self.frozen) {
             self.allowed.push(start);
         }
         walk::walk_call_expression(self, call);
@@ -161,6 +172,9 @@ impl<'a> Visit<'a> for References<'a> {
 
 fn helper_return_start(func: &ast::Function<'_>, record: &str) -> Option<u32> {
     let body = func.body.as_ref()?;
+    if let Some(start) = super::keyed::read(body, record) {
+        return Some(start);
+    }
     let (name, _, start) = super::guard::guarded_record_with_span(body)?;
     (name == record).then_some(start)
 }

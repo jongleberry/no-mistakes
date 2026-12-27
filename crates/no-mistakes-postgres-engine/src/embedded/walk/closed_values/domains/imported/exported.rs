@@ -23,6 +23,7 @@ use std::collections::BTreeMap;
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum ExportedLiterals {
     Values(Vec<String>),
+    Lookup(BTreeMap<String, String>),
     Rows(Vec<BTreeMap<String, String>>),
     Follow { specifier: String, name: String },
 }
@@ -172,7 +173,7 @@ fn literals(
         }
         ImportKind::Catalog => return kinds::catalog(module, name, local),
         ImportKind::Record => return kinds::record(module, name, local),
-        ImportKind::Key => return None,
+        ImportKind::Lookup | ImportKind::Key => return None,
     };
     (!values.is_empty()).then_some(ExportedLiterals::Values(values))
 }

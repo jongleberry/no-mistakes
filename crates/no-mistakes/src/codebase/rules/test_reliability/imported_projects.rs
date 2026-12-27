@@ -1,6 +1,7 @@
-use super::{findings::RuleContext, Location, Shape, TEST_NO_RETRIES};
+use super::{findings::RuleContext, unread::Unread, Location, Shape, TEST_NO_RETRIES};
 use crate::codebase::ts_source::relative_slash_path;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
+use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rules_testing::test_reliability::{finding_details, ImportedLocation};
 use std::path::Path;
 
@@ -21,6 +22,26 @@ pub(super) fn resolved(location: &Location) -> Option<Resolved<'_>> {
     })
 }
 
+enum UnreadSite<'a> {
+    Source(&'a str, &'a Location),
+    Override(&'a str, &'a Location),
+}
+
+impl UnreadSite<'_> {
+    fn finding(self, unread: &Unread<'_>, max: u64) -> Option<RuleFinding> {
+        match self {
+            Self::Source(file, entry) => unread.finding(file, entry, max),
+            Self::Override(file, site) => {
+                let mut finding = unread.finding(file, site, max)?;
+                finding.message = format!(
+                    "cannot determine Playwright retries: a later config layer may replace a retry count above {max} in this imported project list. Lower the count in the list or write the projects as object literals in one config."
+                );
+                Some(finding)
+            }
+        }
+    }
+}
+
 impl Resolved<'_> {
     /// Keep source allowlists and unread entries intact. Only a potential
     /// violation depends on whether a later project replaces this count.
@@ -31,13 +52,15 @@ impl Resolved<'_> {
         entry: &'a Location,
         id: &str,
         max: u64,
-    ) -> Option<(&'a str, &'a Location)> {
+    ) -> Option<UnreadSite<'a>> {
         match entry.shape {
-            Shape::UnreadRetry(..) | Shape::UnreadSerial(..) => Some((source, entry)),
+            Shape::UnreadRetry(..) | Shape::UnreadSerial(..) => {
+                Some(UnreadSite::Source(source, entry))
+            }
             Shape::Retry(_, count) | Shape::ReplaceableRetry(_, count)
                 if id == TEST_NO_RETRIES && count.is_none_or(|count| count > max) =>
             {
-                Some((config, self.override_site?))
+                Some(UnreadSite::Override(config, self.override_site?))
             }
             _ => None,
         }
@@ -62,12 +85,12 @@ pub(super) fn findings(
             ctx.id,
             ctx.max_retries,
         ) {
-            Some((file, location)) => {
+            Some(site) => {
                 *complete = false;
                 let entry_excused = ctx.suppress(&entry_relative, project);
                 let config_excused = ctx.suppress_path(config_relative);
                 if !entry_excused && !config_excused {
-                    if let Some(finding) = ctx.unread.finding(file, location, ctx.max_retries) {
+                    if let Some(finding) = site.finding(&ctx.unread, ctx.max_retries) {
                         out.unanalyzable(ctx.unread.policy, finding);
                     }
                 }

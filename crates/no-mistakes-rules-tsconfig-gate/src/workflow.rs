@@ -3,6 +3,7 @@ mod expressions;
 pub mod local_actions;
 mod reusable;
 mod runtime;
+mod scripts;
 
 use super::{application::project_finding, command_scan};
 use no_mistakes_rule_kernel::finding::RuleFinding;
@@ -35,19 +36,20 @@ pub fn ci_with_references(
     tracked: &BTreeSet<String>,
     tracked_paths: &[PathBuf],
     project_source_inputs: &super::ProjectSourceInputs,
-    local_actions: &local_actions::LocalActionCatalog,
     references: &crate::no_check::References,
-) -> BTreeSet<String> {
-    reusable::collect_with_references(
+    sources: &impl no_mistakes_rule_kernel::source_access::RuleSources,
+) -> (BTreeSet<String>, BTreeSet<String>) {
+    let scripts = scripts::Scripts::new(root, sources);
+    let (covered, _, uncertain) = reusable::collect_with_references(
         root,
         workflows,
         tracked,
         tracked_paths,
         project_source_inputs,
-        local_actions,
-        Some(references),
-    )
-    .0
+        &local_actions::catalog(root, tracked_paths, sources),
+        Some((references, &scripts)),
+    );
+    (covered, uncertain)
 }
 
 #[doc(hidden)]

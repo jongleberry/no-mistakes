@@ -74,9 +74,10 @@ no-mistakes importers src/utils.mts --tests --format json   # adds testImpact (b
 
 `--tests` adds the transitive impacted-test set under `testImpact`.
 
-`importers`, `exports-of`, `dead-exports` and `call-sites` use each caller's
-nested `baseUrl` with its effective `paths`. A root alias alone cannot establish
-a reference. If `dead-exports` now exits 1, check the caller's config.
+`importers`, `exports-of`, `dead-exports` and `call-sites` resolve imports
+with the caller's effective `paths` and `baseUrl` when configured.
+A root alias can establish a reference only if it applies to the caller.
+If `dead-exports` now exits 1, check the caller's config.
 
 For example, if `reef/tsconfig.json` sets `baseUrl` to `src`, inheriting
 `"@lib/*": ["./lib/*"]` looks under `reef/src/lib`. To reach the repository's

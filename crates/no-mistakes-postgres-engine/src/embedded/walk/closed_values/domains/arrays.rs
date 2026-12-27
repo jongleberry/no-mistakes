@@ -25,6 +25,7 @@ impl ScopeVisitor<'_> {
 
 /// Every closed array and object a module declares, and what keeps them so.
 pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Domains) {
+    domains.copy_streams = super::super::super::namespace_imports::copy_streams(program);
     let mut candidates = Vec::new();
     let mut uses = Uses::default();
     let mut spreads = Vec::new();
@@ -146,8 +147,7 @@ pub(super) fn close_module(program: &Program<'_>, source: &str, domains: &mut Do
             }
         }
     }
-    // Key narrowing and find-key aliasing need every write even when no
-    // array closes: collect before the empty-candidates early return.
+    // Even without closed arrays, key narrowing needs every write.
     domains.reassigned = super::assigned::Assigned::collect(program);
     if candidates.is_empty()
         && speculative_objects.is_empty()

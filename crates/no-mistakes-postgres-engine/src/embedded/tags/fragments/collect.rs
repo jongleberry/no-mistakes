@@ -98,13 +98,8 @@ impl Collector<'_> {
                     .insert(unwrap_ts_wrappers(init).span().start, binding);
             }
             Expression::Identifier(ident) => {
-                self.dependents
-                    .entry((
-                        true,
-                        self.bindings.binding(ident.name.as_str(), ident.span.start),
-                    ))
-                    .or_default()
-                    .push((true, binding));
+                let source = self.bindings.binding(ident.name.as_str(), ident.span.start);
+                self.alias_function(binding, (true, source));
             }
             _ => {}
         }

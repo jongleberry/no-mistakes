@@ -35,3 +35,8 @@ import { DYNAMIC, PARAMETER } from "./choices.mts";
 export function dynamicLock() { return sql`SELECT id FROM members ${DYNAMIC}`; }
 export function parameterLock() { return sql`SELECT id FROM members ${PARAMETER}`; }
 export function limit(page: number) { return sql`SELECT id FROM members LIMIT ${page}`; }
+
+import { CREATED, CREATED_PAGE, INHERITED, OWN } from "./choices.mts";
+export function created() { return sql`SELECT id FROM members ${CREATED.lock}`; }
+export function inherited() { return sql`SELECT id FROM members ${INHERITED}`; }
+export function own() { return sql`SELECT id FROM members LIMIT ${OWN} OFFSET ${CREATED_PAGE}`; }

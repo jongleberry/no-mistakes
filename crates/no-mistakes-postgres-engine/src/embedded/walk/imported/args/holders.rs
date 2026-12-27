@@ -165,7 +165,15 @@ pub(super) fn member(
             // Only a lexical read can recover a plain sibling after the parent
             // failed. An unsupported inline expression has no binding to check.
             let read = crate::embedded::tags::fragments::Read::of(expression)?;
-            if read.called {
+            // A poisoned holder has newer writes than its lexical initializer.
+            if read.called
+                || matches!(
+                    visitor
+                        .literal_objects
+                        .holder(&visitor.scopes, read.root.name.as_str()),
+                    Some(None)
+                )
+            {
                 return None;
             }
             super::scalar(visitor, expression)

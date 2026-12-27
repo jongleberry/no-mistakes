@@ -124,6 +124,12 @@ impl Collector<'_> {
                 fields.push(Field::Spread(None));
                 continue;
             };
+            if name == "__proto__" && !property.shorthand && !property.key.is_computed() {
+                // Inherited fields are unknown, but every own field wins,
+                // including those written before the prototype initializer.
+                fields.insert(0, Field::Spread(None));
+                continue;
+            }
             fields.push(Field::Named(name.to_string()));
             let key = (key.0, key.1.clone().property(&name));
             let replaceable = replaceable || may_be_replaced(object, index);
@@ -148,6 +154,20 @@ impl Collector<'_> {
         }
     }
 
+    // A function alias forwards both a fragment and any object containing one.
+    pub(super) fn alias_function(&mut self, binding: Binding, source: Key) {
+        let target = (true, binding);
+        self.dependents
+            .entry(source.clone())
+            .or_default()
+            .push(target.clone());
+        self.bindings
+            .aliases
+            .entry(target)
+            .or_default()
+            .push(source);
+    }
+
     pub(super) fn function_key(&mut self, function: &Function<'_>) -> Option<Key> {
         if function.r#async || function.generator {
             return None;
@@ -158,10 +178,7 @@ impl Collector<'_> {
         };
         let own = (true, self.bindings.declaration(id.span.start));
         if let Some(binding) = assigned {
-            self.dependents
-                .entry(own.clone())
-                .or_default()
-                .push((true, binding));
+            self.alias_function(binding, own.clone());
         }
         Some(own)
     }

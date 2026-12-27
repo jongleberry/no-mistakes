@@ -59,3 +59,13 @@ export async function selectedValues() {
   await query(parameterLock()); // GAP
   await query(limit(calculated.page)); // CLEAN
 }
+
+import { created, inherited, own } from "./helpers.mts";
+export async function moreSelections() {
+  const changed = { sibling: sql`FOR SHARE`, selected: 1 };
+  changed.selected = sql`FOR UPDATE`;
+  await query(interpolate(changed.selected)); // GAP
+  await query(created()); // GAP
+  await query(inherited()); // GAP
+  await query(own()); // CLEAN
+}

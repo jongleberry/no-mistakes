@@ -61,3 +61,12 @@ const selections = {
 };
 export const DYNAMIC = selections.selected;
 export const PARAMETER = selections.fallback;
+
+function make() { return { lock: sql`FOR UPDATE`, page: 3 }; }
+const factory = make;
+const byFactory = { sibling: sql`FOR SHARE`, choice: factory() };
+export const CREATED = byFactory.choice;
+export const CREATED_PAGE = byFactory.choice.page;
+const inherited = { sibling: sql`FOR SHARE`, __proto__: clauses, page: 4 };
+export const INHERITED = inherited.lock;
+export const OWN = inherited.page;

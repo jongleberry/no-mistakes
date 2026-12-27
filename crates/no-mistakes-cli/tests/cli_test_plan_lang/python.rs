@@ -18,6 +18,8 @@ mod initializers;
 mod language_scope;
 #[path = "django.rs"]
 mod django;
+#[path = "django_star.rs"]
+mod django_star;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.

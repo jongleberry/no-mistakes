@@ -37,8 +37,14 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
             }
             Stmt::ImportFrom(import) => {
                 if import.names.iter().any(|alias| {
-                    alias.asname.as_ref().unwrap_or(&alias.name).as_str() == "urlpatterns"
+                    matches!(
+                        alias.asname.as_ref().unwrap_or(&alias.name).as_str(),
+                        "urlpatterns" | "*"
+                    )
                 }) {
+                    // A wildcard can replace urlpatterns. Carry the gap with
+                    // the list so copies inherit it and local replacements drop it.
+                    reader.identities.remove("urlpatterns");
                     reader.result = Urls::default();
                     reader.gap(import);
                 }

@@ -3,6 +3,11 @@ use tree_sitter::Node;
 
 impl Walker<'_> {
     pub(super) fn walk(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        let outer = self.shell_end;
+        // A brace group shares its shell unless it runs as a pipeline stage.
+        if in_pipeline || matches!(node.kind(), "subshell" | "function_definition") {
+            self.shell_end = Some(self.char_offset(node.end_byte()));
+        }
         if self.scoped {
             super::scoped::boundaries(self, node, in_pipeline, pipes_to_next);
         }
@@ -22,10 +27,11 @@ impl Walker<'_> {
             "pipeline" => self.walk_pipeline(node),
             "redirected_statement" => self.walk_redirected(node, in_pipeline, pipes_to_next),
             "negated_command" => self.walk_children(node, in_pipeline, pipes_to_next),
-            "function_definition" => self.walk_function(node, in_pipeline, pipes_to_next),
+            "function_definition" => self.walk_function(node, in_pipeline, pipes_to_next, outer),
             _ if self.walk_statement(node, in_pipeline, pipes_to_next) => {}
             _ => self.unsupported = true,
         }
+        self.shell_end = outer;
     }
 
     fn walk_assignments(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
@@ -69,31 +75,6 @@ impl Walker<'_> {
         true
     }
 
-    fn walk_function(&mut self, node: Node<'_>, pipeline: bool, outgoing: bool) {
-        // A definition does not execute its body. Anchor an isolated scope
-        // while still inspecting the scripts named inside the function.
-        if self.scoped {
-            self.push_command(node, Vec::new(), false, false, false);
-        }
-        if let Some(body) = node.child_by_field_name("body") {
-            let first = self.commands.len();
-            self.walk(body, self.scoped && pipeline, self.scoped && outgoing);
-            // The caller can capture, pipe or redirect a function's stdout.
-            for command in &mut self.commands[first..] {
-                command.redirected_output = true;
-            }
-        }
-        let mut cursor = node.walk();
-        for child in node.named_children(&mut cursor) {
-            if matches!(
-                child.kind(),
-                "file_redirect" | "herestring_redirect" | "heredoc_redirect"
-            ) {
-                self.walk_nested(child);
-            }
-        }
-    }
-
     fn walk_redirected(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
         let body = node.child_by_field_name("body");
         let mut cursor = node.walk();
@@ -117,16 +98,20 @@ impl Walker<'_> {
         }
         if redirects_output(node, self.script) {
             // Bash redirects only the last operand of an ungrouped && or || list.
-            let start = body
+            let target = body
                 .filter(|body| body.kind() == "list")
                 .and_then(|list| {
                     list.named_children(&mut list.walk())
                         .filter(|child| child.kind() != "comment")
                         .last()
                 })
-                .map_or(0, |last| self.char_offset(last.start_byte()));
+                .or(body);
+            let start = target.map_or(0, |last| self.char_offset(last.start_byte()));
+            let direct = target.is_some_and(|node| node.kind() == "command");
             for command in &mut self.commands[first..] {
-                command.redirected_output |= command.anchor >= start;
+                if command.anchor >= start {
+                    command.redirect_output(direct);
+                }
             }
         }
         for redirect in redirects {

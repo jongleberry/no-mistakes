@@ -83,12 +83,12 @@ pub(super) fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &
 // expressions have peers and every such comparison is provably incompatible.
 pub(super) fn needs_review(index: &Index<'_>, indexes: &[Index<'_>]) -> bool {
     let a = &index.metadata;
-    let mut found = false;
+    let mut equal_peer = false;
     for other in indexes {
         let b = &other.metadata;
         if a.name == b.name
             || a.predicate_key != b.predicate_key
-            || a.columns.len() != b.columns.len()
+            || a.columns.len() > b.columns.len()
             || !a
                 .columns
                 .iter()
@@ -97,14 +97,17 @@ pub(super) fn needs_review(index: &Index<'_>, indexes: &[Index<'_>]) -> bool {
         {
             continue;
         }
-        found = true;
+        // A longer peer can disprove dismissal, but cannot by itself
+        // justify suppressing a standalone gap.
+        let prefix = a.columns.len() < b.columns.len();
+        equal_peer |= !prefix;
         if !index.catalog.unique
             && !index.protected()
-            && index.collations == other.collations
-            && compatible_keys(a, b, other.protected(), true)
+            && other.collations.starts_with(&index.collations)
+            && compatible_keys(a, b, prefix || other.protected(), true)
         {
             return true;
         }
     }
-    !found
+    !equal_peer
 }

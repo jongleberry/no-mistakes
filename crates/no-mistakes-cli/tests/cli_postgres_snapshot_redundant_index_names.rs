@@ -96,3 +96,15 @@ fn postgres_expression_ordering_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_prefix_peers_check_json_snapshot() {
+    let root = rules_path(RULE, "fixture", "prefix-peers");
+    assert_saved_fixture(
+        "postgres_prefix_peers",
+        &[
+            ("sql", root.clone(), root.join(".no-mistakes.yml")),
+            ("catalog", root.clone(), root.join("catalog.yml")),
+        ],
+    );
+}

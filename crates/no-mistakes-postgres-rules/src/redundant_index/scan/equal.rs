@@ -121,7 +121,7 @@ pub(super) fn compare<'s>(
             .then_some(Comparison::Expression);
     }
     let kind = coverage(index.index, other.index, long.protected)?;
-    if index.index.unbound_predicate_call || other.index.unbound_predicate_call {
+    if super::unbound_predicate(index, other) {
         return Some(Comparison::Predicate);
     }
     Some(if short.proven && long.proven {

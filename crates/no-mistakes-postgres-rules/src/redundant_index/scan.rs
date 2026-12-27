@@ -20,6 +20,10 @@ enum Comparison {
     Predicate,
 }
 
+fn unbound_predicate(a: &LiveIndex<'_>, b: &LiveIndex<'_>) -> bool {
+    a.index.unbound_predicate_call || b.index.unbound_predicate_call
+}
+
 pub fn evaluate(
     root: &Path,
     facts: &[&SqlSchemaFileFacts],
@@ -112,11 +116,16 @@ fn scan_table<'s>(
             .iter()
             .filter_map(|(candidate, candidate_dropped)| {
                 if candidate.index.columns.len() > shorter.index.columns.len() {
+                    let relation = if unbound_predicate(shorter, candidate) {
+                        Comparison::Predicate
+                    } else {
+                        Comparison::Known(Coverage::Prefix)
+                    };
                     return (!dropped
                         && !candidate_dropped
                         && is_redundant_prefix(shorter, candidate)
                         && !resolve(shorter).is_some_and(|index| index.protected))
-                    .then_some((Comparison::Known(Coverage::Prefix), candidate));
+                    .then_some((relation, candidate));
                 }
                 equal::compare(shorter, candidate, resolve).map(|relation| (relation, candidate))
             })

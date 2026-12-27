@@ -19,7 +19,7 @@ pub(super) fn unsupported_segment(segment: &str) -> bool {
     suffix.contains('<')
         || parameter
             .split_once(':')
-            .is_some_and(|(kind, _)| !matches!(kind, "int" | "str" | "slug" | "path"))
+            .is_some_and(|(kind, _)| !matches!(kind, "int" | "str" | "slug" | "path" | "uuid"))
 }
 
 impl<'a> Reader<'a> {
@@ -137,11 +137,14 @@ impl Urls {
                 route.path.insert_str(0, prefix);
                 route
             }));
-        self.includes.extend(
-            list.includes
-                .iter()
-                .map(|(path, module, line)| (format!("{prefix}{path}"), module.clone(), *line)),
-        );
+        self.includes
+            .extend(list.includes.iter().map(|(path, module, line)| {
+                (
+                    path.as_ref().map(|p| format!("{prefix}{p}")),
+                    module.clone(),
+                    *line,
+                )
+            }));
         self.live.extend(
             list.live
                 .iter()

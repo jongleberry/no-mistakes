@@ -116,7 +116,7 @@ impl Reader<'_> {
     }
 
     fn bind_marker(&mut self, local: &str, marker: &str, guards: &[super::StarGuard]) {
-        self.bind(local, Some(marker.to_owned()));
+        self.bind_route_value(local, marker);
         if !guards.is_empty() {
             self.scopes
                 .last_mut()
@@ -187,8 +187,8 @@ impl Reader<'_> {
             let (identity, guards) = self.assignment_identity(value)?;
             return Some((targets, identity, guards));
         };
-        (self.router_constructor(call) || self.router_factory(call))
-            .then(|| (targets, "<router>".into(), vec![]))
+        self.route_receiver(call)
+            .map(|tag| (targets, tag.into(), vec![]))
     }
 }
 

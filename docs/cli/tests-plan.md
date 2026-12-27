@@ -11,7 +11,12 @@ fallback decisions so reviewers can judge the scope of the proposed run.
 A custom Vitest runner can fail a file after its assertions pass. A change to
 the runner or a module it imports selects the tests in projects that use it.
 Custom environments and snapshot environments work the same way because
-they control test execution and snapshot comparisons.
+they control test execution and snapshot comparisons. Vitest imports even
+a runner named `default`. When a conditional spread could set one of these
+modules, the plan warns and selects the owning project's tests unless a
+later value settles the option. When `extends` is undecidable, changes to
+root modules, setup files and global setup can select the project too.
+An explicit `extends: false` keeps it independent.
 
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A

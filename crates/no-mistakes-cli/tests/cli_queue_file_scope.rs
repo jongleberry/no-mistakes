@@ -358,3 +358,19 @@ fn celery_sites_match_imports_and_keep_call_lines() {
     });
     insta::assert_snapshot!(serde_json::to_string_pretty(&report).unwrap());
 }
+
+#[test]
+fn queue_factory_caller_scope() {
+    let notes = ["factory-caller-scope", "factory-caller-sides"].map(|case| {
+        let report = run(&saved(case), &["queues", "check", "--include-diagnostics"]);
+        assert_eq!(report["findings"], json!([]), "{case}");
+        let mut lines = format!("## {case}\n");
+        for note in report["diagnostics"].as_array().unwrap() {
+            let file = note["file"].as_str().unwrap();
+            let message = note["message"].as_str().unwrap();
+            lines.push_str(&format!("{file}:{} {message}\n", note["line"]));
+        }
+        lines
+    });
+    insta::assert_snapshot!(notes.join("\n"));
+}

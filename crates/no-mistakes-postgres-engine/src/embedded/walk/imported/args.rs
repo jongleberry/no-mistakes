@@ -56,11 +56,16 @@ pub(super) fn classify<'a>(
         .iter()
         .position(|argument| matches!(argument, oxc_ast::ast::Argument::SpreadElement(_)));
     for (index, argument) in call.arguments.iter().enumerate() {
-        // A spread expands zero or more values at runtime. Its own value and
-        // every positional argument after it are hidden rather than rebound
-        // to the wrong parameter slot.
+        // A spread expands zero or more values at runtime. It is marked so the
+        // helper fails closed; positional arguments after it are hidden rather
+        // than rebound to the wrong parameter slot.
         if spread_at.is_some_and(|at| index >= at) {
-            args.push(SiteArg::Hidden);
+            let spread = matches!(argument, oxc_ast::ast::Argument::SpreadElement(_));
+            args.push(if spread {
+                SiteArg::Spread
+            } else {
+                SiteArg::Hidden
+            });
             continue;
         }
         let expression = argument.as_expression()?;

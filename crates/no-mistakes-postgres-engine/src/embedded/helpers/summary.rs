@@ -81,6 +81,8 @@ pub enum SiteArg {
     /// A value that is not known and may be a builder of the helper that makes
     /// the call, or hold one. The callee may carry it around, but has no text.
     Hidden,
+    /// A spread argument; runtime expansion makes parameter positions unprovable.
+    Spread,
     /// A SQL builder whose text precedes the call's hole.
     Builder,
     /// A SQL fragment whose text is known, given to be read (see [`ImportedSite::base`]).

@@ -69,7 +69,7 @@ impl SiteArg {
     /// fixed shape of a helper summary would bind it as a plain value.
     pub fn holds_hidden(&self) -> bool {
         match self {
-            Self::Hidden => true,
+            Self::Hidden | Self::Spread => true,
             Self::Array(items) | Self::Choice(items) => items.iter().any(Self::holds_hidden),
             Self::Object(props) | Self::OpenObject(props) => {
                 props.iter().any(|(_, value)| value.holds_hidden())

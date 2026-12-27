@@ -150,6 +150,9 @@ pub(crate) fn run_with_lists<'a>(
     strict: bool,
     lists: &'a super::Lists,
 ) -> Option<Vec<Outcome>> {
+    if args.iter().any(|arg| matches!(arg, SiteArg::Spread)) {
+        return None;
+    }
     if choice::present(args) {
         return choice::run(program, args, stamp, callees, strict, lists);
     }

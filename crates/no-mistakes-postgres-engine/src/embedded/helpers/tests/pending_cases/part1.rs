@@ -141,7 +141,7 @@ fn argument_shapes_decide_whether_a_hole_is_recorded() {
     // A spread's arity is unknown, so its hole is pending rather than silent;
     // two builders still cannot be reasoned about.
     let spread = pending_for(&facts, 12).expect("spread pending");
-    assert_eq!(spread.sites[0].1.args, vec![SiteArg::Hidden]);
+    assert_eq!(spread.sites[0].1.args, vec![SiteArg::Spread]);
     assert_eq!(
         call(&facts, 12).sql_text.as_deref(),
         Some("SELECT 1 WHERE ")

@@ -40,6 +40,10 @@ Suppression caveat: suppress only a single line for a one-off fixture exception.
 Keep the suppression local so the banned domain still applies everywhere else in
 the file set.
 
+The host in `rediss://account:word@example.com:6380/3` identifies a server.
+The rule skips that host and still reports `person@example.com`,
+`person%40example.com` and `mailto:person@example.com` on the same line.
+
 ## Why and when
 
 Use this rule to keep tracked fixtures and docs from sending mail to real

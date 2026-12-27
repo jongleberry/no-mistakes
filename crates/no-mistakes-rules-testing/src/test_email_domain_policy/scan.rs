@@ -46,10 +46,13 @@ pub fn scan_email_lines(
     let mut findings = Vec::new();
     for (index, line) in content.lines().enumerate() {
         let decoded = encoding::decode(line);
+        let mut previous_end = 0;
         for found in opts.email.find_iter(&decoded.text) {
+            let prefix = &decoded.text[previous_end..found.end()];
+            previous_end = found.end();
             let matched = decoded.original(line, found.range());
             let domain = email_domain(found.as_str());
-            if !opts.banned_domains.contains(&domain) {
+            if !opts.banned_domains.contains(&domain) || is_url_host(prefix, found.as_str()) {
                 continue;
             }
             let mut allowed_matches = opts.allowed.iter().map(|allowed| allowed.is_match(matched));
@@ -98,5 +101,33 @@ fn contains_any_ascii_ignore_case(haystack: &[u8], needles: &[Box<[u8]>]) -> boo
             offset = start + 1;
         }
         false
+    })
+}
+
+// Parse only through this match so another address on the line stays independent.
+fn is_url_host(prefix: &str, matched: &str) -> bool {
+    let Some((_, host)) = matched.split_once('@') else {
+        return false;
+    };
+    let token = prefix
+        .rsplit(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`' | '<' | '>'))
+        .next()
+        .unwrap_or_default();
+    let Some((before, authority)) = token.rsplit_once("://") else {
+        return false;
+    };
+    if authority.contains(['/', '?', '#', '\\']) {
+        return false;
+    }
+    let scheme = before
+        .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
+        .next()
+        .unwrap_or_default();
+    let candidate = &token[before.len() - scheme.len()..];
+    url::Url::parse(candidate).is_ok_and(|url| {
+        url.scheme() != "mailto"
+            && url
+                .host_str()
+                .is_some_and(|name| name.eq_ignore_ascii_case(host))
     })
 }

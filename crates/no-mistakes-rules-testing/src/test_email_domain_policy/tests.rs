@@ -222,3 +222,22 @@ fn empty_first_label_disables_the_domain_prefilter() {
     .unwrap();
     assert!(opts.domain_needles.is_empty());
 }
+
+#[test]
+fn skips_only_credential_hosts() {
+    let hits = findings("urls", "contact.test.txt");
+    let addresses: Vec<_> = hits
+        .iter()
+        .filter_map(|hit| hit.import.as_deref())
+        .collect();
+    assert_eq!(
+        addresses,
+        [
+            "plain@example.com",
+            "encoded%40example.com",
+            "contact@example.com",
+            "path@example.com",
+            "query@example.com"
+        ]
+    );
+}

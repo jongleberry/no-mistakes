@@ -2189,6 +2189,7 @@ dependencies = [
  "tree-sitter-c-sharp",
  "tree-sitter-go",
  "tree-sitter-swift",
+ "url",
 ]
 
 [[package]]

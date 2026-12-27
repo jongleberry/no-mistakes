@@ -18,3 +18,21 @@ mod issue_9166;
 
 #[path = "cli_postgres_snapshot_identifier_issue_9248.rs"]
 mod issue_9248;
+
+#[test]
+fn postgres_identifier_issue_9852_check_json_snapshot() {
+    let root = check_json_snapshot::rules_path(
+        "postgres-no-unbounded-sql-identifier",
+        "fixture",
+        "issue-9852",
+    );
+    let report = check_json_snapshot::assert_saved_fixture_report(
+        "postgres_identifier_issue_9852",
+        &[("max", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = report["max"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "schema");
+}

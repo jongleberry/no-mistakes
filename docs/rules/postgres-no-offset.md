@@ -2,6 +2,11 @@
 
 # `postgres-no-offset`
 
+Embedded SQL is supported in JavaScript and TypeScript. At maximum effort,
+configured drivers also support Rust, Python, C# and Swift. PHP is unsupported.
+A selector matching only PHP files produces a warning, as does a glob
+matching no files.
+
 ## Why and when
 
 Use this rule for APIs and workers where offset pagination becomes slower and

@@ -3225,7 +3225,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-require-query-annotation: options.include [\"src/query.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-require-query-annotation."
+      ]
     }
   },
   "finite_closed_names_advise": {
@@ -6200,7 +6202,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-require-query-annotation: options.include [\"src/missing.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-require-query-annotation."
+      ]
     }
   },
   "interpolated_comment_body_low_report": {

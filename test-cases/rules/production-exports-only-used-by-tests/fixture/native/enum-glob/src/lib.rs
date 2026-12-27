@@ -35,3 +35,18 @@ fn conditional() {
     use self::Alternative::*;
     let _ = Control;
 }
+
+pub struct Night;
+
+enum Phase {
+    Day,
+    #[cfg(test)]
+    Night,
+}
+
+fn phase() {
+    use self::Phase::*;
+    let _ = Day;
+    #[cfg(test)]
+    let _: Phase = Night;
+}

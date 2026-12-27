@@ -1,3 +1,4 @@
+use super::Options;
 use crate::codebase::playwright_facts::test_patterns::Patterns;
 use crate::integration_tests::project_config::prefix_globs;
 use std::path::Path;
@@ -102,3 +103,71 @@ pub(super) const DEFAULT_TEST_MATCH: &[&str] = &[
     "**/*.test.mjs",
     "**/*.test.cjs",
 ];
+
+pub(super) fn merge_project(
+    config_dir: &Path,
+    root: &Options,
+    project: Option<Options>,
+    directory_unknown: bool,
+    unproved_binding: bool,
+) -> PlaywrightProject {
+    let has_project = project.is_some();
+    let project = project.unwrap_or_default();
+    let runner_project_arg = project.name.clone();
+    let mut deadlines = if has_project { &project } else { root }.deadlines.clone();
+    if has_project {
+        let path = root
+            .deadlines
+            .case
+            .as_ref()
+            .map(|declaration| declaration.path.clone())
+            .unwrap_or_default();
+        deadlines.inherit_missing(
+            &root.deadlines,
+            crate::integration_tests::types::DeadlineInheritance {
+                path,
+                project: project.name.clone(),
+            },
+        );
+    }
+    let (test_match, test_ignore) = effective(
+        root,
+        project.test_match,
+        project.test_ignore,
+        directory_unknown,
+        unproved_binding,
+    );
+    PlaywrightProject {
+        dependencies: project.dependencies.unwrap_or_default(),
+        policy_name: project.name.or_else(|| root.name.clone()),
+        runner_project_arg,
+        name_unresolved: project.name_unresolved,
+        storage_state: project.storage_state.effective(&root.storage_state),
+        deadlines,
+        config_dir: config_dir.to_path_buf(),
+        test_dir: project
+            .test_dir
+            .or_else(|| root.test_dir.clone())
+            .unwrap_or_else(|| ".".to_string()),
+        test_match,
+        test_ignore,
+        directory_unknown,
+    }
+}
+
+pub(super) fn record_selection(
+    selection: &mut crate::codebase::testing_analysis::integration::PlaywrightSelection,
+    project: &PlaywrightProject,
+    test_ignore: Patterns,
+) {
+    use crate::codebase::playwright_facts::test_patterns::PatternOptions;
+    use crate::codebase::testing_analysis::integration::PlaywrightSelectionProject;
+    selection.projects.push(PlaywrightSelectionProject {
+        name: project.policy_name.clone(),
+        directory: (!project.directory_unknown).then(|| project.test_dir(&selection.root)),
+        patterns: PatternOptions {
+            test_match: project.test_match.clone(),
+            test_ignore,
+        },
+    });
+}

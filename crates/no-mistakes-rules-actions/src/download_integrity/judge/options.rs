@@ -36,7 +36,12 @@ pub(super) fn dynamic_option<'a>(command: &str, args: &'a [Word]) -> Option<(&'a
             break;
         }
         if verify::takes_url_slot(command, token) {
-            if let Some(operand) = args.get(index + 1).filter(|word| word.expansion_may_split) {
+            // Even a single quoted method can switch between a send and a download.
+            let method = command == "curl" && matches!(token, "-X" | "--request");
+            if let Some(operand) = args
+                .get(index + 1)
+                .filter(|word| word.expansion_may_split || (method && dynamic(&word.text)))
+            {
                 return Some((operand, operand.text.as_str()));
             }
             index += 2;
@@ -45,6 +50,7 @@ pub(super) fn dynamic_option<'a>(command: &str, args: &'a [Word]) -> Option<(&'a
         let dynamic_name = if token.starts_with("--") {
             dynamic(token.split_once('=').map_or(token, |(name, _)| name))
                 || (token.contains('=') && word.expansion_may_split)
+                || (command == "curl" && token.strip_prefix("--request=").is_some_and(dynamic))
         } else if token.starts_with('-') {
             dynamic_short_name(command, word)
         } else {
@@ -68,7 +74,8 @@ fn dynamic_short_name(command: &str, word: &Word) -> bool {
             if verify::takes_url_slot(command, std::str::from_utf8(&flag).unwrap_or("")) {
                 // Quoting -o"$OUT" keeps its value in this word; unquoted
                 // expansion can add another option even with an attached value.
-                return word.expansion_may_split;
+                return word.expansion_may_split
+                    || (command == "curl" && character == 'X' && dynamic(&word.text));
             }
         }
     }

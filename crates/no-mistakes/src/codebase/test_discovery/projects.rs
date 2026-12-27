@@ -123,6 +123,24 @@ pub(super) fn known_scopes(
     tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
     first_error: &std::cell::OnceCell<String>,
 ) -> Result<Vec<ConfigProject>> {
+    scopes_with_policy(
+        root,
+        config,
+        runner,
+        visible_paths,
+        tsconfig_catalog,
+        crate::integration_tests::project_config::DirectoryPolicy::KnownOnly(first_error),
+    )
+}
+
+pub(super) fn scopes_with_policy(
+    root: &Path,
+    config: &NoMistakesConfig,
+    runner: TestRunner,
+    visible_paths: &[PathBuf],
+    tsconfig_catalog: &crate::codebase::ts_resolver::TsConfigCatalog,
+    policy: crate::integration_tests::project_config::DirectoryPolicy<'_>,
+) -> Result<Vec<ConfigProject>> {
     let (configs, policies) = runner_config(config, runner);
     let mut projects = crate::integration_tests::project_config::load_with_directory_policy(
         root,
@@ -130,7 +148,7 @@ pub(super) fn known_scopes(
         configs,
         visible_paths,
         tsconfig_catalog,
-        crate::integration_tests::project_config::DirectoryPolicy::KnownOnly(first_error),
+        policy,
     )?;
     apply_explicit_policy_projects(root, configs, policies, &mut projects);
     Ok(projects)

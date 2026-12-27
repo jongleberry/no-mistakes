@@ -61,7 +61,9 @@ impl Walk<'_> {
         };
         let binding = OnceCell::new();
         let mut commands = parsed.commands.into_iter().peekable();
+        let mut redirected = false;
         while let Some(mut command) = commands.next() {
+            redirected |= super::curl::redirects_shell(&command);
             // The shell runs a command's substitutions before the command.
             let next = commands.peek().map(|next| next.anchor);
             // A check reads what its substitutions print, so a list downloaded
@@ -96,7 +98,7 @@ impl Walk<'_> {
                 continue;
             };
             let args = command.words.get(arg_at + 1..).unwrap_or(&[]);
-            let candidates = operands::url_words(&name, args);
+            let mut candidates = operands::url_words(&name, args);
             let unknown = self
                 .low
                 .then(|| options::unproven_argument(&name, args, &candidates, indirect_command))
@@ -113,6 +115,15 @@ impl Walk<'_> {
                     dropped: false,
                 });
                 continue;
+            }
+            if name == "curl" {
+                super::curl::exclude_sends(
+                    &command,
+                    args,
+                    scope.depth,
+                    redirected,
+                    &mut candidates,
+                );
             }
             let env = env.as_ref().and_then(|bindings| {
                 let original = if expanded.is_some() {

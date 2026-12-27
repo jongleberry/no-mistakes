@@ -86,7 +86,7 @@ pub(super) fn parse(
         .unwrap_or_default();
     let in_tests = path.ancestors().any(|dir| dir.ends_with("tests"));
     let named = name == "conftest.py" || is_python_test_name(name);
-    let parsed = if in_tests && !named {
+    let parsed = if in_tests || named {
         sources.python_module(path, source)
     } else {
         crate::codebase::ts_source::parse_python(source).map(std::sync::Arc::new)
@@ -129,7 +129,7 @@ pub(super) fn extract(
     }
     let kind = match (conftest, planned) {
         (true, _) => Kind::Conftest,
-        (_, true) => Kind::Test(named || layout.may_hold_tests(path, source, module)),
+        (_, true) => Kind::Test(layout.may_hold_tests(path, source, module)),
         _ => Kind::Outside,
     };
     let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));

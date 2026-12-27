@@ -974,7 +974,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-conflict-ordering: options.include [\"src/missing.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-conflict-ordering."
+      ]
     }
   },
   "malformed_conflict": {
@@ -1176,7 +1178,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-conflict-ordering: options.include [\"src/**/*.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-conflict-ordering."
+      ]
     }
   },
   "pass_template_constant_key": {
@@ -1310,7 +1314,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-conflict-ordering: options.include [\"src/**/*.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-conflict-ordering."
+      ]
     }
   },
   "sql_statement_directive": {
@@ -1339,7 +1345,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-conflict-ordering: options.include [\"src/**/*.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-conflict-ordering."
+      ]
     }
   },
   "unnest_star_order_advised": {

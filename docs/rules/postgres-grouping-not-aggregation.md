@@ -1,5 +1,8 @@
 # `postgres-grouping-not-aggregation`
 
+Embedded SQL is supported in JavaScript and TypeScript, and in Rust
+with the configured SQLx driver at maximum effort.
+
 ## Why and when
 
 Use this opt-in advisory when reviewing grouping used to repair duplicate input

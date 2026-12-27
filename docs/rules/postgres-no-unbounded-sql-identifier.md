@@ -1,5 +1,9 @@
 # `postgres-no-unbounded-sql-identifier`
 
+The rule checks how JavaScript and TypeScript build SQL identifiers.
+At maximum effort it also checks Rust calls through configured SQLx
+executors. Standalone SQL files are outside this rule’s scope.
+
 ## Why and when
 
 Use this when `config.schema`, `process.env.SCHEMA`, a request parameter, or a

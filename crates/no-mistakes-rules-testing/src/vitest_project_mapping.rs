@@ -49,6 +49,12 @@ pub struct Options {
     pub explicit_projects_only: bool,
 }
 
+/// Keep import analysis within the rule's test-name policy.
+pub fn test_candidate(opts: &Options) -> impl Fn(&str) -> bool + '_ {
+    let extensions = test_extensions(opts);
+    move |rel| is_test_file(rel, &extensions, opts.test_extensions.is_empty())
+}
+
 pub fn scan_projects(
     root: &Path,
     opts: &Options,

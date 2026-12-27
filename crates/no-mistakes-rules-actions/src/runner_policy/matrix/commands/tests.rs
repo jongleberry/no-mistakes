@@ -1,3 +1,4 @@
+use super::command_scripts;
 use crate::{no_poll_wait_job, vitest_project_selection as vitest};
 
 #[test]
@@ -7,6 +8,7 @@ fn matrix_command_variants_leave_other_script_readers_unchanged() {
         "/../../test-cases/rules/github-actions-run-command-policy/fixture/shared-readers.yml"
     ));
     let value = serde_yaml::from_str(source).unwrap();
+    assert_eq!(command_scripts(false, &value).count(), 0);
     let path = ".github/workflows/widgets.yml";
     let polls = vec![vec!["gh".into(), "run".into(), "view".into()]];
     let loops = no_poll_wait_job::check_parsed(path, source, &value, false, &polls, false);

@@ -22,14 +22,24 @@ pub fn check_parsed(
     let located = step_run_lines(source, action);
     let step_envs = env::workflow_steps(value, action);
     let mut diagnostics = AnalysisDiagnostics::default();
+    let mut first_export = std::collections::BTreeMap::new();
     for (body, variant) in command_scripts(action, value) {
         let step_lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
-        let place = location_label(&body) + &variant;
+        let expanded = variant.remap(step_lines, &body.script);
+        let step_lines = expanded.as_ref().or(step_lines);
+        let place = location_label(&body) + &variant.label;
+        // Variants of one step cannot export to one another, only to later steps.
+        if !variant.label.is_empty() && env::exports(&body.script) {
+            first_export.entry(body.job.clone()).or_insert(body.step);
+        }
+        let inherited = first_export
+            .get(&body.job)
+            .is_some_and(|step| *step < body.step);
         let step_env = step_envs.get(&(body.job.clone(), body.step));
         let state = step_env.map_or_else(EnvState::default, |env| {
-            EnvState::new(env.names.clone(), env.unknown)
+            EnvState::new(env.names.clone(), env.unknown || inherited)
                 .with_mapping_unknown(env.env_mapping_unknown)
         });
         let state = state.reading(!body.bourne);

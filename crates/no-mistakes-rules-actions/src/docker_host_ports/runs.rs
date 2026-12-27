@@ -1,7 +1,7 @@
 use super::publish::publish_scan;
 use super::workspace::{workspace_hits, WorkspaceHitKind};
 use super::RULE_ID;
-use crate::runner_policy::matrix::commands::command_scripts;
+use crate::runner_policy::matrix::commands::{command_scripts, Variant};
 use crate::script_expressions::{step_run_lines, StepRun};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use serde_yaml::Value;
@@ -12,7 +12,7 @@ struct Body {
     script: String,
     composite: bool,
     target: String,
-    variant: String,
+    variant: Variant,
     custom_working_dir: bool,
 }
 
@@ -39,6 +39,8 @@ pub fn check_parsed_with_workspace(
         let lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
+        let expanded = body.variant.remap(lines, &body.script);
+        let lines = expanded.as_ref().or(lines);
         let (mut definite, mut unknown) = judge(rel, &body, lines, workspace_user);
         findings.append(&mut definite);
         undecidable.append(&mut unknown);
@@ -67,17 +69,24 @@ fn bodies(action: bool, value: &Value) -> impl Iterator<Item = Body> + '_ {
     })
 }
 
+fn place(body: &Body) -> String {
+    if body.composite {
+        format!("composite step {}", body.step)
+    } else {
+        format!(
+            "job `{}` step {}{}",
+            body.target, body.step, body.variant.label
+        )
+    }
+}
+
 fn judge(
     rel: &str,
     body: &Body,
     located: Option<&StepRun>,
     workspace_user: bool,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-    let place = if body.composite {
-        format!("composite step {}", body.step)
-    } else {
-        format!("job `{}` step {}{}", body.target, body.step, body.variant)
-    };
+    let place = place(body);
     let (hits, mut unread) = publish_scan(&body.script);
     // The workspace scan already reports unresolved executable names when enabled.
     if !workspace_user && body.script.contains("${{") {
@@ -123,11 +132,7 @@ fn judge_workspace(
     body: &Body,
     located: Option<&StepRun>,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-    let place = if body.composite {
-        format!("composite step {}", body.step)
-    } else {
-        format!("job `{}` step {}{}", body.target, body.step, body.variant)
-    };
+    let place = place(body);
     let mut findings = Vec::new();
     let mut undecidable = Vec::new();
     for hit in workspace_hits(&body.script, body.custom_working_dir) {

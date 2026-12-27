@@ -4,15 +4,45 @@ use super::{
 };
 use crate::run_scripts::{run_scripts, RunScript};
 use crate::script_expressions::interpolated_expression_end;
+use crate::script_expressions::StepRun;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
+
+#[derive(Default)]
+pub(crate) struct Variant {
+    pub(crate) label: String,
+    // Each inserted newline continues the same source line as its interpolation.
+    inserted: Vec<usize>,
+}
+
+impl Variant {
+    pub(crate) fn remap(&self, step: Option<&StepRun>, script: &str) -> Option<StepRun> {
+        let step = step.filter(|_| !self.inserted.is_empty())?;
+        let lines = script
+            .lines()
+            .enumerate()
+            .map(|(index, _)| {
+                let original = index - self.inserted.partition_point(|line| *line <= index);
+                step.lines
+                    .get(original)
+                    .map(|(line, _)| (*line, String::new()))
+            })
+            .collect::<Option<_>>()?;
+        Some(StepRun {
+            job: step.job.clone(),
+            step: step.step,
+            item_line: step.item_line,
+            lines,
+        })
+    }
+}
 
 /// Only command policies consume expanded scripts. Other readers need the original
 /// expression text, and every reader uses the original job key for source locations.
 pub(crate) fn command_scripts(
     action: bool,
     value: &Value,
-) -> impl Iterator<Item = (RunScript, String)> + '_ {
+) -> impl Iterator<Item = (RunScript, Variant)> + '_ {
     run_scripts(action, value)
         .into_iter()
         .flat_map(move |body| {
@@ -25,7 +55,7 @@ pub(crate) fn command_scripts(
                 !body.composite && job.is_some_and(|job| expand(job, &body, &mut variants));
             if !complete {
                 // Let each policy apply its existing unanalyzable setting to unresolved commands.
-                variants.push((body, String::new()));
+                variants.push((body, Variant::default()));
             }
             variants
         })
@@ -48,7 +78,7 @@ fn segments(mut text: &str) -> Option<Vec<Segment<'_>>> {
     Some(parts)
 }
 
-fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, String)>) -> bool {
+fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) -> bool {
     let Some(parts) = segments(&body.script) else {
         return false;
     };
@@ -71,19 +101,23 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, String)>) -
     for row in expanded.rows {
         let mut script = String::new();
         let mut names = Vec::new();
+        let mut inserted = Vec::new();
+        let mut line = 0;
         for part in &parts {
             match part {
                 Segment::Literal(text) => {
                     if budget.examine(text.len()).is_err() {
                         return false;
                     }
+                    line += text.matches('\n').count();
                     script.push_str(text);
                 }
                 Segment::MatrixPath(path) => {
-                    let value = super::render::lookup_path(&row, path, &mut budget)
-                        .ok()
-                        .flatten()
-                        .and_then(scalar_string);
+                    let value = match super::render::lookup_path(&row, path, &mut budget) {
+                        Ok(Some(value)) => scalar_string(value),
+                        Ok(None) => Some("".into()),
+                        Err(_) => None,
+                    };
                     let Some(text) =
                         value.filter(|s| budget.examine(s.len() + 1).is_ok() && !s.contains("${{"))
                     else {
@@ -91,6 +125,10 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, String)>) -
                         names.clear();
                         break;
                     };
+                    for _ in text.matches('\n') {
+                        line += 1;
+                        inserted.push(line);
+                    }
                     script.push_str(&text);
                     names.push(format!("matrix.{}={text:?}", path.join(".")));
                 }
@@ -103,7 +141,10 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, String)>) -
                     script,
                     ..body.clone()
                 },
-                variant,
+                Variant {
+                    label: variant,
+                    inserted,
+                },
             ));
         }
     }

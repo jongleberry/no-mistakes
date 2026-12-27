@@ -123,3 +123,38 @@ gh api -f x=1 "$ " "$(echo x)"
         );
     }
 }
+
+#[test]
+fn expanded_steps_keep_source_locations_and_possible_exports() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/github-actions-run-command-policy/fixture/expanded-steps.yml"
+    ));
+    let value = serde_yaml::from_str(source).unwrap();
+    let path = ".github/workflows/build.yml";
+    let docker = crate::docker_host_ports::check_parsed(path, source, &value, false);
+    let lines = |hits: &[no_mistakes_rule_kernel::finding::RuleFinding]| {
+        hits.iter().map(|hit| hit.line).collect::<Vec<_>>()
+    };
+    assert_eq!(lines(&docker), [16, 17]);
+    let check = |policy| {
+        check_parsed(
+            path,
+            source,
+            false,
+            &value,
+            &compile_yaml(policy),
+            Unanalyzable::Advise,
+            None,
+        )
+    };
+    let flags = check("commands: [{command: [docker, run], requireArgs: [--rm]}]");
+    assert_eq!(lines(&flags.findings), [16, 17]);
+    let environment = check("commands: [{command: [docker, run], requireEnv: [TOKEN]}]");
+    assert!(
+        environment.findings.is_empty(),
+        "{:?}",
+        environment.findings
+    );
+    assert_eq!(lines(&environment.advisories), [16, 17]);
+}

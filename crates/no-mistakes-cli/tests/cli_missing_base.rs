@@ -60,7 +60,12 @@ fn lumora_plans_follow_possible_edges_until_the_child_settles_them() {
         assert_eq!(plan["warnings"][0]["type"], "tsconfig-invalid-extends");
         let mut forced = query.to_vec();
         forced.extend(["--tsconfig", "node.json"]);
-        assert_eq!(report(&forced, 0)["selected_tests"], json!([]));
+        // Node16 settles suffix lookup but the base can still enable JSON.
+        let node = report(&forced, 0);
+        assert_eq!(
+            node["selected_tests"].as_array().unwrap().is_empty(),
+            file == "shimmer.css.js"
+        );
         *forced.last_mut().unwrap() = "off.json";
         let off = report(&forced, 0);
         assert_eq!(
@@ -176,4 +181,26 @@ fn lumora_possible_suffix_prefers_literal_then_stripped() {
     );
     let graph = fixture_report("fragment", &["dependencies", "prism.ts", "--json"], 0);
     assert_eq!(graph["files"], json!([]));
+}
+
+#[test]
+fn lumora_missing_base_can_enable_json_with_fixed_node_resolution() {
+    assert_reader("fixed", "glow.json", &[], true);
+    let check = fixture_report("fixed", &["resolve-check", "prism.ts", "--json"], 0);
+    assert_eq!(check["imports"][0]["resolved"], "glow.json");
+    let graph = fixture_report("fixed", &["dependencies", "prism.ts", "--json"], 0);
+    assert_eq!(graph["files"], json!([]));
+}
+
+#[test]
+fn lumora_literal_suffix_can_precede_a_confirmed_stripped_asset() {
+    assert_reader("overlap", "ray.css#blue.css.js", &[], true);
+    assert_reader("overlap", "ray.css", &[], true);
+    let check = fixture_report("overlap", &["resolve-check", "prism.ts", "--json"], 0);
+    assert_eq!(check["imports"][0]["resolved"], "ray.css");
+    let graph = fixture_report("overlap", &["dependencies", "prism.ts", "--json"], 0);
+    assert_eq!(
+        graph["files"],
+        json!([{"path": "ray.css", "depth": 1, "via": ["asset"]}])
+    );
 }

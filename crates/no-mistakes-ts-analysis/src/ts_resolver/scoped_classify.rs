@@ -65,9 +65,20 @@ impl ScopedImportResolver<'_> {
             if self.possible_bundler(importing_file).is_some_and(|mode| mode.json) {
                 result.possible_target = json;
             }
-        } else if result.preferred_path().is_none() && is_relative_specifier(specifier)
+        } else if is_relative_specifier(specifier)
+            && (result.preferred_path().is_none()
+                || (specifier.contains('#') && !specifier.contains('?')))
             && self.possible_bundler(importing_file).is_some_and(|mode| mode.suffix)
         {
+            if let Some(confirmed) = result.preferred_path() {
+                // Bundler lookup tries the literal suffix before stripping '#'.
+                // Keep the ordinary target and avoid caching a speculative mode.
+                let mut possible = self.resolver_for(importing_file);
+                possible.bundler = true;
+                result.possible_target = possible.resolve_uncached(specifier, importing_file)
+                    .filter(|path| path != confirmed);
+                return result;
+            }
             result.possible_target = resolve_specifier_forms(specifier, |literal| {
                 let path = importing_file.with_file_name(literal);
                 ImportResolver::suffix_candidate(&path, &mut |file, _| {

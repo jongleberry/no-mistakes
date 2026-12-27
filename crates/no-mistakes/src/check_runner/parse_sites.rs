@@ -3,6 +3,7 @@
 //! diagnostics only when the line has a single distinct statement head.
 //! Without schema diagnostics, group raw SQL failures by start line.
 use no_mistakes::codebase::rules::{postgres_unanalyzable_schema::parse_gap, RuleFinding};
+use std::borrow::Cow;
 use std::collections::BTreeMap;
 
 #[derive(Default)]
@@ -24,9 +25,9 @@ impl<'a> Sites<'a> {
         sites
     }
 
-    pub(crate) fn get(&self, f: &'a RuleFinding) -> Option<(Option<&'a str>, &'a str)> {
+    pub(crate) fn get(&self, f: &'a RuleFinding) -> Option<(Option<&'a str>, Cow<'a, str>)> {
         if let Some((head, prefix)) = parse_gap(f) {
-            return Some((Some(head), prefix));
+            return Some((Some(head), Cow::Borrowed(prefix)));
         }
         let prefix = raw_prefix(f)?;
         let head = match self.heads.get(&(f.file.as_str(), f.line)) {
@@ -47,23 +48,22 @@ pub(crate) fn sql_file(f: &RuleFinding) -> bool {
 
 // Match only known parse failures. Other findings at the same position,
 // including unproven predicates and actual violations, remain independent.
-pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<&str> {
+pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<Cow<'_, str>> {
     // Advisory verdicts use the runner's native SQL translation, including
     // the UUID predicate rule whose target differs from native-sql-parse.
     if let Some(rest) = super::results::advisories::sql::unparsed_sql(&f.rule)
         .and_then(|text| f.message.strip_suffix(text))
     {
         let location = format!("{}:{}: ", f.file, f.line);
-        if let Some(prefix) = rest.strip_suffix(&location) {
-            return Some(prefix);
-        }
-        // Native advisory labels follow the location. Keep the formatter's
-        // application name and ordinal so separate applications stay distinct.
-        if let Some(label) = rest.strip_prefix(&location) {
+        // Application labels follow the location. Configured messages precede it.
+        if let Some((prefix, label)) = rest.rsplit_once(&location) {
+            if label.is_empty() {
+                return Some(Cow::Borrowed(prefix));
+            }
             if (label.starts_with("application \"") || label.starts_with("application #"))
                 && label.ends_with(": ")
             {
-                return Some(label);
+                return Some(Cow::Owned(format!("{prefix}{label}")));
             }
         }
     }
@@ -78,4 +78,5 @@ pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<&str> {
     };
     f.message
         .strip_suffix(&format!("{}:{}: {message}", f.file, f.line))
+        .map(Cow::Borrowed)
 }

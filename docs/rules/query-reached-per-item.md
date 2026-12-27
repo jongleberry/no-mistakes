@@ -1,4 +1,4 @@
-<!-- cspell:ignore hget -->
+<!-- cspell:ignore hget bytearray -->
 # `query-reached-per-item`
 
 ## Why and when

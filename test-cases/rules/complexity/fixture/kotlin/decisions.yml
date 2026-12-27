@@ -2,11 +2,11 @@ version: 2
 rules:
   - rule: complexity
     scope: repository
-    include: [Case.kt, Compact.kt, Broken.kt]
+    include: [Case.kt, Compact.kt, Broken.kt, Expression.kt]
     options:
       max: 20
       thresholds:
-        - paths: [Case.kt, Compact.kt, Broken.kt]
+        - paths: [Case.kt, Compact.kt, Broken.kt, Expression.kt]
           max: 1
       exceptions:
         - file: Case.kt

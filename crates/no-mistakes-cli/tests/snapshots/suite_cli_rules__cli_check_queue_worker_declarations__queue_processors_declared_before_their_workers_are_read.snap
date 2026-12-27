@@ -1,5 +1,6 @@
 ---
 source: crates/no-mistakes-cli/tests/cli_check_queue_worker_declarations.rs
+assertion_line: 18
 expression: "serde_json::to_string_pretty(&report).unwrap()"
 ---
 {
@@ -24,6 +25,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
     }
   ],
   "diagnostics": [
+    {
+      "severity": "warning",
+      "file": "src/class-after-processor.ts",
+      "line": 15,
+      "message": "cannot determine job dispatch in queue worker processor"
+    },
     {
       "severity": "warning",
       "file": "src/class-after-processor.ts",

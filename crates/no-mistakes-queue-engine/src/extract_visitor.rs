@@ -5,9 +5,9 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BinaryExpression, BlockStatement,
     CallExpression, CatchClause, Class, ComputedMemberExpression, ExportAllDeclaration,
     ExportDeclaration, ExportDefaultDeclaration, ExportFromDeclaration, ExportNamedDeclaration,
-    Function, FunctionBody, IdentifierReference, ImportDeclaration, NewExpression, Statement,
-    StaticBlock, StaticMemberExpression, SwitchStatement, ThrowStatement, VariableDeclaration,
-    VariableDeclarator,
+    Function, FunctionBody, IdentifierReference, ImportDeclaration, ImportExpression,
+    NewExpression, Statement, StaticBlock, StaticMemberExpression, SwitchStatement, ThrowStatement,
+    VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -17,6 +17,7 @@ use std::path::Path;
 
 mod bindings;
 mod enqueue_calls;
+pub(super) mod forwarding;
 mod helpers;
 mod import_reference;
 mod owners;
@@ -50,6 +51,7 @@ pub(super) struct QueueVisitor<'a> {
     pub queue_name_index: HashMap<String, usize>,
     pub wrapper_mutations: super::enqueue_wrapper::Mutations,
     pub wrapper_factories: super::enqueue_wrapper::Factories<'a>,
+    pub forwarding: FxHashMap<u32, forwarding::Forwarding>,
     pub enqueue_factories: HashMap<String, (usize, usize, Option<usize>)>,
     pub worker_factories: HashMap<String, (usize, usize)>,
     pub scheduler_factories: FxHashMap<SymbolId, usize>,
@@ -80,6 +82,11 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_import_declaration(self, import);
     }
 
+    fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
+        self.note_namespace_source(&import.source);
+        walk::walk_import_expression(self, import);
+    }
+
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
         super::extract_job_id::note_const(self, decl);
@@ -92,16 +99,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_throw_statement(self, stmt);
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        super::single_flight::note(self, call);
-        super::job_options::note_call(self, call);
-        self.note_wait_call(call);
-        super::extract_worker_rate_limit::note_call(self, call);
-        super::extract_job_id::note_call(self, call);
-        self.note_enqueue_call(call);
-        super::extract_factory::note_factory_call(self, call);
-        let wrapper_call = self.alloc(call);
-        super::enqueue_wrapper::note_call(self, wrapper_call);
-        self.note_job_handed_on(call);
+        self.note_call(call);
         walk::walk_call_expression(self, call);
     }
 
@@ -114,17 +112,14 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_worker_rate_limit::note_assignment(self, expr);
         walk::walk_assignment_expression(self, expr);
     }
-
     fn visit_export_named_declaration(&mut self, decl: &ExportNamedDeclaration<'a>) {
         super::extract_factory::note_export(self, decl);
         walk::walk_export_named_declaration(self, decl);
     }
-
     fn visit_export_from_declaration(&mut self, decl: &ExportFromDeclaration<'a>) {
         super::extract_factory::note_export_from(self, decl);
         walk::walk_export_from_declaration(self, decl);
     }
-
     fn visit_export_all_declaration(&mut self, decl: &ExportAllDeclaration<'a>) {
         super::extract_factory::note_export_all(self, decl);
         walk::walk_export_all_declaration(self, decl);
@@ -175,6 +170,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
 
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        self.note_factory_reference(id.name.as_str());
         super::extract_processor::visit_identifier(self, id);
     }
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {

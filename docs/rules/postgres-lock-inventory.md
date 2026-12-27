@@ -182,12 +182,12 @@ arity, so it leaves the query unresolved. Alternatives are multiplied only at
 that same-file boundary; a helper in another module keeps the unresolved
 reading for a conditional call shape it would have to multiply.
 
-A direct call of an imported function in those arguments is not fragment-shaped
-by itself. When the import resolves into the project, the inventory reads the
-export's visible returns: exact fragment text is read, a
-fragment-shaped return without the text leaves a gap, and returns with no
-fragment shape bind as scalar data. Calls from packages outside the
-configured SQL tag module keep the scalar reading they had. A fragment assigned
+A wrapper that passes an imported value to a same-file helper can hide a
+lock behind a placeholder. The inventory follows the argument into the
+helper. It reads fixed SQL from project calls and reports a gap for unread
+callables, unresolved local re-exports and calls that may forward a fragment.
+Imported literal constants bind as data. Calls to external packages outside
+the configured SQL tag module also bind as data. A fragment assigned
 through a destructuring default to an exported mutable binding is also a
 fragment export, so using it fails closed instead of disappearing from the
 inventory.

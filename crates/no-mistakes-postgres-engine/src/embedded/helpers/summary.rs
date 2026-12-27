@@ -68,10 +68,8 @@ pub enum SiteArg {
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
-    /// The result of an imported call settled as scalar data. A project
-    /// export's visible returns prove it has no fragment shape; a call outside
-    /// the configured tag module keeps the scalar reading imported code always
-    /// had. Unlike [`Self::Scalar`], this reading crosses the helper boundary.
+    /// Scalar data that can cross the helper boundary, including literal
+    /// exports and calls to external packages outside SQL tag modules.
     ProvenScalar,
     /// An identifier bound by an import, whose export the per-file walk cannot
     /// see. The completion resolves it against the exporting module: a proven

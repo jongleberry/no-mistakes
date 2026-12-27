@@ -56,7 +56,7 @@ fn note_function(
     if function.r#async || function.generator {
         visitor
             .function_return_fragments
-            .insert(id.name.to_string(), false);
+            .insert(id.name.to_string(), reassigned.contains(id.name.as_str()));
         return;
     }
     let fragment = reassigned.contains(id.name.as_str()) || body_fragment(visitor, body);
@@ -78,12 +78,7 @@ fn note_variables(
         };
         let body = match unwrap_ts_wrappers(init) {
             Expression::FunctionExpression(function)
-                if !function.r#async
-                    && !function.generator
-                    && function
-                        .id
-                        .as_ref()
-                        .is_none_or(|id| id.name.as_str() == ident.name.as_str()) =>
+                if !function.r#async && !function.generator =>
             {
                 function.body.as_ref().map(|body| Body::Statements(body))
             }
@@ -92,9 +87,10 @@ fn note_variables(
                 other => other.as_expression().map(Body::Expression),
             },
             Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
-                visitor
-                    .function_return_fragments
-                    .insert(ident.name.to_string(), false);
+                visitor.function_return_fragments.insert(
+                    ident.name.to_string(),
+                    reassigned.contains(ident.name.as_str()),
+                );
                 None
             }
             _ => None,

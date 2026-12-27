@@ -68,7 +68,8 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                     SiteArg::Fragment(FragmentArg(Box::new(sql)))
                 }
             }
-            _ => SiteArg::Scalar,
+            Some(_) => SiteArg::ProvenScalar,
+            None => SiteArg::Scalar,
         }
     }
 
@@ -127,5 +128,18 @@ pub(super) fn collapse_choices(arg: &SiteArg) -> SiteArg {
         ),
         SiteArg::Array(items) => SiteArg::Array(items.iter().map(collapse_choices).collect()),
         _ => arg.clone(),
+    }
+}
+
+pub(super) fn data(arg: &SiteArg) -> bool {
+    match arg {
+        SiteArg::Object(props) => props.iter().all(|(_, value)| data(value)),
+        SiteArg::Array(items) => items.iter().all(data),
+        SiteArg::ProvenScalar
+        | SiteArg::Literal(_)
+        | SiteArg::Bool(_)
+        | SiteArg::Null
+        | SiteArg::Undefined => true,
+        _ => false,
     }
 }

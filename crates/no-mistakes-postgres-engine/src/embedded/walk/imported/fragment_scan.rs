@@ -14,7 +14,7 @@ use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::{Declaration, Program, Statement};
 use oxc_span::GetSpan;
 
-pub(in crate::embedded::walk) use shape::{may_be_fragment, may_be_non_call_fragment};
+pub(in crate::embedded::walk) use shape::may_be_fragment;
 
 /// Records a fragment entry for every top-level declarator whose value is,
 /// holds or may be a fragment: a trusted tagged template, a call on the tag,

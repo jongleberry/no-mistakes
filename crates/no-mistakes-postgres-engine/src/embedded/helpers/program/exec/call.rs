@@ -16,7 +16,8 @@ fn site_arg(value: &Val, path: &Path, strict: bool) -> Option<SiteArg> {
         Val::Bool(value) => SiteArg::Bool(*value),
         Val::Null => SiteArg::Null,
         Val::Undef => SiteArg::Undefined,
-        Val::Unknown | Val::Scalar | Val::Num(_) | Val::ScalarArray => SiteArg::Scalar,
+        Val::Scalar | Val::Num(_) => SiteArg::ProvenScalar,
+        Val::Unknown | Val::ScalarArray => SiteArg::Scalar,
         Val::Plain => SiteArg::Plain,
         Val::Hidden(_) => SiteArg::Hidden,
         Val::Free => return None,
@@ -106,6 +107,18 @@ impl Machine<'_> {
         for (path, mut values) in self.eval_all(&exprs, path)? {
             for (value, expr) in values.iter_mut().zip(args) {
                 self.name_list(expr, value, &path);
+            }
+            if !statement
+                && self.callees.external_scalar(name)
+                && values.iter().all(|v| {
+                    matches!(
+                        v,
+                        Val::Free | Val::Scalar | Val::Str(_) | Val::Num(_) | Val::Bool(_)
+                    )
+                })
+            {
+                out.push((path, Val::Scalar));
+                continue;
             }
             match self.call_with(name, &values, &path, statement, mark) {
                 Some(done) => out.extend(done),

@@ -46,6 +46,7 @@ fn record_specifier(
                 return;
             }
             let local = named.local.name.as_str();
+            shadows.bindings.insert(local.to_owned());
             let imported = no_mistakes_ts_facts::ast::module_export_name(&named.imported);
             let mut member = false;
             for path in
@@ -76,6 +77,7 @@ fn record_specifier(
         }
         ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
             let local = default.local.name.as_str();
+            shadows.bindings.insert(local.to_owned());
             if trusted {
                 shadows.imported.insert_template_strings(local.to_string());
                 return;
@@ -83,6 +85,8 @@ fn record_specifier(
             shadow_sql_local(local, shadows);
         }
         ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => {
+            // The namespace is a module object. Its individual members
+            // follow the separate namespace constant lookup.
             let local = namespace.local.name.as_str();
             shadows
                 .imported

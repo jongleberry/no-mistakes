@@ -92,6 +92,11 @@ pub trait Callees {
     /// `strict` is the caller's (see [`run`]).
     fn call(&mut self, name: &str, args: &[SiteArg], strict: bool) -> Callee;
 
+    /// Whether the callee is imported from an external, non-tag package.
+    fn external_scalar(&mut self, _name: &str) -> bool {
+        false
+    }
+
     /// Whether `name` is a scalar constant of the module, such as an imported
     /// number or text. What the module proves a fragment stays unbound; a
     /// proven scalar binds, and so does a name the module cannot resolve, the

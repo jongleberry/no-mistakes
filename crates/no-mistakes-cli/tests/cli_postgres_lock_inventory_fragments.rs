@@ -238,6 +238,19 @@ fn same_file_fragment_args_check_output_is_reviewed() {
 }
 
 #[test]
+fn helper_argument_matrix_check_output_is_reviewed() {
+    let root = fixture("helper-argument-matrix");
+    assert_saved_fixture(
+        "helper_argument_matrix",
+        &[(
+            "helper-argument-matrix",
+            root.clone(),
+            root.join(".no-mistakes.yml"),
+        )],
+    );
+}
+
+#[test]
 fn an_imported_constant_in_a_template_hole_is_read_or_unresolved() {
     let root = fixture("imported-constant-holes");
     assert_marked(

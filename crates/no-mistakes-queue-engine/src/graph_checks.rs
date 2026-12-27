@@ -22,14 +22,35 @@ pub(super) fn index_producers(
         })
 }
 
-pub(super) fn index_workers(workers: &[InternalWorker]) -> HashMap<JobKey, Vec<&InternalWorker>> {
-    workers
-        .iter()
-        .flat_map(InternalWorker::job_keys)
-        .fold(HashMap::new(), |mut map, worker| {
-            map.entry(worker.0).or_default().push(worker.1);
-            map
-        })
+pub(super) fn index_workers<'a, 'b>(
+    workers: &'a [InternalWorker],
+    jobs: impl Iterator<Item = &'b JobKey>,
+    facts: &HashMap<std::path::PathBuf, crate::extract::FileFacts>,
+) -> HashMap<JobKey, Vec<&'a InternalWorker>> {
+    let mut index = HashMap::<_, Vec<_>>::new();
+    for (job, worker) in workers.iter().flat_map(InternalWorker::job_keys) {
+        index.entry(job).or_default().push(worker);
+    }
+    // A resolved processor with no dispatch accepts the queue's jobs. A
+    // wildcard alone can also mean unreadable dispatch, so it is insufficient.
+    let mut by_queue = HashMap::<_, Vec<_>>::new();
+    for worker in workers {
+        let (Some(queue), Some(file)) = (&worker.queue, &worker.site.processor_file) else {
+            continue;
+        };
+        if worker.site.jobs.is_empty() && !facts[file].referenced_jobs_dynamic {
+            by_queue.entry(queue).or_default().push(worker);
+        }
+    }
+    for job in jobs {
+        if let Some(processors) = by_queue.get(&queue_key(job)) {
+            index
+                .entry(job.clone())
+                .or_default()
+                .extend(processors.iter().copied());
+        }
+    }
+    index
 }
 
 pub(super) fn queue_key(job: &JobKey) -> QueueKey {

@@ -1,0 +1,7 @@
+projects:
+  mill:
+    type: server
+    root: .
+    queues:
+      enqueues: ["loom.ts"]
+      workers: ["dye.ts", "vat.ts"]

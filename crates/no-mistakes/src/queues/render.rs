@@ -59,7 +59,8 @@ fn print_edge_paths(edges: &[Edge]) {
     }
 }
 
-pub(super) fn print_unmatched_globs_stderr(report: &PreparedProjectReport) {
+pub(super) fn print_graph_warnings(report: &PreparedProjectReport) {
+    print_diagnostics_stderr(&report.report().diagnostics, true);
     for warning in report.unmatched_glob_warnings() {
         no_mistakes::diagnostics::print_stderr(format_args!("{warning}"));
     }

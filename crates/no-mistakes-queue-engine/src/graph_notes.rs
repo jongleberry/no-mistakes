@@ -80,11 +80,18 @@ fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagn
 }
 
 fn unresolved_worker(root: &Path, worker: &InternalWorker) -> Option<Diagnostic> {
-    worker.queue.is_none().then(|| Diagnostic {
+    let message = if worker.queue.is_none() {
+        "dynamic or unresolved queue worker"
+    } else if worker.site.processor_specifier.is_some() && worker.site.processor_file.is_none() {
+        "cannot resolve queue worker processor"
+    } else {
+        return None;
+    };
+    Some(Diagnostic {
         kind: DiagnosticKind::AnalysisNote,
         severity: Severity::Warning,
         file: relative_string(root, &worker.site.file),
         line: worker.site.line,
-        message: "dynamic or unresolved queue worker".to_string(),
+        message: message.to_string(),
     })
 }

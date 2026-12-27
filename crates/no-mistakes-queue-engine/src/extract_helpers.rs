@@ -46,6 +46,19 @@ pub(super) fn processor_specifier(
     expr: &Expression<'_>,
     namespace_imports: &HashMap<String, String>,
 ) -> Option<String> {
+    if let Expression::TemplateLiteral(template) = expr.get_inner_expression() {
+        let [base] = template.expressions.as_slice() else {
+            return None;
+        };
+        let [start, end] = template.quasis.as_slice() else {
+            return None;
+        };
+        if base.is_specific_id("__dirname") && start.value.raw.is_empty() {
+            let path = end.value.cooked.as_ref()?.as_str()?.strip_prefix('/')?;
+            return Some(format!("./{path}"));
+        }
+        return None;
+    }
     let mut root = expr.get_inner_expression();
     while let Expression::StaticMemberExpression(member) = root {
         root = member.object.get_inner_expression();

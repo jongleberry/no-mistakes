@@ -296,3 +296,27 @@ fn a_test_that_passes_a_queue_to_a_helper_stays_in_the_plan() {
     let selected: Vec<_> = tests.iter().map(|test| &test["test_file"]).collect();
     assert_eq!(selected, ["tests/e2e/welcome.spec.ts"]);
 }
+
+#[test]
+fn queue_processor_path_links_only_the_resolved_processor() {
+    let root = fixture("queue-processor-path");
+    for query in [
+        vec!["edges"],
+        vec!["related", "loom.ts", "--direction", "deps"],
+    ] {
+        let mut args = vec!["queues"];
+        args.extend(query);
+        args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(output.status.success());
+        let edges = json(&output);
+        assert_eq!(edges.as_array().unwrap().len(), 2);
+        assert!(edges
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|edge| edge["kind"] == "queue-worker" && edge["to"] == "vat.ts"));
+        assert!(String::from_utf8_lossy(&output.stderr)
+            .contains("cannot resolve queue worker processor"));
+    }
+}

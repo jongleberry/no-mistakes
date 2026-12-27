@@ -25,3 +25,7 @@ worker file in `workers`, when those keys are set. See
 A glob that matches no file gives a warning on stderr with its file and line. The
 Node API returns only the rows: read `empty-glob` in the `check` list of
 `queues()`.
+
+For a file processor such as `` `${__dirname}/vat.js` ``, include its source
+in the analyzed project. Check stderr for an unresolved processor before
+treating a missing worker as evidence that the queue has no consumer.

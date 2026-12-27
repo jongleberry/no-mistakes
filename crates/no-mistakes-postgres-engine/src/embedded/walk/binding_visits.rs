@@ -70,6 +70,12 @@ impl<'a> ScopeVisitor<'a> {
         &mut self,
         declaration: &oxc_ast::ast::VariableDeclarator<'a>,
     ) {
+        // The exemption checkpoint belongs before every hook that may
+        // register one: the spans are consumed by the initializer's own
+        // walk inside this declarator, so nothing a hook records here may
+        // outlive it — what survives scans every later reference forever.
+        let literal_reads = self.literal_objects.read_spans.len();
+        let member_reads = self.literal_objects.member_uses.len();
         super::imported::args::holders::note_visited_holder(self, declaration);
         super::stable_binds::remember_const(self, declaration);
         let tracked_closed = matches!(&declaration.id,ast::BindingPattern::BindingIdentifier(name) if self.literal_objects.closed.has(&self.scopes,name.name.as_str()));
@@ -94,8 +100,6 @@ impl<'a> ScopeVisitor<'a> {
                 self.allow_builder_value(init);
             }
         }
-        let literal_reads = self.literal_objects.read_spans.len();
-        let member_reads = self.literal_objects.member_uses.len();
         if self.declaring_const && tracked_closed {
             if let Some(init) = &declaration.init {
                 self.exempt_closed_const_alias(init);

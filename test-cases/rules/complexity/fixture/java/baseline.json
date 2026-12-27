@@ -1,4 +1,9 @@
 {
   "version": 1,
-  "entries": [{ "file": "Pricing.java", "symbol": "Pricing::fee", "max": 4 }]
+  "entries": [
+    { "file": "Pricing.java", "symbol": "Pricing::fee", "max": 4 },
+    { "file": "Case.java", "symbol": "Case::Case", "max": 2 },
+    { "file": "Case.java", "symbol": "Case::price", "max": 4 },
+    { "file": "Case.java", "symbol": "Case::price::<closure>", "max": 2 }
+  ]
 }

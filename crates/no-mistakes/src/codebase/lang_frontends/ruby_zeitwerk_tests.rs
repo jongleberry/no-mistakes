@@ -17,6 +17,10 @@ fn underscore_splits_camel_case() {
 fn autoload_paths_start_below_each_app_directory() {
     assert_eq!(app_relative("app/models/admin/user"), Some("admin/user"));
     assert_eq!(app_relative("app/services/user"), Some("user"));
+    assert_eq!(
+        app_relative("app/controllers/concerns/admin/logging"),
+        Some("admin/logging")
+    );
     assert_eq!(app_relative("lib/app/models/user"), None);
     assert_eq!(app_relative("app/user"), None);
 }

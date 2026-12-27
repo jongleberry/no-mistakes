@@ -36,15 +36,8 @@ fn parse_ruby_file(
     source: &str,
 ) -> (LangFileFacts, (PathBuf, zeitwerk::Reads)) {
     let text = strip_comments_keep_strings(source);
-    let mut reads = zeitwerk::Reads::new();
-    let code = super::syntax_mask::ruby(source, |node| {
-        if let Some(name) = static_const(source, node) {
-            reads
-                .entry(name.to_owned())
-                .or_default()
-                .insert(zeitwerk::nesting(source, node));
-        }
-    });
+    let mut reads = zeitwerk::Reads::default();
+    let code = super::syntax_mask::ruby(source, |node| reads.record(source, node));
 
     let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
@@ -57,7 +50,7 @@ fn parse_ruby_file(
         imports: extract_requires(&text, path, roots),
         declarations,
         declaration_lines,
-        references: reads.keys().cloned().collect(),
+        references: reads.names.keys().cloned().collect(),
         route_handlers: http::extract_routes(&text),
         routes: Vec::new(),
         http_calls: super::http_clients::extract_ruby(&text),

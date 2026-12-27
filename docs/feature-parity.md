@@ -1233,7 +1233,8 @@ Sidekiq extractors.
 | Lockfile         | npm-family          | `Gemfile.lock` specs (`lockfile diff`)                                                                    |
 
 Zeitwerk inference uses the innermost configured app. Each direct child
-directory of `app/` is an autoload root. A spec using `Price` can therefore
+directory of `app/` and its `concerns` subdirectory are autoload roots.
+A spec using `Price` can therefore
 trace to `app/models/price.rb` alongside a spec that requires it explicitly.
 The path heuristic does not model custom inflections or autoload roots.
 Dynamic `constantize`,

@@ -91,7 +91,7 @@ fn test_plan_rails_selects_minitest_and_rspec() {
 }
 
 #[test]
-fn rails_qualified_constants_respect_lexical_and_absolute_scope() {
+fn rails_qualified_constants_respect_scope_and_autoload_roots() {
     let root = fixture("rails-relative");
     for (changed, expected) in [
         (
@@ -102,6 +102,15 @@ fn rails_qualified_constants_respect_lexical_and_absolute_scope() {
             "app/models/billing/price.rb",
             "spec/models/absolute_spec.rb",
         ),
+        (
+            "app/models/concerns/admin/billing/priced.rb",
+            "spec/models/concern_spec.rb",
+        ),
+        (
+            "app/models/invoice/taxes/rate.rb",
+            "spec/models/regional_spec.rb",
+        ),
+        ("app/models/taxes/rate.rb", "spec/models/taxes_spec.rb"),
     ] {
         let result = plan("rails", &root, changed);
         assert_eq!(result["fallback_triggered"], false, "{result}");

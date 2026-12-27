@@ -1206,7 +1206,10 @@ autoload path `app/*/price.rb` in the referencing file's configured app.
 Inside `module Admin`, a bare `Price` looks for `app/*/admin/price.rb`
 first. The same file matches `Admin::Price`, including a class reopening
 with `class Admin::Price`. Relative names such as `Billing::Price` also
-search the enclosing modules first. A leading `::` starts at the top level.
+search the enclosing modules first. A class can also inherit constants
+from a statically named superclass. A leading `::` starts at the top level.
+A `concerns` folder under `app/models` or `app/controllers` is an autoload
+root, so its name adds no namespace.
 A matching filename in another app or text such as `"a Price"` provides no evidence.
 
 A `go-ref` edge stays in the file's own package or leads to a package that an

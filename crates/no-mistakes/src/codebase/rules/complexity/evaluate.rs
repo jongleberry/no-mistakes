@@ -24,7 +24,6 @@ use no_mistakes_rules_quality::complexity::{
 use rayon::prelude::*;
 use rust_input::rust_input;
 use std::path::{Path, PathBuf};
-
 #[doc(hidden)]
 pub fn diagnostics_with_files(
     root: &Path,
@@ -54,6 +53,7 @@ pub fn diagnostics_prepared(
         session,
         defer_suppression,
         |mut app| {
+            app.target_files.retain(|path| !sources.listed(path));
             app.options.config = config_entries(&normalized_root, config, sources, app.rule);
             let baseline_file = app.options.baseline_file.as_deref();
             app.options.baseline_rows = baseline_rows(&normalized_root, baseline_file, sources);
@@ -106,7 +106,7 @@ fn check_application(
         sources,
     )?;
     let path = |rel: &str| crate::config::resolve(root, Path::new(rel));
-    let in_scope = |rel: &str| app.filter.is_match(&path(rel));
+    let in_scope = |rel: &str| app.filter.is_match(&path(rel)) && !sources.listed(&path(rel));
     let request = EvaluateRequest {
         files: &inputs,
         options: &app.options,
@@ -150,16 +150,16 @@ fn collect_single_file(
         let Some(file_facts) = facts.and_then(|facts| facts.ts.get(path)) else {
             bail!("{RULE_ID}: missing prepared facts for {file}");
         };
-        if file_facts.parse_error.is_some() {
+        if let Some(reason) = &file_facts.parse_error {
+            let mut finding =
+                unanalyzable_source(root, path, RULE_ID, "failed to parse TS/JS source");
+            if SourceStore::is_skip_reason(reason) {
+                finding.message = format!("cannot verify {RULE_ID}: {reason}");
+            }
             return Ok(FileComplexityInput {
                 file,
                 functions: Vec::new(),
-                unanalyzable: vec![unanalyzable_source(
-                    root,
-                    path,
-                    RULE_ID,
-                    "failed to parse TS/JS source",
-                )],
+                unanalyzable: vec![finding],
             });
         }
         let collected = if count_optional_chaining {
@@ -176,7 +176,13 @@ fn collect_single_file(
             unanalyzable: Vec::new(),
         });
     }
-    let source = match sources.read_path(path) {
+    let ext = path.extension().and_then(|e| e.to_str());
+    let read = if matches!(ext, Some("py" | "php" | "rb" | "java" | "kt" | "kts")) {
+        crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
+    } else {
+        sources.read_path(path)
+    };
+    let source = match read {
         Ok(source) => source,
         Err(error) => {
             return Ok(FileComplexityInput {

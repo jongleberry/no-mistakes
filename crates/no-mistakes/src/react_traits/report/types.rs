@@ -90,6 +90,7 @@ pub struct ReactSuppressionTarget {
 #[derive(Default, Deserialize)]
 #[serde(rename_all = "camelCase", default)]
 pub(crate) struct RootConfig {
+    pub(crate) filesystem: crate::config::v2::schema::FilesystemConfig,
     pub(crate) frontend_root: Option<String>,
     pub(crate) assert_no_fetch: Option<bool>,
     pub(crate) react_traits: Option<FileConfig>,

@@ -81,3 +81,25 @@ and `ast-grep-ignore-freshness`, use the snapshot's tracked-only inventory
 inside a Git worktree, including tracked files under source skip directories.
 Outside Git, they use the
 ignore-aware visible inventory as a fallback.
+
+## Skip source contents
+
+```yaml
+filesystem:
+  skipFiles: ["public/legacy.js", "assets/**/*.bundle.js"]
+  maxFileSize: 1000000
+  skipMinified: false
+```
+
+- `skipFiles` defaults to an empty list. Match paths relative to the request
+  root. A single `*` stays within one directory and `**` crosses directories.
+- `maxFileSize` counts bytes in JS, JSX, MJS, CJS, TS, TSX, MTS and CTS.
+  Files exactly at the limit are analyzed. Set it to `0` to disable the limit.
+- Set `skipMinified` to `true` to omit `.min.js`, `.min.mjs` and `.min.cjs`
+  and JavaScript with fewer than eight newlines in a full first 8 KiB.
+  The line test never applies to TypeScript.
+
+Imports still resolve and changes can select tests. Missing evidence can make
+a report partial. Check its unreadable files before trusting an empty answer.
+Raise the limit, disable minified detection or remove the matching pattern
+to analyze the contents.

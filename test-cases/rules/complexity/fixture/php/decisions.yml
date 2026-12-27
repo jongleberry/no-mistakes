@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/decisions.php"]
+    options:
+      max: 30
+      thresholds:
+        - paths: ["src/**"]
+          max: 1

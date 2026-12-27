@@ -1080,9 +1080,15 @@ count as the app.
 could not be linked statically. It includes the call's file, line, and reason
 even when another spec reaches the changed backend through a static call.
 
-`playwright-navigation-unresolved` identifies a `goto` call that a discovered spec
+`playwright-navigation-unresolved` can point to a suite `.use()` call when the
+planner cannot tell whether imported settings change the page or base URL
+for a relative visit. Every discovered spec with this uncertainty gets a
+warning, even when selected and regardless of the changed files. Use a
+statically bound Playwright test object and literal options.
+
+The same warning can identify a `goto` call that a discovered spec
 reaches, directly or through a page object, fixture or helper, with a URL that
-static code does not define, or defines only in part. The plan reports it only when
+static code does not define, or defines only in part. The plan reports this URL warning only when
 a page the call can open uses a changed file and the plan does not select the spec.
 The message names up to three specs. Fix the call, or run the named specs too:
 

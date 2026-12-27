@@ -1,0 +1,8 @@
+filesystem:
+  skipFiles: ["vendor/*.ts"]
+  maxFileSize: 80
+  skipMinified: true
+rules:
+  - rule: complexity
+    scope: repository
+    options: {max: 4}

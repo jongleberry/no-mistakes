@@ -21,13 +21,13 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), C# and Swift (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and Swift
-complexity against LCOV line coverage in CLI and async Node check reports.
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Go and Python
+complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
 JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
@@ -319,15 +319,16 @@ command. See [test-no-skips](eslint-rules/test-no-skips.md).
 
 The opt-in CLI and Node check [`test-no-duplicate-bodies`](rules/test-no-duplicate-bodies.md)
 finds identical test bodies and same-suite statement prefixes in selected
-JavaScript, TypeScript, Rust, C#, Swift, and Go test files. It recognizes direct
+JavaScript, TypeScript, Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files. It recognizes direct
 registrations from Vitest, Jest, Playwright, Node’s test runner, Rust `#[test]`,
-xUnit/NUnit/MSTest, Swift Testing/XCTest, and Go `testing.T`.
+xUnit/NUnit/MSTest, Swift Testing/XCTest, Go `testing.T`, pytest, unittest, PHPUnit,
+RSpec, and JUnit.
 
 Portable native test lint checks also run through CLI `check`, async Node
 `check()`, and `analyzeProject()`:
 
 - [`test-no-skips`](rules/test-no-skips.md) reports skip/ignore/disable
-  directives in explicitly selected Rust, C#, Swift, and Go test files.
+  directives in explicitly selected Rust, C#, Swift, Go, Python, PHP, Ruby, Java, and Kotlin test files.
 - [`test-no-live-repository-scan`](rules/test-no-live-repository-scan.md) adds
   `language: go`, `language: csharp`, and `language: swift` alongside `rust`
   and `typescript`.
@@ -997,7 +998,10 @@ path(prefix + "/users/", views.user_list)
 
 A shared `unittest.TestCase` with only setup or teardown code contributes
 dependencies to its users without producing an empty pytest command. Test
-methods, `runTest` and potential inherited tests keep a file in the plan.
+methods, including an assigned or inherited `runTest`, keep the case in the
+plan. A helper containing only a plain zero-argument `runTest` function
+or its direct import has no command. A re-export can expose a case under
+the same name, so an uncertain provider keeps the command.
 An empty subclass of an imported helper can also be excluded when the base
 defines no tests and supplies none through its own bases.
 

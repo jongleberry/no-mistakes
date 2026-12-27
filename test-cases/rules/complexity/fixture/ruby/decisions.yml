@@ -1,0 +1,14 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/decisions.rb"]
+    options:
+      max: 30
+      thresholds:
+        - paths: ["src/**"]
+          max: 1
+  - rule: crap
+    scope: repository
+    include: ["src/callback.rb"]
+    options: { max: 4, lcovFiles: [coverage.lcov] }

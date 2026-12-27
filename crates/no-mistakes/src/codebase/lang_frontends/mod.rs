@@ -7,6 +7,7 @@ pub(crate) mod django_routes;
 mod elixir;
 mod facts;
 mod go;
+pub(crate) use go::folder_import_path as go_folder_import_path;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
 mod http_clients;
@@ -89,6 +90,7 @@ pub(crate) use cli::{
     queue_globs_from_v2, QueueGlobMatchers,
 };
 pub(crate) use correspondence_facts::CorrespondenceFacts;
+pub(crate) use correspondence_symbols::phpunit_classes;
 pub(crate) use dart::{collect_dart_facts, extract_http_call_facts};
 pub(crate) use elixir::collect_elixir_facts;
 pub(crate) use facts::{

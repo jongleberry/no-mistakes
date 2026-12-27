@@ -162,6 +162,8 @@ fn language_worker(root: &Path, path: &Path, job: &str, cluster: Option<&str>) -
             queue_name: Some(cluster.unwrap_or(DEFAULT_CLUSTER).to_string()),
             queue_name_import: None,
             jobs: vec![topic_identity(cluster, job)],
+            job_imports: Vec::new(),
+            dynamic_dispatch: false,
             processor_specifier: None,
             processor_file: None,
             sweep_calls: Vec::new(),

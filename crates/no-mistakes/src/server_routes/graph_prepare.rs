@@ -55,6 +55,9 @@ pub fn prepare_analysis_with_config(
             &sources,
         );
     crate::invocation::check_timeout()?;
+    for warning in sources.automatic_skip_warnings(&root) {
+        crate::diagnostics::print_stderr(format_args!("warning: routes may be incomplete: {warning}"));
+    }
     let client_relationships =
         PreparedClientRelationships::new(&source_files, &tsconfig, &session);
     Ok(PreparedServerAnalysis {

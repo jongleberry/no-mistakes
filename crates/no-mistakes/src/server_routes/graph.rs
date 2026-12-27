@@ -111,11 +111,14 @@ fn analyze_project_with_prepared_inner<T>(
             .as_ref()
             .is_some_and(|filter| filter.is_match(root, path));
         if matches_config && !is_test {
-            if let Some(routes) = prepared
-                .facts
-                .get(path)
-                .and_then(|facts| facts.server_routes.as_ref())
-            {
+            let Some(source) = prepared.facts.get(path) else {
+                continue;
+            };
+            if let Some(message) = &source.operational_error {
+                let mut failed = FileFacts::default();
+                failed.diagnostics.push((1, message.clone()));
+                facts.insert(path.clone(), failed);
+            } else if let Some(routes) = &source.server_routes {
                 if matches_cli {
                     facts.insert(path.clone(), routes.clone());
                 } else if autoload::is_index(path)

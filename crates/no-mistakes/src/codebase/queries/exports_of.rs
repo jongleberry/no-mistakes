@@ -175,6 +175,9 @@ fn compute_with_config(
 
 pub fn run(args: ExportsOfArgs) -> Result<ExitCode> {
     let report = compute_with_config(&args, None)?;
+    if let Some(diagnostics) = &report.diagnostics {
+        diagnostics.warn_source_skips();
+    }
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let mut out = io::stdout().lock();
     render(&report, format, &mut out)?;

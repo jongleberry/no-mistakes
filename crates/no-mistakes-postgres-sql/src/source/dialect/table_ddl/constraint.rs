@@ -58,6 +58,14 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Result<TableConstraint, ParserEr
     if parser.parse_keywords(&[K::FOREIGN, K::KEY]) {
         return foreign_key(parser, name);
     }
+    index_constraint(parser, name, false)
+}
+
+pub(super) fn index_constraint(
+    parser: &mut Parser<'_>,
+    name: Option<Ident>,
+    inline: bool,
+) -> Result<TableConstraint, ParserError> {
     let unique = parser.parse_keyword(K::UNIQUE);
     if !unique {
         parser.expect_keywords(&[K::PRIMARY, K::KEY])?;
@@ -73,13 +81,21 @@ pub(super) fn parse(parser: &mut Parser<'_>) -> Result<TableConstraint, ParserEr
     } else {
         NullsDistinctOption::None
     };
-    parser.expect_token(&Token::LParen)?;
-    let mut columns = vec![parser.parse_identifier()?.into()];
-    while parser.consume_token(&Token::Comma) {
-        columns.push(parser.parse_identifier()?.into());
-    }
-    let _ = parser.parse_keywords(&[K::WITHOUT, K::OVERLAPS]);
-    parser.expect_token(&Token::RParen)?;
+    let columns = if inline {
+        if !parser.peek_keyword(K::INCLUDE) {
+            return parser.expected("INCLUDE", parser.peek_token());
+        }
+        Vec::new()
+    } else {
+        parser.expect_token(&Token::LParen)?;
+        let mut columns = vec![parser.parse_identifier()?.into()];
+        while parser.consume_token(&Token::Comma) {
+            columns.push(parser.parse_identifier()?.into());
+        }
+        let _ = parser.parse_keywords(&[K::WITHOUT, K::OVERLAPS]);
+        parser.expect_token(&Token::RParen)?;
+        columns
+    };
     let include = parser.parse_optional_include_columns()?;
     index_options(parser)?;
     let characteristics = parser.parse_constraint_characteristics()?;

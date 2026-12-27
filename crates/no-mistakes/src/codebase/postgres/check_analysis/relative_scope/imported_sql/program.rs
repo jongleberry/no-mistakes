@@ -153,7 +153,7 @@ impl<'a, R: FnMut(&str, &Path) -> Option<PathBuf>> Shared<'a, R> {
                 SiteKind::Sql => hole_text(outcome, builder, site.value_used)?,
                 // A constant hole runs no program: the lookup above fills it or fails.
                 SiteKind::ConstantHole | SiteKind::ConstantRelationHole => return None,
-                _ => clause_text(outcome)?,
+                _ => clause_text(outcome, site.kind)?,
             };
             if !texts.contains(&text) {
                 texts.push(text);

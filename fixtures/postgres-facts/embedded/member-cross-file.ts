@@ -1,0 +1,11 @@
+import { sql as tag } from "@example/db";
+tag.unsafe = replacement;
+tag.tools = other;
+const alias = tag;
+alias.nested.raw = replacement;
+tag.dynamic[key] = replacement;
+export const direct = tag.unsafe`SELECT 1`;
+export const parent = tag.tools.sql`SELECT 2`;
+export const viaAlias = tag.nested.raw`SELECT 3`;
+export const computed = tag.dynamic.sql`SELECT 4`;
+export const stable = tag.nested.stable`SELECT 5`;

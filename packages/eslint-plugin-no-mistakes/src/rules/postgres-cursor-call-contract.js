@@ -68,7 +68,10 @@ module.exports = rule(
               required: ["module", "name"],
               properties: {
                 module: { type: "string" },
-                name: { type: "string" },
+                name: {
+                  type: "string",
+                  description: "Exact named export or dotted member path such as sql.unsafe",
+                },
               },
             },
           },

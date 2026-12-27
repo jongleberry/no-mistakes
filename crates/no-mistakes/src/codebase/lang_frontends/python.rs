@@ -38,14 +38,12 @@ pub(crate) fn collect_python_facts(
     let absolute = dashmap::DashSet::new();
     let mut facts = collect_files_parallel(files, language, sources, |path, source| {
         let tree = super::pytest::parse(path, source, sources, &parse_gaps);
-        let mut monkeypatch = Default::default();
-        if let Some(mut parsed) =
-            super::pytest::extract(path, source, sources, &layout, tree.as_deref())
-        {
-            monkeypatch = std::mem::take(&mut parsed.monkeypatch);
-            fixtures.insert(path.to_owned(), parsed);
-        }
-        let (mut file, names, scope) = parse_python_file(
+        let mut parsed = super::pytest::extract(path, source, sources, &layout, tree.as_deref());
+        let monkeypatch = parsed
+            .as_mut()
+            .map(|p| std::mem::take(&mut p.monkeypatch))
+            .unwrap_or_default();
+        let (mut file, mut names, scope) = parse_python_file(
             root,
             path,
             &roots,
@@ -54,6 +52,13 @@ pub(crate) fn collect_python_facts(
             tree.as_deref(),
             monkeypatch,
         );
+        if let Some(parsed) = parsed {
+            // Pytest imports these absolute names through the same roots as
+            // explicit imports, including src layouts and namespace packages.
+            file.imports.extend(parsed.plugins.iter().cloned());
+            names.extend(parsed.plugins.iter().cloned());
+            fixtures.insert(path.to_owned(), parsed);
+        }
         if let Some(tree) = tree.as_deref() {
             (file.runtime_files, file.runtime_links) =
                 reads::extract(path, tree, sources.inventory());
@@ -85,7 +90,13 @@ pub(crate) fn collect_python_facts(
     }
     let bindings = bindings.into_iter().collect();
     let (modules, mut gaps) = roots::resolve(
-        root, all_files, &roots, packages, &absolute, &bindings, &mut facts,
+        root,
+        all_files,
+        (&roots, packages),
+        &absolute,
+        &bindings,
+        &mut facts,
+        &sources.inventory().paths(),
     );
     names::link(&mut facts, &bindings, &modules, &mut gaps);
     gaps.extend(std::collections::BTreeMap::from_iter(parse_gaps));

@@ -4,6 +4,7 @@ mod conftest;
 mod loose;
 pub(crate) mod names;
 mod parameters;
+mod plugins;
 mod reader;
 mod resolve;
 mod shared;
@@ -31,6 +32,7 @@ enum Kind {
 pub(super) struct Fixtures {
     /// Function offsets that can receive the monkeypatch fixture.
     pub(super) monkeypatch: BTreeSet<u32>,
+    pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,
@@ -118,7 +120,7 @@ pub(super) fn extract(
     let planned = conftest || named || in_tests;
     let hooks = source.contains("def pytest_");
     let loader = source.contains("FileSystemLoader");
-    let pytest = planned || has_pytest_markers(source);
+    let pytest = planned || has_pytest_markers(source) || source.contains("pytest_plugins");
     if !pytest && !loader {
         return None;
     }
@@ -137,6 +139,9 @@ pub(super) fn extract(
     };
     let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
+    if source.contains("pytest_plugins") {
+        facts.plugins = plugins::declared(module);
+    }
     if loader {
         facts.templates = templates::directories(path, module);
     }

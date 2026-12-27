@@ -11,6 +11,8 @@ use std::path::{Path, PathBuf};
 
 #[path = "python_root_gaps.rs"]
 mod gaps;
+#[path = "python_initializers.rs"]
+mod initializers;
 use gaps::{ambiguous, missing_root, module_files, unconfigured, Holders};
 
 struct Package {
@@ -24,11 +26,11 @@ struct Package {
 pub(super) fn resolve(
     root: &Path,
     all_files: &[PathBuf],
-    roots: &[PathBuf],
-    names: &[String],
+    (roots, names): (&[PathBuf], &[String]),
     absolute: &FxHashSet<String>,
     bindings: &BTreeMap<PathBuf, super::Names>,
     facts: &mut LangFactMap,
+    inventory: &[PathBuf],
 ) -> (super::names::Modules, Vec<(PathBuf, String)>) {
     let regular: FxHashSet<&Path> = all_files
         .iter()
@@ -104,7 +106,7 @@ pub(super) fn resolve(
                 let mut resolved_path = None;
                 while let Ok(found) = resolve(prefix, &mut diagnostics) {
                     if let Some(path) = found {
-                        resolved_path = Some(path);
+                        resolved_path = Some((prefix.to_owned(), path));
                         break;
                     }
                     let Some((parent, _)) = prefix.rsplit_once('.') else {
@@ -117,11 +119,7 @@ pub(super) fn resolve(
         }
         resolved.insert(file.path.clone(), targets);
     }
-    for (path, targets) in &resolved {
-        if let Some(file) = facts.files.get_mut(path) {
-            file.resolved_imports = targets.values().filter(|p| *p != path).cloned().collect();
-        }
-    }
+    let mut calls = super::names::Modules::new();
     // Star providers can be in a later file. Validate the call only after
     // ordinary imports have resolved, without making its string a binding.
     for (source, target, path, diagnostics) in strings {
@@ -131,12 +129,11 @@ pub(super) fn resolve(
         for (message, file) in diagnostics {
             gaps.entry(message).or_insert(file);
         }
-        if let Some(path) = path.filter(|path| path != &source) {
-            if let Some(file) = facts.files.get_mut(&source) {
-                file.resolved_imports.push(path);
-            }
+        if let Some((name, path)) = path {
+            calls.entry(source).or_default().insert(name, path);
         }
     }
+    initializers::link(facts, &resolved, &calls, &packages, inventory);
     let gaps = gaps
         .into_iter()
         .map(|(message, file)| (file, message))

@@ -50,3 +50,14 @@ fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
     assert_traced(&root, DEFAULT, "shop/views.py", &["tests/test_api.py"]);
     assert_traced(&root, DEFAULT, "shop/combined.py", &["tests/test_api.py"]);
 }
+
+#[test]
+fn python_mock_target_runs_parent_initializer() {
+    let root = fixture("python-9956").with_file_name("initializers");
+    let test = "tests/test_price.py";
+    assert_traced(&root, DEFAULT, "shop/__init__.py", &[test]);
+    assert_eq!(
+        paths(&root, DEFAULT, "dependencies", test),
+        ["shop/__init__.py", "shop/pricing.py"]
+    );
+}

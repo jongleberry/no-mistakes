@@ -188,3 +188,6 @@ pub fn run_check_with_config_facts_playwright_and_graph_with_suppression(
 ) -> Result<PreparedRuleFindings> {
     execution::run(inputs, dependency_graph, Some(sources), defer_suppression)
 }
+
+#[cfg(feature = "test-support")]
+pub use execution::collect_rate_limit;

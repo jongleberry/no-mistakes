@@ -176,5 +176,19 @@ pub use execute::{
     PreparedFilesystemRuleInputs,
 };
 
+#[cfg(not(test))]
+#[cfg(feature = "test-support")]
+#[path = "filesystem_dispatch/tests/fixture_config.rs"]
+mod fixture_config;
+#[cfg(all(not(test), feature = "test-support"))]
+pub use fixture_config::prepared_rules;
+#[cfg(feature = "test-support")]
+pub fn filesystem_rule_ids() -> &'static [&'static str] {
+    FILESYSTEM_RULE_IDS
+}
+
 #[cfg(all(test, any(nm_shard_all, nm_shard_2)))]
 mod tests;
+
+#[cfg(feature = "test-support")]
+pub use run_rule_engines::run_sourced;

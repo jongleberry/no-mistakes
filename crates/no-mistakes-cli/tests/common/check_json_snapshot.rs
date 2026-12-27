@@ -15,7 +15,7 @@
 //! of the contract: dropping them would make Linux, macOS, and Windows
 //! snapshots diverge.
 
-#[path = "check_json_source_lines.rs"]
+#[path = "../../../no-mistakes/src/test_support/check_json_source_lines.rs"]
 pub mod source_lines;
 
 use serde_json::Value;
@@ -23,7 +23,7 @@ use std::path::PathBuf;
 
 use std::sync::atomic::{AtomicUsize, Ordering};
 use std::sync::Mutex;
-#[path = "check_json_normalize.rs"]
+#[path = "../../../no-mistakes/src/test_support/check_json_normalize.rs"]
 mod check_json_normalize;
 pub use check_json_normalize::normalize_report;
 #[cfg(test)]

@@ -189,3 +189,6 @@ fn any_codebase_rule_enabled(config: &crate::config::v2::NoMistakesConfig) -> bo
         || rule_enabled(config, NO_SINGLE_ENQUEUE_IN_LOOP)
         || rule_enabled(config, QUEUE_RATE_LIMIT_ERROR_DELAY)
 }
+
+#[cfg(feature = "test-support")]
+pub use prepared::collect_rate_limit;

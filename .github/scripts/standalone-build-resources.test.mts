@@ -112,16 +112,14 @@ test("library tests do not activate a second dependency configuration", () => {
     "no-mistakes-rules-queues",
     "no-mistakes-rules-tsconfig-gate",
   ];
-  // Core tests install the same rules that only the facade links in production.
+  // Only the facade links the registered rules, including in test builds.
   for (const name of registeredRules) {
     assert.equal(core.dependencies[name], undefined);
-    assert.deepEqual(core["dev-dependencies"][name], cli.dependencies[name]);
+    assert.equal(core["dev-dependencies"][name], undefined);
+    assert.deepEqual(cli.dependencies[name], { workspace: true });
   }
   const dependencies = Object.keys(core["dev-dependencies"]);
-  assert.deepEqual(
-    dependencies.filter((name) => name.startsWith("no-mistakes-")).sort(),
-    registeredRules,
-  );
+  assert.deepEqual(dependencies.filter((name) => name.startsWith("no-mistakes-")).sort(), []);
   assert.ok(!dependencies.includes("assert_cmd"), "assert_cmd enables additional regex features");
   assert.ok(!dependencies.includes("predicates"), "CLI tests should use std::process::Command");
 });

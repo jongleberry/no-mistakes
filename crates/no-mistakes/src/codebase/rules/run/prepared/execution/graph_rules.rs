@@ -195,3 +195,6 @@ mod postgres_identifier_tests;
 mod prerequisite_tests;
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;
+
+#[cfg(feature = "test-support")]
+pub use rate_limit_delay::collect as collect_rate_limit;

@@ -76,10 +76,23 @@ const runTestsGateCli = (results, extraEnv = {}) =>
   });
 const scopeFor = (...paths) => scopeOutput(paths.map((path) => ({ status: "M", path })));
 const fullScope = () => scopeOutput(null, { all: true });
+test("cross-crate path imports retain their nested module owners", () => {
+  const members = [
+    { dir: "test-cases/standalone-shards/nested/host", name: "host", deps: [] },
+    { dir: "test-cases/standalone-shards/nested/adapter", name: "adapter", deps: [] },
+  ];
+  const fixture = buildGraph(members);
+  const child = `${members[1].dir}/src/rules/check.rs`;
+  fixture.pathOwners = derivePathOwners(REPO_ROOT, fixture, expandReverseDeps, {
+    targetPaths: [child],
+  });
+  assert.deepEqual(ownersForPath(child, fixture), ["adapter", "host"]);
+});
+
 for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs"]) {
-  test(`nested registration module selects core tests for ${relative}`, () => {
+  test(`nested registration module selects facade tests without core for ${relative}`, () => {
     const file = `crates/no-mistakes-cli/src/registration/${relative}`;
-    const expected = ["no-mistakes", "no-mistakes-core", "no-mistakes-napi"];
+    const expected = ["no-mistakes", "no-mistakes-napi"];
     assert.deepEqual([...select([file]).selectedCrates].sort(), expected);
     const pathOwners = derivePathOwners(REPO_ROOT, graph, expandReverseDeps, {
       targetPaths: [file],
@@ -91,6 +104,14 @@ for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs
     assert.deepEqual([...scoped.selectedCrates].sort(), expected);
   });
 }
+
+test("split rule edits run the facade contracts without rebuilding core tests", () => {
+  for (const name of ["actions", "queues", "tsconfig-gate"]) {
+    const member = `no-mistakes-rules-${name}`;
+    const { selectedCrates } = select([`crates/${member}/src/lib.rs`]);
+    assert.deepEqual([...selectedCrates].sort(), ["no-mistakes", "no-mistakes-napi", member]);
+  }
+});
 
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
@@ -538,7 +559,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-actions-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-actions"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-actions"],
       ),
     ],
     [
@@ -565,7 +586,7 @@ test("rust-pr-scope CLI emits coverage packages and per-crate outputs", () => {
       lines(
         true,
         ["rust-queues-rules", "rust-napi"],
-        ["no-mistakes", "no-mistakes-core", "no-mistakes-napi", "no-mistakes-rules-queues"],
+        ["no-mistakes", "no-mistakes-napi", "no-mistakes-rules-queues"],
       ),
     ],
     [

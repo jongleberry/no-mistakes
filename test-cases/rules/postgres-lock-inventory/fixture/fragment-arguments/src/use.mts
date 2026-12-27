@@ -80,3 +80,11 @@ export async function returnedArguments() {
   await query(identityLock()); // GAP
   await query(unwrappedLock()); // GAP
 }
+
+import { assigned, renamed, element, assignmentPage } from "./helpers.mts";
+export async function assignmentTargets() {
+  await query(assigned()); // GAP
+  await query(renamed()); // GAP
+  await query(element()); // GAP
+  await query(assignmentPage()); // CLEAN
+}

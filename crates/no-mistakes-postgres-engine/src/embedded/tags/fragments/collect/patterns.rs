@@ -1,8 +1,40 @@
 //! Carry the selected lexical path into each local introduced by a pattern.
-use super::{Binding, BindingPattern, Collector};
+use super::{unwrap_ts_wrappers, Binding, BindingPattern, Collector, Expression};
 use no_mistakes_ts_facts::ast::{for_each_bound_identifier, property_key_name};
+use oxc_span::GetSpan;
 
 impl Collector<'_> {
+    pub(super) fn binding(&mut self, binding: Binding, init: &Expression<'_>) {
+        self.record((false, binding.clone()), init);
+        match unwrap_ts_wrappers(init) {
+            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
+                self.helper_names
+                    .insert(unwrap_ts_wrappers(init).span().start, binding);
+            }
+            Expression::Identifier(ident) => {
+                let source = self.bindings.binding(ident.name.as_str(), ident.span.start);
+                self.alias_function(binding, (true, source));
+            }
+            _ => {}
+        }
+    }
+
+    pub(super) fn initialize(&mut self, pattern: &BindingPattern<'_>, init: &Expression<'_>) {
+        if let BindingPattern::BindingIdentifier(ident) = pattern {
+            self.binding(self.bindings.declaration(ident.span.start), init);
+        } else {
+            let source = Binding::Literal(pattern.span().start);
+            self.record((false, source.clone()), init);
+            self.project(pattern, source);
+        }
+    }
+
+    pub(super) fn assigned(&mut self, id: &oxc_ast::ast::IdentifierReference<'_>) {
+        let binding = self.bindings.binding(id.name.as_str(), id.span.start);
+        self.bindings.opaque.insert((false, binding.clone()));
+        self.bindings.opaque.insert((true, binding));
+    }
+
     pub(super) fn record_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
         let patterns = params
             .items

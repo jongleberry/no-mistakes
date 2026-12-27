@@ -8,7 +8,6 @@ use oxc_ast::ast::{
     VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
 
@@ -57,16 +56,6 @@ struct Collector<'t> {
 }
 
 impl Collector<'_> {
-    fn initialize(&mut self, pattern: &BindingPattern<'_>, init: &Expression<'_>) {
-        if let BindingPattern::BindingIdentifier(ident) = pattern {
-            self.binding(self.bindings.declaration(ident.span.start), init);
-        } else {
-            let source = Binding::Literal(pattern.span().start);
-            self.record((false, source.clone()), init);
-            self.project(pattern, source);
-        }
-    }
-
     fn record(&mut self, key: Key, init: &Expression<'_>) {
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             return self.record_properties(&key, object, false);
@@ -87,21 +76,6 @@ impl Collector<'_> {
                     .or_default()
                     .push(key.clone());
             }
-        }
-    }
-
-    fn binding(&mut self, binding: Binding, init: &Expression<'_>) {
-        self.record((false, binding.clone()), init);
-        match unwrap_ts_wrappers(init) {
-            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
-                self.helper_names
-                    .insert(unwrap_ts_wrappers(init).span().start, binding);
-            }
-            Expression::Identifier(ident) => {
-                let source = self.bindings.binding(ident.name.as_str(), ident.span.start);
-                self.alias_function(binding, (true, source));
-            }
-            _ => {}
         }
     }
 }
@@ -153,8 +127,26 @@ impl<'a> Visit<'a> for Collector<'_> {
                 self.bindings.binding(ident.name.as_str(), ident.span.start),
                 &assignment.right,
             );
+            self.visit_expression(&assignment.right);
+        } else {
+            walk::walk_assignment_expression(self, assignment);
         }
-        walk::walk_assignment_expression(self, assignment);
+    }
+
+    // Destructuring and loop targets have no single initializer to record.
+    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        if let AssignmentTarget::AssignmentTargetIdentifier(id) = target {
+            self.assigned(id);
+        }
+        walk::walk_assignment_target(self, target);
+    }
+
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        property: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
+    ) {
+        self.assigned(&property.binding);
+        walk::walk_assignment_target_property_identifier(self, property);
     }
 
     fn visit_binding_pattern(&mut self, pattern: &BindingPattern<'a>) {

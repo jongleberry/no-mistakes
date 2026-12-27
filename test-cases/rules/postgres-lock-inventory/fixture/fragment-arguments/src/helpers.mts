@@ -47,3 +47,9 @@ export function viaMethod() { return sql`SELECT id FROM members ${FROM_METHOD.lo
 import { IDENTITY, UNWRAPPED } from "./choices.mts";
 export function identityLock() { return sql`SELECT id FROM members ${IDENTITY.lock}`; }
 export function unwrappedLock() { return sql`SELECT id FROM members ${UNWRAPPED.lock}`; }
+
+import { ASSIGNED, RENAMED, ELEMENT, ASSIGNED_PAGE } from "./choices.mts";
+export function assigned() { return sql`SELECT id FROM members ${ASSIGNED}`; }
+export function renamed() { return sql`SELECT id FROM members ${RENAMED}`; }
+export function element() { return sql`SELECT id FROM members ${ELEMENT}`; }
+export function assignmentPage() { return sql`SELECT id FROM members LIMIT ${ASSIGNED_PAGE}`; }

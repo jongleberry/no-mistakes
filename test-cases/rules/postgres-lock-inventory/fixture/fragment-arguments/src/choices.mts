@@ -80,3 +80,12 @@ const unwrap = ({ value }) => value;
 const byArgument = { sibling: sql`FOR SHARE`, choice: identity(clauses), nested: unwrap({ value: clauses }) };
 export const IDENTITY = byArgument.choice;
 export const UNWRAPPED = byArgument.nested;
+
+let assigned, renamed, element;
+({ assigned, lock: renamed } = { assigned: sql`FOR UPDATE`, lock: clauses.lock });
+[element] = [clauses.lock];
+const fromAssignments = { sibling: sql`FOR SHARE`, assigned, renamed, element, page: 2 };
+export const ASSIGNED = fromAssignments.assigned;
+export const RENAMED = fromAssignments.renamed;
+export const ELEMENT = fromAssignments.element;
+export const ASSIGNED_PAGE = fromAssignments.page;

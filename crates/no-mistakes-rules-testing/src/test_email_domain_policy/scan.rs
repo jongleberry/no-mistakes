@@ -50,7 +50,7 @@ pub fn scan_email_lines(
         // one ASCII byte preserves the offsets used to recover original text.
         let separators: Vec<_> = credential_separators(&decoded.text).collect();
         for offset in separators {
-            decoded.text.to_mut().replace_range(offset..offset + 1, " ");
+            decoded.text.to_mut().replace_range(offset..=offset, " ");
         }
         for found in opts.email.find_iter(&decoded.text) {
             let matched = decoded.original(line, found.range());

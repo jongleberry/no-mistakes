@@ -92,6 +92,7 @@ pub(crate) fn collect_terraform_facts(
     root: &Path,
     all_files: &[PathBuf],
     config: &TerraformConfig,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
 ) -> TerraformFactMap {
     if config.module_roots.is_empty() {
         return TerraformFactMap::default();
@@ -135,7 +136,7 @@ pub(crate) fn collect_terraform_facts(
         .map(|path| {
             crate::invocation::check_timeout()
                 .ok()
-                .map(|()| parse_configured_file(path))
+                .map(|()| parse_configured_file(path, sources))
         })
         .while_some()
         .flatten()
@@ -147,8 +148,23 @@ pub(crate) fn collect_terraform_facts(
 
 /// Parse a configured `.tf` file, surfacing a warning when it cannot be parsed so
 /// a malformed module file does not silently produce false-empty results.
-fn parse_configured_file(path: &Path) -> Option<TerraformFileFacts> {
-    let facts = parse::parse_tf_file(path);
+fn parse_configured_file(
+    path: &Path,
+    sources: Option<&crate::codebase::ts_source::SourceStore>,
+) -> Option<TerraformFileFacts> {
+    let source = match crate::codebase::ts_source::SourceStore::read_prepared_or_open(sources, path)
+    {
+        Ok(source) => source,
+        Err(_) if sources.is_some_and(|store| store.listed(path)) => return None,
+        Err(error) => {
+            eprintln!(
+                "warning: cannot read Terraform file {}: {error}",
+                path.display()
+            );
+            return None;
+        }
+    };
+    let facts = parse::parse_source(&source, path);
     if facts.is_none() {
         eprintln!(
             "warning: failed to parse Terraform file: {}",
@@ -172,56 +188,8 @@ fn has_extension(path: &Path, extensions: &[String]) -> bool {
         .any(|wanted| wanted.eq_ignore_ascii_case(ext))
 }
 
-fn build_fact_map(file_facts: Vec<TerraformFileFacts>) -> TerraformFactMap {
-    let mut facts = TerraformFactMap::default();
-    for file in file_facts
-        .into_iter()
-        .take_while(|_| crate::invocation::check_timeout().is_ok())
-    {
-        facts
-            .files_by_module
-            .entry(file.module_dir.clone())
-            .or_default()
-            .insert(file.path.clone());
-        for block in &file.blocks {
-            facts
-                .declarations
-                .entry(block.addr.clone())
-                .or_default()
-                .insert(file.path.clone());
-            match block.kind {
-                TfBlockKind::Output => {
-                    facts
-                        .outputs_by_module
-                        .entry(file.module_dir.clone())
-                        .or_default()
-                        .insert(block.name.clone());
-                }
-                TfBlockKind::Module => {
-                    if let Some(source) = &block.module_source_dir {
-                        facts
-                            .module_sources
-                            .insert(block.addr.clone(), source.clone());
-                    }
-                }
-                _ => {}
-            }
-        }
-        for reference in &file.references {
-            facts
-                .refs_to
-                .entry(reference.to_addr.clone())
-                .or_default()
-                .push(reference.clone());
-        }
-        facts.files.insert(file.path.clone(), file);
-    }
-    for refs in facts.refs_to.values_mut() {
-        refs.sort();
-        refs.dedup();
-    }
-    facts
-}
+mod index;
+use index::build_fact_map;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

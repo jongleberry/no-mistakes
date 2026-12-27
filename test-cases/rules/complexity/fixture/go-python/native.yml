@@ -1,0 +1,17 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: [fan.go, worker.py, nested.py, nested.go, generated.go, generated.py, defaults.py, legacy.py, lazy.py]
+    options:
+      max: 30
+      baselineFile: baseline.json
+      thresholds:
+        - paths: ["*.py", "*.go"]
+          max: 1
+  - rule: crap
+    scope: repository
+    include: [fan.go, worker.py, inline.py, services/payments/charge.go]
+    options:
+      max: 2
+      lcovFiles: [cover.out, coverage.json]

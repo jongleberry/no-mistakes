@@ -10,8 +10,7 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
-    /// Part of a function definition's header, `name()` or `function name`,
-    /// or of a `case` pattern: it runs nothing.
+    /// A function header or `case` pattern runs nothing.
     pub header: bool,
     pub quotes: ScriptQuotes,
 }
@@ -38,22 +37,8 @@ impl Word {
     }
 }
 
-#[derive(Default)]
-pub struct Command {
-    // The preceding separator's character offset plus one, or zero at script start.
-    // On the tree path, this is the command's own start offset.
-    pub anchor: usize,
-    pub dynamic: bool,
-    pub pipeline: bool,
-    pub pipes_to_next: bool,
-    pub redirected_output: bool,
-    /// The word scanner saw `&&`, `||`, `|` or `|&` after this command.
-    pub joins_next: bool,
-    /// The word scanner removed a redirection from the command words.
-    pub redirected: bool,
-    pub words: Vec<Word>,
-}
-
+mod command;
+pub use command::{Command, Redirect};
 mod dialect;
 pub use dialect::Dialect;
 mod expansion;
@@ -148,13 +133,11 @@ fn push_char(word: &mut String, word_line: &mut usize, line: usize, ch: char) {
 fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: bool) {
     if wordless || current.dynamic || !current.words.is_empty() {
         let anchor = current.anchor;
-        commands.push(std::mem::replace(
-            current,
-            Command {
-                anchor,
-                ..Command::default()
-            },
-        ));
+        if current.redirected_output {
+            current.redirects_shell = Redirect::exec(&current.words);
+        }
+        commands.push(std::mem::take(current));
+        current.anchor = anchor;
     }
 }
 

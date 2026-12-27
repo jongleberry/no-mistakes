@@ -12,11 +12,15 @@ pub(crate) fn query_inputs(root: &Path, format: Format, json: bool) -> Result<(P
 
 pub(crate) fn print_query_report<T: Serialize>(
     report: &T,
+    diagnostics: Option<&no_mistakes::codebase::queries::QueryDiagnostics>,
     paths: impl IntoIterator<Item = String>,
     format: Format,
     human: impl FnOnce(&T),
     markdown: impl FnOnce(&T),
 ) {
+    if let Some(diagnostics) = diagnostics {
+        diagnostics.warn_source_skips();
+    }
     match format {
         Format::Json => println!("{}", no_mistakes::cli::json_string(report)),
         Format::Yml => println!("{}", no_mistakes::cli::yaml_string(report)),

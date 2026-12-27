@@ -7,6 +7,7 @@ pub(crate) mod django_routes;
 mod elixir;
 mod facts;
 mod go;
+pub(crate) use go::folder_import_path as go_folder_import_path;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
 mod http_clients;

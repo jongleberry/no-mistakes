@@ -1,0 +1,8 @@
+rules:
+  - rule: forbidden-lint-suppressions
+    scope: repository
+    include: ["sample.*"]
+    options:
+      files: ["**/*.py", "**/*.go", "**/*.js"]
+      ruleIds: [no-console, F401, errcheck]
+      banBlanketDisable: true

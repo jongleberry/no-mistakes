@@ -1,0 +1,10 @@
+version: 2
+rules:
+  - rule: complexity
+    scope: repository
+    include: ["src/branch.rb"]
+    options: { max: 2 }
+  - rule: crap
+    scope: repository
+    include: ["src/branch.rb"]
+    options: { max: 2, lcovFiles: [coverage.lcov] }

@@ -10,6 +10,10 @@ test("SQL relation declarations cover the call and the analyzeProject report", (
     /options: WithInvocationOptions<SqlRelationsOptions>,\n\): Promise<WithInvocationResult<SqlRelationsResult>>;/,
   );
   const sqlRelationsTypes = readFileSync(join(packageRoot, "sql-relation-types.d.ts"), "utf8");
+  assert.match(
+    sqlRelationsTypes,
+    /reason: SqlRelationsUnresolvedReason;\s+[^}]*message\?: string;/,
+  );
   for (const field of [
     "sqlTags\\?:",
     "importSpecifier\\?:",
@@ -30,7 +34,7 @@ test("the reason union holds exactly the reasons the query emits", () => {
       /Self::\w+ => "([^"]+)"/g,
     ),
     ...source("crates/no-mistakes/src/codebase/queries/sql_relations/read.rs").matchAll(
-      /return Err\("([^"]+)"\)|map_err\(\|_\| "([^"]+)"\)/g,
+      /\("([^"]+)", (?:None|message)\)/g,
     ),
   ].map((match) => match[1] ?? match[2]);
 

@@ -61,6 +61,15 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
         if options.schema_catalog_path.trim().is_empty() {
             let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
             super::super::report::warn_without_catalog(reports, rule, spec.warning_without_catalog);
+        } else if !live
+            && rule.rule == "postgres-lock-written-rows-only"
+            && selects_saved_catalog(root, config, rule, options.schema_catalog_path.trim())?
+        {
+            options.warn_unused_path(
+                rule,
+                reports,
+                "no embedded lock checks apply to the selected files",
+            );
         }
         return Ok(None);
     }
@@ -77,6 +86,7 @@ pub(in crate::codebase::postgres::catalog_checks) fn projection_scope(
             path.clear();
         }
         if saved_catalog_only(input, rule, &path, migrations.is_empty(), reports)? {
+            options.check_saved_path(rule, reports);
             return Ok(None);
         }
     }

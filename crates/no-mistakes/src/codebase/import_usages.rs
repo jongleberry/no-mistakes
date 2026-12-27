@@ -3,14 +3,13 @@ use crate::codebase::dependencies::graph::{GraphFiles, TsFactLookup};
 use crate::codebase::ts_source::facts::{
     collect_ts_facts_with_session_and_context, TsFactContext, TsFactPlan,
 };
-use crate::codebase::ts_source::relative_slash_path;
+use crate::codebase::ts_source::{relative_slash_path, SourceStore};
 use anyhow::{Context, Result};
 use is_terminal::IsTerminal;
 use model::{import_usage, ImportUsageFile, ImportUsageWarning, ImportUsagesReport};
 use rayon::prelude::*;
 use std::io;
 use std::path::{Path, PathBuf};
-
 mod model;
 mod output;
 pub(crate) mod paths;
@@ -63,6 +62,9 @@ pub fn run(args: ImportUsagesArgs) -> Result<()> {
     let mut timings = crate::codebase::timing::PhaseTimings::start();
     let report = collect_with_timings(&args, Some(&mut timings))?;
     for warning in &report.warnings {
+        if SourceStore::listed_reason(&warning.message) {
+            continue;
+        }
         crate::diagnostics::print_stderr(format_args!(
             "warning: {}: {}",
             warning.path, warning.message
@@ -107,7 +109,7 @@ pub fn collect_with_facts(
 ) -> Result<ImportUsagesReport> {
     let mut report =
         collect_from_facts(root, prepared.roots.clone(), &prepared.graph_files, facts)?;
-    report.warnings = prepared.warnings.clone();
+    report.warnings.extend_from_slice(&prepared.warnings);
     Ok(report)
 }
 
@@ -119,6 +121,7 @@ fn collect_with_timings(
     let root = paths::normalize_root(args.root.as_deref(), &cwd);
     let session =
         crate::codebase::analysis_session::AnalysisSession::new(crate::diagnostics::current());
+    session.prepare_source_config(&root, None)?;
     let prepared = prepare_file_universe(args, &root, &cwd, &session)?;
     if let Some(timings) = &mut timings {
         timings.mark("search");
@@ -147,11 +150,17 @@ pub fn collect_from_facts(
     graph_files: &GraphFiles,
     facts: &dyn TsFactLookup,
 ) -> Result<ImportUsagesReport> {
-    let mut files: Vec<ImportUsageFile> = graph_files
+    let (mut files, mut warnings): (Vec<_>, Vec<_>) = graph_files
         .indexable()
         .par_iter()
         .filter_map(|path| {
             let file_facts = facts.get_ts_facts(path)?;
+            if let Some(message) = &file_facts.operational_error {
+                return Some(Err(ImportUsageWarning {
+                    path: relative_slash_path(root, path),
+                    message: message.clone(),
+                }));
+            }
             let mut imports: Vec<_> = file_facts
                 .imports_with_source()
                 .chain(
@@ -167,17 +176,21 @@ pub fn collect_from_facts(
             imports.sort_by(|a, b| {
                 (a.line, a.kind, &a.specifier).cmp(&(b.line, b.kind, &b.specifier))
             });
-            Some(ImportUsageFile {
+            Some(Ok(ImportUsageFile {
                 path: relative_slash_path(root, path),
                 imports,
-            })
+            }))
         })
-        .collect();
+        .partition_map(|result| match result {
+            Ok(file) => rayon::iter::Either::Left(file),
+            Err(warning) => rayon::iter::Either::Right(warning),
+        });
+    warnings.sort_by(|a, b| a.path.cmp(&b.path));
     files.sort_by(|a, b| a.path.cmp(&b.path));
     Ok(ImportUsagesReport {
         roots,
         files,
-        warnings: Vec::new(),
+        warnings,
     })
 }
 

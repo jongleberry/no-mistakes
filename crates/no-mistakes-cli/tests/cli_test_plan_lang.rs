@@ -4,6 +4,8 @@ mod encodings;
 mod pytest;
 #[path = "cli_test_plan_lang/python.rs"]
 mod python;
+#[path = "cli_test_plan_lang/rails.rs"]
+mod rails;
 use crate::common;
 use common::{fixture, run, stdout};
 
@@ -164,23 +166,6 @@ fn test_plan_cargo_sibling_and_integration_commands() {
     assert!(commands
         .iter()
         .any(|cmd| cmd == "cargo test --manifest-path app/Cargo.toml -p app --test integration"));
-}
-
-#[test]
-fn test_plan_rails_selects_minitest_and_rspec() {
-    let root = fixture("rails-test-plan");
-    let users = plan("rails", &root, "app/models/user.rb");
-    assert_eq!(selected_files(&users), vec!["test/models/user_test.rb"]);
-    assert_eq!(
-        users["selected_tests"][0]["targets"][0]["base_command"],
-        serde_json::json!(["bin/rails", "test"])
-    );
-    let job = plan("rails", &root, "app/jobs/welcome_job.rb");
-    assert_eq!(selected_files(&job), vec!["spec/jobs/welcome_job_spec.rb"]);
-    assert_eq!(
-        job["selected_tests"][0]["targets"][0]["base_command"],
-        serde_json::json!(["rspec"])
-    );
 }
 
 #[test]

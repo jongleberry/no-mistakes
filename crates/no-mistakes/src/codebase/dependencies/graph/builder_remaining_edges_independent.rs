@@ -42,7 +42,7 @@ fn collect_independent_remaining_edges(
                         with_observer_and_timing(observer.clone(), timing_kind, || {
                             collect_unless_timed_out(|| {
                                 crate::perf_trace::trace("graph.terraform", || {
-                                    collect_terraform_edges_for_plan(edge_inputs)
+                                    collect_terraform_edges_for_plan(edge_inputs, sources)
                                 })
                             })
                         })

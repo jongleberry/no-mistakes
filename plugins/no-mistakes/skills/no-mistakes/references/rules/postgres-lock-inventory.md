@@ -9,6 +9,14 @@ them only as arguments to `.append()`. Build each page on a fresh SQL tag.
 Keep optional predicates and lock suffixes explicit. Check `unanalyzed` for
 dynamic SQL and for paths beyond the variant limit.
 
+In a plain template, a helper from a workspace package may return multiline
+SQL. Pass a literal column such as `lookup("task.id")`. A parameter typed as
+a closed union on the helper accepts that literal. An open string, or a
+variable whose alternatives cannot be followed across the import, leaves an
+unanalyzed entry. Keep its baseline entry with `baselineUnanalyzed` enabled.
+A tag that binds a string as a parameter does not insert it as SQL. Use
+`.append()` for SQL text when building a statement with that tag.
+
 ## Setup
 
 Enable `postgres-lock-inventory` only for explicitly selected executors, helper

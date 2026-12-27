@@ -1,4 +1,4 @@
-<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan -->
+<!-- cspell:ignore psycopg pgxpool Npgsql npgsql asyncpg executemany postgresnio xcstrings stringsdict resx xcodeproj xcworkspace xctestplan noqa nolint -->
 
 # Feature Parity
 
@@ -21,13 +21,13 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), C# and Swift (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift, PHP, Ruby and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and Swift
-complexity against LCOV line coverage in CLI and async Node check reports.
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, PHP, Ruby, Go and Python
+complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
 JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
@@ -1272,8 +1272,12 @@ Sidekiq extractors.
 | Queues           | BullMQ              | Active Job `SomeJob.perform_later` or Sidekiq `SomeWorker.perform_async` → job class; Kafka static topics |
 | Lockfile         | npm-family          | `Gemfile.lock` specs (`lockfile diff`)                                                                    |
 
-Zeitwerk inference is heuristic and must stay inside configured roots. Do not
-scan the whole repository for `app/models`. Dynamic `constantize`,
+Zeitwerk inference uses the innermost configured app. Each direct child
+directory of `app/` and its `concerns` subdirectory are autoload roots.
+A spec using `Price` can therefore
+trace to `app/models/price.rb` alongside a spec that requires it explicitly.
+The path heuristic does not model custom inflections or autoload roots.
+Dynamic `constantize`,
 `send(:"#{name}_path")`, and `perform_later` / `perform_async` on a computed
 job class produce no edge. `only:` / `except:`, singular `resource`, and
 namespaced `resources` produce no extra route edges. Bare `resources :users`
@@ -1849,14 +1853,15 @@ CLI and async Node checks.
 CLI and async Node [ephemeral port checks](rules/no-raw-ephemeral-port.md)
 also cover Rust TCP and UDP binds, C# TCP listeners and Swift host/port binds.
 
-TS/JS, C#, and Swift [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
+TS/JS, C#, Swift, Python and Go [forbidden lint suppression checks](rules/forbidden-lint-suppressions.md)
 use AST comment/attribute facts (`eslint-disable*`, `oxlint-disable*`, opt-in
 `@ts-ignore`/`@ts-expect-error`, C# `#pragma warning disable` and
-`[SuppressMessage]`, and Swift `swiftlint:disable*`) through CLI and async Node
+`[SuppressMessage]`, Swift `swiftlint:disable*`, Python `noqa`, `ruff: noqa`,
+`type: ignore` and Go `nolint` and `lint:ignore`) through CLI and async Node
 `check()`/`analyzeProject()`. Rust inline allowances are handled by
 [`rust-no-inline-allows`](rules/rust-no-inline-allows.md). Configured file
 globs, exact rule IDs, literal rule prefixes, and opt-in blanket or TypeScript
-directive bans have the same finding locations and targets; C# and Swift syntax
+directive bans have the same finding locations and targets. C#, Swift, Python and Go syntax
 errors and dynamic `SuppressMessage` `checkId` expressions fail closed in
 `incomplete`.
 

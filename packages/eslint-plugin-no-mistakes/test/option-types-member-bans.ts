@@ -19,7 +19,9 @@ export const chain: ForbiddenMemberChain = {
   mode,
   message: "Do not mutate process.env.",
 };
-export const chainOptions: ForbiddenMemberChainsOptions = { chains: [chain] };
+export const chainOptions: ForbiddenMemberChainsOptions = {
+  chains: [chain, { receiver: "*", path: "items.add", staticOnly: true, message: "Use addItem." }],
+};
 export const invalidChainMode: ForbiddenMemberChain = {
   path: "process.env",
   // @ts-expect-error Mode must be "all" or "mutation".
@@ -63,6 +65,7 @@ export const sourceBan: RestrictedApiTarget = {
   source: "pkg",
   importedNamePattern: ".*",
   allImportDeclarations: true,
+  allowDynamicImports: true,
   includeSubpaths: true,
 };
 

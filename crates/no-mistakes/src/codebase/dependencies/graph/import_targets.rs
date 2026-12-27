@@ -18,6 +18,8 @@ pub(crate) struct FileImportTargets {
     /// Factory-free runner calls awaiting project-specific Jest resolution.
     manual_mocks: ManualMockLoads,
     injected: Vec<PathBuf>,
+    /// Unconfirmed imports retained for test selection alone.
+    possible_edges: Vec<Edge>,
     /// `import.meta.glob` alias patterns or bases that no tsconfig path names.
     pub(crate) unresolved_glob_aliases: Vec<(String, u32)>,
     /// Targets matched by readable `import.meta.glob` calls in this file.

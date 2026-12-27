@@ -37,10 +37,14 @@ Keep each `basePath` literal or use a local string constant. The prefix
 applies to subsequent calls on the returned app. For example,
 `app.basePath("/park").get("/owls", list).post(save)` registers both
 verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
-Use literal paths, local string constants or direct imports of exported
-strings. A leading call such as `validator(...)` counts as a handler.
-Keep the exporting file in scope so the analyzer can distinguish imported
-functions from paths. Unresolved first arguments clear the current path.
+Use literal paths, local string constants or imported strings. Named
+re-exports work for paths, handlers and child apps. Keep the exporting
+files in configured scope even when using `--filter` to select route files.
+Use `app.use(factory())` for custom middleware. In verb position, calls
+to factories imported from `hono/*` or `@hono/*` count as handlers, including
+aliased imports. An uncertain call keeps the current path with a warning.
+Use an explicit path to disambiguate it. Known string builders and unresolved
+member reads clear the current path and produce a warning.
 Check `serverRoutes().diagnostics` for unresolved paths before relying
 on a missing endpoint.
 
@@ -48,3 +52,5 @@ For Koa, use literal router prefixes and mount children with
 `parent.use("/east", birds.routes())`. For a relative default import of
 a local router facade, import `koa` in the same file, construct the router at module scope and pass both
 `birds.routes()` and `birds.allowedMethods()` to top-level `use` calls.
+The router declaration can be exported. Chaining also works, as in
+`app.use(birds.routes()).use(birds.allowedMethods())`.

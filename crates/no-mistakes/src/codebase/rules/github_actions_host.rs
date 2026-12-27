@@ -2,14 +2,14 @@ use crate::codebase::rules;
 use crate::codebase::ts_source::{SourceStore, VisiblePathSnapshot};
 use crate::config::v2::{schema::RuleDef, NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
-use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
-use no_mistakes_rule_kernel::path_filter::RulePathFilter;
-use no_mistakes_rule_kernel::{config_entries::ConfigEntries, finding::RuleFinding};
-use no_mistakes_rules_actions::rules::host::{
+use no_mistakes_actions_engine::host::{
     ActionsRuleHost, ApplicationOrigin, FileSelection, PositionalYaml, SelectedRuleFiles,
     YamlParseError,
 };
-use no_mistakes_rules_actions::yaml_document::{Document, SingleDocumentError};
+use no_mistakes_actions_engine::yaml_document::{Document, SingleDocumentError};
+use no_mistakes_rule_kernel::config::analysis_policy::EffectiveRuleAnalysis;
+use no_mistakes_rule_kernel::path_filter::RulePathFilter;
+use no_mistakes_rule_kernel::{config_entries::ConfigEntries, finding::RuleFinding};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
@@ -17,19 +17,15 @@ use std::sync::Arc;
 mod selection;
 mod sources;
 
-pub(in crate::codebase::rules) struct NoMistakesActionsHost<'a> {
-    pub(in crate::codebase::rules) root: &'a Path,
-    pub(in crate::codebase::rules) config: &'a NoMistakesConfig,
-    pub(in crate::codebase::rules) sources: &'a SourceStore,
-    pub(in crate::codebase::rules) snapshot: Option<&'a VisiblePathSnapshot>,
+pub struct NoMistakesActionsHost<'a> {
+    pub root: &'a Path,
+    pub config: &'a NoMistakesConfig,
+    pub sources: &'a SourceStore,
+    pub snapshot: Option<&'a VisiblePathSnapshot>,
 }
 
 impl<'a> NoMistakesActionsHost<'a> {
-    pub(in crate::codebase::rules) fn new(
-        root: &'a Path,
-        config: &'a NoMistakesConfig,
-        sources: &'a SourceStore,
-    ) -> Self {
+    pub fn new(root: &'a Path, config: &'a NoMistakesConfig, sources: &'a SourceStore) -> Self {
         Self {
             root,
             config,
@@ -38,7 +34,7 @@ impl<'a> NoMistakesActionsHost<'a> {
         }
     }
 
-    pub(in crate::codebase::rules) fn with_snapshot(
+    pub fn with_snapshot(
         root: &'a Path,
         config: &'a NoMistakesConfig,
         sources: &'a SourceStore,

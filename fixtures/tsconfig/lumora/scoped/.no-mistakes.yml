@@ -1,0 +1,9 @@
+projects:
+  app:
+    root: .
+    include: ["prism*.ts"]
+tests:
+  vitest:
+    projects:
+      unit:
+        include: ["prism.test.ts"]

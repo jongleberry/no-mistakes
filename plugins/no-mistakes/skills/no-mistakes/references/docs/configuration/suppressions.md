@@ -266,14 +266,14 @@ comment:
 | --- | --- |
 | A check rule, such as `complexity` | This audit, even if the plugin has a rule with the same name. |
 | A rule that only the plugin has, such as `vitest-timeout-cap` | ESLint. This audit does not report it. |
-| A plugin rule with its prefix, `no-mistakes/vitest-timeout-cap` | ESLint. |
-| Anything else, such as a misspelled name or `no-mistakes/complexity` | Reported as `invalid-disable-directive`. |
+| A prefixed plugin name such as `no-mistakes/vitest-timeout-cap`, including names from newer plugins | ESLint. The audit also leaves well-formed misspellings in this namespace alone. Verify the name in the installed plugin. |
+| Anything else, such as a misspelled bare name or `no-mistakes/complexity` | Reported as `invalid-disable-directive`. |
 
 ESLint also accepts a comma-separated list and ignores the names that it does not
 know. The audit therefore checks each name after the first and reports, with
 `invalid-disable-directive`:
 
-- a name that neither tool has, such as a misspelled one;
+- a bare name that neither tool has, such as a misspelled one;
 - a name that only `check` has, because `check` does not read lists. Give that
   rule its own comment.
 

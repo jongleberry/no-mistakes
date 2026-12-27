@@ -160,3 +160,33 @@ pub(super) fn build(
         target: Some(target.to_string()),
     }
 }
+
+// A runner group supplies evidence about a scan. The same invocation can have
+// different caller blockers in different projects. Match symbol_block::route's
+// preference for a reference to the exact function over a namespace import.
+#[derive(Default)]
+pub(super) struct CallerFindings<'a>(crate::fx::FxHashMap<(&'a Path, u32), (bool, RuleFinding)>);
+
+impl<'a> CallerFindings<'a> {
+    pub(super) fn record(
+        &mut self,
+        root: &Path,
+        application: &RuleDef,
+        site: &'a ResolvedCallSite,
+        cause: &super::owned::Cause,
+    ) {
+        use no_mistakes_rules_testing::test_no_live_repository_scan::cause::CauseKind;
+        let indirect = cause.kind != CauseKind::NonDirectReference;
+        let finding = parameter(root, application, site, cause);
+        let key = (site.file.as_path(), site.offset);
+        if self.0.get(&key).is_none_or(|(priority, prior)| {
+            (indirect, &finding.message) < (*priority, &prior.message)
+        }) {
+            self.0.insert(key, (indirect, finding));
+        }
+    }
+
+    pub(super) fn into_findings(self) -> impl Iterator<Item = RuleFinding> + 'a {
+        self.0.into_values().map(|(_, finding)| finding)
+    }
+}

@@ -13,7 +13,7 @@ use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
 pub(crate) use runtime::runtime_deps;
 pub(crate) use standalone::{
-    matching_test_files_with_filter, remap_resolved_path, resolve_mock_specifiers,
+    matching_test_files_with_filter, remap_resolved_path,
 };
 use std::path::Path;
 pub use with_facts::{check_with_facts, check_with_prepared_facts};

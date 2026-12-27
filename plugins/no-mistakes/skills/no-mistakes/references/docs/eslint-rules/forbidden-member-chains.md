@@ -166,6 +166,14 @@ segment in a configured path does not count as a named match. Named receivers
 keep reporting any unreadable segment that could complete the path. A key the
 rule can read that is a different segment stays quiet, including `true`, `-1`,
 and `records.entries` against `records.entry`.
+
+Set `staticOnly: true` on a wildcard receiver chain to skip uncertain matches
+for that chain alone. For example, `{ receiver: "*", path: "items.add", staticOnly: true, message: "Use the item helper." }`
+reports `factory().items.add()` and `registry.items["add"]` but skips
+`registry.items[key]` for an unknown key. This also works with a leading
+`*.` path, destructuring and mutation mode. Middle wildcards still accept
+dynamic keys. The default is `false`. Rooted chains ignore this option.
+
 A static tail after an unknown key still matches a receiver wildcard when the
 known suffix is the path (`obj[name].panel.open`). The unknown key is not
 guessed as a definite segment. An unknown key cannot be a private `#` name, so

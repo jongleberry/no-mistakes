@@ -1,8 +1,8 @@
 //! Local tags written by `docker/build-push-action` steps.
 
 use crate::yaml_document::Document;
-use crate::yaml_parallel::{scan_steps as scan_parallel_steps, ParallelStep};
-use crate::yaml_traversal::AliasTraversal as Traversal;
+use no_mistakes_actions_engine::yaml_parallel::{scan_steps as scan_parallel_steps, ParallelStep};
+use no_mistakes_actions_engine::yaml_traversal::AliasTraversal as Traversal;
 
 mod tags;
 

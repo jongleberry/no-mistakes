@@ -3,13 +3,11 @@ use crate::codebase::rules::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_NO_POLL_WAIT_JOB as RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-use no_mistakes_rules_actions::rules::workflow_files::no_poll_wait_job as moved;
 use std::path::{Path, PathBuf};
 
-pub(in crate::codebase::rules) use no_mistakes_rules_actions::no_poll_wait_job::compile;
-pub use no_mistakes_rules_actions::no_poll_wait_job::RULE_ID;
 
 pub(crate) fn check_with_files(
     root: &Path,
@@ -37,5 +35,5 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::diagnostics_with_files_and_sources(&host, all_files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().no_poll_wait_job.diagnostics)(&host, all_files, defer_suppression)
 }

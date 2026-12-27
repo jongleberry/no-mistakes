@@ -193,17 +193,14 @@ test("Cargo publication overlaps the native and npm path after validation", () =
   assert.match(npm, /^ {4}needs:\n {6}- prepare\n {6}- validate\n {6}- build-native-linux-x64$/m);
 });
 
-test("ESLint publication waits for Linux and Windows root verification only", () => {
+test("ESLint publication depends only on plugin preparation", () => {
   const workflow = readFileSync(join(repoRoot, ".github", "workflows", "release.yml"), "utf8");
   const eslint = jobBody(workflow, "publish-eslint");
   const root = jobBody(workflow, "publish-js");
   const verifyMac = jobBody(workflow, "verify-npm-root-darwin");
-  assert.match(
-    eslint,
-    /^ {4}needs:\n {6}- prepare\n {6}- verify-npm-root-linux-x64\n {6}- verify-npm-root-linux-arm\n {6}- verify-npm-root-windows$/m,
-  );
-  assert.doesNotMatch(eslint, /verify-npm-root-darwin/);
-  assert.match(eslint, /ref: \$\{\{ needs\.prepare\.outputs\.release-sha \}\}/);
+  assert.match(eslint, /^ {4}needs: prepare-eslint$/m);
+  assert.doesNotMatch(eslint, /verify-npm-root/);
+  assert.match(eslint, /ref: \$\{\{ needs\.prepare-eslint\.outputs\.release-sha \}\}/);
   assert.match(eslint, /^ {6}contents: read$/m);
   assert.match(eslint, /^ {6}id-token: write$/m);
   assert.match(eslint, /persist-credentials: false/);
@@ -222,7 +219,7 @@ test("ESLint publication waits for Linux and Windows root verification only", ()
   assert.doesNotMatch(root, /publish-eslint/);
   assert.doesNotMatch(verifyMac, /^ {6}- publish-eslint$/m);
   const complete = jobBody(workflow, "release-complete");
-  assert.match(complete, /^ {6}- publish-eslint$/m);
+  assert.doesNotMatch(complete, /^ {6}- publish-eslint$/m);
   assert.match(complete, /^ {6}- verify-npm-root-darwin$/m);
   assert.match(complete, /^ {4}runs-on: ubuntu-slim$/m);
 });
@@ -528,7 +525,7 @@ test("release publication requires both parallel validation suites", () => {
   }
   assert.match(js, /playwright install chromium/);
   assert.doesNotMatch(js, /playwright install --with-deps/);
-  assert.match(js, /pnpm --filter "\$pkg" pack --dry-run/);
+  assert.match(js, /pnpm --filter no-mistakes pack --dry-run/);
   assert.doesNotMatch(js, /cargo|Install Rust/);
   assert.match(gate, /needs:\n {6}- validate-rust\n {6}- validate-packages\n {6}- validate-js/);
   const packages = job("validate-packages");
@@ -538,7 +535,7 @@ test("release publication requires both parallel validation suites", () => {
   assert.ok(packages.includes("run: cargo publish --dry-run --locked --workspace\n"));
   assert.doesNotMatch(packages, /CARGO_BUILD_JOBS|continue-on-error/);
   assert.doesNotMatch(rust, /cargo publish/);
-  assert.match(gate, /if: \$\{\{ always\(\) \}\}/);
+  assert.match(gate, /if: \$\{\{ always\(\) && inputs.package == 'rust' \}\}/);
   assert.match(gate, /^ {4}runs-on: ubuntu-slim$/m);
   assert.match(gate, /permissions: \{\}/);
   assert.match(gate, /RUST_RESULT: \$\{\{ needs\.validate-rust\.result \}\}/);

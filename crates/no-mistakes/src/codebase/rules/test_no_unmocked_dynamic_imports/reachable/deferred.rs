@@ -44,10 +44,11 @@ impl reachable::Host for Adapter<'_> {
     type Report = ReachableResult;
     fn dependencies(&self, file: &Path, mocks: &HashSet<PathBuf>) -> Vec<PathBuf> {
         if mocks.is_empty() {
-            runtime_deps(self.ctx.graph, file.to_path_buf(), self.ctx.file_universe)
+            runtime_deps(self.ctx.graph, self.ctx.runtime, file.to_path_buf(), self.ctx.file_universe)
         } else {
             runtime_deps_excluding_mocks(
                 self.ctx.graph,
+                self.ctx.runtime,
                 file.to_path_buf(),
                 self.ctx.file_universe,
                 mocks,
@@ -102,6 +103,7 @@ impl reachable::Host for Adapter<'_> {
             root: ctx.root,
             file,
             resolver: ctx.resolver,
+            runtime: ctx.runtime,
             graph: ctx.graph,
             graph_files: ctx.graph_files,
             file_universe: ctx.file_universe,

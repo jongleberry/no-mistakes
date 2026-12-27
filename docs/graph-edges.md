@@ -10,6 +10,13 @@ The graph retains the call site and distinguishes ambiguous candidates,
 imports without a repository declaration and unproven bindings or receivers.
 Ordinary dependency graphs and test plans omit this opt-in analysis.
 
+When an unavailable npm base in TypeScript `extends` could determine the
+resolution mode, `dependencies` and `dependents` omit unconfirmed edges.
+This includes bundler suffix lookup from `./shimmer.css` to `shimmer.css.js`
+and a type-only import of `./glow.json` when JSON support is undecided.
+An explicit child mode settles suffix lookup. An explicit `resolveJsonModule`
+settles JSON support independently. Test plans retain possible readers.
+
 A direct `import.meta.glob` creates a file edge to each matching visible
 file in the request inventory, excluding the caller. Literal `{ eager: true }`
 uses `import`, while lazy loading uses `conditional-dynamic-import`. A lazy

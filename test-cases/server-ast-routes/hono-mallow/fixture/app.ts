@@ -1,0 +1,15 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { chirp, makeTrail, grove, veil } from "./fern.ts";
+import { sing, path, nest } from "./bridge.ts";
+export const app = new Hono().basePath("/mallow");
+app.get(chirp);
+app.post(sing);
+app.put(path, sing);
+app.route("/bank", nest);
+app.get("/seed", chirp);
+app.get(makeTrail(), sing);
+app.get(grove.path).patch(chirp);
+app.use(cors());
+app.use(veil());
+app.get("/clear", sing);

@@ -7,3 +7,9 @@
 27:unanalyzable: Cannot tell whether this member chain is `caches.*.delete`. Use the cache invalidation helper.
 32:unanalyzable: Cannot tell whether this member chain is `*.stores.*.clear`. Use the store reset helper.
 33:unanalyzable: Cannot tell whether this member chain is `*.stores.*.clear`. Use the store reset helper.
+38:unanalyzable: Cannot tell whether this member chain is `*.items.remove`. Use the removal helper.
+40:unanalyzable: Cannot tell whether this member chain is `*.items.remove`. Use the removal helper.
+41:forbiddenChain: Use the item helper.
+42:forbiddenChain: Use the item helper.
+43:forbiddenChain: Use the item helper.
+47:forbiddenChain: Keep save immutable.

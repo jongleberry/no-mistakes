@@ -17,5 +17,17 @@ pub fn effective_mode<'a>(module: Option<&str>, explicit: Option<&'a str>) -> &'
     }
 }
 
+/// A missing base may supply either option. An explicit resolution wins;
+/// a reset needs a known module (including a module reset) to choose the default.
+pub fn mode_is_known<T>(
+    missing_base: bool,
+    module: &Option<Option<T>>,
+    resolution: &Option<Option<T>>,
+) -> bool {
+    !missing_base
+        || matches!(resolution, Some(Some(_)))
+        || (resolution.is_some() && module.is_some())
+}
+
 #[cfg(test)]
 mod tests;

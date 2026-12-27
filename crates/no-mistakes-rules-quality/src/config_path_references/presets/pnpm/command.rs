@@ -1,4 +1,4 @@
-use no_mistakes_rules_actions::shell_words::Word;
+use no_mistakes_actions_engine::shell_words::Word;
 
 const SELECTOR_OPTIONS: [&str; 3] = ["--filter", "--filter-prod", "-F"];
 const FOLDER_OPTIONS: [&str; 3] = ["--dir", "--prefix", "-C"];

@@ -31,6 +31,11 @@ of bare words and numbers counts as prose unless it shows a sign of SQL:
 `'select id from users'` and `'delete from users'` are reported. Where one
 string could be either a label or SQL, the rule prefers to stay quiet.
 
+The guard recognizes standalone uppercase commands such as `BEGIN`, `COMMIT`,
+and `ROLLBACK`, as well as maintenance SQL such as `VACUUM ANALYZE records`.
+A dynamic prefix such as a tracing comment does not hide a complete SQL
+statement that follows it in a template or concatenation.
+
 Tests then keep SQL inside dedicated helpers so schema changes update one place.
 Calls listed in `rawSqlExemptCalls` (such as test assertions or SQL parsers)
 remain exempt, and literals already reported by executor checks are not reported

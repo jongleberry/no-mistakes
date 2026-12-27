@@ -533,6 +533,7 @@ test("split restore checks both staged archives before publishing files", async 
       return 0;
     });
   }
+  const libs = "debug/build/tikv-jemalloc-sys/57daa2a74e7c07f6/out/lib";
   const attempt = (mode) => {
     const stages = new Set();
     return restoreSplitReport(root, env, async (command, args) => {
@@ -555,6 +556,9 @@ test("split restore checks both staged archives before publishing files", async 
       mkdirSync(join(dir, "nextest"));
       const file = join(fixtures, group === "lib" ? "archive.fixture" : "profile.fixture");
       copyFileSync(file, join(dir, "nextest/binaries-metadata.json"));
+      mkdirSync(join(dir, libs), { recursive: true });
+      copyFileSync(file, join(dir, libs, "libjemalloc.a"));
+      copyFileSync(file, join(dir, libs, "libjemalloc_pic.a"));
       if (mode === "collision") copyFileSync(file, join(dir, "debug/no-mistakes"));
       return { stdout: JSON.stringify(metadata) };
     });
@@ -564,6 +568,7 @@ test("split restore checks both staged archives before publishing files", async 
   await assert.rejects(attempt("collision"), /Conflicting coverage archive entry/);
   assert.deepEqual(readdirSync(dirname(target)), []);
   assert.equal(await attempt("success"), "LLVM_COV_FLAGS=@target/llvm-cov/nextest-objects.rsp");
+  assert.deepEqual(readdirSync(join(target, libs)), []);
   assert.deepEqual(
     readFileSync(join(target, "nextest/binaries-metadata.json")),
     readFileSync(join(fixtures, "profile.fixture")),

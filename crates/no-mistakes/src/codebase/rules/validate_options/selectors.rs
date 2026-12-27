@@ -10,11 +10,7 @@ pub(super) const VALIDATORS: &[RuleValidator] = &[
     }),
     (
         rules::github_actions_checkout_credentials::RULE_ID,
-        |rule, _| {
-            rules::github_actions_checkout_credentials::validate_options(
-                &rule.strict_rule_options()?,
-            )
-        },
+        |rule, context| (rules::rule_set::actions().checkout_credentials.validate)(rule, context),
     ),
     (rules::CSHARP_MAX_LINES_PER_FILE, |rule, context| {
         rules::csharp_max_lines_per_file::prepared::PreparedRule::new(

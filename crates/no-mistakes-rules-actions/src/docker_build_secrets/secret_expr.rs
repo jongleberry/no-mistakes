@@ -1,7 +1,9 @@
 use super::expr_values::only_tested;
 use super::flag_value::yields_flag;
-pub(crate) use super::mask::mask_github_expressions;
 use super::options::CompiledOptions;
+pub(crate) use no_mistakes_actions_engine::mask::{
+    expr_close, mask_github_expressions, skip_quoted,
+};
 
 #[derive(Debug, PartialEq, Eq)]
 pub(crate) enum SecretExpr {
@@ -121,39 +123,6 @@ fn skip_ws(b: &[u8], idx: &mut usize) {
     while b.get(*idx).is_some_and(u8::is_ascii_whitespace) {
         *idx += 1;
     }
-}
-
-/// The offset of the `}}` that closes the expression `body` starts in.
-pub(crate) fn expr_close(body: &str) -> Option<usize> {
-    let bytes = body.as_bytes();
-    let mut i = 0;
-    while i < bytes.len() {
-        if matches!(bytes[i], b'\'' | b'"') {
-            i = skip_quoted(bytes, i);
-        } else if bytes.get(i..i + 2) == Some(b"}}") {
-            return Some(i);
-        } else {
-            i += 1;
-        }
-    }
-    None
-}
-
-pub(super) fn skip_quoted(bytes: &[u8], start: usize) -> usize {
-    let q = bytes[start];
-    let mut i = start + 1;
-    while i < bytes.len() {
-        if bytes[i] == q {
-            if bytes.get(i + 1) == Some(&q) {
-                i += 2;
-            } else {
-                return i + 1;
-            }
-        } else {
-            i += 1;
-        }
-    }
-    bytes.len()
 }
 
 pub(crate) fn evaluate_secret_value(

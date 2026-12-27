@@ -78,6 +78,8 @@ export interface RestrictedApiTargetFields {
   includeTypeMembers?: boolean;
   /** Report every static import and `export ... from` declaration of the target's module. */
   allImportDeclarations?: boolean;
+  /** Allow import() for this target, including typed mock specifiers. */
+  allowDynamicImports?: boolean;
   /** Also match subpaths of the target's module, such as `pkg/sub` for `pkg`. */
   includeSubpaths?: boolean;
 }
@@ -126,6 +128,7 @@ export interface ForbiddenMemberChain {
   path: string | string[];
   receiver?: string;
   mode?: ForbiddenMemberChainMode;
+  staticOnly?: boolean;
   message: string;
 }
 

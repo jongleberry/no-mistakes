@@ -2213,7 +2213,7 @@ jobs:
         id: actions-rules
         if: ${{ !cancelled() && matrix.group == 'rules' && github.event_name != 'merge_group' && needs.changes.outputs.rust-actions-rules == 'true' }}
         timeout-minutes: 7
-        run: cargo test --locked -p no-mistakes-rules-actions
+        run: cargo test --locked -p no-mistakes-actions-engine -p no-mistakes-rules-actions
       - name: Test the PostgreSQL and TS analysis crates
         id: postgres
         if: ${{ !cancelled() && matrix.group == 'analysis' && needs.changes.outputs.rust-postgres == 'true' }}

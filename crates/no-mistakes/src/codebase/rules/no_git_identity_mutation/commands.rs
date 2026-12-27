@@ -1,6 +1,6 @@
 //! Identity writes among the commands of a parsed shell script.
 
-use no_mistakes_rules_actions::shell_commands::{Script, Word};
+use no_mistakes_actions_engine::shell_commands::{Script, Word};
 
 /// The offset of each `git` word that starts an identity write, and which
 /// commands already account for one.

@@ -10,7 +10,7 @@ mod inspect;
 
 pub use inspect::{check_parsed, unanalyzable};
 
-pub const RULE_ID: &str = "github-actions-no-required-pr-path-filters";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_NO_REQUIRED_PR_PATH_FILTERS as RULE_ID;
 
 #[derive(Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]

@@ -9,9 +9,9 @@ mod yaml;
 
 pub use scan::check_parsed;
 
-pub const RULE_ID: &str = "github-actions-job-timeouts";
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_JOB_TIMEOUTS as RULE_ID;
 
-pub const DEFAULT_INCLUDE: &[&str] = &[".github/workflows/**/*.yml", ".github/workflows/**/*.yaml"];
+pub use no_mistakes_actions_engine::ids::JOB_TIMEOUTS_DEFAULT_INCLUDE as DEFAULT_INCLUDE;
 
 #[derive(Deserialize, Default)]
 #[serde(default, rename_all = "camelCase")]

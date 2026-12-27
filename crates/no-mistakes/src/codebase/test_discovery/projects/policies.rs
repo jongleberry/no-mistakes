@@ -141,6 +141,7 @@ fn configured_project(
         playwright_dependencies: runtime.dependencies,
         playwright_name_unresolved: runtime.name_unresolved,
         module_name_mapper: runtime.mapper,
+        runtime_aliases: Default::default(),
         additional_suites: runtime.additional_suites,
         vitest_concurrent: runtime.concurrent,
         declared_deadlines: runtime.deadlines,

@@ -3,6 +3,17 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+When a missing npm base leaves TypeScript resolution undecided, a change
+to `shimmer.css.js` can still select tests through an import of `./shimmer.css`.
+The same applies to a possible type-only JSON import. The plan follows these
+candidates without a suite fallback. Ordinary dependency queries omit them.
+
+A generic `deleted-file` warning records a deletion. A native plan reports
+`untraced-deleted-file` when it cannot identify the tests that used a deleted
+source, helper, manifest, lockfile or fixture. This uncertainty can remain
+even when all tests run. Check that the selected tests cover the affected
+packages, especially when a limit applies.
+
 Changing a Playwright storage state file selects the projects that can read
 it. The generic plan and impact report show a proven read as `resource`.
 Possible reads and project-scoped Playwright selections use
@@ -20,6 +31,12 @@ that depend on its project in the same config. A confirmed dependency uses
 graph edge. For example, a spread after `name: "seed"` can change the name
 at runtime. Targeted triggers and commands keep the written runner label
 `seed`, but the label alone cannot prove a dependency.
+
+When a Playwright setup spec changes, `tests plan` without a framework and
+`tests impact` keep possible consumers at low confidence if the prerequisite
+name or dependency list cannot be read statically. The report warns with
+`playwright-project-dependency-unresolved`. Projects without dependencies
+stay out of this expansion.
 
 Kotlin Multiplatform tests use the JVM task declared in the package's
 `build.gradle.kts`. A default JVM target runs `jvmTest` and a target named
@@ -186,11 +203,13 @@ names that spec, also when a page object, fixture or helper opens the page. The
 [same evidence](playwright-check.md#settings-that-cannot-be-read) as in
 `playwright check` keeps specs that check another site out of the warning.
 
-Changing only `next.config.ts` selects Playwright specs that reach a page through
-a literal local redirect or rewrite in that file. The coverage reason has
-`via: ["route"]`. A spec that visits the same destination directly has no
-dependency on that rule. An existing static page takes precedence over an array
-rewrite, so a visit to that page also stays out of the config-only plan.
+Changing only `next.config.ts` selects Playwright specs that follow a local
+redirect or rewrite, including routes with captured path parameters. The
+coverage reason has `via: ["route"]`. A direct visit also depends on the config
+when it needs the app’s `basePath`, such as `/market/fruit/42` for a page at
+`/fruit/42` mounted under `/market`. Without a mount, a direct visit to the
+destination has no dependency on the alias. A static page takes precedence
+over an array rewrite.
 Registered integration tests link to the canonical page they exercise, even
 when a browser would follow a redirect at that path.
 

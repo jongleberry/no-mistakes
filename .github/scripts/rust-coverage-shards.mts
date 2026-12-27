@@ -249,6 +249,13 @@ function assembleReport(stages, target) {
       const name = relative(root, path);
       if (!entry.isDirectory() && !entry.isFile())
         throw new Error(`Unexpected archive entry: ${name}`);
+      // Each runner builds its own native archives. The test binaries already
+      // contain jemalloc, so these link inputs are unused by the Rust report.
+      if (
+        entry.isFile() &&
+        /^debug\/build\/tikv-jemalloc-sys\/[a-f0-9]+\/out\/lib\/libjemalloc(?:_pic)?\.a$/.test(name)
+      )
+        continue;
       const previous = files.get(name);
       // Nextest embeds its own inventory in each archive. Both are checked separately.
       if (

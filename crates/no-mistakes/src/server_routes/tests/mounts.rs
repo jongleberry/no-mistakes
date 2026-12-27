@@ -132,6 +132,7 @@ fn mount_resolver_covers_import_binding_fallbacks_and_cycles() {
 
     let missing_parent = [super::mounts::ResolvedMount {
         parent_file: PathBuf::from("/repo/missing.ts"),
+        hono: false,
         parent: "missing".to_string(),
         child_file: local.clone(),
         child: "localBinding".to_string(),
@@ -461,6 +462,7 @@ fn resolved_mount(
 ) -> super::mounts::ResolvedMount {
     super::mounts::ResolvedMount {
         parent_file: parent_file.to_path_buf(),
+        hono: false,
         parent: parent.to_string(),
         child_file: child_file.to_path_buf(),
         child: child.to_string(),

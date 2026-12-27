@@ -43,24 +43,24 @@ dropping the load.
 `--tests` additionally computes the transitive impacted-test set (this builds the
 dependency graph, so it is the slower path) and reports it as `testImpact`.
 
-Importers are derived from static ES named/namespace/default import edges and
-counted top-level CommonJS loads: top-level `require()` variable bindings
-(whole, destructured, and static member accesses), TypeScript
-`import x = require(...)` / `export import x = require(...)`, CommonJS
-re-exports (`exports.a = require(...).a`, `module.exports = require(...)`,
-`module.exports = { a: require(...).a }`), and literal `#...` package-import
-redirects through `require()` or recognized `createRequire()`. Bare or
-expression-level `require()` calls, nested/block-scoped `require()` calls,
-dynamic `require(expr)`, non-redirect dynamic imports
-(`await import('./util')`), and non-redirect side-effect-only imports
-(`import './setup'`) are not counted, and neither is `import.meta.glob`.
+Importers are derived from static ES imports and re-exports (named, namespace,
+default, and side-effect-only `import './setup'`), literal dynamic imports
+(`await import('./util')`), TypeScript `import x = require(...)` /
+`export import x = require(...)` and `import('./prism').Gleam` type expressions,
+literal `require()` calls (top-level bindings, CommonJS re-exports, bare or
+expression-level calls, and nested/block-scoped calls), and literal `#...`
+package-import redirects through `require()` or recognized `createRequire()`.
+Computed paths (`import(expr)`, `require(expr)`, and computed `createRequire()`
+loads) and `import.meta.glob` are not counted; computed paths that could name
+the target set `partial: true` and identify the caller in `incompleteFiles`.
 Recognized workspace package imports are resolved through visible package entry
 points. For ordinary imports, a configured tsconfig `paths` alias or `baseUrl`
 resolution takes precedence and can resolve a subpath even when the package's
-`exports` blocks it. For transitive or symbol-level impact, uncounted CommonJS
-or dynamic forms, or to follow non-import edges, use
-[`dependents`](dependents.md) instead. (Relative, alias,
-NodeNext `.js`, and declaration-only `.d.ts` import targets are resolved.)
+`exports` blocks it. For transitive or symbol-level impact, `import.meta.glob`,
+or to follow non-import edges, use [`dependents`](dependents.md) instead
+(computed paths are still not guessed there and instead emit a `computed-import`
+diagnostic). (Relative, alias, NodeNext `.js`, and declaration-only `.d.ts`
+import targets are resolved.)
 
 Key options: `--root`, `--tsconfig`, `--tests`, `--format`, and `--json`.
 Omitted `--format` is human when stdout is a terminal and JSON otherwise.

@@ -13,6 +13,7 @@ impl PreparedTestPlanRequest {
     /// them, as `tests why` does. That includes other frameworks' plans: an edge
     /// between two languages can run through such an import.
     pub(crate) fn append_python_import_warnings(&self, warnings: &mut Vec<Warning>) {
+        warnings.extend(self.django_warnings());
         let gaps = self.source_store().python_import_gaps().iter();
         warnings.extend(gaps.map(|(path, message)| {
             self.warning("python-import-unresolved", path, message.clone())
@@ -74,7 +75,22 @@ impl PreparedTestPlanRequest {
                 })
             })
             .map(|(path, message)| self.warning("python-import-unresolved", path, message.clone()));
-        fixtures.chain(imports).collect()
+        fixtures
+            .chain(imports)
+            .chain(self.django_warnings())
+            .collect()
+    }
+
+    fn django_warnings(&self) -> Vec<Warning> {
+        self.source_store()
+            .django_route_gaps()
+            .iter()
+            .map(|(file, line, message)| {
+                let mut warning = self.warning("django-route-unresolved", file, message.clone());
+                warning.line = Some(*line as u32);
+                warning
+            })
+            .collect()
     }
 
     fn warning(&self, kind: &str, path: &Path, message: String) -> Warning {

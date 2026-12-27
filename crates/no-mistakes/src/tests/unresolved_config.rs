@@ -2,7 +2,6 @@ use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, Tes
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
-use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
@@ -169,25 +168,24 @@ pub(crate) fn package_warnings(
         let path = crate::config::resolve(root, std::path::Path::new(file));
         let mut cargo = None;
         if file.ends_with(".rs") {
-            let packages = &config.tests.rust.packages;
-            if discovers_cargo
-                && packages.is_empty()
-                && sources
-                    .inventory()
-                    .id_for_path(&RepoPath::resolve_os_path(root, "Cargo.toml"))
-                    .is_some()
-            {
-                continue;
-            }
-            if !packages.is_empty() {
-                if let Some(request) = prepared {
+            if let Some(request) = prepared {
+                if !config.tests.rust.packages.is_empty() {
                     cargo = Some(request.graph()?.rust_test_facts());
+                } else if discovers_cargo
+                    && (request.prepared_test_projects.cargo_covers(&path)
+                        || request
+                            .graph()?
+                            .rust_test_facts()
+                            .owners_of(&path)
+                            .is_some())
+                {
+                    continue;
                 }
             }
         }
-        if let Some(message) =
-            crate::codebase::lang_frontends::package_scope::gap(root, config, &path, sources, cargo)
-        {
+        if let Some(message) = crate::codebase::lang_frontends::package_scope::gap(
+            root, config, &path, sources, cargo, None,
+        ) {
             warnings.push(Warning {
                 r#type: warning_type(TsConfigDiagnosticKind::UnconfiguredLanguage).into(),
                 file: file.clone(),

@@ -55,6 +55,7 @@ impl PreparedTestPlanInputs {
                 }
             }
             Ok(Self {
+                graph_plan: super::plan_inputs_guard::plan_graph_build_plan(&args, &config),
                 args,
                 root,
                 visible_paths,

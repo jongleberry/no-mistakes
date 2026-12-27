@@ -142,6 +142,8 @@ fn collect_native_route_defs(
         let facts = session.lang_frontend_facts(root, &files, &config, &sources);
         for map in crate::codebase::lang_frontends::each_lang_map(&facts) {
             for file in map.files.values().filter(|f| route_file_allowed(root, &f.path, options)) {
+                let projected = mounted_routes(root, file, map, options);
+                let file = projected.as_ref().unwrap_or(file);
                 defs.extend(file.routes.iter().map(|r| (file.path.clone(), normalize_route_pattern(&r.path))));
             }
         }

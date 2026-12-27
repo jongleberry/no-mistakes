@@ -80,19 +80,10 @@ fn collect_namespace(
             if node.kind() == "use_declaration" {
                 for part in children(node) {
                     let value = text(part, source);
-                    let target = match part.kind() {
-                        "name" => imported
-                            .get(&value.to_ascii_lowercase())
-                            .cloned()
-                            .unwrap_or_else(|| qualified(namespace, value)),
-                        "qualified_name" | "relative_name" => {
-                            let Some(name) = resolve_qualified(namespace, value, &imported) else {
-                                continue;
-                            };
-                            name
-                        }
-                        _ => continue,
-                    };
+                    if !matches!(part.kind(), "name" | "qualified_name" | "relative_name") {
+                        continue;
+                    }
+                    let target = resolve_class(namespace, value, &imported);
                     symbols.php_imports.insert(target);
                 }
             }
@@ -120,7 +111,7 @@ fn collect_namespace(
                         Some(qualified(namespace, value))
                     }
                     "qualified_name" | "relative_name" => {
-                        resolve_qualified(namespace, value, &imported)
+                        Some(resolve_class(namespace, value, &imported))
                     }
                     _ => None,
                 };
@@ -130,23 +121,23 @@ fn collect_namespace(
     }
 }
 
-fn resolve_qualified(
-    namespace: &str,
-    value: &str,
-    imported: &BTreeMap<String, String>,
-) -> Option<String> {
+fn resolve_class(namespace: &str, value: &str, imported: &BTreeMap<String, String>) -> String {
     if let Some(full) = value.strip_prefix('\\') {
-        return Some(full.replace('\\', ".").to_ascii_lowercase());
+        return qualified("", full);
     }
-    let relative = value.strip_prefix("namespace\\").unwrap_or(value);
-    if relative.len() == value.len() {
-        if let Some((first, rest)) = relative.split_once('\\') {
-            if let Some(prefix) = imported.get(&first.to_ascii_lowercase()) {
-                return Some(qualified(prefix, rest));
-            }
-        }
+    let Some((first, rest)) = value.split_once('\\') else {
+        return imported
+            .get(&value.to_ascii_lowercase())
+            .cloned()
+            .unwrap_or_else(|| qualified(namespace, value));
+    };
+    if first.eq_ignore_ascii_case("namespace") {
+        return qualified(namespace, rest);
     }
-    Some(qualified(namespace, relative))
+    if let Some(prefix) = imported.get(&first.to_ascii_lowercase()) {
+        return qualified(prefix, rest);
+    }
+    qualified(namespace, value)
 }
 
 fn qualified(namespace: &str, name: &str) -> String {

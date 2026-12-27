@@ -75,16 +75,7 @@ pub(in crate::codebase::lang_frontends) fn link(
             let dirs = path.ancestors().skip(1);
             dirs.map(|dir| dir.join("conftest.py")).collect::<Vec<_>>()
         });
-    // Pytest imports each regular package up to the first missing initializer.
-    let test_packages = files
-        .iter()
-        .filter(|(_, file)| matches!(file.kind, Kind::Test(_) | Kind::Conftest))
-        .flat_map(|(path, _)| {
-            path.ancestors()
-                .skip(1)
-                .map(|dir| dir.join("__init__.py"))
-                .take_while(|init| facts.files.contains_key(init))
-        });
+    let test_packages = super::plugins::collection_files(facts, files);
     Links {
         providers,
         unknown_users: unknown

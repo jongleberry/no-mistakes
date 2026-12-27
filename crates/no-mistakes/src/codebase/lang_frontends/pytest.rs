@@ -2,6 +2,7 @@
 
 mod conftest;
 mod loose;
+mod plugins;
 pub(crate) mod names;
 mod reader;
 mod resolve;
@@ -28,6 +29,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
+    plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,
@@ -113,7 +115,7 @@ pub(super) fn extract(
     let planned = conftest || named || in_tests;
     let hooks = source.contains("def pytest_");
     let loader = source.contains("FileSystemLoader");
-    let pytest = planned || has_pytest_markers(source);
+    let pytest = planned || has_pytest_markers(source) || source.contains("pytest_plugins");
     if !pytest && !loader {
         return None;
     }
@@ -132,6 +134,9 @@ pub(super) fn extract(
     };
     let mut facts = reader::Reader::read(module, kind, layout.renames_tests(path));
     facts.hooks = hooks;
+    if source.contains("pytest_plugins") {
+        facts.plugins = plugins::declared(module);
+    }
     if loader {
         facts.templates = templates::directories(path, module);
     }

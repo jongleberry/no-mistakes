@@ -27,12 +27,25 @@ use oxc_ast::ast::{
     VariableDeclaration,
 };
 use oxc_ast_visit::{walk, Visit};
-pub use shape::{extract_program, has_server_route_shape_from_program};
+pub use shape::has_server_route_shape_from_program;
 use std::collections::{BTreeSet, HashMap, HashSet};
 use std::path::Path;
 pub(super) const VERBS: &[&str] = &[
     "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
 ];
+
+pub fn extract_program(
+    path: &Path,
+    source: &str,
+    program: &oxc_ast::ast::Program<'_>,
+) -> FileFacts {
+    let mut visitor = ServerRouteVisitor::new(path, source, program);
+    visitor.pre_collect_named_handlers(program);
+    visitor.visit_program(program);
+    visitor.resolve_hono_aliases();
+    visitor.apply_mounts(program);
+    visitor.facts
+}
 
 pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
@@ -90,21 +103,8 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
         }
         self.bun.note_pattern_excluding(&decl.id, &bun_bound);
         self.const_strings.record_declarator(&decl.id, init);
-        let Some(name) = name else {
-            walk::walk_variable_declarator(self, decl);
-            return;
-        };
-        if let Some(init) = init {
-            if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
-                self.client_http_names.insert(name.clone());
-            }
-            if let Some(source) = commonjs_source.as_deref() {
-                self.record_commonjs_module(&name, source);
-            }
-            if let Some(binding) = self.binding_from_expr(init) {
-                self.facts.bindings.insert(name.clone(), binding);
-            }
-            self.bind_hono_chain(&name, init);
+        if let (Some(name), Some(init)) = (name, init) {
+            self.record_initialized_binding(&name, init, commonjs_source.as_deref());
         }
         walk::walk_variable_declarator(self, decl);
     }

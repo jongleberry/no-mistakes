@@ -5,6 +5,24 @@ use std::collections::{HashMap, HashSet};
 use std::path::Path;
 
 impl<'a> ServerRouteVisitor<'a> {
+    pub(super) fn record_initialized_binding(
+        &mut self,
+        name: &str,
+        init: &Expression<'_>,
+        commonjs_source: Option<&str>,
+    ) {
+        if self.client_http_module_from_expr(init) || self.client_http_from_expr(init) {
+            self.client_http_names.insert(name.to_owned());
+        }
+        if let Some(source) = commonjs_source {
+            self.record_commonjs_module(name, source);
+        }
+        if let Some(binding) = self.binding_from_expr(init) {
+            self.facts.bindings.insert(name.to_owned(), binding);
+        }
+        self.bind_hono_chain(name, init);
+    }
+
     pub(super) fn record_export_variables(&mut self, export: &oxc_ast::ast::ExportDeclaration<'_>) {
         if let oxc_ast::ast::Declaration::VariableDeclaration(var_decl) = &export.declaration {
             for decl in &var_decl.declarations {

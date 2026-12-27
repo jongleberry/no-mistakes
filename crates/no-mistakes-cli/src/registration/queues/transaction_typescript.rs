@@ -40,6 +40,10 @@ impl TransactionRuleHost for NoMistakesTransactionHost<'_> {
             .map(transaction_file_facts)
     }
 
+    fn has_unknown_callable_export(&self, file: &Path, name: &str) -> bool {
+        self.graph.has_unknown_callable_export(file, name)
+    }
+
     fn resolve_import_file(&self, from: &Path, specifier: &str) -> Option<&Path> {
         self.graph.resolved_import_file(from, specifier)
     }

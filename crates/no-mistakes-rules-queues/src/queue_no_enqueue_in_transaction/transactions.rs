@@ -13,6 +13,7 @@ use no_mistakes_ts_facts::extract::{
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::path::Path;
 
+mod stars;
 const UNRESOLVED_TX_MSG: &str = "unresolved call target may invoke a configured transaction (dynamic member, factory return, or wildcard re-export); import and call the transaction directly";
 
 pub(super) struct Boundaries<'a> {
@@ -47,7 +48,8 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
             .get(&key)
             .and_then(|list| list.get(*cursor).copied());
         *cursor += 1;
-        match exact_target(site).map(|api| resolve_boundary(ctx, file, api)) {
+        let target = exact_target(site);
+        match target.map(|api| resolve_boundary(ctx, file, api)) {
             Some(Boundary::Callback(index)) => {
                 let non_tagged =
                     call.filter(|c| !flow.tagged_templates.contains_key(&(c.offset, c.end)));
@@ -75,6 +77,8 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
                     }
                 }
             }
+            Some(Boundary::Unanalyzable)
+                if target.is_some_and(|api| stars::unrelated_star_call(ctx, site, api)) => {}
             Some(Boundary::Unanalyzable) => deferred_unanalyzable.push(site),
             Some(Boundary::Other) | None => {
                 if is_ambiguous(site)
@@ -95,6 +99,10 @@ pub(super) fn collect_boundaries<'a, H: TransactionRuleHost>(
                 {
                     diagnostics
                         .unanalyzable(ctx.policy, unanalyzable(ctx, site, UNRESOLVED_TX_MSG));
+                } else if site.target_kind() == CallTargetKind::Unknown
+                    && stars::unknown_star_call(ctx, file, call, imports)
+                {
+                    deferred_unanalyzable.push(site);
                 }
             }
         }

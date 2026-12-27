@@ -91,3 +91,19 @@ fn queue_transaction_escape_refinements_json_matches_snapshot() {
         .count();
     assert_eq!(same_line_count, 2);
 }
+
+#[test]
+fn queue_transaction_local_star_exports_check_json_snapshot() {
+    use super::{assert_saved_fixture_report, rules_path, RULE};
+
+    let root = rules_path(RULE, "fixture", "local-stars");
+    let reports = assert_saved_fixture_report(
+        "queue_no_enqueue_in_transaction_local_stars",
+        &[("stars", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let findings = reports["stars"]["report"]["rules"].as_array().unwrap();
+    assert_escape_rows(findings, "use.ts", &[]);
+    assert_escape_rows(findings, "unknown.ts", &[5, 6, 7]);
+}

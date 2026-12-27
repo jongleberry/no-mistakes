@@ -38,5 +38,8 @@ pub trait TransactionRuleHost: Sync {
 
     fn call_sites_in_file(&self, file: &Path) -> &[Self::Site];
     fn clean_file_facts(&self, file: &Path) -> Option<TransactionFileFacts<'_>>;
+    fn has_unknown_callable_export(&self, _file: &Path, _name: &str) -> bool {
+        false
+    }
     fn resolve_import_file(&self, from: &Path, specifier: &str) -> Option<&Path>;
 }

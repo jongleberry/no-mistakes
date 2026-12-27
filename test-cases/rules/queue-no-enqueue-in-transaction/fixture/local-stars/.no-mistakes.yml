@@ -1,0 +1,7 @@
+rules:
+  - rule: queue-no-enqueue-in-transaction
+    scope: repository
+    options:
+      transactions: [{ module: "./fern", export: atomic, callbackArgument: 0 }]
+      beginTransactions: [{ module: "moss-db", export: begin }]
+      publishers: [{ module: "moss-jobs", export: publish }]

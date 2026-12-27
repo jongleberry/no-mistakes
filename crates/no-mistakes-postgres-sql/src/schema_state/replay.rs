@@ -143,6 +143,9 @@ fn apply_event<'a>(
     {
         return;
     }
+    if scope::skip_existing_column(state, event, &provenance.file) {
+        return;
+    }
     type_inventory::record_type_creation(state, &event.kind);
     let top_level = event.source_order.len() == 1;
     match &event.kind {

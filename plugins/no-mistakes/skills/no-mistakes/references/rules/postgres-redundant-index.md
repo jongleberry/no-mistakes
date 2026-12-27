@@ -147,7 +147,11 @@ or support a foreign key.
 In SQL-file mode the equal-key check tracks each creation statement, including
 implicit indexes created by constraints. Matching expression text does not
 prove equivalent keys. SQL mode routes those pairs through
-`options.unanalyzable`. A full rollback restores the schema, including when
+`options.unanalyzable`. The same applies to matching partial predicates that
+call a function outside the recognized PostgreSQL built-ins. Different
+`search_path` settings can bind the same name to different functions.
+Plain predicates and recognized built-in calls such as `abs(k)` still compare.
+A full rollback restores the schema, including when
 a shared connection closes with an open transaction.
 Rolling back to a savepoint removes later creation records, but schema replay
 does not restore indexes dropped since that savepoint. Check the resulting

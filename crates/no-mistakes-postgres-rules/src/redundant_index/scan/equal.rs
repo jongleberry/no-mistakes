@@ -120,6 +120,9 @@ pub(super) fn compare<'s>(
         return Some(Comparison::Expression);
     }
     let kind = coverage(index.index, other.index, long.protected)?;
+    if index.index.unbound_predicate_call || other.index.unbound_predicate_call {
+        return Some(Comparison::Predicate);
+    }
     Some(if short.proven && long.proven {
         Comparison::Known(kind)
     } else {

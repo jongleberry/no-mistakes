@@ -17,6 +17,7 @@ enum Comparison {
     Known(Coverage),
     Unknown,
     Expression,
+    Predicate,
 }
 
 pub fn evaluate(
@@ -146,7 +147,9 @@ fn scan_table<'s>(
         };
         let Comparison::Known(relation) = relation else {
             let other = describe_index(longer.index);
-            let message = if relation == Comparison::Expression {
+            let message = if relation == Comparison::Predicate {
+                format!("{key}: cannot verify predicate function equivalence with {other}")
+            } else if relation == Comparison::Expression {
                 format!("{key}: cannot verify expression key equivalence with {other}")
             } else {
                 format!("{key}: SQL replay cannot verify whether this index and {other} survive on the same table")

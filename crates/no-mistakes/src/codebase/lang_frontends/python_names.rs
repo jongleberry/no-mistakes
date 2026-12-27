@@ -10,6 +10,8 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    enqueues: BTreeMap<usize, (String, usize)>,
+    workers: BTreeMap<String, (String, usize)>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
     classes: Vec<String>,
@@ -55,6 +57,22 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
+        let jobs = scope
+            .enqueues
+            .values()
+            .map(|(job, line)| {
+                let worker = match job.rsplit_once('.') {
+                    Some((module, name)) => imported_file(facts, modules, names, source, module)
+                        .and_then(|path| names.get(path))
+                        .and_then(|provider| provider.workers.get(name)),
+                    None => scope.workers.get(job),
+                };
+                (worker.map_or(job, |(name, _)| name).clone(), *line)
+            })
+            .unzip();
+        let file = facts.files.get_mut(source).expect("parsed Python file");
+        (file.queue_enqueues, file.enqueue_lines) = jobs;
+        (file.queue_workers, file.worker_lines) = scope.workers.values().cloned().unzip();
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
         });

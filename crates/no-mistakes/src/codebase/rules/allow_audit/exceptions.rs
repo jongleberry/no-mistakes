@@ -4,8 +4,8 @@ use crate::config::v2::{schema::RuleDef, NoMistakesConfig};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-pub(crate) struct ExceptionAudit {
-    pub(crate) audit: AllowAudit,
+pub struct ExceptionAudit {
+    pub audit: AllowAudit,
     selectors: Vec<String>,
     files: Vec<Vec<String>>,
     universe: Option<Arc<Vec<PathBuf>>>,
@@ -13,7 +13,7 @@ pub(crate) struct ExceptionAudit {
 }
 
 impl ExceptionAudit {
-    pub(crate) fn new(
+    pub fn new(
         root: &Path,
         config: &NoMistakesConfig,
         rule: &RuleDef,
@@ -56,14 +56,14 @@ impl ExceptionAudit {
         self
     }
 
-    pub(crate) fn checked(&self, path: &Path) {
+    pub fn checked(&self, path: &Path) {
         if self.universe.is_some() {
             self.checked
                 .insert(crate::codebase::ts_resolver::normalize_path(path));
         }
     }
 
-    pub(crate) fn finish_application(
+    pub fn finish_application(
         &self,
         root: &Path,
         config: &NoMistakesConfig,
@@ -84,7 +84,7 @@ impl ExceptionAudit {
         )
     }
 
-    pub(crate) fn finish(
+    pub fn finish(
         &self,
         _sources: &SourceStore,
         domain: impl Fn(&Path) -> bool,
@@ -104,7 +104,7 @@ impl ExceptionAudit {
     }
 
     /// A narrow selector can be complete even when another selector spans unchecked files.
-    pub(crate) fn finish_scoped<F: Fn(&Path) -> bool>(
+    pub fn finish_scoped<F: Fn(&Path) -> bool>(
         &self,
         sources: &SourceStore,
         coverage_scope: impl FnOnce() -> anyhow::Result<F>,

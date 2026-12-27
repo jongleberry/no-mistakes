@@ -14,7 +14,7 @@ impl SourceStore {
             .contains(&super::super::normalize_discovery_path(path))
     }
 
-    pub(crate) fn workflow_in_root(
+    pub fn workflow_in_root(
         &self,
         root: &Path,
         path: &Path,
@@ -57,7 +57,7 @@ impl SourceStore {
         self.validated_regular_path(root, candidate)
     }
 
-    pub(crate) fn validated_regular_path(&self, root: &Path, candidate: &Path) -> Option<PathBuf> {
+    pub fn validated_regular_path(&self, root: &Path, candidate: &Path) -> Option<PathBuf> {
         let normalized = super::super::normalize_discovery_path(candidate);
         if self.trusted_regular_paths.contains(&normalized) {
             return Some(candidate.to_path_buf());

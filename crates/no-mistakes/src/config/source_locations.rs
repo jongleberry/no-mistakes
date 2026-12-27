@@ -7,7 +7,7 @@ mod yaml;
 
 pub(crate) use no_mistakes_rule_kernel::validate_options::{ConfigPath, Segment};
 
-pub(crate) struct ConfigLocations {
+pub struct ConfigLocations {
     nodes: Vec<Node>,
 }
 
@@ -29,7 +29,7 @@ enum Kind {
 }
 
 impl ConfigLocations {
-    pub(crate) fn parse(source: &str, path: &Path) -> Option<Self> {
+    pub fn parse(source: &str, path: &Path) -> Option<Self> {
         match path.extension()?.to_str()? {
             "yaml" | "yml" => yaml::parse(source),
             "json" => json::parse(source, false),
@@ -38,7 +38,7 @@ impl ConfigLocations {
         }
     }
 
-    pub(crate) fn line(&self, path: &ConfigPath) -> Option<usize> {
+    pub fn line(&self, path: &ConfigPath) -> Option<usize> {
         let mut id = 0;
         let mut line = self.nodes.first()?.line;
         let mut alias_line = None;

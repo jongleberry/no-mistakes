@@ -1,11 +1,11 @@
-use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use super::inventory::PreparedInventory;
 use super::{locations, malformed, Options, RULE_ID};
-use crate::codebase::analysis_session::AnalysisSession;
-use crate::codebase::rules::file_diagnostics;
-use crate::codebase::workflow_topology::model::DiagnosticCode;
-use crate::config::v2::{NoMistakesConfig, Unanalyzable};
 use anyhow::Result;
+use no_mistakes_core::codebase::analysis_session::AnalysisSession;
+use no_mistakes_core::codebase::rules::file_diagnostics;
+use no_mistakes_core::codebase::workflow_topology::model::DiagnosticCode;
+use no_mistakes_core::config::v2::{NoMistakesConfig, Unanalyzable};
+use no_mistakes_rule_kernel::config::rules::entry_message::with_message;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rules_actions::workflow_topology_policy::{
     evaluate, evaluate_call_bindings, secret_inventory, MergeAvailability,
@@ -14,7 +14,7 @@ use std::path::Path;
 
 fn resolve_unanalyzable(
     config: &NoMistakesConfig,
-    rule: &crate::config::v2::schema::RuleDef,
+    rule: &no_mistakes_core::config::v2::schema::RuleDef,
 ) -> Result<Unanalyzable> {
     let explicit = rule.options.get("unanalyzable").is_some() || config.unanalyzable.is_some();
     if explicit {
@@ -29,8 +29,8 @@ pub fn diagnostics_prepared(
     root: &Path,
     config: &NoMistakesConfig,
     session: Option<&AnalysisSession>,
-    sources: &crate::codebase::ts_source::SourceStore,
-    inputs: &crate::codebase::ci_workflows::PreparedWorkflowTopologyInputs,
+    sources: &no_mistakes_core::codebase::ts_source::SourceStore,
+    inputs: &no_mistakes_core::codebase::ci_workflows::PreparedWorkflowTopologyInputs,
     config_path: Option<&Path>,
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
@@ -57,7 +57,7 @@ pub fn diagnostics_prepared(
             }
         }
         let entries =
-            crate::codebase::rules::config_diagnostic::config_entries(root, config, sources, rule);
+            no_mistakes_core::codebase::rules::host::config_entries(root, config, sources, rule);
         let first_finding = output.findings.len();
         let first_advisory = output.advisories.len();
         let topology_findings = evaluate(inputs.topology(), &opts, &availability)?;
@@ -84,7 +84,7 @@ pub fn diagnostics_prepared(
                 .position(|entry| std::ptr::eq(entry, rule))
                 .and_then(|index| {
                     config.config_provenance.origin(
-                        &crate::config::source_locations::ConfigPath::default()
+                        &no_mistakes_rule_kernel::validate_options::ConfigPath::default()
                             .key("rules")
                             .index(index),
                     )
@@ -139,8 +139,10 @@ pub fn diagnostics_prepared(
     }
     if !defer_suppression {
         for findings in [&mut output.findings, &mut output.advisories] {
-            super::super::suppress_rule_findings_with_sources(root, findings, sources);
+            no_mistakes_rule_kernel::suppression::suppress_rule_findings_with_sources(
+                root, findings, sources,
+            );
         }
     }
-    Ok(file_diagnostics::sorted(output))
+    Ok(no_mistakes_rule_kernel::file_diagnostics::sorted(output))
 }

@@ -2,11 +2,9 @@ use super::github_actions_host::NoMistakesActionsHost;
 use crate::codebase::ts_source::SourceStore;
 use crate::config::v2::NoMistakesConfig;
 use anyhow::Result;
+pub use no_mistakes_actions_engine::ids::GITHUB_ACTIONS_PINNED_HASH as RULE_ID;
 use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use no_mistakes_rule_kernel::finding::RuleFinding;
-pub(crate) use no_mistakes_rules_actions::pinned_hash::Options;
-pub use no_mistakes_rules_actions::pinned_hash::RULE_ID;
-use no_mistakes_rules_actions::rules::pinned_hash as moved;
 use std::path::{Path, PathBuf};
 
 super::borrowed_source_rule_entrypoints!();
@@ -24,7 +22,7 @@ pub(crate) fn check_with_files_sources_and_deferred_suppression(
     defer_suppression: bool,
 ) -> Result<Vec<RuleFinding>> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::check_with_files_sources_and_deferred_suppression(&host, files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().pinned_hash.diagnostics)(&host, files, defer_suppression).map(|output| output.findings)
 }
 
 #[doc(hidden)]
@@ -36,5 +34,5 @@ pub fn diagnostics_with_files_and_sources(
     defer_suppression: bool,
 ) -> Result<AnalysisDiagnostics> {
     let host = NoMistakesActionsHost::new(root, config, sources);
-    moved::diagnostics_with_files_and_sources(&host, files, defer_suppression)
+    (crate::codebase::rules::rule_set::actions().pinned_hash.diagnostics)(&host, files, defer_suppression)
 }

@@ -97,16 +97,11 @@ pub(super) fn build_coverage_hints_from_prepared(
                     settings.project.as_deref(),
                 )
                 .map(|pw| {
-                    // Trim the trailing slash before dedup so
-                    // `http://localhost:3000` and `http://localhost:3000/`
-                    // collapse to one entry — the downstream
-                    // `normalize_url` already trims for matching, so the
-                    // two are equivalent.
+                    // Relative visits resolve differently against /photo and /photo/.
                     let mut urls: Vec<String> = pw
                         .projects
                         .iter()
-                        .filter_map(|project| project.base_url.as_ref())
-                        .map(|url| url.trim_end_matches('/').to_string())
+                        .filter_map(|project| project.base_url.clone())
                         .collect();
                     urls.sort();
                     urls.dedup();

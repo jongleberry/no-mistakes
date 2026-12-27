@@ -1,0 +1,26 @@
+import { acorn as direct } from "uninstalled-briar";
+import { acorn as nested } from "./nested-package";
+import { pebble as mixed, acorn as external } from "./mixed";
+import { pebble as deeper } from "./nested-mixed";
+import { join } from "./builtin";
+import { pebble as local } from "./nested-local";
+import { pebble as diamond } from "./diamond";
+import { pebble as explicit } from "./explicit";
+import { begin } from "./database";
+import { begin as forwarded } from "./nested-db";
+import { loop } from "./cycle";
+import { lost } from "./broken";
+
+direct();
+nested();
+mixed();
+external();
+deeper();
+join("fir", "oak");
+local();
+diamond();
+explicit();
+begin();
+forwarded();
+loop();
+lost();

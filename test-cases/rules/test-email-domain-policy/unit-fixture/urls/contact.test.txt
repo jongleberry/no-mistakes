@@ -1,0 +1,5 @@
+rediss://account:word@example.com:6380/3
+https://alice@example.com/path plain@example.com
+encoded%40example.com
+mailto:contact@example.com
+https://user@example.com/path@example.com?to=query@example.com

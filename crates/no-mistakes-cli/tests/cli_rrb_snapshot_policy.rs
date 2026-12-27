@@ -193,6 +193,15 @@ fn doc_consistency_json_matches_snapshot() {
 }
 
 #[test]
+fn finite_set_consistency_properties_json_matches_snapshot() {
+    let dir = "finite-set-consistency/properties";
+    assert_saved_fixture(
+        "finite_set_consistency_properties",
+        &[rule("properties", dir, ".no-mistakes.yml")],
+    );
+}
+
+#[test]
 fn finite_set_consistency_json_matches_snapshot() {
     let errors = "finite-set-consistency/advise-errors";
     assert_saved_fixture(

@@ -7,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 mod bindings;
 mod members;
+mod property;
 mod returned;
 
 pub(crate) use no_mistakes_rules_quality::finite_set_consistency::{LiteralSet, Target};
@@ -37,6 +38,7 @@ pub(crate) fn collect(program: &Program<'_>, targets: &Targets) -> Sets {
             Statement::ExportDeclaration(export) => Some(&export.declaration),
             other => other.as_declaration(),
         };
+        property::collect(&mut collector, declaration);
         match declaration {
             Some(Declaration::TSTypeAliasDeclaration(alias)) => collector.alias(alias),
             Some(Declaration::VariableDeclaration(vars)) => collector.constants(vars),
@@ -107,7 +109,8 @@ impl Collector<'_, '_> {
         read: impl Fn(&str, &Target, &returned::Helpers, &bindings::ModuleBindings<'_>, &mut LiteralSet),
     ) {
         for target in &self.targets {
-            if target.name() != name
+            if matches!(target, Target::TypeProperty { .. })
+                || target.name() != name
                 || target.is_type() != is_type
                 || self.sets.contains_key(target)
             {

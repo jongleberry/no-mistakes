@@ -88,6 +88,23 @@ member is unanalyzable. The default `report` fails the check. Set
 A missing source file still makes the check incomplete. Restore the file or
 correct the configured path. Other objects and local bindings do not contribute.
 
+## Select one property
+
+```yaml
+- name: states
+  kind: ts-literal-union
+  file: types.mts
+  target: Ticket
+  property: state
+```
+
+Use a required identifier property declared directly on a module-level
+object type alias or interface. Its annotation must be a string literal or
+an inline union of string literals. Other fields are ignored. Omit `property`
+to read a whole alias. Missing, duplicate, optional, quoted, computed, nested
+or indirect fields are unanalyzable, as are generic declarations and
+interfaces with `extends`. Use a single identifier, without a dotted path.
+
 ## Valid example
 
 Two configured `STATUS` arrays containing the same static values pass an
@@ -246,6 +263,7 @@ named by `target` from the parsed file:
 | Kind | Declaration | Members |
 | --- | --- | --- |
 | `ts-literal-union` | module-level type alias | every union member |
+| `ts-literal-union` with `property: state` | module-level object type alias or interface | only the required identifier field `state` |
 | `ts-string-union` | type alias | string members; `null`, `undefined` and other non-string literals are ignored |
 | `ts-const-object-values` | module-level `const` object | every value |
 | `ts-const-object-keys` | `const` object | every key, with shorthand properties and methods |

@@ -77,11 +77,7 @@ function isWholeArgv(array, context) {
   const slot = unwrapToCallArg(array);
   const parent = slot.parent;
   if (parent.type !== "VariableDeclarator") {
-    return (
-      isPlainArgument(slot) ||
-      parent.type === "ReturnStatement" ||
-      parent.type === "ExpressionStatement"
-    );
+    return isPlainArgument(slot) || parent.type === "ExpressionStatement";
   }
   if (parent.id.type !== "Identifier") return false;
   const variable = resolveVariable(parent.id, context);

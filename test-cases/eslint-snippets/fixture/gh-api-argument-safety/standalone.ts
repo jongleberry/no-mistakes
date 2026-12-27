@@ -29,3 +29,8 @@ const reusable = ["api", "repos/o/r/issues", "-F", "page=1"];
 launch(reusable);
 const [subcommand] = ["api", "repos/o/r/issues", "-F", "page=1"];
 launch(subcommand);
+
+function buildBase() {
+  return ["api", "repos/o/r/issues", "-F", "page=1"];
+}
+execFile("gh", [...buildBase(), "-X", "GET"]);

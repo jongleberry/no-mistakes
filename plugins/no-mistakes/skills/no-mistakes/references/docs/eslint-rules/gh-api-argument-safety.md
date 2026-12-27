@@ -45,7 +45,7 @@ Set `checkStandaloneArrays` to `true` (default `false`) to check arrays such as
 `["api", "repos/o/r/issues", "-X", "GET", "-F", "page=1"]` for a read.
 Recognized launchers keep their existing reports and suppressions.
 The standalone method check skips arrays used in a spread, changed through a
-member, or passed through an alias. A visible endpoint query is still checked.
+member, returned from a function, or passed through an alias. A visible endpoint query is still checked.
 
 `wrappers` selects explicit helper calls. Each entry has `callee` (an exact dotted
 spelling), `argumentPosition` (one-based, 1–32), and optional `includesApi`

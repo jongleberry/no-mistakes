@@ -4,42 +4,48 @@ use std::sync::LazyLock;
 
 // Only Ruff and tree-sitter comment tokens reach these anchored patterns.
 static NOQA: LazyLock<Regex> = LazyLock::new(|| {
-    Regex::new(r"^#\s*(ruff:\s*)?(?i:noqa)(?:\s*:(.*)|\s*(?:#.*)?|\s+[^:\s].*)$").unwrap()
+    Regex::new(r"(?:^#\s*(ruff:\s*)|#\s*)(?i:noqa)(?:\s*:(.*)|\s*(?:#.*)?|\s+[^:\s].*)$").unwrap()
 });
 static NOQA_CODE: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"^[A-Z]+[0-9]+").unwrap());
 static TYPE_IGNORE: LazyLock<Regex> = LazyLock::new(|| {
     Regex::new(
-        r"^#\s*type:\s*ignore(?:\[\s*([a-zA-Z0-9_-]+(?:\s*,\s*[a-zA-Z0-9_-]+)*)\s*\])?\s*(?:#.*)?$",
+        r"^#\s*type:\s*ignore(?:\s*\[\s*([a-zA-Z0-9_-]*(?:\s*,\s*[a-zA-Z0-9_-]*)*)\s*\])?\s*(?:#.*)?$",
     )
     .unwrap()
 });
-static NOLINT: LazyLock<Regex> =
-    LazyLock::new(|| Regex::new(r"^//nolint(?::([\w-]+(?:,[\w-]+)*))?\s*(?://.*)?$").unwrap());
+static NOLINT: LazyLock<Regex> = LazyLock::new(|| {
+    Regex::new(r"^//nolint(?::\s*([\w-]+(?:\s*,\s*[\w-]+)*))?\s*(?://.*)?$").unwrap()
+});
 static IGNORE: LazyLock<Regex> =
     LazyLock::new(|| Regex::new(r"^//lint:ignore\s+([\w-]+(?:,[\w-]+)*)\s+\S").unwrap());
 
-pub(super) fn python(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
-    if let Some(captures) = NOQA.captures(text) {
-        let directive = if captures.get(1).is_some() {
-            if !own_line {
-                return None;
-            }
-            "ruff: noqa"
-        } else {
-            "noqa"
-        };
-        let codes = match captures.get(2) {
-            Some(list) => Some(noqa_codes(list.as_str())?),
-            None => None,
-        };
-        return Some(item(directive, codes, line));
+// Mypy reads the leading marker. Ruff also accepts a later # noqa
+// after an inline note, including a Mypy suppression on the same line.
+pub(super) fn python(text: &str, line: usize, own_line: bool) -> impl Iterator<Item = Suppression> {
+    let ignore = TYPE_IGNORE
+        .captures(text)
+        .map(|captures| item("type: ignore", captures.get(1).map(|m| m.as_str()), line));
+    ignore.into_iter().chain(noqa(text, line, own_line))
+}
+
+fn noqa(text: &str, line: usize, own_line: bool) -> Option<Suppression> {
+    let captures = NOQA.captures(text)?;
+    if own_line && captures.get(0)?.start() != 0 {
+        return None;
     }
-    let captures = TYPE_IGNORE.captures(text)?;
-    Some(item(
-        "type: ignore",
-        captures.get(1).map(|m| m.as_str()),
-        line,
-    ))
+    let directive = if captures.get(1).is_some() {
+        if !own_line {
+            return None;
+        }
+        "ruff: noqa"
+    } else {
+        "noqa"
+    };
+    let codes = match captures.get(2) {
+        Some(list) => Some(noqa_codes(list.as_str())?),
+        None => None,
+    };
+    Some(item(directive, codes, line))
 }
 
 pub(super) fn go(text: &str, line: usize) -> Option<Suppression> {

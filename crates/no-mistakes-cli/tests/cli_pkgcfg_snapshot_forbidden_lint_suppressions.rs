@@ -15,6 +15,7 @@ fn forbidden_lint_suppressions_python_go_json_matches_snapshot() {
             ("forms", root.clone(), root.join("forms.yml")),
             ("named", root.clone(), root.join("named.yml")),
             ("broken", root.clone(), root.join("broken.yml")),
+            ("disabled", root.clone(), root.join("disabled.yml")),
         ],
         &[("PATH", "")],
     );

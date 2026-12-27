@@ -26,6 +26,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "disabled": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "forms": {
     "exitCode": 1,
     "report": {
@@ -35,6 +47,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": "cases/more.go",
+          "line": 11,
+          "message": "cases/more.go:11: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:unused, errcheck // reason",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 11,
+          "message": "cases/more.go:11: `nolint` disables forbidden rule `unused`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:unused, errcheck // reason",
+          "target": "unused"
+        },
         {
           "file": "cases/more.go",
           "line": 3,
@@ -125,11 +153,51 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "cases/more.py",
+          "line": 27,
+          "message": "cases/more.py:27: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import enum  # imported for side effects  # noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 28,
+          "message": "cases/more.py:28: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import abc  # type: ignore [arg-type,]  # noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 28,
+          "message": "cases/more.py:28: `type: ignore` disables forbidden rule `arg-type`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import abc  # type: ignore [arg-type,]  # noqa: F401",
+          "target": "arg-type"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 29,
+          "message": "cases/more.py:29: `type: ignore` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "read()  # type: ignore[]",
+          "target": "*"
+        },
+        {
+          "file": "cases/more.py",
           "line": 3,
           "message": "cases/more.py:3: `ruff: noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "# ruff: noqa: F401, E501",
           "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 30,
+          "message": "cases/more.py:30: `type: ignore` disables forbidden rule `*`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "read()  # type: ignore[,,]",
+          "target": "*"
         },
         {
           "file": "cases/more.py",
@@ -223,6 +291,22 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": "cases/more.go",
+          "line": 11,
+          "message": "cases/more.go:11: `nolint` disables forbidden rule `errcheck`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:unused, errcheck // reason",
+          "target": "errcheck"
+        },
+        {
+          "file": "cases/more.go",
+          "line": 11,
+          "message": "cases/more.go:11: `nolint` disables forbidden rule `unused`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "G() //nolint:unused, errcheck // reason",
+          "target": "unused"
+        },
+        {
+          "file": "cases/more.go",
           "line": 3,
           "message": "cases/more.go:3: `lint:ignore` disables forbidden rule `SA1000`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
           "rule": "forbidden-lint-suppressions",
@@ -276,6 +360,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "forbidden-lint-suppressions",
           "sourceLine": "import pathlib  # noqa: F401 explanation E501",
           "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 27,
+          "message": "cases/more.py:27: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import enum  # imported for side effects  # noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 28,
+          "message": "cases/more.py:28: `noqa` disables forbidden rule `F401`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import abc  # type: ignore [arg-type,]  # noqa: F401",
+          "target": "F401"
+        },
+        {
+          "file": "cases/more.py",
+          "line": 28,
+          "message": "cases/more.py:28: `type: ignore` disables forbidden rule `arg-type`. These lint rules must remain enforced; remove the suppression and fix the underlying code.",
+          "rule": "forbidden-lint-suppressions",
+          "sourceLine": "import abc  # type: ignore [arg-type,]  # noqa: F401",
+          "target": "arg-type"
         },
         {
           "file": "cases/more.py",

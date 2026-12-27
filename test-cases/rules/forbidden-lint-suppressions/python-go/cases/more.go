@@ -8,6 +8,7 @@ func F() {
 	G() //nolint:unprotected
 	G() //nolint // documented
 	G() //nolint:
+	G() //nolint:unused, errcheck // reason
 	G() //nolinting
 	G() // nolint:errcheck
 	G() //lint:ignore SA1000

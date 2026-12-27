@@ -26,6 +26,18 @@ pub(crate) fn is_supported_source(path: &Path) -> bool {
         || language(path).is_some()
 }
 
+pub(super) fn enabled(path: &Path, options: &super::options::Options) -> bool {
+    match language(path) {
+        Some(Language::Go) => options.enabled("nolint") || options.enabled("lint:ignore"),
+        Some(Language::Python) => {
+            options.enabled("noqa")
+                || options.enabled("ruff: noqa")
+                || options.enabled("type: ignore")
+        }
+        None => true,
+    }
+}
+
 pub(crate) fn collect_non_ts_opaque(
     session: &AnalysisSession,
     path: &Path,
@@ -69,9 +81,7 @@ fn python(store: &SourceStore, path: &Path, source: &str) -> Result<Vec<Suppress
             .unwrap_or_default()
             .trim()
             .is_empty();
-        if let Some(item) = directives::python(&source[range], line, own_line) {
-            out.push(item);
-        }
+        out.extend(directives::python(&source[range], line, own_line));
     }
     Ok(out)
 }

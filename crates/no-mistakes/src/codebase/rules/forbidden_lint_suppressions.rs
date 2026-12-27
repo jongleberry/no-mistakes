@@ -66,6 +66,7 @@ fn application_files(
         .iter()
         .filter(|path| {
             is_supported_source(path)
+                && source_comments::enabled(path, options)
                 && filter.is_match(path)
                 && matcher.is_match(&relative_slash_path(root, path))
                 && (!rule.include.is_empty()

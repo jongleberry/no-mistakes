@@ -24,3 +24,9 @@ import json  # noqa: E501 F401
 import math  # noqa: F401-extra
 import pathlib  # noqa: F401 explanation E501
 import csv  # noqa: E501 -- F401
+import enum  # imported for side effects  # noqa: F401
+import abc  # type: ignore [arg-type,]  # noqa: F401
+read()  # type: ignore[]
+read()  # type: ignore[,,]
+read()  # type: ignore[arg-type invalid]
+import io  # a note about noqa: F401

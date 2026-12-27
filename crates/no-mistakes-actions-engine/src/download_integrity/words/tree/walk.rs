@@ -3,6 +3,11 @@ use tree_sitter::Node;
 
 impl Walker<'_> {
     pub(super) fn walk(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {
+        let outer = self.shell_end;
+        // A brace group shares its shell unless it runs as a pipeline stage.
+        if in_pipeline || matches!(node.kind(), "subshell" | "function_definition") {
+            self.shell_end = Some(self.char_offset(node.end_byte()));
+        }
         if self.scoped {
             super::scoped::boundaries(self, node, in_pipeline, pipes_to_next);
         }
@@ -26,6 +31,7 @@ impl Walker<'_> {
             _ if self.walk_statement(node, in_pipeline, pipes_to_next) => {}
             _ => self.unsupported = true,
         }
+        self.shell_end = outer;
     }
 
     fn walk_assignments(&mut self, node: Node<'_>, in_pipeline: bool, pipes_to_next: bool) {

@@ -76,6 +76,7 @@ pub(super) struct Walker<'a> {
     unread_heredoc_substitution: Option<usize>,
     pub(super) unsupported: bool,
     scoped: bool,
+    shell_end: Option<usize>,
 }
 
 impl<'a> Walker<'a> {
@@ -97,6 +98,7 @@ impl<'a> Walker<'a> {
             unread_heredoc_substitution: None,
             unsupported: false,
             scoped: false,
+            shell_end: None,
         }
     }
 
@@ -178,6 +180,7 @@ impl<'a> Walker<'a> {
     ) {
         self.commands.push(Command {
             anchor: self.char_offset(node.start_byte()),
+            shell_end: self.shell_end,
             dynamic,
             pipeline,
             pipes_to_next,

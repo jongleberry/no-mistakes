@@ -10,9 +10,16 @@ than upload files because a later transfer can download an artifact.
 The rule still checks responses written with `-o`, `-O` or shell redirection,
 captured by command substitution, or piped to another command. This includes
 a pipeline around a command group and output redirected earlier by `exec >file`.
+A subshell `( ... )` inherits its parent’s output, but its own `exec >file`
+ends at the closing parenthesis. A brace group `{ ...; }` shares the current
+shell, so its redirect persists after the group. A pipeline stage keeps its
+own redirects local.
+
 Calls inside shell functions stay in scope because the caller can save or
-execute the function’s output. Unknown options can change where a response goes, so the rule keeps checking
-the request when it cannot establish the option roles. For example,
+execute the function’s output. Defining a function with an `exec` redirect
+leaves the surrounding shell’s output unchanged. Unknown options can change
+where a response goes, so the rule keeps checking the request when it cannot
+establish the option roles. For example,
 `curl -X POST https://example.invalid/build | bash` runs the response.
 
 ## Why and when

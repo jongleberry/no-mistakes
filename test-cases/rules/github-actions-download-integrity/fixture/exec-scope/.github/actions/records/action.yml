@@ -1,0 +1,30 @@
+name: Record responses
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        (exec >result.json; curl -d x https://api.example.com/inside); curl -d x https://api.example.com/outside
+    - shell: bash
+      run: |
+        (
+          (exec >nested.json; curl -d x https://api.example.com/nested)
+          curl -d x https://api.example.com/parent
+          (curl -d x https://api.example.com/sibling)
+        )
+        curl -d x https://api.example.com/top
+    - shell: bash
+      run: |
+        exec >outer.json
+        (curl -d x https://api.example.com/inherited; exec >inner.json)
+        curl -d x https://api.example.com/restored
+    - shell: bash
+      run: |
+        { exec >group.json; }
+        curl -d x https://api.example.com/shared
+    - shell: bash
+      run: |
+        log() { exec >log.json; }
+        curl -d x https://api.example.com/after-definition
+        { exec >stage.json; curl -d x https://api.example.com/stage; } | cat
+        curl -d x https://api.example.com/after-pipe

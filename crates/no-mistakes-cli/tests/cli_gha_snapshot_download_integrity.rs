@@ -370,3 +370,26 @@ fn curl_api_requests_keep_consumed_responses() {
         ],
     );
 }
+
+#[test]
+fn curl_exec_redirects_stay_in_their_shell() {
+    let root = rules_path(RULE, "fixture", "exec-scope");
+    let report = assert_saved_fixture_report(
+        "curl_exec_redirects",
+        &[("scope", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let file = ".github/actions/records/action.yml";
+    assert_finding_locations(
+        &report["scope"],
+        &[
+            (file, 7),
+            (file, 11),
+            (file, 19),
+            (file, 20),
+            (file, 24),
+            (file, 29),
+        ],
+    );
+}

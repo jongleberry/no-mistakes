@@ -10,8 +10,7 @@ pub struct Word {
     /// The first simple reference outside quotes, as (byte offset, byte length).
     pub bare_expansion: Option<(usize, usize)>,
     pub parameter_expansions: Vec<(usize, usize)>,
-    /// Part of a function definition's header, `name()` or `function name`,
-    /// or of a `case` pattern: it runs nothing.
+    /// A function header or `case` pattern runs nothing.
     pub header: bool,
     pub quotes: ScriptQuotes,
 }
@@ -40,9 +39,10 @@ impl Word {
 
 #[derive(Default)]
 pub struct Command {
-    // The preceding separator's character offset plus one, or zero at script start.
-    // On the tree path, this is the command's own start offset.
+    // Character offset after the separator (scanner) or at command start (tree).
     pub anchor: usize,
+    /// Exclusive end of the enclosing child shell, in character offsets.
+    pub shell_end: Option<usize>,
     pub dynamic: bool,
     pub pipeline: bool,
     pub pipes_to_next: bool,

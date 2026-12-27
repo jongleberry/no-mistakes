@@ -61,9 +61,12 @@ impl Walk<'_> {
         };
         let binding = OnceCell::new();
         let mut commands = parsed.commands.into_iter().peekable();
-        let mut redirected = false;
+        let mut redirected_until = 0;
         while let Some(mut command) = commands.next() {
-            redirected |= super::curl::redirects_shell(&command);
+            if super::curl::redirects_shell(&command) {
+                // An inherited redirect outlives any redirect in a child shell.
+                redirected_until = redirected_until.max(command.shell_end.unwrap_or(usize::MAX));
+            }
             // The shell runs a command's substitutions before the command.
             let next = commands.peek().map(|next| next.anchor);
             // A check reads what its substitutions print, so a list downloaded
@@ -121,7 +124,7 @@ impl Walk<'_> {
                     &command,
                     args,
                     scope.depth,
-                    redirected,
+                    command.anchor < redirected_until,
                     &mut candidates,
                 );
             }

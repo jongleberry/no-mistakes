@@ -25,9 +25,18 @@ export interface ResourceImpactEdgeDetail {
   callSites: ResourceCallSite[];
 }
 
+export type VitestSetupField =
+  | "setupFiles"
+  | "setupFilesAfterEnv"
+  | "globalSetup"
+  | "globalTeardown"
+  | "runner"
+  | "environment"
+  | "snapshotEnvironment";
+
 export interface VitestSetupImpactEdgeDetail {
   type: "vitest-setup";
-  field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";
+  field: VitestSetupField;
 }
 
 export interface ResourceCallSite {

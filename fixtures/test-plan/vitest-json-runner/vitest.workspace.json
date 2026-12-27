@@ -1,0 +1,4 @@
+[
+  { "test": { "name": "owner", "include": ["a.test.mts"], "runner": "./guard.mts", "environment": "custom" } },
+  { "test": { "name": "plain", "include": ["b.test.mts"], "runner": "default", "environment": "jsdom" } }
+]

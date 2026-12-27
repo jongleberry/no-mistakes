@@ -824,6 +824,7 @@
   "VitestPropertyLiteral",
   "VitestPropertyLiteralKind",
   "VitestPropertyParity",
+  "VitestSetupField",
   "VitestSetupImpactEdgeDetail",
   "WhyStep",
   "WithInvocationOptions",

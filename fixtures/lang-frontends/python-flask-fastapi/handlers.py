@@ -1,5 +1,4 @@
-# Same handler names as the decorator files so RouteRef can leave the
-# decorator file. Flask/FastAPI decorate the local wrapper; the view lives here.
+# These same-named functions are unrelated to the decorated handlers.
 def users():
     return []
 

@@ -1,0 +1,6 @@
+SELECT 1;
+-- no-mistakes-disable-next-line postgres-unparseable-sql: reviewed dialect
+SELECT 1 FROM orders WHERE id::text COLLATE "C" =;
+SELECT 1;
+-- The unsuppressed sibling remains visible at its own start.
+SELECT 1 FROM orders WHERE id::text COLLATE "C" =;

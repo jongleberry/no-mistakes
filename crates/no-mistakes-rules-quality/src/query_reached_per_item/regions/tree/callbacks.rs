@@ -86,8 +86,11 @@ impl Walker<'_> {
     fn is_function_value(&self, node: Node<'_>) -> bool {
         syntax::closure(node)
             || matches!(node.kind(), "method_reference" | "block_argument")
-            || super::calls::chain(node, self.source)
-                .is_some_and(|name| self.function_values.contains(name.as_str()))
+            || super::calls::chain(node, self.source).is_some_and(|name| {
+                self.function_values.contains(name.as_str())
+                    && (self.extension != "go"
+                        || !super::scopes::go_local(node, self.source, &name))
+            })
     }
 
     fn walk_callback(&mut self, node: Node<'_>, callee: &str, context: Context) {
@@ -139,4 +142,21 @@ fn callback_index(callee: &str, arity: usize) -> usize {
         "fold" | "reduce" | "Aggregate" if arity > 1 => 1,
         _ => 0,
     }
+}
+
+// Go pairs names and initializers by position in a multi-value declaration.
+pub(super) fn go_closure(node: Node<'_>, field: &str, index: usize) -> bool {
+    let Some(list) = node.child_by_field_name(field) else {
+        return false;
+    };
+    let Some(mut expr) = children(list).filter(|item| !item.is_extra()).nth(index) else {
+        return false;
+    };
+    while expr.kind() == "parenthesized_expression" {
+        let Some(inner) = children(expr).find(|item| !item.is_extra()) else {
+            return false;
+        };
+        expr = inner;
+    }
+    expr.kind() == "func_literal"
 }

@@ -5,6 +5,7 @@ use serde::Deserialize;
 pub mod accounting;
 pub mod empty_roots;
 mod regions;
+pub use regions::project_go_directory;
 mod resolve;
 pub mod traces;
 pub use resolve::project;

@@ -81,14 +81,14 @@ impl AnalyzeProjectContext {
         }
         let mut scopes = HashMap::new();
         for (policy, group) in source_groups(&session, grouped) {
-            let scoped = match policy {
+            let policy_session = match policy {
                 Some(root) => session.project_sources(&root)?,
                 None => session.clone(),
             };
             scopes.extend(prepare_source_group(
                 options,
                 &sibling_reports,
-                &scoped,
+                &policy_session,
                 group,
             )?);
         }

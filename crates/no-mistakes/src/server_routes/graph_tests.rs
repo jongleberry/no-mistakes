@@ -160,3 +160,12 @@ fn inline_commonjs_router_composes_at_registration_and_rejects_conditional_expor
     assert_eq!(report.diagnostics.len(), 1);
     assert_eq!(report.diagnostics[0].line, 6);
 }
+
+#[test]
+fn inline_commonjs_router_tracks_computed_export_writes() {
+    let report = analyze_project(&fixture("inline-computed"), None, &[]).unwrap();
+    let paths: Vec<_> = report.routes.iter().map(|r| r.route.as_str()).collect();
+    assert_eq!(paths, ["/rafts", "/lake/boats", "/speed"]);
+    assert_eq!(report.diagnostics.len(), 1);
+    assert_eq!(report.diagnostics[0].line, 4);
+}

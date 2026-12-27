@@ -93,20 +93,31 @@ impl super::ServerRouteVisitor<'_> {
         &mut self,
         assign: &oxc_ast::ast::AssignmentExpression<'_>,
     ) {
-        let oxc_ast::ast::AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
+        let Some(member) = assign.left.as_member_expression() else {
             return;
         };
-        if member.object.is_specific_id("module") && member.property.name == "exports" {
-            self.facts.commonjs_export = match assign.right.get_inner_expression() {
-                Expression::Identifier(id)
-                    if assign.operator.is_assign()
-                        && self.direct_statements.contains(&assign.span) =>
-                {
-                    Some(id.name.to_string())
-                }
-                _ => None,
-            };
+        if !member
+            .object()
+            .get_inner_expression()
+            .is_specific_id("module")
+        {
+            return;
         }
+        let property = no_mistakes_ts_facts::ast::member_property_name(member);
+        if property.as_deref().is_some_and(|key| key != "exports") {
+            return;
+        }
+        // An unknown property may replace the entire export.
+        self.facts.commonjs_export = match assign.right.get_inner_expression() {
+            Expression::Identifier(id)
+                if property.is_some()
+                    && assign.operator.is_assign()
+                    && self.direct_statements.contains(&assign.span) =>
+            {
+                Some(id.name.to_string())
+            }
+            _ => None,
+        };
     }
 
     pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {

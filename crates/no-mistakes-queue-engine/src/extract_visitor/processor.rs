@@ -6,24 +6,50 @@ use crate::source::line_number;
 use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_span::GetSpan;
 
+mod alternatives;
+pub(crate) use alternatives::arms;
+mod wrappers;
+pub(crate) use wrappers::ProcessorBindings;
+
 impl<'a> QueueVisitor<'a> {
+    /// Reads the processor argument. The boolean marks a local callable or a choice, including imported arms.
     pub(crate) fn processor_module(
         &mut self,
         arg: &Argument<'a>,
         worker_start: u32,
-    ) -> Option<ProcessorModule> {
+    ) -> (Option<ProcessorModule>, bool) {
         let expr = arg.as_expression().map(Expression::get_inner_expression);
+        // Without semantic scope data, the pre-pass can still prove that
+        // this identifier names one local callable owned by this worker.
+        if self.scoping.is_none()
+            && matches!(expr, Some(Expression::Identifier(_)))
+            && self
+                .processor_spans
+                .iter()
+                .any(|span| span.2 == worker_start)
+        {
+            return (None, true);
+        }
+        if expr.is_some_and(|expr| self.identity_callback(expr)) {
+            return (None, true);
+        }
         let expr = match expr {
             Some(Expression::Identifier(id)) => referenced_symbol(self, id)
-                .and_then(|symbol| self.processor_consts.get(&symbol).copied())
+                .and_then(|symbol| self.processor_consts.values.get(&symbol).copied())
                 .or(expr),
             _ => expr,
         };
-        if expr.is_some_and(|expr| self.local_function(expr)) {
-            return None;
+        if expr.is_some_and(|expr| {
+            self.note_alternatives(expr, worker_start) || self.local_function(expr)
+        }) {
+            return (None, true);
         }
         let module = expr.and_then(|expr| self.module_reference(expr));
         if module.is_none() {
+            if matches!(expr, Some(Expression::CallExpression(call)) if self.discards_callback(call))
+            {
+                self.workers.discarded_callbacks.insert(worker_start);
+            }
             self.facts
                 .unresolved_processor_paths
                 .push(crate::facts::UnresolvedProcessorPath {
@@ -31,7 +57,7 @@ impl<'a> QueueVisitor<'a> {
                     argument_line: line_number(self.source, arg.span().start),
                 });
         }
-        module
+        (module, false)
     }
 
     fn local_function(&self, expr: &Expression<'_>) -> bool {

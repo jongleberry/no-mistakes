@@ -20,6 +20,9 @@ fn worker(queue_name: Option<&str>) -> WorkerSite {
         processor_file: None,
         sweep_calls: Vec::new(),
         wildcard: true,
+        local_processor: false,
+        dispatch_read: false,
+        dispatch_uncertain: false,
         class_worker: false,
     }
 }

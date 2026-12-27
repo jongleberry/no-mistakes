@@ -145,16 +145,10 @@ fn add_matched_job(
         workers
             .iter()
             .filter(|worker| !test_scope.is_match(root, &worker.site.file))
-            .map(|worker| RelationshipEdge {
+            .flat_map(|worker| worker.processor_targets(&job.job))
+            .map(|file| RelationshipEdge {
                 from: node.clone(),
-                to: RelationshipNode::File(
-                    worker
-                        .site
-                        .processor_file
-                        .as_ref()
-                        .unwrap_or(&worker.site.file)
-                        .clone(),
-                ),
+                to: RelationshipNode::File(file.clone()),
                 kind: EdgeKind::QueueWorker,
             }),
     );

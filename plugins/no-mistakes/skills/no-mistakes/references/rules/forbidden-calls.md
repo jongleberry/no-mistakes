@@ -531,62 +531,10 @@ Before open-receiver tracking, only the computed bracket call and ECMAScript
 }
 ```
 
-With open-receiver tracking, the `protected helper()` call inside
-`private invoke()` (`src/private.ts:8`) and the public `helper()` call in
-`Public.run()` (`src/private.ts:35`) also report `unknown call` while
-`Internal.run()` calling `private helper()` stays clean (exit `1`, 5 findings):
-
-```json
-{
-  "rules": [
-    {
-      "rule": "forbidden-calls",
-      "file": "src/native.mjs",
-      "line": 3,
-      "import": "<unknown>",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this.#helper() }"
-    },
-    {
-      "rule": "forbidden-calls",
-      "file": "src/private.ts",
-      "line": 25,
-      "import": "<unknown>",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this['helper']() }"
-    },
-    {
-      "rule": "forbidden-calls",
-      "file": "src/private.ts",
-      "line": 30,
-      "import": "<unknown>",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this.#helper() }"
-    },
-    {
-      "rule": "forbidden-calls",
-      "file": "src/private.ts",
-      "line": 35,
-      "import": "this.helper",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "run() { return this.helper() }"
-    },
-    {
-      "rule": "forbidden-calls",
-      "file": "src/private.ts",
-      "line": 8,
-      "import": "this.helper",
-      "target": "unknown call",
-      "message": "forbidden call: unknown call; call a statically imported function with literal arguments so the rule can check it",
-      "sourceLine": "private invoke() { return this.helper() }"
-    }
-  ]
-}
-```
+The command now exits `1` with five `unknown call` findings. In addition to
+the three above, it reports the protected `helper()` call in `private invoke()`
+(`src/private.ts:8`) and the public `helper()` call in `Public.run()`
+(`src/private.ts:35`). The private `helper()` call in `Internal.run()` stays clean.
 
 ## Counterexample
 

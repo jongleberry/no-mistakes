@@ -160,10 +160,24 @@ fn django_shared_mounts_expand_each_module_once_for_one_suffix() {
     let facts = collect_python_facts(&root, &files, &["app".into()], &store_for(&files));
     let child = &facts.files[&root.join("app/child.py")];
     let mut visited = 0;
-    let projected =
-        django_routes::project_with_observer(child, &facts.files, |_| true, |_| visited += 1)
-            .unwrap();
+    let projected = django_routes::project_with_observer(
+        &root,
+        child,
+        &facts.files,
+        |_| true,
+        |_| visited += 1,
+    )
+    .unwrap();
     assert_eq!(visited, 6);
     assert_eq!(projected.routes.len(), 1);
     assert_eq!(projected.routes[0].path, "v/v/v/users/");
+}
+
+#[test]
+fn local_celery_groups_are_not_task_enqueues() {
+    let root = fixture("../../test-cases/codebase-analysis/python-factory/fixture");
+    let files = all_files(&root);
+    let facts = collect_python_facts(&root, &files, &["app".into()], &store_for(&files));
+    let jobs = &facts.files[&root.join("app/jobs.py")];
+    assert_eq!(jobs.queue_enqueues, ["batch"]);
 }

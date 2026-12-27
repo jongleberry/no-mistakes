@@ -6,14 +6,16 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 pub(crate) fn project(
+    root: &Path,
     file: &LangFileFacts,
     files: &BTreeMap<PathBuf, LangFileFacts>,
     included: impl Fn(&Path) -> bool,
 ) -> Option<LangFileFacts> {
-    project_with_observer(file, files, included, |_| {})
+    project_with_observer(root, file, files, included, |_| {})
 }
 
 pub(super) fn project_with_observer(
+    root: &Path,
     file: &LangFileFacts,
     files: &BTreeMap<PathBuf, LangFileFacts>,
     included: impl Fn(&Path) -> bool,
@@ -56,9 +58,7 @@ pub(super) fn project_with_observer(
                     pending.push((&files[parent], format!("{prefix}{suffix}"), seen.clone()));
                 } else {
                     // Keep the gap visible when only this child is requested.
-                    let source = RepoPath::slash_os_display(Path::new(
-                        parent.file_name().unwrap_or_default(),
-                    ));
+                    let source = RepoPath::relative_os_display(root, parent);
                     let site = file.routes.first().map_or(1, |route| route.line);
                     let message = format!(
                         "Unresolved Django mount in {source}:{line}. HTTP callers may be missing."

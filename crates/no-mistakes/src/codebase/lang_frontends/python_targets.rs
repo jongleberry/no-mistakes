@@ -116,7 +116,7 @@ impl Reader<'_> {
     }
 
     fn bind_marker(&mut self, local: &str, marker: &str, guards: &[super::StarGuard]) {
-        self.bind(local, Some(marker.to_owned()));
+        self.bind_route_value(local, marker);
         if !guards.is_empty() {
             self.scopes
                 .last_mut()

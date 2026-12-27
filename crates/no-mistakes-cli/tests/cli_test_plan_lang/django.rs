@@ -356,7 +356,9 @@ fn unreadable_second_mount_widens_the_plan_and_warns_on_the_child() {
     assert_eq!(routes.len(), 1);
     assert_eq!(routes[0]["route"], "/public/users");
     let warnings = String::from_utf8_lossy(&output.stderr);
-    assert!(warnings.contains("other.py:3"), "{warnings}");
+    for parent in ["app/other.py", "app/a/urls.py", "app/b/urls.py"] {
+        assert!(warnings.contains(&format!("{parent}:3")), "{warnings}");
+    }
     assert!(!warnings.contains("errors.py"), "{warnings}");
 }
 
@@ -427,22 +429,27 @@ fn impacted_checks_keep_both_pattern_lines() {
 #[test]
 fn imported_factory_warns_for_literal_and_constant_paths() {
     let root = fixture("python-factory");
-    for changed in ["app/literal.py", "app/constant.py"] {
-        let report = plan(&root, DEFAULT, changed, &[]);
-        let warnings = report["warnings"].as_array().unwrap();
+    let report = plan(&root, DEFAULT, "app/views.py", &[]);
+    let warnings = report["warnings"].as_array().unwrap();
+    for (file, handler) in [
+        ("app/literal.py", "users"),
+        ("app/constant.py", "users"),
+        ("app/constant.py", "nested_users"),
+        ("app/views.py", "users"),
+        ("app/views.py", "literal"),
+    ] {
+        let receiver = format!("receiver for {handler} on line");
         assert!(
-            warnings.iter().any(|w| w["file"] == changed
-                && w["message"]
-                    .as_str()
-                    .unwrap()
-                    .contains("HTTP callers may be missing")),
-            "{report}"
-        );
-        assert!(
-            !warnings.iter().any(|w| w["file"] == "app/control.py"),
+            warnings
+                .iter()
+                .any(|w| w["file"] == file && w["message"].as_str().unwrap().contains(&receiver)),
             "{report}"
         );
     }
+    assert!(
+        !warnings.iter().any(|w| w["file"] == "app/control.py"),
+        "{report}"
+    );
     assert!(paths(&root, DEFAULT, "dependencies", "app/client_factory.py").is_empty());
 }
 
@@ -461,3 +468,17 @@ fn only_unreadable_mount_keeps_the_caller_through_fallback() {
 
 #[path = "uuid.rs"]
 mod uuid;
+
+#[test]
+fn ordinary_factory_calls_do_not_create_import_warnings() {
+    let root = fixture("python-factory");
+    let report = plan(&root, DEFAULT, "app/jobs.py", &[]);
+    assert!(
+        !report["warnings"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .any(|w| w["file"] == "app/jobs.py"),
+        "{report}"
+    );
+}

@@ -1,5 +1,5 @@
-import literal
-import constant
+from app import literal
+from app import constant
 
 
 def test_anchor():

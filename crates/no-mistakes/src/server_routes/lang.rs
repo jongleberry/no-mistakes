@@ -76,7 +76,7 @@ fn merge_configured_lang_routes(
             }
         }
         for file in map.files.values() {
-            let projected = django::project(file, &map.files, |path| {
+            let projected = django::project(&prepared.root, file, &map.files, |path| {
                 !test_filter.is_match(&prepared.root, path)
             });
             merge_file_routes(

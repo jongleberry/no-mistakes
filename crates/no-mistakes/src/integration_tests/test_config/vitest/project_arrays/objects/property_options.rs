@@ -153,7 +153,7 @@ fn clear_replaced_test_fields(options: &mut Options) {
     options.exclude = None;
     options.unread_exclude = false;
     options.exclude_sources.clear();
-    options.modules.clear();
+    options.modules = Default::default();
     options.setup_files = None;
     options.global_setup = None;
     options.setup_files_cleared = false;

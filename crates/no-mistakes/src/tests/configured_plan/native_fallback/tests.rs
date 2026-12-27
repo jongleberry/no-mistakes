@@ -173,12 +173,12 @@ fn native_fallback_does_not_trigger_when_every_candidate_is_already_used() {
             native_scope: Default::default(),
             test_file: relative_path(root, &test),
             confidence: Confidence::High,
-            reasons: vec![ImpactReason {
-                changed_file: relative_path(root, &root.join("Package.swift")),
-                path: vec!["Package.swift".to_string(), relative_path(root, &test)],
-                via: vec!["direct".to_string()],
-                via_details: Vec::new(),
-            }],
+            reasons: vec![ImpactReason::new(
+                relative_path(root, &root.join("Package.swift")),
+                vec!["Package.swift".to_string(), relative_path(root, &test)],
+                vec!["direct".to_string()],
+                Vec::new(),
+            )],
             targets: Vec::new(),
         },
     );

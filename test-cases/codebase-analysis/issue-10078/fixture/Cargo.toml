@@ -1,0 +1,4 @@
+[workspace]
+members = ["enabled"]
+exclude = ["excluded"]
+resolver = "2"

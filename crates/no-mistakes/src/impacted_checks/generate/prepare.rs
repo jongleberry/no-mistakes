@@ -75,12 +75,15 @@ impl PreparedImpactedChecks {
 
 pub(super) fn prepare_impacted_checks(args: &ImpactedChecksArgs) -> Result<PreparedImpactedChecks> {
     let plan_args = super::args::plan_args_for(args, None);
-    let inputs = PreparedTestPlanInputs::prepare(&plan_args)?;
+    let mut inputs = PreparedTestPlanInputs::prepare(&plan_args)?;
     let frameworks = if args.generic_only {
         Default::default()
     } else {
         configured_frameworks(&inputs.root, &inputs.config, inputs.root_visible_paths())
     };
+    if frameworks.contains(&TestFramework::Cargo) {
+        inputs.include_cargo_plan();
+    }
     let changed_files = sorted_unique(
         inputs
             .collected

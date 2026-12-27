@@ -19,6 +19,16 @@ impl<'a> QueueVisitor<'a> {
             return;
         }
         let start = new_expr.span.start;
+        if let Some(factory) = self
+            .current_factory()
+            .filter(|_| self.forwards_worker(&new_expr.arguments))
+            .map(|factory| factory.name.clone())
+        {
+            self.facts
+                .forwarding
+                .workers
+                .insert(line_number(self.source, start), factory);
+        }
         self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
     }
 
@@ -67,7 +77,9 @@ impl<'a> QueueVisitor<'a> {
             .first()
             .map(|arg| self.resolve_queue_name_arg(arg))
             .unwrap_or((None, None));
-        let specifier = arguments.get(1).and_then(|arg| self.processor_module(arg));
+        let specifier = arguments
+            .get(1)
+            .and_then(|arg| self.processor_module(arg, start));
         let index = self.push_worker(start, name, specifier, class);
         if let Some(arg) = arguments.get(1) {
             self.note_constructor_rate_limit_processor(callee, arg, index);

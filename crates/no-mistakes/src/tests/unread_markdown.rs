@@ -71,15 +71,15 @@ pub(crate) fn unread_page_tests(
                     reasons: Vec::new(),
                 });
             entry.confidence = entry.confidence.max(confidence);
-            entry.reasons.push(ImpactReason {
-                changed_file: page_name.clone(),
+            entry.reasons.push(ImpactReason::new(
+                page_name.clone(),
                 path,
-                via: edges
+                edges
                     .iter()
                     .map(|edge| impact_reason_label(*edge).to_string())
                     .collect(),
-                via_details: via_details_from_edges(&edges),
-            });
+                via_details_from_edges(&edges),
+            ));
         }
     }
     (selected.into_values().collect(), warnings)

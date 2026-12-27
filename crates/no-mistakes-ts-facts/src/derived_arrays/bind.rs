@@ -51,9 +51,9 @@ pub(super) fn bind(
     Ok(())
 }
 
-/// A single local projection followed by a return. Reject shadowing, including
 /// A single local projection followed by a return. The local may shadow an
 /// outer binding, but its initializer cannot read the local before it is defined.
+pub(super) fn block(
     callback: &oxc_ast::ast::ArrowFunctionExpression<'_>,
     mut env: super::Env<'_, '_>,
 ) -> Result<Val, String> {

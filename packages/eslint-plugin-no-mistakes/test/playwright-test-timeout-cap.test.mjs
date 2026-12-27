@@ -111,6 +111,11 @@ describe(rule, () => {
         unknownValues: "finding",
         registrationPackages: ["./approved-test"],
       }),
+      eslintCase("injected registrations", "injected-registrations", tested, {
+        banOverrides: true,
+        overrideTestNames,
+        registrationPackages: ["./approved-test"],
+      }),
       eslintCase("injected names", "injected", tested, { banOverrides: true, overrideTestNames }),
       eslintCase("injected without names", "injected", tested, { banOverrides: true }),
       eslintCase("injected without ban", "injected", tested, { overrideTestNames }),

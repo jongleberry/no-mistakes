@@ -5,13 +5,16 @@ const { createBindings } = require("./playwright-test-timeout-bindings");
 
 const TIMEOUT_KEYS = new Set(["setTimeout", "slow"]);
 
-function createOverrideBan(context, option, bindings, evaluate, slowCondition, report) {
+function createOverrideBan(context, option, bindings, evaluate, slowCondition, report, calls) {
   const enabled = option.banOverrides === true;
   // Keep name-based matches out of numeric and inherited deadline analysis.
   const syntactic =
     enabled && option.overrideTestNames?.length
-      ? createBindings(context, new Set(), {}, [], new Set(option.overrideTestNames))
+      ? createBindings(context, new Set(), {}, calls, new Set(option.overrideTestNames))
       : null;
+  function overrideApi(node, api) {
+    return !api || api.kind === "opaque" ? syntactic?.resolve(node) : api;
+  }
   function concreteObject(node, seen = new Set()) {
     node = unwrapExpression(node);
     if (!node || seen.has(node)) return null;
@@ -48,7 +51,7 @@ function createOverrideBan(context, option, bindings, evaluate, slowCondition, r
   }
   function observe(node, api) {
     if (!enabled) return;
-    api ??= syntactic?.resolve(node.callee);
+    api = overrideApi(node.callee, api);
     if (!api) return;
     if (bindings.registration(api)) {
       const hook = api.kind === "method" && bindings.hooks.has(api.key);
@@ -74,7 +77,7 @@ function createOverrideBan(context, option, bindings, evaluate, slowCondition, r
       if (node.type === "MemberExpression") {
         if (isCallee(node)) return;
       } else if (!isTimeoutBinding(node)) return;
-      const api = bindings.resolve(node) ?? syntactic?.resolve(node);
+      const api = overrideApi(node, bindings.resolve(node));
       if (api?.kind === "method" && TIMEOUT_KEYS.has(api.key))
         report(node, "override", `${api.key} reference`);
     });

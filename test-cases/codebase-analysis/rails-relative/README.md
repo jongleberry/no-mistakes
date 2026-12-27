@@ -13,3 +13,8 @@ writes a qualified name with whitespace and a comment between segments.
 The receipt models exercise separate includes, multiple arguments and a
 prepend followed by an include. In the module body, `self::Price` should
 reach the same model as the fully qualified name.
+
+Two mixins of `SharedReceipt` include the same module. Its original position
+in the ancestor list keeps the rate from `Billing` ahead of the shared rate.
+The report reopens a qualified class under an unrelated enclosing module.
+The class method reads the nested price through `self`.

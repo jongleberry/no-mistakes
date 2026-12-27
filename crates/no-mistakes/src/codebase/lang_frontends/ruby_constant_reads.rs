@@ -6,21 +6,16 @@ type Scope = (Vec<String>, bool);
 #[derive(Default)]
 pub(in super::super) struct Reads {
     pub(in super::super) names: BTreeMap<String, BTreeSet<Scope>>,
-    pub(super) parents: Vec<(String, Vec<String>, Ancestor)>,
+    pub(super) parents: Vec<(Vec<String>, String, Ancestor)>,
 }
 
 impl Reads {
     pub(in super::super) fn record(&mut self, source: &str, node: tree_sitter::Node<'_>) {
         if let Some(name) = static_const(source, node) {
-            let mut lexical = nesting(source, node);
+            let lexical = nesting(source, node);
             let receiver = name.starts_with("self::");
-            if receiver {
-                // self:: starts at the current namespace, without a lexical
-                // search through enclosing modules or a top-level fallback.
-                if !class_receiver(node) {
-                    return;
-                }
-                lexical = lexical.pop().into_iter().collect();
+            if receiver && !class_receiver(node) {
+                return;
             }
             self.names
                 .entry(name.trim_start_matches("self::").to_owned())
@@ -29,8 +24,8 @@ impl Reads {
         }
         match node.kind() {
             "class" => {
-                if let Some((owner, choices)) = superclass(source, node) {
-                    self.parents.push((owner, choices, Ancestor::Superclass));
+                if let Some((owner, base)) = superclass(source, node) {
+                    self.parents.push((owner, base, Ancestor::Superclass));
                 }
             }
             "call" => self.mixins(source, node),
@@ -63,9 +58,7 @@ impl Reads {
             return;
         };
         let scope = nesting(source, node);
-        let Some(owner) = scope.last() else {
-            return;
-        };
+
         // Ruby adds the last argument first, so the first has precedence.
         let mut cursor = args.walk();
         let start = self.parents.len();
@@ -73,8 +66,7 @@ impl Reads {
             .named_children(&mut cursor)
             .filter_map(|arg| constant_name(source, arg))
         {
-            self.parents
-                .push((owner.clone(), candidates(&scope, &name).collect(), kind));
+            self.parents.push((scope.clone(), name, kind));
         }
         self.parents[start..].reverse();
     }
@@ -82,23 +74,13 @@ impl Reads {
 
 // Collect literal inheritance during the same parse so a reopened class can
 // use its superclass even when the header lives in another file.
-fn superclass(source: &str, node: tree_sitter::Node<'_>) -> Option<(String, Vec<String>)> {
+fn superclass(source: &str, node: tree_sitter::Node<'_>) -> Option<(Vec<String>, String)> {
     let raw = constant_name(source, node.child_by_field_name("name")?)?;
     let parent = node.child_by_field_name("superclass")?.named_child(0)?;
     let name = constant_name(source, parent)?;
-    let scope = nesting(source, node);
-    let class = candidates(&scope, &raw).next()?;
-    Some((class, candidates(&scope, &name).collect()))
-}
-
-fn candidates<'a>(scope: &'a [String], name: &'a str) -> impl Iterator<Item = String> + 'a {
-    let key = name.trim_start_matches("::");
-    scope
-        .iter()
-        .rev()
-        .filter(move |_| !name.starts_with("::"))
-        .map(move |prefix| format!("{prefix}::{key}"))
-        .chain(std::iter::once(key.to_owned()))
+    let mut scope = nesting(source, node);
+    scope.push(raw);
+    Some((scope, name))
 }
 
 // Ruby searches the enclosing modules, nearest first, then the top level.
@@ -121,17 +103,8 @@ fn nesting(source: &str, mut node: tree_sitter::Node<'_>) -> Vec<String> {
         }
         node = parent;
     }
-    let mut names = Vec::new();
-    let mut prefix = String::new();
-    for name in scope.into_iter().rev() {
-        if name.starts_with("::") {
-            prefix.clear();
-        }
-        prefix.push_str(name.trim_start_matches("::"));
-        names.push(prefix.clone());
-        prefix.push_str("::");
-    }
-    names
+    scope.reverse();
+    scope
 }
 
 // Only a constant read is a dependency. In particular the nested class in
@@ -186,6 +159,13 @@ fn class_receiver(mut node: tree_sitter::Node<'_>) -> bool {
     while let Some(parent) = node.parent() {
         match parent.kind() {
             "class" | "module" => return true,
+            "singleton_method"
+                if parent
+                    .child_by_field_name("object")
+                    .is_some_and(|object| object.kind() == "self") =>
+            {
+                node = parent
+            }
             "method" | "singleton_method" | "singleton_class" => return false,
             _ => node = parent,
         }

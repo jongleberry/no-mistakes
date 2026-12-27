@@ -97,6 +97,7 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
         (
             "app/models/admin/billing/price.rb",
             vec![
+                "spec/models/class_method_spec.rb",
                 "spec/models/relative_spec.rb",
                 "spec/models/self_spec.rb",
                 "spec/models/spaced_spec.rb",
@@ -120,6 +121,7 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
                 "spec/models/batch_spec.rb",
                 "spec/models/local_spec.rb",
                 "spec/models/receipt_spec.rb",
+                "spec/models/shared_receipt_spec.rb",
             ],
         ),
         (
@@ -129,6 +131,14 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
         (
             "app/models/taxes/rate.rb",
             vec!["spec/models/taxes_spec.rb"],
+        ),
+        (
+            "app/models/shared/taxes/rate.rb",
+            vec!["spec/models/shared_spec.rb"],
+        ),
+        (
+            "app/models/admin/receipt/pricing/rate.rb",
+            vec!["spec/models/report_spec.rb"],
         ),
     ] {
         let result = plan("rails", &root, changed);

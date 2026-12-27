@@ -5,11 +5,12 @@ pub fn finding_details(
     id: &str,
     max_retries: u64,
 ) -> Option<(&'static str, String)> {
-    match location.shape {
+    let shape = location.shape.at_retry_limit(max_retries);
+    match shape {
         Shape::Retry(target, count) | Shape::ReplaceableRetry(target, count)
             if id == TEST_NO_RETRIES && count.is_none_or(|count| count > max_retries) =>
         {
-            let proven = count.filter(|_| matches!(location.shape, Shape::Retry(..)));
+            let proven = count.filter(|_| matches!(shape, Shape::Retry(..)));
             let count = proven.map_or_else(
                 || "an unverified retry count".to_string(),
                 |count| format!("a retry count of {count}"),

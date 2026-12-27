@@ -1,5 +1,3 @@
-include!("python_globals.rs");
-
 // Only bindings common to all paths can be used to prove a reference.
 // Keep the uses and imports collected on every reachable path for test plans.
 #[derive(Clone)]
@@ -126,7 +124,10 @@ impl Branch {
             }
             if !different_stars
                 && reader.scopes.len() == 1
-                && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
+                && [left, right]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| provider(value.as_ref()).is_some())
             {
                 reader.file.uncertain.insert(key.clone());
             }
@@ -196,5 +197,3 @@ impl<'a> Reader<'a> {
         }
     }
 }
-
-include!("python_try.rs");

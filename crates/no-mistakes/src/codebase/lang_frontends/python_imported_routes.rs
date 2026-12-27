@@ -67,11 +67,7 @@ fn imported_router<'a>(
         if !seen.insert((provider, object)) {
             return None;
         }
-        let scope = names.get(provider)?;
-        let start = scope.bound.get(object).copied().unwrap_or_default();
-        let (owner, visible) =
-            star_alias(modules, names, provider, object, scope.stars.get(start..)?)?
-                .unwrap_or((provider, scope));
+        let (owner, visible) = visible_provider(modules, names, provider, object)?;
         receiver = visible.route_alias(object)?;
         guards = visible
             .alias_guards

@@ -79,13 +79,23 @@ pub(super) fn without_constants(
         .collect()
 }
 
-/// Whether the source's inner-joined relations are each pinned to at most one row by a catalog
-/// unique key via constant equalities and join equalities.
+/// Whether every relation the source reads is bounded to at most one row, either by a catalog
+/// unique key via constant and join equalities or by the definition of the CTE it names.
 pub(super) fn pins_one_row(insert: &SqlConflictInsertFact, catalog: &SchemaCatalog) -> bool {
-    let Some(source) = insert.source.pinned_source.as_ref() else {
-        return false;
-    };
-    let mut proven = vec![false; source.relations.len()];
+    let source = &insert.source;
+    source
+        .pinned_source
+        .as_ref()
+        .is_some_and(|group| pins_group(group, catalog))
+        || (!source.cte_sources.is_empty()
+            && source
+                .cte_sources
+                .iter()
+                .all(|group| pins_group(group, catalog)))
+}
+
+fn pins_group(source: &no_mistakes_postgres_sql::SqlPinnedSource, catalog: &SchemaCatalog) -> bool {
+    let mut proven: Vec<_> = source.relations.iter().map(|r| r.bounded_cte).collect();
     let mut pinned: Vec<BTreeSet<String>> = source
         .relations
         .iter()
@@ -100,7 +110,13 @@ pub(super) fn pins_one_row(insert: &SqlConflictInsertFact, catalog: &SchemaCatal
     let unique_keys: Vec<Vec<Vec<String>>> = source
         .relations
         .iter()
-        .map(|relation| catalog.unique_keys_for_scan(&relation.table, relation.only))
+        .map(|relation| {
+            if relation.bounded_cte {
+                Vec::new()
+            } else {
+                catalog.unique_keys_for_scan(&relation.table, relation.only)
+            }
+        })
         .collect();
     let equalities: Vec<(usize, String, usize, String)> = source
         .join_equalities

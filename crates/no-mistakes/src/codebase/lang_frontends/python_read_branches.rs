@@ -29,11 +29,27 @@ impl<'a> Reads<'_, 'a> {
 // normally means unknown, except for the two implicit Python names.
 fn intersect(common: &mut BTreeMap<String, String>, other: &BTreeMap<String, String>) {
     for name in ["open", "__file__"] {
-        if common.get(name) != other.get(name) {
+        if common.get(name) != other.get(name)
+            && !common.get(name).is_some_and(|s| clients::may_be_client(s))
+        {
             common.insert(name.to_owned(), String::new());
         }
     }
+    // Preserve possible clients from either arm, including a binding
+    // introduced only by a later arm. A marker never proves a route.
+    for (key, value) in other {
+        if clients::may_be_client(value) && common.get(key) != Some(value) {
+            common.insert(key.clone(), clients::POSSIBLE_CLIENT.into());
+        }
+    }
     common.retain(|key, value| {
-        matches!(key.as_str(), "open" | "__file__") || other.get(key) == Some(value)
+        if value == clients::POSSIBLE_CLIENT || other.get(key) == Some(value) {
+            return true;
+        }
+        if clients::may_be_client(value) {
+            *value = clients::POSSIBLE_CLIENT.into();
+            return true;
+        }
+        matches!(key.as_str(), "open" | "__file__")
     });
 }

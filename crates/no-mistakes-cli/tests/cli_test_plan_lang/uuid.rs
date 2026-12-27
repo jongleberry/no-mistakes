@@ -33,6 +33,7 @@ fn uuid_middle_last_and_embedded_captures_link_dynamic_clients() {
         assert_eq!(tests.contains(&"app/test_upper.py"), flask, "{report}");
         assert_eq!(tests.contains(&"app/test_typescript.py"), flask, "{report}");
         assert_eq!(tests.contains(&"app/test_js.py"), !flask, "{report}");
+        assert_eq!(tests.contains(&"app/test_patch.py"), !flask, "{report}");
     }
     for route in [
         "/flask/plain/<uuid:id>/edit",

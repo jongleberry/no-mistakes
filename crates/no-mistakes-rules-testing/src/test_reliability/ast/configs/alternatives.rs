@@ -6,6 +6,7 @@ use oxc_ast::ast::{CallExpression, Expression};
 use oxc_syntax::operator::UnaryOperator;
 
 mod retry_bounds;
+mod vitest;
 use retry_bounds::RetryBounds;
 pub(in super::super) use retry_bounds::RetryEval;
 
@@ -37,8 +38,7 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// The highest retry count that `value` can have under `choices`.
-    pub(in super::super) fn retry_count_under(
+    pub(super) fn config_retry_count(
         &self,
         value: &'ast Expression<'ast>,
         choices: &Choices<'ast>,

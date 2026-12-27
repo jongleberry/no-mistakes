@@ -4,11 +4,23 @@ use super::{is_module, locate, LangFactMap, Package};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::{FxHashMap, FxHashSet};
 use ruff_python_stdlib::sys::is_known_standard_library;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 /// Any supported version: only a few old modules differ.
 const PYTHON_MINOR: u8 = 13;
+
+pub(super) fn note(
+    diags: &mut BTreeMap<String, (PathBuf, bool)>,
+    message: String,
+    file: &Path,
+    candidate: bool,
+) {
+    diags
+        .entry(message)
+        .and_modify(|(_, keep)| *keep |= candidate)
+        .or_insert_with(|| (file.to_owned(), candidate));
+}
 
 /// The folder between the importer and its package that would resolve `import`.
 pub(super) fn missing_root<'a>(
@@ -85,12 +97,12 @@ impl<'a> Holders<'a> {
         package: &Package,
         importer: &Path,
         import: &str,
-    ) -> Vec<String> {
+    ) -> Vec<(String, bool)> {
         if let Some(path) = bare_module(facts, package, import).filter(|path| *path != importer) {
-            return vec![unproven(self.root, import, path)];
+            return vec![(unproven(self.root, import, path), true)];
         }
         let dirs = self.unlisted(import).into_iter();
-        dirs.map(|dir| unconfigured(self.root, import, dir))
+        dirs.map(|dir| (unconfigured(self.root, import, dir), false))
             .collect()
     }
 

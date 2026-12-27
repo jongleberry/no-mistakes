@@ -50,7 +50,6 @@ pub(crate) struct PhpClass {
     pub parent: String,
     pub mocks: BTreeSet<String>,
 }
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
     pub go_import_aliases: BTreeMap<String, BTreeSet<Option<String>>>, // None uses the package name.
@@ -63,7 +62,6 @@ pub(crate) struct SubjectSymbols {
     pub declarations: BTreeSet<String>,
     pub references: BTreeSet<String>,
 }
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct KotlinSymbols {
     pub namespace: String,
@@ -73,12 +71,12 @@ pub(crate) struct KotlinSymbols {
     pub calls: BTreeSet<String>,
     pub type_references: BTreeSet<String>,
 }
-
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct LangFactMap {
     /// Visible Dart and Python declarations, keyed by source file and referenced type.
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
+    pub python_clients: BTreeMap<PathBuf, Vec<String>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
     pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.

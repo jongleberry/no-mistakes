@@ -3,10 +3,11 @@ use super::super::single_row::is_bind;
 use super::{SqlPinnedJoinEquality, SqlPinnedRelation};
 use crate::idents::ident_key;
 use crate::parse_postgres_expression;
-use sqlparser::ast::{BinaryOperator, Expr};
+use sqlparser::ast::{BinaryOperator, Expr, Spanned};
 
 pub(super) struct RelationSpec {
     pub(super) table: String,
+    pub(super) identity: String,
     pub(super) qualifier: String,
     pub(super) qualified_table: Option<(String, String)>,
     pub(super) only: bool,
@@ -28,6 +29,16 @@ pub(super) fn collect_pins(
         } => {
             collect_pins(left, specs, binds, relations, join_equalities);
             collect_pins(right, specs, binds, relations, join_equalities);
+        }
+        Expr::In {
+            expr,
+            target: sqlparser::ast::InTarget::List(list),
+            negated: false,
+            ..
+        } if written_singleton(list, binds) => {
+            if let Some((index, column)) = resolve_column(expr, specs, binds) {
+                relations[index].columns.push(column);
+            }
         }
         Expr::BinaryOp {
             left,
@@ -57,6 +68,18 @@ pub(super) fn collect_pins(
         },
         _ => {}
     }
+}
+
+// A hole can splice a whole list. Recovery publishes either an identifier or
+// a generated $n, so even a value that looks constant must have a written origin.
+fn written_singleton(list: &[Expr], binds: &[(u32, u32)]) -> bool {
+    let [item] = list else {
+        return false;
+    };
+    let span = item.span();
+    let start = (span.start.line as u32, span.start.column as u32);
+    let end = (span.end.line as u32, span.end.column as u32);
+    expr_is_constant(item, &[]) && !binds.iter().any(|pos| (start..end).contains(pos))
 }
 
 fn resolve_column(
@@ -114,4 +137,16 @@ pub(in crate::conflict) fn expr_is_constant(expr: &Expr, binds: &[(u32, u32)]) -
 /// value in every row and cannot change the order of rows.
 pub fn expression_is_constant(expression: &str) -> bool {
     parse_postgres_expression(expression).is_some_and(|expr| expr_is_constant(&expr, &[]))
+}
+
+impl From<&RelationSpec> for SqlPinnedRelation {
+    fn from(spec: &RelationSpec) -> Self {
+        Self {
+            table: spec.table.clone(),
+            identity: spec.identity.clone(),
+            columns: Vec::new(),
+            only: spec.only,
+            bounded_cte: false,
+        }
+    }
 }

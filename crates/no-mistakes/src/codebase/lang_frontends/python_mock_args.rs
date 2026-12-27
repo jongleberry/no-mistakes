@@ -57,9 +57,16 @@ impl Reader<'_> {
 }
 
 impl Reader<'_> {
-    fn string_dependency(&self, func: &Expr, monkey: bool, value: String) -> super::StringTarget {
+    fn string_dependency(
+        &self,
+        func: &Expr,
+        monkey: bool,
+        value: String,
+        origin: super::Origin,
+    ) -> super::StringTarget {
         super::StringTarget {
             value,
+            origin,
             fixture: if monkey {
                 self.scopes.iter().rev().find_map(|scope| scope.fixture)
             } else {

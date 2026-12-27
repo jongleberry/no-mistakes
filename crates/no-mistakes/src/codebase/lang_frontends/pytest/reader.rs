@@ -55,9 +55,11 @@ impl Reader {
     }
 
     fn class(&mut self, class: &StmtClassDef) {
-        let mut scope = Scope::default();
-        scope.direct_monkeypatch =
-            expressions(&class.decorator_list).any(|mark| self.names.direct_monkeypatch(mark));
+        let mut scope = Scope {
+            direct_monkeypatch: expressions(&class.decorator_list)
+                .any(|mark| self.names.direct_monkeypatch(mark)),
+            ..Default::default()
+        };
         self.marks(expressions(&class.decorator_list), &mut scope);
         for stmt in &class.body {
             self.member(stmt, true, &mut scope);

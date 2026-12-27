@@ -1009,7 +1009,8 @@ layout. In a monorepo, list each service and library folder, such as
 
 Use a literal dotted target with `unittest.mock.patch`, `mock.patch`,
 `patch.dict`, the pytest `monkeypatch` fixture's `setattr` or `delattr`, or
-`importlib.import_module`. The longest matching project module supplies the
+`importlib.import_module`. For relative names, pass a literal package as in
+`import_module(".pricing", "shop")`. The longest matching project module supplies the
 dependency. A project fixture named `monkeypatch` can supply a different object,
 so import its dependencies explicitly. Direct dictionary literals, names bound
 to them and `os.environ` are mapping arguments to `patch.dict`. Other computed

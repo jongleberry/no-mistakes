@@ -53,7 +53,7 @@ impl Reader<'_> {
         {
             return;
         }
-        let Expr::StringLiteral(literal) = arg else {
+        let Some(target) = Self::target_name(arg, module, call) else {
             if dict
                 && (arg.is_dict_expr()
                     || matches!(
@@ -74,7 +74,7 @@ impl Reader<'_> {
             self.file.gaps.insert(gap);
             return;
         };
-        let target = literal.value.to_str();
+        let target = target.as_str();
         let target = if module || dict {
             target
         } else if let Some((owner, _)) = target.rsplit_once('.') {
@@ -89,6 +89,29 @@ impl Reader<'_> {
             let target = self.string_dependency(&call.func, monkey, target.to_owned());
             self.file.targets.insert(target);
         }
+    }
+
+    fn target_name(arg: &Expr, module: bool, call: &ruff_python_ast::ExprCall) -> Option<String> {
+        let Expr::StringLiteral(literal) = arg else {
+            return None;
+        };
+        let name = literal.value.to_str();
+        if !module || !name.starts_with('.') {
+            return Some(name.to_owned());
+        }
+        let Expr::StringLiteral(package) = call.arguments.find_argument_value("package", 1)? else {
+            return None;
+        };
+        let mut base = package.value.to_str();
+        let suffix = name.trim_start_matches('.');
+        for _ in 1..(name.len() - suffix.len()) {
+            base = base.rsplit_once('.')?.0;
+        }
+        Some(if suffix.is_empty() {
+            base.to_owned()
+        } else {
+            format!("{base}.{suffix}")
+        })
     }
 
     fn string_dependency(&self, func: &Expr, monkey: bool, value: String) -> super::StringTarget {
@@ -147,51 +170,6 @@ impl Reader<'_> {
         )
         .then(|| (targets, "<router>".into()))
     }
-
-    fn route(&mut self, expr: &Expr, handler: &str) {
-        let Expr::Call(call) = expr else { return };
-        let Some(api) = self.qualified(&call.func) else {
-            return;
-        };
-        let Some((receiver, method)) = api.rsplit_once('.') else {
-            return;
-        };
-        let local = matches!(
-            receiver,
-            "<router>" | "flask.current_app" | "flask" | "fastapi"
-        );
-        if !matches!(
-            method,
-            "route" | "get" | "post" | "put" | "patch" | "delete" | "head" | "options"
-        ) {
-            return;
-        }
-        let Some(Expr::StringLiteral(path)) = call.arguments.find_argument_value("path", 0) else {
-            return;
-        };
-        let path = path.value.to_str();
-        if !path.is_empty() && !path.starts_with('/') {
-            return;
-        }
-        let route = crate::codebase::lang_frontends::http_evidence::NativeRouteFact {
-            method: if method == "route" {
-                "*".into()
-            } else {
-                method.to_ascii_uppercase()
-            },
-            path: path.into(),
-            handler: handler.into(),
-            line: self
-                .file
-                .newlines
-                .partition_point(|end| *end < call.start().to_usize())
-                + 1,
-            implicit_head: method == "get",
-        };
-        if local {
-            self.file.routes.push(route);
-        } else if receiver.contains('.') {
-            self.file.imported_routes.push((receiver.to_owned(), route));
-        }
-    }
 }
+
+include!("python_route_decorators.rs");

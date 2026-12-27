@@ -7,3 +7,4 @@ def test_dynamic(monkeypatch):
     load(target)
     patch(target + ".store")
     monkeypatch.delattr(target + ".store")
+    load(".cache", target)

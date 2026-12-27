@@ -106,15 +106,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
         if self.writes_exports() {
             self.file.exports.statement(stmt);
         }
-        if let Some((targets, marker)) = self.marked_targets(stmt) {
-            walk_stmt(self, stmt);
-            for target in targets {
-                if let Expr::Name(name) = target {
-                    self.bind(name.id.as_str(), Some(marker.clone()));
-                }
-            }
-            return;
-        }
+        let marked = self.marked_targets(stmt);
         match stmt {
             Stmt::Return(_) => {
                 walk_stmt(self, stmt);
@@ -173,6 +165,13 @@ impl<'a> Visitor<'a> for Reader<'a> {
             }
             Stmt::ImportFrom(import) => self.from(import),
             _ => walk_stmt(self, stmt),
+        }
+        if let Some((targets, marker)) = marked {
+            for target in targets {
+                if let Expr::Name(name) = target {
+                    self.bind(name.id.as_str(), Some(marker.clone()));
+                }
+            }
         }
     }
 

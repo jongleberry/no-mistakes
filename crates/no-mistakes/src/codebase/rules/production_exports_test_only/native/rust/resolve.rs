@@ -170,6 +170,7 @@ fn module_bindings(
             if test && !is_test { continue; }
             if let Some(modules) = aliases.get(&key) { targets.extend_from_slice(modules); }
             shadowed |= explicit.get(&type_key).is_some_and(|bindings| bindings.iter().any(|b| !b.is_cfg_gated));
+            if shadowed { break; }
         }
         let external = if is_test { &scopes.external_uses } else { &scopes.prod_external_uses };
         if shadowed || external.get(&key) == Some(&true) {

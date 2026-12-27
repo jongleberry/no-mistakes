@@ -131,7 +131,8 @@ impl<'a> ImportPrefixes<'a> {
         Self { by_name }
     }
 
-    pub(super) fn expand(&self, u: &RustUse) -> Vec<String> {
+    pub(super) fn expand(&self, u: &RustUse) -> (Vec<String>, bool) {
+        let mut conditional = u.is_cfg_gated;
         let mut path = u.segments.clone();
         let mut scope = &u.scope;
         let mut seen = HashSet::new();
@@ -145,9 +146,10 @@ impl<'a> ImportPrefixes<'a> {
             let mut candidates = visible().filter(|b| b.scope.len() == depth);
             let Some(binding) = candidates.next() else { break };
             if candidates.next().is_some() || binding.segments.first() == Some(name) { break; }
+            conditional |= binding.is_cfg_gated;
             scope = &binding.scope;
             path.splice(..1, binding.segments.iter().cloned());
         }
-        path
+        (path, conditional)
     }
 }

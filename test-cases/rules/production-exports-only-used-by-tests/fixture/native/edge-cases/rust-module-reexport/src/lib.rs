@@ -81,3 +81,15 @@ pub mod optional {
     pub use crate::indoor::plant;
 }
 mod fallback;
+mod layers;
+mod alternatives {
+    pub mod plant {
+        pub fn feed() {}
+        pub fn swap() {}
+    }
+}
+mod test_garden {
+    #[cfg(test)]
+    pub mod plant;
+}
+mod switched;

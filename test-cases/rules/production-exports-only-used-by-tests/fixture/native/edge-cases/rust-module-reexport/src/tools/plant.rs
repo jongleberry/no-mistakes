@@ -9,3 +9,6 @@ pub fn grow() {}
 pub fn default() {}
 pub fn graft() {}
 pub fn pick() {}
+pub fn feed() {}
+pub fn shade() {}
+pub fn swap() {}

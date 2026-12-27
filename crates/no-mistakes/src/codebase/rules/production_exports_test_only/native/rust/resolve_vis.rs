@@ -43,7 +43,8 @@ fn restriction(owner: &[String], path: &[String]) -> Option<Vec<String>> {
 /// A glob imports only modules visible from the importing scope. The
 /// visibility belongs to the declaration in its parent module.
 pub(super) fn visible_module(consumer: &ModKey, child: &ModKey, idx: &ModIndex) -> bool {
-    let Some(visibilities) = idx.module_vis.get(child) else { return true };
+    // Test-only files have module identities but no production declaration.
+    let Some(visibilities) = idx.module_vis.get(child) else { return false };
     let mut parent = child.clone();
     parent.mod_path.pop();
     visibilities.iter().any(|vis| can_see(consumer, &parent, vis))

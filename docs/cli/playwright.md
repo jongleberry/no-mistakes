@@ -51,8 +51,9 @@ An imported Playwright test can set suite options with a local or imported
 function that returns an object literal. If `cartTest.use(getOptions())`
 sets the base to `https://example.org/cart/`, a relative visit to `tools`
 can cover `/cart/tools` in that suite and its descendants. Sibling suites
-keep their own base. A function that only sets the locale keeps the project
-base. Plans retain the original project route so existing selections survive.
+keep their own base. A page replacement still applies when the same suite
+or a nested suite sets a base, in either order. Locale-only options keep
+the project base, including in conditional branches and multiple spreads. Plans retain the original project route so existing selections survive.
 A visible page override in the argument, even in one conditional branch
 or beside a computed spread, withholds project credit. In a factory return,
 a literal base after a spread wins, so device presets stay quiet. A page
@@ -61,10 +62,13 @@ replacement hidden in that earlier spread can go undetected.
 For a receiver traced to a Playwright test, an unreadable call result keeps
 the visit and warns at `.use()`. This includes computed initializers held
 in `let` bindings, even after reassignment, opaque imported option spreads,
-`config.options` and `flag && makeOptions()`. An unresolved receiver needs
+`config.options` and choices that could change the page or base. Only the
+right side of `&&` can supply settings. A bare imported options object
+that cannot be read still warns on an unresolved receiver such as a
+merged test. An unresolved receiver needs
 evidence of page options before a computed call can warn. This keeps
 `mockApi.use(handlers.users())` quiet. Assignments without a computed
-initializer and bracket reads such as `devices['Desktop Chrome']` are
+initializer and arbitrary bracket reads are
 outside this detection and can leave project credit unchanged.
 
 A wrapped config without a `basePath` keeps the full resolved path. When a

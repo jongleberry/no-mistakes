@@ -108,8 +108,22 @@ fn readable_overrides_win_and_opaque_calls_require_a_test_receiver() {
     let coverage: Value = serde_json::from_str(&stdout(&output)).unwrap();
     let routes = coverage["routes"].as_array().unwrap();
     let warnings = coverage["warnings"].as_array().unwrap();
+    insta::assert_snapshot!(
+        "suite_option_warnings",
+        serde_json::to_string_pretty(warnings).unwrap()
+    );
     // Check each spec independently so an extra warning cannot mask a missing one.
     for (name, route, warning_line) in [
+        ("merged", Some("photo"), Some(5)),
+        ("barrel", Some("photo"), Some(5)),
+        ("opaque-forms", Some("photo"), None),
+        ("harmless", Some("photo"), None),
+        ("page-first", None, None),
+        ("base-first", None, None),
+        ("nested-page", None, None),
+        ("or-base", Some("cart"), None),
+        ("spread-base", Some("cart"), None),
+        ("spread-page", None, None),
         ("branch", None, None),
         ("constant", None, None),
         ("device-factory", Some("cart"), None),

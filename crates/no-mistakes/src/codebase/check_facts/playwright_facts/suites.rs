@@ -75,6 +75,40 @@ fn resolve(
     None
 }
 
+fn linked(argument: &SuiteOptions, lookup: &impl Fn(&str) -> Option<Value>) -> SuiteOptions {
+    match argument {
+        SuiteOptions::Imported(name) => match lookup(name) {
+            Some(Value::Other | Value::Function(_)) => SuiteOptions::Inherit,
+            Some(Value::Override) => SuiteOptions::Replace,
+            _ => SuiteOptions::Unknown,
+        },
+        SuiteOptions::Factory(name) => match lookup(name) {
+            Some(Value::Function(options)) => options,
+            _ => SuiteOptions::Unknown,
+        },
+        SuiteOptions::Combined { parts, conditional } => {
+            let mut result = SuiteOptions::Inherit;
+            for part in parts {
+                match linked(part, lookup) {
+                    SuiteOptions::Inherit => {}
+                    SuiteOptions::Unknown if result == SuiteOptions::Inherit => {
+                        result = SuiteOptions::Unknown;
+                    }
+                    SuiteOptions::Unknown if result == SuiteOptions::Unknown => {}
+                    _ if *conditional => return SuiteOptions::Ambiguous,
+                    SuiteOptions::Replace => return SuiteOptions::Replace,
+                    SuiteOptions::Base(base) if result == SuiteOptions::Inherit => {
+                        result = SuiteOptions::Base(base);
+                    }
+                    _ => result = SuiteOptions::Ambiguous,
+                }
+            }
+            result
+        }
+        options => options.clone(),
+    }
+}
+
 pub(super) fn link(
     files: &mut FileIdMap<CheckFileFacts>,
     resolver: &PlaywrightModuleResolution,
@@ -105,21 +139,13 @@ pub(super) fn link(
         ) {
             continue;
         }
-        let options = match &usage.argument {
-            SuiteOptions::Imported(name) => match resolve(files, resolver, spec, name) {
-                Some(Value::Other | Value::Function(_)) => SuiteOptions::Inherit,
-                Some(Value::Override) => SuiteOptions::Replace,
-                _ => SuiteOptions::Unknown,
-            },
-            SuiteOptions::Factory(name) => match resolve(files, resolver, spec, name) {
-                Some(Value::Function(options)) => options,
-                _ => SuiteOptions::Unknown,
-            },
-            options => options.clone(),
-        };
+        let options = linked(&usage.argument, &|name| {
+            resolve(files, resolver, spec, name)
+        });
         match (receiver, options) {
             // An opaque call alone is no evidence that middleware sets page options.
-            (_, SuiteOptions::Inherit) | (None, SuiteOptions::Unknown) => {}
+            (_, SuiteOptions::Inherit) => {}
+            (None, SuiteOptions::Unknown) if !usage.bare_import => {}
             (Some(Value::Test), SuiteOptions::Replace) => {
                 if matches!(usage.argument, SuiteOptions::Imported(_)) {
                     overrides.push(usage.suite_path.clone());

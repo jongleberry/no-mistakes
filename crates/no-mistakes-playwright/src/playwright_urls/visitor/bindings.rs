@@ -18,8 +18,7 @@ impl Receivers {
         self.direct.is_empty() && self.namespaces.is_empty()
     }
 
-    /// An opaque fixture can be imported under any name. This only identifies
-    /// potential suite options, never a native page or test registration.
+    /// An opaque fixture may supply options without registering native tests.
     pub(super) fn imported_receiver(&self, value: &Expression<'_>, scope: &Scoping) -> bool {
         if let Some(member) = value.get_inner_expression().as_member_expression() {
             return stable_symbol(member.object(), scope).is_some_and(|id| {
@@ -121,11 +120,18 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
             import.source.value == "@playwright/test" || import.source.value == "playwright/test";
         for specifier in import.specifiers.iter().flatten() {
             if !playwright {
-                if let Some(id) = specifier.local().symbol_id.get() {
-                    suite.option_receivers.push(id);
-                }
+                suite
+                    .option_receivers
+                    .extend(specifier.local().symbol_id.get());
             }
             let id = match specifier {
+                ImportDeclarationSpecifier::ImportSpecifier(spec)
+                    if playwright
+                        && crate::ast::module_export_name(&spec.imported) == "devices" =>
+                {
+                    suite.computed.devices.extend(spec.local.symbol_id.get());
+                    continue;
+                }
                 ImportDeclarationSpecifier::ImportSpecifier(spec)
                     if crate::ast::module_export_name(&spec.imported) == "test" =>
                 {
@@ -157,6 +163,7 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
 #[derive(Clone, PartialEq, Eq)]
 pub struct SuiteUse {
     pub receiver: String,
+    pub bare_import: bool,
     pub argument: super::computed::SuiteOptions,
     pub suite_path: Vec<u32>,
     pub line: u32,
@@ -170,27 +177,23 @@ impl super::UrlVisitor<'_, '_> {
         let bindings = &mut self.test_bindings;
         // Let may_override_base withhold visits even when another spread or
         // conditional branch would otherwise claim this as a factory result.
-        if bindings.has_options(value, self.scope) {
+        if !bindings.option_receivers.contains(&receiver) || bindings.has_options(value, self.scope)
+        {
             return None;
         }
-        if bindings.option_receivers.contains(&receiver) {
-            let argument = bindings.computed.options(value, self.scope).or_else(|| {
-                let id = stable_symbol(value, self.scope)?;
-                bindings.option_receivers.contains(&id).then(|| {
-                    super::computed::SuiteOptions::Imported(self.scope.symbol_name(id).to_string())
-                })
-            })?;
-            bindings.uses.push(SuiteUse {
-                receiver: self.scope.symbol_name(receiver).to_string(),
-                argument,
-                suite_path: self.suite_path.clone(),
-                line: no_mistakes_ts_analysis::text::byte_offset_to_line(
-                    self.source,
-                    call.span.start as usize,
-                ),
-            });
-            return Some(());
-        }
-        None
+        let argument = bindings.computed.options(value, self.scope)?;
+        let bare_import = stable_symbol(value, self.scope)
+            .is_some_and(|id| self.scope.symbol_flags(id).is_import());
+        bindings.uses.push(SuiteUse {
+            receiver: self.scope.symbol_name(receiver).to_string(),
+            argument,
+            bare_import,
+            suite_path: self.suite_path.clone(),
+            line: no_mistakes_ts_analysis::text::byte_offset_to_line(
+                self.source,
+                call.span.start as usize,
+            ),
+        });
+        Some(())
     }
 }

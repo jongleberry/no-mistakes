@@ -1,78 +1,32 @@
 use super::project_base::stable_symbol;
 use no_mistakes_ts_facts::fx::FxHashMap;
-use oxc_ast::ast::{Expression, Function, FunctionBody, ObjectPropertyKind, Statement};
+use oxc_ast::ast::{Expression, ObjectPropertyKind, Statement};
 use oxc_semantic::{Scoping, SymbolId};
 
 #[derive(Clone, PartialEq, Eq)]
 pub enum SuiteOptions {
     Imported(String),
+    Combined {
+        parts: Vec<SuiteOptions>,
+        conditional: bool,
+    },
     Factory(String),
     Base(String),
     Inherit,
     Replace,
     Unknown,
+    Ambiguous,
 }
 
 use SuiteOptions::{Base, Factory, Inherit, Replace, Unknown};
 
-fn literal(value: &Expression<'_>) -> SuiteOptions {
-    let Expression::ObjectExpression(object) = value.get_inner_expression() else {
-        return Unknown;
-    };
-    let mut result = Inherit;
-    for entry in &object.properties {
-        let ObjectPropertyKind::ObjectProperty(prop) = entry else {
-            result = Unknown;
-            continue;
-        };
-        let Some(key) = no_mistakes_ts_facts::syntax_helpers::static_property_key_name(&prop.key)
-        else {
-            result = Unknown;
-            continue;
-        };
-        if key == "baseURL" {
-            // A final explicit base wins over earlier spreads, including
-            // Playwright device presets. A later spread can still change it.
-            result = match prop.value.get_inner_expression() {
-                Expression::StringLiteral(s) => {
-                    s.value.as_str().map_or(Unknown, |s| Base(s.to_owned()))
-                }
-                _ => Unknown,
-            };
-        } else if crate::playwright_urls::overrides_project_page(&key) {
-            return Replace;
-        }
-    }
-    result
-}
-
-fn returned(body: &FunctionBody<'_>) -> SuiteOptions {
-    match body.statements.as_slice() {
-        [Statement::ReturnStatement(ret)] => ret.argument.as_ref().map_or(Unknown, literal),
-        _ => Unknown,
-    }
-}
-
-pub fn function_options(function: &Function<'_>) -> SuiteOptions {
-    if function.r#async || function.generator {
-        return Unknown;
-    }
-    function.body.as_deref().map_or(Unknown, returned)
-}
-
-pub fn factory_options(value: &Expression<'_>) -> Option<SuiteOptions> {
-    match value.get_inner_expression() {
-        Expression::FunctionExpression(f) => Some(function_options(f)),
-        Expression::ArrowFunctionExpression(f) if !f.r#async => Some(
-            f.get_expression()
-                .map_or_else(|| f.get_function_body().map_or(Unknown, returned), literal),
-        ),
-        _ => None,
-    }
-}
+mod factory;
+use factory::literal;
+pub use factory::{factory_options, function_options};
 
 #[derive(Default)]
 pub(super) struct Computed {
+    pub(super) devices: Vec<SymbolId>,
     functions: FxHashMap<SymbolId, SuiteOptions>,
     values: FxHashMap<SymbolId, SuiteOptions>,
 }
@@ -124,53 +78,88 @@ impl Computed {
                 Some(self.functions.get(&id).cloned().unwrap_or(Unknown))
             }
             Expression::ObjectExpression(obj) => {
-                let mut result = None;
-                let mut mixed = false;
-                for prop in &obj.properties {
-                    match prop {
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            let options = self.options(&spread.argument, scope).or_else(|| {
-                                let id = stable_symbol(&spread.argument, scope)?;
-                                scope.symbol_flags(id).is_import().then(|| {
-                                    SuiteOptions::Imported(scope.symbol_name(id).to_string())
-                                })
-                            });
-                            mixed |= result.is_some() || options.is_none();
-                            result = options.or(result);
-                        }
-                        ObjectPropertyKind::ObjectProperty(prop) => {
-                            mixed |=
-                                no_mistakes_ts_facts::syntax_helpers::static_property_key_name(
-                                    &prop.key,
-                                )
-                                .as_deref()
-                                .is_none_or(crate::playwright_urls::overrides_project_page);
-                        }
-                        _ => mixed = true,
-                    }
-                }
-                result.map(|options| if mixed { Unknown } else { options })
+                let mut spreads = obj.properties.iter().filter_map(|prop| {
+                    let ObjectPropertyKind::SpreadProperty(spread) = prop else {
+                        return None;
+                    };
+                    Some(self.options(&spread.argument, scope).unwrap_or(Unknown))
+                });
+                let Some(first) = spreads.next() else {
+                    return Some(literal(value));
+                };
+                Some(spreads.fold(first, |a, b| combine(a, b, false)))
             }
             Expression::ConditionalExpression(c) => {
-                let left = self.options(&c.consequent, scope);
-                let right = self.options(&c.alternate, scope);
-                if left == right {
+                let left = self.branch(&c.consequent, scope);
+                let right = self.branch(&c.alternate, scope);
+                Some(if left == right {
                     left
                 } else {
-                    Some(Unknown)
-                }
+                    combine(left, right, true)
+                })
             }
             Expression::Identifier(id) => {
                 // Mutable initializers only store Unknown, even after a write.
                 let symbol = scope.get_reference(id.reference_id.get()?).symbol_id()?;
+                if scope.symbol_flags(symbol).is_import() {
+                    return Some(SuiteOptions::Imported(
+                        scope.symbol_name(symbol).to_string(),
+                    ));
+                }
                 self.values.get(&symbol).cloned()
             }
+            Expression::ComputedMemberExpression(m)
+                if stable_symbol(&m.object, scope).is_some_and(|id| self.devices.contains(&id)) =>
+            {
+                Some(Inherit)
+            }
             Expression::StaticMemberExpression(_) => Some(Unknown),
-            Expression::LogicalExpression(expr) => self
-                .options(&expr.left, scope)
-                .or_else(|| self.options(&expr.right, scope))
-                .map(|_| Unknown),
+            Expression::LogicalExpression(expr) => {
+                let left = if expr.operator == oxc_ast::ast::LogicalOperator::And {
+                    // A falsy guard supplies no options.
+                    Inherit
+                } else {
+                    self.branch(&expr.left, scope)
+                };
+                // A resolved factory returns a truthy object. Its fallback
+                // cannot change those settings. An unreadable return stays unknown.
+                if expr.operator != oxc_ast::ast::LogicalOperator::And
+                    && matches!(left, Base(_) | Replace | Factory(_))
+                {
+                    return Some(left);
+                }
+                Some(combine(left, self.branch(&expr.right, scope), true))
+            }
             _ => None,
         }
     }
+
+    fn branch(&self, value: &Expression<'_>, scope: &Scoping) -> SuiteOptions {
+        self.options(value, scope).unwrap_or_else(|| literal(value))
+    }
+}
+
+// Keep unresolved imports until linking. Flatten repeated aliases so a chain
+// of spreads cannot double the amount of stored evidence at every step.
+fn combine(left: SuiteOptions, right: SuiteOptions, mut conditional: bool) -> SuiteOptions {
+    use SuiteOptions::Combined;
+    let mut parts = Vec::new();
+    for item in [left, right] {
+        let values = match item {
+            Combined {
+                parts,
+                conditional: choice,
+            } => {
+                conditional |= choice;
+                parts
+            }
+            other => vec![other],
+        };
+        for value in values {
+            if !parts.contains(&value) {
+                parts.push(value);
+            }
+        }
+    }
+    Combined { parts, conditional }
 }

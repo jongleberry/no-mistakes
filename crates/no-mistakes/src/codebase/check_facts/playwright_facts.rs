@@ -41,7 +41,8 @@ impl PlaywrightTestFacts {
                 .suite_bases
                 .iter()
                 .filter(|(path, _)| visit.suite_path.starts_with(path))
-                .max_by_key(|(path, _)| path.len())
+                // Playwright merges keys. No base can undo a page replacement.
+                .max_by_key(|(path, base)| (base.is_none(), path.len()))
             else {
                 return true;
             };

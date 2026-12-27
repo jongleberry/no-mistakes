@@ -1,4 +1,7 @@
 use super::Ancestor;
+#[path = "ruby_mixins.rs"]
+mod mixins;
+pub(super) use mixins::Parent;
 use std::collections::{BTreeMap, BTreeSet};
 
 type Scope = (Vec<String>, bool);
@@ -6,7 +9,7 @@ type Scope = (Vec<String>, bool);
 #[derive(Default)]
 pub(in super::super) struct Reads {
     pub(in super::super) names: BTreeMap<String, BTreeSet<Scope>>,
-    pub(super) parents: Vec<(Vec<String>, String, Ancestor)>,
+    pub(super) parents: Vec<Parent>,
 }
 
 impl Reads {
@@ -25,50 +28,18 @@ impl Reads {
         match node.kind() {
             "class" => {
                 if let Some((owner, base)) = superclass(source, node) {
-                    self.parents.push((owner, base, Ancestor::Superclass));
+                    self.parents.push(Parent {
+                        scope: owner,
+                        base,
+                        kind: Ancestor::Superclass,
+                        conditional: false,
+                        receiver: None,
+                    });
                 }
             }
             "call" => self.mixins(source, node),
             _ => {}
         }
-    }
-
-    // An include or prepend on self in the class/module body
-    // changes that namespace's ancestor list.
-    fn mixins(&mut self, source: &str, node: tree_sitter::Node<'_>) {
-        let Some(method) = node.child_by_field_name("method") else {
-            return;
-        };
-        let kind = match &source[method.byte_range()] {
-            "include" => Ancestor::Included,
-            "prepend" => Ancestor::Prepended,
-            _ => return,
-        };
-        if node
-            .child_by_field_name("receiver")
-            .is_some_and(|receiver| receiver.kind() != "self")
-            || !node
-                .parent()
-                .and_then(|body| body.parent())
-                .is_some_and(|owner| matches!(owner.kind(), "class" | "module"))
-        {
-            return;
-        }
-        let Some(args) = node.child_by_field_name("arguments") else {
-            return;
-        };
-        let scope = nesting(source, node);
-
-        // Ruby adds the last argument first, so the first has precedence.
-        let mut cursor = args.walk();
-        let start = self.parents.len();
-        for name in args
-            .named_children(&mut cursor)
-            .filter_map(|arg| constant_name(source, arg))
-        {
-            self.parents.push((scope.clone(), name, kind));
-        }
-        self.parents[start..].reverse();
     }
 }
 

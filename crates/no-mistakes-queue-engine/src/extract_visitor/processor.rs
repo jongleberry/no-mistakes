@@ -3,41 +3,11 @@ use crate::extract_helpers::processor_path;
 use crate::extract_job_id::referenced_symbol;
 use crate::extract_model::ProcessorModule;
 use crate::source::line_number;
-use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{Argument, CallExpression, Expression};
-use oxc_ast::ast::{BindingIdentifier, BindingPattern, Function, Statement};
 use oxc_span::GetSpan;
-use oxc_syntax::symbol::SymbolId;
 
-#[derive(Default)]
-pub(crate) struct ProcessorBindings<'a> {
-    pub values: FxHashMap<SymbolId, &'a Expression<'a>>,
-    identities: FxHashSet<SymbolId>,
-}
-
-impl ProcessorBindings<'_> {
-    // Only a synchronous declaration returning its sole parameter unchanged
-    // proves that the inline callback itself is the registered processor.
-    pub(crate) fn note_identity(&mut self, func: &Function<'_>, id: &BindingIdentifier<'_>) {
-        let (Some(symbol), Some(body), [param]) =
-            (id.symbol_id.get(), &func.body, func.params.items.as_slice())
-        else {
-            return;
-        };
-        if func.r#async || func.generator || func.params.rest.is_some() {
-            return;
-        }
-        let (BindingPattern::BindingIdentifier(input), [Statement::ReturnStatement(ret)]) =
-            (&param.pattern, body.statements.as_slice())
-        else {
-            return;
-        };
-        if matches!(&ret.argument, Some(Expression::Identifier(value)) if value.name == input.name)
-        {
-            self.identities.insert(symbol);
-        }
-    }
-}
+mod wrappers;
+pub(crate) use wrappers::ProcessorBindings;
 
 impl<'a> QueueVisitor<'a> {
     /// Reads the processor argument. The boolean marks a body in this file.
@@ -72,6 +42,9 @@ impl<'a> QueueVisitor<'a> {
         }
         let module = expr.and_then(|expr| self.module_reference(expr));
         if module.is_none() {
+            if expr.is_some_and(|expr| self.wrapped_callback(expr)) {
+                self.workers.wrapped_callbacks.insert(worker_start);
+            }
             self.facts
                 .unresolved_processor_paths
                 .push(crate::facts::UnresolvedProcessorPath {
@@ -80,24 +53,6 @@ impl<'a> QueueVisitor<'a> {
                 });
         }
         (module, false)
-    }
-
-    fn identity_callback(&self, expr: &Expression<'_>) -> bool {
-        let (Expression::CallExpression(call), Some(scope)) = (expr, self.scoping) else {
-            return false;
-        };
-        let (Expression::Identifier(id), [callback]) = (&call.callee, call.arguments.as_slice())
-        else {
-            return false;
-        };
-        callback
-            .as_expression()
-            .is_some_and(|arg| arg.get_inner_expression().is_function())
-            && referenced_symbol(self, id).is_some_and(|symbol| {
-                self.processor_consts.identities.contains(&symbol)
-                    && !scope.symbol_is_mutated(symbol)
-                    && scope.symbol_redeclarations(symbol).is_empty()
-            })
     }
 
     fn local_function(&self, expr: &Expression<'_>) -> bool {

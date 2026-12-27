@@ -153,6 +153,7 @@ pub fn extract_program_with_factories(
 ) -> FileFacts {
     let record_waits = waits_in_scope(path, root, &roles.wait_scopes);
     let semantic = (!roles.single_flight.is_empty()
+        || source.contains("Worker")
         || needs_job_id_scoping(source)
         || needs_enqueue_scoping(source, roles)
         || needs_rate_limit_scoping(source)

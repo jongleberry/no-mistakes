@@ -128,7 +128,7 @@ impl<'a> Visit<'a> for Collector<'a, '_> {
     fn visit_function(&mut self, func: &Function<'a>, flags: ScopeFlags) {
         if func.is_function_declaration() {
             if let Some(id) = &func.id {
-                self.processor_consts.note_identity(func, id);
+                self.processor_consts.note_wrapper(func, id);
                 self.index
                     .insert(id.name.as_str(), Binding::Callable(func.span));
             }

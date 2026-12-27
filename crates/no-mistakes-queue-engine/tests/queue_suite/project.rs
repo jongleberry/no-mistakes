@@ -229,7 +229,11 @@ fn worker_dispatch_reads_distinguish_observations_from_escapes() {
         .map(|edge| (edge.from.as_str(), edge.to.as_str()))
         .collect::<Vec<_>>();
     edges.sort_unstable();
-    let mut expected = vec![("queues.ts#a", "branch.ts"), ("queues.ts#a", "mixed.ts")];
+    let mut expected = vec![
+        ("queues.ts#a", "branch.ts"),
+        ("queues.ts#a", "mixed.ts"),
+        ("queues.ts#a", "unknown.ts"),
+    ];
     for file in [
         "data.ts",
         "log.ts",
@@ -315,4 +319,56 @@ fn identity_wrapper_preserves_the_returned_processors_literal_edge() {
             && edge.from == "queues.mts#p3"
             && edge.to == "workers/wrapped-processor.mts"
     }));
+}
+
+#[test]
+fn wrapped_callbacks_keep_literal_links_without_implying_queue_wide_dispatch() {
+    for wrapper in [
+        "package", "file", "identity", "forward", "unused", "nested", "extra",
+    ] {
+        for body in ["switch", "condition", "plain"] {
+            let case = format!("wrapped-{wrapper}-{body}");
+            let report = analyze_project(&fixture(&case), None, &[]).unwrap();
+            let mut links = report
+                .edges
+                .iter()
+                .filter(|edge| edge.kind == EdgeKind::QueueWorker)
+                .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+                .collect::<Vec<_>>();
+            links.sort_unstable();
+            let email = ("queues.ts#send-email", "worker.ts");
+            let invoice = ("queues.ts#send-invoice", "worker.ts");
+            let filtered = wrapper != "unused" && body != "plain";
+            let expected = if filtered {
+                vec![email]
+            } else if wrapper == "identity" {
+                vec![email, invoice]
+            } else {
+                vec![]
+            };
+            assert_eq!(links, expected, "{case}");
+            let findings = report
+                .check
+                .iter()
+                .map(|item| (item.kind.as_str(), item.job.as_deref()))
+                .collect::<Vec<_>>();
+            let expected = if filtered {
+                vec![("unmatched-producer", Some("send-invoice"))]
+            } else {
+                vec![]
+            };
+            assert_eq!(findings, expected, "{case}");
+            let warnings = report
+                .diagnostics
+                .iter()
+                .map(|note| note.message.as_str())
+                .collect::<Vec<_>>();
+            let expected = if wrapper == "identity" {
+                vec![]
+            } else {
+                vec!["cannot determine queue processor path"]
+            };
+            assert_eq!(warnings, expected, "{case}");
+        }
+    }
 }

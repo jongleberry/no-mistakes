@@ -34,12 +34,30 @@ known fields such as `job.data`, passing the name directly to `console.log`,
 or returning the name directly (including an arrow expression) does not
 filter jobs.
 
+A literal filter limits the graph to the names it matches. The analyzer
+does not infer that a `default` branch processes other jobs or that code
+after an `if` runs for every name. A fallback that saves the job and one
+that immediately returns can therefore produce the same edges. Other
+names can appear unmatched even when the fallback processes them.
+
 Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
 passing the name to another function. Using the whole job as a value also
 makes dispatch uncertain, including `dispatch(job)`, `run({ job })` and
-`const { name } = job`. A callback inside `wrap(callback)` cannot establish
-what the returned processor handles.
+`const { name } = job`.
+
+The analyzer recognizes a local synchronous function that simply returns
+its sole parameter unchanged when called with an inline function. That
+callback is the processor and can establish queue-wide edges. If a local
+wrapper discards the callback, its literal branches add no worker edges.
+
+When a wrapper cannot be followed, the CLI warns and keeps only the
+inline callback’s literal matches. For example, a logging wrapper around
+a switch on `job.name` with only a `"send-email"` case keeps that worker
+edge. With no other matching worker, `queues check` still reports an
+unmatched `"send-invoice"` producer. Without a literal match, the wrapper
+adds no worker edges and the check cannot rule out a match. Use
+`--include-diagnostics` with the check to see the processor warning.
 
 An edge needs its producer file in `projects.<name>.queues.enqueues` and its
 worker file in `workers`, when those keys are set. See

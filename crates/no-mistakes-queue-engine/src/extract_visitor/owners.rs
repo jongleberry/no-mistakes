@@ -12,6 +12,7 @@ use std::ops::Range;
 #[derive(Default)]
 pub(crate) struct WorkerOwners {
     stack: Vec<u32>,
+    pub(super) wrapped_callbacks: FxHashSet<u32>,
     read: FxHashSet<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
@@ -78,14 +79,15 @@ impl WorkerOwners {
         }
         for (start, &index) in recorded {
             let worker = &mut facts.workers[index];
-            // A callback inside an unresolved wrapper is not the processor.
-            if !worker.local_processor {
+            // An opaque wrapper preserves literal evidence but cannot prove
+            // the callback is the registered processor for every job.
+            if !worker.local_processor && !self.wrapped_callbacks.contains(start) {
                 continue;
             }
             worker.jobs = self.jobs.remove(start).unwrap_or_default();
             worker.jobs.sort();
             worker.jobs.dedup();
-            worker.dispatch_read = self.read.contains(start);
+            worker.dispatch_read = worker.local_processor && self.read.contains(start);
             worker.dispatch_uncertain = self.dynamic.contains(start);
             worker.wildcard = worker.jobs.is_empty() || worker.dispatch_uncertain;
         }

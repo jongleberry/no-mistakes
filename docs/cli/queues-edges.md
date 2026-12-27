@@ -25,9 +25,20 @@ Other uses of the name make dispatch uncertain. Examples include a lookup
 like `handlers[job.name]`, a computed key that could read the name, or
 passing the name to another function. Using the whole job as a value also
 makes dispatch uncertain, including `dispatch(job)`, `run({ job })` and
-`const { name } = job`. A wrapper call normally hides the
-processor. The analyzer recognizes a local synchronous function that simply
-returns its sole parameter unchanged when called with an inline function.
+`const { name } = job`.
+
+The analyzer recognizes a local synchronous function that simply returns
+its sole parameter unchanged when called with an inline function. That
+callback is the processor and can establish queue-wide edges. If a local
+wrapper discards the callback, its literal branches add no worker edges.
+
+When a wrapper cannot be followed, the CLI warns and keeps only the
+inline callback’s literal matches. For example, a logging wrapper around
+a switch on `job.name` with only a `"send-email"` case keeps that worker
+edge. With no other matching worker, `queues check` still reports an
+unmatched `"send-invoice"` producer. Without a literal match, the wrapper
+adds no worker edges and the check cannot rule out a match. Use
+`--include-diagnostics` with the check to see the processor warning.
 
 A BullMQ worker can point to a file with `` `${__dirname}/worker.js` ``
 or `path.join(__dirname, "worker.js")`, directly or through a local

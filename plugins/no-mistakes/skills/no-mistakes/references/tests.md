@@ -1014,6 +1014,7 @@ dependency. For `patch.object`, import the object explicitly. Its attribute
 name is not a module. For a computed target, run the package tests or replace
 the expression with a literal. Use a Flask or FastAPI app or router constructed
 from a framework import for HTTP decorators such as `@app.patch("/items/{id}")`.
+The app can come from a resolved project import such as `from shop.app import app`.
 
 `python-import-unresolved` means the graph may miss an import or reference.
 Use the message to choose a fix.

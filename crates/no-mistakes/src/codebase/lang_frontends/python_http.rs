@@ -40,7 +40,13 @@ pub(super) fn local_routes(
     let Some(scope) = scope.filter(|s| !s.routes.is_empty()) else {
         return Vec::new();
     };
-    let mut routes = std::mem::take(&mut scope.routes);
+    with_django(django, std::mem::take(&mut scope.routes))
+}
+
+pub(super) fn with_django(
+    django: &[(String, String)],
+    mut routes: Vec<super::super::http_evidence::NativeRouteFact>,
+) -> Vec<super::super::http_evidence::NativeRouteFact> {
     routes.extend(django.iter().cloned().map(|(path, handler)| {
         super::super::http_evidence::NativeRouteFact {
             path,

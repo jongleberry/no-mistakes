@@ -120,10 +120,11 @@ impl Reader<'_> {
         let Some((receiver, method)) = api.rsplit_once('.') else {
             return;
         };
-        if !matches!(
+        let local = matches!(
             receiver,
             "<router>" | "flask.current_app" | "flask" | "fastapi"
-        ) || !matches!(
+        );
+        if !matches!(
             method,
             "route" | "get" | "post" | "put" | "patch" | "delete" | "head" | "options"
         ) {
@@ -136,22 +137,25 @@ impl Reader<'_> {
         if !path.is_empty() && !path.starts_with('/') {
             return;
         }
-        self.file.routes.push(
-            crate::codebase::lang_frontends::http_evidence::NativeRouteFact {
-                method: if method == "route" {
-                    "*".into()
-                } else {
-                    method.to_ascii_uppercase()
-                },
-                path: path.into(),
-                handler: handler.into(),
-                line: self
-                    .file
-                    .newlines
-                    .partition_point(|end| *end < call.start().to_usize())
-                    + 1,
-                implicit_head: method == "get",
+        let route = crate::codebase::lang_frontends::http_evidence::NativeRouteFact {
+            method: if method == "route" {
+                "*".into()
+            } else {
+                method.to_ascii_uppercase()
             },
-        );
+            path: path.into(),
+            handler: handler.into(),
+            line: self
+                .file
+                .newlines
+                .partition_point(|end| *end < call.start().to_usize())
+                + 1,
+            implicit_head: method == "get",
+        };
+        if local {
+            self.file.routes.push(route);
+        } else if receiver.contains('.') {
+            self.file.imported_routes.push((receiver.to_owned(), route));
+        }
     }
 }

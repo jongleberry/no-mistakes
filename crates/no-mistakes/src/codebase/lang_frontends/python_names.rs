@@ -12,6 +12,7 @@ mod exports;
 pub(super) struct Names {
     pub(super) targets: BTreeSet<String>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    imported_routes: Vec<(String, super::super::http_evidence::NativeRouteFact)>,
     gaps: BTreeSet<String>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
@@ -58,6 +59,7 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
+        link_routes(facts, names, modules, source, scope);
         gaps.extend(
             scope
                 .gaps
@@ -181,3 +183,5 @@ fn declaration(
 }
 
 include!("python_modules.rs");
+
+include!("python_imported_routes.rs");

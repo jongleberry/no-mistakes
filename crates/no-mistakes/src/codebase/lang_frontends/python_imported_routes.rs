@@ -1,0 +1,55 @@
+// A view may import an app constructed in another module. Follow only
+// resolved bindings. A same-named declaration cannot establish a route.
+fn imported_router<'a>(
+    facts: &'a LangFactMap,
+    names: &'a BTreeMap<PathBuf, Names>,
+    modules: &'a Modules,
+    mut source: &'a Path,
+    mut receiver: &'a str,
+) -> Option<()> {
+    let mut seen = BTreeSet::new();
+    while receiver != "<router>" {
+        let (module, object) = receiver.rsplit_once('.')?;
+        let provider = imported_file(facts, modules, names, source, module)?;
+        if !seen.insert((provider, object)) {
+            return None;
+        }
+        let scope = names.get(provider)?;
+        if scope.bound.get(object).copied()? < scope.stars.len() {
+            return None;
+        }
+        receiver = scope.aliases.get(object)?;
+        source = provider;
+    }
+    Some(())
+}
+
+fn link_routes(
+    facts: &mut LangFactMap,
+    names: &BTreeMap<PathBuf, Names>,
+    modules: &Modules,
+    source: &Path,
+    scope: &Names,
+) {
+    if scope.imported_routes.is_empty() {
+        return;
+    }
+    let routes: Vec<_> = scope
+        .imported_routes
+        .iter()
+        .filter(|(receiver, _)| imported_router(facts, names, modules, source, receiver).is_some())
+        .map(|(_, route)| route.clone())
+        .collect();
+    if routes.is_empty() {
+        return;
+    }
+    if let Some(file) = facts.files.get_mut(source) {
+        if file.routes.is_empty() {
+            file.routes = super::http::with_django(&file.route_handlers, routes);
+        } else {
+            file.routes.extend(routes);
+            file.routes.sort();
+            file.routes.dedup();
+        }
+    }
+}

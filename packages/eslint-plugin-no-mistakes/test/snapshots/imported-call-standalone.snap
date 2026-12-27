@@ -5,3 +5,5 @@
 5:missingOptions: Call 'add' from 'items' must pass a statically visible options object at argument 1 containing any of: token.
 6:missingOptions: Call 'add' from 'items' must pass a statically visible options object at argument 1 containing any of: token.
 7:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".
+33:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".
+34:forbiddenObjectOption: Option 'delay' cannot be set when 'mode' is "quiet".

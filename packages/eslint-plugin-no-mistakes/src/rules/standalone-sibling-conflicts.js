@@ -4,68 +4,100 @@ const { unwrapExpression } = require("./async-ast");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
 const { resolveStaticLiteral, staticKey } = require("./sibling-option-properties");
 
-// Keep a bounded set of possible executions. Dropping paths can only lose
-// evidence, never combine keys from two incompatible executions.
-const MAX_PATHS = 64;
+const MATCHES = 1;
+const PRESENT = 2;
+const MAX_GUARDS = 32;
 
-function branch(states, test, truthy, sourceCode) {
-  const guard = unwrapExpression(test);
-  if (guard.type === "UnaryExpression" && guard.operator === "!") {
-    return branch(states, guard.argument, !truthy, sourceCode);
+function guardOf(test, sourceCode) {
+  const node = unwrapExpression(test);
+  if (node.type === "UnaryExpression" && node.operator === "!") {
+    const guard = guardOf(node.argument, sourceCode);
+    return { ...guard, positive: !guard.positive };
   }
-  const literal = resolveStaticLiteral(guard, sourceCode);
-  if (literal.known) return Boolean(literal.value) === truthy ? states : [];
-  if (guard.type !== "Identifier") return states;
-  return states.flatMap((state) => {
-    const previous = state.guards.get(guard.name);
-    if (previous !== undefined) return previous === truthy ? [state] : [];
-    return [{ ...state, guards: new Map(state.guards).set(guard.name, truthy) }];
-  });
+  const literal = resolveStaticLiteral(node, sourceCode);
+  if (literal.known) return { positive: Boolean(literal.value) };
+  if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)) {
+    const operands = [node.left, node.right].map((operand) =>
+      sourceCode.getText(unwrapExpression(operand)),
+    );
+    return { key: JSON.stringify(operands), positive: node.operator === "===" };
+  }
+  return { key: "test:" + sourceCode.getText(node), positive: true };
 }
 
-function alternatives(expression, states, sourceCode, visit) {
-  const node = unwrapExpression(expression);
-  if (node.type !== "ConditionalExpression") return visit(node, states);
-  const arm = (value, truthy) =>
-    alternatives(value, branch(states, node.test, truthy, sourceCode), sourceCode, visit);
-  return [...arm(node.consequent, true), ...arm(node.alternate, false)].slice(0, MAX_PATHS);
-}
-
+// Evaluate once without assumptions, then with each guard true and false.
+// Keep only facts shared by both arms of an unrelated guard. This proves
+// co-occurrence without enumerating combinations of independent conditions.
 function hasStandaloneConflict(object, entry, sourceCode) {
-  function spread(node, states) {
+  const guards = new Map();
+  const keys = new Set();
+
+  function choose(test, assumed, yes, no) {
+    if (!guards.has(test)) guards.set(test, guardOf(test, sourceCode));
+    const { key, positive } = guards.get(test);
+    if (key === undefined) return positive ? yes() : no();
+    if (keys.size < MAX_GUARDS) keys.add(key);
+    if (assumed?.key === key) return assumed.value === positive ? yes() : no();
+    return yes() & no();
+  }
+
+  function evaluate(expression, assumed, visit) {
+    const node = unwrapExpression(expression);
+    if (node.type !== "ConditionalExpression") return visit(node);
+    return choose(
+      node.test,
+      assumed,
+      () => evaluate(node.consequent, assumed, visit),
+      () => evaluate(node.alternate, assumed, visit),
+    );
+  }
+
+  function propertyFact(property, key, value) {
+    if (key === entry.forbidProperty) {
+      return property.kind !== "init" || !isDefinitelyUndefinedValue(value, sourceCode)
+        ? PRESENT
+        : 0;
+    }
+    const literal = resolveStaticLiteral(value, sourceCode);
+    return property.kind === "init" && literal.known && literal.value === entry.whenValue
+      ? MATCHES
+      : 0;
+  }
+
+  function spread(node, facts, assumed) {
+    const include = (value) => spread(value, facts, assumed);
     if (node.type === "LogicalExpression" && node.operator === "&&") {
-      const skipped = branch(states, node.left, false, sourceCode);
-      const included = branch(states, node.left, true, sourceCode);
-      return [...skipped, ...alternatives(node.right, included, sourceCode, spread)].slice(
-        0,
-        MAX_PATHS,
+      return choose(
+        node.left,
+        assumed,
+        () => evaluate(node.right, assumed, include),
+        () => facts,
       );
     }
-    if (node.type !== "ObjectExpression") return states.map(({ guards }) => ({ guards }));
+    if (node.type !== "ObjectExpression") return 0;
     for (const property of node.properties) {
       if (property.type === "SpreadElement") {
-        states = alternatives(property.argument, states, sourceCode, spread);
+        facts = evaluate(property.argument, assumed, include);
         continue;
       }
       const key = staticKey(property);
-      if (key == null) states = states.map(({ guards }) => ({ guards }));
+      if (key == null) facts = 0;
       else if (key === entry.whenProperty || key === entry.forbidProperty) {
-        states = alternatives(property.value, states, sourceCode, (value, paths) => {
-          if (key === entry.forbidProperty) {
-            const present =
-              property.kind !== "init" || !isDefinitelyUndefinedValue(value, sourceCode);
-            return paths.map((path) => ({ ...path, present }));
-          }
-          const literal = resolveStaticLiteral(value, sourceCode);
-          const matches =
-            property.kind === "init" && literal.known && literal.value === entry.whenValue;
-          return paths.map((path) => ({ ...path, matches }));
-        });
+        const keep = key === entry.whenProperty ? PRESENT : MATCHES;
+        facts =
+          (facts & keep) |
+          evaluate(property.value, assumed, (value) => propertyFact(property, key, value));
       }
     }
-    return states;
+    return facts;
   }
-  return spread(object, [{ guards: new Map() }]).some((path) => path.matches && path.present);
+
+  const conflict = (assumed) => spread(object, 0, assumed) === (MATCHES | PRESENT);
+  if (conflict()) return true;
+  for (const key of keys) {
+    if (conflict({ key, value: true }) || conflict({ key, value: false })) return true;
+  }
+  return false;
 }
 
 module.exports = { hasStandaloneConflict };

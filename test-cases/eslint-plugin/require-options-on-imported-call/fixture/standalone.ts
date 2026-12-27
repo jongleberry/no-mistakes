@@ -25,3 +25,10 @@ const absent = { mode: flag ? "quiet" : "normal", delay: flag ? undefined : 2 };
 const cleared = { mode: "quiet", delay, [key]: 1 };
 const disabled = { mode: "quiet", ...(false && { delay }) };
 const opaque = { mode: "quiet", ...(isReady() ? {} : { delay: undefined }) };
+const member = { mode: opts.quiet ? "quiet" : "normal", ...(opts.quiet ? {} : { delay }) };
+const comparison = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" && { delay }) };
+const distinct = { ...(kind === "a" && { mode: "quiet" }), ...(kind === "b" && { delay }) };
+const compound = { mode: flag && ready ? "quiet" : "normal", ...(!(flag && ready) && { delay }) };
+// These guards agree, so both options can be present.
+const matching = { mode: opts.quiet ? "quiet" : "normal", ...(opts.quiet && { delay }) };
+const sameKind = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" ? {} : { delay }) };

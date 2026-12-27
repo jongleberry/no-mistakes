@@ -67,6 +67,8 @@ export async function nonMatchingAndUnsupported() {
   // Unsupported dynamic roots stay quiet
   new ClientClass().responses.create({ model });
   (await promiseVar).responses.create({ model });
+
+  // This logical receiver is checked and supplies the required key.
   (clientA || clientB).responses.create({ model, safety_identifier: userId });
 
   // Defaulted and reassigned destructures are not followed

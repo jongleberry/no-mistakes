@@ -74,3 +74,34 @@ impl ServerRouteVisitor<'_> {
         }
     }
 }
+
+impl ServerRouteVisitor<'_> {
+    pub(in crate::server_routes_extract::extract) fn resolve_plugin_exports(
+        &mut self,
+        program: &oxc_ast::ast::Program<'_>,
+    ) {
+        // Only modules exporting autoload metadata need local binding resolution.
+        let keys = ["autoload", "autoPrefix", "prefixOverride", "autoConfig"];
+        if !keys.iter().any(|key| self.facts.exports.contains_key(*key)) {
+            return;
+        }
+        for statement in &program.body {
+            let oxc_ast::ast::Statement::VariableDeclaration(vars) = statement else {
+                continue;
+            };
+            for decl in &vars.declarations {
+                let (Some(local), Some(value)) = (super::binding_name(&decl.id), &decl.init) else {
+                    continue;
+                };
+                for key in keys {
+                    if self.facts.exports.get(key) == Some(&local) {
+                        self.plugin_option(None, key, value);
+                    }
+                }
+            }
+        }
+        if self.facts.exports.contains_key("autoload") {
+            self.facts.plugin_enabled.entry(None).or_insert(None);
+        }
+    }
+}

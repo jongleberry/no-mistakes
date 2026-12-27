@@ -1,4 +1,5 @@
-export const autoload = false
+const autoload = false
+export { autoload }
 export default function disabled(app) {
   app.get('/retired', retired)
 }

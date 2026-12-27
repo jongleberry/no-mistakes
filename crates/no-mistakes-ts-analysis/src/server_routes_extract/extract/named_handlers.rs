@@ -32,6 +32,7 @@ impl<'a> ServerRouteVisitor<'a> {
         }
         self.compute_named_handler_query_params(&handlers);
         oxc_ast_visit::Visit::visit_program(self, program);
+        self.resolve_plugin_exports(program);
         if self.facts.plugin_name.is_none() {
             self.facts.plugin_name = self.facts.exports.get("default").cloned();
         }

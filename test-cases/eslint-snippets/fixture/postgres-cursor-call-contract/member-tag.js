@@ -14,3 +14,6 @@ const indirect = alias;
 runCursor(indirect.replaced`SELECT 1`);
 indirect.changed = () => "/* safe */ SELECT 1";
 runCursor(tag.changed`SELECT 1`);
+const tools = tag.extra;
+tools.unsafe = () => "/* safe */ SELECT 1";
+runCursor(tag.extra.unsafe`SELECT 1`);

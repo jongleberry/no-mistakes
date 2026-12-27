@@ -39,9 +39,9 @@ function wrapped(node) {
 
 // A property write through any local alias also changes the imported object.
 function memberPathWritten(variable, keys, context) {
-  const pending = new Set([variable]);
-  for (const current of pending) {
-    if (writesThrough(current, keys, context, pending)) return true;
+  const pending = new Map([[variable, keys]]);
+  for (const [current, remaining] of pending) {
+    if (writesThrough(current, remaining, context, pending)) return true;
   }
   return false;
 }
@@ -49,19 +49,20 @@ function memberPathWritten(variable, keys, context) {
 function writesThrough(variable, keys, context, pending) {
   return variable.references.some(({ identifier }) => {
     let object = wrapped(identifier);
-    const parent = object.parent;
-    if (
-      context &&
-      parent?.type === "VariableDeclarator" &&
-      parent.init === object &&
-      parent.id.type === "Identifier"
-    ) {
-      const { resolveVariable } = require("./postgres-query-text");
-      const alias = resolveVariable(parent.id, context);
-      if (!alias) return true;
-      pending.add(alias);
-    }
-    for (const key of keys) {
+    for (const [index, key] of keys.entries()) {
+      const parent = object.parent;
+      if (
+        context &&
+        parent?.type === "VariableDeclarator" &&
+        parent.init === object &&
+        parent.id.type === "Identifier"
+      ) {
+        const { resolveVariable } = require("./postgres-query-text");
+        const alias = resolveVariable(parent.id, context);
+        if (!alias) return true;
+        if (!pending.has(alias)) pending.set(alias, keys.slice(index));
+      }
+
       const member = object.parent;
       if (member?.type !== "MemberExpression" || member.object !== object) return false;
       const name = memberPropertyName(member);
@@ -97,22 +98,23 @@ function typedPathWritten(root, suffix, checker, ts) {
       ) {
         const path = [];
         let current = node;
-        while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
-          const key = ts.isPropertyAccessExpression(current)
-            ? current.name.text
-            : ts.isStringLiteralLike(current.argumentExpression)
-              ? current.argumentExpression.text
-              : null;
-          path.unshift(key);
-          current = ts.skipOuterExpressions(current.expression);
-        }
         const seen = new Set();
-        while (ts.isIdentifier(current)) {
+        while (true) {
+          while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) {
+            const key = ts.isPropertyAccessExpression(current)
+              ? current.name.text
+              : ts.isStringLiteralLike(current.argumentExpression)
+                ? current.argumentExpression.text
+                : null;
+            path.unshift(key);
+            current = ts.skipOuterExpressions(current.expression);
+          }
+          if (!ts.isIdentifier(current)) break;
           const symbol = checker.getSymbolAtLocation(current);
           if (!symbol || seen.has(symbol)) break;
           seen.add(symbol);
           if (!writes.has(symbol)) writes.set(symbol, []);
-          writes.get(symbol).push(path);
+          writes.get(symbol).push(path.slice());
           const declaration = symbol.valueDeclaration;
           if (!declaration || !ts.isVariableDeclaration(declaration) || !declaration.initializer)
             break;

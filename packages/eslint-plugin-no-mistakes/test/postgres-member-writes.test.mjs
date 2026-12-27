@@ -12,12 +12,16 @@ it("checks typed member tags against import identity and property writes", () =>
   const program = ts.createProgram([file], { allowJs: true, noLib: true, noResolve: true });
   const checker = program.getTypeChecker();
   const options = {
-    trustedSqlTags: ["sql.unsafe", "sql.tools.unsafe", "sql.replaced", "sql.changed"].map(
-      (name) => ({
-        module: "@example/db",
-        name,
-      }),
-    ),
+    trustedSqlTags: [
+      "sql.unsafe",
+      "sql.tools.unsafe",
+      "sql.replaced",
+      "sql.changed",
+      "sql.extra.unsafe",
+    ].map((name) => ({
+      module: "@example/db",
+      name,
+    })),
   };
   const trusted = [];
   function visit(node) {
@@ -27,5 +31,5 @@ it("checks typed member tags against import identity and property writes", () =>
     ts.forEachChild(node, visit);
   }
   visit(program.getSourceFile(file));
-  expect(trusted).toEqual([true, false, false, false, false, false, false]);
+  expect(trusted).toEqual([true, false, false, false, false, false, false, false]);
 });

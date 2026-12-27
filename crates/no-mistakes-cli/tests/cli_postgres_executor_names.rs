@@ -94,11 +94,21 @@ fn executor_names_do_not_warn_for_unused_or_out_of_scope_defaults() {
     ] {
         let (output, report) = report(config);
         assert!(output.status.success(), "{config}: {report}");
-        assert_eq!(
-            report["warnings"],
-            serde_json::json!([]),
-            "{config}: {report}"
-        );
+        if config == "excluded" {
+            // No executor warning: the entire source selection is excluded.
+            assert_eq!(
+                report["warnings"],
+                serde_json::json!([
+                    r#"postgres-require-query-annotation: options.include ["src/annotated.ts"] matches no supported source files. Check the paths and the languages supported by postgres-require-query-annotation."#
+                ])
+            );
+        } else {
+            assert_eq!(
+                report["warnings"],
+                serde_json::json!([]),
+                "{config}: {report}"
+            );
+        }
     }
 }
 

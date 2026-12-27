@@ -358,7 +358,8 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable"
+        "postgres-sql-shape-policy skipped catalog-dependent shapes because PostgreSQL evidence is unavailable",
+        "postgres-sql-shape-policy: options.include [\"forms/python/**\"] matches no supported source files. Check the paths and the languages supported by postgres-sql-shape-policy."
       ]
     }
   },

@@ -39,3 +39,22 @@ fn only_selected_applications_warn() {
     assert_eq!(report.warnings.len(), 1);
     assert!(report.warnings[0].starts_with("duplication: include"));
 }
+
+#[test]
+fn graph_only_checks_keep_their_discovered_inputs() {
+    let report = check("graph.yml", &[]);
+    assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+}
+
+#[test]
+fn annotation_does_not_read_standalone_sql() {
+    let report = check("annotation.yml", &[]);
+    assert_eq!(report.warnings.len(), 1);
+    assert!(report.warnings[0].starts_with("postgres-require-query-annotation: include"));
+}
+
+#[test]
+fn inferred_project_globs_use_the_prepared_root() {
+    let report = check("inferred.yml", &[]);
+    assert!(report.warnings.is_empty(), "{:?}", report.warnings);
+}

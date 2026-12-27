@@ -1,6 +1,6 @@
 use super::{patterns, NoMistakesConfig, Path, PathBuf, Result, RuleDef};
 use crate::codebase::{
-    check_facts::CheckFactMap,
+    config::InferredRoots,
     postgres,
     rules::{
         complexity, crap, duplication, forbidden_lint_suppressions as lint,
@@ -16,13 +16,13 @@ pub(crate) fn source_warnings(
     config: &NoMistakesConfig,
     files: &[PathBuf],
     snapshot: &VisiblePathSnapshot,
-    facts: Option<&CheckFactMap>,
+    selection: &bodies::TestBodySelection,
+    inferred: &mut InferredRoots,
 ) -> Result<Vec<String>> {
     let mut warnings = Vec::new();
     if !snapshot.has_complete_request_inventory() {
         return Ok(warnings);
     }
-    let selection = facts.and_then(|facts| facts.test_body_selection.as_deref());
     for rule in &config.rules {
         if !rule.enabled || !config.rule_has_effective_target(rule) {
             continue;
@@ -30,7 +30,7 @@ pub(crate) fn source_warnings(
         let Some(selector) = selector(rule)? else {
             continue;
         };
-        if !selector.has_input(root, config, rule, files, selection)? {
+        if !selector.has_input(root, config, rule, files, selection, inferred)? {
             let name = rule.name.as_deref().unwrap_or(&rule.rule);
             warnings.push(format!(
                 "{name}: {} {:?} matches no supported source files. Check the paths and the languages supported by {}.",
@@ -83,13 +83,17 @@ impl Selector<'_> {
         config: &NoMistakesConfig,
         rule: &RuleDef,
         files: &[PathBuf],
-        selection: Option<&bodies::TestBodySelection>,
+        selection: &bodies::TestBodySelection,
+        inferred: &mut InferredRoots,
     ) -> Result<bool> {
         if rule.rule == lint::RULE_ID {
             let options = rule.try_rule_options()?;
-            return Ok(!lint::application_files(root, config, rule, &options, files)?.is_empty());
+            return Ok(!lint::selection::application_files(
+                root, config, rule, &options, files, inferred,
+            )?
+            .is_empty());
         }
-        let filter = RulePathFilter::new(root, config, rule)?;
+        let filter = RulePathFilter::new_with_inferred(root, config, rule, inferred)?;
         let any = |supports: fn(&Path) -> bool| {
             files
                 .iter()
@@ -103,10 +107,9 @@ impl Selector<'_> {
             })),
             test_no_skips::RULE_ID => Ok(any(test_no_skips::is_native_source)),
             // The prepared selection can also contain explicitly named nested tests.
-            bodies::RULE_ID => Ok(selection.and_then(|s| s.paths_for(rule)).map_or_else(
-                || any(bodies::selection::is_duplicate_body_source),
-                |paths| !paths.is_empty(),
-            )),
+            bodies::RULE_ID => Ok(selection
+                .paths_for(rule)
+                .is_some_and(|paths| !paths.is_empty())),
             _ => {
                 let includes = if self.field == "options.include" {
                     self.globs.as_ref()

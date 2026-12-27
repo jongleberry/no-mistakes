@@ -34,7 +34,7 @@ impl ApplicationSelection {
     }
 }
 
-pub(in crate::codebase::rules) fn is_duplicate_body_source(path: &Path) -> bool {
+pub(super) fn is_duplicate_body_source(path: &Path) -> bool {
     super::super::complexity::is_ts_source(path)
         || no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(path)
 }

@@ -64,33 +64,15 @@ pub fn required_files(
 
 pub(crate) mod attribute_paths;
 
-// Candidate paths are shared across applications. An explicit include in
-// one application must not reopen a skipped directory for an implicit scope.
-pub(super) fn application_files(
+pub(super) mod selection;
+fn application_files(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &crate::config::v2::schema::RuleDef,
     options: &options::Options,
     files: &[PathBuf],
 ) -> Result<Vec<PathBuf>> {
-    let matcher = options.validate()?;
-    let filter = RulePathFilter::new(root, config, rule)?;
-    let roots = super::target_roots(root, config, rule)
-        .iter()
-        .map(|path| crate::codebase::ts_resolver::normalize_path(path))
-        .collect::<Vec<_>>();
-    let skip = super::skip_dir_set(config);
-    Ok(files
-        .iter()
-        .filter(|path| {
-            is_supported_source(path)
-                && filter.is_match(path)
-                && matcher.is_match(&relative_slash_path(root, path))
-                && (!rule.include.is_empty()
-                    || super::file_allowed_by_roots_and_skip(root, &skip, path, &roots))
-        })
-        .cloned()
-        .collect())
+    selection::application_files(root, config, rule, options, files, &mut Default::default())
 }
 
 pub(crate) fn check_with_files(

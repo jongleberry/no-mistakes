@@ -46,6 +46,7 @@ pub(super) fn resolve(
     let holders = Holders::new(root, &regular, &files);
     let mut gaps = BTreeMap::new();
     let mut resolved = super::names::Modules::new();
+    let mut strings = Vec::new();
     for file in facts.files.values() {
         let Some(own) = packages
             .iter()
@@ -54,9 +55,9 @@ pub(super) fn resolve(
             continue;
         };
         let mut targets = BTreeMap::new();
-        let mut resolve = |import: &str| {
+        let mut resolve = |import: &str| -> Result<Option<PathBuf>, ()> {
             if !first_segments.contains(import.split('.').next().unwrap_or_default()) {
-                return false;
+                return Ok(None);
             }
             let mut found = packages[own].find(facts, import, true);
             if found.is_empty() {
@@ -65,13 +66,13 @@ pub(super) fn resolve(
                 if let Some(dir) = missing {
                     gaps.entry(unconfigured(root, import, dir))
                         .or_insert_with(|| file.path.clone());
-                    return false;
+                    return Ok(None);
                 }
                 // Python stops at the first `app` package, so a name missing
                 // from the importer's own one is not in another service's.
                 let top = import.split('.').next().unwrap_or_default();
                 if !packages[own].find(facts, top, true).is_empty() {
-                    return false;
+                    return Ok(None);
                 }
                 found = packages
                     .iter()
@@ -86,20 +87,23 @@ pub(super) fn resolve(
             if found.len() > 1 {
                 gaps.entry(ambiguous(root, import, &found))
                     .or_insert_with(|| file.path.clone());
-                return true;
-            } else if let Some(target) = found.first() {
-                targets.insert(import.to_owned(), (*target).clone());
-                return true;
+                return Err(());
             }
-            false
+            Ok(found.first().map(|target| (*target).clone()))
         };
         for import in &file.imports {
-            resolve(import);
+            if let Ok(Some(path)) = resolve(import) {
+                targets.insert(import.clone(), path);
+            }
         }
         if let Some(scope) = bindings.get(&file.path) {
             for target in &scope.targets {
-                let mut prefix = target.as_str();
-                while !resolve(prefix) {
+                let mut prefix = target.module.as_str();
+                while let Ok(found) = resolve(prefix) {
+                    if let Some(path) = found {
+                        strings.push((file.path.clone(), target, path));
+                        break;
+                    }
                     let Some((parent, _)) = prefix.rsplit_once('.') else {
                         break;
                     };
@@ -112,6 +116,15 @@ pub(super) fn resolve(
     for (path, targets) in &resolved {
         if let Some(file) = facts.files.get_mut(path) {
             file.resolved_imports = targets.values().filter(|p| *p != path).cloned().collect();
+        }
+    }
+    // Star providers can be in a later file. Validate the call only after
+    // ordinary imports have resolved, without making its string a binding.
+    for (source, target, path) in strings {
+        if path != source && target.visible(&resolved, bindings, &source) {
+            if let Some(file) = facts.files.get_mut(&source) {
+                file.resolved_imports.push(path);
+            }
         }
     }
     let gaps = gaps

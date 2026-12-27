@@ -3,6 +3,9 @@ from fastapi import FastAPI as Server
 app: Server = Server()
 
 
-@app.patch("/items/{id}")
+alias = app
+
+
+@alias.patch("/items/{id}")
 def update(id: int):
     return id

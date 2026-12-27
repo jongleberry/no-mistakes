@@ -78,8 +78,35 @@ impl Reader<'_> {
             !part.is_empty() && part.chars().all(|ch| ch == '_' || ch.is_alphanumeric())
         }) {
             self.file.absolute.insert(target.to_owned());
-            self.file.targets.insert(target.to_owned());
+            let target = self.string_dependency(&call.func, target);
+            self.file.targets.insert(target);
         }
+    }
+
+    fn string_dependency(&self, func: &Expr, module: &str) -> super::StringTarget {
+        let mut base = func;
+        while let Expr::Attribute(attr) = base {
+            base = &attr.value;
+        }
+        let mut target = super::StringTarget {
+            module: module.to_owned(),
+            guard: None,
+        };
+        if let Expr::Name(name) = base {
+            let local = name.id.as_str();
+            let start = self.file.bound.get(local).copied().unwrap_or_default();
+            let end = self.file.stars.len();
+            if start < end {
+                if let (Some(binding), 0) = self.lookup_binding(local) {
+                    target.guard = Some((
+                        local.to_owned(),
+                        binding.clone(),
+                        self.file.stars[start..].to_vec(),
+                    ));
+                }
+            }
+        }
+        target
     }
 
     fn router_targets<'s>(&self, stmt: &'s Stmt) -> Option<&'s [Expr]> {
@@ -96,7 +123,7 @@ impl Reader<'_> {
 
     fn router(&self, value: &Expr) -> bool {
         let Expr::Call(call) = value else {
-            return false;
+            return self.qualified(value).as_deref() == Some("<router>");
         };
         matches!(
             self.qualified(&call.func).as_deref(),

@@ -10,7 +10,7 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
-    pub(super) targets: BTreeSet<String>,
+    pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
     imported_routes: Vec<(String, super::super::http_evidence::NativeRouteFact)>,
     gaps: BTreeSet<String>,
@@ -185,3 +185,5 @@ fn declaration(
 include!("python_modules.rs");
 
 include!("python_imported_routes.rs");
+
+include!("python_string_targets.rs");

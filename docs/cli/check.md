@@ -73,6 +73,8 @@ For expensive generated callers, `valueFlowExclude` trades that proof for a
 smaller value-flow analysis. Affected graph checks report incomplete analysis
 and a warning. Import checks can still report forbidden dependencies in the
 same file. With no exclusions, callers outside reporting filters still count.
+For [vendored files](../configuration/filesystem.md#vendored-files), excluding
+the folder or file can also avoid the cost of parsing it.
 The measured end-to-end cost and exact revision provenance are in the
 [valueFlowExclude performance comparison](../development/value-flow-exclude-performance.md).
 

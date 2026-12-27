@@ -103,3 +103,39 @@ Imports still resolve and changes can select tests. Missing evidence can make
 a report partial. Check its unreadable files before trusting an empty answer.
 Raise the limit, disable minified detection or remove the matching pattern
 to analyze the contents.
+
+## Vendored files
+
+Before the first check or graph query, inspect tracked files for third-party
+assets such as Swagger UI, jQuery plugins, icon fonts, admin themes and
+`*.min.js`. Check that a dedicated folder name is unique across the repository
+before excluding it at every depth.
+
+```yaml
+filesystem:
+  skipDirectories:
+    - swagger-ui-5.29.1
+```
+
+A directory path targets one tree, but queues and graph checks can still read
+it. If a folder name also matches first-party code, or imports and test plans
+must keep the path, skip just the contents with a root-relative pattern.
+
+```yaml
+filesystem:
+  skipFiles:
+    - public/swagger-ui/**
+    - public/scripts/jquery.min.js
+```
+
+Check these symptoms before reporting an analyzer bug.
+
+- A large `parse` time in `check --timings`, even for a SQL rule.
+- Routes in `server routes` that come from bundled or minified scripts.
+- Repeated “was not judged” or unreadable-source notices naming third-party files.
+
+Compare the same command before and after the exclusion. Inspect incomplete
+results for missing first-party evidence. The 1 MB JS/TS limit leaves small
+bundles eligible. Enable `filesystem.skipMinified` only when the project can
+also omit minified first-party JavaScript. Use `valueFlowExclude` when a
+check still needs imports from an expensive file.

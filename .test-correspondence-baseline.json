@@ -1174,6 +1174,7 @@
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/candidate_index/tests/project_inventory.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/run_rule_engines/postgres/behavior_tests.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/coverage.rs","check":"test-location","target":null},
+    {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/fixture_config.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/prepared_inputs.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/source_session.rs","check":"test-location","target":null},
     {"file":"crates/no-mistakes/src/codebase/rules/filesystem_dispatch/tests/standalone.rs","check":"test-location","target":null},

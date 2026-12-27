@@ -11,3 +11,7 @@ function scan() { return readdirSync(process.cwd()); }
 export function dispatch(cb) { cb(); }
 export function quiet() { dispatch(safe); }
 export function start() { dispatch(scan); }
+import { invoke, dispatch as run } from "@thistle/relay";
+export function setup() { run(sweep); }
+export function forward(fn) { invoke(fn); }
+function dormant() { setup(); forward(sweep); }

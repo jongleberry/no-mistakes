@@ -44,25 +44,26 @@ fn wrapper_inputs(
     mut resolve: impl FnMut(&mut ParameterInputs, Option<&std::path::Path>) -> Vec<ResolvedCallSite>,
 ) -> Vec<(NodeId, ResolvedCallSite)> {
     let key = site.caller_id.map(|id| (site.file.clone(), id));
-    let mut calls = Vec::new();
-    if let Some(key) = key {
-        if let Some(inputs) = incoming.remove(&key) {
-            for input in &inputs {
-                let Some(source) = sites.get(&(&input.file, input.offset, &input.callee)) else {
-                    continue;
-                };
-                incoming.insert(key.clone(), vec![input.clone()]);
-                let caller = super::site_source_node(source);
-                for call in resolve(incoming, Some(&input.file)) {
-                    calls.push((caller.clone(), call));
-                }
+    let inputs = key.as_ref().and_then(|key| incoming.remove(key));
+    // A runtime redirect can enter the wrapper without any static caller.
+    // Project its own callbacks before restoring caller-specific arguments.
+    let source = super::site_source_node(site);
+    let mut calls: Vec<_> = resolve(incoming, None)
+        .into_iter()
+        .map(|call| (source.clone(), call))
+        .collect();
+    if let (Some(key), Some(inputs)) = (key, inputs) {
+        for input in &inputs {
+            let Some(source) = sites.get(&(&input.file, input.offset, &input.callee)) else {
+                continue;
+            };
+            incoming.insert(key.clone(), vec![input.clone()]);
+            let caller = super::site_source_node(source);
+            for call in resolve(incoming, Some(&input.file)) {
+                calls.push((caller.clone(), call));
             }
-            incoming.insert(key, inputs);
-            return calls;
         }
-    }
-    for call in resolve(incoming, None) {
-        calls.push((super::site_source_node(site), call));
+        incoming.insert(key, inputs);
     }
     calls
 }

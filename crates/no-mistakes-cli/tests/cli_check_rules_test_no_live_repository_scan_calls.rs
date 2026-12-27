@@ -134,7 +134,8 @@ fn follows_only_active_independent_and_upstream_callback_inputs() {
         .canonicalize()
         .unwrap();
     let cases = [
-        "bypass", "safe", "upstream", "mocked", "alias", "start", "unused",
+        "bypass", "safe", "upstream", "mocked", "alias", "start", "unused", "setup", "forward",
+        "clean",
     ]
     .map(|name| (name, root.clone(), root.join(format!("{name}.yml"))));
     let results = crate::check_json_snapshot::assert_saved_fixture_report(
@@ -143,10 +144,10 @@ fn follows_only_active_independent_and_upstream_callback_inputs() {
         &[],
         &["--only", RULE],
     );
-    for case in ["safe", "mocked", "alias", "unused"] {
+    for case in ["safe", "mocked", "alias", "unused", "clean"] {
         assert_eq!(results[case]["exitCode"], 0, "{results}");
     }
-    for case in ["upstream", "bypass", "start"] {
+    for case in ["upstream", "bypass", "start", "setup", "forward"] {
         let report = &results[case]["report"];
         let rows = report["rules"].as_array().unwrap();
         assert_eq!(rows.len(), 1, "{results}");

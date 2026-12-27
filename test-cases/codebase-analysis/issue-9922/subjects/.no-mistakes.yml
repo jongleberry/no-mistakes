@@ -1,0 +1,11 @@
+version: 2
+tests:
+  python: { packages: [core, shop] }
+rules:
+  - rule: test-correspondence
+    scope: repository
+    include: ["shop/**"]
+    options:
+      language: python
+      direction: test-to-source
+      baselineFile: baseline.json

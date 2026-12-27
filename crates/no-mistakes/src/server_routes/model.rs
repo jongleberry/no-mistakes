@@ -66,6 +66,8 @@ impl ProjectReport {
 pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
     FileFacts {
         evidence_only: true,
+        express_factories: routes.express_factories.clone(),
+        express_mounts: routes.express_mounts.clone(),
         commonjs_mounts: routes.commonjs_mounts.clone(),
         commonjs_export: super::mounts::child::commonjs_export(routes),
         route_bindings: routes.route_bindings.clone(),

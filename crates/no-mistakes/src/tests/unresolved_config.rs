@@ -2,6 +2,7 @@ use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, Tes
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
+use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
@@ -75,6 +76,7 @@ pub(super) fn apply(
         &prepared.config,
         &prepared.visible_paths.source_store_for(&prepared.root),
         Some(prepared),
+        args.framework == Some(TestFramework::Cargo),
         &plan.changed_files,
     )?);
     if args.direct_test_owner {
@@ -158,6 +160,7 @@ pub(crate) fn package_warnings(
     config: &crate::config::v2::NoMistakesConfig,
     sources: &crate::codebase::ts_source::SourceStore,
     prepared: Option<&PreparedTestPlanRequest>,
+    discovers_cargo: bool,
     files: &[String],
 ) -> Result<Vec<Warning>> {
     let mut warnings = Vec::new();
@@ -166,19 +169,16 @@ pub(crate) fn package_warnings(
         let mut cargo = None;
         if file.ends_with(".rs") {
             let packages = &config.tests.rust.packages;
-            if packages.is_empty()
+            if discovers_cargo
+                && packages.is_empty()
                 && sources
                     .inventory()
-                    .id_for_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
-                        root,
-                        "Cargo.toml",
-                    ))
+                    .id_for_path(&RepoPath::resolve_os_path(root, "Cargo.toml"))
                     .is_some()
             {
                 continue;
             }
             if !packages.is_empty() {
-                // A target can live outside its crate directory.
                 if let Some(request) = prepared {
                     cargo = Some(request.graph()?.rust_test_facts());
                 }

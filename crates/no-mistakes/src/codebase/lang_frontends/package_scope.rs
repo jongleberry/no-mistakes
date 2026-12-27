@@ -25,9 +25,11 @@ pub(crate) fn gap(
     let roots = super::configured_roots(root, entries);
     let covered = if let Some(cargo) = cargo {
         if let Some(owners) = cargo.owners_of(file) {
-            owners.iter().any(|owner| roots.contains(owner))
+            owners
+                .iter()
+                .any(|owner| roots.iter().any(|dir| owner.starts_with(dir)))
         } else if let Some(owner) = cargo.owner(file) {
-            roots.iter().any(|dir| dir == owner)
+            roots.iter().any(|dir| owner.starts_with(dir))
         } else {
             roots.iter().any(|dir| file.starts_with(dir))
         }

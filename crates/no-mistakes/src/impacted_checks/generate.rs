@@ -62,6 +62,7 @@ fn generate_impacted_checks_with_timing_and_cache(
             prepared.config(),
             &prepared.source_store(),
             prepared.prepared_request(),
+            frameworks.contains(&crate::tests::TestFramework::Cargo),
             &prepared.changed_files,
         )?);
     }

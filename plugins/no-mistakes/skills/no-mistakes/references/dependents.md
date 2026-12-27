@@ -149,3 +149,6 @@ Check `diagnostics` in dependency queries and `warnings` in `tests plan` and
 `impacted-checks`. Add the directory to the setting named there, such as
 `tests.python.packages`, `tests.go.modules`, `tests.rails.apps` or
 `tests.php.apps`, then repeat the query.
+
+An explicit `tests plan cargo` can discover a root Cargo manifest. For
+`impacted-checks`, configure Rust packages or a Cargo test plan.

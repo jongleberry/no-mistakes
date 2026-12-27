@@ -335,6 +335,7 @@ fn unconfigured_language_reports_setting() {
     assert!(!links.contains("unconfigured-language"), "{links}");
     for args in [
         &["dependents", "a.py", "--format", "json"][..],
+        &["dependents", "a.py", "--relationship", "http", "--format", "json"],
         &["dependencies", "b.py", "--format", "json"],
         &["impacted-checks", "a.py", "--format", "json"],
         &["tests", "plan", "python", "--changed-file", "a.py", "--format", "json"],
@@ -455,5 +456,23 @@ fn ignored_changed_python_tests_include_their_helpers() {
     ] {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
+    }
+}
+
+#[test]
+fn rust_scope_tracks_workspace_members_and_active_discovery() {
+    let root = fixture("issue-9926").join("mixed");
+    let file = "enabled/src/lib.rs";
+    let checks = ["impacted-checks", file, "--format", "json"];
+    let plan = ["tests", "plan", "--changed-file", file, "--format", "json"];
+    let cargo = ["tests", "plan", "cargo", "--changed-file", file, "--format", "json"];
+    for command in [&checks[..], &plan[..], &cargo[..]] {
+        let covered = query(&root, "workspace.yml", command);
+        assert!(!covered.contains("unconfigured-language"), "{covered}");
+        let automatic = query(&root, "automatic.yml", command);
+        assert_eq!(automatic.contains("unconfigured-language"), command != cargo, "{automatic}");
+        if command == cargo {
+            assert!(automatic.contains("cargo package fallback"), "{automatic}");
+        }
     }
 }

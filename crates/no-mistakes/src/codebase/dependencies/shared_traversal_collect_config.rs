@@ -5,7 +5,7 @@ fn configuration_diagnostics(
     roots: &[NodeId],
 ) -> Vec<crate::codebase::ts_resolver::TsConfigDiagnostic> {
     let mut diagnostics = Vec::new();
-    if plan.language_frontends || plan.routes || plan.queues {
+    if plan.language_frontends || plan.routes || plan.queues || plan.http {
         let sources = shared.dataset.sources_for(&shared.root);
         diagnostics.extend(roots.iter().filter_map(NodeId::as_file).filter_map(|file| {
             use crate::codebase::ts_resolver::{TsConfigDiagnostic, TsConfigDiagnosticKind};

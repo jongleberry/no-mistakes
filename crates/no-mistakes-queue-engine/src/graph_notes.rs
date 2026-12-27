@@ -85,7 +85,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 file: relative_string(root, &worker.site.file),
                 line: worker.site.line,
                 message: message.to_string(),
-            })
+            });
         };
         if worker.queue.is_none() {
             warn(

@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 use super::super::super::{
     conditions::{EnvironmentState, InputState, StaticBool, StaticValue, StepOutcomes},
     runtime::{effective_shell, shell_failure_enforced, shell_pipefail_enforced},
+    scripts::Uncertainty,
 };
 use super::super::ScanContext;
 
@@ -127,8 +128,8 @@ pub(super) fn run_step_stops_job(
         }
         return false;
     };
-    let (run, persistent) = configuration.context.scripts.map_or_else(
-        || (run.clone(), false),
+    let (run, uncertainty) = configuration.context.scripts.map_or_else(
+        || (run.clone(), None),
         |scripts| {
             scripts.resolve(
                 &run,
@@ -140,6 +141,11 @@ pub(super) fn run_step_stops_job(
             )
         },
     );
+    // Tolerating failure cannot undo writes consumed by the next step.
+    if configuration.continue_on_error && matches!(uncertainty, Some(Uncertainty::RunnerFile)) {
+        *state.indeterminate = true;
+        return true;
+    }
     if !command_scan::shell_body_has_safe_static_shape(&run) {
         return unresolved_step_stops_job(configuration, state);
     }
@@ -157,7 +163,7 @@ pub(super) fn run_step_stops_job(
     }
     // A tolerated unresolved source can continue, but its placeholder
     // cannot prove a successful outcome or an unchanged checkout.
-    if persistent {
+    if uncertainty.is_some() {
         return unresolved_step_stops_job(configuration, state);
     }
     *state.pristine =

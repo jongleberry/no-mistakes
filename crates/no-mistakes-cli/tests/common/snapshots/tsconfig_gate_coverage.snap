@@ -1493,7 +1493,73 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "tolerated_env": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "tolerated_failure_needs": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tolerated_independent": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "tolerated_path": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "tsconfig.json",
+          "line": 1,
+          "message": "tsconfig.json: cannot verify CI typecheck registration because a sourced script may affect the check; make the script and its effects static or run the check in an independent job",
+          "rule": "tsconfig-gate-coverage",
+          "sourceLine": "{}",
+          "target": "unanalyzable"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "tolerated_print": {
     "exitCode": 0,
     "report": {
       "advisories": [],

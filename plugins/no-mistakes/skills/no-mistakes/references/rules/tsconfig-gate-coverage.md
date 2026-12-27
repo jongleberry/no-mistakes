@@ -159,6 +159,9 @@ Even the default hosted runner `PATH` can shadow a name without a file
 extension, such as `env`, including in nested scripts. Use `./env`
 to select the file directly. A tolerated unresolved source leaves its
 outcome uncertain and allows later enforcing steps to count.
+When a sourced script writes to `GITHUB_PATH` or `GITHUB_ENV`, even
+`continue-on-error: true` leaves the affected later checks in that job
+unanalyzable. An independent enforcing job can still prove coverage.
 
 After an intervening action or command that
 could change the checkout, the original script contents are uncertain.

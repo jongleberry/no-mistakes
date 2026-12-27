@@ -23,6 +23,11 @@ struct Lookup {
 
 type Summaries = BTreeMap<(String, String, Lookup), Option<Summary>>;
 
+pub(super) enum Uncertainty {
+    Shell,
+    RunnerFile,
+}
+
 pub(super) struct Scripts<'a> {
     root: &'a Path,
     sources: &'a dyn RuleSources,
@@ -57,12 +62,12 @@ impl<'a> Scripts<'a> {
         checked_out: bool,
         custom_path: bool,
         visible: &BTreeSet<String>,
-    ) -> (String, bool) {
+    ) -> (String, Option<Uncertainty>) {
         if !run.contains("source") && !run.contains(". ") && !run.contains(".\t") {
-            return (run.to_owned(), false);
+            return (run.to_owned(), None);
         }
         let Some(nodes) = commands(run, true) else {
-            return (run.to_owned(), false);
+            return (run.to_owned(), None);
         };
         let bash = shell.is_none_or(|s| s.split_whitespace().next() == Some("bash"));
         let lookup = Lookup {
@@ -71,7 +76,7 @@ impl<'a> Scripts<'a> {
         };
         let mut result = String::new();
         let mut offset = 0;
-        let mut persistent = false;
+        let mut uncertainty = None;
         let mut known_cwd = checked_out;
         for (index, node) in nodes.iter().enumerate() {
             let Effect::Source(path) = &node.effect else {
@@ -89,12 +94,15 @@ impl<'a> Scripts<'a> {
             if summary.is_none() || summary.is_some_and(|s| s.runner_file || (s.options && later)) {
                 self.uncertain.set(true);
                 if !self.optimistic.get() {
-                    persistent = true;
+                    if summary.is_some_and(|s| s.runner_file) {
+                        uncertainty = Some(Uncertainty::RunnerFile);
+                    }
+                    uncertainty.get_or_insert(Uncertainty::Shell);
                     if summary.is_none_or(|s| s.options && later) {
                         // A discarded suffix can mask a failed AND-list.
                         // Keep that list nonterminal for the enforcement scan.
                         result.push_str(if later { "true\ntrue" } else { "true" });
-                        return (result, true);
+                        return (result, uncertainty);
                     }
                 }
             }
@@ -107,7 +115,7 @@ impl<'a> Scripts<'a> {
             });
         }
         result.push_str(&run[offset..]);
-        (result, persistent)
+        (result, uncertainty)
     }
 
     fn summary(

@@ -7,10 +7,10 @@ use std::path::{Path, PathBuf};
 #[derive(Default)]
 pub(crate) struct PreparedBunConfigs(DashMap<PathBuf, Option<Retry>>);
 
-#[derive(Clone, Copy)]
+#[derive(Clone)]
 pub(crate) struct Retry {
     pub line: usize,
-    pub count: Result<u64, &'static str>,
+    pub count: Result<u64, String>,
 }
 
 #[derive(Deserialize)]
@@ -25,16 +25,16 @@ struct Test {
 
 impl PreparedBunConfigs {
     pub(crate) fn retry(&self, path: &Path, sources: &SourceStore) -> Option<Retry> {
-        *self
-            .0
+        self.0
             .entry(path.to_owned())
             .or_insert_with(|| match sources.read_path(path) {
                 Ok(source) => parse(&source),
-                Err(_) => Some(Retry {
+                Err(error) => Some(Retry {
                     line: 1,
-                    count: Err("bunfig.toml could not be read"),
+                    count: Err(format!("bunfig.toml could not be read ({error})")),
                 }),
             })
+            .clone()
     }
 }
 
@@ -52,7 +52,7 @@ fn parse(source: &str) -> Option<Retry> {
         Err(error) => {
             return Some(Retry {
                 line: line(source, error.span().map_or(0, |span| span.start)),
-                count: Err("bunfig.toml is not a valid Bun configuration"),
+                count: Err("bunfig.toml is not a valid Bun configuration".into()),
             })
         }
     };
@@ -61,7 +61,7 @@ fn parse(source: &str) -> Option<Retry> {
     let count = match value.get_ref() {
         toml::Value::Integer(n) => Ok((*n).max(0) as u64),
         toml::Value::Float(n) if n.is_finite() => Ok(*n as u64),
-        _ => Err("test.retry must be a number"),
+        _ => Err("test.retry must be a number".into()),
     };
     Some(Retry {
         line: line(source, value.span().start),

@@ -50,8 +50,10 @@ pub(super) fn diagnostics(
         let Some(retry) = facts.bun_configs.retry(path, inputs.sources) else {
             continue;
         };
-        let location =
-            native::make_location(Shape::Retry("Bun test.retry", retry.count.ok()), retry.line);
+        let location = native::make_location(
+            Shape::Retry("Bun test.retry", retry.count.as_ref().ok().copied()),
+            retry.line,
+        );
         let Some((target, message)) = finding_details(&location, ctx.id, ctx.max_retries) else {
             continue;
         };

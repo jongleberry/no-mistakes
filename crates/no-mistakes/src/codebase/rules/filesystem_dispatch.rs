@@ -176,12 +176,9 @@ pub use execute::{
     PreparedFilesystemRuleInputs,
 };
 
-#[cfg(not(test))]
-#[cfg(feature = "test-support")]
-#[path = "filesystem_dispatch/tests/fixture_config.rs"]
-mod fixture_config;
+// Expand the fixture registry in the same scope as its rule constants.
 #[cfg(all(not(test), feature = "test-support"))]
-pub use fixture_config::prepared_rules;
+include!("filesystem_dispatch/tests/fixture_config.rs");
 #[cfg(feature = "test-support")]
 pub fn filesystem_rule_ids() -> &'static [&'static str] {
     FILESYSTEM_RULE_IDS

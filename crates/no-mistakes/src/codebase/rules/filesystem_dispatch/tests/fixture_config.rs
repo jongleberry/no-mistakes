@@ -1,3 +1,4 @@
+#[cfg(test)]
 use super::*;
 use crate::codebase::postgres::{PREPARED_EMBEDDED_SQL_RULE_IDS, SCHEMA_CATALOG_RULE_IDS};
 

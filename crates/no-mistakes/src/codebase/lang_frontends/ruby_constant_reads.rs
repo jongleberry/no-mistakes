@@ -142,7 +142,14 @@ fn class_receiver(mut node: tree_sitter::Node<'_>) -> bool {
                 }
             }
             "method" => {
-                let Some(singleton) = parent.parent().and_then(|body| body.parent()) else {
+                let Some(singleton) = std::iter::successors(parent.parent(), |node| node.parent())
+                    .find(|node| {
+                        matches!(
+                            node.kind(),
+                            "singleton_class" | "class" | "module" | "method" | "singleton_method"
+                        )
+                    })
+                else {
                     return false;
                 };
                 if singleton.kind() != "singleton_class"

@@ -27,10 +27,14 @@ impl Hierarchy {
                 continue;
             }
             let mut scope = resolve_nesting(app, &parent.scope);
-            let owner = if let Some(target) = &parent.receiver {
-                qualified(app, &scope, target)
+            let owners = if let Some(target) = &parent.receiver {
+                if let Some(absolute) = target.strip_prefix("::") {
+                    vec![(absolute.to_owned(), false)]
+                } else {
+                    self.lookup(app, &scope, target, module, false, true)
+                }
             } else if let Some(owner) = scope.last() {
-                owner.clone()
+                vec![(owner.clone(), false)]
             } else {
                 continue;
             };
@@ -44,13 +48,19 @@ impl Hierarchy {
             } else {
                 self.lookup(app, &scope, &parent.base, module, false, true)
             };
-            for (base, optional) in names {
-                self.bases.entry(owner.clone()).or_default().push(Edge {
-                    kind: parent.kind,
-                    base,
-                    conditional: parent.conditional || optional,
-                    test: test.map(str::to_owned),
-                });
+            // An alternative receiver may leave even the fallback class untouched.
+            let multiple = owners.len() > 1;
+            for (owner, uncertain) in owners {
+                let edges = self.bases.entry(owner).or_default();
+                // Lookup returns the preferred name first, but later edges win.
+                for (base, optional) in names.iter().rev() {
+                    edges.push(Edge {
+                        kind: parent.kind,
+                        base: base.clone(),
+                        conditional: parent.conditional || multiple || uncertain || *optional,
+                        test: test.map(str::to_owned),
+                    });
+                }
             }
         }
     }
@@ -87,8 +97,8 @@ impl Hierarchy {
         found
     }
 
-    // Apply inclusions in source order, retaining the first position of shared
-    // ancestors. An optional path must not hide a later guaranteed path.
+    // A repeated include does not move a module. Keep its possible later
+    // position, but only its earliest position can end the search.
     fn inherited<'a>(
         &'a self,
         scope: &'a [String],
@@ -96,40 +106,73 @@ impl Hierarchy {
         headers_only: bool,
     ) -> impl Iterator<Item = (&'a String, bool)> {
         let mut seen = BTreeSet::new();
+        let mut first = BTreeMap::new();
         let mut order = Vec::new();
         let mut stack: Vec<_> = scope
             .last()
-            .map(|name| (name, false, false))
+            .map(|name| (name, Position::Certain, false))
             .into_iter()
             .collect();
-        while let Some((base, optional, emit)) = stack.pop() {
+        while let Some((base, position, emit)) = stack.pop() {
             if emit {
-                order.push((base, optional));
-            } else if seen.insert((base, optional)) {
+                let earliest = *first.entry(base).or_insert(order.len());
+                order.push((base, true));
+                if position == Position::Certain {
+                    order[earliest].1 = false;
+                }
+            } else if seen.insert((base, position)) {
                 if Some(base) != scope.last() {
-                    stack.push((base, optional, true));
+                    stack.push((base, position, true));
                 }
                 if let Some(bases) = self.bases.get(base) {
-                    for edge in bases.iter().rev() {
-                        if headers_only && edge.kind != Ancestor::Superclass {
+                    for group in bases.chunk_by(|a, b| a.kind == b.kind).rev() {
+                        if headers_only && group[0].kind != Ancestor::Superclass {
                             continue;
                         }
-                        // Application reads cannot assume any spec has loaded.
-                        // Another spec may run before this reader, or independently.
-                        if edge.test.is_some()
-                            && reader.is_some_and(|path| path.starts_with("app/"))
-                        {
-                            continue;
+                        // A foreign spec can run on either side of this file.
+                        // Visit both extremes, independently of filename order.
+                        for pass in [Position::Late, Position::Certain, Position::Early] {
+                            for edge in group.iter().rev() {
+                                if let Some(next) = edge.position(reader, position, pass) {
+                                    stack.push((&edge.base, next, false));
+                                }
+                            }
                         }
-                        let foreign = edge
-                            .test
-                            .as_deref()
-                            .is_some_and(|path| Some(path) != reader);
-                        stack.push((&edge.base, optional || foreign || edge.conditional, false));
                     }
                 }
             }
         }
         order.into_iter().rev()
+    }
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+enum Position {
+    Certain,
+    Conditional,
+    Early,
+    Late,
+}
+
+impl Edge {
+    fn position(&self, reader: Option<&str>, parent: Position, pass: Position) -> Option<Position> {
+        if self
+            .test
+            .as_deref()
+            .is_some_and(|path| Some(path) != reader)
+        {
+            if reader.is_some_and(|path| path.starts_with("app/")) || pass == Position::Certain {
+                return None;
+            }
+            return Some(pass);
+        }
+        if pass != Position::Certain {
+            return None;
+        }
+        Some(if self.conditional && parent == Position::Certain {
+            Position::Conditional
+        } else {
+            parent
+        })
     }
 }

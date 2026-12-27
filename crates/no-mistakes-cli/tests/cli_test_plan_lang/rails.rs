@@ -244,3 +244,42 @@ fn rails_mixin_lookup_preserves_possible_readers() {
         assert_eq!(selected_files(&result), specs, "{app} {path}");
     }
 }
+
+#[test]
+fn rails_mixin_order_links_each_possible_constant_directly() {
+    let root = fixture("rails-mixins").join("order");
+    for (model, specs) in [
+        (
+            "billing/rate",
+            vec![
+                "b",
+                "child",
+                "conditional",
+                "eval",
+                "evaluated",
+                "local_prepend",
+                "prepend",
+                "wrapped",
+            ],
+        ),
+        ("other/rate", vec!["b", "conditional", "plain", "prepend"]),
+        ("parent/billing/rate", vec!["child"]),
+        ("rate", vec!["evaluated", "extended", "top"]),
+    ] {
+        let changed = format!("app/models/{model}.rb");
+        let result = plan("rails", &root, &changed);
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+        let expected: Vec<_> = specs.iter().map(|s| format!("spec/{s}_spec.rb")).collect();
+        assert_eq!(selected_files(&result), expected, "{changed}");
+        for test in result["selected_tests"].as_array().unwrap() {
+            assert_eq!(
+                test["reasons"],
+                serde_json::json!([{
+                    "changed_file": changed,
+                    "path": [changed, test["test_file"]],
+                    "via": ["ruby"]
+                }])
+            );
+        }
+    }
+}

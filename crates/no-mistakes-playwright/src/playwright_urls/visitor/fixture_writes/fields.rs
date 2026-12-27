@@ -7,6 +7,8 @@ pub(super) type Selected = Vec<(Path, SymbolId)>;
 
 #[derive(Default)]
 pub(super) struct Fields {
+    rest: HashSet<SymbolId>,
+    pub(super) forwarded: Vec<(SymbolId, usize, Selected)>,
     parameters: HashMap<(SymbolId, usize), Selected>,
     paths: HashMap<SymbolId, Selected>,
     writes: HashMap<SymbolId, Vec<Path>>,
@@ -16,44 +18,11 @@ pub(super) struct Fields {
 
 impl Fields {
     pub(super) fn parameter(&mut self, id: SymbolId, index: usize, pattern: &BindingPattern<'_>) {
+        let bindings = self.bindings(pattern);
         self.parameters
             .entry((id, index))
             .or_default()
-            .extend(Self::bindings(pattern));
-    }
-
-    fn bindings(pattern: &BindingPattern<'_>) -> Selected {
-        let mut bindings = Vec::new();
-        let mut pending = vec![(pattern, Path::new())];
-        while let Some((pattern, path)) = pending.pop() {
-            match pattern {
-                BindingPattern::BindingIdentifier(binding) => {
-                    if let Some(symbol) = binding.symbol_id.get() {
-                        bindings.push((path, symbol));
-                    }
-                }
-                BindingPattern::AssignmentPattern(default) => pending.push((&default.left, path)),
-                BindingPattern::ObjectPattern(fields) => {
-                    for field in &fields.properties {
-                        let mut nested = path.clone();
-                        nested.push(
-                            crate::ast::property_key_name(&field.key).map(|key| key.into_owned()),
-                        );
-                        pending.push((&field.value, nested));
-                    }
-                }
-                BindingPattern::ArrayPattern(fields) => {
-                    for (index, item) in fields.elements.iter().enumerate() {
-                        if let Some(field) = item.as_binding_pattern() {
-                            let mut nested = path.clone();
-                            nested.push(Some(index.to_string()));
-                            pending.push((field, nested));
-                        }
-                    }
-                }
-            }
-        }
-        bindings
+            .extend(bindings);
     }
 
     pub(super) fn connect(
@@ -61,6 +30,28 @@ impl Fields {
         aliases: &mut HashMap<SymbolId, Vec<SymbolId>>,
         written: &mut super::Writes,
     ) {
+        // Link symbolic selections before propagating writes. A helper
+        // parameter need not have a concrete initializer in this scope.
+        for (callee, index, selections) in self.forwarded.drain(..) {
+            let mut pending = vec![callee];
+            let mut seen = HashSet::new();
+            while let Some(id) = pending.pop() {
+                if !seen.insert(id) {
+                    continue;
+                }
+                if let Some(params) = self.parameters.get(&(id, index)) {
+                    for (suffix, param) in params {
+                        for (prefix, root) in &selections {
+                            let mut path = prefix.clone();
+                            path.extend_from_slice(suffix);
+                            self.paths.entry(*param).or_default().push((path, *root));
+                        }
+                    }
+                } else if let Some(parents) = aliases.get(&id) {
+                    pending.extend(parents);
+                }
+            }
+        }
         self.propagate(aliases, written);
         for (callee, index, values) in self.calls {
             let mut pending = vec![callee];
@@ -78,7 +69,7 @@ impl Fields {
                                 continue;
                             }
                             let suffix = &actual[path.len()..];
-                            if suffix.is_empty() {
+                            if suffix.is_empty() && !self.rest.contains(param) {
                                 aliases.entry(*param).or_default().push(*source);
                             } else if self.writes.get(param).is_some_and(|paths| {
                                 paths.iter().any(|write| matches_path(write, suffix))

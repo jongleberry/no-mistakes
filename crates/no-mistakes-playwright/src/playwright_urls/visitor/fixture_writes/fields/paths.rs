@@ -1,7 +1,9 @@
-use super::{Expression, Fields, HashMap, HashSet, Path, Selected, SymbolId, Visitor};
+use super::{
+    BindingPattern, Expression, Fields, HashMap, HashSet, Path, Selected, SymbolId, Visitor,
+};
 
 impl Visitor<'_> {
-    pub(super) fn member_paths(&self, value: &Expression<'_>) -> Selected {
+    pub(in super::super) fn member_paths(&self, value: &Expression<'_>) -> Selected {
         let mut inner = value.get_inner_expression();
         let mut path = Path::new();
         while let Some(member) = inner.as_member_expression() {
@@ -44,7 +46,7 @@ impl Visitor<'_> {
                 .into_iter()
                 .map(|root| (Path::new(), root)),
         );
-        for (suffix, alias) in Fields::bindings(pattern) {
+        for (suffix, alias) in self.helpers.fields.bindings(pattern) {
             for (prefix, root) in &sources {
                 let mut path = prefix.clone();
                 path.extend_from_slice(&suffix);
@@ -83,6 +85,47 @@ impl Visitor<'_> {
 }
 
 impl Fields {
+    pub(super) fn bindings(&mut self, pattern: &BindingPattern<'_>) -> Selected {
+        let mut bindings = Vec::new();
+        let mut pending = vec![(pattern, Path::new())];
+        while let Some((pattern, path)) = pending.pop() {
+            match pattern {
+                BindingPattern::BindingIdentifier(binding) => {
+                    if let Some(symbol) = binding.symbol_id.get() {
+                        bindings.push((path, symbol));
+                    }
+                }
+                BindingPattern::AssignmentPattern(default) => pending.push((&default.left, path)),
+                BindingPattern::ObjectPattern(fields) => {
+                    if let Some(rest) = &fields.rest {
+                        // Rest copies the container but retains nested references.
+                        if let BindingPattern::BindingIdentifier(id) = &rest.argument {
+                            self.rest.extend(id.symbol_id.get());
+                        }
+                        pending.push((&rest.argument, path.clone()));
+                    }
+                    for field in &fields.properties {
+                        let mut nested = path.clone();
+                        nested.push(
+                            crate::ast::property_key_name(&field.key).map(|key| key.into_owned()),
+                        );
+                        pending.push((&field.value, nested));
+                    }
+                }
+                BindingPattern::ArrayPattern(fields) => {
+                    for (index, item) in fields.elements.iter().enumerate() {
+                        if let Some(field) = item.as_binding_pattern() {
+                            let mut nested = path.clone();
+                            nested.push(Some(index.to_string()));
+                            pending.push((field, nested));
+                        }
+                    }
+                }
+            }
+        }
+        bindings
+    }
+
     /// Follow writes backwards through both whole-object aliases and
     /// selections, retaining the suffix when an alias points into a field.
     pub(super) fn propagate(
@@ -104,6 +147,9 @@ impl Fields {
             }
             if let Some(parents) = aliases.get(&id) {
                 pending.extend(parents.iter().map(|parent| (path.clone(), *parent)));
+            }
+            if path.is_empty() && self.rest.contains(&id) {
+                continue;
             }
             if let Some(parents) = self.paths.get(&id) {
                 for (prefix, parent) in parents {

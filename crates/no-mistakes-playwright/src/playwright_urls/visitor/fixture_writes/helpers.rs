@@ -5,6 +5,7 @@ use oxc_ast::ast::FormalParameters;
 pub(super) struct Slot {
     sources: Vec<SymbolId>,
     fields: super::fields::Selected,
+    selections: super::fields::Selected,
 }
 
 #[derive(Default)]
@@ -121,6 +122,7 @@ impl super::Visitor<'_> {
         Slot {
             sources: self.sources(value),
             fields: self.argument_fields(value),
+            selections: self.member_paths(value),
         }
     }
 
@@ -174,13 +176,21 @@ impl super::Visitor<'_> {
             } else {
                 continue;
             };
-            for Slot { sources, fields } in slots {
-                if !fields.is_empty() {
-                    self.helpers.fields.calls.push((callee, index, fields));
+            for slot in slots {
+                if !slot.selections.is_empty() {
+                    self.helpers
+                        .fields
+                        .forwarded
+                        .push((callee, index, slot.selections));
                 }
-                self.helpers
-                    .calls
-                    .extend(sources.into_iter().map(|source| (callee, index, source)));
+                if !slot.fields.is_empty() {
+                    self.helpers.fields.calls.push((callee, index, slot.fields));
+                }
+                self.helpers.calls.extend(
+                    slot.sources
+                        .into_iter()
+                        .map(|source| (callee, index, source)),
+                );
                 index += 1;
             }
         }

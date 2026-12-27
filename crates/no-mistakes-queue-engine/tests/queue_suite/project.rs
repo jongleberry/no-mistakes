@@ -217,3 +217,56 @@ fn custom_factory_from_v2_config_detected_as_queue_definition() {
         report.edges
     );
 }
+
+#[test]
+fn worker_dispatch_reads_distinguish_observations_from_escapes() {
+    let report = analyze_project(&fixture("worker-dispatch-reads"), None, &[]).unwrap();
+    assert!(report.check.is_empty(), "{:?}", report.check);
+    let mut edges = report
+        .edges
+        .iter()
+        .filter(|edge| edge.kind == EdgeKind::QueueWorker)
+        .map(|edge| (edge.from.as_str(), edge.to.as_str()))
+        .collect::<Vec<_>>();
+    edges.sort_unstable();
+    let mut expected = vec![("queues.ts#a", "branch.ts"), ("queues.ts#a", "mixed.ts")];
+    for file in [
+        "data.ts",
+        "log.ts",
+        "logging.ts",
+        "ordinary.ts",
+        "returned.ts",
+    ] {
+        expected.extend([("queues.ts#a", file), ("queues.ts#b", file)]);
+    }
+    expected.sort_unstable();
+    assert_eq!(edges, expected);
+
+    let path = "cannot determine queue processor path";
+    let dispatch = "cannot determine job dispatch in queue worker processor";
+    let mut warnings = report
+        .diagnostics
+        .iter()
+        .map(|note| (note.file.as_str(), note.line, note.message.as_str()))
+        .collect::<Vec<_>>();
+    warnings.sort_unstable();
+    let mut expected = vec![
+        ("classes.ts", 3, dispatch),
+        ("destructure.ts", 3, dispatch),
+        ("factory.ts", 3, dispatch),
+        ("factory.ts", 4, path),
+        ("forward.ts", 3, dispatch),
+        ("local.ts", 4, dispatch),
+        ("mixed.ts", 3, dispatch),
+        ("modules.ts", 6, dispatch),
+        ("named.ts", 6, dispatch),
+        ("unknown.ts", 14, path),
+        ("unknown.ts", 15, dispatch),
+        ("unknown.ts", 18, dispatch),
+        ("unknown.ts", 22, dispatch),
+        ("wrapped.ts", 3, path),
+    ];
+    expected.extend((3..=10).map(|line| ("unknown.ts", line, dispatch)));
+    expected.sort_unstable();
+    assert_eq!(warnings, expected);
+}

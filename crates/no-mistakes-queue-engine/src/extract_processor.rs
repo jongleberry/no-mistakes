@@ -2,10 +2,11 @@
 use super::extract_helpers::literal_expr;
 use super::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
-    BinaryExpression, ComputedMemberExpression, Expression, IdentifierReference,
-    StaticMemberExpression, SwitchStatement,
+    BinaryExpression, BindingPattern, CallExpression, ComputedMemberExpression, Expression,
+    FormalParameters, IdentifierReference, StaticMemberExpression, SwitchStatement,
 };
 use oxc_ast_visit::{walk, Visit};
+use oxc_span::GetSpan;
 use oxc_syntax::operator::BinaryOperator;
 use std::collections::HashSet;
 
@@ -46,7 +47,9 @@ pub(super) fn visit_member<'a>(
     member: &StaticMemberExpression<'a>,
 ) {
     if visitor.tracks_job_object(&member.object) {
-        if member.property.name == "name" {
+        if member.property.name == "name"
+            && !visitor.workers.observations.contains(&member.span.start)
+        {
             note_dynamic(visitor);
         }
         // A property read does not pass the whole job to another dispatcher.
@@ -59,35 +62,91 @@ pub(super) fn visit_computed_member<'a>(
     visitor: &mut QueueVisitor<'a>,
     member: &ComputedMemberExpression<'a>,
 ) {
-    if let Expression::Identifier(object) = &member.object {
+    if visitor.tracks_job_object(&member.object) {
+        // Visit the key even for a static property. It can itself use the job.
         if literal_expr(&member.expression, &visitor.const_strings).is_none_or(|key| key == "name")
-            && visitor
-                .job_frames
-                .iter()
-                .any(|frame| frame.object.as_deref() == Some(object.name.as_str()))
         {
             note_dynamic(visitor);
         }
+        visitor.visit_expression(&member.expression);
+        return;
     }
     walk::walk_computed_member_expression(visitor, member);
 }
 
 pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierReference<'_>) {
-    // This fact belongs to imported processors, including arrows and local
-    // bindings exported later. Inline worker matching has its own owner.
-    if visitor
-        .job_frames
-        .iter()
-        .any(|frame| frame.object.as_deref() == Some(id.name.as_str()))
+    // A function can also access its job through the implicit arguments object.
+    if id.name == "arguments"
+        && (visitor.active_processor.is_some() || !visitor.job_frames.is_empty())
     {
-        visitor.facts.referenced_jobs_dynamic = true;
+        note_dynamic(visitor);
     }
+    if visitor.workers.observations.contains(&id.span.start) {
+        return;
+    }
+    // Any bare reference can expose the entire job, including shorthand
+    // properties, destructuring initializers and arguments to constructors.
     if visitor.job_frames.iter().any(|frame| {
-        frame
-            .name_idents
-            .iter()
-            .any(|name| name == id.name.as_str())
+        frame.object.as_deref() == Some(id.name.as_str())
+            || frame
+                .name_idents
+                .iter()
+                .any(|name| name == id.name.as_str())
     }) {
+        note_dynamic(visitor);
+    }
+}
+
+fn observe_name(visitor: &mut QueueVisitor<'_>, value: &Expression<'_>) {
+    let value = value.get_inner_expression();
+    if visitor.tracks_job_name(value) {
+        visitor.workers.observations.insert(value.span().start);
+    }
+}
+
+pub(super) fn note_return(visitor: &mut QueueVisitor<'_>, value: Option<&Expression<'_>>) {
+    // A nested function can return a captured name to a dispatcher.
+    if visitor.function_stack.last().copied() == visitor.active_processor
+        || visitor.function_stack.len() == 1
+    {
+        if let Some(value) = value {
+            observe_name(visitor, value);
+        }
+    }
+}
+
+pub(super) fn note_log(visitor: &mut QueueVisitor<'_>, call: &CallExpression<'_>) {
+    let Expression::StaticMemberExpression(member) = &call.callee else {
+        return;
+    };
+    if member.property.name == "log"
+        && matches!(&member.object, Expression::Identifier(id) if id.name == "console"
+            && crate::extract_job_id::referenced_symbol(visitor, id).is_none())
+    {
+        for arg in &call.arguments {
+            if let Some(value) = arg.as_expression() {
+                observe_name(visitor, value);
+            }
+        }
+    }
+}
+
+pub(super) fn check_input(visitor: &mut QueueVisitor<'_>, params: &FormalParameters<'_>) {
+    let unknown = match params.items.first().map(|param| &param.pattern) {
+        None => params.rest.is_some(),
+        Some(BindingPattern::BindingIdentifier(_)) => false,
+        Some(BindingPattern::ObjectPattern(object)) => {
+            object.rest.is_some()
+                || object.properties.iter().any(|prop| {
+                    prop.key.is_computed()
+                        || (no_mistakes_ts_facts::ast::property_key_name(&prop.key).as_deref()
+                            == Some("name")
+                            && !matches!(prop.value, BindingPattern::BindingIdentifier(_)))
+                })
+        }
+        _ => true,
+    };
+    if unknown {
         note_dynamic(visitor);
     }
 }

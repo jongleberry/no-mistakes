@@ -27,6 +27,20 @@ dispatch cannot be read, stderr warns and no queue-wide edge is added. A proven
 literal dispatch branch and an unfiltered match still produce one edge. File
 scope can omit the edge, as below.
 
+The analyzer treats `switch (job.name)` cases and `==` or `===` comparisons
+with known strings as filters. It also follows a simple name binding in a
+local processor parameter such as `({ name: kind }) => …`. Reading other
+known fields such as `job.data`, passing the name directly to `console.log`,
+or returning the name directly (including an arrow expression) does not
+filter jobs.
+
+Other uses of the name make dispatch uncertain. Examples include a lookup
+like `handlers[job.name]`, a computed key that could read the name, or
+passing the name to another function. Using the whole job as a value also
+makes dispatch uncertain, including `dispatch(job)`, `run({ job })` and
+`const { name } = job`. A callback inside `wrap(callback)` cannot establish
+what the returned processor handles.
+
 An edge needs its producer file in `projects.<name>.queues.enqueues` and its
 worker file in `workers`, when those keys are set. See
 [File scope](../configuration/queues.md#file-scope).

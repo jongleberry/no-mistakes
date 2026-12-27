@@ -36,6 +36,12 @@ expression: "serde_json::to_string_pretty(&report).unwrap()"
       "file": "src/class-after-processor.ts",
       "line": 15,
       "message": "unmatched-worker was not judged because this worker is a class, and queues injected into its producers are not read"
+    },
+    {
+      "severity": "warning",
+      "file": "src/harness.ts",
+      "line": 20,
+      "message": "cannot determine job dispatch in queue worker processor"
     }
   ]
 }

@@ -50,6 +50,7 @@ pub(crate) fn visit_arrow<'a>(visitor: &mut QueueVisitor<'a>, arrow: &ArrowFunct
     let worker = visitor.enter_worker(arrow.span);
     visitor.note_rate_limit_parameters(arrow.span, &arrow.params);
     let previous = enter_job(visitor, &arrow.params, arrow.span);
+    crate::extract_processor::note_return(visitor, arrow.get_expression());
     walk::walk_arrow_function_expression(visitor, arrow);
     visitor.active_processor = previous;
     visitor.job_frames = frames;
@@ -116,6 +117,7 @@ fn enter_job(
     let processor = claim_processor(visitor, span);
     if processor {
         visitor.active_processor = Some(span.start);
+        crate::extract_processor::check_input(visitor, params);
     }
     visitor.job_frames.extend(job_frame(params, processor));
     previous

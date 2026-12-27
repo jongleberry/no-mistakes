@@ -15,7 +15,7 @@ pub(crate) struct WorkerOwners {
     read: FxHashSet<u32>,
     jobs: FxHashMap<u32, Vec<String>>,
     dynamic: FxHashSet<u32>,
-    handed_on: FxHashSet<u32>,
+    pub(crate) observations: FxHashSet<u32>,
     producers: Vec<(usize, u32)>,
     wrappers: Vec<(usize, u32)>,
     sweeps: Vec<(u32, SweepCall)>,
@@ -43,10 +43,6 @@ impl WorkerOwners {
 
     pub(crate) fn note_dynamic(&mut self) {
         self.dynamic.extend(self.stack.last().copied());
-    }
-
-    pub(crate) fn note_handed_on(&mut self) {
-        self.handed_on.extend(self.stack.last().copied());
     }
 
     pub(crate) fn own_producers(&mut self, producers: Range<usize>) {
@@ -82,13 +78,15 @@ impl WorkerOwners {
         }
         for (start, &index) in recorded {
             let worker = &mut facts.workers[index];
+            // A callback inside an unresolved wrapper is not the processor.
+            if !worker.local_processor {
+                continue;
+            }
             worker.jobs = self.jobs.remove(start).unwrap_or_default();
             worker.jobs.sort();
             worker.jobs.dedup();
-            // A class worker that hands its job object on may handle other names there.
             worker.dispatch_read = self.read.contains(start);
-            worker.dispatch_uncertain = self.dynamic.contains(start)
-                || (worker.class_worker && self.handed_on.contains(start));
+            worker.dispatch_uncertain = self.dynamic.contains(start);
             worker.wildcard = worker.jobs.is_empty() || worker.dispatch_uncertain;
         }
     }

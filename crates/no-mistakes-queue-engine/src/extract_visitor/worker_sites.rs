@@ -149,19 +149,4 @@ impl<'a> QueueVisitor<'a> {
             },
         )
     }
-
-    /// Notes a call that hands on the job object; only a class worker counts it.
-    pub(super) fn note_job_handed_on(&mut self, call: &CallExpression<'_>) {
-        if !self.workers.inside() {
-            return;
-        }
-        let handed_on = call
-            .arguments
-            .iter()
-            .filter_map(Argument::as_expression)
-            .any(|arg| self.tracks_job_object(arg.get_inner_expression()));
-        if handed_on {
-            self.workers.note_handed_on();
-        }
-    }
 }

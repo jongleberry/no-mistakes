@@ -2,66 +2,32 @@ use super::{
     literal_retry_count, unwrap_ts_wrappers, BranchOutcome, Choice, Choices, Collector, Expression,
     MAX_CONDITIONAL_BRANCHES,
 };
-use crate::test_reliability::{Position, Shape};
+use crate::test_reliability::Shape;
 use oxc_ast::ast::ObjectExpression;
 use oxc_syntax::operator::{LogicalOperator, UnaryOperator};
 
 mod property;
+mod result;
+use result::retry_shape;
 
-#[derive(Default)]
-struct Values<'a> {
-    readable: Vec<Value<'a>>,
-    unread: bool,
+#[derive(Clone)]
+struct Path<'a> {
+    choices: Choices<'a>,
+    uncertain: bool,
+    replaceable: bool,
 }
 
 enum Value<'a> {
     Count(u64),
+    Boolean(bool),
     Undefined,
-    Object(&'a ObjectExpression<'a>, Choices<'a>),
+    Object(&'a ObjectExpression<'a>),
+    Unknown,
+    // A spread without this key falls through to the preceding property.
+    Missing,
 }
 
-impl<'a> Values<'a> {
-    fn unknown() -> Self {
-        Self {
-            unread: true,
-            ..Self::default()
-        }
-    }
-
-    fn one(value: Value<'a>) -> Self {
-        Self {
-            readable: vec![value],
-            unread: false,
-        }
-    }
-
-    fn extend(&mut self, other: Self) {
-        self.unread |= other.unread;
-        self.readable.extend(other.readable);
-    }
-
-    fn shape(self, target: &'static str, certain: bool) -> Shape {
-        let mut unread = self.unread;
-        let max = self
-            .readable
-            .into_iter()
-            .filter_map(|value| match value {
-                Value::Count(n) => Some(n),
-                Value::Undefined => Some(0),
-                Value::Object(..) => {
-                    unread = true;
-                    None
-                }
-            })
-            .max();
-        match max {
-            Some(n) if unread => Shape::PartialRetry(target, n),
-            Some(n) if certain => Shape::Retry(target, Some(n)),
-            Some(n) => Shape::ReplaceableRetry(target, Some(n)),
-            None => Shape::UnreadRetry(target, Position::Test),
-        }
-    }
-}
+type Values<'a> = Vec<(Value<'a>, Path<'a>)>;
 
 impl<'a> Collector<'_, 'a> {
     pub(in super::super) fn vitest_value(
@@ -72,97 +38,160 @@ impl<'a> Collector<'_, 'a> {
     ) -> Shape {
         let target = "Vitest test.retry";
         let Some(value) = value else {
-            return Shape::UnreadRetry(target, Position::Test);
+            return Shape::Retry(target, None);
         };
-        if self.enclosing_uncertainty(choices).is_none() {
+        let Some((uncertain, _)) = self.enclosing_uncertainty(choices) else {
             return Shape::Retry(target, Some(0));
-        }
+        };
+        let path = Path {
+            choices: choices.clone(),
+            uncertain,
+            replaceable: !certain,
+        };
         let mut budget = MAX_CONDITIONAL_BRANCHES;
-        let mut values = self.retry_values(value, choices, &mut budget);
-        for value in std::mem::take(&mut values.readable) {
-            if let Value::Object(object, context) = value {
-                let (counts, missing) = self.retry_property(object, "count", &context, &mut budget);
-                values.extend(counts);
-                values.unread |= missing;
+        let mut counts = Vec::new();
+        for (value, path) in self.retry_values(value, path, &mut budget) {
+            if let Value::Object(object) = value {
+                counts.extend(self.retry_property(object, "count", path, &mut budget));
             } else {
-                values.readable.push(value);
+                counts.push((value, path));
             }
         }
-        values.shape(target, certain)
+        retry_shape(target, counts)
+    }
+
+    fn branch_path(
+        &self,
+        path: &Path<'a>,
+        test: &'a Expression<'a>,
+        taken: bool,
+    ) -> Option<Path<'a>> {
+        let mut next = path.clone();
+        match self.compare_condition(test, &path.choices) {
+            BranchOutcome::Forced(b) => return (b == taken).then_some(next),
+            BranchOutcome::Uncomparable => next.uncertain = true,
+            BranchOutcome::Both => next.uncertain |= path.choices.is_uncertain(),
+        }
+        next.choices.push(Choice::new(test, taken));
+        Some(next)
     }
 
     fn retry_values(
         &self,
         expr: &'a Expression<'a>,
-        choices: &Choices<'a>,
+        path: Path<'a>,
         budget: &mut usize,
     ) -> Values<'a> {
         if *budget == 0 {
-            return Values::unknown();
+            return vec![(Value::Unknown, path)];
         }
         *budget -= 1;
         let expr = unwrap_ts_wrappers(expr);
-        match expr {
+        let value = match expr {
             Expression::Identifier(id)
                 if id.name == "undefined" && self.bindings.symbol(id).is_none() =>
             {
-                Values::one(Value::Undefined)
+                Value::Undefined
             }
             Expression::Identifier(id) => match self.bindings.constant_initializer(id) {
-                Some(init) if !self.is_changed(id) => self.retry_values(init, choices, budget),
-                _ => Values::unknown(),
-            },
-            Expression::ConditionalExpression(c) => {
-                let outcome = self.compare_condition(&c.test, choices);
-                let mut result = Values::default();
-                for (taken, arm) in [(true, &c.consequent), (false, &c.alternate)] {
-                    if matches!(outcome, BranchOutcome::Forced(b) if b != taken) {
-                        continue;
+                Some(init) => {
+                    let mut values = self.retry_values(init, path, budget);
+                    // An escaped object may have changed. A primitive held in
+                    // an immutable binding cannot change through an alias.
+                    if self.is_changed(id) {
+                        let immutable = self
+                            .bindings
+                            .symbol(id)
+                            .is_some_and(|s| self.is_immutable_symbol(s));
+                        for (value, _) in &mut values {
+                            if !immutable || matches!(value, Value::Object(_)) {
+                                *value = Value::Unknown;
+                            }
+                        }
                     }
-                    let context = choices.with(Choice::new(&c.test, taken));
-                    result.extend(self.retry_values(arm, &context, budget));
+                    return values;
                 }
-                result
+                _ => Value::Unknown,
+            },
+            Expression::BooleanLiteral(b) => Value::Boolean(b.value),
+            Expression::ConditionalExpression(c) => {
+                let mut result = Vec::new();
+                for (taken, arm) in [(true, &c.consequent), (false, &c.alternate)] {
+                    if let Some(next) = self.branch_path(&path, &c.test, taken) {
+                        result.extend(self.retry_values(arm, next, budget));
+                    }
+                }
+                return result;
             }
             Expression::LogicalExpression(l) => {
-                let mut left = self.retry_values(&l.left, choices, budget);
-                let mut right = left.unread;
-                left.readable.retain(|v| {
-                    let truthy = !matches!(v, Value::Undefined | Value::Count(0));
-                    let use_right = match l.operator {
-                        LogicalOperator::And => truthy,
-                        LogicalOperator::Or => !truthy,
-                        LogicalOperator::Coalesce => matches!(v, Value::Undefined),
-                    };
-                    right |= use_right;
-                    !use_right
-                });
-                if right {
-                    left.extend(self.retry_values(&l.right, choices, budget));
+                let mut result = Vec::new();
+                for (left, mut next) in self.retry_values(&l.left, path, budget) {
+                    if matches!(left, Value::Unknown | Value::Missing) {
+                        result.push((Value::Unknown, next.clone()));
+                        if l.operator == LogicalOperator::Coalesce {
+                            next.replaceable = true;
+                        } else if let Some(branch) =
+                            self.branch_path(&next, &l.left, l.operator == LogicalOperator::And)
+                        {
+                            next = branch;
+                        } else {
+                            continue;
+                        }
+                    } else {
+                        let truthy = !matches!(
+                            left,
+                            Value::Undefined | Value::Count(0) | Value::Boolean(false)
+                        );
+                        let use_right = match l.operator {
+                            LogicalOperator::And => truthy,
+                            LogicalOperator::Or => !truthy,
+                            LogicalOperator::Coalesce => matches!(left, Value::Undefined),
+                        };
+                        if !use_right {
+                            result.push((left, next));
+                            continue;
+                        }
+                    }
+                    result.extend(self.retry_values(&l.right, next, budget));
                 }
-                left
+                return result;
             }
-            Expression::ObjectExpression(obj) => Values::one(Value::Object(obj, choices.clone())),
+            Expression::ObjectExpression(obj) => Value::Object(obj),
             Expression::UnaryExpression(u) if u.operator == UnaryOperator::UnaryPlus => {
-                self.retry_values(&u.argument, choices, budget)
+                return self.numeric_values(&u.argument, path, budget);
             }
-            Expression::CallExpression(call) => self
-                .number_call_arg(call)
-                .map_or_else(Values::unknown, |arg| {
-                    self.retry_values(arg, choices, budget)
-                }),
+            Expression::CallExpression(call) => {
+                if let Some(arg) = self.number_call_arg(call) {
+                    return self.numeric_values(arg, path, budget);
+                }
+                Value::Unknown
+            }
             _ => {
                 if let Some(member) = expr.as_member_expression() {
                     if let Some(key) = member.static_property_name().and_then(|k| k.as_str()) {
-                        let (mut values, missing) =
-                            self.retry_member(member.object(), key, choices, budget);
-                        values.unread |= missing;
-                        return values;
+                        return self.retry_member(member.object(), key, false, path, budget);
                     }
                 }
-                literal_retry_count(expr)
-                    .map_or_else(Values::unknown, |n| Values::one(Value::Count(n)))
+                literal_retry_count(expr).map_or(Value::Unknown, Value::Count)
+            }
+        };
+        vec![(value, path)]
+    }
+
+    fn numeric_values(
+        &self,
+        arg: &'a Expression<'a>,
+        path: Path<'a>,
+        budget: &mut usize,
+    ) -> Values<'a> {
+        let mut values = self.retry_values(arg, path, budget);
+        for (value, _) in &mut values {
+            match value {
+                Value::Boolean(b) => *value = Value::Count(u64::from(*b)),
+                Value::Count(_) => {}
+                _ => *value = Value::Unknown,
             }
         }
+        values
     }
 }

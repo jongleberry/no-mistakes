@@ -62,10 +62,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "module.mts",
           "line": 38,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "const unknown = { retry: process.env.RETRY };",
-          "target": "unanalyzable"
+          "target": "Vitest test.retry"
         },
         {
           "file": "module.mts",
@@ -222,10 +222,10 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "root.config.mts",
           "line": 38,
-          "message": "cannot determine Vitest test.retry: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write it as an object literal in this file, or set the count after it.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "const unknown = { retry: process.env.RETRY };",
-          "target": "unanalyzable"
+          "target": "Vitest test.retry"
         },
         {
           "file": "root.config.mts",

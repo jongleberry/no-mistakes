@@ -1,4 +1,4 @@
-use super::{Choices, Collector, Expression, Value, Values};
+use super::{Collector, Expression, Path, Value, Values};
 use no_mistakes_ts_facts::ast::property_key_name;
 use oxc_ast::ast::{ObjectExpression, ObjectPropertyKind};
 
@@ -7,61 +7,84 @@ impl<'a> Collector<'_, 'a> {
         &self,
         expr: &'a Expression<'a>,
         key: &str,
-        choices: &Choices<'a>,
+        spread: bool,
+        path: Path<'a>,
         budget: &mut usize,
-    ) -> (Values<'a>, bool) {
-        let mut values = self.retry_values(expr, choices, budget);
-        let mut missing = values.unread;
-        for value in std::mem::take(&mut values.readable) {
-            if let Value::Object(obj, context) = value {
-                let (props, absent) = self.retry_property(obj, key, &context, budget);
-                values.extend(props);
-                missing |= absent;
-            } else {
-                missing = true;
+    ) -> Values<'a> {
+        let mut result = Vec::new();
+        for (value, mut path) in self.retry_values(expr, path, budget) {
+            match value {
+                Value::Object(obj) => result.extend(self.retry_property(obj, key, path, budget)),
+                Value::Unknown if spread => {
+                    result.push((Value::Unknown, path.clone()));
+                    path.replaceable = true;
+                    result.push((Value::Missing, path));
+                }
+                Value::Unknown => result.push((Value::Unknown, path)),
+                _ => result.push((Value::Missing, path)),
             }
         }
-        (values, missing)
+        result
     }
 
-    // Scan backwards. Only a spread that can omit the key leaves earlier values reachable.
+    // Only paths where the later spread omitted the key reach earlier entries.
     pub(super) fn retry_property(
         &self,
         obj: &'a ObjectExpression<'a>,
         key: &str,
-        choices: &Choices<'a>,
+        path: Path<'a>,
         budget: &mut usize,
-    ) -> (Values<'a>, bool) {
-        let mut result = Values::default();
+    ) -> Values<'a> {
+        let mut result = Vec::new();
+        let mut pending = vec![path];
         for entry in obj.properties.iter().rev() {
-            match entry {
+            if pending.is_empty() {
+                break;
+            }
+            if *budget == 0 {
+                result.extend(pending.drain(..).map(|p| (Value::Unknown, p)));
+                break;
+            }
+            *budget -= 1;
+            let (name, value) = match entry {
                 ObjectPropertyKind::SpreadProperty(s) => {
-                    let (values, missing) = self.retry_member(&s.argument, key, choices, budget);
-                    result.extend(values);
-                    if !missing {
-                        return (result, false);
+                    for path in std::mem::take(&mut pending) {
+                        for (value, next) in self.retry_member(&s.argument, key, true, path, budget)
+                        {
+                            if matches!(value, Value::Missing) {
+                                pending.push(next);
+                            } else {
+                                result.push((value, next));
+                            }
+                        }
+                    }
+                    continue;
+                }
+                ObjectPropertyKind::ObjectProperty(p) => {
+                    (property_key_name(&p.key), Some(&p.value))
+                }
+                ObjectPropertyKind::MethodProperty(m) => (property_key_name(&m.key), None),
+            };
+            match name.as_deref() {
+                Some(name) if name == key => {
+                    for path in pending.drain(..) {
+                        if let Some(expr) = value {
+                            result.extend(self.retry_values(expr, path, budget));
+                        } else {
+                            result.push((Value::Unknown, path));
+                        }
                     }
                 }
-                ObjectPropertyKind::ObjectProperty(p) => match property_key_name(&p.key).as_deref()
-                {
-                    Some(name) if name == key => {
-                        result.extend(self.retry_values(&p.value, choices, budget));
-                        return (result, false);
+                None => {
+                    for path in &mut pending {
+                        result.push((Value::Unknown, path.clone()));
+                        path.replaceable = true;
                     }
-                    None => result.unread = true,
-                    _ => {}
-                },
-                ObjectPropertyKind::MethodProperty(m) => match property_key_name(&m.key).as_deref()
-                {
-                    Some(name) if name == key => {
-                        result.unread = true;
-                        return (result, false);
-                    }
-                    None => result.unread = true,
-                    _ => {}
-                },
+                }
+                _ => {}
             }
         }
-        (result, true)
+        result.extend(pending.into_iter().map(|p| (Value::Missing, p)));
+        result
     }
 }

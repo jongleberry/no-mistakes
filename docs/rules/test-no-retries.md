@@ -86,8 +86,17 @@ in their own file. If `one` is a local object, `...one.test` can include another
 spread such as `...budget`. The rule reports a retry at the property that sets
 it. Vitest's `retry: { count: 2 }` and `retry: process.env.CI ? 2 : undefined`
 both specify two retries on a reachable path. A branch above the limit still
-produces a finding when another branch is unreadable. A value with no readable
-count, such as `retry: process.env.RETRY`, follows `unanalyzable`.
+produces a finding when another branch is unreadable. An explicit value such
+as `retry: process.env.RETRY` still produces an unverified count. So does
+`Number({ count: 0, valueOf: () => 2 })`, because numeric conversion can
+ignore the object's `count`. A later spread or computed key can replace a
+count, so the rule does not claim that number is proven.
+
+In `retry: process.env.CI ? (isSlow() ? 2 : 0) : 0`, only the nested call
+can select two retries. The rule cannot compare that condition safely, so
+`options.unanalyzable` decides how to report it. This also applies when a
+constant, object member or spread supplies that branch. A short circuit
+such as `false && 2` never selects two retries.
 
 In Playwright, a later layer can replace the retry count of a project with the
 same name. An imported list with counts within the limit stays clean. If a

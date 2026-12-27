@@ -74,7 +74,6 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
-    /// The `test` blocks of `configs`.
     fn vitest_tests(&self, configs: &Configs<'ast>) -> Vec<Config<'ast>> {
         let configs = configs.0.iter();
         Configs::either(configs.map(|config| self.test_blocks(config, Runner::Vitest))).0
@@ -82,7 +81,8 @@ impl<'ast> Collector<'_, 'ast> {
 
     fn vitest_retry(&mut self, test: &Config<'ast>) {
         let project = test.project_name(self);
-        for retry in self.config_settings(test, "retry") {
+        for mut retry in self.config_settings(test, "retry") {
+            retry.certain &= test.unread(self, "retry").is_empty();
             self.setting_retry(Runner::Vitest, retry, project.as_deref());
         }
         self.record_unread("Vitest test.retry", test, "retry", project.as_deref());

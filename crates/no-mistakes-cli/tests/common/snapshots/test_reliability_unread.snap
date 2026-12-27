@@ -230,7 +230,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-forms.config.ts",
           "line": 25,
-          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"switch\", retry: 2, ...chosen() } },",
           "target": "Vitest test.retry"
@@ -246,7 +246,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-forms.config.ts",
           "line": 26,
-          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"loop\", retry: 3, ...searched() } },",
           "target": "Vitest test.retry"
@@ -262,7 +262,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-forms.config.ts",
           "line": 27,
-          "message": "Vitest test.retry configures a retry count of 4. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"bare\", retry: 4, ...stopped() } },",
           "target": "Vitest test.retry"
@@ -278,7 +278,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-returns.config.ts",
           "line": 8,
-          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { retry: 2, ...overrides() } });",
           "target": "Vitest test.retry"
@@ -826,7 +826,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-forms.config.ts",
           "line": 25,
-          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"switch\", retry: 2, ...chosen() } },",
           "target": "Vitest test.retry"
@@ -834,7 +834,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-forms.config.ts",
           "line": 26,
-          "message": "Vitest test.retry configures a retry count of 3. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"loop\", retry: 3, ...searched() } },",
           "target": "Vitest test.retry"
@@ -842,7 +842,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-forms.config.ts",
           "line": 27,
-          "message": "Vitest test.retry configures a retry count of 4. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "{ test: { name: \"bare\", retry: 4, ...stopped() } },",
           "target": "Vitest test.retry"
@@ -850,7 +850,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "vitest/helper-returns.config.ts",
           "line": 8,
-          "message": "Vitest test.retry configures a retry count of 2. Keep retries at or below 0 and fix the underlying test failure.",
+          "message": "Vitest test.retry configures an unverified retry count. Keep retries at or below 0 and fix the underlying test failure.",
           "rule": "test-no-retries",
           "sourceLine": "export default defineConfig({ test: { retry: 2, ...overrides() } });",
           "target": "Vitest test.retry"

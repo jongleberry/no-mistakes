@@ -1,0 +1,21 @@
+version: 2
+queues:
+  factories:
+    queue:
+      - callee: createQueue
+        name: 0
+    enqueue:
+      - callee: enqueueMail
+        queue: 0
+        job: 1
+    worker:
+      - callee: createWorker
+        name: 0
+        processor: 1
+projects:
+  api:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+      workers: ["src/**/*.ts"]

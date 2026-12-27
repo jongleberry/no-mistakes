@@ -19,6 +19,7 @@ mod extract_processor;
 mod extract_record;
 mod extract_visitor;
 mod extract_worker_rate_limit;
+mod factory_coverage;
 mod factory_resolve;
 pub use export_origin::{follow_export, ExportEnd, ExportOrigin, FollowKind, FollowedExport};
 pub mod facts;

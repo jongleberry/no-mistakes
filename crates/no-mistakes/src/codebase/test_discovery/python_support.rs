@@ -75,6 +75,7 @@ pub(super) fn may_define_tests(
     may_supply: &dyn Fn(u32, &str) -> bool,
 ) -> bool {
     let mut evidence = TestEvidence {
+        named,
         is_first_party,
         may_supply,
         names: Names::read(&module.body),
@@ -84,10 +85,11 @@ pub(super) fn may_define_tests(
     evidence.visit_body(&module.body);
     // A named file may generate tests alongside a setup class. Only drop the
     // filename safeguard when every definition is a known helper.
-    evidence.found || (named && !evidence.cases.only_helpers(&module.body))
+    evidence.found || evidence.cases.needs_safeguard(named, &module.body)
 }
 
 struct TestEvidence<'s> {
+    named: bool,
     may_supply: &'s dyn Fn(u32, &str) -> bool,
     is_first_party: &'s dyn Fn(&str) -> bool,
     names: Names,
@@ -102,7 +104,7 @@ impl<'a> StatementVisitor<'a> for TestEvidence<'_> {
             // A nested function is never collected, so its body is not searched.
             Stmt::FunctionDef(function) => self.is_test_function(function),
             Stmt::ClassDef(class) => {
-                let inherited = self.cases.inherits(class, self.may_supply);
+                let inherited = self.cases.inherits(class, self.named, self.may_supply);
                 let enclosing = std::mem::take(&mut self.cases);
                 self.visit_body(&class.body);
                 self.cases = enclosing;

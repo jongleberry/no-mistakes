@@ -83,5 +83,6 @@ fn resolve<R: ImportResolverFacade>(
     crate::rate_limit::resolve(facts, resolver, remapper);
     crate::job_state::resolve_sites(facts, &queue_defs, &definitions, resolver, remapper);
     let workers = resolve_workers(root, facts, &definitions, resolver, remapper);
+    crate::factory_coverage::resolve(root, facts, resolver, remapper, test_scope);
     (producers, workers)
 }

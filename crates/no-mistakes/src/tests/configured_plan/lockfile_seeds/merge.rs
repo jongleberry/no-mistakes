@@ -16,6 +16,12 @@ pub(in crate::tests::configured_plan) fn merge_lockfile_seed_candidates(
     used: &HashSet<String>,
     selected: &mut BTreeMap<PathBuf, SelectedTest>,
 ) {
+    let mut positions: std::collections::HashMap<_, _> = candidates
+        .iter()
+        .enumerate()
+        .rev()
+        .map(|(i, candidate)| (candidate.test_file.clone(), i))
+        .collect();
     for seed in seeds {
         if used.contains(&seed.test_file) {
             if let Some(existing) =
@@ -25,13 +31,20 @@ pub(in crate::tests::configured_plan) fn merge_lockfile_seed_candidates(
             }
             continue;
         }
-        if let Some(existing) = candidates
-            .iter_mut()
-            .find(|candidate| candidate.test_file == seed.test_file)
-        {
-            merge_seed(existing, seed);
+        if let Some(&position) = positions.get(&seed.test_file) {
+            merge_seed(&mut candidates[position], seed);
         } else {
+            positions.insert(seed.test_file.clone(), candidates.len());
             candidates.push(seed.clone());
         }
+    }
+}
+
+// During collection the entire batch is deduplicated once, in insertion order.
+pub(super) fn append_seed(existing: &mut SelectedTest, seed: &mut SelectedTest) {
+    let all_owners = existing.targets.is_empty() || seed.targets.is_empty();
+    existing.append_evidence(seed);
+    if all_owners {
+        existing.targets.clear();
     }
 }

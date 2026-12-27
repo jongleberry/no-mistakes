@@ -1,0 +1,7 @@
+lockfileVersion: '9.0'
+
+packages:
+  alpha@1.0.1:
+    resolution: {integrity: sha512-new}
+  beta@1.0.0:
+    resolution: {integrity: sha512-old}

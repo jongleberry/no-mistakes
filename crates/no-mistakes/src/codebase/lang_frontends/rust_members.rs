@@ -8,6 +8,8 @@ use crate::fx::FxHashSet;
 pub(crate) struct RustMembers {
     /// True when ordinary module resolution mounted this file in a target tree.
     pub mounted: bool,
+    /// Candidate implementations behind an alias cycle without a concrete owner.
+    pub uncertain_items: Vec<(std::path::PathBuf, String)>,
     /// Sorted `(target_file, item_name)` pairs resolved through the module tree.
     pub named_items: Vec<(std::path::PathBuf, String)>,
     /// Sorted `(source_file, original_name, exported_name)` tuples for `pub use`

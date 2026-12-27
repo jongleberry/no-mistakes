@@ -93,3 +93,66 @@ fn unterminated_string_does_not_hide_an_earlier_parameterized_statement() {
     assert!(recovered[0].statement.to_string().contains("OFFSET 20"));
     assert!(recovered[1].recovery_failure.is_some());
 }
+
+#[test]
+fn grouping_parameters_keep_offset_coordinates() {
+    use crate::prepared::sql::{project, SqlDemand};
+    const DEMAND: SqlDemand = SqlDemand {
+        postgres_body_bounds: false,
+        postgres_bounds: false,
+        postgres_catalog_usage: false,
+        postgres_duplicate_keyed_lookups: false,
+        postgres_grouping: false,
+        postgres_index_probes: false,
+        postgres_json_writes: false,
+        postgres_lock_inventory: false,
+        postgres_query_complexity: false,
+        postgres_sql_failure_lines: false,
+        postgres_view_uses: false,
+    };
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-no-offset/fixture");
+    for (file, expected) in [
+        ("offset-alone/q/alone.sql", &[(1, 27)][..]),
+        ("grouping-siblings/q/rollup.sql", &[(3, 27)]),
+        ("grouping-parameters/q/cube.sql", &[(1, 83)]),
+        ("grouping-parameters/q/combined.sql", &[(1, 64), (3, 11)]),
+        ("grouping-parameters/q/fragment.sql", &[(1, 46), (2, 48)]),
+    ] {
+        let sql = std::fs::read_to_string(root.join(file)).unwrap();
+        let (_, _, facts, _, _) = project::<()>(
+            Path::new(file),
+            Ok(sql.into()),
+            &DEMAND,
+            false,
+            true,
+            false,
+            |_| None,
+        );
+        let facts = facts.unwrap().unwrap();
+        let sites = facts[0]
+            .offset_uses
+            .iter()
+            .map(|site| (site.line, site.column))
+            .collect::<Vec<_>>();
+        assert_eq!(sites, expected, "{file}");
+    }
+}
+
+#[test]
+fn grouping_parameters_map_inserted_comma_before_retrying_the_file() {
+    let source = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-no-offset/fixture/grouping-parameters/q/combined.sql"
+    ));
+    let mut prepared = no_mistakes_postgres_sql::parse::PreparedSql::new(source);
+    assert!(prepared.retry_statements(super::file_parameters));
+    assert_eq!(prepared.parse_policy().unwrap().len(), 2);
+    let comma = prepared
+        .tokens()
+        .iter()
+        .find(|token| token.span.start.line == 2 && token.token.to_string() == ",")
+        .unwrap();
+    assert_eq!(comma.span.start.column, 35);
+    assert_eq!(comma.span.start, comma.span.end);
+}

@@ -1,0 +1,8 @@
+tests:
+  rust: { packages: ["."] }
+  python: { packages: ["enabled"] }
+checks:
+  commands:
+    - name: smoke
+      entrypoints: ["enabled/main.py"]
+      command: ["python", "enabled/main.py"]

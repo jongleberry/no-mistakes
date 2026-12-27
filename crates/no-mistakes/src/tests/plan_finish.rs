@@ -51,13 +51,13 @@ fn retain_specific_manifest_reasons(reasons: &mut Vec<super::ImpactReason>) {
                 return None;
             };
             let (edge, via) = reason.via.split_first()?;
-            (edge == dependency && manifest == &reason.changed_file)
+            (edge == dependency && manifest.as_str() == reason.changed_file)
                 .then(|| (reason.path[1..].to_vec(), via.to_vec()))
         })
         .collect();
     if !covered.is_empty() {
         reasons.retain(|reason| {
-            reason.path.first() != Some(&reason.changed_file)
+            reason.path.first().map(|node| node.as_str()) != Some(reason.changed_file.as_str())
                 || !covered.contains(&(reason.path.clone(), reason.via.clone()))
         });
     }

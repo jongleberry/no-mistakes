@@ -895,7 +895,8 @@ page-object fixture shows each form.
   static-pattern heuristic and does not execute glob libraries.
 - `vitest-setup` is created only for statically resolved Vitest or Jest setup modules.
   Vitest uses this edge for custom `runner`, `environment` and
-  `snapshotEnvironment` modules too. Built-ins contribute no edge.
+  `snapshotEnvironment` modules too. Built-in environments contribute no
+  edge. Runner names such as `test` and `benchmark` are module specifiers.
   Jest also supports `setupFilesAfterEnv` and `globalTeardown` alongside
   `setupFiles` and `globalSetup`.
   Dynamic or unresolved declarations do not guess an edge; test planning emits

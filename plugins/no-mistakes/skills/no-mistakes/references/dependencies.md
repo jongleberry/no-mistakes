@@ -2,6 +2,20 @@
 
 Find every file that the given file(s) transitively import.
 
+Check `diagnostics` for `unconfigured-language` before treating an empty
+result as proof that a file has no dependencies. The language frontend
+could not cover that input. Add the containing project to the setting
+named in the warning and rerun the query. For example, if a Cargo
+workspace excludes a crate, list that crate explicitly in
+`tests.rust.packages` alongside the workspace root.
+
+`tests plan` and `impacted-checks` report the same diagnostic in `warnings`,
+including when `--generic-only` follows dependencies for command
+`entrypoints`. With no configured Rust packages, active Cargo discovery
+recognizes standalone crates by their own manifests and shared files that
+members compile through `#[path]` or `include!`. A root `Cargo.toml` alone
+does not cover a Rust file that no package owns.
+
 For a persistent production-to-test boundary, configure
 [`forbidden-dependencies`](rules/forbidden-dependencies.md#glob-semantics)
 and run `no-mistakes check --root /path/to/project --format json`. Its glob
@@ -164,6 +178,21 @@ to get the edge.
 Run `server routes --format json` to locate a registration made through
 `gin.IRouter` or `gin.IRoutes`. For an inline handler on any supported Go router,
 inspect the reported file and line. There is no separate handler name to look up.
+
+### Django URL patterns
+
+Run `server routes --format json` and check stderr for unresolved patterns.
+Use the line in the included URL configuration to inspect a mounted handler.
+For HTTP dependencies, match the public path including every parent prefix.
+Check the last assignment to `urlpatterns` and any local lists it references.
+For a REST framework router, publish `router.urls` through `urlpatterns`
+or `include(router.urls)`. Check the view set for supported methods.
+Use `server edges --format json` to verify a client call against the detail pattern.
+For a string include, follow the route edge from the parent URL module to
+the included file. Check stderr and test plan warnings for
+`django-route-unresolved`. Registrations inside `if`, `for` and `try` blocks
+are omitted from routes and HTTP edges. Check those blocks, format suffixes,
+language prefixes and imported pattern lists before relying on an empty result.
 
 ### PHP class imports
 

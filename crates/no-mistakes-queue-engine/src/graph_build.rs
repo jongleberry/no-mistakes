@@ -24,8 +24,8 @@ pub fn build_report<S: TestScopeMatcher>(
 
 pub fn build_report_and_relationships<S: TestScopeMatcher>(
     root: &Path,
-    producers: Vec<InternalProducer>,
-    workers: Vec<InternalWorker>,
+    mut producers: Vec<InternalProducer>,
+    mut workers: Vec<InternalWorker>,
     facts: &HashMap<PathBuf, FileFacts>,
     test_scope: &S,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
@@ -107,6 +107,8 @@ pub fn build_report_and_relationships<S: TestScopeMatcher>(
     file_scope::retain_diagnostics(&mut producer_diagnostics, QueueSide::Enqueues, test_scope);
     report_diagnostics.extend(producer_diagnostics);
     report_diagnostics.extend(dedup_diagnostics);
+    workers.retain(|worker| crate::factory_coverage::visible_worker(facts, worker));
+    producers.retain(|producer| crate::factory_coverage::visible_producer(facts, producer));
     let mut report = ProjectReport {
         producers: file_scope::public_producers(root, &producers, test_scope),
         workers: file_scope::public_workers(root, &workers, test_scope),

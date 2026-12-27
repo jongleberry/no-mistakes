@@ -12,8 +12,8 @@ mod call_args;
 mod effect;
 mod writes;
 pub(super) use call_args::{
-    call_arg_position, is_commonjs_escaped_member, is_readonly_condition_parent,
-    is_statement_parent,
+    call_arg_position, is_commonjs_escaped_member, is_destructuring_or_loop_write,
+    is_readonly_condition_parent, is_statement_parent,
 };
 pub(super) use effect::{classify_write_effect, WriteEffect};
 

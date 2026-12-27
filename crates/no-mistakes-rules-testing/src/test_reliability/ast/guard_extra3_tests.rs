@@ -153,6 +153,30 @@ fn require_methods_module_require_and_eval_invalidate_correlation() {
 }
 
 #[test]
+fn destructuring_and_loop_writes_invalidate_const_and_cjs_configs() {
+    for body in [
+        "const opts = { retries: 2 }; ({ retries: opts.retries } = { retries: 0 }); test.describe.configure(opts);",
+        "const opts = { retries: 2 }; [opts.retries] = [0]; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; for (opts.retries of [0]) {} test.describe.configure(opts);",
+    ] {
+        assert_eq!(retry_flags(body), (false, true), "{body}");
+    }
+    for src in [
+        "module.exports = { retries: 2 }; ({ retries: module.exports.retries } = { retries: 0 });",
+        "module.exports = { retries: 2 }; for (module.exports.retries of [0]) {}",
+    ] {
+        let (locs, _) = collect_with_array_visits(src, "playwright.config.cjs", pw_config());
+        let unread = locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+        let stale = locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
+        assert_eq!((unread, stale), (true, false), "{src}");
+    }
+}
+
+#[test]
 fn cjs_nested_arrays_are_cached_and_respect_last_duplicate_key() {
     let extras: String = (0..32).map(|i| format!("extra{i}: [], ")).collect();
     let pushes: String = (0..32)

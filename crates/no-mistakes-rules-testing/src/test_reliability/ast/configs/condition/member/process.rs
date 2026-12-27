@@ -1,5 +1,7 @@
 use super::super::super::super::Collector;
-use super::super::super::changes::{call_arg_position, is_readonly_condition_parent};
+use super::super::super::changes::{
+    call_arg_position, is_destructuring_or_loop_write, is_readonly_condition_parent,
+};
 use super::super::super::member_path::{is_transparent_wrapper, MemberPath};
 use no_mistakes_ts_facts::ast::{js_literal, property_key_name};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -177,17 +179,10 @@ impl Collector<'_, '_> {
             }
             return match parent {
                 AstKind::AssignmentExpression(set) if set.left.span() == span => true,
-                AstKind::AssignmentTargetPropertyProperty(p) if p.binding.span() == span => true,
-                AstKind::AssignmentTargetWithDefault(d) if d.binding.span() == span => true,
-                AstKind::AssignmentTargetRest(_)
-                | AstKind::ArrayAssignmentTarget(_)
-                | AstKind::ObjectAssignmentTarget(_) => true,
-                AstKind::ForInStatement(s) if s.left.span() == span => true,
-                AstKind::ForOfStatement(s) if s.left.span() == span => true,
                 AstKind::UpdateExpression(_) => true,
                 AstKind::UnaryExpression(u) => u.operator == UnaryOperator::Delete,
                 AstKind::CallExpression(call) if self.mutates_first_arg(call, span) => true,
-                _ => false,
+                _ => is_destructuring_or_loop_write(parent, span),
             };
         }
         false

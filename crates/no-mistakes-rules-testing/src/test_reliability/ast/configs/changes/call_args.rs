@@ -10,7 +10,9 @@ mod exports;
 mod primitive;
 mod readonly;
 pub(in super::super) use exports::is_statement_parent;
-pub(in super::super) use readonly::{is_commonjs_escaped_member, is_readonly_condition_parent};
+pub(in super::super) use readonly::{
+    is_commonjs_escaped_member, is_destructuring_or_loop_write, is_readonly_condition_parent,
+};
 
 pub(in super::super) fn call_arg_position(
     args: &[Argument<'_>],

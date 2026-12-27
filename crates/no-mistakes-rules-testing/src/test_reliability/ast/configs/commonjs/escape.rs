@@ -1,7 +1,7 @@
 use super::super::super::Collector;
 use super::super::changes::{
-    call_arg_position, is_commonjs_escaped_member, is_readonly_condition_parent,
-    is_statement_parent,
+    call_arg_position, is_commonjs_escaped_member, is_destructuring_or_loop_write,
+    is_readonly_condition_parent, is_statement_parent,
 };
 use super::super::member_path::MemberPath;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression};
@@ -108,6 +108,9 @@ impl<'ast> Collector<'_, 'ast> {
             {
                 Some(Some(CommonJsTarget::new(call.span, true, false, false)))
             }
+            _ if is_destructuring_or_loop_write(parent, ctx.span) => Some(Some(
+                CommonJsTarget::new(parent.span(), ctx.wrapped, false, false),
+            )),
             _ => None,
         }
     }

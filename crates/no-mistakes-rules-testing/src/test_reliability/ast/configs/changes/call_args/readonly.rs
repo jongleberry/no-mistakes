@@ -46,6 +46,22 @@ pub(in super::super::super) fn is_commonjs_escaped_member(path: &MemberPath<'_>)
     )
 }
 
+pub(in super::super::super) fn is_destructuring_or_loop_write(
+    parent: AstKind<'_>,
+    span: Span,
+) -> bool {
+    match parent {
+        AstKind::AssignmentTargetPropertyProperty(p) => p.binding.span() == span,
+        AstKind::AssignmentTargetWithDefault(d) => d.binding.span() == span,
+        AstKind::AssignmentTargetRest(_)
+        | AstKind::ArrayAssignmentTarget(_)
+        | AstKind::ObjectAssignmentTarget(_) => true,
+        AstKind::ForInStatement(s) => s.left.span() == span,
+        AstKind::ForOfStatement(s) => s.left.span() == span,
+        _ => false,
+    }
+}
+
 pub(in super::super::super) fn is_readonly_condition_parent(
     parent: AstKind<'_>,
     span: Span,

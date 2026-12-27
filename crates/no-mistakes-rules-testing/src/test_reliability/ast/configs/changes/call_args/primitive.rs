@@ -106,6 +106,7 @@ impl Collector<'_, '_> {
                         path.has_member()
                     }
                     AstKind::CallExpression(call) => self.mutates_first_arg(call, span),
+                    _ if super::readonly::is_destructuring_or_loop_write(parent, span) => true,
                     _ => false,
                 };
             }

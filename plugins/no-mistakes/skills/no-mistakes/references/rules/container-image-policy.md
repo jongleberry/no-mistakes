@@ -65,7 +65,9 @@ The shared `scope`, `include`, `exclude`, and `options.unanalyzable`
   When a nested script argument or text fed to a shell as input or a script
   file contains a shell expansion, the calling shell expands it before the
   nested shell starts; the rule does not interpret that unexpanded text as the
-  child script and instead follows `options.unanalyzable`.
+  child script and instead follows `options.unanalyzable`. Unread nested text
+  is reported only when it contains lowercase `docker`; unread text without
+  that exact lowercase word is not tied to Docker image use.
   Standard input is treated as a script only when the verified executable
   consumes it; text merely printed by a command such as `printf` is not. Input
   reaches a command inside `docker` or `podman exec` only in interactive

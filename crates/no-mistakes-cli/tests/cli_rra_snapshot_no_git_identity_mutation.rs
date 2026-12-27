@@ -108,6 +108,16 @@ fn no_git_identity_mutation_json_matches_snapshot() {
                 empty.clone(),
             ),
             (
+                "ordinary_launchers",
+                rules_path(RULE, "fixture/cases", "ordinary-launchers"),
+                empty.clone(),
+            ),
+            (
+                "ordinary_launchers_clean",
+                rules_path(RULE, "fixture/cases", "ordinary-launchers-clean"),
+                empty.clone(),
+            ),
+            (
                 "shell_commands",
                 rules_path(RULE, "fixture/cases", "shell-commands"),
                 empty.clone(),

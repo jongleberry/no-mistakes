@@ -1,6 +1,6 @@
-//! Arguments that a command runs as shell. A launcher such as `sudo`, `retry`
-//! or `docker exec` can precede the shell word, so it is found at any position;
-//! verified positions govern launcher-specific recursion and container forms.
+//! Arguments that a command runs as shell. Shell names stay visible at any
+//! position; other command-running words are read where a launcher form starts
+//! a command. Verified positions govern launcher recursion and containers.
 
 use super::{Command, Text, Word};
 
@@ -28,8 +28,9 @@ pub use mode::invoked_shell_mode;
 pub use positions::{
     container_command_with_stdin, container_shape_is_read, executable, launcher_command,
 };
+pub(super) use scan::command_start_positions;
 pub(super) use scan::{command_option, joined, shell_script, ssh_command};
-use scan::{scan_executable, scan_shell_position};
+use scan::{scan_command_position, scan_executable};
 
 pub(super) fn is_shell(name: &str) -> bool {
     matches!(name, "sh" | "bash" | "zsh" | "dash" | "ash" | "ksh")
@@ -41,10 +42,9 @@ pub(super) fn scripts(command: &Command) -> Vec<NestedScript> {
     if command.prints_arguments() {
         return out;
     }
-    // Launchers have no shared shape (`retry`, `find -exec`, `kubectl exec`
-    // and command-specific forms), so a shell word is accepted wherever it
-    // appears. Verified positions still decide launcher-specific recursion;
-    // this position scan preserves the reader's established reach.
+    // Shell names keep their established any-position reach. Other
+    // command-running words need a position a launcher form starts, so command
+    // arguments such as Python's are not mistaken for executed commands.
     let mut seen = std::collections::HashSet::new();
     let mut nested = Vec::new();
     let executable = positions::executable(&command.words, 0);
@@ -57,8 +57,15 @@ pub(super) fn scripts(command: &Command) -> Vec<NestedScript> {
             .get(*index)
             .is_some_and(|word| matches!(word.base_name(), "docker" | "podman"))
     });
+    let command_positions = command_start_positions(&command.words);
     for index in 0..command.words.len() {
-        scan_shell_position(&command.words, index, container, &mut nested);
+        scan_command_position(
+            &command.words,
+            index,
+            container,
+            &mut nested,
+            command_positions.contains(&index),
+        );
     }
     for script in nested {
         let key = (

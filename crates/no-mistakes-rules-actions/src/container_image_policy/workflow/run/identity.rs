@@ -117,7 +117,7 @@ fn step_specific_github_property(inner: &str, index: usize) -> bool {
         return false;
     };
     matches!(
-        property.as_str(),
+        property.to_ascii_lowercase().as_str(),
         "action" | "action_path" | "action_ref" | "action_repository" | "action_status"
     )
 }

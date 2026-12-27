@@ -1,6 +1,7 @@
 //! Whether a command reads its standard input as a shell script or forwards it
 //! as arguments via `xargs`.
 
+mod positional;
 mod shell_input;
 mod transparent;
 mod xargs;
@@ -12,6 +13,7 @@ use super::nested::{
 use super::parse::tree;
 use super::{stdin, Text, Word};
 use crate::launchers::{launcher, Step};
+use positional::positional_command_feeds_input;
 use shell_input::{positional_shell_feeds_input, shell_reads_input};
 use tree_sitter::Node;
 pub(super) use xargs::{is_safe_xargs_flag, push_xargs, XargsTarget};
@@ -90,7 +92,8 @@ fn command_feeds_shell(words: &[Word], depth: usize) -> bool {
     if executable.is_some_and(|index| executable_feeds_shell(words, index, depth)) {
         return true;
     }
-    positional_shell_feeds_input(words, executable)
+    positional_command_feeds_input(words, executable, depth)
+        || positional_shell_feeds_input(words, executable)
 }
 
 fn executable_feeds_shell(words: &[Word], index: usize, depth: usize) -> bool {

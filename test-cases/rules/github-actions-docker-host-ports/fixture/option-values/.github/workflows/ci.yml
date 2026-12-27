@@ -1,0 +1,11 @@
+name: option-values
+on: push
+jobs:
+  volume-driver:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker run --volume-driver local -p 5432:5432 registry.example.test/postgres:1
+  detach-keys:
+    runs-on: ubuntu-latest
+    steps:
+      - run: docker run --detach-keys ctrl-x -p 6379:6379 registry.example.test/redis:1

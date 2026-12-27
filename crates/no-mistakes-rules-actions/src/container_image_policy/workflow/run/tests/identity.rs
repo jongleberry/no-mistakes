@@ -85,3 +85,21 @@ fn step_specific_github_action_expressions_do_not_match_as_identity() {
         Some("unanalyzable")
     );
 }
+
+#[test]
+fn uppercase_step_specific_github_action_expressions_do_not_match_as_identity() {
+    let source = concat!(
+        "on: push\njobs:\n  test:\n    steps:\n",
+        "      - uses: docker/build-push-action@v6\n",
+        "        with:\n",
+        "          load: true\n",
+        "          tags: local:${{ github.ACTION }}\n",
+        "      - run: docker run \"local:${{ github.ACTION }}\"\n",
+    );
+    let diagnostics = scan(source);
+    assert_eq!(diagnostics.findings.len(), 1, "{:?}", diagnostics.findings);
+    assert_eq!(
+        diagnostics.findings[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+}

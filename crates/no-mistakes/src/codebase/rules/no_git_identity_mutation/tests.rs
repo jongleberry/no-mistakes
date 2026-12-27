@@ -248,12 +248,12 @@ fn nested_scripts_behind_ordinary_launchers_still_report_identity_writes() {
         &empty_globset(),
         &patterns(),
     );
-    assert_eq!(findings.len(), 5, "{findings:?}");
+    assert_eq!(findings.len(), 15, "{findings:?}");
     assert_eq!(
         findings
             .iter()
             .map(|finding| finding.line)
             .collect::<Vec<_>>(),
-        vec![1, 2, 3, 4, 5]
+        vec![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16]
     );
 }

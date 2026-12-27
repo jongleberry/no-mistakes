@@ -779,6 +779,136 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ordinary_launchers": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "script.sh",
+          "line": 1,
+          "message": "script.sh:1: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 bash -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 10,
+          "message": "script.sh:10: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 flock lock -c 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 11,
+          "message": "script.sh:11: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 script -q -c 'git config user.name bot' /dev/null"
+        },
+        {
+          "file": "script.sh",
+          "line": 12,
+          "message": "script.sh:12: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 2 vagrant ssh -c 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 13,
+          "message": "script.sh:13: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "sshpass -p x ssh host 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 14,
+          "message": "script.sh:14: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 git submodule foreach 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 16,
+          "message": "script.sh:16: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git config user.name bot"
+        },
+        {
+          "file": "script.sh",
+          "line": 2,
+          "message": "script.sh:2: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "find . -exec sh -c 'git config user.email bot' \\;"
+        },
+        {
+          "file": "script.sh",
+          "line": 3,
+          "message": "script.sh:3: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "docker compose exec web bash -c 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 4,
+          "message": "script.sh:4: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "kubectl exec pod -- sh -c 'git config user.email bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 5,
+          "message": "script.sh:5: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "git -C repo submodule foreach 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 6,
+          "message": "script.sh:6: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 eval 'git config user.name bot'"
+        },
+        {
+          "file": "script.sh",
+          "line": 7,
+          "message": "script.sh:7: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 trap 'git config user.name bot' EXIT"
+        },
+        {
+          "file": "script.sh",
+          "line": 8,
+          "message": "script.sh:8: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "find . -exec su -c 'git config user.email bot' builder \\;"
+        },
+        {
+          "file": "script.sh",
+          "line": 9,
+          "message": "script.sh:9: git config user.name/email is banned — use GIT_AUTHOR_*/GIT_COMMITTER_* env vars instead",
+          "rule": "no-git-identity-mutation",
+          "sourceLine": "retry 3 runuser -c 'git config user.name bot' builder"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "ordinary_launchers_clean": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "pass": {
     "exitCode": 0,
     "report": {

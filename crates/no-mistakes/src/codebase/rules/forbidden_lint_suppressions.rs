@@ -20,26 +20,9 @@ mod swift;
 pub(crate) use comments::{collect_opaque, Suppression};
 pub const RULE_ID: &str = "forbidden-lint-suppressions";
 
-pub(crate) fn is_supported_source(path: &Path) -> bool {
-    crate::codebase::dependencies::extract::is_indexable(path)
-        || csharp::is_csharp_source(path)
-        || swift::is_swift_source(path)
-}
-
-pub(crate) fn collect_non_ts_opaque(
-    path: &Path,
-    source: &str,
-    attributes: bool,
-) -> (Box<dyn std::any::Any + Send + Sync>, Option<String>) {
-    let (items, error) = if csharp::is_csharp_source(path) {
-        csharp::collect_selected(source, attributes)
-    } else if swift::is_swift_source(path) {
-        swift::collect(source)
-    } else {
-        (Vec::new(), None)
-    };
-    (Box::new(items), error)
-}
+mod source_comments;
+mod staticcheck;
+pub(crate) use source_comments::{collect_non_ts_opaque, is_supported_source};
 
 /// Exact configured scope, shared by fact preparation and finding projection.
 #[doc(hidden)]
@@ -167,7 +150,13 @@ fn normalized_inputs(root: &Path, files: &[PathBuf]) -> (PathBuf, Vec<PathBuf>) 
     (root, files)
 }
 
-fn finding_targets<'a>(comment: &'a Suppression, options: &options::Options) -> Vec<&'a str> {
+fn finding_targets<'a>(comment: &'a Suppression, options: &'a options::Options) -> Vec<&'a str> {
+    if matches!(
+        comment.directive.as_str(),
+        "lint:ignore" | "lint:file-ignore"
+    ) {
+        return staticcheck::targets(&comment.rules, options);
+    }
     if comment.directive.starts_with('@') {
         return vec![&comment.directive];
     }
@@ -185,7 +174,7 @@ fn finding_targets<'a>(comment: &'a Suppression, options: &options::Options) -> 
         .map(String::as_str)
         .collect();
     if options.ban_blanket_disable
-        && comment.directive.starts_with("swiftlint:disable")
+        && (comment.directive.starts_with("swiftlint:disable") || comment.directive == "nolint")
         && comment.rules.iter().any(|v| v == "all")
         && !targets.contains(&"all")
     {

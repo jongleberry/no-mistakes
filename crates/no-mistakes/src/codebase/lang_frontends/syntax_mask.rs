@@ -6,6 +6,7 @@ fn mask(
     language: Language,
     literal_kinds: &[&str],
     preserve_interpolation: bool,
+    mut visit: impl FnMut(tree_sitter::Node<'_>),
 ) -> String {
     let mut parser = Parser::new();
     parser
@@ -18,6 +19,7 @@ fn mask(
     let mut code = source.as_bytes().to_vec();
     let mut pending = vec![tree.root_node()];
     while let Some(node) = pending.pop() {
+        visit(node);
         let range = node.byte_range();
         if literal_kinds.contains(&node.kind()) {
             blank(&mut code[range]);
@@ -28,12 +30,16 @@ fn mask(
             code[range.clone()].copy_from_slice(&source.as_bytes()[range]);
         }
         let mut cursor = node.walk();
+        // The visitor records Ruby mixins in execution order. Reverse only
+        // the newly pushed siblings so the first one is popped first.
+        let start = pending.len();
         pending.extend(node.named_children(&mut cursor));
+        pending[start..].reverse();
     }
     String::from_utf8(code).expect("Syntax mask preserves UTF-8")
 }
 
-pub(super) fn ruby(source: &str) -> String {
+pub(super) fn ruby(source: &str, visit: impl FnMut(tree_sitter::Node<'_>)) -> String {
     mask(
         source,
         tree_sitter_ruby::LANGUAGE.into(),
@@ -48,6 +54,7 @@ pub(super) fn ruby(source: &str) -> String {
             "symbol_array",
         ],
         true,
+        visit,
     )
 }
 
@@ -65,6 +72,7 @@ pub(super) fn php(source: &str) -> String {
             "text",
         ],
         false,
+        |_| {},
     )
 }
 

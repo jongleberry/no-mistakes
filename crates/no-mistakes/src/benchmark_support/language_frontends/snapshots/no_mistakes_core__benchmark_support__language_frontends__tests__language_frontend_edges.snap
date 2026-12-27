@@ -330,12 +330,16 @@ python-celery-django/app/users/views.py	python-celery-django/app/tasks.py	Python
 python-celery-django/app/users/views.py	python-celery-django/app/users/__init__.py	PythonImport
 python-celery-django/app/users/views.py	python-celery-django/app/users/models.py	PythonImport
 python-celery-django/app/users/views.py	python-celery-django/app/users/models.py	PythonReference
+rails-jobs/app/controllers/admin/users_controller.rb	rails-jobs/app/services/admin.rb	RubyReference
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/controllers/users_controller.rb#orders:WelcomeJob	QueueEnqueue
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/jobs/welcome_job.rb	RubyReference
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/jobs/welcome_job.rb	RubyRequire
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/models/admin/user.rb	RubyReference
+rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/services/admin.rb	RubyReference
 rails-jobs/app/controllers/users_controller.rb#orders:WelcomeJob	rails-jobs/app/jobs/welcome_job.rb	QueueWorker
+rails-jobs/app/models/admin/user.rb	rails-jobs/app/services/admin.rb	RubyReference
 rails-jobs/app/services/notifier.rb	rails-jobs/app/models/admin/user.rb	RubyReference
+rails-jobs/app/services/notifier.rb	rails-jobs/app/services/admin.rb	RubyReference
 rails-jobs/config/routes.rb	rails-jobs/app/controllers/admin/users_controller.rb	RouteRef
 rails-jobs/config/routes.rb	rails-jobs/app/controllers/users_controller.rb	RouteRef
 rust-http/src/lib.rs	rust-http/src/computed.rs	RustMod

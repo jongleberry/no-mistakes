@@ -19,3 +19,27 @@ SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE (c.reef_id, 
 SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id::text = r.hue);
 SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM swapped c WHERE c.reef_id::text = r.hue);
 SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id::text = r.missing);
+-- A different conjunct cannot turn an outer filter into an inner lookup.
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = c.hue);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND $1 = r.id::text);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND c.hue = r.id::text);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = 'amber');
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = c.shade);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = r.hue);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND CAST(r.id AS text) = c.hue);
+-- Explicit ROW with binds versus the indexed inner composite from #9786.
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE ROW(r.id, r.hue)::reef_key = ROW($1, $2)::reef_key);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE ROW(r.id, r.hue)::reef_key = ROW(c.reef_id, c.hue)::reef_key);
+-- Ordinary functions, ranges, ON and HAVING retain their existing checks.
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE lower(r.id::text) = $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE lower(c.hue) = $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text > $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id::text > $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c JOIN reefs s ON r.id::text = $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c JOIN reefs s ON c.reef_id::text = $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c GROUP BY c.hue HAVING r.id::text = $1);
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c GROUP BY c.hue HAVING c.hue::text = $1);
+-- A nested query reusing the inner alias does not read this query's row.
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text = (SELECT c.hue FROM corals c LIMIT 1));
+SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text = (c.hue));

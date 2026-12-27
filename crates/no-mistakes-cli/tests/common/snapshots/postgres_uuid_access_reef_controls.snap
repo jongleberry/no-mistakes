@@ -21,6 +21,86 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id::text = r.missing);",
           "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 23,
+          "message": "access-paths/reef-controls.sql:23: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 25,
+          "message": "access-paths/reef-controls.sql:25: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND $1 = r.id::text);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 27,
+          "message": "access-paths/reef-controls.sql:27: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = 'amber');",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 29,
+          "message": "access-paths/reef-controls.sql:29: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = r.hue);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 32,
+          "message": "access-paths/reef-controls.sql:32: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE ROW(r.id, r.hue)::reef_key = ROW($1, $2)::reef_key);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 35,
+          "message": "access-paths/reef-controls.sql:35: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE lower(r.id::text) = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 37,
+          "message": "access-paths/reef-controls.sql:37: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text > $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 39,
+          "message": "access-paths/reef-controls.sql:39: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c JOIN reefs s ON r.id::text = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 41,
+          "message": "access-paths/reef-controls.sql:41: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c GROUP BY c.hue HAVING r.id::text = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 44,
+          "message": "access-paths/reef-controls.sql:44: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text = (SELECT c.hue FROM corals c LIMIT 1));",
+          "target": "uuid-predicates"
         }
       ],
       "codebase": [],
@@ -130,6 +210,86 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "access-paths/reef-controls.sql:21: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
           "rule": "postgres-no-transformed-uuid-predicates",
           "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id::text = r.missing);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 23,
+          "message": "access-paths/reef-controls.sql:23: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 25,
+          "message": "access-paths/reef-controls.sql:25: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND $1 = r.id::text);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 27,
+          "message": "access-paths/reef-controls.sql:27: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = 'amber');",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 29,
+          "message": "access-paths/reef-controls.sql:29: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE c.reef_id = r.id AND r.id::text = r.hue);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 32,
+          "message": "access-paths/reef-controls.sql:32: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE ROW(r.id, r.hue)::reef_key = ROW($1, $2)::reef_key);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 35,
+          "message": "access-paths/reef-controls.sql:35: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE lower(r.id::text) = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 37,
+          "message": "access-paths/reef-controls.sql:37: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text > $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 39,
+          "message": "access-paths/reef-controls.sql:39: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c JOIN reefs s ON r.id::text = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 41,
+          "message": "access-paths/reef-controls.sql:41: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c GROUP BY c.hue HAVING r.id::text = $1);",
+          "target": "uuid-predicates"
+        },
+        {
+          "file": "access-paths/reef-controls.sql",
+          "line": 44,
+          "message": "access-paths/reef-controls.sql:44: the owning table or type of a column could not be determined; qualify the column with its table or alias and provide its schema in schemaCatalogPath",
+          "rule": "postgres-no-transformed-uuid-predicates",
+          "sourceLine": "SELECT r.id FROM reefs r WHERE EXISTS (SELECT 1 FROM corals c WHERE r.id::text = (SELECT c.hue FROM corals c LIMIT 1));",
           "target": "uuid-predicates"
         }
       ],

@@ -178,7 +178,11 @@ supported ordering. When a matching migration-declared expression index lacks
 observed state, the rule skips the finding and emits an `abstain` SQL verdict.
 The comparison must match the entire cast or function operand against a literal
 or bind bound. In a positive `WHERE` equality, qualified columns from an outer
-query also supply fixed values for each inner scan. For example, an index on
+query supply fixed values only when the opposite operand of that equality
+reads a column of the inner query. A separate correlation such as
+`i.post_id = r.id` cannot make `r.id::text = $1` an inner lookup. Comparing
+that outer cast to a literal or another outer column also leaves it subject
+to the rule. For example, an index on
 `(post_id, content_sha256, policy_revision)::item_identity` supports this lookup:
 
 ```sql

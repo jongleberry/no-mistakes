@@ -1,4 +1,4 @@
-use super::super::scope::outer_column;
+use super::super::{anchors::reads_local_column, scope::outer_column};
 use super::{BaseRel, Clause, PlaceholderPositions};
 use crate::fx::FxHashSet;
 use crate::statements::value::is_placeholder_ident_at;
@@ -51,8 +51,12 @@ impl Bounds {
             }
             let correlated = clause == Clause::Where && *op == BinaryOperator::Eq;
             for (operand, value) in [(left, right), (right, left)] {
+                // Only this operand can establish a lookup. A sibling conjunct may
+                // correlate the query while this equality filters the outer row.
+                let reads_inner =
+                    std::cell::LazyCell::new(|| reads_local_column(operand, local, positions));
                 if bound(value, positions, &mut |expr| {
-                    if correlated && outer_column(expr, local, outer, positions) {
+                    if correlated && outer_column(expr, local, outer, positions) && *reads_inner {
                         bounds.outer.insert(identity(expr));
                         true
                     } else {

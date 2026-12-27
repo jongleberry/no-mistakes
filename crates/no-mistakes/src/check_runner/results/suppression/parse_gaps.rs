@@ -4,8 +4,8 @@ use super::{
     suppress_domain_findings_with_sources, RuleFinding, SourceStore, SuppressedFinding,
     SuppressionTarget,
 };
-use crate::check_runner::parse_sites::Sites;
-use no_mistakes::codebase::rules::postgres_unanalyzable_schema::PARSE_DIRECTIVE;
+use crate::check_runner::parse_sites::raw_prefix;
+use no_mistakes::codebase::rules::postgres_unanalyzable_schema::{parse_gap, PARSE_DIRECTIVE};
 use std::collections::BTreeSet;
 
 pub(super) fn suppress(
@@ -15,10 +15,28 @@ pub(super) fn suppress(
     advisories: &mut Vec<RuleFinding>,
     suppressed: &mut Vec<SuppressedFinding>,
 ) {
-    let sites = Sites::index(filesystem.iter().chain(advisories.iter()));
+    // A rule-specific directive can consume the only schema diagnostic
+    // identifying a raw parser failure from another rule on this line.
+    let lines: BTreeSet<_> = filesystem
+        .iter()
+        .chain(advisories.iter())
+        .filter(|f| parse_gap(f).is_some())
+        .map(|f| (f.file.clone(), f.line))
+        .collect();
+    super::suppress_rules(root, sources, filesystem, "filesystem", suppressed);
+    super::suppress_rules(root, sources, advisories, "advisories", suppressed);
+    if lines.is_empty() {
+        return;
+    }
     let start = suppressed.len();
     for (findings, domain) in [(&*filesystem, "filesystem"), (&*advisories, "advisories")] {
-        let mut gaps: Vec<_> = findings.iter().filter(|f| sites.get(f).is_some()).collect();
+        let mut gaps: Vec<_> = findings
+            .iter()
+            .filter(|f| {
+                parse_gap(f).is_some()
+                    || (raw_prefix(f).is_some() && lines.contains(&(f.file.clone(), f.line)))
+            })
+            .collect();
         suppressed.extend(suppress_domain_findings_with_sources(
             root,
             &mut gaps,

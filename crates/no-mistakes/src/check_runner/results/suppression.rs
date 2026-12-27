@@ -130,8 +130,6 @@ fn apply(input: Inputs<'_>, retain_accounting: bool) -> SuppressionAccounting {
         "rules",
         &mut suppressed,
     );
-    suppress_rules(root, sources, filesystem, "filesystem", &mut suppressed);
-    suppress_rules(root, sources, advisories, "advisories", &mut suppressed);
     parse_gaps::suppress(root, sources, filesystem, advisories, &mut suppressed);
     suppressed.extend(suppress_domain_findings_with_sources(
         root,

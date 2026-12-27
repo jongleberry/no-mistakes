@@ -33,7 +33,7 @@ impl<'a> Sites<'a> {
 
 // Match only known parse failures. Other findings at the same position,
 // including unproven predicates and actual violations, remain independent.
-fn raw_prefix(f: &RuleFinding) -> Option<&str> {
+pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<&str> {
     let message = match f.rule.as_str() {
         "postgres-bounded-statements" => "SQL could not be analyzed for bounded statements",
         "postgres-explicit-columns" => "SQL could not be analyzed for explicit columns",

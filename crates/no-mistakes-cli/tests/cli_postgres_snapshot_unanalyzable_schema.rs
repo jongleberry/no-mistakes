@@ -426,3 +426,42 @@ fn postgres_grouped_parse_gaps_pair_raw_and_schema_failures() {
     assert_eq!(diagnostic.len(), 1, "{human}");
     insta::assert_snapshot!("postgres_paired_parse_gaps", diagnostic[0]);
 }
+
+#[test]
+fn postgres_grouped_parse_gaps_keep_site_when_schema_rule_is_suppressed() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(rules_path("postgres-ddl-unanalyzable", "precedence", ""))
+        .args([
+            "--config",
+            "precedence.yml",
+            "--format",
+            "json",
+            "--include-suppressed",
+            "--lock-timeout",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+    let records: Vec<_> = report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["rule"].as_str().unwrap(),
+                f["directive"]["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        records,
+        [
+            ("postgres-generated-column-predicates", 1),
+            ("postgres-unparseable-sql", 2),
+        ]
+    );
+}

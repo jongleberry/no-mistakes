@@ -2,8 +2,10 @@
 use super::analyze::Context;
 use super::host::{TransactionFileFacts, TransactionRuleHost};
 use super::receivers::FileEnv;
-use no_mistakes_ts_facts::extract::{ImportedBinding, ImportedBindingKind, ValueExpression};
-use no_mistakes_ts_facts::fx::FxHashMap;
+use no_mistakes_ts_facts::extract::{
+    ImportedBinding, ImportedBindingKind, ValueExpression, ValueType,
+};
+use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
 #[path = "reexports_local.rs"]
@@ -11,7 +13,7 @@ mod local;
 #[path = "reexports_reach.rs"]
 mod reach;
 
-pub(super) use reach::{binding_reaches_module, publisher_typed_params, reaches_module};
+pub(super) use reach::{binding_reaches_module, configured_files, reaches_module, unrelated_star};
 
 pub(super) enum ResolvedApi {
     Target(String, String),
@@ -161,4 +163,26 @@ pub(super) fn resolve_imported_expr<H: TransactionRuleHost>(
     resolve_binding_api(env.ctx, env.file, binding, suffix.as_deref(), |m, e| {
         env.ctx.targets.publishers.contains(&(m, e))
     })
+}
+
+pub(super) fn publisher_typed_params<'a, H: TransactionRuleHost>(
+    ctx: &Context<'_, H>,
+    file: &Path,
+    file_facts: TransactionFileFacts<'a>,
+) -> FxHashSet<(usize, &'a str)> {
+    file_facts
+        .value_flow
+        .parameters
+        .iter()
+        .filter(|p| {
+            matches!(&p.type_reference, Some(ValueType::Reference(name)) if {
+                let root = name.split_once('.').map_or(name.as_str(), |(root, _)| root);
+                file_facts.imported_bindings.iter().any(|b| {
+                    b.local == root
+                        && binding_reaches_module(ctx, file, b, &ctx.targets.publisher_modules)
+                })
+            })
+        })
+        .map(|p| (p.scope, p.name.as_str()))
+        .collect()
 }

@@ -19,16 +19,8 @@ pub(super) fn apply<'a>(
     event: &'a Event,
 ) -> Option<RuleFinding> {
     match event {
-        // Equal-key checks resolve each creation against schema replay.
-        // Changing the namespace does not drop an existing index.
-        Event::SearchPath { .. } if matches!(analysis, FileAnalysis::Projected) => {}
         Event::SearchPath { default, local, .. } => {
-            session.clear_definitions();
-            if !analysis.permits(true) {
-                session.search_path.invalidate();
-            } else {
-                session.search_path.set(*default, *local);
-            }
+            change_search_path(session, analysis, *default, *local);
         }
         Event::TransactionStart => session.begin(),
         Event::TransactionEnd { chain, rolled_back } => session.end(*chain, *rolled_back),
@@ -141,6 +133,25 @@ pub(super) fn apply<'a>(
         }
     }
     None
+}
+
+fn change_search_path(
+    session: &mut Session<'_>,
+    analysis: &FileAnalysis,
+    default: bool,
+    local: bool,
+) {
+    // Equal-key checks resolve each creation against schema replay.
+    // Changing the namespace does not drop an existing index.
+    if matches!(analysis, FileAnalysis::Projected) {
+        return;
+    }
+    session.clear_definitions();
+    if analysis.permits(true) {
+        session.search_path.set(default, local);
+    } else {
+        session.search_path.invalidate();
+    }
 }
 
 fn create_constraint_index<'a>(

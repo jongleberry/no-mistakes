@@ -24,6 +24,28 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "route_group": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/task.ts",
+          "import": "routes.json",
+          "line": 1,
+          "message": "Required lint rule `no-var` is unproven: an override setting this rule uses unsupported file glob `app/(marketing)/**` in routes.json. Use a supported glob or move the rule outside this override.",
+          "rule": "lint-rule-enforcement",
+          "sourceLine": "export const ready = true",
+          "target": "no-var"
+        }
+      ],
+      "warnings": []
+    }
+  },
   "unrelated": {
     "exitCode": 0,
     "report": {
@@ -49,7 +71,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "file": "src/task.ts",
           "import": ".oxlintrc.json",
           "line": 1,
-          "message": "Required lint rule `no-var` is unproven: an override setting this rule uses an unsupported file glob. Rewrite it in .oxlintrc.json as separate supported globs such as [\"*.js\", \"*.ts\"].",
+          "message": "Required lint rule `no-var` is unproven: an override setting this rule uses unsupported file glob `*.{js,ts}` in .oxlintrc.json. Split the alternatives into separate supported globs such as [\"*.js\", \"*.ts\"].",
           "rule": "lint-rule-enforcement",
           "sourceLine": "export const ready = true",
           "target": "no-var"

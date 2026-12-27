@@ -136,6 +136,7 @@ fn oxlint_override_exclusions_leave_unrelated_rules_proven() {
                 glob.clone(),
                 glob.join(".no-mistakes.yml"),
             ),
+            ("route_group", glob.clone(), glob.join("routes.yml")),
             ("affected", root.clone(), root.join("affected.yml")),
         ],
         &[],

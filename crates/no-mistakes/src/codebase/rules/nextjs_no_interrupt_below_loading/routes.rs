@@ -19,7 +19,10 @@ pub(super) fn boundary<'a>(
         "layout" => parent.parent()?,
         _ => return None,
     };
-    let app = apps.iter().find(|dir| parent.starts_with(dir))?;
+    let app = apps
+        .iter()
+        .filter(|dir| parent.starts_with(dir))
+        .max_by_key(|dir| dir.as_os_str().len())?;
     if no_mistakes_playwright::routes::private_app_folder(parent.strip_prefix(app).ok()?) {
         return None;
     }

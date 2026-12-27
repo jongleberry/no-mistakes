@@ -1,6 +1,6 @@
 from fastapi import FastAPI as Server
 
-app = Server()
+app: Server = Server()
 
 
 @app.patch("/items/{id}")

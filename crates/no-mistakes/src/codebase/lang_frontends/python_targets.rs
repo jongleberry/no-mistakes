@@ -82,6 +82,18 @@ impl Reader<'_> {
         }
     }
 
+    fn router_targets<'s>(&self, stmt: &'s Stmt) -> Option<&'s [Expr]> {
+        let (value, targets) = match stmt {
+            Stmt::Assign(assign) => (assign.value.as_ref(), assign.targets.as_slice()),
+            Stmt::AnnAssign(assign) => (
+                assign.value.as_deref()?,
+                std::slice::from_ref(assign.target.as_ref()),
+            ),
+            _ => return None,
+        };
+        self.router(value).then_some(targets)
+    }
+
     fn router(&self, value: &Expr) -> bool {
         let Expr::Call(call) = value else {
             return false;

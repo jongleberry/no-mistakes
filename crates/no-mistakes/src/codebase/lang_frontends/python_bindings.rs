@@ -103,15 +103,16 @@ impl<'a> Visitor<'a> for Reader<'a> {
         if self.writes_exports() {
             self.file.exports.statement(stmt);
         }
-        match stmt {
-            Stmt::Assign(assign) if self.router(&assign.value) => {
-                walk_stmt(self, stmt);
-                for target in &assign.targets {
-                    if let Expr::Name(name) = target {
-                        self.bind(name.id.as_str(), Some("<router>".into()));
-                    }
+        if let Some(targets) = self.router_targets(stmt) {
+            walk_stmt(self, stmt);
+            for target in targets {
+                if let Expr::Name(name) = target {
+                    self.bind(name.id.as_str(), Some("<router>".into()));
                 }
             }
+            return;
+        }
+        match stmt {
             Stmt::Return(_) => {
                 walk_stmt(self, stmt);
                 if self.scopes.last().is_some_and(|scope| scope.executing) {

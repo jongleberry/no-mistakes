@@ -43,3 +43,7 @@ export function own() { return sql`SELECT id FROM members LIMIT ${OWN} OFFSET ${
 
 import { FROM_METHOD } from "./choices.mts";
 export function viaMethod() { return sql`SELECT id FROM members ${FROM_METHOD.lock}`; }
+
+import { IDENTITY, UNWRAPPED } from "./choices.mts";
+export function identityLock() { return sql`SELECT id FROM members ${IDENTITY.lock}`; }
+export function unwrappedLock() { return sql`SELECT id FROM members ${UNWRAPPED.lock}`; }

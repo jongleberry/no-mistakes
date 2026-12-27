@@ -50,7 +50,7 @@ impl Search<'_> {
             while let Binding::Property(parent, _) = root {
                 root = parent;
             }
-            if self.facts.imported.contains(root) {
+            if self.facts.imported.contains(root) || self.facts.parameters.contains(root) {
                 return None;
             }
             if self.check(source, descendants)? {

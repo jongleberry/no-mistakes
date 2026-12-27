@@ -74,3 +74,9 @@ export const OWN = inherited.page;
 const methods = { make };
 const byMethod = { sibling: sql`FOR SHARE`, choice: methods.make() };
 export const FROM_METHOD = byMethod.choice;
+
+function identity(value) { return value; }
+const unwrap = ({ value }) => value;
+const byArgument = { sibling: sql`FOR SHARE`, choice: identity(clauses), nested: unwrap({ value: clauses }) };
+export const IDENTITY = byArgument.choice;
+export const UNWRAPPED = byArgument.nested;

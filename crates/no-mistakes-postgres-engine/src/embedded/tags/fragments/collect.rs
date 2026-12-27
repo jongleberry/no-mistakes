@@ -107,6 +107,11 @@ impl Collector<'_> {
 }
 
 impl<'a> Visit<'a> for Collector<'_> {
+    fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
+        self.record_parameters(params);
+        walk::walk_formal_parameters(self, params);
+    }
+
     fn visit_formal_parameter(&mut self, parameter: &FormalParameter<'a>) {
         if let (BindingPattern::BindingIdentifier(ident), Some(annotation)) =
             (&parameter.pattern, &parameter.type_annotation)

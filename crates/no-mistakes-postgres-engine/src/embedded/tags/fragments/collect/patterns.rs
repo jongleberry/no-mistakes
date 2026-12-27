@@ -3,6 +3,20 @@ use super::{Binding, BindingPattern, Collector};
 use no_mistakes_ts_facts::ast::{for_each_bound_identifier, property_key_name};
 
 impl Collector<'_> {
+    pub(super) fn record_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'_>) {
+        let patterns = params
+            .items
+            .iter()
+            .map(|param| &param.pattern)
+            .chain(params.rest.iter().map(|rest| &rest.rest.argument));
+        for pattern in patterns {
+            for_each_bound_identifier(pattern, &mut |id| {
+                let binding = self.bindings.declaration(id.span.start);
+                self.bindings.parameters.insert(binding);
+            });
+        }
+    }
+
     pub(super) fn project(&mut self, pattern: &BindingPattern<'_>, source: Binding) {
         match pattern {
             BindingPattern::BindingIdentifier(id) => {

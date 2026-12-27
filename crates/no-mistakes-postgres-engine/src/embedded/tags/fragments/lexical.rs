@@ -78,6 +78,8 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.
     pub(super) plain: FxHashSet<Binding>,
+    /// A parameter in a returned expression needs the caller's actual argument.
+    pub(super) parameters: FxHashSet<Binding>,
     /// Imported names. What they hold is not known.
     pub(super) imported: FxHashSet<Binding>,
 }

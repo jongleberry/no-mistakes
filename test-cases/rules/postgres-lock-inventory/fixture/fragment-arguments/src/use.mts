@@ -74,3 +74,9 @@ import { viaMethod } from "./helpers.mts";
 export async function methodResult() {
   await query(viaMethod()); // GAP
 }
+
+import { identityLock, unwrappedLock } from "./helpers.mts";
+export async function returnedArguments() {
+  await query(identityLock()); // GAP
+  await query(unwrappedLock()); // GAP
+}

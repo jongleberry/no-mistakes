@@ -25,9 +25,12 @@ pub(super) struct LiteralObjects {
     pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
-    /// `(copy, source)` pairs for `const copy = source`: one object behind
-    /// both names, so a mutation through either reaches every alias.
-    pub(in crate::embedded::walk) holder_aliases: Vec<(String, String)>,
+    /// `(depth, copy, source)` triples for `const copy = source`: one object
+    /// behind both names, so a mutation through either reaches every alias.
+    /// The depth is the deeper binding's scope index: an edge dies when that
+    /// scope pops, so a copy inside one function never chains a same-named
+    /// binding in a sibling into its mutation component.
+    pub(in crate::embedded::walk) holder_aliases: Vec<(usize, String, String)>,
     /// `let` bindings a holder is recorded for: rebindable, so a read inside
     /// a nested function cannot know which replacement the invocation sees.
     pub(in crate::embedded::walk) mutable_holders: HashSet<String>,
@@ -56,6 +59,7 @@ impl LiteralObjects {
         self.text_consts.pop(); self.held.pop();
         self.fragment_consts.pop();
         self.holders.pop();
+        self.holder_aliases.retain(|(depth, ..)| *depth < self.holders.len());
     }
     fn object<'a>(&'a self, scopes: &'a [HashMap<String, BindingState>], name: &str) -> Option<&'a Members> {
         for (frame, scope) in self.frames.iter().zip(scopes).rev() {

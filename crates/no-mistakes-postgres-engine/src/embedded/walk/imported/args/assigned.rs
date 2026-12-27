@@ -39,8 +39,7 @@ pub(in crate::embedded::walk) fn merge_assigned(
         {
             visitor
                 .literal_objects
-                .holder_aliases
-                .push((name.to_string(), source.name.to_string()));
+                .push_holder_alias(&visitor.scopes, name, source.name.as_str());
         }
     }
     // Outer `None` cannot be judged at all; inner `None` is a value the

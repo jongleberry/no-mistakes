@@ -27,7 +27,7 @@ impl Assigned {
             .and_then(super::targets::target_member)
         {
             let mut roots = Vec::new();
-            super::targets::write_root_names(member.object(), &mut roots);
+            super::root_names::write_root_names(member.object(), &mut roots);
             let mut shared = Vec::new();
             collect_shared(&assign.right, &mut shared);
             for root in roots {
@@ -48,10 +48,9 @@ impl Assigned {
         if !note_target_literal_shares(self, &assign.left, unwrap_ts_wrappers(&assign.right))
             && !matches!(unwrap_ts_wrappers(&assign.right), Expression::Identifier(_))
         {
-            // Whatever else the right side evaluates to — a member
-            // selection, a call — every name the target rebinds may hold
-            // what its shared sources hold, exactly as the declaration
-            // form's fallback answers.
+            // Whatever else the right side evaluates to, every name the
+            // target rebinds may hold what its shared sources hold, exactly
+            // as the declaration form's fallback answers.
             let mut shared = Vec::new();
             collect_shared(&assign.right, &mut shared);
             share_target_names(self, &assign.left, &shared);
@@ -89,7 +88,7 @@ fn note_target_literal_shares(
 }
 
 /// The target a position writes, through any default layer.
-fn target_through_default<'t>(
+pub(super) fn target_through_default<'t>(
     target: &'t AssignmentTargetMaybeDefault<'t>,
 ) -> Option<&'t AssignmentTarget<'t>> {
     match target {
@@ -173,6 +172,7 @@ pub(super) fn share_target_names(
             }
         },
     );
+    super::member_targets::note_member_target_shares(scan, target, shared);
 }
 
 fn note_array_target_shares(

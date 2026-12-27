@@ -9,7 +9,9 @@ mod assignment_shares;
 mod escapes;
 mod facade;
 mod iterable_shares;
+mod member_targets;
 mod pattern_shares;
+mod root_names;
 mod shares;
 mod target_defaults;
 mod targets;
@@ -130,7 +132,7 @@ impl Assigned {
 
     pub(super) fn note_member_write_root(&mut self, expression: &oxc_ast::ast::Expression<'_>) {
         let mut roots = Vec::new();
-        targets::write_root_names(expression, &mut roots);
+        root_names::write_root_names(expression, &mut roots);
         for root in roots {
             self.pending_mutations.push((self.current, root));
         }

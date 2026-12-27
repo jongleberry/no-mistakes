@@ -10,7 +10,7 @@ impl Assigned {
     /// through the call exactly as `options` itself does.
     fn argument_roots(expression: &Expression<'_>) -> Vec<String> {
         let mut roots = Vec::new();
-        super::targets::write_root_names(expression, &mut roots);
+        super::root_names::write_root_names(expression, &mut roots);
         super::shares::collect_shared(expression, &mut roots);
         roots.sort();
         roots.dedup();

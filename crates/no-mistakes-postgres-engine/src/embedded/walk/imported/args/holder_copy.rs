@@ -42,8 +42,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
         if !visitor.imported_names.contains(source.name.as_str()) {
             visitor
                 .literal_objects
-                .holder_aliases
-                .push((name.to_string(), source.name.to_string()));
+                .push_holder_alias(&visitor.scopes, name, source.name.as_str());
         }
     }
     // A container stores the one object behind each bare identifier in it,
@@ -62,8 +61,7 @@ pub(in crate::embedded::walk) fn note_var_holder(
             visitor.literal_objects.read_spans.push(source.span.start);
             visitor
                 .literal_objects
-                .holder_aliases
-                .push((name.to_string(), source.name.to_string()));
+                .push_holder_alias(&visitor.scopes, name, source.name.as_str());
         }
     };
     for_each_shared_source(init, &mut shared);

@@ -5,6 +5,25 @@ use super::{BindingState, HashMap, LiteralObjects};
 use crate::embedded::helpers::SiteArg;
 
 impl LiteralObjects {
+    /// One alias edge, owned by the deeper of the two bindings' scopes so it
+    /// dies when that scope pops instead of chaining same-named bindings in
+    /// sibling functions into one mutation component.
+    pub(in crate::embedded::walk) fn push_holder_alias(
+        &mut self,
+        scopes: &[HashMap<String, BindingState>],
+        copy: &str,
+        source: &str,
+    ) {
+        let depth_of = |name: &str| {
+            scopes
+                .iter()
+                .rposition(|scope| scope.contains_key(name))
+                .unwrap_or(scopes.len() - 1)
+        };
+        let depth = depth_of(copy).max(depth_of(source));
+        self.holder_aliases
+            .push((depth, copy.to_string(), source.to_string()));
+    }
     pub(in crate::embedded::walk) fn poison_holder(
         &mut self,
         scopes: &[HashMap<String, BindingState>],
@@ -19,7 +38,7 @@ impl LiteralObjects {
         while at < tainted.len() {
             let current = tainted[at].clone();
             at += 1;
-            for (copy, source) in aliases.iter().cloned() {
+            for (_, copy, source) in aliases.iter().cloned() {
                 let other = if copy == current {
                     source
                 } else if source == current {

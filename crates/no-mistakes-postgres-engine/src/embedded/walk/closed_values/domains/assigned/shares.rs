@@ -68,11 +68,21 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
         }
         // A plain assignment evaluates to its right side: `copy = options`
         // passes the object behind `options` exactly as `options` itself
-        // does.
-        Expression::AssignmentExpression(assign)
-            if assign.operator == oxc_ast::ast::AssignmentOperator::Assign =>
-        {
-            collect_shared(&assign.right, out);
+        // does. A logical one evaluates to either side — `copy ||= options`
+        // is the object behind `copy` when it holds one and the object
+        // behind `options` when it does not — so both join.
+        Expression::AssignmentExpression(assign) => {
+            use oxc_ast::ast::AssignmentOperator as Operator;
+            let logical = matches!(
+                assign.operator,
+                Operator::LogicalAnd | Operator::LogicalOr | Operator::LogicalNullish
+            );
+            if logical {
+                super::root_names::target_root_names(&assign.left, out);
+            }
+            if logical || assign.operator == Operator::Assign {
+                collect_shared(&assign.right, out);
+            }
         }
         _ => {}
     }

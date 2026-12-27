@@ -78,43 +78,7 @@ impl Assigned {
     }
 }
 
-use super::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
-
-/// The root identifier a write through `expression` reaches, behind any
-/// member chain and TS wrapping.
-pub(super) fn write_root_names(expression: &Expression<'_>, out: &mut Vec<String>) {
-    match unwrap_ts_wrappers(expression) {
-        Expression::Identifier(id) => out.push(id.name.to_string()),
-        Expression::StaticMemberExpression(member) => write_root_names(&member.object, out),
-        Expression::ComputedMemberExpression(member) => write_root_names(&member.object, out),
-        // A sequence evaluates to its final operand, so that operand alone
-        // is what the expression passes. A conditional or logical selection
-        // evaluates to either arm, so a write through it may target what
-        // either one holds.
-        Expression::SequenceExpression(sequence) => {
-            if let Some(last) = sequence.expressions.last() {
-                write_root_names(last, out);
-            }
-        }
-        Expression::ConditionalExpression(conditional) => {
-            write_root_names(&conditional.consequent, out);
-            write_root_names(&conditional.alternate, out);
-        }
-        Expression::LogicalExpression(logical) => {
-            write_root_names(&logical.left, out);
-            write_root_names(&logical.right, out);
-        }
-        // A plain assignment evaluates to its right side, so a write through
-        // its result targets what the right side holds.
-        Expression::AssignmentExpression(assign)
-            if assign.operator == oxc_ast::ast::AssignmentOperator::Assign =>
-        {
-            write_root_names(&assign.right, out);
-        }
-        _ => {}
-    }
-}
 
 impl Assigned {
     /// A for-in or for-of loop target writes exactly as the assignment it

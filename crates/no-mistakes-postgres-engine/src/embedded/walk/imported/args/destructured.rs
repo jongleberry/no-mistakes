@@ -135,10 +135,11 @@ pub(in crate::embedded::walk) fn note_destructured(
                                     .holder(&visitor.scopes, source.name.as_str())
                                     .is_some()
                             {
-                                visitor
-                                    .literal_objects
-                                    .holder_aliases
-                                    .push((local.name.to_string(), source.name.to_string()));
+                                visitor.literal_objects.push_holder_alias(
+                                    &visitor.scopes,
+                                    local.name.as_str(),
+                                    source.name.as_str(),
+                                );
                             }
                         });
                     }

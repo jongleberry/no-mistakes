@@ -17,13 +17,17 @@ use std::collections::HashSet;
 /// few positions are ever destructured.
 pub(super) struct KeyedIndex {
     direct: FxHashMap<String, (usize, Vec<String>)>,
-    positional: Vec<Vec<String>>,
+    /// Only positions that actually carry spread or unresolved-computed
+    /// sources, in increasing order: keyed lookups binary-seek into the
+    /// relevant suffix instead of walking every empty position after
+    /// their direct property.
+    overrides: Vec<(usize, Vec<String>)>,
 }
 
 impl KeyedIndex {
     pub(super) fn build(object: &ObjectExpression<'_>) -> Self {
         let mut direct: FxHashMap<String, (usize, Vec<String>)> = FxHashMap::default();
-        let mut positional: Vec<Vec<String>> = Vec::with_capacity(object.properties.len());
+        let mut overrides: Vec<(usize, Vec<String>)> = Vec::new();
         for (pos, candidate) in object.properties.iter().enumerate() {
             let mut override_sources = Vec::new();
             match candidate {
@@ -42,9 +46,11 @@ impl KeyedIndex {
                 }
                 Property::MethodProperty(_) => {}
             }
-            positional.push(override_sources);
+            if !override_sources.is_empty() {
+                overrides.push((pos, override_sources));
+            }
         }
-        Self { direct, positional }
+        Self { direct, overrides }
     }
 
     /// Everything a keyed position may hold: the last direct property's
@@ -64,7 +70,8 @@ impl KeyedIndex {
             }
             None => 0,
         };
-        for sources in self.positional.iter().skip(after) {
+        let start = self.overrides.partition_point(|(pos, _)| *pos < after);
+        for (_, sources) in &self.overrides[start..] {
             for source in sources {
                 if seen.insert(source.as_str()) {
                     shared.push(source.clone());

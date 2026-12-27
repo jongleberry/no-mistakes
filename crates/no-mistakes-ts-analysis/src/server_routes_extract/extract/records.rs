@@ -42,16 +42,19 @@ impl ServerRouteVisitor<'_> {
             return;
         };
         let framework = self.framework_for(&binding);
-        // Express settings and key lookups have no handler. Chained routes
-        // and Hono registrations have already been handled above.
-        if self.const_strings.is_search_params(&binding)
-            || (method == "get"
-                && call.arguments.len() == 1
-                && matches!(framework, Framework::Express | Framework::Heuristic))
-        {
+        if self.const_strings.is_search_params(&binding) {
             return;
         }
         let mut paths = self.route_args(&call.arguments, framework == Framework::KoaRouter);
+        // A saved app.route(path) takes a handler alone. Its path comes
+        // from the binding, whereas a lookup supplies the key directly.
+        if method == "get"
+            && call.arguments.len() == 1
+            && !paths.is_empty()
+            && matches!(framework, Framework::Express | Framework::Heuristic)
+        {
+            return;
+        }
         if paths.is_empty()
             && self
                 .facts

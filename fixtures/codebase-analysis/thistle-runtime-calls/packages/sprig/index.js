@@ -28,3 +28,8 @@ export function launch() { delegate(); }
 function deliver(cb) { return cb(); }
 export function share(cb) { return deliver(cb); }
 function never() { deliver(scanUnused); }
+import { sweep } from "../../sweep";
+function send(cb) { return cb(); }
+export function pipe(cb) { return send(cb); }
+export function begin() { return send(sweep); }
+function inactive() { pipe(sweep); }

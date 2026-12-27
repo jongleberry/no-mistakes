@@ -63,7 +63,7 @@ impl TestRuntimeEdges {
         else {
             return;
         };
-        for call in callbacks {
+        for call in &callbacks.calls {
             let Some(indices) = graph.call_sites_by_file.get(&call.file) else {
                 continue;
             };
@@ -88,8 +88,9 @@ impl TestRuntimeEdges {
             let original = &graph.resolved_call_sites[index];
             if original.target_node.is_some() {
                 // A caller in any module can independently supply the original callback.
-                for (caller, kind) in graph.edges.reverse_neighbors(target).into_iter().flatten() {
-                    if *kind == EdgeKind::Call {
+                let owner = site_source_node(original);
+                for (caller, kind) in graph.edges.reverse_neighbors(&owner).into_iter().flatten() {
+                    if *kind == EdgeKind::Call && !callbacks.owners.contains(caller) {
                         pending.push(RuntimeCallback {
                             caller: caller.clone(),
                             index,
@@ -106,4 +107,11 @@ struct RuntimeCallback {
     caller: NodeId,
     index: usize,
     targets: Vec<ResolvedCallSite>,
+}
+
+// Callers inside the projected body already have occurrence-specific inputs.
+// Only an independent caller can keep a superseded canonical contribution.
+struct RuntimeBodyCallbacks {
+    owners: std::sync::Arc<FxHashSet<NodeId>>,
+    calls: Vec<ResolvedCallSite>,
 }

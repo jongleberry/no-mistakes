@@ -8,7 +8,7 @@ pub(super) fn runtime_callbacks(
     indexes: &CallableResolutionIndexes,
     pass: &CallPass,
     requests: Vec<(&ResolvedCallSite, NodeId)>,
-    mut record: impl FnMut(&ResolvedCallSite, NodeId, Vec<ResolvedCallSite>),
+    mut record: impl FnMut(&ResolvedCallSite, NodeId, super::RuntimeBodyCallbacks),
 ) {
     let mut incoming =
         refine::incoming_inputs(&pass.sites, &pass.constructor_routes, indexes, facts);
@@ -128,6 +128,7 @@ pub(super) fn runtime_callbacks(
         for (owner, local) in helpers {
             restore.push((owner.clone(), incoming.insert(owner, local)));
         }
+        let owners = std::sync::Arc::new(seen.into_iter().cloned().collect::<FxHashSet<_>>());
         for (site, target) in occurrences {
             incoming.insert(
                 key.clone(),
@@ -137,12 +138,21 @@ pub(super) fn runtime_callbacks(
             let mut callbacks = Vec::new();
             for &call in &candidates {
                 let (projected, _) = project(call, &incoming, &cache, true);
-                if projected.target_nodes().next().is_some() && projected.target != call.target {
+                if projected.target_nodes().next().is_some() {
                     callbacks.push(projected);
                 }
             }
             if !callbacks.is_empty() {
-                record(site, target.clone(), callbacks);
+                // Equal targets also contribute when another active call
+                // replaces the same helper occurrence with a different target.
+                record(
+                    site,
+                    target.clone(),
+                    super::RuntimeBodyCallbacks {
+                        owners: owners.clone(),
+                        calls: callbacks,
+                    },
+                );
             }
         }
         for (owner, previous) in restore {

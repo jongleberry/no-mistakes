@@ -20,3 +20,5 @@ export function start() {}
 export function across(cb) { return cb(); }
 export function launch() {}
 export function share(cb) { return cb(); }
+export function pipe(cb) { return cb(); }
+export function begin() {}

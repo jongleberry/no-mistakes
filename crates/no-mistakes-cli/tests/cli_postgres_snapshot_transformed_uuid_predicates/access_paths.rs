@@ -19,6 +19,8 @@ fn postgres_uuid_access_outer_grouped_check_json_snapshot() {
 fn postgres_uuid_access_paths_check_json_snapshot() {
     let rule = "postgres-no-transformed-uuid-predicates";
     for shape in [
+        "reef",
+        "reef-controls",
         "expression-pass",
         "expression-positive",
         "expression-parentheses-pass",

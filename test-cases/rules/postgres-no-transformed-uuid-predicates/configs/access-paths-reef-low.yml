@@ -1,0 +1,12 @@
+version: 2
+effort: low
+rules:
+  - rule: postgres-no-transformed-uuid-predicates
+    scope: repository
+    include: [access-paths/reef.sql, access-paths/reef.json]
+    options:
+      schemaCatalogPath: access-paths/reef.json
+      sqlInclude: ["access-paths/*.sql"]
+      importSpecifier: db
+      executorNames: [query]
+      unanalyzableSql: advise

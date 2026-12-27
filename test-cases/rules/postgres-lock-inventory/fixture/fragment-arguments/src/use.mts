@@ -7,3 +7,11 @@ export async function argumentsAndHolders() {
   await query(local(aliased)); // GAP
   await query(local(holder.aliased)); // GAP
 }
+
+import { choice, logical, inline, plain } from "./helpers.mts";
+export async function branches() {
+  await query(choice()); // GAP
+  await query(logical()); // GAP
+  await query(inline()); // GAP
+  await query(plain()); // CLEAN
+}

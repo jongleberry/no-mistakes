@@ -140,3 +140,15 @@ pub(in crate::embedded::walk) fn const_holder(
         _ => None,
     }
 }
+
+/// Only a closed holder establishes which value the property selects.
+pub(super) fn selected(object: SiteArg, name: &str) -> Option<SiteArg> {
+    let SiteArg::Object(fields) = object else {
+        return None;
+    };
+    fields
+        .into_iter()
+        .rev()
+        .find(|(key, _)| key == name)
+        .map(|(_, arg)| arg)
+}

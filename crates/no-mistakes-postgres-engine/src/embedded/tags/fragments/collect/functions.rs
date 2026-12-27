@@ -4,8 +4,47 @@ use crate::embedded::tags::fragments::lexical::may_be_replaced;
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, Function, ObjectExpression, ObjectPropertyKind};
+use oxc_span::GetSpan;
 
 impl Collector<'_> {
+    // Exact fragment dependencies alone cannot describe an object that
+    // contains a fragment. Retain every possible holder of the result.
+    pub(super) fn record_sources(&mut self, key: &Key, init: &Expression<'_>) {
+        match unwrap_ts_wrappers(init) {
+            Expression::ConditionalExpression(choice) => {
+                self.record_sources(key, &choice.consequent);
+                self.record_sources(key, &choice.alternate);
+            }
+            Expression::LogicalExpression(choice) => {
+                self.record_sources(key, &choice.left);
+                self.record_sources(key, &choice.right);
+            }
+            Expression::SequenceExpression(sequence) => {
+                if let Some(last) = sequence.expressions.last() {
+                    self.record_sources(key, last);
+                }
+            }
+            value => {
+                let source = match value {
+                    Expression::ObjectExpression(object) => {
+                        let source = (false, Binding::Literal(object.span().start));
+                        self.record_properties(&source, object, false);
+                        source
+                    }
+                    _ => {
+                        let Some(read) = Read::of(value) else { return };
+                        self.bindings.key(&read)
+                    }
+                };
+                self.bindings
+                    .aliases
+                    .entry(key.clone())
+                    .or_default()
+                    .push(source);
+            }
+        }
+    }
+
     /// Each property of an object literal as a binding of its own. An imported
     /// name that a later spread may replace counts as a fragment where a tag may
     /// write it into the text, because what it holds is not known.
@@ -21,7 +60,7 @@ impl Collector<'_> {
                 if let ObjectPropertyKind::SpreadProperty(spread) = property {
                     let source = match unwrap_ts_wrappers(&spread.argument) {
                         Expression::ObjectExpression(inner) => {
-                            let source = (false, Binding::Spread(spread.span.start));
+                            let source = (false, Binding::Literal(inner.span().start));
                             self.record_properties(&source, inner, false);
                             Some(source)
                         }

@@ -13,7 +13,7 @@ pub(in crate::embedded) use read::Read;
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Binding {
     Local(u32),
-    Spread(u32),
+    Literal(u32),
     Unresolved(String),
     /// A property of the object literal that a binding was given.
     Property(Box<Binding>, String),

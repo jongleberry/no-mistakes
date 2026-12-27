@@ -60,14 +60,7 @@ impl Collector<'_> {
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             return self.record_properties(&key, object, false);
         }
-        if let Some(read) = Read::of(init) {
-            let source = self.bindings.key(&read);
-            self.bindings
-                .aliases
-                .entry(key.clone())
-                .or_default()
-                .push(source);
-        }
+        self.record_sources(&key, init);
         let mut dependencies = Vec::new();
         // Shadowing is intentionally unknown in this file-wide projection.
         let direct = yields_fragment(init, &mut |_| false, self.tags, &mut |read| {

@@ -160,16 +160,8 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         }
         Expression::StaticMemberExpression(member) => {
             let object = value(visitor, &member.object, false)?;
-            if let SiteArg::Object(fields) = object {
-                if let Some((_, arg)) = fields
-                    .into_iter()
-                    .rev()
-                    .find(|(key, _)| key == member.property.name.as_str())
-                {
-                    return Some(arg);
-                }
-            }
-            scalar(visitor, expression)?
+            return holders::selected(object, member.property.name.as_str())
+                .or_else(|| scalar(visitor, expression));
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
         Expression::ArrayExpression(array) if nested => {

@@ -1,0 +1,91 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "baseline": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
+  "folder": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/decisions.rb",
+          "line": 3,
+          "message": "function `Billing::Plan::self.route` has cyclomatic complexity 24 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def self.route(rows, a, b)",
+          "target": "Billing::Plan::self.route"
+        },
+        {
+          "file": "src/decisions.rb",
+          "line": 41,
+          "message": "function `Billing::Plan::wrap::<closure>#1efb998975f5b113` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "f = ->(x) { x ? 1 : 0 }",
+          "target": "Billing::Plan::wrap::<closure>#1efb998975f5b113"
+        },
+        {
+          "file": "src/decisions.rb",
+          "line": 42,
+          "message": "function `Billing::Plan::wrap::<closure>#3644eee5fae72f62` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "rows.map do |row|",
+          "target": "Billing::Plan::wrap::<closure>#3644eee5fae72f62"
+        },
+        {
+          "file": "src/decisions.rb",
+          "line": 45,
+          "message": "function `Billing::Plan::wrap::<closure>#af3517f4f162e972` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "rows.map { |x| x if x }",
+          "target": "Billing::Plan::wrap::<closure>#af3517f4f162e972"
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "scores": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/branch.rb",
+          "line": 1,
+          "message": "function `classify` has CRAP score 12.00 (complexity 3, 0.0% line coverage), above limit 2; add tests or simplify branching",
+          "rule": "crap",
+          "sourceLine": "def classify(x, y)",
+          "target": "classify"
+        },
+        {
+          "file": "src/branch.rb",
+          "line": 1,
+          "message": "function `classify` has cyclomatic complexity 3 which exceeds threshold 2; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "def classify(x, y)",
+          "target": "classify"
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

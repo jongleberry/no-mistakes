@@ -132,3 +132,25 @@ fn the_problems_behind_some_files_do_not_depend_on_what_was_read_before() {
         .collect::<Vec<_>>();
     assert!(kinds.contains(&InvalidConfig), "{kinds:?}");
 }
+
+#[test]
+fn repeated_owner_queries_reuse_only_unambiguous_selections() {
+    let root = fixture("scan-overlap");
+    let catalog = covering(&root, &[]);
+    let web = root.join("web/src/a.ts");
+    let lib = root.join("lib/src/b.ts");
+    let owner = catalog.silent_selection(&web).unwrap();
+    assert_eq!(
+        catalog.selections.get(&web).map(|entry| *entry),
+        Some(Some(owner))
+    );
+    assert_eq!(catalog.selection(&web), Some(owner));
+
+    // The fallback owner is usable, but the competing aliases still matter.
+    assert!(catalog.silent_selection(&lib).is_some());
+    assert!(!catalog.selections.contains_key(&lib));
+    assert_eq!(
+        read(&catalog, &root, "lib/src/b.ts").1,
+        [(AmbiguousOwnership, String::new())]
+    );
+}

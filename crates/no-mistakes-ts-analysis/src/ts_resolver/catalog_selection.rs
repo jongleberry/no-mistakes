@@ -1,19 +1,6 @@
 type ReportAmbiguity<'a> = &'a dyn Fn(&Path, &[usize]);
 
 impl TsConfigCatalog {
-    /// Catalog order matches `resolver_scope_index_for`.
-    pub fn config_paths(&self) -> Vec<(usize, PathBuf)> {
-        self.configs
-            .iter()
-            .enumerate()
-            .map(|(index, config)| (index, config.path.clone()))
-            .collect()
-    }
-
-    fn verbatim_module_syntax_at(&self, selection: Option<usize>) -> bool {
-        selection.is_some_and(|index| self.configs[index].verbatim_module_syntax)
-    }
-
     fn module_at(&self, selection: Option<usize>) -> Option<&str> {
         selection.and_then(|index| self.configs[index].module.as_deref())
     }
@@ -35,14 +22,31 @@ impl TsConfigCatalog {
             return (!self.configs.is_empty()).then_some(0);
         }
         let importing_file = real_path(importing_file).unwrap_or_else(|| normalize_path(importing_file));
-        let applicable = self.applicable_configs(&importing_file);
+        if let Some(selected) = self.selections.get(&importing_file) {
+            return *selected;
+        }
+        // An ambiguity belongs to the caller's report. A silent ownership
+        // probe must never suppress a later diagnostic for the same path.
+        let reported = std::cell::Cell::new(false);
+        let selected = self.select_uncached(&importing_file, &|file, candidates| {
+            reported.set(true);
+            ambiguous(file, candidates);
+        });
+        if !reported.get() {
+            self.selections.insert(importing_file, selected);
+        }
+        selected
+    }
+
+    fn select_uncached(&self, importing_file: &Path, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
+        let applicable = self.applicable_configs(importing_file);
         let contested = std::cell::RefCell::new(Vec::new());
-        let selected = self.deepest_unique(&importing_file, &applicable, &|_, candidates| {
+        let selected = self.deepest_unique(importing_file, &applicable, &|_, candidates| {
             contested.replace(candidates.to_vec());
         });
         let contested = contested.into_inner();
         match selected {
-            Some(index) if !self.blocked_by_broken_boundary(&importing_file, self.configs[index].matcher.ownership_depth()) => {
+            Some(index) if !self.blocked_by_broken_boundary(importing_file, self.configs[index].matcher.ownership_depth()) => {
                 return Some(index);
             }
             // A broken folder below that owner cuts it off, but not a config
@@ -50,13 +54,13 @@ impl TsConfigCatalog {
             Some(_) if !self.covering_ownership => return None,
             _ => {}
         }
-        let selected = self.nearest_fallback(&importing_file, ambiguous);
+        let selected = self.nearest_fallback(importing_file, ambiguous);
         // Several configs cover the file. When the directory rules still pick
         // one of them, the file has its aliases and nothing is lost.
         let decided = self.covering_ownership
             && selected.is_some_and(|index| contested.contains(&index));
         if !contested.is_empty() && !decided {
-            ambiguous(&importing_file, &contested);
+            ambiguous(importing_file, &contested);
         }
         selected
     }

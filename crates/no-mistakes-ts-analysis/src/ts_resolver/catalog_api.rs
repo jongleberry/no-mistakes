@@ -1,4 +1,18 @@
 impl TsConfigCatalog {
+    /// Catalog order matches `resolver_scope_index_for`.
+    pub fn config_paths(&self) -> Vec<(usize, PathBuf)> {
+        self.configs
+            .iter()
+            .enumerate()
+            .map(|(index, config)| (index, config.path.clone()))
+            .collect()
+    }
+
+    fn verbatim_module_syntax_at(&self, selection: Option<usize>) -> bool {
+        selection.is_some_and(|index| self.configs[index].verbatim_module_syntax)
+    }
+
+
     /// Build an automatic catalog from the caller's already-discovered paths.
     ///
     /// Workspace package-root discovery delegates to `crate::hooks::load_workspace_from_files`
@@ -72,6 +86,7 @@ impl TsConfigCatalog {
             covering_ownership: false,
             build_diagnostics: BTreeSet::new(),
             diagnostics: Mutex::new(BTreeSet::new()),
+            selections: DashMap::default(),
             runtime_diagnostics_gate: Mutex::new(()),
         }
     }

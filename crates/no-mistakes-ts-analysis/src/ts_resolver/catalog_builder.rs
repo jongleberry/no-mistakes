@@ -179,6 +179,7 @@ impl<'a> CatalogBuilder<'a> {
             covering_ownership: self.covering_ownership,
             build_diagnostics: self.diagnostics,
             diagnostics: Mutex::new(BTreeSet::new()),
+            selections: DashMap::default(),
             runtime_diagnostics_gate: Mutex::new(()),
         }
     }

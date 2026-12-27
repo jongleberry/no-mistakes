@@ -73,6 +73,7 @@ pub struct TsConfigCatalog {
     covering_ownership: bool,
     build_diagnostics: BTreeSet<TsConfigDiagnostic>,
     diagnostics: Mutex<BTreeSet<TsConfigDiagnostic>>,
+    selections: DashMap<PathBuf, Option<usize>, rustc_hash::FxBuildHasher>,
     runtime_diagnostics_gate: Mutex<()>,
 }
 

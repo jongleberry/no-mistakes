@@ -67,10 +67,17 @@ impl<'a> ProjectImportResolver<'a> {
 }
 
 impl ImportResolution for ProjectImportResolver<'_> {
+    fn possible_custom_conditions(&self, importer: &Path) -> &[String] {
+        match self {
+            Self::Scoped(resolver) => resolver.possible_custom_conditions(importer),
+            Self::Legacy(_) => &[],
+        }
+    }
+
     fn custom_conditions(&self, importer: &Path) -> &[String] {
         match self {
             Self::Scoped(resolver) => resolver.custom_conditions(importer),
-            Self::Legacy(_) => &[],
+            Self::Legacy(resolver) => resolver.custom_conditions(),
         }
     }
 

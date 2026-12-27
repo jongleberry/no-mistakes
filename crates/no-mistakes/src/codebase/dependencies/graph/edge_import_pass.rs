@@ -55,6 +55,15 @@ fn import_file_pass(
                             workspace,
                             template_index,
                         );
+                        for file in template_index.conditioned_template_targets(
+                            path, prefix, imp.kind, resolver, workspace,
+                        ) {
+                            possible_edges.push((
+                                NodeId::file_in(interner, path),
+                                NodeId::file_in(interner, file),
+                                import_kind_edge(imp.kind),
+                            ));
+                        }
                         template_prefixes.push((prefix.to_owned(), target));
                     }
                 }

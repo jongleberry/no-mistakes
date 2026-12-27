@@ -53,7 +53,9 @@ passed silently:
   `<button>{t("save")}</button>`), other than a component's own `children`.
 - Any component, member tag, or native wrapper element outside `a`, `button`,
   `div`, `em`, `span`, and `strong` (other than `svg` and `math`) inside a
-  tracked button or link (such as `<a href="/items"><Icon /></a>`).
+  tracked button or link (such as `<a href="/items"><Icon /></a>`). A native
+  `<img>` with no JSX children, `children` attribute or spread passes because
+  it cannot contain a nested control.
 - A dynamic `import()` or `require()` call with a non-literal specifier (such as
   a variable or a template literal with substitutions), which cannot be followed
   to check shared components. A template literal without substitutions is read

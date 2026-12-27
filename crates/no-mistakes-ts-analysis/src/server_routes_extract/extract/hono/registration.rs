@@ -84,15 +84,13 @@ impl ServerRouteVisitor<'_> {
                 } else if self.handler_first(args, method) {
                     imported = match args.first() {
                         Some(Argument::Identifier(id)) => {
-                            Some((id.name.as_str(), HonoArgument::Value))
+                            Some((id.name.as_str(), None, HonoArgument::Value))
                         }
                         Some(Argument::CallExpression(factory))
                             if method == "use" && !self.hono_factory(factory) =>
                         {
-                            factory
-                                .callee
-                                .get_identifier_reference()
-                                .map(|id| (id.name.as_str(), HonoArgument::UseCall))
+                            super::use_callee(&factory.callee)
+                                .map(|(name, member)| (name, member, HonoArgument::UseCall))
                         }
                         _ => None,
                     };
@@ -108,7 +106,7 @@ impl ServerRouteVisitor<'_> {
                             imported = factory
                                 .callee
                                 .get_identifier_reference()
-                                .map(|id| (id.name.as_str(), HonoArgument::VerbCall));
+                                .map(|id| (id.name.as_str(), None, HonoArgument::VerbCall));
                         }
                         _ => {
                             app.pending = None;
@@ -127,14 +125,20 @@ impl ServerRouteVisitor<'_> {
         app: &mut App,
         call: &CallExpression<'_>,
         verb: &str,
-        imported: Option<(&str, HonoArgument)>,
+        imported: Option<(&str, Option<&str>, HonoArgument)>,
     ) {
         let Some(prefix) = &app.prefix else { return };
-        if let Some((name, argument)) = imported {
-            if self.hono.value_imports.contains(name) && self.const_strings.is_unbound(name) {
+        if let Some((name, member, argument)) = imported {
+            let imports = if member.is_some() {
+                &self.hono.value_namespaces
+            } else {
+                &self.hono.value_imports
+            };
+            if imports.contains(name) && self.const_strings.is_unbound(name) {
                 let previous = app.pending.replace(self.facts.hono_imports.len());
                 self.facts.hono_imports.push(HonoImport {
                     local: name.to_owned(),
+                    member: member.map(str::to_owned),
                     prefix: prefix.clone(),
                     previous,
                     argument,

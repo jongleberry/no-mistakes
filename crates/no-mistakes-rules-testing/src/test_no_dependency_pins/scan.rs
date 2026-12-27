@@ -28,10 +28,11 @@ pub(super) fn check_source(file: &str, content: &str, opts: &CompiledOptions) ->
         .iter()
         .any(|pattern| pattern.multiline || regex_literals::applies(file, pattern))
     {
-        let jsx_text_ranges = jsx_text_ranges::collect(file, content);
-        let lexical_source = jsx_text_ranges::mask(content, &jsx_text_ranges);
+        let syntax = jsx_text_ranges::collect(file, content);
+        let lexical_source = jsx_text_ranges::mask(content, &syntax.jsx);
         let mut ranges = source_ranges_for_file(file, &lexical_source);
-        ranges.non_code.extend(jsx_text_ranges.iter().copied());
+        ranges.non_code.extend(syntax.jsx);
+        ranges.comments = syntax.comments;
         merge_ranges(&mut ranges.non_code);
         ranges
     } else {
@@ -97,7 +98,12 @@ pub(super) fn check_source(file: &str, content: &str, opts: &CompiledOptions) ->
                 found.push(Found::whole(finding(file, line, pattern, &normalized)));
             }
         } else {
-            scan_lines(file, content, pattern, &mut found);
+            let comments = if regex_literals::applies(file, pattern) {
+                ranges.comments.as_slice()
+            } else {
+                &[]
+            };
+            scan_lines(file, content, pattern, comments, &mut found);
             regex_literals::scan(file, content, pattern, &ranges.regexes, &mut found);
         }
     }

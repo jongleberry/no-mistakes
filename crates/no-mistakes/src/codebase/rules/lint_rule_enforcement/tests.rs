@@ -118,7 +118,10 @@ fn options_leave_only_their_own_rule_unproven() {
     let detail = config
         .level("configs/validation/clean.js", "no-var")
         .shortfall();
-    assert!(detail.unwrap().contains("set with options"), "{detail:?}");
+    assert!(detail
+        .unwrap()
+        .message("no-var", "unsupported-options.json")
+        .contains("set with options"));
 }
 
 #[test]
@@ -269,6 +272,13 @@ fn oxlint_override_exclusions_preserve_the_previous_level() {
     }
     assert!(proven("deep/a.js", "no-proto"));
     assert!(!proven("vendor/a.js", "no-proto"));
-    assert!(!proven("a.ts", "no-eval"));
-    assert!(!proven("a.ts", "no-with"));
+    for id in ["no-eval", "no-with"] {
+        let reason = config
+            .level("configs/validation/a.ts", id)
+            .shortfall()
+            .unwrap();
+        assert!(reason
+            .message(id, "exclusions.json")
+            .contains("unsupported file glob"));
+    }
 }

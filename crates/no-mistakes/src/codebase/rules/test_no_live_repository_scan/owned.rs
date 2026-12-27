@@ -91,7 +91,7 @@ pub(super) struct Owners<'g> {
 impl<'g> Owners<'g> {
     pub(super) fn new(
         graph: &'g DepGraph,
-        scope: &super::reachable::Scope,
+        scope: &'g super::reachable::Scope,
         facts: &dyn TsFactLookup,
         graph_files: &[PathBuf],
         resolution: &Resolution<'_>,
@@ -100,9 +100,13 @@ impl<'g> Owners<'g> {
     ) -> Self {
         let mut callers: FxHashMap<NodeId, Vec<&ResolvedCallSite>> = FxHashMap::default();
         let mut nodes: FxHashMap<PathBuf, FxHashMap<u32, NodeId>> = FxHashMap::default();
-        for site in graph.resolved_call_sites() {
-            for node in std::iter::once(site_source_node(site)).chain(site.target_nodes().cloned())
-            {
+        for (index, site) in graph.resolved_call_sites().iter().enumerate() {
+            for node in std::iter::once(site_source_node(site)).chain(
+                scope
+                    .calls
+                    .callers(index, site)
+                    .map(|(target, _)| target.clone()),
+            ) {
                 if let NodeId::Symbol {
                     file,
                     callable_id: Some(id),
@@ -118,7 +122,7 @@ impl<'g> Owners<'g> {
             if site.invocation == InvocationKind::Call
                 && scope.sources.contains(&site_source_node(site))
             {
-                for target in site.target_nodes() {
+                for (target, site) in scope.calls.callers(index, site) {
                     callers.entry(target.clone()).or_default().push(site);
                 }
             }

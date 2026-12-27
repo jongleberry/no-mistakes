@@ -22,7 +22,13 @@ impl<'a> Visit<'a> for Collector<'_, '_, 'a> {
             return;
         }
         let control = props::classify_control(tag, opening);
-        let reported_opening = self.check_nested(opening.span.start, tag, control, ancestor);
+        // An image with no child source cannot introduce a nested control.
+        // Keep walking its attributes for independent JSX expressions.
+        let childless_image = tag == Some("img")
+            && element.children.is_empty()
+            && matches!(props::children_prop(opening), ChildrenProp::Absent);
+        let reported_opening =
+            !childless_image && self.check_nested(opening.span.start, tag, control, ancestor);
         let used = self.component_use(opening, ancestor);
         let through = props::is_allowed_wrapper(tag)
             .then(|| props::next_ancestor(control, ancestor))

@@ -10,25 +10,13 @@ pub(crate) use argument_scope::{argument_facts_covered, requires_arguments};
 pub use argument_scope::{configure_argument_facts, ArgumentFactScope};
 pub(crate) use shared::{expand_roots, root_options, SharedRoots};
 
-use crate::codebase::dependencies::graph::{NodeId, ResolvedCallSite};
+pub(crate) use crate::codebase::dependencies::graph::site_source_node;
 use crate::codebase::ts_source::facts::TsFileFacts;
 use crate::codebase::ts_source::module_facts::arguments::ArgumentValues;
 use crate::config::v2::NoMistakesConfig;
 
 pub(crate) const FORBIDDEN_CALLS_RULE_ID: &str = "forbidden-calls";
 pub(crate) use no_mistakes_rules_testing::test_no_live_repository_scan::RULE_ID as TEST_NO_LIVE_REPOSITORY_SCAN_RULE_ID;
-
-pub(crate) fn site_source_node(site: &ResolvedCallSite) -> NodeId {
-    site.caller.as_deref().map_or_else(
-        || NodeId::file(&site.file),
-        |symbol| {
-            site.caller_id.map_or_else(
-                || NodeId::symbol(&site.file, symbol),
-                |id| NodeId::callable(&site.file, symbol.to_string(), id),
-            )
-        },
-    )
-}
 
 pub(crate) fn call_argument_values(facts: &TsFileFacts, offset: u32) -> Option<&ArgumentValues> {
     // Recovered syntax and failed semantic ownership cannot prove a predicate.

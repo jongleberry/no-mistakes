@@ -3,12 +3,13 @@
 use super::cases::{helper_statement, Cases};
 use super::{is_test_name, read_frontend_source, SourceStore, Stmt};
 use std::collections::{BTreeMap, BTreeSet};
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
 #[derive(Default)]
 pub(in super::super) struct Bases {
-    modules: OnceLock<BTreeMap<String, Vec<PathBuf>>>,
+    modules: OnceLock<BTreeMap<OsString, Vec<PathBuf>>>,
 }
 
 impl Bases {
@@ -20,20 +21,17 @@ impl Bases {
         module: &str,
     ) -> Option<PathBuf> {
         let modules = self.modules.get_or_init(|| {
-            let mut modules = BTreeMap::<String, Vec<PathBuf>>::new();
+            let mut modules = BTreeMap::<OsString, Vec<PathBuf>>::new();
             for path in sources.inventory().as_paths() {
                 if path.extension().is_some_and(|ext| ext == "py") {
-                    let stem = path.file_stem().unwrap_or_default().to_string_lossy();
-                    modules
-                        .entry(stem.into_owned())
-                        .or_default()
-                        .push(path.clone());
+                    let stem = path.file_stem().unwrap_or_default().to_owned();
+                    modules.entry(stem).or_default().push(path.clone());
                 }
             }
             modules
         });
         let suffix = PathBuf::from_iter(module.split('.')).with_extension("py");
-        let candidates = modules.get(module.rsplit('.').next()?)?;
+        let candidates = modules.get(suffix.file_stem()?)?;
         let mut matching = candidates.iter().filter(|candidate| {
             if level == 0 {
                 candidate.ends_with(&suffix)

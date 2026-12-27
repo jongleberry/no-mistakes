@@ -264,7 +264,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           ]
         }
       ],
-      "warnings": []
+      "warnings": [
+        "postgres-no-transformed-uuid-predicates: options.include [\"quiet/**\"] matches no supported source files. Check the paths and the languages supported by postgres-no-transformed-uuid-predicates."
+      ]
     }
   },
   "other-schema": {

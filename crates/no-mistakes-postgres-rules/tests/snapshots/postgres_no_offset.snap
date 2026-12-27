@@ -373,7 +373,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-offset: include [\"db/views.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-no-offset."
+      ]
     }
   },
   "disabled_next_line": {
@@ -1237,7 +1239,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-offset: include [\"src/query.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-no-offset."
+      ]
     }
   },
   "executor_provenance_fail": {
@@ -2625,7 +2629,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-offset: options.include [\"src/missing.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-no-offset."
+      ]
     }
   },
   "include_query": {
@@ -2921,7 +2927,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-offset: include [\"db/missing.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-no-offset."
+      ]
     }
   },
   "namespace_methods_low": {
@@ -2994,7 +3002,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-offset: include [\"db/missing.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-no-offset."
+      ]
     }
   },
   "shared_declaration": {
@@ -3124,7 +3134,9 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [],
-      "warnings": []
+      "warnings": [
+        "postgres-no-offset: include [\"db/other.sql\"] matches no supported source files. Check the paths and the languages supported by postgres-no-offset."
+      ]
     }
   },
   "sql_suppressions": {

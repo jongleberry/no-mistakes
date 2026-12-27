@@ -17,7 +17,7 @@ impl SharedCheckContext {
         let session = session.scoped_checks();
         session.enable_partial_checks();
         let root = root.to_path_buf();
-        let prepared = no_mistakes::check_runner::prepared::prepare_from_shared(
+        let mut prepared = no_mistakes::check_runner::prepared::prepare_from_shared(
             &root,
             options.config_path,
             options.tsconfig_path,
@@ -129,14 +129,12 @@ impl SharedCheckContext {
             graph_rules_enabled,
             playwright_fact_plan.is_some(),
         )?;
-        let skip_directories = config.filesystem.skip_directories.clone();
-        let views = no_mistakes::check_discovery::discover_check_file_views_from_snapshot(
+        let views = no_mistakes::check_discovery::discover_for_check(
             &root,
-            config,
-            &skip_directories,
+            &mut prepared,
             unique_exports_enabled,
-            prepared.visible_paths.as_ref(),
-        );
+        )?;
+        let config = &prepared.config;
         let sources = prepared.visible_paths.source_store_for(&root);
         fact_demand.include_discovered_files(
             &root,

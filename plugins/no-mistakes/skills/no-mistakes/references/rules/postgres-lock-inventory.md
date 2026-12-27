@@ -1,5 +1,9 @@
 # `postgres-lock-inventory`
 
+The inventory covers SQL files selected by `sqlInclude` and lock sites in
+JavaScript and TypeScript. At maximum effort it also covers Rust calls
+through configured SQLx executors.
+
 For paged reads, keep shared SQL fragments in module-local constants and use
 them only as arguments to `.append()`. Build each page on a fresh SQL tag.
 Keep optional predicates and lock suffixes explicit. Check `unanalyzed` for

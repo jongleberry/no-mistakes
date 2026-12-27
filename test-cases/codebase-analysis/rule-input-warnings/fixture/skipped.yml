@@ -1,0 +1,16 @@
+filesystem:
+  skipDirectories: [src]
+rules:
+  - rule: test-no-skips
+    scope: repository
+    include: ["src/**/*.rs"]
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      importSpecifier: "@example/db"
+  - rule: complexity
+    scope: repository
+    include: ["src/**/*.ts"]
+    options:
+      max: 1

@@ -1,5 +1,9 @@
 # `postgres-lock-reason`
 
+The rule checks lock reasons in SQL files selected by `sqlInclude` and in
+JavaScript and TypeScript. At maximum effort it also checks Rust calls
+through configured SQLx executors.
+
 <!-- cspell:ignore xact -->
 
 ## Setup

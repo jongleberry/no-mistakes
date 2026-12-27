@@ -110,3 +110,6 @@ Object.assign(
   { options: setterOpts },
 );
 test.describe.configure(setterOpts);
+
+const sameImportMode = importedCi ? "parallel" : (importedCi ? "serial" : "parallel");
+test.describe.configure({ mode: sameImportMode });

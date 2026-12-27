@@ -1,5 +1,6 @@
 use super::super::super::super::Collector;
 use super::super::super::member_path::MemberPath;
+use crate::test_module::Runner;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{CallExpression, Expression};
 use oxc_ast::AstKind;
@@ -30,14 +31,18 @@ const READONLY_OBJECT_METHODS: &[&str] = &[
 
 const READONLY_REFLECT_METHODS: &[&str] = &["ownKeys", "isExtensible"];
 
-const CONFIG_FACTORY_NAMES: &[&str] = &[
-    "defineConfig",
-    "defineProject",
-    "mergeConfig",
-    "defineVitestConfig",
-    "defineWorkersConfig",
-    "getViteConfig",
-];
+fn is_readonly_runner_call(runner: Runner, members: &[&str]) -> bool {
+    match (runner, members) {
+        (Runner::Playwright, ["test", ..]) => !matches!(members, ["test", "extend", ..]),
+        (
+            Runner::Playwright | Runner::Jest | Runner::Bun | Runner::Node | Runner::Vitest,
+            ["expect"]
+            | ["test" | "it" | "describe" | "suite" | "before" | "after" | "beforeEach" | "afterEach"
+            | "beforeAll" | "afterAll", ..],
+        ) => true,
+        _ => false,
+    }
+}
 
 pub(in super::super::super) fn is_commonjs_escaped_member(path: &MemberPath<'_>) -> bool {
     !matches!(
@@ -174,11 +179,7 @@ impl<'ast> Collector<'_, 'ast> {
             || self
                 .bindings
                 .call(&call.callee)
-                .is_some_and(|(_, members)| {
-                    !members
-                        .last()
-                        .is_some_and(|name| CONFIG_FACTORY_NAMES.contains(name))
-                })
+                .is_some_and(|(runner, members)| is_readonly_runner_call(runner, &members))
             || self.is_global_readonly_callee(&call.callee, allow_console)
     }
 }

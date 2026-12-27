@@ -17,6 +17,7 @@ fn collect_stats(src: &str) -> (Vec<Location>, usize, usize) {
         bindings: super::bindings::Bindings::new(&parsed.program, &built.semantic, false, true),
         demand: SourceDemand {
             playwright_tests: true,
+            standard_tests: true,
             ..Default::default()
         },
         line_starts: ls,
@@ -87,4 +88,75 @@ fn class_instance_field_initializers_observe_later_const_writes() {
     ] {
         assert_eq!(retry_flags(body), want, "{body}");
     }
+}
+
+fn collect_exported_lists(src: &str) -> crate::test_reliability::ExportedProjectLists {
+    let path = Path::new("vitest.projects.ts");
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, src, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    super::configs::collect_exported_project_lists(src, &parsed.program, &built.semantic)
+}
+
+#[test]
+fn live_esm_imports_are_not_correlated_as_immutable() {
+    let nested = "import { test } from \"@playwright/test\";\nimport { ci, clear } from \"./flags.js\";\nif (ci) { clear(); test.describe.configure({ retries: ci ? 0 : 2, mode: ci ? \"parallel\" : \"serial\" }); }\n";
+    let (locs, _, _) = collect_stats(nested);
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadSerial(..))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+
+    let top = "import { test } from \"@playwright/test\";\nimport { ci } from \"./flags.js\";\ntest.describe.configure({ retries: ci ? 2 : 0 });\n";
+    let (locs, _, _) = collect_stats(top);
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+}
+
+#[test]
+fn jest_replace_property_is_not_treated_as_readonly() {
+    let src = "import { jest } from \"@jest/globals\";\nconst state = { ci: true };\nif (state.ci) { jest.replaceProperty(state, \"ci\", false); jest.retryTimes(state.ci ? 0 : 2); }\n";
+    let (locs, _, _) = collect_stats(src);
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+}
+
+#[test]
+fn exported_project_lists_observe_post_export_const_mutations() {
+    let obj_src = "const opts = { retry: 0 };\nexport default { test: opts };\nopts.retry = 2;\n";
+    let exported_obj = collect_exported_lists(obj_src);
+    let vitest_obj = &exported_obj.projects["default"].vitest;
+    assert!(vitest_obj
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    assert!(!vitest_obj
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+
+    let list_src =
+        "const opts = { retry: 0 };\nexport default [{ test: opts }];\nopts.retry = 2;\n";
+    let exported_list = collect_exported_lists(list_src);
+    let vitest_list = &exported_list.lists["default"].vitest;
+    assert!(vitest_list
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    assert!(!vitest_list
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
 }

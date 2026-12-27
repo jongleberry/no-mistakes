@@ -28,6 +28,7 @@ pub fn collect_exported_project_lists<'a>(
         locations: Vec::new(),
         read_constants: ReadConstants::default(),
     };
+    collector.read_constants.include_post_writes.set(true);
     let mut result = ExportedProjectLists::default();
     let mut last_cjs = None;
     for statement in &program.body {

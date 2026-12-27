@@ -165,7 +165,17 @@ impl<'ast> Collector<'_, 'ast> {
     pub(super) fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {
         self.read_constants.cached_immutable(symbol, || {
             let scope = self.bindings.semantic.scoping();
-            !scope.get_resolved_references(symbol).any(|r| r.is_write())
+            let decl = self
+                .bindings
+                .semantic
+                .nodes()
+                .kind(scope.symbol_declaration(symbol));
+            !matches!(
+                decl,
+                AstKind::ImportSpecifier(_)
+                    | AstKind::ImportDefaultSpecifier(_)
+                    | AstKind::ImportNamespaceSpecifier(_)
+            ) && !scope.get_resolved_references(symbol).any(|r| r.is_write())
         })
     }
 

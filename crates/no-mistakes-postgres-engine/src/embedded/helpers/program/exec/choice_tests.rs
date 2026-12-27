@@ -19,7 +19,7 @@ fn object(open: bool, entries: &[(&str, SiteArg)]) -> SiteArg {
 fn present_finds_a_choice_nested_in_containers() {
     let choice = SiteArg::Choice(vec![SiteArg::Bool(true), SiteArg::Bool(false)]);
     assert!(!present(&[SiteArg::Scalar]));
-    assert!(present(&[choice.clone()]));
+    assert!(present(std::slice::from_ref(&choice)));
     assert!(present(&[SiteArg::Array(vec![choice.clone()])]));
     assert!(present(&[object(false, &[("value", choice.clone())])]));
     assert!(present(&[object(true, &[("value", choice)])]));

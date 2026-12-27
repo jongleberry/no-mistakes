@@ -105,9 +105,17 @@ pub(super) fn resolve_holes(
     let mut domain_count = 1usize;
     let mut dimensions: BTreeMap<u32, (usize, usize)> = BTreeMap::new();
     let mut holes = Vec::with_capacity(inputs.len());
+    let mut selectors = BTreeMap::new();
     for mut input in inputs {
         if let Input::Join(join) = &input {
-            if join.subset.is_some() {
+            if let Some(selector) = join.subset {
+                // Choice indices are comparable only for the same imported list.
+                let source = selectors
+                    .entry(selector)
+                    .or_insert_with(|| join.list.name.clone());
+                if *source != join.list.name {
+                    return None;
+                }
                 input = Input::Clause(join.alternatives(imports)?);
             }
         }

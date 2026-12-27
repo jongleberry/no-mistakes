@@ -134,7 +134,33 @@ fn finite_queries_filter_lookup_rows_before_projection() {
             .map(|(k, table)| [("".into(), k.into()), ("table".into(), table.into())].into())
             .collect(),
     );
-    assert_eq!(facts.calls.len(), 5);
+    assert_eq!(facts.calls.len(), 6);
+    imports.insert(
+        &ImportRequest {
+            specifier: "../issue-9767/data.mts".into(),
+            imported: "names".into(),
+            local: "names".into(),
+            kind: ImportKind::Filter,
+        },
+        vec!["red".into(), "blue".into()],
+    );
+    let copies = &mut facts.calls[5];
+    copies.resolve_imports(&imports);
+    let mut texts: Vec<_> = copies
+        .variants
+        .iter()
+        .map(|v| v.sql_text.as_str())
+        .collect();
+    texts.sort_unstable();
+    assert_eq!(
+        texts,
+        [
+            "SELECT  FROM ",
+            "SELECT blue.id FROM blue",
+            "SELECT red.id FROM red",
+            "SELECT red.id,blue.id FROM red,blue"
+        ]
+    );
     facts.calls[4].resolve_imports(&imports);
     assert!(facts.calls[4].variants.is_empty());
     assert!(facts.calls[3].variants.is_empty());

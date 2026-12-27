@@ -19,7 +19,7 @@ pub(in crate::embedded::walk) enum Local {
     /// A `number` parameter, the only index that names a tuple member or nothing.
     Number,
     Array(Vec<no_mistakes_ts_facts::derived_arrays::Val>),
-    OptionalString,
+    OptionalString(u32),
     Imported(u32, Box<super::deferred::List>),
     /// `(item) => `..${item}..``.
     Paster(Paster),
@@ -60,7 +60,7 @@ impl ScopeVisitor<'_> {
             Expression::CallExpression(call)
                 if self.domains().stable_locals.contains(&id.span.start) =>
             {
-                self.imported_subset(call, d.span.start).or_else(|| {
+                self.imported_subset(call).or_else(|| {
                     self.subsets(call)
                         .map(|subsets| Local::Subsets(d.span.start, subsets))
                 })

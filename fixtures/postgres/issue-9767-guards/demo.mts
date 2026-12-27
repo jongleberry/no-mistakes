@@ -1,5 +1,5 @@
 import {read} from 'db'
-import {lookup} from '../issue-9767/data.mts'
+import {lookup,names} from '../issue-9767/data.mts'
 export function guarded(k:'r'|'b'){
  const {table,label}=lookup(k)
  if(k==='r')return read(`SELECT ${label} FROM ${table} FOR UPDATE`)
@@ -26,4 +26,9 @@ export function columns(){
   const {table:y}=lookup(right)
   if(x==='red')return read(`SELECT * FROM ${y}`)
  }
+}
+export function copies(name?:string){
+ const a=names.filter(n=>!name||n===name)
+ const b=names.filter(n=>!name||n===name)
+ return read(`SELECT ${a.map(n=>`${n}.id`).join(',')} FROM ${b.map(n=>`${n}`).join(',')}`)
 }

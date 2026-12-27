@@ -1,10 +1,6 @@
 use super::{unwrap_ts_wrappers, Argument, Expression, Local, Predicate, ScopeVisitor};
 impl ScopeVisitor<'_> {
-    pub(super) fn imported_subset(
-        &self,
-        call: &oxc_ast::ast::CallExpression<'_>,
-        start: u32,
-    ) -> Option<Local> {
+    pub(super) fn imported_subset(&self, call: &oxc_ast::ast::CallExpression<'_>) -> Option<Local> {
         let Expression::StaticMemberExpression(m) = unwrap_ts_wrappers(&call.callee) else {
             return None;
         };
@@ -41,13 +37,14 @@ impl ScopeVisitor<'_> {
         else {
             return None;
         };
-        if *test != Predicate::Set(variable.clone())
-            || !matches!(self.local_value(&variable), Some(Local::OptionalString))
-        {
+        if *test != Predicate::Set(variable.clone()) {
             return None;
         }
+        let Local::OptionalString(selector) = self.local_value(&variable)? else {
+            return None;
+        };
         Some(Local::Imported(
-            start,
+            *selector,
             Box::new(self.imported_list(&list.name)?),
         ))
     }

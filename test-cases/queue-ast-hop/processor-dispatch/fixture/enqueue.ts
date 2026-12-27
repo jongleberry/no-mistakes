@@ -1,4 +1,4 @@
-import { unrelated, literal, mixed, computed, comparison, cases, inline, inlineLiteral, inlineMixed, ambiguous, inlineNamespace, ambiguousDefault, computedDynamic, namespaceMember, factoryDynamic, factoryLiteral, factoryDefault, callback } from './queues';
+import { unrelated, literal, mixed, computed, comparison, cases, inline, inlineLiteral, inlineMixed, ambiguous, inlineNamespace, ambiguousDefault, computedDynamic, namespaceMember, factoryDynamic, factoryLiteral, factoryDefault, callback, imported, importedInline, importedUnresolved, localConstant } from './queues';
 unrelated.add('real', {});
 literal.add('alpha', {});
 literal.add('beta', {});
@@ -23,3 +23,11 @@ factoryDefault.add('alpha', {});
 factoryDefault.add('beta', {});
 callback.add('imp-a', {});
 callback.add('zzz', {});
+imported.add('imported-alpha', {});
+imported.add('imported-beta', {});
+imported.add('imported-gamma', {});
+imported.add('imported-unhandled', {});
+importedInline.add('imported-inline-job', {});
+importedInline.add('imported-inline-unhandled', {});
+importedUnresolved.add('unresolved-real', {});
+localConstant.add('local-constant-job', {});

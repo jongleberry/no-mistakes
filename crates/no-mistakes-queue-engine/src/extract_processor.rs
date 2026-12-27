@@ -1,5 +1,5 @@
 //! Collect dispatch facts in the existing queue AST pass, never from source text.
-use super::extract_helpers::literal_expr;
+use super::extract_helpers::{literal_expr, literal_or_import};
 use super::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
     BinaryExpression, ComputedMemberExpression, Expression, IdentifierReference,
@@ -12,13 +12,24 @@ use std::collections::HashSet;
 pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpression<'a>) {
     if matches!(
         expr.operator,
-        BinaryOperator::Equality | BinaryOperator::StrictEquality
+        BinaryOperator::Equality
+            | BinaryOperator::StrictEquality
+            | BinaryOperator::Inequality
+            | BinaryOperator::StrictInequality
     ) {
         for (name, value) in [(&expr.left, &expr.right), (&expr.right, &expr.left)] {
             if visitor.tracks_job_name(name) {
-                if let Some(job) = literal_expr(value, &visitor.const_strings) {
+                let (job, imported) =
+                    literal_or_import(value, &visitor.const_strings, &visitor.facts.string_imports);
+                if let Some(job) = job {
                     note_job(visitor, job);
                     // The recognized name operand must not also count as dynamic dispatch.
+                    visitor.visit_expression(value);
+                    return;
+                }
+                if let Some(local) = imported {
+                    note_job_import(visitor, local);
+                    // The recognized import operand must not also count as dynamic dispatch.
                     visitor.visit_expression(value);
                     return;
                 }
@@ -33,8 +44,12 @@ pub(super) fn note_switch(visitor: &mut QueueVisitor<'_>, stmt: &SwitchStatement
         return;
     }
     for test in stmt.cases.iter().filter_map(|case| case.test.as_ref()) {
-        if let Some(job) = literal_expr(test, &visitor.const_strings) {
+        let (job, imported) =
+            literal_or_import(test, &visitor.const_strings, &visitor.facts.string_imports);
+        if let Some(job) = job {
             note_job(visitor, job);
+        } else if let Some(local) = imported {
+            note_job_import(visitor, local);
         } else {
             note_dynamic(visitor);
         }
@@ -93,6 +108,12 @@ fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     visitor.workers.note_job(job);
 }
 
+fn note_job_import(visitor: &mut QueueVisitor<'_>, local: String) {
+    record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
+    visitor.facts.referenced_job_imports.push(local.clone());
+    visitor.workers.note_job_import(local);
+}
+
 fn note_dynamic(visitor: &mut QueueVisitor<'_>) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
     visitor.facts.referenced_jobs_dynamic = true;
@@ -113,10 +134,13 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     // a job is not one of those callables.
     if visitor.dispatch_scopes.len() > 1 || visitor.top_level_callables > 1 {
         visitor.facts.referenced_jobs.clear();
+        visitor.facts.referenced_job_imports.clear();
         visitor.facts.referenced_jobs_dynamic = true;
     }
     visitor.facts.referenced_jobs.sort();
     visitor.facts.referenced_jobs.dedup();
+    visitor.facts.referenced_job_imports.sort();
+    visitor.facts.referenced_job_imports.dedup();
 }
 
 #[cfg(test)]

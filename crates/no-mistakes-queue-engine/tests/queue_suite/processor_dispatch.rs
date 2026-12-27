@@ -38,6 +38,12 @@ fn literal_processor_dispatch_remains_precise() {
         ("namespace-member", vec!["alpha", "beta"]),
         ("factory-literal", vec!["alpha", "beta"]),
         ("factory-default", vec!["alpha", "beta"]),
+        (
+            "imported",
+            vec!["imported-alpha", "imported-beta", "imported-gamma"],
+        ),
+        ("imported-inline", vec!["imported-inline-job"]),
+        ("local-constant", vec!["local-constant-job"]),
     ] {
         let worker = report
             .workers
@@ -47,28 +53,36 @@ fn literal_processor_dispatch_remains_precise() {
         assert!(!worker.wildcard, "{worker:?}");
         assert_eq!(worker.jobs, jobs, "{worker:?}");
     }
-    assert!(
-        report
-            .check
-            .iter()
-            .any(|finding| finding.queue_name.as_deref() == Some("literal")
-                && finding.job.as_deref() == Some("unhandled")
-                && finding.kind == "unmatched-producer"),
-        "{:?}",
-        report.check
-    );
+    for (queue, job) in [
+        ("literal", "unhandled"),
+        ("imported", "imported-unhandled"),
+        ("imported-inline", "imported-inline-unhandled"),
+    ] {
+        assert!(
+            report.check.iter().any(|finding| {
+                finding.queue_name.as_deref() == Some(queue)
+                    && finding.job.as_deref() == Some(job)
+                    && finding.kind == "unmatched-producer"
+            }),
+            "{queue}: {:?}",
+            report.check
+        );
+    }
 }
 
 #[test]
 fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
     let report = analyze_project(&fixture("processor-dispatch"), None, &[]).unwrap();
-    for name in [
-        "mixed",
-        "computed",
-        "computed-dynamic",
-        "comparison",
-        "cases",
-        "inline-mixed",
+    for (name, expected) in [
+        ("mixed", vec!["known"]),
+        ("computed", vec!["known"]),
+        ("computed-dynamic", vec!["known"]),
+        ("comparison", vec!["known"]),
+        ("cases", vec!["known"]),
+        ("inline-mixed", vec!["known"]),
+        ("imported-unresolved", vec![]),
+        ("imported-mixed", vec!["imported-inline-job"]),
+        ("imported-file-unresolved", vec!["imported-alpha"]),
     ] {
         let worker = report
             .workers
@@ -76,7 +90,7 @@ fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
             .find(|worker| worker.queue_name.as_deref() == Some(name))
             .unwrap();
         assert!(worker.wildcard, "{worker:?}");
-        assert_eq!(worker.jobs, ["known"], "{worker:?}");
+        assert_eq!(worker.jobs, expected, "{worker:?}");
         assert!(
             !report
                 .check

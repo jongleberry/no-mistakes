@@ -27,6 +27,10 @@ pub struct WorkerSite {
     /// Local identifier of a queue-name argument that is imported, not a literal.
     pub queue_name_import: Option<String>,
     pub jobs: Vec<String>,
+    /// Local names of imported string constants compared with `job.name`.
+    pub job_imports: Vec<String>,
+    /// Dispatch is dynamic for a reason other than a pending imported constant.
+    pub dynamic_dispatch: bool,
     pub processor_specifier: Option<String>,
     pub processor_file: Option<PathBuf>,
     pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.

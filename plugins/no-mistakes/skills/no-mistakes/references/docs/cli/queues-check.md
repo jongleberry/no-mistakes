@@ -182,9 +182,12 @@ the same job binding as inline callbacks. A local copy such as
 `jobId: id`. A defaulted binding does not.
 
 Worker job names come from dispatches on the processor's job name, such as
-`task.name === "send"` or `switch (task.name)`. Unrelated objects such as
-`{ name: "metadata" }` do not declare jobs. A processor with dynamic dispatch
-stays a wildcard, so its literal branches do not exclude other job names.
+`task.name === "send"`, `task.name !== "send"`, or `switch (task.name)`. The
+compared name may be a string literal or an imported string constant, including a renamed
+import through a barrel. Unrelated objects such as `{ name: "metadata" }` do not
+declare jobs. An imported constant whose export does not resolve stays dynamic.
+A processor with dynamic dispatch stays a wildcard, so its literal branches do
+not exclude other job names.
 Imported processor summaries stay open when a module has multiple top-level
 callables, or job-name notes in more than one function, and the processor
 cannot be selected soundly. A nested callback that does not read the job name

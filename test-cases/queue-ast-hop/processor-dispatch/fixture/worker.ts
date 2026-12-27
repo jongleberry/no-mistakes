@@ -4,6 +4,10 @@ import literal from './literal';
 import * as dispatchers from './literal';
 import ambiguousDefault from './ambiguous-default';
 import callback from './callback';
+import imported from './imported';
+import importedUnresolvedProcessor from './imported-unresolved-processor';
+import { IMPORTED_INLINE, MISSING_JOB } from './job-names.js';
+const LOCAL_CONSTANT_JOB = 'local-constant-job';
 import * as computedDynamic from './computed-dynamic';
 import { makeWorker } from './factory';
 import * as mixed from './mixed';
@@ -37,3 +41,18 @@ makeWorker('factory-dynamic', (job) => dispatchers[job.name](job));
 makeWorker('factory-literal', dispatchers.default);
 makeWorker('factory-default', literal);
 new Worker('callback', callback);
+new Worker('imported', imported);
+new Worker('imported-inline', (job) => {
+  if (job.name === IMPORTED_INLINE) return;
+});
+new Worker('imported-unresolved', (job) => {
+  if (job.name === MISSING_JOB) return;
+});
+new Worker('imported-mixed', (job) => {
+  if (job.name === IMPORTED_INLINE) return;
+  if (job.name === MISSING_JOB) return;
+});
+new Worker('local-constant', (job) => {
+  if (job.name !== LOCAL_CONSTANT_JOB) return;
+});
+new Worker('imported-file-unresolved', importedUnresolvedProcessor);

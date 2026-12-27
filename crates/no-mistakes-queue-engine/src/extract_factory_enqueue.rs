@@ -110,6 +110,8 @@ pub(super) fn note_worker(
         queue_name,
         queue_name_import,
         jobs: Vec::new(),
+        job_imports: Vec::new(),
+        dynamic_dispatch: false,
         processor_specifier: processor_binding(visitor, call, processor_index),
         processor_file: None,
         sweep_calls: Vec::new(),

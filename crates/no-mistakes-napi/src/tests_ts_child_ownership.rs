@@ -71,9 +71,9 @@ fn nested_base_url_respects_child_ownership() {
             assert_eq!(json!(paths), expected, "{fixture} {target}");
             // The original reproduction reads a constant instead of calling it.
             let sites = calls["callSites"].as_array().unwrap();
-            let called = used && fixture != "coral-root";
-            assert_eq!(sites.len(), usize::from(called), "{fixture} {target}");
-            if called {
+            let expect_call = used && fixture != "coral-root";
+            assert_eq!(sites.len(), usize::from(expect_call), "{fixture} {target}");
+            if expect_call {
                 assert_eq!(sites[0]["file"], source);
             }
         }

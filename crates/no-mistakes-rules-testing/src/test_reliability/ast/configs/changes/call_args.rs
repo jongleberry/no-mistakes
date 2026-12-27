@@ -1,9 +1,6 @@
 use super::super::super::{bindings::Runner, Collector};
 use super::super::member_path::{is_transparent_wrapper, MemberPath};
-use no_mistakes_ts_facts::ast::property_key_name;
-use oxc_ast::ast::{
-    Argument, AssignmentTarget, BindingPattern, ObjectMethodKind, ObjectPropertyKind,
-};
+use oxc_ast::ast::{Argument, AssignmentTarget, BindingPattern};
 use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
 use oxc_span::{GetSpan, Span};
@@ -68,14 +65,10 @@ impl<'ast> Collector<'_, 'ast> {
                     }
             }
             AstKind::ObjectExpression(obj) => {
-                !obj.properties.iter().any(|entry| match entry {
-                    ObjectPropertyKind::MethodProperty(m) => m.kind != ObjectMethodKind::Method,
-                    ObjectPropertyKind::ObjectProperty(p) => {
-                        property_key_name(&p.key).as_deref() == Some("__proto__")
-                    }
-                    ObjectPropertyKind::SpreadProperty(_) => false,
-                }) && (!matches!(grandparent, Some(AstKind::SpreadElement(_)))
-                    || assign::is_plain_object_literal_obj(obj))
+                let safety = self.read_constants.fn_cache.object_expr_safety(obj);
+                safety.safe_wrapper
+                    && (!matches!(grandparent, Some(AstKind::SpreadElement(_)))
+                        || safety.plain_literal)
             }
             AstKind::ArrayExpression(_) => true,
             _ => false,

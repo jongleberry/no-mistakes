@@ -4,12 +4,15 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::SymbolId;
+use rustc_hash::FxHashMap;
 
 const MAX_ALIAS_DEPTH: usize = 8;
 
 impl Collector<'_, '_> {
     pub(super) fn is_safe_member_read_symbol(&self, sym: SymbolId) -> bool {
-        self.is_safe_member_read_symbol_at(sym, 0)
+        self.read_constants
+            .fn_cache
+            .cached_safe_member_read_symbol(sym, || self.is_safe_member_read_symbol_at(sym, 0))
     }
 
     fn is_safe_member_read_symbol_at(&self, sym: SymbolId, depth: usize) -> bool {
@@ -49,14 +52,31 @@ impl Collector<'_, '_> {
                     }
                     BindingPattern::ObjectPattern(pat) => {
                         self.is_env_root_expr(init)
-                            && pat.properties.iter().any(|prop| {
-                                property_key_name(&prop.key).as_deref() == Some("env")
-                                    && matches!(
-                                        &prop.value,
-                                        BindingPattern::BindingIdentifier(id)
-                                            if id.symbol_id.get() == Some(sym)
-                                    )
-                            })
+                            && self
+                                .read_constants
+                                .lookup_destructured_member(
+                                    std::ptr::from_ref(decl).addr(),
+                                    sym,
+                                    || {
+                                        let mut map = FxHashMap::default();
+                                        for prop in &pat.properties {
+                                            self.read_constants.record_destructured_prop_visit();
+                                            if let BindingPattern::BindingIdentifier(bound) =
+                                                &prop.value
+                                            {
+                                                if let (Some(id), Some(key)) = (
+                                                    bound.symbol_id.get(),
+                                                    property_key_name(&prop.key),
+                                                ) {
+                                                    map.insert(id, key.into_owned());
+                                                }
+                                            }
+                                        }
+                                        map
+                                    },
+                                )
+                                .as_deref()
+                                == Some("env")
                     }
                     _ => false,
                 }

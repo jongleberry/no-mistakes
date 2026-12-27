@@ -1,40 +1,23 @@
 use super::super::super::super::Collector;
 use super::super::super::exports::Export;
-use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression, ObjectPropertyKind};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectExpression};
 use oxc_semantic::SymbolId;
 use oxc_syntax::operator::LogicalOperator;
 
-pub(super) fn is_plain_object_literal_obj(obj: &ObjectExpression<'_>) -> bool {
-    obj.properties.iter().all(|entry| {
-        matches!(
-            entry,
-            ObjectPropertyKind::ObjectProperty(prop)
-                if property_key_name(&prop.key).is_some_and(|k| k != "__proto__")
-        )
-    })
-}
-
-pub(super) fn is_plain_object_literal(expr: &Expression<'_>) -> bool {
-    matches!(
-        unwrap_ts_wrappers(expr),
-        Expression::ObjectExpression(obj) if is_plain_object_literal_obj(obj)
-    )
-}
-
 impl<'ast> Collector<'_, 'ast> {
-    fn is_plain_object_literal_counted(&self, obj: &ObjectExpression<'_>) -> bool {
-        obj.properties.iter().all(|entry| {
-            self.read_constants
-                .fn_cache
-                .record_assign_source_prop_visit();
-            matches!(
-                entry,
-                ObjectPropertyKind::ObjectProperty(prop)
-                    if property_key_name(&prop.key).is_some_and(|k| k != "__proto__")
-            )
-        })
+    fn is_plain_object_literal_obj(&self, obj: &ObjectExpression<'_>) -> bool {
+        self.read_constants
+            .fn_cache
+            .object_expr_safety(obj)
+            .plain_literal
+    }
+
+    fn is_plain_object_literal(&self, expr: &Expression<'_>) -> bool {
+        matches!(
+            unwrap_ts_wrappers(expr),
+            Expression::ObjectExpression(obj) if self.is_plain_object_literal_obj(obj)
+        )
     }
 
     fn is_module_exports_member(&self, expr: &Expression<'ast>) -> bool {
@@ -57,9 +40,7 @@ impl<'ast> Collector<'_, 'ast> {
                 self.bindings
                     .any_var_initializer(sym)
                     .is_some_and(|init| match unwrap_ts_wrappers(init) {
-                        Expression::ObjectExpression(obj) => {
-                            self.is_plain_object_literal_counted(obj)
-                        }
+                        Expression::ObjectExpression(obj) => self.is_plain_object_literal_obj(obj),
                         other => {
                             self.is_module_exports_member(other) && self.is_plain_cjs_exports()
                         }
@@ -76,14 +57,14 @@ impl<'ast> Collector<'_, 'ast> {
                 matches!(
                     self.config_export(self.bindings.program),
                     Some(Export::CommonJs(_, rhs))
-                        if is_plain_object_literal(self.resolve_const(rhs))
+                        if self.is_plain_object_literal(self.resolve_const(rhs))
                 )
             })
     }
 
     fn is_plain_assign_source(&self, expr: &Expression<'ast>) -> bool {
         match unwrap_ts_wrappers(expr) {
-            Expression::ObjectExpression(obj) => self.is_plain_object_literal_counted(obj),
+            Expression::ObjectExpression(obj) => self.is_plain_object_literal_obj(obj),
             Expression::Identifier(id) => self
                 .bindings
                 .symbol(id)
@@ -107,7 +88,7 @@ impl<'ast> Collector<'_, 'ast> {
             return true;
         }
         match unwrap_ts_wrappers(expr) {
-            Expression::ObjectExpression(obj) => self.is_plain_object_literal_counted(obj),
+            Expression::ObjectExpression(obj) => self.is_plain_object_literal_obj(obj),
             Expression::Identifier(id) => self.bindings.symbol(id).is_some_and(|sym| {
                 match self.bindings.any_var_initializer(sym) {
                     Some(init) => {
@@ -168,7 +149,7 @@ impl<'ast> Collector<'_, 'ast> {
                     .arguments
                     .first()
                     .and_then(Argument::as_expression)
-                    .is_some_and(is_plain_object_literal)
+                    .is_some_and(|e| self.is_plain_object_literal(e))
                 && call.arguments.iter().skip(1).all(|a| {
                     a.as_expression()
                         .is_some_and(|e| self.is_plain_assign_source(e))

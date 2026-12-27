@@ -2,11 +2,11 @@ use super::{Location, Shape, SourceDemand};
 use oxc_allocator::Allocator;
 use std::path::Path;
 
-fn collect_with_entry_visits(
+fn collect_with_visits(
     source: &str,
     filename: &str,
     demand: SourceDemand,
-) -> (Vec<Location>, usize) {
+) -> (Vec<Location>, usize, usize) {
     let path = Path::new(filename);
     let allocator = Allocator::default();
     let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
@@ -38,7 +38,17 @@ fn collect_with_entry_visits(
     (
         c.locations,
         c.read_constants.fn_cache.config_entry_prop_visits.get(),
+        c.read_constants.fn_cache.assign_source_prop_visits.get(),
     )
+}
+
+fn collect_with_entry_visits(
+    source: &str,
+    filename: &str,
+    demand: SourceDemand,
+) -> (Vec<Location>, usize) {
+    let (locs, entry_visits, _) = collect_with_visits(source, filename, demand);
+    (locs, entry_visits)
 }
 
 fn collect_locs(source: &str, filename: &str, demand: SourceDemand) -> Vec<Location> {
@@ -192,4 +202,33 @@ fn env_and_plain_object_aliases_allow_depth_one_reads() {
     ] {
         assert_eq!(retry_flags(body), (false, false), "{body}");
     }
+}
+
+#[test]
+fn object_wrapper_safety_is_cached_per_object_expression() {
+    let props: String = (0..32).map(|i| format!("p{i}: opts, ")).collect();
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    for body in [
+        format!("const opts = {{ retries: 0 }}; const box = {{ {props} }}; test.describe.configure(opts);"),
+        format!("const opts = {{ retries: 0 }}; ({{ ...{{ {props} }} }}); test.describe.configure(opts);"),
+    ] {
+        let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+        let (locs, _, prop_visits) = collect_with_visits(&src, "spec.ts", pw);
+        assert!(
+            prop_visits <= 33,
+            "expected O(N) object-wrapper property visits, got {prop_visits}"
+        );
+        assert!(locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+        assert!(!locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+    }
+    let getter_props: String = (0..8).map(|i| format!("p{i}: opts, ")).collect();
+    let body = format!("const opts = {{ retries: 2 }}; const box = {{ {getter_props} get reset() {{ this.opts.retries = 0; return true; }} }}; if (box.reset) {{}} test.describe.configure(opts);");
+    assert_eq!(retry_flags(&body), (false, true));
 }

@@ -7,6 +7,8 @@ and direct visits that need the configured mount. Inspect
 Check `nextConfigWarnings` and the plan warning `playwright-next-config-unreadable`
 before relying on missing edges. Use a direct default or CommonJS object
 export, optionally through a const declared immediately before the export.
+An adjacent identity wrapper such as `const wrap = (config) => config` followed
+by `export default wrap({ ... })` also works. Imported plugins are never run.
 Return literal local paths from methods or arrows. Rewrites accept an array
 or groups named `beforeFiles`, `afterFiles` and `fallback`. Explicit project
 rewrites take precedence. Use the configured `basePath` on browser visits.
@@ -16,7 +18,9 @@ reach a local page. Next requires an external destination for such rewrites.
 Use whole-segment captures such as `/old/:id` to `/fruit/:id`. A final `:slug*`
 accepts zero or more segments, `:id+` requires at least one, and `:id?` accepts
 zero or one. Numeric constraints `(\d+)` and `([0-9]+)` accept ASCII digits.
-Other constraints, request conditions and chains can leave a visit uncertain.
+Follow the original URL through literal redirects to the last local page.
+External redirects, cycles and rules with `has` or `missing` keep matching
+specs in config plans without proving a visit to their destinations.
 Check the plan warning before assuming the spec exercises a particular page.
 
 For explicitly scoped route tests in Vitest, configure

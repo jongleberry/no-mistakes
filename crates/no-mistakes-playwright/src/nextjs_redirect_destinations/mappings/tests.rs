@@ -128,9 +128,11 @@ fn a_mounted_root_can_continue_a_literal_or_captured_chain() {
     )
     .unwrap();
     assert!(mappings.shadows_page("/"));
-    for path in ["/market/gate", "/market/aisle/42"] {
-        assert_eq!(mappings.resolve(path).unwrap().1, None, "{path}");
-    }
+    assert_eq!(
+        mappings.resolve("/market/gate").unwrap().1.as_deref(),
+        Some("/fruit/42")
+    );
+    assert_eq!(mappings.resolve("/market/aisle/42").unwrap().1, None);
 }
 
 #[test]

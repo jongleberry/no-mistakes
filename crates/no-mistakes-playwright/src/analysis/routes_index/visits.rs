@@ -80,6 +80,9 @@ impl RouteIndex {
     pub fn uses_config(&self, url: &str) -> bool {
         let (target, alias, _) = self.resolve_visit(url);
         alias
+            || self
+                .aliases
+                .conditional_source(matcher::reference_path(url))
             || (!self.aliases.mount.is_empty()
                 && target.is_some_and(|path| !self.filesystem_matches(&path).is_empty()))
     }

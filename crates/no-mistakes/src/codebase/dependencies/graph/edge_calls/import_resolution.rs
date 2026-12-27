@@ -27,9 +27,8 @@ fn resolve_imported_call_target(
         }
         None => (callee, None),
     };
-    let binding = file
-        .imported
-        .get(local)
+    let binding = awaited_binding(file, call, local)
+        .or_else(|| file.imported.get(local))
         .filter(|binding| match requested_export {
             Some(_) => true,
             None => {
@@ -53,7 +52,7 @@ fn resolve_imported_call_target(
         if requested_export.is_some_and(|member| member.contains('.')) {
             ResolvedCallTarget::Unknown
         } else {
-            module_export_target(file, callee, None, None).expect("callee came from an imported binding")
+            bound_export_target(binding, requested_export, None, None).expect("callee came from an imported binding")
         }
     };
     let Some(target_path) = resolve_indexed_import(resolver, path, binding) else {
@@ -71,8 +70,8 @@ fn resolve_imported_call_target(
                 edge_inputs,
                 facts,
                 resolver,
-                file,
-                (callee, target_path, &binding.imported, member, call.offset, prerequisites),
+                binding,
+                (target_path, member, call.offset, prerequisites),
                 indexes,
             ) {
                 return Some(target_callable);
@@ -92,7 +91,7 @@ fn resolve_imported_call_target(
     if !trace.failures.is_empty() { prerequisites.borrow_mut().entry(call.offset).or_default().extend(trace.failures); }
     Some(match target_callable {
         ExportedCallableResolution::Callable(target_file, scope, callable_id) => {
-            module_export_target(file, callee, Some((target_file, scope)), callable_id)
+            bound_export_target(binding, requested_export, Some((target_file, scope)), callable_id)
                 .expect("callee came from an imported binding")
         }
         ExportedCallableResolution::ExternalModuleExport(specifier, export_path) => {
@@ -139,11 +138,11 @@ fn resolve_imported_class_static_member(
     edge_inputs: &GraphEdgeBuildInputs<'_>,
     facts: &dyn TsFactLookup,
     resolver: &dyn ImportResolution,
-    file: &CallableFileIndex,
-    call: (&str, &std::path::Path, &str, &str, u32, &std::cell::RefCell<FailedCallSources>),
+    binding: &IndexedImportedBinding,
+    call: (&std::path::Path, &str, u32, &std::cell::RefCell<FailedCallSources>),
     indexes: &CallableResolutionIndexes,
 ) -> Option<ResolvedCallTarget> {
-    let (callee, target_path, base_export, member, offset, prerequisites) = call;
+    let (target_path, member, offset, prerequisites) = call;
     let mut trace = ExportResolutionTrace::default();
     let target_callable =
         resolve_exported_callable(
@@ -151,7 +150,7 @@ fn resolve_imported_class_static_member(
             facts,
             resolver,
             target_path,
-            base_export,
+            &binding.imported,
             indexes,
             &mut trace,
         );
@@ -171,9 +170,9 @@ fn resolve_imported_class_static_member(
         crate::codebase::dependencies::extract::InvocationKind::Call,
     )?;
     Some(
-        module_export_target(
-            file,
-            callee,
+        bound_export_target(
+            binding,
+            Some(member),
             Some((target_file, format!("{}/{}", owner.scope, member))),
             Some(member_id),
         )

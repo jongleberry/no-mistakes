@@ -19,3 +19,28 @@ fn resolve_indexed_import(
 ) -> Option<std::path::PathBuf> {
     resolver.resolve_for_load(&binding.specifier, path, binding.load_kind)
 }
+
+fn index_awaited_imports(file: &TsFileFacts) -> ScopedNameMap<IndexedImportedBinding> {
+    index_scoped_names(
+        file.value_flow
+            .awaited_imports
+            .iter()
+            .map(|(scope, binding)| {
+                (
+                    (*scope, binding.local.clone()),
+                    IndexedImportedBinding {
+                        binding: binding.clone(),
+                        load_kind: ImportKind::Dynamic,
+                    },
+                )
+            }),
+    )
+}
+
+fn awaited_binding<'a>(
+    file: &'a CallableFileIndex,
+    call: &FunctionCall,
+    local: &str,
+) -> Option<&'a IndexedImportedBinding> {
+    scoped_name(&file.awaited, call.callee_binding_scope?, local)
+}

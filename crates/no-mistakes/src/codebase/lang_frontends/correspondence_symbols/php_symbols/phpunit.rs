@@ -12,18 +12,7 @@ pub(super) fn class(
     let name = qualified(namespace, text(node.child_by_field_name("name")?, source));
     let base = children(node).find(|n| n.kind() == "base_clause")?;
     let raw = text(children(base).next()?, source);
-    let (first, rest) = raw.split_once('\\').unwrap_or((raw, ""));
-    let parent = if let Some(global) = raw.strip_prefix('\\') {
-        qualified("", global)
-    } else if let Some(prefix) = imports.get(&first.to_ascii_lowercase()) {
-        if rest.is_empty() {
-            prefix.clone()
-        } else {
-            qualified(prefix, rest)
-        }
-    } else {
-        qualified(namespace, raw.trim_start_matches("namespace\\"))
-    };
+    let parent = super::resolve_class(namespace, raw, imports);
     let mut mocks = BTreeSet::new();
     walk(node, |call| {
         if call.kind() != "member_call_expression" {

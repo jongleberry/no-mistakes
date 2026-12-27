@@ -23,6 +23,9 @@ pub(in crate::embedded::walk) fn write_root_names(
                 write_root_names(last, out);
             }
         }
+        // Awaiting a non-thenable returns the object itself, so the awaited
+        // operand's roots are the expression's own.
+        Expression::AwaitExpression(awaited) => write_root_names(&awaited.argument, out),
         Expression::ConditionalExpression(conditional) => {
             write_root_names(&conditional.consequent, out);
             write_root_names(&conditional.alternate, out);

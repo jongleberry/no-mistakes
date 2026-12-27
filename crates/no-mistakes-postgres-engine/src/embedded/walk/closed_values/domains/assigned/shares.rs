@@ -51,6 +51,9 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
         Expression::ComputedMemberExpression(member) => {
             collect_shared(&member.object, out);
         }
+        // Awaiting a non-thenable returns the object itself, so the awaited
+        // operand shares exactly as the bare reference does.
+        Expression::AwaitExpression(awaited) => collect_shared(&awaited.argument, out),
         Expression::ConditionalExpression(conditional) => {
             collect_shared(&conditional.consequent, out);
             collect_shared(&conditional.alternate, out);

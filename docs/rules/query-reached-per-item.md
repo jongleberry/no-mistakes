@@ -1,4 +1,4 @@
-<!-- cspell:ignore hget -->
+<!-- cspell:ignore hget bytearray -->
 # `query-reached-per-item`
 
 ## Why and when
@@ -30,6 +30,9 @@ or `yield from`, unpacking and membership tests also consume a generator.
 The rule follows a single iterable passed to `min` or `max` and a generator
 expression passed directly to a known list's `extend` or a set's `update`.
 Passing the same generator to `append` stores it without running it.
+The `source=` argument to `bytes` or `bytearray` consumes a generator too.
+The two-argument form `iter(query, None)` can call `query` repeatedly when
+consumed. The rule leaves this lazy callback unproven.
 Sorting a known list can still run a query through its `key` callback.
 
 Go bindings in sibling files can shadow built-ins across
@@ -38,7 +41,10 @@ Passing a package constant, variable or type as a call argument does not
 by itself indicate a callback. A parameter or local variable that shares
 a package function's name takes precedence in its scope. If the local
 binding has a function type or a function literal as its initial value,
-it can still be a callback. Methods do not shadow
+it can still be a callback. This includes a local closure with a unique
+name and a local alias of a package function. `regexp.MatchReader` can
+call application code through `ReadRune`, so it needs review even when
+`regexp.MatchString` would be clean. Methods do not shadow
 built-ins. An unreadable Go sibling may contain a package declaration
 that shadows a built-in, so affected calls stay unproven.
 JSON encoding can dispatch to a custom method.

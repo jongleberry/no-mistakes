@@ -112,7 +112,7 @@ pub(super) fn declarations<'a>(
 
 // A function name in a callback position refers to the package declaration
 // only if no enclosing Go scope has introduced a nearer binding at that point.
-pub(super) fn go_local(mut node: Node<'_>, source: &str, name: &str) -> bool {
+pub(super) fn go_local<'a>(mut node: Node<'a>, source: &str, name: &str) -> Option<Node<'a>> {
     while let Some(parent) = node.parent() {
         if parent.kind() == "source_file" {
             break;
@@ -121,24 +121,24 @@ pub(super) fn go_local(mut node: Node<'_>, source: &str, name: &str) -> bool {
             && matches!(node.kind(), "type_case" | "default_case")
             && go_left(parent, "alias", source, name)
         {
-            return true;
+            return Some(parent);
         }
         // Look only at earlier declarations in the current scope. In particular,
         // a short declaration is still out of scope on its own right-hand side.
-        if let Some(function) = children(parent)
+        if let Some(binding) = children(parent)
             .take_while(|child| *child != node)
             .filter_map(|child| go_declares(child, source, name))
             .last()
         {
-            return !function;
+            return Some(binding);
         }
         node = parent;
     }
-    false
+    None
 }
 
 // Function types and function literals still require callback analysis.
-fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
+fn go_declares<'a>(node: Node<'a>, source: &str, name: &str) -> Option<Node<'a>> {
     match node.kind() {
         "parameter_list"
         | "type_parameter_list"
@@ -154,11 +154,9 @@ fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
             let index = children(node.child_by_field_name("left")?)
                 .filter(|id| !id.is_extra())
                 .position(|id| super::text(id, source) == name)?;
-            Some(super::callbacks::go_closure(node, "right", index))
+            Some(super::callbacks::go_initializer(node, "right", index))
         }
-        "range_clause" | "receive_statement" => {
-            go_left(node, "left", source, name).then_some(false)
-        }
+        "range_clause" | "receive_statement" => go_left(node, "left", source, name).then_some(node),
         "parameter_declaration"
         | "variadic_parameter_declaration"
         | "type_parameter_declaration"
@@ -172,8 +170,8 @@ fn go_declares(node: Node<'_>, source: &str, name: &str) -> Option<bool> {
                 .position(|id| super::text(id, source) == name)?;
             Some(
                 node.child_by_field_name("type")
-                    .is_some_and(|ty| ty.kind() == "function_type")
-                    || super::callbacks::go_closure(node, "value", index),
+                    .filter(|ty| ty.kind() == "function_type")
+                    .unwrap_or_else(|| super::callbacks::go_initializer(node, "value", index)),
             )
         }
         _ => None,

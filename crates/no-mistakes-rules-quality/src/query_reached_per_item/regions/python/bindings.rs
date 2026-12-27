@@ -49,6 +49,10 @@ impl Bindings {
     // the stdlib reduce the scanner models, so it is not a shadow.
     fn import_binding(&mut self, alias: &Alias, stdlib: &str) {
         if alias.asname.is_none() && alias.name.as_str() == stdlib {
+            // A global import still overwrites any earlier module binding.
+            if self.globals.iter().any(|name| name == stdlib) {
+                self.module_writes.push(stdlib.to_owned());
+            }
             return;
         }
         self.names.push(alias.asname.as_ref().map_or_else(

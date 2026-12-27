@@ -85,14 +85,27 @@ fn last_reads(source: &Text, root: Node<'_>) -> HashMap<String, usize> {
     while let Some(node) = pending.pop() {
         if node.kind() == "command" {
             let args = words(source, node);
-            if command_head(&args).is_some_and(|(head, _)| head.base_name() != "tee")
-                && super::printed_command(&args).is_none()
-            {
-                for arg in &args {
-                    record(arg);
+            if let Some((head, args)) = command_head(&args) {
+                // A later filename argument (for example to rm) is not
+                // evidence that the printed command was executed.
+                let script = match head.base_name() {
+                    name if super::is_shell(name) => super::super::nested::shell_file_operand(args)
+                        .and_then(|index| args.get(index)),
+                    "." | "source" => args.first(),
+                    _ => Some(head),
+                };
+                if let Some(script) = script {
+                    record(script);
                 }
             }
         } else if node.kind() == "file_redirect"
+            && node.parent().is_some_and(|parent| {
+                parent.kind() == "command_substitution"
+                    || parent
+                        .parent()
+                        .is_some_and(|outer| outer.kind() == "command_substitution")
+                    || super::feeds_shell(source, parent, 0)
+            })
             && node
                 .children(&mut node.walk())
                 .any(|child| child.kind() == "<")

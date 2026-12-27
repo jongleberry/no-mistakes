@@ -27,3 +27,7 @@ jobs:
       - run: |
           echo "Ran with --base $BASE --head $HEAD" | tee /dev/null /dev/stdout /dev/stderr
           echo "Done" | tee /dev/null /dev/stdout /dev/stderr
+      - run: |
+          echo affected --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} > example.txt
+          wc -c < example.txt
+          rm example.txt

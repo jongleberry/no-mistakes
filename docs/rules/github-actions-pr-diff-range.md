@@ -10,7 +10,8 @@ changed-file checks run on the wrong set.
 
 A step can save a printed command with a redirect or `tee` and then run it
 with Bash. The rule keeps checking revision pairs when a later command in
-the step uses that filename, including as input in `bash < run.sh`.
+the step runs or sources the script, including via `bash < run.sh`.
+Deleting the file or counting its bytes does not run it.
 Appending to the step summary twice does not run the printed command.
 
 Pairing the event's base SHA with `github.sha` is a second defect. The two

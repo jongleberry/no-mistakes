@@ -211,9 +211,11 @@ fn actual_helpers_and_created_loaders_agree_across_queries() {
     let expected = json!([
         "test/actual.test.ts",
         "test/alias.test.ts",
+        "test/filename.test.ts",
         "test/globals.test.ts",
         "test/inline.test.ts",
         "test/jest.test.ts",
+        "test/meta.test.ts",
         "test/named.test.ts",
         "test/plain.test.ts",
         "test/rebased.test.ts",
@@ -229,6 +231,14 @@ fn actual_helpers_and_created_loaders_agree_across_queries() {
     for target in ["src/m.ts", "src/m.ts#other"] {
         let graph = query(&["dependents", target]);
         assert_eq!(json!(files(&graph["files"], "path")), expected, "{graph}");
+    }
+    let unused = query(&["dependents", "src/m.ts#unused"]);
+    let paths = files(&unused["files"], "path");
+    for file in ["alias", "inline", "named"] {
+        assert!(
+            !paths.contains(&json!(format!("test/{file}.test.ts"))),
+            "{unused}"
+        );
     }
     let importers = query(&["importers", "src/m.ts"]);
     assert_eq!(importers["directImporters"], expected, "{importers}");

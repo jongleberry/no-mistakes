@@ -112,7 +112,7 @@ fn record_runtime_require_import(
                     &specifier, kind, call.span.start as usize, ImportOperationFlags::default(),
                 );
                 let field = collector.deferred_field_owner.is_some();
-                collector.namespace.facts.created_loads.push((site, base.clone(), field));
+                collector.namespace.facts.created_loads.push((site, base.clone(), field, call.span.start));
             }
         }
         if base.is_none() {

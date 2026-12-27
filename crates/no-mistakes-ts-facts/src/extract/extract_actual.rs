@@ -58,6 +58,6 @@ fn record_actual_load(collector: &mut ImportCollector, call: &CallExpression<'_>
         .namespace
         .facts
         .loader_reads
-        .push(collector.imports.len());
+        .push((collector.imports.len(), call.span.start));
     collector.push(&specifier, kind, call.span.start as usize);
 }

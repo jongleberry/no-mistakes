@@ -50,6 +50,14 @@ impl CreateRequire {
 }
 
 impl super::TsFileFacts {
+    /// Loader reads are appended in import order, including rebased loads.
+    pub(crate) fn is_loader_read(&self, index: usize) -> bool {
+        self.namespaces
+            .loader_reads
+            .binary_search_by_key(&index, |&(site, _)| site)
+            .is_ok()
+    }
+
     /// Resolution uses the loader-relative key. Reports quote the original literal.
     pub(crate) fn imports_with_source(
         &self,

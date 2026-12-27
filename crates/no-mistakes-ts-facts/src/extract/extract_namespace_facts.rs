@@ -100,12 +100,12 @@ pub struct NamespaceFacts {
     /// Literal module loads through created require bindings, separate from dependency edges.
     #[doc(hidden)]
     pub created_require_specifiers: Vec<String>,
-    /// Indices of whole-module reads the ordinary require/import selectors do not see.
+    /// Import index and call offset for loader reads that may lack semantic selectors.
     #[doc(hidden)]
-    pub loader_reads: Vec<usize>,
+    pub loader_reads: Vec<(usize, u32)>,
     /// Literal loader calls retain their base and instance-field marker until indexing.
     #[doc(hidden)]
-    pub created_loads: Vec<(ExtractedImport, RequireBase, bool)>,
+    pub created_loads: Vec<(ExtractedImport, RequireBase, bool, u32)>,
     /// Original spelling by import index, only for loads rebased for resolution.
     #[doc(hidden)]
     pub loader_sources: Vec<(usize, String)>,

@@ -3,6 +3,13 @@ use crate::codebase::ts_source::module_facts::{self, ModuleRead, TypeScriptModul
 use crate::fx::FxHashSet;
 use std::sync::Arc;
 
+#[derive(Default)]
+pub(super) struct Reads {
+    entries: Vec<ModuleRead>,
+    created: FxHashSet<u32>,
+    mocked: FxHashSet<u32>,
+}
+
 /// The full module facts when `full` asks for them, and the module reads when
 /// the plan does. The full facts hold every binding and reference of the file,
 /// so a query that only needs the reads must not keep them.
@@ -12,22 +19,31 @@ pub(super) fn collect(
     plan: TsFactPlan,
     full: bool,
     parsed: bool,
-) -> (Option<Arc<TypeScriptModuleFacts>>, Vec<ModuleRead>) {
+) -> (Option<Arc<TypeScriptModuleFacts>>, Reads) {
     let arguments = plan.call_arguments && parsed;
-    let facts = full.then(|| {
-        Arc::new(match semantic {
-            Some(built) => {
-                module_facts::extract_from_semantic(&built.semantic, &built.diagnostics, arguments)
-            }
-            None => module_facts::extract_with_arguments(program, arguments),
-        })
-    });
-    let reads = match &facts {
-        _ if !plan.module_reads => Vec::new(),
-        Some(facts) => facts.module_reads(),
-        None => module_facts::module_reads(program, semantic),
+    if !(full || plan.module_reads && module_facts::may_load_module(program)) {
+        return (None, Reads::default());
+    }
+    let facts = match semantic {
+        Some(built) => {
+            module_facts::extract_from_semantic(&built.semantic, &built.diagnostics, arguments)
+        }
+        None => module_facts::extract_with_arguments(program, arguments),
     };
-    (facts, reads)
+    let reads = if plan.module_reads {
+        Reads {
+            entries: facts.module_reads(),
+            created: facts
+                .created_requires
+                .iter()
+                .map(|load| load.span.start)
+                .collect(),
+            mocked: facts.mocked_loads.clone(),
+        }
+    } else {
+        Reads::default()
+    };
+    (full.then(|| Arc::new(facts)), reads)
 }
 
 /// The receiver writes that forward to an import, taken from the module facts
@@ -47,22 +63,27 @@ pub(super) fn forwarders(
 }
 
 pub(super) fn with_loader_reads(
-    mut reads: Vec<ModuleRead>,
+    mut reads: Reads,
     imports: &crate::codebase::dependencies::extract::ImportFacts,
     plan: TsFactPlan,
 ) -> Vec<ModuleRead> {
-    if plan.module_reads {
-        for &index in &imports.namespaces.loader_reads {
+    if plan.module_reads && !imports.namespaces.loader_reads.is_empty() {
+        // Preserve precise selectors where the semantic pass recognized this
+        // call. Other loads of the same specifier can read different exports.
+        for &(index, start) in &imports.namespaces.loader_reads {
+            if reads.created.contains(&start) {
+                continue;
+            }
             let import = &imports.imports[index];
-            reads.push(ModuleRead {
+            reads.entries.push(ModuleRead {
                 specifier: import.specifier.clone(),
                 kind: import.kind,
                 names: None,
                 namespace: None,
                 unused_namespace: false,
-                mocked: false,
+                mocked: reads.mocked.contains(&start),
             });
         }
     }
-    reads
+    reads.entries
 }

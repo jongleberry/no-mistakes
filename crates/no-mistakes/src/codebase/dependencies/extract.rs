@@ -46,7 +46,7 @@ pub(crate) fn extract_import_facts_with_forwarders(
         forwarders,
         mapper_bindings,
     );
-    for (mut site, base, field) in std::mem::take(&mut facts.namespaces.created_loads) {
+    for (mut site, base, field, start) in std::mem::take(&mut facts.namespaces.created_loads) {
         if let Some(specifier) = loader_specifier(&base, path, &site.specifier) {
             if site.specifier != specifier {
                 facts
@@ -55,10 +55,11 @@ pub(crate) fn extract_import_facts_with_forwarders(
                     .push((facts.imports.len(), site.specifier));
                 site.specifier = specifier;
             }
-            // The semantic selector pass handles createRequire(import.meta.url).
-            // Other static bases can only be resolved here, with the file path.
-            if site.kind == ImportKind::Require && !matches!(base, RequireBase::Module) {
-                facts.namespaces.loader_reads.push(facts.imports.len());
+            if site.kind == ImportKind::Require {
+                facts
+                    .namespaces
+                    .loader_reads
+                    .push((facts.imports.len(), start));
             }
             if field {
                 facts.instance_field_imports.push(facts.imports.len());

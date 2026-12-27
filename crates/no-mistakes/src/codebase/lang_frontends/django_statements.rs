@@ -9,22 +9,26 @@ pub(crate) fn read<'a>(tree: &'a ModModule, source: &'a str) -> Urls {
         identities: BTreeMap::new(),
         held: BTreeMap::new(),
         routers: BTreeMap::new(),
+        registrations: BTreeMap::new(),
         conditional: Vec::new(),
         result: Urls::default(),
     };
     for stmt in &tree.body {
         match stmt {
             Stmt::Assign(a) => {
+                reader.assigned_calls(&a.value);
                 for target in &a.targets {
                     reader.write(target, &a.value);
                 }
             }
             Stmt::AnnAssign(a) => {
                 if let Some(value) = a.value.as_deref() {
+                    reader.assigned_calls(value);
                     reader.write(&a.target, value);
                 }
             }
             Stmt::AugAssign(a) => {
+                reader.assigned_calls(&a.value);
                 if let Expr::Name(target) = a.target.as_ref() {
                     let value =
                         (a.op == ruff_python_ast::Operator::Add).then_some(a.value.as_ref());
@@ -75,8 +79,8 @@ impl<'a> Reader<'a> {
         }
         self.check_arguments(call);
         if method.attr.as_str() == "register" {
-            if let Some(router) = self.routers.get_mut(key) {
-                router.push(call);
+            if let Some(&id) = self.routers.get(key) {
+                self.registrations.entry(id).or_default().push(call);
             }
         } else {
             self.mutate(key, None, call);
@@ -123,9 +127,6 @@ impl<'a> Reader<'a> {
     }
 
     fn write(&mut self, target: &'a Expr, value: &Expr) {
-        if let Expr::Call(call) = value {
-            self.check_arguments(call);
-        }
         match target {
             Expr::Name(id) => self.assign(id.id.as_str(), value),
             Expr::Subscript(sub) => {
@@ -153,12 +154,7 @@ impl<'a> Reader<'a> {
         };
         self.identities
             .insert(key, id.unwrap_or_else(|| value.start().to_usize()));
-        self.routers.remove(key);
-        if let Expr::Call(call) = value {
-            if matches!(name(&call.func), Some("DefaultRouter" | "SimpleRouter")) {
-                self.routers.insert(key, Vec::new());
-            }
-        }
+        self.bind_router(key, value);
         let main = key == "urlpatterns";
         if !main
             && !matches!(

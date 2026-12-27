@@ -170,3 +170,15 @@ fn standard_test_only_detects_static_process_imports() {
         .any(|l| matches!(l.shape, Shape::Retry(_, Some(0))));
     assert_eq!((unread, zero), (false, true));
 }
+
+#[test]
+fn accessor_member_reads_and_destructuring_invalidate_alias_containers() {
+    for body in [
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; if (box.reset) {} test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const { reset } = box; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; const box = { opts, get reset() { this.opts.retries = 0; return true; } }; const v = box.reset; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; if (({ opts, get reset() { this.opts.retries = 0; return true; } }).reset) {} test.describe.configure(opts);",
+    ] {
+        assert_eq!(retry_flags(body), (false, true), "{body}");
+    }
+}

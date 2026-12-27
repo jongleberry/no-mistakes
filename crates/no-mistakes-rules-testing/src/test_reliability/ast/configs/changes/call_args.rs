@@ -1,7 +1,11 @@
 use super::super::super::{bindings::Runner, Collector};
 use super::super::member_path::{is_transparent_wrapper, MemberPath};
-use oxc_ast::ast::{Argument, AssignmentTarget, BindingPattern};
+use no_mistakes_ts_facts::ast::property_key_name;
+use oxc_ast::ast::{
+    Argument, AssignmentTarget, BindingPattern, ObjectMethodKind, ObjectPropertyKind,
+};
 use oxc_ast::AstKind;
+use oxc_semantic::SymbolId;
 use oxc_span::{GetSpan, Span};
 
 mod arrays;
@@ -63,8 +67,14 @@ impl<'ast> Collector<'_, 'ast> {
                     }
             }
             AstKind::ObjectExpression(obj) => {
-                !matches!(grandparent, Some(AstKind::SpreadElement(_)))
-                    || assign::is_plain_object_literal_obj(obj)
+                !obj.properties.iter().any(|entry| match entry {
+                    ObjectPropertyKind::MethodProperty(m) => m.kind != ObjectMethodKind::Method,
+                    ObjectPropertyKind::ObjectProperty(p) => {
+                        property_key_name(&p.key).as_deref() == Some("__proto__")
+                    }
+                    ObjectPropertyKind::SpreadProperty(_) => false,
+                }) && (!matches!(grandparent, Some(AstKind::SpreadElement(_)))
+                    || assign::is_plain_object_literal_obj(obj))
             }
             AstKind::ArrayExpression(_) => true,
             _ => false,
@@ -140,17 +150,26 @@ impl<'ast> Collector<'_, 'ast> {
 
     pub(super) fn is_safe_escape_parent(
         &self,
+        symbol: SymbolId,
         parent: AstKind<'ast>,
         parents: impl Iterator<Item = AstKind<'ast>>,
         span: Span,
         path: &MemberPath<'ast>,
         in_nested_fn: bool,
-        allow_console: bool,
     ) -> bool {
+        let allow_console = self.is_plain_primitive_symbol(symbol);
+        let plain_obj = allow_console || self.is_plain_object_symbol(symbol);
+        if path.has_member() && !(allow_console || (path.depth() == 1 && plain_obj)) {
+            return false;
+        }
         match parent {
             AstKind::VariableDeclarator(decl) => {
                 decl.init.as_ref().is_some_and(|i| i.span() == span)
-                    && !matches!(decl.id, BindingPattern::ArrayPattern(_))
+                    && match &decl.id {
+                        BindingPattern::BindingIdentifier(_) => true,
+                        BindingPattern::ObjectPattern(_) => plain_obj,
+                        _ => false,
+                    }
             }
             AstKind::AssignmentExpression(assign) if assign.right.span() == span => {
                 let target_ok = matches!(

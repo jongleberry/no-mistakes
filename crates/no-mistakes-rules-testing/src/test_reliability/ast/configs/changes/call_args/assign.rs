@@ -37,17 +37,33 @@ impl<'ast> Collector<'_, 'ast> {
         })
     }
 
-    fn is_plain_object_symbol(&self, sym: SymbolId) -> bool {
+    fn is_module_exports_member(&self, expr: &Expression<'ast>) -> bool {
+        matches!(
+            unwrap_ts_wrappers(expr),
+            Expression::StaticMemberExpression(member)
+                if member.property.name == "exports"
+                    && matches!(
+                        unwrap_ts_wrappers(&member.object),
+                        Expression::Identifier(id)
+                            if id.name == "module" && self.bindings.symbol(id).is_none()
+                    )
+        )
+    }
+
+    pub(super) fn is_plain_object_symbol(&self, sym: SymbolId) -> bool {
         self.read_constants
             .fn_cache
             .cached_plain_object_symbol(sym, || {
-                self.bindings.any_var_initializer(sym).is_some_and(|init| {
-                    matches!(
-                        unwrap_ts_wrappers(init),
-                        Expression::ObjectExpression(obj)
-                            if self.is_plain_object_literal_counted(obj)
-                    )
-                })
+                self.bindings
+                    .any_var_initializer(sym)
+                    .is_some_and(|init| match unwrap_ts_wrappers(init) {
+                        Expression::ObjectExpression(obj) => {
+                            self.is_plain_object_literal_counted(obj)
+                        }
+                        other => {
+                            self.is_module_exports_member(other) && self.is_plain_cjs_exports()
+                        }
+                    })
             })
     }
 

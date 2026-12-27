@@ -142,14 +142,13 @@ impl<'ast> Collector<'_, 'ast> {
                 return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }
             let (write_span, rest) = (parent.span(), parents.collect::<Vec<_>>());
-            let plain = self.is_plain_primitive_symbol(symbol);
             if self.is_safe_escape_parent(
+                symbol,
                 parent,
                 rest.iter().copied(),
                 span,
                 &path,
                 in_nested_fn,
-                plain,
             ) {
                 return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }

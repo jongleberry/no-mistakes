@@ -71,6 +71,9 @@ The schema accepts an options object.
   enable path-based nullable inference.
 - `getterPathPatterns` narrows which getter calls need the wrapper, by their
   first argument. See [Getter paths](#getter-paths).
+- `getterPathPatternsOnlyForInferred` defaults to `false`. Set it to `true` to
+  filter only fetches inferred from `topLevelEntityPathPatterns`. Declared
+  nullable returns then require the wrapper even for unknown or unmatched paths.
 
 Optional lists default to empty and inference defaults to `false`.
 
@@ -91,11 +94,14 @@ that can match no path as read below: a `{` or `}` that cannot be part of `{}`, 
 `#`, a trailing `/` on anything longer than `/`, or only placeholders and
 slashes, such as `{}/{}`. `?` is a wildcard for one character, not a query. A
 pattern with a `/` at both ends is a `/regex/`, so `/api/v1/things/` is a regular
-expression, and a `/regex/` is not checked this way. A call is
-reported only when its callee matches `getterCalleePatterns` and its path matches
-one entry. It applies to every checked function, so with
-`topLevelEntityPathPatterns` both the file and the path must match. Unset or `[]`
-keeps every getter call. For `.call` and `.apply`, the path is the forwarded
+expression, and a `/regex/` is not checked this way.
+
+The callee must match `getterCalleePatterns`. By default, `getterPathPatterns`
+filters every checked getter. With `getterPathPatternsOnlyForInferred: true`,
+only fetches inferred from `topLevelEntityPathPatterns` need a matching URL.
+Declared nullable returns require the wrapper even when the URL is unknown
+or matches no pattern. Omitting `getterPathPatterns` or setting it to `[]`
+disables URL filtering. For `.call` and `.apply`, the path is the forwarded
 first argument.
 
 The path is read from the argument like this:
@@ -117,9 +123,9 @@ The path is read from the argument like this:
 
 `{}` is the placeholder, one for each template expression and each unknown `+`
 operand. Literal braces are percent-encoded, so `{}` in a pattern only ever means
-an expression; `*` matches a placeholder or literal text. An unknown path reports
-`unanalyzablePath`, which `unanalyzable: "ignore"` drops. To fix it, write the
-path where the getter is called.
+an expression; `*` matches a placeholder or literal text. When the filter applies, an
+unknown path reports `unanalyzablePath`, which `unanalyzable: "ignore"` drops.
+To fix it, write the path where the getter is called.
 
 A partly spelled path is judged as written. `` `/api/v1/${RESOURCE}/${id}` `` reads
 as `/api/v1/{}/{}`, even when `RESOURCE` is a `const` in the file, so

@@ -8,6 +8,8 @@ const suite = {
     [".oxlintrc.issue-8644-before.json", "lib/things.ts"],
     [".oxlintrc.issue-8644.json", "lib/things.ts"],
     [path, "path-invalid.ts"],
+    [path, "path-inferred.ts"],
+    [".oxlintrc.inferred.json", "path-inferred.ts"],
     [path, "path-unknown.ts"],
     [path, "path-dynamic-unknown.ts"],
     [forms, "path-forms-invalid.ts"],

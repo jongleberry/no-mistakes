@@ -28,6 +28,24 @@ oxlint
   16: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
   22: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
 
+# .oxlintrc.path.json path-inferred.ts
+eslint
+  6: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  14: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+oxlint
+  6: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  14: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.
+
+# .oxlintrc.inferred.json path-inferred.ts
+eslint
+  2: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  6: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  14: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+oxlint
+  2: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  6: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+  14: Wrap nullable entity fetch 'serverApi.get' in nullableEntity so missing entities map to null consistently.
+
 # .oxlintrc.path.json path-unknown.ts
 eslint
   7: Cannot tell which path 'serverApi.get' fetches, so getterPathPatterns cannot be checked. Write the path as a string, template or concatenation in this file.

@@ -145,7 +145,7 @@ impl Assigned {
             self.pending_self_name = Some(id.name.to_string());
             return;
         }
-        self.scopes[self.current].names.insert(id.name.to_string());
+        self.record_function(id.name.as_str(), function);
     }
 
     /// A class name binds exactly as a function declaration's does.

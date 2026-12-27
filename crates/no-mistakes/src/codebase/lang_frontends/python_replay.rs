@@ -1,5 +1,6 @@
 #[derive(Default)]
-struct Exits {
+struct Exits<'a> {
+    calls: Vec<&'a ruff_python_ast::ExprCall>,
     call_depth: usize,
     scope: usize,
     // Only reads before the first write can see a previous iteration.
@@ -18,7 +19,19 @@ struct TrackedRead {
     callees: Vec<String>,
 }
 
-impl Exits {
+impl Exits<'_> {
+    fn repeat_calls(&self, reader: &mut Reader<'_>, state: &Branch) {
+        if self.calls.is_empty() {
+            return;
+        }
+        let saved = Branch::save(reader);
+        state.clone().restore(reader);
+        for call in &self.calls {
+            reader.string_target(call);
+        }
+        saved.restore(reader);
+    }
+
     fn at(reader: &Reader<'_>) -> Self {
         Self {
             call_depth: reader.call_names.len(),
@@ -52,6 +65,26 @@ impl Exits {
                     (module.clone() + &read.suffix, read.name.clone()),
                     read.offset,
                 );
+            }
+        }
+    }
+}
+
+impl<'a> Reader<'a> {
+    fn track_loop_call(&mut self, call: &'a ruff_python_ast::ExprCall) {
+        if self.exits.is_empty() {
+            return;
+        }
+        let mut base = call.func.as_ref();
+        while let Expr::Attribute(attr) = base {
+            base = &attr.value;
+        }
+        let Expr::Name(name) = base else { return };
+        let owner = self.lookup_binding(name.id.as_str()).1;
+        let key = (owner, name.id.to_string());
+        for exits in &mut self.exits {
+            if exits.scope + 1 == self.scopes.len() && !exits.written.contains(&key) {
+                exits.calls.push(call);
             }
         }
     }

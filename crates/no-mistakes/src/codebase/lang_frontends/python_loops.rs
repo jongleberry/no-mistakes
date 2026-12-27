@@ -66,6 +66,7 @@ impl<'a> Reader<'a> {
                 .iter()
                 .chain(falls_through.then_some(&normal))
             {
+                exits.repeat_calls(self, state);
                 exits.repeat_reads(
                     &mut self.file,
                     &state.modules,

@@ -2,7 +2,8 @@ use crate::codebase::rules::rule_ids::configurable_rule_ids;
 use std::collections::HashSet;
 use std::sync::LazyLock;
 
-const DIRECTIVE_ONLY_IDS: [&str; 3] = [
+const DIRECTIVE_ONLY_IDS: [&str; 4] = [
+    crate::codebase::rules::postgres_unanalyzable_schema::PARSE_DIRECTIVE,
     "queues-check",
     "unused-disable-directive",
     "invalid-disable-directive",

@@ -1,3 +1,5 @@
+mod python_metrics;
+mod tree_metrics;
 use super::{once_lock_slot, SourceStore};
 use dashmap::DashMap;
 use no_mistakes_metrics::{
@@ -30,7 +32,11 @@ impl SourceStore {
             (path.to_path_buf(), file.to_owned()),
         );
         let projections = slot
-            .get_or_init(|| native::collect(source, file))
+            .get_or_init(|| match path.extension().and_then(|e| e.to_str()) {
+                Some("py") => python_metrics::collect(self, path, source, file),
+                Some("go") => tree_metrics::collect(self, path, source, file),
+                _ => native::collect(source, file),
+            })
             .as_ref()
             .map_err(Clone::clone)?;
         Ok(if optional {

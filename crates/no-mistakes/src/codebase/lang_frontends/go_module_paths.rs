@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 
 /// The module that the `go.mod` in `folder` names: `None` without that file,
 /// and `Some(None)` when it cannot be read or names no module.
-fn read_go_module(
+pub(crate) fn read_go_module(
     folder: &Path,
     sources: &SourceStore,
     unread: &mut Vec<PathBuf>,

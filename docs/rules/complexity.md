@@ -5,7 +5,7 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript, Rust, C# and Swift with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C#, Swift, Go and Python with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
@@ -20,6 +20,14 @@ CommonJS package mode even when `test-no-duplicate-bodies` is off, existing
 skipping them as parse errors.
 
 The rule is **opt-in** (disabled by default).
+
+Go counts one per `if`, `for`, non-default switch or select case, `&&` and
+`||`. Methods include the receiver type in their names. Python counts
+`if` and `elif`, loops, conditional expressions, each `and` and `or`, each
+comprehension generator and filter, each `except`, each non-wildcard
+`match` case and each guard. Both start at one and score nested functions
+separately. A leading `// Code generated … DO NOT EDIT.` in Go or
+`# Code generated … DO NOT EDIT.` in Python excludes the generated file.
 
 ## What it catches
 

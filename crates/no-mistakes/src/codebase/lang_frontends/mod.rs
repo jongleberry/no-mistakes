@@ -7,6 +7,7 @@ pub(crate) mod django_routes;
 mod elixir;
 mod facts;
 mod go;
+pub(crate) use go::read_go_module;
 pub(crate) mod go_interfaces;
 pub(crate) mod go_packages;
 mod http_clients;

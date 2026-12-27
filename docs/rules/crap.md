@@ -3,7 +3,12 @@
 ## Why and when
 
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests
-leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C# and Swift.
+leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swift, Go and Python.
+
+Go and Python accept LCOV as well as Go cover profiles and coverage.py JSON.
+Run coverage before checking. Go counters apply to block start lines with
+statements. The repository's `go.mod` module prefix is removed. Python uses
+`executed_lines` and `missing_lines`. Both use the same score and baseline.
 
 Run coverage before `check`. When no report supplies usable executable lines,
 the rule names the attempted `lcovFiles` paths once per rule application.

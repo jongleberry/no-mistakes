@@ -114,7 +114,8 @@ fn run_application(
                         rule: RULE_ID.to_owned(),
                         file: file.to_owned(),
                         line: 1,
-                        message: rule.with_message(format!("could not use CRAP baseline: {error:#}")),
+                        message: rule
+                            .with_message(format!("could not use CRAP baseline: {error:#}")),
                         import: None,
                         target: Some("invalid-baseline".to_owned()),
                         causes: Vec::new(),
@@ -164,7 +165,13 @@ fn run_application(
         let message = rule.with_message(problem);
         let target = "unanalyzable".to_owned();
         let entry = ("scope.paths", index);
-        output.unanalyzable(policy, options.limits.config.finding(RULE_ID, entry, message, target));
+        output.unanalyzable(
+            policy,
+            options
+                .limits
+                .config
+                .finding(RULE_ID, entry, message, target),
+        );
     }
     Ok(output)
 }
@@ -174,7 +181,10 @@ fn read_lcov(root: &Path, file: &str, sources: &SourceStore) -> Option<Vec<u8>> 
     let path =
         sources.validated_regular_path(root, &crate::config::resolve(root, Path::new(file)))?;
     match sources.read_path(&path) {
-        Ok(text) => Some(text.as_bytes().to_vec()),
+        Ok(text) => no_mistakes_rules_quality::crap::profiles::as_lcov(&text, || {
+            crate::codebase::lang_frontends::read_go_module(root, sources, &mut Vec::new())
+                .flatten()
+        }),
         Err(error) => error
             .get_ref()
             .and_then(|inner| inner.downcast_ref::<std::string::FromUtf8Error>())

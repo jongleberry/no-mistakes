@@ -149,3 +149,16 @@ fn decision(node: Node<'_>) -> bool {
         _ => false,
     }
 }
+
+/// Assign stable identities to overloaded callables collected from a prepared tree.
+pub fn standard(mut functions: Vec<(FunctionComplexity, &str)>) -> Projections {
+    disambiguate_duplicate_names(&mut functions, |text| callable_fingerprint(text));
+    let standard = functions
+        .into_iter()
+        .map(|(function, _)| function)
+        .collect::<Vec<_>>();
+    Projections {
+        optional_chaining: standard.clone(),
+        standard,
+    }
+}

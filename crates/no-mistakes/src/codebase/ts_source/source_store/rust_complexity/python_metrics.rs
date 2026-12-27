@@ -1,0 +1,123 @@
+use super::{native, FunctionComplexity, Path, SourceStore};
+use ruff_python_ast::visitor::{self, Visitor};
+use ruff_python_ast::{Comprehension, ExceptHandler, Expr, MatchCase, Stmt};
+use ruff_text_size::{Ranged, TextRange};
+
+pub(super) fn collect(
+    sources: &SourceStore,
+    path: &Path,
+    source: &str,
+    file: &str,
+) -> Result<native::Projections, String> {
+    if source
+        .lines()
+        .take_while(|line| line.trim().is_empty() || line.starts_with('#'))
+        .any(|line| line.starts_with("# Code generated ") && line.ends_with(" DO NOT EDIT."))
+    {
+        return Ok(native::Projections::default());
+    }
+    let module = sources.python_module(path, source)?;
+    let mut walk = Walk {
+        file,
+        source,
+        starts: std::iter::once(0)
+            .chain(source.match_indices('\n').map(|(i, _)| i + 1))
+            .collect(),
+        scope: vec![],
+        functions: vec![],
+        current: None,
+    };
+    walk.visit_body(&module.body);
+    Ok(native::standard(walk.functions))
+}
+
+struct Walk<'a> {
+    file: &'a str,
+    source: &'a str,
+    starts: Vec<usize>,
+    scope: Vec<String>,
+    functions: Vec<(FunctionComplexity, &'a str)>,
+    current: Option<usize>,
+}
+
+impl Walk<'_> {
+    fn add(&mut self, amount: usize) {
+        if let Some(i) = self.current {
+            self.functions[i].0.complexity += amount as u32;
+        }
+    }
+
+    fn enter(&mut self, name: &str, range: TextRange, body: impl FnOnce(&mut Self)) {
+        let parent = self.current.replace(self.functions.len());
+        self.scope.push(name.into());
+        let line = |pos| self.starts.partition_point(|start| *start <= pos) as u32;
+        self.functions.push((
+            FunctionComplexity {
+                file: self.file.into(),
+                name: self.scope.join("::"),
+                start_line: line(range.start().to_usize()),
+                end_line: line(range.end().to_usize().saturating_sub(1)),
+                complexity: 1,
+            },
+            &self.source[range],
+        ));
+        body(self);
+        self.scope.pop();
+        self.current = parent;
+    }
+}
+
+impl<'a> Visitor<'a> for Walk<'_> {
+    fn visit_stmt(&mut self, stmt: &'a Stmt) {
+        match stmt {
+            Stmt::FunctionDef(f) => {
+                return self.enter(
+                    f.name.as_str(),
+                    TextRange::new(f.name.start(), f.end()),
+                    |w| w.visit_body(&f.body),
+                )
+            }
+            Stmt::ClassDef(c) => {
+                self.scope.push(c.name.to_string());
+                self.visit_body(&c.body);
+                self.scope.pop();
+                return;
+            }
+            Stmt::If(i) => self.add(
+                1 + i
+                    .elif_else_clauses
+                    .iter()
+                    .filter(|c| c.test.is_some())
+                    .count(),
+            ),
+            Stmt::For(_) | Stmt::While(_) => self.add(1),
+            _ => {}
+        }
+        visitor::walk_stmt(self, stmt);
+    }
+    fn visit_expr(&mut self, expr: &'a Expr) {
+        match expr {
+            Expr::Lambda(lambda) => {
+                return self.enter("<lambda>", lambda.range(), |w| w.visit_expr(&lambda.body))
+            }
+            Expr::If(_) => self.add(1),
+            Expr::BoolOp(b) => self.add(b.values.len().saturating_sub(1)),
+            _ => {}
+        }
+        visitor::walk_expr(self, expr);
+    }
+    fn visit_comprehension(&mut self, c: &'a Comprehension) {
+        self.add(1 + c.ifs.len());
+        visitor::walk_comprehension(self, c);
+    }
+    fn visit_except_handler(&mut self, e: &'a ExceptHandler) {
+        self.add(1);
+        visitor::walk_except_handler(self, e);
+    }
+    fn visit_match_case(&mut self, c: &'a MatchCase) {
+        self.add(
+            usize::from(&self.source[c.pattern.range()] != "_") + usize::from(c.guard.is_some()),
+        );
+        visitor::walk_match_case(self, c);
+    }
+}

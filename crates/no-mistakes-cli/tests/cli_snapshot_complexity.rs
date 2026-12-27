@@ -385,3 +385,37 @@ fn complexity_language_support_matches_snapshot() {
         &[],
     );
 }
+
+#[test]
+fn go_python_complexity_and_coverage() {
+    let root = rules_path("complexity", "fixture", "go-python");
+    let result = assert_saved_fixture_report(
+        "go_python_metrics",
+        &[
+            ("lcov", root.clone(), root.join(".no-mistakes.yml")),
+            ("native", root.clone(), root.join("native.yml")),
+        ],
+        &[],
+        &[],
+    );
+    let lcov = result["lcov"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(lcov.len(), 4);
+    let native = result["native"]["report"]["rules"].as_array().unwrap();
+    assert!(!native
+        .iter()
+        .any(|f| f["file"].as_str().unwrap().starts_with("generated")));
+    for name in ["Worker::Run", "Worker::run", "route"] {
+        assert!(
+            native.iter().any(|f| f["target"] == name
+                && f["rule"] == "crap"
+                && f["message"]
+                    .as_str()
+                    .unwrap()
+                    .contains("50.0% line coverage")),
+            "{name}: {native:?}"
+        );
+    }
+    assert!(!native
+        .iter()
+        .any(|f| f["target"] == "Worker::Run" && f["rule"] == "complexity"));
+}

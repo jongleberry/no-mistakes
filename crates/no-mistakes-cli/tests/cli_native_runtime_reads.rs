@@ -1,0 +1,83 @@
+use crate::common::{fixture, run, stdout};
+use serde_json::Value;
+
+fn query(args: &[&str]) -> Value {
+    let root = fixture("native-runtime-reads");
+    let mut command = args.to_vec();
+    command.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+    let output = run(&command);
+    assert!(output.status.success(), "{output:?}");
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+fn plan(framework: &str, input: &str, tests: &[&str]) -> Value {
+    let result = query(&["tests", "plan", framework, "--changed-file", input]);
+    let files: Vec<_> = result["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, tests, "{input}: {result}");
+    assert_eq!(result["fallback_triggered"], false);
+    result
+}
+
+#[test]
+fn package_inputs_select_tests_without_inventing_readers() {
+    for file in ["a/testdata/x.txt", "a/testdata/sub/other.txt"] {
+        let report = plan("go", file, &["a/a_test.go", "a/other_test.go"]);
+        assert!(report["unaccounted_changed_files"]
+            .as_array()
+            .unwrap()
+            .is_empty());
+    }
+    let direct = query(&[
+        "dependents",
+        "a/testdata/x.txt",
+        "--relationship",
+        "resource",
+    ]);
+    assert_eq!(direct["files"][0]["path"], "a/a_test.go", "{direct}");
+    assert_eq!(direct["files"].as_array().unwrap().len(), 1);
+    let unknown = query(&["dependents", "a/testdata/sub/other.txt"]);
+    assert_eq!(unknown["files"], serde_json::json!([]));
+}
+
+#[test]
+fn reads_trace_to_tests_through_imports_and_literal_directories() {
+    for (framework, file, test) in [
+        ("go", "a/input.txt", "a/other_test.go"),
+        ("go", "a/entries/item.txt", "a/other_test.go"),
+        ("python", "shop/sql/report.sql", "tests/test_report.py"),
+        ("python", "tests/data.json", "tests/test_data.py"),
+        ("python", "tests/other.txt", "tests/test_open.py"),
+        ("python", "tests/raw.txt", "tests/test_open.py"),
+    ] {
+        let report = plan(framework, file, &[test]);
+        assert!(
+            report["selected_tests"][0]["reasons"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|reason| reason["via"]
+                    .as_array()
+                    .unwrap()
+                    .iter()
+                    .any(|kind| kind == "resource")),
+            "{report}"
+        );
+    }
+}
+
+#[test]
+fn computed_inputs_are_unaccounted() {
+    for (framework, file) in [("go", "a/unknown.txt"), ("python", "tests/unused.txt")] {
+        let report = plan(framework, file, &[]);
+        assert_eq!(
+            report["warnings"][0]["type"], "unaccounted-change",
+            "{report}"
+        );
+        assert_eq!(report["warnings"][0]["file"], file);
+    }
+}

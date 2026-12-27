@@ -24,6 +24,16 @@ pub(super) fn extend_analysis_warnings(
 }
 
 pub(super) fn warn_unaccounted_environment(framework: TestFramework, plan: &mut TestPlan) {
+    if matches!(framework, TestFramework::Go | TestFramework::Python) {
+        for file in &plan.unaccounted_changed_files {
+            plan.warnings.push(Warning {
+                r#type: "unaccounted-change".into(),
+                file: file.clone(),
+                line: None,
+                message: format!("No test accounts for `{file}`. Dynamic file reads may be missing. Run the affected suite or enable fallback for unaccounted changes."),
+            });
+        }
+    }
     if !matches!(framework, TestFramework::Vitest | TestFramework::Bun) {
         return;
     }

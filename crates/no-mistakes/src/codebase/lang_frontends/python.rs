@@ -10,6 +10,8 @@ use names::Names;
 mod http;
 #[path = "python_names.rs"]
 mod names;
+#[path = "python_reads.rs"]
+mod reads;
 #[path = "python_roots.rs"]
 mod roots;
 
@@ -100,6 +102,9 @@ fn parse_python_file(
     let declaration_lines = named_declarations(&symbols, python_decl_re());
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     let file = LangFileFacts {
+        runtime_files: tree
+            .map(|tree| reads::extract(path, tree))
+            .unwrap_or_default(),
         path: path.to_path_buf(),
         package,
         module,
@@ -178,23 +183,4 @@ fn python_ref_re() -> &'static Regex {
     RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]+)\b").expect("ref"))
 }
 
-fn celery_enqueue_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Za-z_]\w*)\.(?:delay|apply_async)\s*\(").expect("enqueue"))
-}
-
-fn celery_named_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r#"@(?:shared_task|[\w.]+\.task)\([^)]*name\s*=\s*["']([^"']+)["']"#)
-            .expect("named")
-    })
-}
-
-fn celery_fn_task_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"(?m)@(?:shared_task|[\w.]+\.task)(?:\([^)]*\))?\s*\n\s*(?:async\s+)?def\s+([A-Za-z_]\w*)")
-            .expect("fn task")
-    })
-}
+include!("python_celery_patterns.rs");

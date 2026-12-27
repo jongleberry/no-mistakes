@@ -509,7 +509,14 @@ therefore find the specs that read that file. An opaque spread or unresolved
 test directory can make the dependency uncertain. The planner keeps those
 possible readers without adding a graph edge.
 
-Literal runtime filesystem access produces `resource` edges. Plain relative
+Go tests read files relative to their package directory. Literal
+`os.ReadFile` and `os.Open` calls in `_test.go` files link to the visible
+file. An `os.ReadDir` call links to visible files immediately inside the
+directory. Python `open`, `read_text` and `read_bytes` reads link to literal
+paths based on `Path(__file__)` or `os.path.dirname(__file__)`. These
+`resource` edges let a test reach a file through an imported module.
+
+In TypeScript and JavaScript, literal runtime filesystem access produces `resource` edges. Plain relative
 paths resolve from the analysis root, while `new URL("./schema.sql",
 import.meta.url)` resolves from the calling module. `readFile`, `readdir`, and
 supported `glob` package calls only connect files in the prepared visible

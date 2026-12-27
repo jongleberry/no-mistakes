@@ -1,0 +1,1 @@
+fetch("/version?format=json");

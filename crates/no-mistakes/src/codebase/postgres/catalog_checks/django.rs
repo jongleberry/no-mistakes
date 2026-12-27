@@ -1,5 +1,5 @@
 //! Explain missing evidence without executing or interpreting migration operations.
-use super::{applications, CatalogCheckInputs, Reports, RuleDef};
+use super::{CatalogCheckInputs, Reports, RuleDef};
 use crate::codebase::ts_source::relative_slash_path;
 use crate::config::v2::postgres_root_prefix;
 use no_mistakes_postgres_engine::catalog::checks::escape_controls;
@@ -8,7 +8,11 @@ use std::path::Path;
 
 /// Replay can replace a skip warning with an actual finding. Only inspect Python
 /// sources for skips that survived replay, within the configured project roots.
-pub(super) fn explain_skips(input: &CatalogCheckInputs<'_>, reports: &mut Reports) {
+pub(super) fn explain_skips(
+    input: &CatalogCheckInputs<'_>,
+    skipped: Vec<&RuleDef>,
+    reports: &mut Reports,
+) {
     let paths = input.sources.inventory().paths();
     let candidates = std::cell::LazyCell::new(|| {
         paths
@@ -21,18 +25,18 @@ pub(super) fn explain_skips(input: &CatalogCheckInputs<'_>, reports: &mut Report
             })
             .collect::<Vec<_>>()
     });
-    for (_, rule) in applications(input.config) {
+    for rule in skipped {
         let warning = Reports::skip_warning(&rule.rule);
-        if reports.warnings.contains(&warning)
-            && candidates
-                .iter()
-                .filter(|path| in_scope(input, rule, path))
-                .any(|path| is_migration(input, path, reports))
+        if candidates
+            .iter()
+            .filter(|path| in_scope(input, rule, path))
+            .any(|path| is_migration(input, path, reports))
         {
-            reports.warnings.remove(&warning);
             reports.warnings.insert(format!(
                 "{warning}. Django migrations were found but were not used as schema evidence. Apply them to a scratch database and run no-mistakes postgres catalog."
             ));
+        } else {
+            reports.warnings.insert(warning);
         }
     }
 }
@@ -61,6 +65,10 @@ fn is_migration(input: &CatalogCheckInputs<'_>, path: &Path, reports: &mut Repor
     let module = match input.sources.python_module(path, &source) {
         Ok(module) => module,
         Err(error) => {
+            let file = relative_slash_path(input.root, path);
+            reports.warnings.insert(escape_controls(&format!(
+                "Could not parse {file} to check for Django migrations: {error}"
+            )));
             input.sources.record_python_error(path, error);
             return false;
         }

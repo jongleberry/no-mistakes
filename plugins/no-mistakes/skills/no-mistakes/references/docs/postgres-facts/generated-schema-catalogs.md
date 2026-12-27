@@ -14,6 +14,8 @@ the catalog whenever migrations change.
 
 When a schema rule skips for lack of evidence, its warning identifies standard
 Django migration classes found in the project's `migrations/*.py` files.
+Only projects where the rule skipped are checked. If a file cannot be read
+or parsed during detection, a separate warning names the file.
 The checker does not execute these classes or infer schema facts from their
 operations.
 

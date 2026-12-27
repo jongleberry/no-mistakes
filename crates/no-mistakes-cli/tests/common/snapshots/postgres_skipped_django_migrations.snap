@@ -16,6 +16,20 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "mixed": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": [
+        "Skipped postgres-redundant-index: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+      ]
+    }
+  },
   "other_project": {
     "exitCode": 0,
     "report": {
@@ -30,6 +44,18 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ]
     }
   },
+  "shop_only": {
+    "exitCode": 0,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "unrelated": {
     "exitCode": 0,
     "report": {
@@ -40,6 +66,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
+        "Could not parse shop/migrations/0002_unfinished.py to check for Django migrations: Expected an indented block after `class` definition at byte range 140..141",
         "Skipped postgres-redundant-index: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
       ]
     }

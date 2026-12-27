@@ -425,6 +425,8 @@ fn postgres_skipped_rule_explains_django_migrations() {
     let cases = [
         ("django", "fixture", ".no-mistakes.yml"),
         ("other_project", "fixture", "other.yml"),
+        ("shop_only", "fixture", "shop-only.yml"),
+        ("mixed", "fixture", "mixed.yml"),
         ("unrelated", "unrelated", ".no-mistakes.yml"),
     ]
     .map(|(label, dir, config)| {
@@ -439,9 +441,16 @@ fn postgres_skipped_rule_explains_django_migrations() {
     );
     for (name, _, _) in cases {
         let warnings = reports[name]["report"]["warnings"].as_array().unwrap();
-        assert_eq!(warnings.len(), 1);
+        if name == "shop_only" {
+            assert!(warnings.is_empty());
+            continue;
+        }
+        assert_eq!(warnings.len(), if name == "unrelated" { 2 } else { 1 });
         assert_eq!(
-            warnings[0].as_str().unwrap().contains("Django migrations"),
+            warnings.iter().any(|warning| warning
+                .as_str()
+                .unwrap()
+                .contains("Django migrations were found")),
             name == "django"
         );
     }

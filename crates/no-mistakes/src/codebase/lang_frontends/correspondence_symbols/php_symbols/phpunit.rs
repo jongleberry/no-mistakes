@@ -12,7 +12,7 @@ pub(super) fn class(
     let name = qualified(namespace, text(node.child_by_field_name("name")?, source));
     let base = children(node).find(|n| n.kind() == "base_clause")?;
     let raw = text(children(base).next()?, source);
-    let parent = resolve(raw, namespace, imports);
+    let parent = super::resolve_class(namespace, raw, imports);
     let mut mocks = BTreeSet::new();
     walk(node, |call| {
         if call.kind() != "member_call_expression" {
@@ -80,21 +80,6 @@ fn class_argument<'a>(args: Node<'a>, param_names: &[&str], source: &str) -> Opt
     children(arg).find(|child| Some(*child) != name && child.kind() != "reference_modifier")
 }
 
-fn resolve(raw: &str, namespace: &str, imports: &BTreeMap<String, String>) -> String {
-    let (first, rest) = raw.split_once('\\').unwrap_or((raw, ""));
-    if let Some(global) = raw.strip_prefix('\\') {
-        qualified("", global)
-    } else if let Some(prefix) = imports.get(&first.to_ascii_lowercase()) {
-        if rest.is_empty() {
-            prefix.clone()
-        } else {
-            qualified(prefix, rest)
-        }
-    } else {
-        qualified(namespace, raw.trim_start_matches("namespace\\"))
-    }
-}
-
 #[derive(Default)]
 pub(crate) struct Classes {
     pub(crate) traits: BTreeMap<usize, String>,
@@ -125,7 +110,7 @@ pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
             let base = children(node)
                 .find(|n| n.kind() == "base_clause")
                 .and_then(|n| children(n).next())
-                .map(|n| resolve(text(n, source), namespace, &imports));
+                .map(|n| super::resolve_class(namespace, text(n, source), &imports));
             if node.kind() == "trait_declaration" {
                 classes.traits.insert(node.start_byte(), name);
             } else {
@@ -139,7 +124,7 @@ pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
                 {
                     classes.uses.push((
                         name.clone(),
-                        resolve(text(part, source), namespace, &imports),
+                        super::resolve_class(namespace, text(part, source), &imports),
                     ));
                 }
                 classes.names.insert(node.start_byte(), name.clone());
@@ -159,7 +144,7 @@ pub(crate) fn phpunit_classes(root: Node<'_>, source: &str) -> Classes {
                     .filter(|n| n.kind() == "attribute")
                 {
                     if children(attr).next().is_some_and(|n| {
-                        resolve(text(n, source), namespace, &imports)
+                        super::resolve_class(namespace, text(n, source), &imports)
                             == "phpunit.framework.attributes.test"
                     }) {
                         classes.tests.insert(method.start_byte());

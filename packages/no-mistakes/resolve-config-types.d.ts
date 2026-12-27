@@ -158,7 +158,7 @@ export interface DeclaredFilesystemConfig extends DeclaredConfigObject {
   skipDirectories?: string[];
   /** Root-relative paths or globs. Imports still resolve. */
   skipFiles?: string[];
-  /** JS/TS byte limit. Defaults to 1,000,000. Zero disables the limit. */
+  /** Source byte limit for JavaScript, TypeScript, Java and Kotlin. Defaults to 1,000,000. Zero disables the limit. */
   maxFileSize?: number;
   /** Skip minified JavaScript. Defaults to false. */
   skipMinified?: boolean;

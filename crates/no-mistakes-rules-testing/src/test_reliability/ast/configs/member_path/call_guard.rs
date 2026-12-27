@@ -128,7 +128,7 @@ impl<'ast> Collector<'_, 'ast> {
                     }
                     continue;
                 }
-                match step_expr(parent, child_span) {
+                match step_expr(&self.read_constants, parent, child_span) {
                     ExprStep::Stmt(span, exit) => {
                         uncertain |= exit;
                         (seen_expr_stmt, child_span) = (true, span);

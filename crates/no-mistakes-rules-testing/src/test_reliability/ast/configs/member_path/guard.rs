@@ -1,4 +1,5 @@
 use super::super::choices::Choice;
+use super::super::constants::ReadConstants;
 use super::is_transparent_wrapper;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{ArrayExpressionElement, Expression, IfStatement, Statement};
@@ -84,66 +85,53 @@ pub(super) fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<
     ok.then_some(parent.span())
 }
 
-pub(super) fn has_prior_exit(
-    rc: &super::super::constants::ReadConstants<'_>,
-    stmts: &[Statement<'_>],
-    child: Span,
-) -> bool {
+pub(super) fn has_prior_exit(rc: &ReadConstants<'_>, stmts: &[Statement<'_>], child: Span) -> bool {
     if stmts.is_empty() {
         return false;
     }
     let first = rc.cached_first_exit(stmts.as_ptr().addr(), || {
         stmts
             .iter()
-            .find(|s| {
-                rc.record_exit_stmt_visit();
-                stmt_may_exit(s, false, false)
-            })
+            .find(|s| stmt_may_exit(rc, s, false, false))
             .map(|s| s.span().start)
     });
     first.is_some_and(|start| start < child.start)
 }
 
-pub(super) fn stmt_may_exit(stmt: &Statement<'_>, in_loop: bool, in_switch: bool) -> bool {
+pub(super) fn stmt_may_exit_cached(rc: &ReadConstants<'_>, stmt: &Statement<'_>) -> bool {
+    rc.cached_stmt_exit(std::ptr::from_ref(stmt).addr(), || {
+        stmt_may_exit(rc, stmt, false, false)
+    })
+}
+
+fn stmt_may_exit(rc: &ReadConstants<'_>, stmt: &Statement<'_>, lp: bool, sw: bool) -> bool {
+    rc.record_exit_stmt_visit();
+    let any = |list: &[Statement<'_>], l, s| list.iter().any(|st| stmt_may_exit(rc, st, l, s));
     match stmt {
         Statement::ReturnStatement(_) | Statement::ThrowStatement(_) => true,
-        Statement::BreakStatement(b) => b.label.is_some() || (!in_loop && !in_switch),
-        Statement::ContinueStatement(c) => c.label.is_some() || !in_loop,
-        Statement::BlockStatement(b) => b.body.iter().any(|s| stmt_may_exit(s, in_loop, in_switch)),
+        Statement::BreakStatement(b) => b.label.is_some() || (!lp && !sw),
+        Statement::ContinueStatement(c) => c.label.is_some() || !lp,
+        Statement::BlockStatement(b) => any(&b.body, lp, sw),
         Statement::IfStatement(s) => {
-            stmt_may_exit(&s.consequent, in_loop, in_switch)
+            stmt_may_exit(rc, &s.consequent, lp, sw)
                 || s.alternate
                     .as_ref()
-                    .is_some_and(|a| stmt_may_exit(a, in_loop, in_switch))
+                    .is_some_and(|a| stmt_may_exit(rc, a, lp, sw))
         }
-        Statement::LabeledStatement(s) => stmt_may_exit(&s.body, in_loop, in_switch),
-        Statement::SwitchStatement(s) => s
-            .cases
-            .iter()
-            .flat_map(|c| &c.consequent)
-            .any(|st| stmt_may_exit(st, in_loop, true)),
+        Statement::LabeledStatement(s) => stmt_may_exit(rc, &s.body, lp, sw),
+        Statement::SwitchStatement(s) => s.cases.iter().any(|c| any(&c.consequent, lp, true)),
         Statement::TryStatement(s) => {
-            s.block
-                .body
-                .iter()
-                .any(|st| stmt_may_exit(st, in_loop, in_switch))
-                || s.handler.as_ref().is_some_and(|h| {
-                    h.body
-                        .body
-                        .iter()
-                        .any(|st| stmt_may_exit(st, in_loop, in_switch))
-                })
-                || s.finalizer.as_ref().is_some_and(|f| {
-                    f.body
-                        .iter()
-                        .any(|st| stmt_may_exit(st, in_loop, in_switch))
-                })
+            any(&s.block.body, lp, sw)
+                || s.handler
+                    .as_ref()
+                    .is_some_and(|h| any(&h.body.body, lp, sw))
+                || s.finalizer.as_ref().is_some_and(|f| any(&f.body, lp, sw))
         }
-        Statement::WhileStatement(s) => stmt_may_exit(&s.body, true, in_switch),
-        Statement::DoWhileStatement(s) => stmt_may_exit(&s.body, true, in_switch),
-        Statement::ForStatement(s) => stmt_may_exit(&s.body, true, in_switch),
-        Statement::ForInStatement(s) => stmt_may_exit(&s.body, true, in_switch),
-        Statement::ForOfStatement(s) => stmt_may_exit(&s.body, true, in_switch),
+        Statement::WhileStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+        Statement::DoWhileStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+        Statement::ForStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+        Statement::ForInStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
+        Statement::ForOfStatement(s) => stmt_may_exit(rc, &s.body, true, sw),
         _ => false,
     }
 }

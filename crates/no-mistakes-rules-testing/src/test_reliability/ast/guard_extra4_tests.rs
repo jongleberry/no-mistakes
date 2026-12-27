@@ -318,3 +318,76 @@ fn ts_import_equals_process_invalidates_env_correlation() {
     let type_only = "import type p = require('node:process'); const ci = Boolean(process.env.CI); if (ci) test.describe.configure({ mode: process.env.CI ? 'parallel' : 'serial' });";
     assert_eq!(serial_flags(type_only), (false, false));
 }
+
+#[test]
+fn do_while_body_exit_summary_is_cached_across_while_test_calls() {
+    let stmts: String = (0..32).map(|i| format!("  const x{i} = 0;\n")).collect();
+    let calls: String = (0..32)
+        .map(|_| "test.describe.configure({ retries: 0 }), ")
+        .collect();
+    let src = format!(
+        "import {{ test }} from \"@playwright/test\";\ndo {{\n{stmts}}} while (({calls}false));\n"
+    );
+    let path = Path::new("spec.ts");
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, &src, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    let ls = std::iter::once(0)
+        .chain(src.match_indices('\n').map(|(o, _)| o + 1))
+        .collect();
+    let mut c = super::Collector {
+        bindings: super::bindings::Bindings::new(&parsed.program, &built.semantic, false, true),
+        demand: SourceDemand {
+            playwright_tests: true,
+            ..Default::default()
+        },
+        line_starts: ls,
+        locations: Vec::new(),
+        read_constants: super::configs::ReadConstants::default(),
+    };
+    c.collect_calls();
+    let visits = c.read_constants.exit_stmt_visits.get();
+    assert!(visits <= 70, "expected O(N) exit stmt visits, got {visits}");
+    assert!(c
+        .locations
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert!(!c
+        .locations
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..))));
+}
+
+#[test]
+fn deferred_commonjs_writes_before_chosen_export_are_not_pruned() {
+    let pw = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    for src in [
+        "function enable() { module.exports.retries = 2; } module.exports = { retries: 0 }; enable();",
+        "const enable = () => { module.exports.retries = 2; }; module.exports = { retries: 0 }; enable();",
+        "function enable() { module.exports = { retries: 2 }; } module.exports = { retries: 0 }; enable();",
+    ] {
+        let locs = collect_locs(src, "playwright.config.cjs", pw);
+        let unread = locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+        let zero = locs
+            .iter()
+            .any(|l| matches!(l.shape, Shape::Retry(_, Some(0))));
+        assert_eq!((unread, zero), (true, false), "{src}");
+    }
+    let clean = "module.exports = { retries: 2 }; module.exports = { retries: 0 };";
+    let locs = collect_locs(clean, "playwright.config.cjs", pw);
+    let unread = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+    let zero = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0))));
+    assert_eq!((unread, zero), (false, true), "{clean}");
+}

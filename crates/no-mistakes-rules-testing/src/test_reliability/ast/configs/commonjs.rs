@@ -1,7 +1,5 @@
 use super::super::Collector;
-use super::changes::{
-    classify_write_effect, is_commonjs_escaped_member, is_readonly_condition_parent, WriteEffect,
-};
+use super::changes::{classify_write_effect, is_commonjs_escaped_member, WriteEffect};
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
@@ -11,42 +9,17 @@ use oxc_span::{GetSpan, Span};
 
 mod escape;
 mod returns;
+use returns::{find_exports_root, ExportsRoot};
 
 pub(super) struct CommonJsWrite<'ast> {
     pub(super) span: Span,
     pub(super) effect: WriteEffect<'ast>,
 }
 
-enum ExportsRoot {
-    Found(Span),
-    DirectWrite(Span),
-    Other,
-}
-
-fn is_replaced(
-    guard: WriteGuard<'_>,
-    write_span: Span,
-    chosen_span: Span,
-    last_ret: Option<u32>,
-) -> bool {
+fn is_replaced(guard: WriteGuard<'_>, w: Span, chosen: Span, last_ret: Option<u32>) -> bool {
     matches!(guard, WriteGuard::Unconditional)
-        && write_span.end <= chosen_span.start
-        && !last_ret.is_some_and(|ret| ret > write_span.start)
-}
-
-fn is_exports_member(parent: AstKind<'_>, span: Span) -> bool {
-    match parent {
-        AstKind::StaticMemberExpression(read) => {
-            read.object.span() == span && read.property.name == "exports"
-        }
-        AstKind::ComputedMemberExpression(read) => {
-            read.object.span() == span
-                && read
-                    .static_property_name()
-                    .is_none_or(|name| name == "exports")
-        }
-        _ => false,
-    }
+        && w.end <= chosen.start
+        && !last_ret.is_some_and(|ret| ret > w.start)
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -65,9 +38,7 @@ impl<'ast> Collector<'_, 'ast> {
         idx.checked_sub(1).map(|i| returns[i])
     }
 
-    /// Writes to `module.exports` besides the chosen assignment at `chosen_span`.
-    /// Direct top-level writes before `chosen_span` with no intervening top-level
-    /// `return` are ignored because `chosen_span` replaces `module.exports`.
+    /// Writes to `module.exports` besides `chosen_span`, skipping replaced top-level writes.
     pub(super) fn commonjs_export_writes(
         &self,
         chosen_span: Span,
@@ -112,18 +83,33 @@ impl<'ast> Collector<'_, 'ast> {
         saw_console: &mut Option<Span>,
     ) -> Option<CommonJsWrite<'ast>> {
         let nodes = self.bindings.semantic.nodes();
+        let in_fn = nodes.ancestor_kinds(reference).any(|k| {
+            matches!(
+                k,
+                AstKind::Function(_)
+                    | AstKind::ArrowFunctionExpression(_)
+                    | AstKind::StaticBlock(_)
+            )
+        });
         let mut span = nodes.kind(reference).span();
         let mut parents = nodes.ancestor_kinds(reference).peekable();
-        let exports_span = match self.find_exports_root(&mut parents, &mut span) {
+        let exports_span = match find_exports_root(&mut parents, &mut span) {
             ExportsRoot::Found(found) => found,
             ExportsRoot::DirectWrite(write_span) => {
-                let guard = write_guard(parents, write_span);
-                return (!is_replaced(guard, write_span, chosen_span, last_return)).then_some(
-                    CommonJsWrite {
-                        span: write_span,
-                        effect: WriteEffect::Opaque,
-                    },
-                );
+                if !in_fn
+                    && is_replaced(
+                        write_guard(parents, write_span),
+                        write_span,
+                        chosen_span,
+                        last_return,
+                    )
+                {
+                    return None;
+                }
+                return Some(CommonJsWrite {
+                    span: write_span,
+                    effect: WriteEffect::Opaque,
+                });
             }
             ExportsRoot::Other => return None,
         };
@@ -155,6 +141,12 @@ impl<'ast> Collector<'_, 'ast> {
                 wrapped,
             };
             let target = self.classify_commonjs_parent(parent, &rest, ctx, saw_console)?;
+            if in_fn {
+                return Some(CommonJsWrite {
+                    span: target.span,
+                    effect: WriteEffect::Opaque,
+                });
+            }
             let guard = write_guard(rest.into_iter(), target.span);
             if is_replaced(guard, target.span, chosen_span, last_return) {
                 return None;
@@ -170,31 +162,5 @@ impl<'ast> Collector<'_, 'ast> {
             });
         }
         None
-    }
-
-    fn find_exports_root(
-        &self,
-        parents: &mut impl Iterator<Item = AstKind<'ast>>,
-        span: &mut Span,
-    ) -> ExportsRoot {
-        for parent in parents {
-            if is_transparent_wrapper(parent) {
-                *span = parent.span();
-                continue;
-            }
-            if is_exports_member(parent, *span) {
-                return ExportsRoot::Found(parent.span());
-            }
-            if matches!(
-                parent,
-                AstKind::StaticMemberExpression(m)
-                    if m.object.span() == *span && m.property.name != "exports"
-            ) || is_readonly_condition_parent(parent, *span)
-            {
-                return ExportsRoot::Other;
-            }
-            return ExportsRoot::DirectWrite(parent.span());
-        }
-        ExportsRoot::Other
     }
 }

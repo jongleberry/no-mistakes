@@ -1,6 +1,55 @@
+use super::super::changes::is_readonly_condition_parent;
 use super::super::constants::ReadConstants;
+use super::super::member_path::is_transparent_wrapper;
 use oxc_ast::ast::Statement;
-use oxc_span::GetSpan;
+use oxc_ast::AstKind;
+use oxc_span::{GetSpan, Span};
+
+pub(super) enum ExportsRoot {
+    Found(Span),
+    DirectWrite(Span),
+    Other,
+}
+
+fn is_exports_member(parent: AstKind<'_>, span: Span) -> bool {
+    match parent {
+        AstKind::StaticMemberExpression(read) => {
+            read.object.span() == span && read.property.name == "exports"
+        }
+        AstKind::ComputedMemberExpression(read) => {
+            read.object.span() == span
+                && read
+                    .static_property_name()
+                    .is_none_or(|name| name == "exports")
+        }
+        _ => false,
+    }
+}
+
+pub(super) fn find_exports_root<'ast>(
+    parents: &mut impl Iterator<Item = AstKind<'ast>>,
+    span: &mut Span,
+) -> ExportsRoot {
+    for parent in parents {
+        if is_transparent_wrapper(parent) {
+            *span = parent.span();
+            continue;
+        }
+        if is_exports_member(parent, *span) {
+            return ExportsRoot::Found(parent.span());
+        }
+        if matches!(
+            parent,
+            AstKind::StaticMemberExpression(m)
+                if m.object.span() == *span && m.property.name != "exports"
+        ) || is_readonly_condition_parent(parent, *span)
+        {
+            return ExportsRoot::Other;
+        }
+        return ExportsRoot::DirectWrite(parent.span());
+    }
+    ExportsRoot::Other
+}
 
 pub(super) fn collect_module_returns(
     stmts: &[Statement<'_>],

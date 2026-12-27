@@ -1,5 +1,6 @@
 use super::super::super::choices::Choice;
-use super::super::guard::{expr_guard, stmt_may_exit};
+use super::super::super::constants::ReadConstants;
+use super::super::guard::{expr_guard, stmt_may_exit_cached};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
@@ -10,7 +11,11 @@ pub(super) enum ExprStep<'ast> {
     Uncertain,
 }
 
-pub(super) fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
+pub(super) fn step_expr<'ast>(
+    rc: &ReadConstants<'_>,
+    parent: AstKind<'ast>,
+    child: Span,
+) -> ExprStep<'ast> {
     if let Some(choice) = expr_guard(parent, child) {
         return ExprStep::Guard(choice, parent.span());
     }
@@ -23,7 +28,7 @@ pub(super) fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
         AstKind::IfStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span, false),
         AstKind::WhileStatement(s) if s.test.span() == child => ExprStep::Stmt(s.span, false),
         AstKind::DoWhileStatement(s) if s.test.span() == child => {
-            ExprStep::Stmt(s.span, stmt_may_exit(&s.body, false, false))
+            ExprStep::Stmt(s.span, stmt_may_exit_cached(rc, &s.body))
         }
         AstKind::ForOfStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span, false),
         AstKind::ForInStatement(s) if s.right.span() == child => ExprStep::Stmt(s.span, false),

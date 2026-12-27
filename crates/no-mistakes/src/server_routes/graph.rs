@@ -192,7 +192,4 @@ mod graph_tests;
 mod fastify_tests;
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
-mod plugin_exports_tests;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 mod tests;

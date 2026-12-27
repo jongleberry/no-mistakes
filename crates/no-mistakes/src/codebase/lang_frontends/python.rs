@@ -73,7 +73,7 @@ pub(crate) fn collect_python_facts(
     let fixtures = fixtures.into_iter().collect();
     let super::pytest::Links {
         providers,
-        mut unknown_users,
+        unknown_users,
     } = super::pytest::link(&facts, &fixtures, sources, &layout);
     facts.pytest = providers;
     facts.template_users = super::pytest::templates::users(&fixtures, &roots);
@@ -89,13 +89,6 @@ pub(crate) fn collect_python_facts(
         &sources.inventory().paths(),
     );
     http::mount(&mut facts, urls.into_iter().collect(), &packages);
-    unknown_users.extend(
-        facts
-            .files
-            .values()
-            .filter(|file| !file.route_diagnostics.is_empty())
-            .map(|file| file.path.clone()),
-    );
     sources.record_unknown_fixture_users(unknown_users);
     let bindings = bindings.into_iter().collect();
     names::link(&mut facts, &bindings, &modules, &mut gaps);

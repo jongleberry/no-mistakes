@@ -121,11 +121,12 @@ registration. They do not establish which actions a view set implements.
 For example, a registration under `orders` produces `/orders` and
 `/orders/*`. A client request for `/orders/42` matches the detail pattern.
 Mounts in excluded test files do not change the production paths. The
-collector follows literal `append` and `extend` calls on `urlpatterns`
+collector follows `append` and `extend` on `urlpatterns` and local lists
 and omits registrations inside `if`, `for`, `try` and other compound statements
 from both route reports and HTTP edges. These registrations produce a warning.
-A helper that receives the pattern list, even through a dictionary or in an
-assignment, can trigger a warning even if it only reads the list. An included
+The `routes`, `edges` and `related` server commands report these warnings on
+standard error. A helper that receives the pattern list, even through a dictionary,
+a nested call or an assignment, can warn even if it only reads the list. An included
 module without a readable `urlpatterns` assignment also triggers a warning.
 
 A resolved include also creates a route dependency from the parent URL

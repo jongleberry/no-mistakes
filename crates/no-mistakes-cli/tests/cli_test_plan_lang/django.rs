@@ -184,3 +184,69 @@ fn django_reports_unresolved_mounts_and_patterns() {
         assert!(routes.iter().any(|row| row["route"] == path), "{routes:?}");
     }
 }
+
+#[test]
+fn django_local_extend_keeps_the_plan_narrow() {
+    let root = fixture("django-list-review");
+    let report = plan(&root, DEFAULT, "app/urls.py", &[]);
+    assert_eq!(selected(&report), ["app/test_urls.py"], "{report}");
+    assert_eq!(report["fallback_triggered"], false, "{report}");
+}
+
+#[test]
+fn django_nested_helper_warns_in_server_views() {
+    let root = fixture("django-list-review");
+    for view in ["routes", "edges", "related"] {
+        let output = run(&[
+            "server",
+            view,
+            "app/nested.py",
+            "--root",
+            root.to_str().unwrap(),
+            "--format",
+            "json",
+        ]);
+        let warnings = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{view}: {warnings}");
+        assert!(
+            warnings.contains("app/nested.py:2: Unresolved Django URL pattern"),
+            "{view}: {warnings}"
+        );
+    }
+}
+
+#[test]
+fn django_dependency_warnings_exclude_test_urlconfs() {
+    let root = fixture("django-list-review");
+    let output = run(&[
+        "dependencies",
+        "app/urls.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{warnings}");
+    assert!(warnings.contains("nested.py"), "{warnings}");
+    assert!(!warnings.contains("test_other.py"), "{warnings}");
+}
+
+#[test]
+fn django_local_extend_lists_the_route_without_a_gap() {
+    let root = fixture("django-list-review");
+    let output = run(&[
+        "server",
+        "routes",
+        "app/urls.py",
+        "--root",
+        root.to_str().unwrap(),
+        "--format",
+        "json",
+    ]);
+    let warnings = String::from_utf8_lossy(&output.stderr);
+    assert!(output.status.success(), "{warnings}");
+    let routes: Vec<Value> = serde_json::from_slice(&output.stdout).unwrap();
+    assert_eq!(routes[0]["route"], "/a");
+    assert!(!warnings.contains("Unresolved Django"), "{warnings}");
+}

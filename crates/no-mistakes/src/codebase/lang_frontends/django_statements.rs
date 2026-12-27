@@ -58,24 +58,28 @@ impl<'a> Reader<'a> {
         let Expr::Call(call) = expr else {
             return;
         };
-        self.check_arguments(call);
         let Expr::Attribute(method) = call.func.as_ref() else {
-            return;
+            return self.check_arguments(call);
         };
         let Expr::Name(target) = method.value.as_ref() else {
-            return;
+            return self.check_arguments(call);
         };
         let key = target.id.as_str();
+        if (key == "urlpatterns" || self.lists.contains_key(key))
+            && matches!(method.attr.as_str(), "append" | "extend")
+            && call.arguments.keywords.is_empty()
+        {
+            if let [value] = call.arguments.args.as_ref() {
+                return self.mutate(key, Some(value), call);
+            }
+        }
+        self.check_arguments(call);
         if method.attr.as_str() == "register" {
             if let Some(router) = self.routers.get_mut(key) {
                 router.push(call);
             }
         } else {
-            let value = match (method.attr.as_str(), call.arguments.args.as_ref()) {
-                ("append" | "extend", [value]) => Some(value),
-                _ => None,
-            };
-            self.mutate(key, value, call);
+            self.mutate(key, None, call);
         }
     }
 
@@ -120,12 +124,7 @@ impl<'a> Reader<'a> {
 
     fn write(&mut self, target: &'a Expr, value: &Expr) {
         if let Expr::Call(call) = value {
-            if !matches!(
-                name(&call.func),
-                Some("format_suffix_patterns" | "i18n_patterns" | "include" | "path" | "re_path")
-            ) {
-                self.check_arguments(call);
-            }
+            self.check_arguments(call);
         }
         match target {
             Expr::Name(id) => self.assign(id.id.as_str(), value),

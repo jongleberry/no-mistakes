@@ -8,6 +8,7 @@ impl Reader<'_> {
     // when that object is used to build the published URL configuration.
     pub(super) fn uncertain(&mut self, expr: &Expr, site: &impl super::Ranged) {
         match expr {
+            Expr::Call(call) => self.check_arguments(call),
             Expr::Name(id) => self.mutate(id.id.as_str(), None, site),
             Expr::Starred(s) => self.uncertain(&s.value, site),
             Expr::List(l) => l.elts.iter().for_each(|e| self.uncertain(e, site)),
@@ -21,6 +22,12 @@ impl Reader<'_> {
     }
 
     pub(super) fn check_arguments(&mut self, call: &super::ExprCall) {
+        if matches!(
+            super::name(&call.func),
+            Some("format_suffix_patterns" | "i18n_patterns" | "include" | "path" | "re_path")
+        ) {
+            return;
+        }
         for arg in call
             .arguments
             .args

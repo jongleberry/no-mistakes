@@ -13,6 +13,7 @@ pub(super) struct Diagnostics {
     errors: OnceLock<DashMap<PathBuf, String>>,
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
+    unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
     route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
@@ -123,10 +124,20 @@ impl SourceStore {
         let _ = self.python_diagnostics.unknown_fixture_users.set(providers);
     }
 
-    /// Files whose pytest fixtures or hooks can reach tests that no edge shows.
+    /// Only projected route gaps can widen a plan. Raw URLconfs include
+    /// excluded tests and files outside the configured route scope.
     #[doc(hidden)]
     pub fn unknown_fixture_users(&self) -> Option<&BTreeSet<PathBuf>> {
-        self.python_diagnostics.unknown_fixture_users.get()
+        let fixtures = self.python_diagnostics.unknown_fixture_users.get()?;
+        let routes = self.django_route_gaps();
+        if routes.is_empty() {
+            return Some(fixtures);
+        }
+        Some(self.python_diagnostics.unknown_test_users.get_or_init(|| {
+            let mut files = fixtures.clone();
+            files.extend(routes.iter().map(|(path, _, _)| path.clone()));
+            files
+        }))
     }
 
     pub fn python_module(&self, path: &Path, source: &str) -> Result<Arc<ModModule>, String> {

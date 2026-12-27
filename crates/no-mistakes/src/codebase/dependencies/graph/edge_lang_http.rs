@@ -23,7 +23,10 @@ fn collect_lang_http_client_edges(
                 mounted.insert(&file.path, routes);
             }
             let projected = mounted.get(&file.path).unwrap_or(file);
-            if !projected.route_diagnostics.is_empty() && route_file_allowed(inputs.root, &file.path, options) {
+            if !projected.route_diagnostics.is_empty()
+                && route_file_allowed(inputs.root, &file.path, options)
+                && !options.test_filter.as_ref().is_some_and(|filter| filter.is_match(inputs.root, &file.path))
+            {
                 gaps.extend(projected.route_diagnostics.iter().map(|(line, message)| (file.path.clone(), *line, message.clone())));
             }
         }

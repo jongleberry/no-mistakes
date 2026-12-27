@@ -74,7 +74,7 @@ a Bun test imports Vitest.
 
 A change in a Go package's `testdata/` directory selects its tests even
 when code computes the file name. This selection is a precaution. Only
-literal reads add dependencies. A changed input that no test accounts for
+literal reads add dependencies. A changed non-source file that no test accounts for
 in a Go or Python plan gets an `unaccounted-change` warning when fallback
 for unaccounted changes is off.
 

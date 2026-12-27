@@ -24,7 +24,13 @@ impl Bases {
             let mut modules = BTreeMap::<OsString, Vec<PathBuf>>::new();
             for path in sources.inventory().as_paths() {
                 if path.extension().is_some_and(|ext| ext == "py") {
-                    let stem = path.file_stem().unwrap_or_default().to_owned();
+                    let stem = if path.ends_with("__init__.py") {
+                        path.parent().and_then(Path::file_name)
+                    } else {
+                        path.file_stem()
+                    }
+                    .unwrap_or_default()
+                    .to_owned();
                     modules.entry(stem).or_default().push(path.clone());
                 }
             }
@@ -32,17 +38,18 @@ impl Bases {
         });
         let suffix = PathBuf::from_iter(module.split('.')).with_extension("py");
         let candidates = modules.get(suffix.file_stem()?)?;
+        let package = suffix.with_extension("").join("__init__.py");
         let mut matching = candidates.iter().filter(|candidate| {
             if level == 0 {
-                candidate.ends_with(&suffix)
+                candidate.ends_with(&suffix) || candidate.ends_with(&package)
             } else {
-                path.ancestors()
-                    .nth(level as usize)
-                    .is_some_and(|dir| dir.join(&suffix) == **candidate)
+                path.ancestors().nth(level as usize).is_some_and(|dir| {
+                    dir.join(&suffix) == **candidate || dir.join(&package) == **candidate
+                })
             }
         });
         let first = matching.next()?;
-        matching.next().is_none().then(|| first.clone())
+        (!first.ends_with("__init__.py") && matching.next().is_none()).then(|| first.clone())
     }
 
     pub(in super::super) fn may_supply(
@@ -74,7 +81,16 @@ impl Bases {
             let mut cases = Cases::default();
             let mut found = false;
             for stmt in &tree.body {
-                cases.import(stmt, local);
+                // Assignments, calls and compound statements can mutate or
+                // replace the class after its definition.
+                match stmt {
+                    Stmt::Import(_) | Stmt::ImportFrom(_) if !found => cases.import(stmt, local),
+                    Stmt::ClassDef(_) => {}
+                    Stmt::Expr(expr) if expr.value.is_string_literal_expr() => {}
+                    Stmt::FunctionDef(f)
+                        if f.decorator_list.is_empty() && f.name.as_str() != name => {}
+                    _ => return true,
+                }
                 let Stmt::ClassDef(class) = stmt else {
                     continue;
                 };
@@ -86,7 +102,7 @@ impl Bases {
                     || !class.keywords().is_empty()
                     || class.body.iter().any(|stmt| {
                         !helper_statement(stmt)
-                            || matches!(stmt, Stmt::FunctionDef(f) if is_test_name(f.name.as_str()))
+                            || matches!(stmt, Stmt::FunctionDef(f) if is_test_name(f.name.as_str()) || f.name.as_str() == "__init_subclass__")
                     })
                 {
                     return true;

@@ -104,6 +104,7 @@ impl Cases {
             return false;
         }
         let mut project = false;
+        let mut unresolved = false;
         for base in bases {
             if self.standard(base) {
                 continue;
@@ -113,12 +114,16 @@ impl Cases {
                 if may_supply(level, &name) {
                     return true;
                 }
-            } else if unknown_base(base) {
-                return true;
+            } else {
+                unresolved = true;
+                if unknown_base(base) {
+                    return true;
+                }
             }
         }
         if project {
-            return !class.decorator_list.is_empty()
+            return unresolved
+                || !class.decorator_list.is_empty()
                 || !class.keywords().is_empty()
                 || !class.body.iter().all(helper_statement);
         }

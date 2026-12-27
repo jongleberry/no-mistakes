@@ -7,8 +7,10 @@ to execute it.
 
 With `filesystem.followBuildOutput: true`, tracked tests in these folders
 are eligible for selection under the runner's own include and exclude rules.
-Vitest still excludes `dist` by default. Keeping the defaults in a spread
-preserves that exclusion. A project can replace the list with `exclude: []`.
+Vitest 4 removed the default `dist` exclusion. Discovery applies that
+exclusion when the local package requires an earlier version, including
+when a config spreads the defaults. An unknown version keeps tests eligible.
+A project can replace the defaults with `exclude: []`.
 A test in a build folder cannot displace an ordinary source file as an
 import target. Configured skip directories still apply. Other output files enter the graph through imports or explicit inputs.
 Imports into `fixtures` remain eligible by default.

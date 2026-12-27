@@ -41,3 +41,12 @@ pub(crate) const BUILD_OUTPUT_SKIPPED: &str =
 
 pub(crate) const UNSCANNED_BUILD_READERS: &str =
     "Some build-output files were outside the import graph. References from those files may be missing.";
+
+pub(crate) fn build_output_candidate(
+    root: &Path,
+    path: &Path,
+    config: &crate::config::v2::schema::FilesystemConfig,
+) -> bool {
+    build_output_source(root, path)
+        && !is_under_configured_skip_directories(root, path, &config.skip_directories)
+}

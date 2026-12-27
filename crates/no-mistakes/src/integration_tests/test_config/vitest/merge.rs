@@ -147,10 +147,6 @@ pub(super) fn combine_excludes(
     }
 }
 
-pub(super) fn default_exclude() -> Vec<String> {
-    vec!["**/dist/**".into()]
-}
-
 const DEFAULT_EXTENSIONS: &[&str] = &[
     "js", "jsx", "ts", "tsx", "mjs", "mjsx", "mts", "mtsx", "cjs", "cjsx", "cts", "ctsx",
 ];

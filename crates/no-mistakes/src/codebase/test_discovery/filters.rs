@@ -97,9 +97,7 @@ pub(crate) fn fallback_runner_match(runner: TestRunner, rel: &str) -> bool {
         TestRunner::Dotnet => is_dotnet_test_path(rel),
         TestRunner::Vitest => {
             fallback_test_path(rel)
-                && !rel
-                    .split('/')
-                    .any(|component| matches!(component, "playwright" | "dist"))
+                && !rel.split('/').any(|component| component == "playwright")
                 && !has_path_segment_pair(rel, "tests", "e2e")
                 && !rel.starts_with("specs/")
         }

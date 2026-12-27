@@ -118,7 +118,7 @@ pub fn generate_targets(args: &TargetsArgs) -> Result<TestsTargetsReport> {
             });
         } else if !config.filesystem.follow_build_output
             && javascript_dependency_framework(Some(args.framework))
-            && crate::codebase::ts_source::build_output_source(&root, &abs)
+            && crate::codebase::ts_source::build_output_candidate(&root, &abs, &config.filesystem)
         {
             warnings.push(TargetWarning {
                 r#type: "build-output-imports-skipped".into(),

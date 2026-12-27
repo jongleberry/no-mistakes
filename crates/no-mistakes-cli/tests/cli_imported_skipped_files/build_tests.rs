@@ -35,6 +35,7 @@ fn tracked_build_tests_retain_runner_ownership_and_exclusions() {
         [
             "src/build/a.test.ts",
             "src/coverage/example.test.ts",
+            "src/dist/example.test.ts",
             "src/index.test.ts",
             "src/target/example.test.ts"
         ]
@@ -55,8 +56,7 @@ fn tracked_build_tests_retain_runner_ownership_and_exclusions() {
     );
     assert_eq!(targets["tests"][0]["testFile"], "src/build/a.test.ts");
     assert_eq!(targets["tests"][0]["targets"][0]["runner"], "vitest");
-    assert_eq!(targets["warnings"][0]["file"], "src/dist/example.test.ts");
-    assert_eq!(targets["warnings"][0]["type"], "unmatched-test");
+    assert_eq!(targets["tests"][1]["testFile"], "src/dist/example.test.ts");
     let custom = report(
         &root,
         &[
@@ -124,18 +124,40 @@ fn tracked_build_tests_do_not_shadow_ordinary_alias_targets() {
 fn vitest_exclusions_distinguish_spread_defaults_from_empty_project_lists() {
     let (_copy, root) = fixture_repo("runner-build-output");
     let test = "src/dist/example.test.ts";
+    let modern = report(
+        &root,
+        &["tests", "targets", "vitest", test, "--config", "spread.yml"],
+    );
+    assert_eq!(modern["tests"][0]["testFile"], test);
+    let (_legacy, root) = fixture_repo("runner-build-output-legacy");
     let targets = |config: &str| {
         report(
             &root,
             &["tests", "targets", "vitest", test, "--config", config],
         )
     };
-    assert_eq!(
-        targets("spread.yml")["warnings"][0]["type"],
-        "unmatched-test"
-    );
+    for config in ["spread.yml", ".no-mistakes.yml"] {
+        assert_eq!(targets(config)["warnings"][0]["type"], "unmatched-test");
+    }
     for config in ["inline.yml", "inherited.yml"] {
         let result = targets(config);
         assert_eq!(result["tests"][0]["testFile"], test, "{result}");
+    }
+}
+
+#[test]
+fn directory_skips_do_not_suggest_enabling_output_discovery() {
+    let (_copy, root) = fixture_repo("runner-build-output-legacy");
+    let test = "src/dist/example.test.ts";
+    for args in [
+        vec!["tests", "plan", "vitest", "--changed-file", test],
+        vec!["tests", "targets", "vitest", test],
+    ] {
+        let args = [args.as_slice(), &["--config", "skip.yml"]].concat();
+        let result = report(&root, &args);
+        assert!(
+            !result.to_string().contains("followBuildOutput"),
+            "{result}"
+        );
     }
 }

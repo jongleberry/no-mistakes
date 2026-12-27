@@ -90,18 +90,20 @@ impl PreparedTestPlanRequest {
             return Vec::new();
         }
         use crate::codebase::ts_source::{
-            build_output_source, relative_slash_path, BUILD_OUTPUT_SKIPPED,
+            build_output_candidates, relative_slash_path, BUILD_OUTPUT_SKIPPED,
         };
-        self.changed_files
-            .iter()
-            .filter(|path| build_output_source(&self.root, path))
-            .map(|path| Warning {
-                r#type: "build-output-imports-skipped".into(),
-                file: relative_slash_path(&self.root, path),
-                message: BUILD_OUTPUT_SKIPPED.into(),
-                line: None,
-            })
-            .collect()
+        build_output_candidates(
+            &self.root,
+            &self.changed_files,
+            &self.config.filesystem.skip_directories,
+        )
+        .map(|path| Warning {
+            r#type: "build-output-imports-skipped".into(),
+            file: relative_slash_path(&self.root, path),
+            message: BUILD_OUTPUT_SKIPPED.into(),
+            line: None,
+        })
+        .collect()
     }
 }
 

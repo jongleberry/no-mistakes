@@ -9,7 +9,7 @@ pub(super) fn default_patterns(
     chain: &[String],
     ctx: &Ctx<'_, '_>,
 ) -> Option<Vec<String>> {
-    use crate::integration_tests::test_config::vitest::merge;
+    use crate::integration_tests::test_config::vitest::{defaults, merge};
     let import = ctx.imports.get(root)?;
     if import.source != "vitest/config" {
         return None;
@@ -19,7 +19,9 @@ pub(super) fn default_patterns(
         .chain(chain.iter().map(String::as_str));
     match (path.next(), path.next(), path.next()) {
         (Some("configDefaults"), Some("include"), None) => Some(merge::default_include()),
-        (Some("configDefaults"), Some("exclude"), None) => Some(merge::default_exclude()),
+        (Some("configDefaults"), Some("exclude"), None) => {
+            Some(defaults::exclude(ctx.path.parent()?))
+        }
         _ => None,
     }
 }

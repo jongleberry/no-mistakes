@@ -8,6 +8,7 @@ use std::path::Path;
 
 #[cfg(test)]
 mod conditional_spread_tests;
+pub(crate) mod defaults;
 mod json_projects;
 mod merge;
 mod options;
@@ -154,9 +155,10 @@ fn to_project(
     if let Some(setups) = options.global_setup.as_mut() {
         merge::dedupe_resolved_setups(setups);
     }
-    // An explicit test.exclude replaces the runner defaults, including
-    // the empty array that allows tests in dist.
-    let exclude = options.exclude.unwrap_or_else(merge::default_exclude);
+    // An explicit test.exclude replaces the runner defaults, even when empty.
+    let exclude = options
+        .exclude
+        .unwrap_or_else(|| defaults::exclude(config_dir));
     ConfigProject {
         config: None,
         run_config: None,

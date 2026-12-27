@@ -60,8 +60,9 @@ under `filesystem` fail configuration loading early.
 - When `true`: imports into tracked files under those folders are followed just
   like `fixtures`, unless excluded by `filesystem.skipDirectories`. JavaScript
   and TypeScript tests can enter `tests plan` and `tests targets` directly.
-  Vitest excludes `dist` by default. Spreading `configDefaults.exclude`
-  keeps that exclusion. Set `test.exclude: []` to replace the default list.
+  Vitest 4 removed the default `dist` exclusion. A package requiring an earlier
+  version keeps that exclusion, including in `configDefaults.exclude` spreads.
+  Unknown versions keep tests eligible. Set `test.exclude: []` to clear defaults.
   Runner-owned tests in output folders stay behind ordinary import targets.
 - `fixtures` holds sources rather than build output, so imports into tracked
   `fixtures` files are always followed unless excluded by `skipDirectories`.

@@ -1,7 +1,8 @@
 # Runner tests in build-output folders
 
 Vitest can reach a changed file through both a regular test and tests in
-output folders. Its default excludes still apply to `dist`. Only a test in
+output folders. An unknown Vitest version keeps `dist` tests eligible.
+Only a test in
 `only/build` uses `isolated`, so an incomplete reverse scan must say so.
 
 The alias `@fixture` lists an output test first, but discovery still resolves

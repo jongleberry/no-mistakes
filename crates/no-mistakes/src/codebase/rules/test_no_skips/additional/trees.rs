@@ -3,6 +3,7 @@ use super::php::php_method;
 use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
 
+mod guards;
 mod metadata;
 
 pub(super) fn children(node: Node<'_>) -> impl DoubleEndedIterator<Item = Node<'_>> {
@@ -124,17 +125,6 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
     let mut locals = std::collections::BTreeSet::new();
     let mut stack = vec![(root, false)];
     while let Some((node, guarded)) = stack.pop() {
-        let guarded = guarded
-            || matches!(
-                node.kind(),
-                "if_statement"
-                    | "if"
-                    | "unless"
-                    | "if_modifier"
-                    | "unless_modifier"
-                    | "switch_statement"
-                    | "case"
-            );
         let method = match node.kind() {
             "member_call_expression" if php && field(node, "object", source) == "$this" => {
                 field(node, "name", source)
@@ -151,7 +141,8 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
                 if !php
                     && !locals.contains(&source[node.byte_range()])
                     && node.parent().is_some_and(|p| match p.kind() {
-                        "body_statement" | "block_body" | "then" | "else" => true,
+                        "body_statement" | "block_body" | "then" | "else" | "binary"
+                        | "conditional" => true,
                         "if_modifier" | "unless_modifier" => {
                             p.child_by_field_name("body") == Some(node)
                         }
@@ -178,7 +169,7 @@ pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) 
             );
         }
         let start = stack.len();
-        stack.extend(children(node).map(|n| (n, guarded)));
+        stack.extend(children(node).map(|n| (n, guarded || guards::guards(node, n, source))));
         stack[start..].reverse();
     }
 }

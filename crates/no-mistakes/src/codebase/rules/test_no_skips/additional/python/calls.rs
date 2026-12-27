@@ -15,58 +15,88 @@ impl Reader<'_> {
         let saved = std::mem::replace(&mut self.imports, globals.clone());
         self.imports
             .retain(|name, _| f.parameters.find(name).is_none() && !locals.contains(name));
+        if self.unittest && f.parameters.find("self").is_some() {
+            self.imports.insert("self".into(), "self".into());
+        }
         self.in_function = true;
         self.visit_body(&f.body);
         self.in_function = false;
         self.imports = saved;
     }
-}
 
-fn self_skip(expr: &Expr) -> bool {
-    let Expr::Attribute(attr) = expr else {
-        return false;
-    };
-    attr.attr.as_str() == "skipTest" && attr.value.as_name_expr().is_some_and(|n| n.id == "self")
+    pub(super) fn record(&mut self, line: usize, name: &str) {
+        let kind = if self.guarded {
+            AllowKind::Conditional
+        } else {
+            AllowKind::Skip
+        };
+        self.cases.skip(line, kind, name);
+    }
 }
 
 impl<'a> Visitor<'a> for Reader<'_> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         self.bind(stmt);
-        let skip = match stmt {
-            Stmt::FunctionDef(_) | Stmt::ClassDef(_) => return,
-            Stmt::Expr(e) => e.value.as_call_expr().and_then(|call| {
-                if self.unittest && self_skip(&call.func) {
-                    Some("self.skipTest")
-                } else {
-                    match self.name(&call.func).as_str() {
-                        "pytest.skip" => Some("pytest.skip"),
-                        "pytest.xfail" if self.in_function => Some("pytest.xfail"),
-                        _ => None,
+        let saved = self.guarded;
+        match stmt {
+            Stmt::FunctionDef(_) | Stmt::ClassDef(_) | Stmt::TypeAlias(_) => return,
+            Stmt::If(branch) => {
+                self.visit_expr(&branch.test);
+                self.guarded = true;
+                self.visit_body(&branch.body);
+                for clause in &branch.elif_else_clauses {
+                    self.visit_elif_else_clause(clause);
+                }
+            }
+            Stmt::While(branch) => {
+                self.visit_expr(&branch.test);
+                self.guarded = true;
+                self.visit_body(&branch.body);
+                self.visit_body(&branch.orelse);
+            }
+            Stmt::For(branch) => {
+                self.visit_expr(&branch.iter);
+                self.guarded = true;
+                self.visit_body(&branch.body);
+                self.visit_body(&branch.orelse);
+            }
+            Stmt::Match(branch) => {
+                self.visit_expr(&branch.subject);
+                self.guarded = true;
+                for case in &branch.cases {
+                    self.visit_match_case(case);
+                }
+            }
+            _ => {
+                if let Stmt::Raise(raise) = stmt {
+                    if self.unittest
+                        && raise
+                            .exc
+                            .as_deref()
+                            .is_some_and(|exc| self.name(exc) == "unittest.SkipTest")
+                    {
+                        self.record(self.line(stmt), "unittest.SkipTest");
                     }
                 }
-            }),
-            Stmt::Raise(raise) if self.unittest => raise
-                .exc
-                .as_deref()
-                .filter(|exc| self.name(exc) == "unittest.SkipTest")
-                .map(|_| "unittest.SkipTest"),
-            _ => None,
-        };
-        if let Some(name) = skip {
-            let kind = if self.guarded {
-                AllowKind::Conditional
-            } else {
-                AllowKind::Skip
-            };
-            self.cases.skip(self.line(stmt), kind, name);
+                walk_stmt(self, stmt);
+            }
         }
-        let saved = self.guarded;
-        self.guarded |= matches!(
-            stmt,
-            Stmt::If(_) | Stmt::Match(_) | Stmt::For(_) | Stmt::While(_)
-        );
-        walk_stmt(self, stmt);
         self.guarded = saved;
+    }
+
+    fn visit_annotation(&mut self, _: &'a Expr) {}
+
+    fn visit_expr(&mut self, expr: &'a Expr) {
+        self.executed(expr);
+    }
+
+    fn visit_comprehension(&mut self, generator: &'a ruff_python_ast::Comprehension) {
+        self.visit_expr(&generator.iter);
+        self.guarded = true;
+        self.unbind(&generator.target);
+        for condition in &generator.ifs {
+            self.visit_expr(condition);
+        }
     }
 }
 
@@ -86,7 +116,17 @@ fn bindings(f: &StmtFunctionDef) -> std::collections::BTreeSet<String> {
                     .insert(a.asname.as_ref().unwrap_or(&a.name).to_string());
             }
         }
+        fn visit_comprehension(&mut self, generator: &'a ruff_python_ast::Comprehension) {
+            // A comprehension's target belongs to its own scope.
+            self.visit_expr(&generator.iter);
+            for condition in &generator.ifs {
+                self.visit_expr(condition);
+            }
+        }
         fn visit_expr(&mut self, expr: &'a Expr) {
+            if matches!(expr, Expr::Lambda(_)) {
+                return;
+            }
             if let Expr::Name(n) = expr {
                 if n.ctx == ruff_python_ast::ExprContext::Store {
                     self.0.insert(n.id.to_string());

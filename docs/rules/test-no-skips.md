@@ -45,12 +45,15 @@ and calls to `pytest.skip()` or `pytest.xfail()`. Unittest lifecycle hooks are c
 for skips separately from test bodies.
 A direct `__test__ = False` excludes a Python module or class. Pytest classes
 that define `__init__` or `__new__` are excluded unless they inherit from `unittest.TestCase`.
-Conditional decorators and guarded calls follow `allow: [conditional]`.
+Conditional decorators and guarded calls follow `allow: [conditional]`. This includes
+the right side of a short-circuit expression in Python, Ruby and PHP.
 PHPUnit tests, including subclasses of local test bases, and setup or teardown hooks can call `markTestSkipped` or `markTestIncomplete`. RSpec
 examples can use `xit`, `skip` or `pending`. A literal `true` or string assigned to
 `skip:` or `pending:` on an example or group also counts. Lazy helpers like `let` and
 `subject` do not establish a skip. Java and Kotlin JUnit classes
-and tests can carry `@Disabled` or `@Ignore`.
+and tests use `@Disabled` for Jupiter or `@Ignore` for JUnit 4. Kotlin test
+annotations use `kotlin.test.Ignore`. An annotation from a different framework
+does not disable a test.
 
 Non-test helper functions and unrelated attributes or method names with the
 same spelling are ignored. Unparseable files produce a structured `incomplete`

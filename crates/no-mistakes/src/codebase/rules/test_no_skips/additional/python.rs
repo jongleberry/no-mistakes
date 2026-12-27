@@ -1,6 +1,7 @@
 use super::{native, AllowKind, Cases};
 use ruff_python_ast::visitor::Visitor;
 mod calls;
+mod expressions;
 mod imports;
 mod tokens;
 use ruff_python_ast::{Expr, ModModule, Stmt, StmtFunctionDef};

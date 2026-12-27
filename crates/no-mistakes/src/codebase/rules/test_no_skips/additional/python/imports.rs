@@ -1,7 +1,7 @@
 use super::{Expr, Reader, Stmt};
 
 impl Reader<'_> {
-    fn unbind(&mut self, target: &Expr) {
+    pub(super) fn unbind(&mut self, target: &Expr) {
         match target {
             Expr::Name(n) => {
                 self.imports.remove(n.id.as_str());

@@ -66,6 +66,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "MathTest.php",
+          "line": 20,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "offline() && $this->markTestSkipped('offline');",
+          "target": "conditional"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 21,
+          "message": "test disabled by `markTestIncomplete`",
+          "rule": "test-no-skips",
+          "sourceLine": "available() or $this->markTestIncomplete();",
+          "target": "conditional"
+        },
+        {
+          "file": "MathTest.php",
+          "line": 22,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "$this->markTestSkipped('always') || unreachable();",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
           "line": 5,
           "message": "Identical test bodies: \"testFirst\" at MathTest.php:5, \"testSecond\" at MathTest.php:6. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
@@ -169,6 +193,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `pending`",
           "rule": "test-no-skips",
           "sourceLine": "specify('pending', pending: 'later') { check_state }",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 71,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "offline && skip('offline')",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 72,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "online or pending('waiting')",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 73,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "available || skip",
+          "target": "conditional"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 76,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip('always') && unreachable",
           "target": "skip"
         },
         {
@@ -297,6 +353,78 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "raise Offline",
           "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 11,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "display(pause(\"unavailable\"))",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 15,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "outcome = pt.xfail(\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 19,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return offline and pt.skip(\"missing platform\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 23,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "ready or pause(\"not ready\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 27,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.xfail(\"known\") if broken else check()",
+          "target": "conditional"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 31,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "if pt.skip(\"early\"):",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 37,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "return self.skipTest(\"no endpoint\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 56,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"outside\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 7,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"offline\")",
+          "target": "skip"
         },
         {
           "file": "test_lifecycle.py",
@@ -453,6 +581,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "MathTest.php",
+          "line": 22,
+          "message": "test disabled by `markTestSkipped`",
+          "rule": "test-no-skips",
+          "sourceLine": "$this->markTestSkipped('always') || unreachable();",
+          "target": "skip"
+        },
+        {
+          "file": "MathTest.php",
           "line": 5,
           "message": "Identical test bodies: \"testFirst\" at MathTest.php:5, \"testSecond\" at MathTest.php:6. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
@@ -552,6 +688,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "math_spec.rb",
+          "line": 76,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip('always') && unreachable",
+          "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
           "line": 9,
           "message": "test disabled by `pending`",
           "rule": "test-no-skips",
@@ -627,6 +771,54 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "test disabled by `unittest.SkipTest`",
           "rule": "test-no-skips",
           "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 11,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "display(pause(\"unavailable\"))",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 15,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "outcome = pt.xfail(\"pending\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 31,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "if pt.skip(\"early\"):",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 37,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "return self.skipTest(\"no endpoint\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 56,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"outside\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_expressions.py",
+          "line": 7,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "return pt.skip(\"offline\")",
           "target": "skip"
         },
         {

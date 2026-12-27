@@ -65,3 +65,14 @@ RSpec.describe 'registration' do
   it('computed', skip: offline) { check_dynamic }
   it('overridden', skip: true, **flags) { check_override }
 end
+
+RSpec.describe 'network' do
+  it 'checks the right operand' do
+    offline && skip('offline')
+    online or pending('waiting')
+    available || skip
+  end
+  it 'evaluates the left operand' do
+    skip('always') && unreachable
+  end
+end

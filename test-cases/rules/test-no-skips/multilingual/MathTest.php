@@ -14,3 +14,11 @@ class SetupTest extends BaseTest {
     protected function setUp(): void { $this->markTestSkipped("offline"); }
     public function testReady() { $this->assertTrue(ready()); }
 }
+
+class NetworkTest extends BaseTest {
+    public function testFallback() {
+        offline() && $this->markTestSkipped('offline');
+        available() or $this->markTestIncomplete();
+        $this->markTestSkipped('always') || unreachable();
+    }
+}

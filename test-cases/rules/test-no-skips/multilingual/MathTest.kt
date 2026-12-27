@@ -1,6 +1,6 @@
 import org.junit.jupiter.api.Test as CheckCase
 import org.junit.jupiter.api.Disabled as Off
-
+import org.junit.*
 @Off
 class MathTest {
     @CheckCase
@@ -14,4 +14,14 @@ class MathTest {
     }
     @CheckCase fun add() = a + b
     @CheckCase fun subtract() = a - b
+}
+
+@Off
+class KotlinVintageOnly {
+    @Test @Off fun active() { check(ready()) }
+}
+
+@Ignore
+class KotlinJupiterOnly {
+    @CheckCase @Ignore fun active() { check(enabled()) }
 }

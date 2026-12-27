@@ -208,7 +208,7 @@ fn multilingual_skips_and_duplicate_bodies() {
         }
     }
     let conditional = |item: &&serde_json::Value| item["target"] == "conditional";
-    assert_eq!(all.iter().filter(conditional).count(), 9);
+    assert_eq!(all.iter().filter(conditional).count(), 17);
     let allowed = result["allowed"]["report"]["rules"].as_array().unwrap();
-    assert_eq!(allowed.len() + 9, all.len());
+    assert_eq!(allowed.len() + 17, all.len());
 }

@@ -116,6 +116,8 @@ fn cargo_expression_macros_require_a_proven_origin() {
         ("assertion-parent", false),
         ("assertion-shadow", true),
         ("assertion-comparison", true),
+        ("assertion-operator", true),
+        ("anyhow-operator", true),
         ("anyhow-direct", false),
         ("anyhow-import", false),
         ("anyhow-shadow", true),
@@ -153,4 +155,14 @@ fn cargo_expression_macros_trace_nested_includes() {
     let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/message.txt"]);
     assert_eq!(plan["fallback_triggered"], false, "{plan:#}");
     assert_eq!(selected_files(&plan), ["tests/check.rs"], "{plan:#}");
+}
+
+#[test]
+fn cargo_expression_macros_keep_implicit_fixture_readers() {
+    let root = cargo_workspace_fixture().with_file_name("assertion-operator");
+    let plan = plan_cargo_in(&root, &["--changed-file", "fixtures/value.txt"]);
+    assert_eq!(plan["fallback_triggered"], true, "{plan:#}");
+    let files = selected_files(&plan);
+    assert!(files.contains(&"tests/check.rs"), "{plan:#}");
+    assert!(files.contains(&"tests/exact.rs"), "{plan:#}");
 }

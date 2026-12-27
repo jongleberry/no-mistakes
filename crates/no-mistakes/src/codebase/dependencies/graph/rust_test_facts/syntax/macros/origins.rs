@@ -41,7 +41,7 @@ pub(super) fn error_call(visitor: &mut Parsed, invocation: &syn::Macro) -> bool 
     };
     let skip = usize::from(*name == "ensure");
     // Single-condition ensure! can format the operands of a comparison.
-    if args.len() <= skip {
+    if args.len() <= skip || !args.iter().all(ordinary) {
         return false;
     }
     visitor
@@ -72,8 +72,28 @@ pub(super) fn assertion_message(
     if visitor.glob == super::super::imports::Glob::Unknown
         && (*name == "assert" || *name == "debug_assert")
     {
+        if args.is_empty() || !args.iter().all(ordinary) {
+            visitor.opaque_macro(name);
+            visitor.unresolved_read(name);
+        }
         visitor
             .formatting
             .message(name.span().start().line, args.iter().skip(1));
+    }
+}
+
+// Visiting operands alone cannot trace overloaded operators, indexing,
+// deref coercions on receivers, or implicit calls inside other macros.
+// Only relax fallback for direct expressions, recursively through arguments.
+fn ordinary(expr: &Expr) -> bool {
+    match expr {
+        Expr::Lit(_) | Expr::Path(_) => true,
+        Expr::Call(call) => matches!(&*call.func, Expr::Path(_)) && call.args.iter().all(ordinary),
+        Expr::Paren(paren) => ordinary(&paren.expr),
+        Expr::Reference(reference) => ordinary(&reference.expr),
+        Expr::Macro(call) => {
+            call.mac.path.is_ident("include_str") || call.mac.path.is_ident("include_bytes")
+        }
+        _ => false,
     }
 }

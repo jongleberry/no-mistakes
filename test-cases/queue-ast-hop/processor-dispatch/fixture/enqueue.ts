@@ -28,3 +28,8 @@ alias.add('alpha', {});
 alias.add('beta', {});
 forwarded.add('known', {});
 forwarded.add('other', {});
+import { arrow, indirect } from './queues';
+arrow.add('known', {});
+arrow.add('other', {});
+indirect.add('known', {});
+indirect.add('other', {});

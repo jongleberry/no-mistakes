@@ -19,3 +19,5 @@ export const factoryDefault = new Queue('factory-default');
 export const callback = new Queue('callback');
 export const alias = new Queue('alias');
 export const forwarded = new Queue('forwarded');
+export const arrow = new Queue('arrow');
+export const indirect = new Queue('indirect');

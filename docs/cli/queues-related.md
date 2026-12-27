@@ -17,7 +17,8 @@ The CLI warns on stderr when a processor cannot be followed or its
 dispatch is uncertain, even when the queue name is dynamic. If a processor
 compares `job.name` with a literal and also dispatches dynamically or
 forwards the job, the graph keeps the literal link and warns that other
-jobs may be missing. A forwarded job may still have a handler, so the
-queue check avoids reporting its producer as unmatched.
+jobs may be missing. Forwarding from a function or arrow can still
+reach a handler, so the queue check avoids reporting that producer as
+unmatched.
 
 [Usage reference](../../plugins/no-mistakes/skills/no-mistakes/references/docs/cli/queues-related.md)

@@ -129,13 +129,7 @@ pub(crate) fn note_export_default<'a>(
             // named job. Silence about another parameter proves nothing.
             visitor.facts.has_default_function = true;
             visitor.facts.default_function_name = func.id.as_ref().map(|id| id.name.to_string());
-            visitor.facts.tracked_default_job =
-                func.body
-                    .as_ref()
-                    .is_some_and(|body| direct_job_reads(body))
-                    && func.params.items.first().is_some_and(|param| {
-                        binding_name(&param.pattern).as_deref() == Some("job")
-                    });
+            visitor.facts.tracked_default_job = func.body.is_some() && tracked_input(&func.params);
             crate::job_options::note_factory_default_function(visitor, func);
             visitor.facts.exported_values.insert("default".to_string());
         }
@@ -148,7 +142,17 @@ pub(crate) fn note_export_default<'a>(
                 if let Expression::Identifier(id) = expr.get_inner_expression() {
                     visitor.facts.default_export_alias = Some(id.name.to_string());
                 } else {
-                    visitor.note_default_queue(expr.get_inner_expression());
+                    let expr = expr.get_inner_expression();
+                    let params = match expr {
+                        Expression::ArrowFunctionExpression(arrow) => Some(&arrow.params),
+                        Expression::FunctionExpression(function) => Some(&function.params),
+                        _ => None,
+                    };
+                    if let Some(params) = params {
+                        visitor.facts.has_default_function = true;
+                        visitor.facts.tracked_default_job = tracked_input(params);
+                    }
+                    visitor.note_default_queue(expr);
                     visitor.facts.exported_values.insert("default".to_string());
                 }
             }
@@ -156,25 +160,9 @@ pub(crate) fn note_export_default<'a>(
     }
 }
 
-// A bare job can be aliased, destructured or passed to a dispatcher.
-// Only direct property reads leave the name analysis complete.
-fn direct_job_reads(body: &oxc_ast::ast::FunctionBody<'_>) -> bool {
-    use oxc_ast::ast::{IdentifierReference, StaticMemberExpression};
-    use oxc_ast_visit::{walk, Visit};
-    struct Reads(bool);
-    impl<'a> Visit<'a> for Reads {
-        fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
-            if id.name == "job" {
-                self.0 = false;
-            }
-        }
-        fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
-            if !member.object.is_specific_id("job") {
-                walk::walk_static_member_expression(self, member);
-            }
-        }
-    }
-    let mut reads = Reads(true);
-    reads.visit_function_body(body);
-    reads.0
+fn tracked_input(params: &oxc_ast::ast::FormalParameters<'_>) -> bool {
+    params
+        .items
+        .first()
+        .is_some_and(|param| binding_name(&param.pattern).as_deref() == Some("job"))
 }

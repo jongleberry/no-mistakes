@@ -71,6 +71,8 @@ fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
         "cases",
         "inline-mixed",
         "forwarded",
+        "arrow",
+        "indirect",
     ] {
         let worker = report
             .workers

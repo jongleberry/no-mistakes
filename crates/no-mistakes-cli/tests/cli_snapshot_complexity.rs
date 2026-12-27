@@ -456,3 +456,6 @@ fn go_python_complexity_and_coverage() {
         .iter()
         .any(|f| f["target"] == "Worker::Run" && f["rule"] == "complexity"));
 }
+
+#[path = "cli_snapshot_complexity/tree_metrics.rs"]
+mod tree_metrics;

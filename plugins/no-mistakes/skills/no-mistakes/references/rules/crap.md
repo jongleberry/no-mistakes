@@ -3,7 +3,7 @@
 ## Why and when
 
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests
-leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swift, Go and Python.
+leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swift, PHP, Go and Python.
 
 Go and Python accept LCOV as well as Go cover profiles and coverage.py JSON.
 Run coverage before checking. Go counters apply to block start lines with
@@ -114,6 +114,10 @@ In diff scope, Rust opaque-macro diagnostics follow their enclosing callable.
 Macros with no known enclosing callable remain eligible for diagnostics.
 In diff scope, the rule reports a shared baseline entry as stale only when
 the diff selects every function with that key and each is within the threshold.
+
+For PHP, use LCOV records for the `.php` source paths. The rule uses the
+same function, method and closure spans as [complexity](complexity.md).
+An uncovered PHP function with two nested `if` statements scores 12.
 
 ## Valid example
 

@@ -61,15 +61,13 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     reasons: Vec::new(),
                 });
             entry.confidence = Confidence::High;
-            let reason = ImpactReason {
-                changed_file: rel_changed.clone(),
-                path: vec![rel_changed.clone()],
-                via: vec!["self".to_string()],
-                via_details: Vec::new(),
-            };
-            if !entry.reasons.contains(&reason) {
-                entry.reasons.push(reason);
-            }
+            let reason = ImpactReason::new(
+                rel_changed.clone(),
+                vec![rel_changed.clone()],
+                vec!["self".to_string()],
+                Vec::new(),
+            );
+            entry.reasons.push(reason);
             if !test_filter.trace_test_consumers(root, changed)
                 && !graph.is_playwright_prerequisite(changed)
             {
@@ -125,12 +123,12 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     .map(|k| impact_reason_label(*k).to_string())
                     .collect();
 
-                let reason = ImpactReason {
-                    changed_file: rel_changed.clone(),
-                    path: node_chain,
-                    via: via_strings,
-                    via_details: reverse_details,
-                };
+                let reason = ImpactReason::new(
+                    rel_changed.clone(),
+                    node_chain,
+                    via_strings,
+                    reverse_details,
+                );
 
                 let entry = selected_map
                     .entry(test_path)
@@ -148,10 +146,11 @@ pub(super) fn trace_changed_files(context: TraceChangedContext<'_>, state: Trace
                     entry.confidence = path_conf;
                 }
 
-                if !entry.reasons.contains(&reason) {
-                    entry.reasons.push(reason);
-                }
+                entry.reasons.push(reason);
             }
         }
+    }
+    for test in selected_map.values_mut() {
+        test.dedup_reasons_from(0);
     }
 }

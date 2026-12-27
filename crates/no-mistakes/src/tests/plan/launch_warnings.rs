@@ -68,7 +68,8 @@ pub(super) fn graph_warnings(
         .iter()
         .flat_map(|test| &test.reasons)
         .flat_map(|reason| &reason.path)
-        .chain(&plan.changed_files)
+        .map(|node| node.as_str())
+        .chain(plan.changed_files.iter().map(String::as_str))
         .map(|file| file.split('#').next().unwrap_or_default())
         .collect();
     for gap in graph.route_omissions() {

@@ -1,5 +1,5 @@
 mod legacy;
-mod rule_text;
+pub(crate) mod rule_text;
 
 pub(super) use legacy::legacy_message;
 

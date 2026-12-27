@@ -482,7 +482,8 @@ The directive also accepts the line and file forms. It leaves other findings
 visible, even on the same line. A rule-specific directive takes precedence.
 The shared directive also covers raw SQL parse failures on lines where
 the schema parser found an unreadable statement, even when a rule-specific
-directive already suppressed the schema diagnostic.
+directive already suppressed the schema diagnostic. This includes parser
+advisories from `unanalyzable: advise`. Other advisories stay visible.
 With `--include-suppressed`, a shared directive produces one entry per
 suppressed result with `rule` set to `postgres-unparseable-sql`. The reason
 identifies the affected rule. This name is only for directives.

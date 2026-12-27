@@ -34,6 +34,14 @@ impl<'a> Sites<'a> {
 // Match only known parse failures. Other findings at the same position,
 // including unproven predicates and actual violations, remain independent.
 pub(crate) fn raw_prefix(f: &RuleFinding) -> Option<&str> {
+    // Advisory verdicts use the runner's native SQL translation, including
+    // the UUID predicate rule whose target differs from native-sql-parse.
+    if let Some(prefix) = super::results::advisories::sql::unparsed_sql(&f.rule)
+        .and_then(|text| f.message.strip_suffix(text))
+        .and_then(|rest| rest.strip_suffix(&format!("{}:{}: ", f.file, f.line)))
+    {
+        return Some(prefix);
+    }
     let message = match f.rule.as_str() {
         "postgres-bounded-statements" => "SQL could not be analyzed for bounded statements",
         "postgres-explicit-columns" => "SQL could not be analyzed for explicit columns",

@@ -309,20 +309,16 @@ fn test_no_duplicate_bodies_escapes_human_and_path_records() {
 
 #[test]
 fn test_no_dependency_pins_json_matches_snapshot() {
+    let pins = |label| {
+        c(
+            label,
+            &format!("test-no-dependency-pins/fixture/{label}"),
+            ".no-mistakes.yml",
+        )
+    };
     assert_saved_fixture(
         "test_no_dependency_pins",
-        &[
-            c(
-                "fail",
-                "test-no-dependency-pins/fixture/fail",
-                ".no-mistakes.yml",
-            ),
-            c(
-                "pass",
-                "test-no-dependency-pins/fixture/pass",
-                ".no-mistakes.yml",
-            ),
-        ],
+        &[pins("comments"), pins("fail"), pins("pass")],
     );
 }
 

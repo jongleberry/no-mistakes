@@ -97,7 +97,12 @@ pub(super) fn check_source(file: &str, content: &str, opts: &CompiledOptions) ->
                 found.push(Found::whole(finding(file, line, pattern, &normalized)));
             }
         } else {
-            scan_lines(file, content, pattern, &mut found);
+            let comments = if regex_literals::applies(file, pattern) {
+                ranges.comments.as_slice()
+            } else {
+                &[]
+            };
+            scan_lines(file, content, pattern, comments, &mut found);
             regex_literals::scan(file, content, pattern, &ranges.regexes, &mut found);
         }
     }

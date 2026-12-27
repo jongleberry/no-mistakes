@@ -1,0 +1,11 @@
+name: Update records
+runs:
+  using: composite
+  steps:
+    - run: |
+        curl -Ddownload.headers https://api.example.com/artifact
+        { curl -X POST https://api.example.com/build; } | tee result.json
+        curl -d a=b $CURL_OPTIONS https://api.example.com/records
+        curl --output=record.json --request POST https://api.example.com/copy
+        curl -sSfL -X POST --header 'Accept: application/json' https://api.example.com/update
+      shell: bash

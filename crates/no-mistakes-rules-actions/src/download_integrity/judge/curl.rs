@@ -33,7 +33,6 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
         } else if let Some(cluster) = token.strip_prefix('-') {
             for (index, option) in cluster.char_indices() {
                 match option {
-                    'o' | 'O' | 'G' | 'I' | 'K' | ':' => return false,
                     'X' | 'd' | 'F' | 'T' | 'H' | 'A' | 'u' | 'b' | 'e' | 'x' | 'w' => {
                         let tail = &cluster[index + 1..];
                         let value = if tail.is_empty() {
@@ -47,7 +46,8 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                         body |= matches!(option, 'd' | 'F' | 'T');
                         break;
                     }
-                    _ => {}
+                    's' | 'S' | 'f' | 'L' | 'k' | 'v' | 'i' | 'q' | 'g' | 'N' | '4' | '6' => {}
+                    _ => return false,
                 }
             }
         }

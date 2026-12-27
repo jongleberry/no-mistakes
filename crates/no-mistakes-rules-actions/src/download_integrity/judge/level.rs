@@ -96,14 +96,6 @@ impl Walk<'_> {
                 continue;
             };
             let args = command.words.get(arg_at + 1..).unwrap_or(&[]);
-            if name == "curl"
-                && scope.depth == 0
-                && !command.pipes_to_next
-                && !command.redirected_output
-                && super::curl::sends_only(args)
-            {
-                continue;
-            }
             let candidates = operands::url_words(&name, args);
             let unknown = self
                 .low
@@ -120,6 +112,16 @@ impl Walk<'_> {
                     too_deep: false,
                     dropped: false,
                 });
+                continue;
+            }
+            if name == "curl"
+                && scope.depth == 0
+                && !command.pipes_to_next
+                && !command.redirected_output
+                && options::dynamic_option(&name, args).is_none()
+                && !candidates.iter().any(|operand| dynamic(operand.text))
+                && super::curl::sends_only(args)
+            {
                 continue;
             }
             let env = env.as_ref().and_then(|bindings| {

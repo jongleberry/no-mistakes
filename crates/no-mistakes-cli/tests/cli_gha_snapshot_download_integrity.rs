@@ -355,6 +355,18 @@ fn curl_api_requests_keep_consumed_responses() {
     let root = rules_path(RULE, "fixture", "api-requests");
     assert_saved_fixture(
         "curl_api_requests",
-        &[("requests", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("requests", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "options-low",
+                rules_path(RULE, "fixture", "api-options"),
+                rules_path(RULE, "configs", "url-assignments-low.yml"),
+            ),
+            (
+                "options",
+                rules_path(RULE, "fixture", "api-options"),
+                rules_path(RULE, "configs", "fail.yml"),
+            ),
+        ],
     );
 }

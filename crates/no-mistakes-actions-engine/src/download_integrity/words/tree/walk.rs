@@ -143,7 +143,15 @@ impl Walker<'_> {
             .collect();
         let len = children.len();
         for (index, child) in children.into_iter().enumerate() {
+            let first = self.commands.len();
             self.walk(child, true, index + 1 < len);
+            // A group can reset the direct pipeline flags of its children.
+            // Its inherited stdout still feeds the next stage.
+            if index + 1 < len {
+                for command in &mut self.commands[first..] {
+                    command.redirected_output = true;
+                }
+            }
         }
     }
 

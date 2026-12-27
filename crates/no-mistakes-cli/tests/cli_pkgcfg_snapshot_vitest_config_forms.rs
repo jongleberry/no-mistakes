@@ -92,6 +92,21 @@ fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
         "vitest_project_mapping_playwright_patterns",
         &[
             case(
+                "extglob",
+                "test-cases/rules/vitest-project-mapping/playwright-extglob",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "replacement",
+                "test-cases/rules/vitest-project-mapping/playwright-replacement",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "addition",
+                "test-cases/rules/vitest-project-mapping/playwright-addition",
+                ".no-mistakes.yml",
+            ),
+            case(
                 "case",
                 "test-cases/rules/vitest-project-mapping/playwright-case",
                 ".no-mistakes.yml",

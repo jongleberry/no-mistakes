@@ -12,8 +12,8 @@ pub(super) struct Index {
 struct Project {
     directory: Option<PathBuf>,
     patterns: PatternOptions,
-    include: GlobSet,
-    exclude: GlobSet,
+    include: Matcher,
+    exclude: Matcher,
 }
 
 impl Index {
@@ -48,9 +48,21 @@ impl Index {
     }
 }
 
-fn globs(patterns: &Patterns) -> anyhow::Result<GlobSet> {
+struct Matcher {
+    known: GlobSet,
+    uncertain: bool,
+}
+
+fn globs(patterns: &Patterns) -> anyhow::Result<Matcher> {
     let mut builder = GlobSetBuilder::new();
+    let mut uncertain = !patterns.warnings.is_empty();
     for glob in &patterns.globs {
+        // globset treats minimatch extglobs as literal text. Keep any
+        // supported alternatives, but do not trust a miss on this pattern.
+        if no_mistakes_ts_facts::glob_braces::has_extglob(glob) {
+            uncertain = true;
+            continue;
+        }
         // Playwright matches string patterns against the full path. Neither
         // case folding nor the implicit prefix applies to the testDir itself.
         let glob = if glob.starts_with("**/") {
@@ -65,7 +77,10 @@ fn globs(patterns: &Patterns) -> anyhow::Result<GlobSet> {
                 .build()?,
         );
     }
-    Ok(builder.build()?)
+    Ok(Matcher {
+        known: builder.build()?,
+        uncertain,
+    })
 }
 
 impl NamedProjects {
@@ -84,18 +99,19 @@ impl NamedProjects {
                 continue;
             };
             if !path.starts_with(dir)
-                || project.exclude.is_match(&absolute)
+                || project.exclude.known.is_match(&absolute)
                 || patterns.test_ignore.regex_matches(path)
             {
                 continue;
             }
-            if project.include.is_match(&absolute) || patterns.test_match.regex_matches(path) {
-                if patterns.test_ignore.warnings.is_empty() {
+            if project.include.known.is_match(&absolute) || patterns.test_match.regex_matches(path)
+            {
+                if !project.exclude.uncertain {
                     return Ownership::Confirmed;
                 }
                 possible = true;
             } else {
-                possible |= !patterns.test_match.warnings.is_empty();
+                possible |= project.include.uncertain;
             }
         }
         if possible {

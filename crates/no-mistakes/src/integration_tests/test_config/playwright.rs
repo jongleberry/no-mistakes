@@ -78,7 +78,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding, uncertain) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let (project_options, unresolved, empty) =
+    let (project_options, unresolved, empty_or_overridden) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
@@ -89,7 +89,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
         DirectoryPolicy::Ownership(selection) => {
             selection.borrow_mut().unknown |= uncertain || unresolved.is_some();
             let fallback = unresolved.is_some() && project_options.is_empty();
-            (!uncertain && !fallback && !empty).then_some(selection)
+            (!uncertain && !fallback && !empty_or_overridden).then_some(selection)
         }
         _ => None,
     };

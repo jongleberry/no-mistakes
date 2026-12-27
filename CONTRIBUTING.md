@@ -301,15 +301,18 @@ tests. Both commands use the Cargo config to run the shared smoke cases in the
 core suite with the executable path Cargo supplies for that build. The
 standalone macOS runner still exercises its private CLI build.
 
-Changes under `crates/no-mistakes-rules-actions/` select
-`cargo test --locked -p no-mistakes-rules-actions` and
+Local `tests.rust.packages` covers every workspace member except
+`crates/no-mistakes-cli`, which disables library tests and registers explicit
+integration suites. Changes under `crates/no-mistakes-actions-engine/` or
+`crates/no-mistakes-rules-actions/` select
+`cargo test --locked -p no-mistakes-actions-engine -p no-mistakes-rules-actions` and
 `cargo test --locked -p no-mistakes --test suite_contracts actions_rules_contract::`.
 Edits to `crates/no-mistakes-cli/tests/actions-rules-contract.cjs` or saved
 `contract-output.snap` files select
 `node --test crates/no-mistakes-cli/tests/actions-rules-contract.cjs`, and CI also
 runs that CLI/N-API parity contract against the Linux runtime artifacts it
-already built. PRs whose Rust inputs belong only to this crate use its focused
-suite. Workspace coverage and Linux Rust tests still run on the PR; macOS and
+already built. PRs whose Rust inputs belong only to these crates use their focused
+suites. Workspace coverage and Linux Rust tests still run on the PR; macOS and
 Windows native jobs skip on `pull_request` unless a native input changes.
 
 Changes under `crates/no-mistakes-lockfile/` select the crate's own tests and

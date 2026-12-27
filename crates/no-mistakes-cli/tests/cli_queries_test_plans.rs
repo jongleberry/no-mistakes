@@ -52,6 +52,8 @@ mod cli_test_plan_scope_manifests;
 mod cli_test_plan_scope_playwright;
 #[path = "cli_test_plan_playwright_devices.rs"]
 mod cli_test_plan_playwright_devices;
+#[path = "cli_test_plan_playwright_relative_goto.rs"]
+mod cli_test_plan_playwright_relative_goto;
 #[path = "cli_test_plan_playwright_setup_projects.rs"]
 mod cli_test_plan_playwright_setup_projects;
 #[path = "cli_test_plan_playwright_storage_projects.rs"]

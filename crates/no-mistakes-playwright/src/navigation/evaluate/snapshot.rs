@@ -41,7 +41,8 @@ struct OwnedEvaluator {
     reached_set: FxHashSet<super::Site>,
     changes: Vec<super::Dependencies>,
     changed_since: Vec<super::Dependencies>,
-    navigations: FxHashMap<super::Site, super::Values>,
+    navigations: FxHashMap<super::Site, (super::Values, bool)>,
+    has_base_override: bool,
     unparsed: std::collections::BTreeSet<PathBuf>,
 }
 
@@ -62,6 +63,7 @@ impl OwnedEvaluator {
             changes: e.changes,
             changed_since: e.changed_since,
             navigations: e.navigations,
+            has_base_override: e.has_base_override,
             unparsed: e.unparsed,
         }
     }
@@ -87,6 +89,7 @@ impl OwnedEvaluator {
             use_types: false,
             assume_unknown: false,
             navigations: self.navigations.clone(),
+            has_base_override: self.has_base_override,
             unparsed: self.unparsed.clone(),
         }
     }

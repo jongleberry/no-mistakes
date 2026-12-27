@@ -128,7 +128,9 @@ pub(crate) fn note_export_default<'a>(
             // Outside an inline processor, job_frame only follows a parameter
             // named job. Silence about another parameter proves nothing.
             visitor.facts.tracked_default_job =
-                func.body.is_some()
+                func.body
+                    .as_ref()
+                    .is_some_and(|body| direct_job_reads(body))
                     && func.params.items.first().is_some_and(|param| {
                         binding_name(&param.pattern).as_deref() == Some("job")
                     });
@@ -150,4 +152,27 @@ pub(crate) fn note_export_default<'a>(
             }
         }
     }
+}
+
+// A bare job can be aliased, destructured or passed to a dispatcher.
+// Only direct property reads leave the name analysis complete.
+fn direct_job_reads(body: &oxc_ast::ast::FunctionBody<'_>) -> bool {
+    use oxc_ast::ast::{IdentifierReference, StaticMemberExpression};
+    use oxc_ast_visit::{walk, Visit};
+    struct Reads(bool);
+    impl<'a> Visit<'a> for Reads {
+        fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+            if id.name == "job" {
+                self.0 = false;
+            }
+        }
+        fn visit_static_member_expression(&mut self, member: &StaticMemberExpression<'a>) {
+            if !member.object.is_specific_id("job") {
+                walk::walk_static_member_expression(self, member);
+            }
+        }
+    }
+    let mut reads = Reads(true);
+    reads.visit_function_body(body);
+    reads.0
 }

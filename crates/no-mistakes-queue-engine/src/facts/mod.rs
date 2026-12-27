@@ -141,6 +141,7 @@ pub struct FileFacts {
     pub referenced_jobs_dynamic: bool,
     /// The default function's input was covered by the job-name visitor.
     pub tracked_default_job: bool,
+    pub unresolved_processor_paths: Vec<usize>,
     pub checks: Vec<LocalCheck>,
     pub job_id_sites: Vec<(JobIdQueue, LocalCheck)>,
     /// Same-file `const` integers seen while extracting this file.

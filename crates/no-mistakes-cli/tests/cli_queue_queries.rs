@@ -318,6 +318,7 @@ fn queue_processor_path_links_only_the_resolved_processor() {
             .any(|edge| edge["kind"] == "queue-worker" && edge["to"] == "vat.ts"));
         let warnings = String::from_utf8_lossy(&output.stderr);
         assert!(warnings.contains("cannot resolve queue worker processor"));
-        assert!(warnings.contains("cannot determine job dispatch"));
+        assert_eq!(warnings.matches("cannot determine job dispatch").count(), 2);
+        assert!(warnings.contains("cannot determine queue processor path"));
     }
 }

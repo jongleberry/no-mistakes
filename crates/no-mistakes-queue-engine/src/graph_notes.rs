@@ -16,6 +16,20 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
 ) -> Vec<Diagnostic> {
     let mut out = Vec::new();
     for (path, facts) in facts {
+        if crate::file_scope::file_in_scope(root, path, crate::QueueSide::Workers, test_scope) {
+            out.extend(
+                facts
+                    .unresolved_processor_paths
+                    .iter()
+                    .map(|line| Diagnostic {
+                        kind: DiagnosticKind::AnalysisNote,
+                        severity: Severity::Warning,
+                        file: relative_string(root, path),
+                        line: *line,
+                        message: "cannot determine queue processor path".into(),
+                    }),
+            );
+        }
         let side = crate::QueueSide::Enqueues;
         let enqueue_side = crate::file_scope::file_in_scope(root, path, side, test_scope);
         if crate::file_scope::policy_in_scope(root, path, side, test_scope)

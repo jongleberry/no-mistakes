@@ -29,3 +29,7 @@ Node API returns only the rows: read `empty-glob` in the `check` list of
 For a file processor such as `` `${__dirname}/vat.js` ``, include its source
 in the analyzed project. Check stderr for an unresolved processor before
 treating a missing worker as evidence that the queue has no consumer.
+Use the module's own `__dirname`. A local binding with that name makes the
+path uncertain. An unfiltered default processor can use `job.data` or
+`job.id` directly. Destructuring or forwarding the whole job prevents the
+graph from ruling out a hidden name filter.

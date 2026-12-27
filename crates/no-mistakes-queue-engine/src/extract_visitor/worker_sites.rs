@@ -79,7 +79,16 @@ impl<'a> QueueVisitor<'a> {
         }
     }
 
-    fn processor_module(&self, expr: &Expression<'_>) -> Option<String> {
+    fn processor_module(&mut self, expr: &Expression<'_>) -> Option<String> {
+        if let Expression::TemplateLiteral(template) = expr {
+            let path = crate::extract_helpers::processor_path(template, self.scoping);
+            if path.is_none() {
+                self.facts
+                    .unresolved_processor_paths
+                    .push(line_number(self.source, template.span.start));
+            }
+            return path;
+        }
         if let Expression::Identifier(id) = expr {
             let imports = &self.facts.imports;
             if let Some(import) = imports.iter().find(|i| i.local == id.name.as_str()) {

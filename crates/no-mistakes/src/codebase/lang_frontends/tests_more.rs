@@ -34,7 +34,7 @@ fn python_masks_docstring_symbols_and_keeps_include_routes() {
         .any(|file| file.path.ends_with("app/api/urls.py")
             && file.routes.iter().any(|route| route.path == "nested/")));
     assert!(!mask_strings(r#"x = "class Hidden:" """class Doc:""" 'ok'"#).contains("Hidden"));
-    assert!(!super::strip::mask_triple_quoted_strings(
+    assert!(!super::strip::mask_strings(
         r#"'''@app.route("/docs")
 def hidden():
     pass

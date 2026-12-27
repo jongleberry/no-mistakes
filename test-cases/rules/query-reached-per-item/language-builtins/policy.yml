@@ -1,0 +1,12 @@
+tests:
+  go: { modules: ["."] }
+  python: { packages: [py] }
+effects:
+  database:
+    targets:
+      - { module: store, export: Query }
+      - { module: db, export: query }
+rules:
+  - rule: query-reached-per-item
+    scope: repository
+    options: { languages: [go, python], effects: [database] }

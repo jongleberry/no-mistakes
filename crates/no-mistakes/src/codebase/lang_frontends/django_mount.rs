@@ -1,5 +1,5 @@
 use super::super::super::roots::Package;
-use super::{BTreeMap, LangFactMap, NativeRouteFact, Urls};
+use super::{BTreeMap, LangFactMap, Urls};
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
@@ -45,20 +45,6 @@ pub(in crate::codebase::lang_frontends::python) fn mount(
     for (path, conf) in urls {
         let file = facts.files.get_mut(&path).expect("parsed URL module");
         file.route_diagnostics = conf.gaps;
-        // Decorator endpoints on a mixed module do not belong to urlpatterns.
-        if !conf.routes.is_empty() {
-            file.routes.extend(
-                file.route_handlers
-                    .iter()
-                    .map(|(path, handler)| NativeRouteFact {
-                        path: path.clone(),
-                        handler: handler.clone(),
-                        method: "*".into(),
-                        line: 0,
-                        implicit_head: false,
-                    }),
-            );
-        }
         for route in conf.routes {
             file.route_handlers
                 .push((route.path.clone(), route.handler.clone()));

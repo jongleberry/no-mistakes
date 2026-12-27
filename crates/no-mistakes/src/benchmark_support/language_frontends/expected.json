@@ -4,8 +4,8 @@
   "imports": 67,
   "enqueues": 6,
   "workers": 5,
-  "route_handlers": 88,
-  "edges": 498,
+  "route_handlers": 84,
+  "edges": 494,
   "queue_edges": 266,
   "glob_matches": 263
 }

@@ -1,0 +1,374 @@
+---
+source: crates/no-mistakes-rules-quality/src/query_reached_per_item/tests/bindings.rs
+expression: "serde_json::to_string_pretty(&findings).unwrap()"
+---
+[
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 22,
+    "message": "per-item call is unanalyzable: for `len` has no proven target",
+    "import": "len",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 22,
+        "callee": "len",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 23,
+    "message": "per-item call is unanalyzable: for `cap` has no proven target",
+    "import": "cap",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 23,
+        "callee": "cap",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 31,
+    "message": "per-item call is unanalyzable: for `sort.Slice` has no proven target",
+    "import": "sort.Slice",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 31,
+        "callee": "sort.Slice",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 38,
+    "message": "per-item call is unanalyzable: for `json.Marshal` has no proven target",
+    "import": "json.Marshal",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 38,
+        "callee": "json.Marshal",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 45,
+    "message": "per-item call is unanalyzable: for `sort.Sort` has no proven target",
+    "import": "sort.Sort",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 45,
+        "callee": "sort.Sort",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 46,
+    "message": "per-item call is unanalyzable: for `sort.Stable` has no proven target",
+    "import": "sort.Stable",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 46,
+        "callee": "sort.Stable",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 47,
+    "message": "per-item call is unanalyzable: for `sort.IsSorted` has no proven target",
+    "import": "sort.IsSorted",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 47,
+        "callee": "sort.IsSorted",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 53,
+    "message": "per-item call is unanalyzable: for `heap.Init` has no proven target",
+    "import": "heap.Init",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 53,
+        "callee": "heap.Init",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 59,
+    "message": "per-item call is unanalyzable: for `slices.Collect` has no proven target",
+    "import": "slices.Collect",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 59,
+        "callee": "slices.Collect",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 62,
+    "message": "per-item call is unanalyzable: for `maps.Collect` has no proven target",
+    "import": "maps.Collect",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 62,
+        "callee": "maps.Collect",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 79,
+    "message": "per-item call is unanalyzable: for `strings.ContainsFunc` has no proven target",
+    "import": "strings.ContainsFunc",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 79,
+        "callee": "strings.ContainsFunc",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 80,
+    "message": "per-item call is unanalyzable: for `bytes.ContainsFunc` has no proven target",
+    "import": "bytes.ContainsFunc",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 80,
+        "callee": "bytes.ContainsFunc",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 81,
+    "message": "per-item call is unanalyzable: for `rand.Shuffle` has no proven target",
+    "import": "rand.Shuffle",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 81,
+        "callee": "rand.Shuffle",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 82,
+    "message": "per-item call is unanalyzable: for `r2.Shuffle` has no proven target",
+    "import": "r2.Shuffle",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 82,
+        "callee": "r2.Shuffle",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 94,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 94,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 98,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 98,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 102,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 102,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 133,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 133,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 139,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 139,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 144,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 144,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 149,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 149,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 154,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 154,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  },
+  {
+    "rule": "query-reached-per-item",
+    "file": "read.go",
+    "line": 165,
+    "message": "per-item call is unanalyzable: each `<callback>` has no proven target",
+    "import": "<callback>",
+    "causes": [
+      {
+        "kind": "unresolved-dispatch",
+        "file": "read.go",
+        "line": 165,
+        "callee": "<callback>",
+        "detail": "the target is not a configured sink or a local function whose calls are proven"
+      }
+    ]
+  }
+]

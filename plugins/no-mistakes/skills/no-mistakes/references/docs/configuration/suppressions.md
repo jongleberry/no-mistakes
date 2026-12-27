@@ -467,3 +467,34 @@ directives in raw SQL and embedded source. Its five shape codes appear in adviso
 `target` fields for consumer filtering, not as additional disable-comment rule IDs.
 Retain a grouping optimization with a location-scoped directive and measured
 explain-analyze and benchmark evidence; see the [rule examples](../../rules/postgres-grouping-not-aggregation.md).
+
+## PostgreSQL migration statements
+
+Use `postgres-unparseable-sql` as the directive name to suppress parser
+diagnostics across all selected schema and statement rules for a reviewed migration line.
+
+```sql
+-- no-mistakes-disable-next-line postgres-unparseable-sql: publication reviewed separately
+CREATE PUBLICATION app_changes FOR TABLE accounts;
+```
+
+The directive also accepts the line and file forms. It leaves other findings
+visible, even on the same line. A rule-specific directive takes precedence.
+In `.sql` files the shared directive also covers statement parser failures
+when no schema rule is enabled or a rule-specific directive already
+suppressed the schema diagnostic. This includes parser
+advisories from `unanalyzable: advise`. Other advisories stay visible.
+With `--include-suppressed`, a shared directive produces one entry per
+suppressed result with `rule` set to `postgres-unparseable-sql`. The reason
+identifies the affected rule. This name is only for directives.
+
+Grouped advisories retain application names and numbers. If a selected rule
+could not finish analyzing the file, the audit cannot establish that the
+shared directive was unused and skips that finding.
+The audit also defers that decision when `--only` or `--skip` leaves out a
+rule that could use the directive, even if another SQL rule still runs.
+
+When `baselineRatchet` is enabled, the ratchet counts unreadable SQL as
+`unanalyzable` sites before rule suppression. Neither a shared directive nor
+a rule-specific directive exempts those sites. See the
+[baseline exemption rules](baseline-ratchet.md).

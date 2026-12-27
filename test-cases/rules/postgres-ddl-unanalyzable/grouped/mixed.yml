@@ -1,0 +1,8 @@
+rules:
+  - rule: postgres-redundant-index
+    scope: repository
+    message: Review migration
+    options: { sqlInclude: ["db/*.sql"], unanalyzable: advise }
+  - rule: postgres-sql-statement-policy
+    scope: repository
+    options: { bannedStatements: [TRUNCATE], sqlInclude: ["db/*.sql"] }

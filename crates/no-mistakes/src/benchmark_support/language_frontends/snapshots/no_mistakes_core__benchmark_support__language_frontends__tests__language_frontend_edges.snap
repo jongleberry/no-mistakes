@@ -329,8 +329,6 @@ python-celery-django/app/users/views.py	python-celery-django/app/tasks.py	Python
 python-celery-django/app/users/views.py	python-celery-django/app/users/__init__.py	PythonImport
 python-celery-django/app/users/views.py	python-celery-django/app/users/models.py	PythonImport
 python-celery-django/app/users/views.py	python-celery-django/app/users/models.py	PythonReference
-python-flask-fastapi/fastapi_app.py	python-flask-fastapi/handlers.py	RouteRef
-python-flask-fastapi/flask_app.py	python-flask-fastapi/handlers.py	RouteRef
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/controllers/users_controller.rb#orders:WelcomeJob	QueueEnqueue
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/jobs/welcome_job.rb	RubyReference
 rails-jobs/app/controllers/users_controller.rb	rails-jobs/app/jobs/welcome_job.rb	RubyRequire

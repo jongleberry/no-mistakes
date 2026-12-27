@@ -45,8 +45,15 @@ pub(crate) fn project(
             prefixes.insert(suffix);
         }
     }
+    // Only Django entries have cross-file handler lookups. Decorators
+    // retain their own paths even in a mounted URLconf.
+    let django: BTreeSet<_> = file
+        .route_handlers
+        .iter()
+        .map(|(path, handler)| (path, handler))
+        .collect();
     for route in &file.routes {
-        if route.line == 0 {
+        if !django.contains(&(&route.path, &route.handler)) {
             projected.routes.push(route.clone());
             continue;
         }

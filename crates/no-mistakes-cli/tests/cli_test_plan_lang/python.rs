@@ -4,6 +4,8 @@ use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "python_calls.rs"]
+mod calls;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]

@@ -2,6 +2,7 @@ use super::{NamedProjects, NoMistakesConfig, Ownership, ProjectFiles};
 use crate::codebase::playwright_facts::test_patterns::{PatternOptions, Patterns};
 use crate::codebase::testing_analysis::integration::PlaywrightSelection;
 use globset::{GlobBuilder, GlobSet, GlobSetBuilder};
+use no_mistakes_ts_facts::glob_braces::{expand_braces, has_extglob};
 use std::path::{Path, PathBuf};
 
 pub(super) struct Index {
@@ -57,9 +58,9 @@ fn globs(patterns: &Patterns) -> anyhow::Result<Matcher> {
     let mut builder = GlobSetBuilder::new();
     let mut uncertain = !patterns.warnings.is_empty();
     for glob in &patterns.globs {
-        // globset treats minimatch extglobs as literal text. Keep any
-        // supported alternatives, but do not trust a miss on this pattern.
-        if no_mistakes_ts_facts::glob_braces::has_extglob(glob) {
+        // globset treats minimatch extglobs and brace ranges as literal
+        // text. Keep supported alternatives without trusting this pattern.
+        if has_extglob(glob) || (glob.contains('{') && expand_braces(glob).is_err()) {
             uncertain = true;
             continue;
         }

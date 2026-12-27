@@ -209,6 +209,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "warnings": []
     }
   },
+  "ranges": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "incomplete": [
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "ignored/case1.spec.ts",
+          "message": "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings."
+        },
+        {
+          "consumer": "vitest-project-mapping",
+          "file": "included/case1.spec.ts",
+          "message": "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings."
+        }
+      ],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [],
+      "warnings": []
+    }
+  },
   "replacement": {
     "exitCode": 1,
     "report": {

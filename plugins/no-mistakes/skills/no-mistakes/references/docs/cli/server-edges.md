@@ -31,6 +31,23 @@ omitted.
 
 Node API: `serverRouteEdges(options)`.
 
-For a top-level `app.use("/market", require("./goods"))`, check that the
-child assigns its router directly to `module.exports`. Inspect the warnings
-from `server routes` if the mount cannot be resolved.
+For a top-level `app.use("/market", auth, require("./goods"), require("./tools"))`,
+check that each router module assigns its router directly to `module.exports`.
+A separate middleware module can export a function that calls `next()`.
+For `Cannot resolve CommonJS router export`, check for a wrapper that passes
+the request and response to an imported or unknown handler. Follow factory
+calls, properties and conditional choices back to their imports or `require`
+calls. Trace local helpers too, including `(...args) => router(...args)`.
+Each identifiable child keeps the warning under `--filter`, including a
+router re-exported through a variable. When no child can be identified,
+filtered queries keep the warning too. Check methods on factory results,
+including awaited results, and trace renamed context fields and defaults
+that can carry the request or response.
+Mount the router module directly to make the prefix visible.
+For `Cannot resolve CommonJS mount source`, pass a literal local module
+path to `require`, including when it follows middleware.
+Both routers inherit the first argument. A local function passed first as
+middleware adds no prefix. Use `server routes --filter goods.js` to check
+one child, including same-file ancestors mounted by name. If the parent reports
+`Cannot resolve CommonJS mount prefix`, check the runtime prefix before
+using the local path. Use a literal or a constant string for a static path.

@@ -121,6 +121,6 @@ pub(super) use exports::{
     publish_reexported_queues,
 };
 pub(super) use index::queue_index;
-pub(super) use job_scope::{visit_arrow, visit_function, visit_switch};
+pub(super) use job_scope::{visit_arrow, visit_function};
 pub(super) use scope::{visit_block, visit_body, visit_catch, visit_class};
 pub(super) use scope::{visit_for, visit_for_in, visit_for_of, visit_static_block};

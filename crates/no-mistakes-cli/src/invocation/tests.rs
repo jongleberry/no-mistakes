@@ -64,11 +64,13 @@ fn command_error_survives_unavailable_writer_and_occupied_progress_queue() {
         if mode == "occupied" && !cfg!(target_os = "linux") {
             continue;
         }
+        let locks = tempfile::tempdir().unwrap();
         let mut command = Command::new(std::env::current_exe().unwrap());
         let helper = helper_filter(module_path!(), "command_error_subprocess_helper");
         command
             .args(["--exact", &helper, "--nocapture"])
             .env("NO_MISTAKES_PROGRESS_COMMAND_ERROR", mode)
+            .env("NO_MISTAKES_LOCK_DIR", locks.path())
             .stdout(Stdio::piped())
             .stderr(Stdio::piped());
         #[cfg(target_os = "linux")]

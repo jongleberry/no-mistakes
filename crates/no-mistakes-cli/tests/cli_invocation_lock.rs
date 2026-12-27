@@ -13,6 +13,7 @@ fn command(home: &Path, args: &[&str]) -> Output {
         // The harness variable makes every process use a private lock; drop it so
         // both processes share the lock file derived from the temporary home.
         .env_remove("CARGO_BIN_EXE_no-mistakes")
+        .env("NO_MISTAKES_LOCK_DIR", home)
         .env("HOME", home)
         .env("XDG_CACHE_HOME", home)
         .env("XDG_RUNTIME_DIR", home)
@@ -45,6 +46,7 @@ fn budgeted_check_finishes_while_the_user_lock_is_held() {
     let home = tempfile::tempdir().unwrap();
     let _held = hold_lock(home.path(), "lock-holder");
     let output = budgeted_check_command()
+        .env("NO_MISTAKES_LOCK_DIR", home.path())
         .env("HOME", home.path())
         .env("XDG_CACHE_HOME", home.path())
         .env("XDG_RUNTIME_DIR", home.path())

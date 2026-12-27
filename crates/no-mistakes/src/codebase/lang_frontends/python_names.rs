@@ -25,6 +25,7 @@ pub(super) struct Names {
     classes: Vec<String>,
     nested: BTreeSet<String>,
     attributes: Vec<Attribute>,
+    factories: BTreeSet<String>,
     aliases: BTreeMap<String, String>,
     imports: BTreeSet<String>,
     absolute: BTreeSet<String>,

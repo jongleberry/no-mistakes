@@ -171,3 +171,115 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
         assert_eq!(selected_files(&result), expected, "{changed}");
     }
 }
+
+#[test]
+fn rails_mixin_lookup_preserves_possible_readers() {
+    let fixtures = fixture("rails-mixins");
+    for (app, changed, expected) in [
+        (
+            "conditional",
+            "billing/rate",
+            vec!["direct", "receipt", "report"],
+        ),
+        ("conditional", "rate", vec!["receipt", "report"]),
+        ("inherited", "parent/billing/rate", vec!["child", "direct"]),
+        (
+            "family",
+            "parent/billing/rate",
+            vec!["direct", "grandchild", "sibling"],
+        ),
+        (
+            "family",
+            "billing/rate",
+            vec!["absolute", "root", "unknown"],
+        ),
+        (
+            "forms",
+            "billing/rate",
+            vec![
+                "argument",
+                "billing_rate",
+                "branch",
+                "choice",
+                "evaluated",
+                "external",
+                "local",
+                "modifier",
+                "ternary",
+            ],
+        ),
+        (
+            "forms",
+            "rate",
+            vec![
+                "argument",
+                "branch",
+                "callback",
+                "choice",
+                "evaluated",
+                "extended",
+                "external",
+                "method",
+                "modifier",
+                "rate",
+                "ternary",
+            ],
+        ),
+        ("forms", "other/rate", vec!["other_rate"]),
+        ("alone", "taxes/rate", vec!["direct", "read"]),
+        ("alone", "billing/taxes/rate", vec!["billing"]),
+        ("reopened", "taxes/rate", vec!["direct", "read"]),
+        ("reopened", "billing/taxes/rate", vec!["read"]),
+        ("application", "taxes/rate", vec!["direct"]),
+        ("application", "billing/taxes/rate", vec!["billing", "read"]),
+    ] {
+        let path = format!("app/models/{changed}.rb");
+        let result = plan("rails", &fixtures.join(app), &path);
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+        assert_eq!(result["warnings"], serde_json::json!([]), "{result}");
+        let specs: Vec<_> = expected
+            .iter()
+            .map(|name| format!("spec/{name}_spec.rb"))
+            .collect();
+        assert_eq!(selected_files(&result), specs, "{app} {path}");
+    }
+}
+
+#[test]
+fn rails_mixin_order_links_each_possible_constant_directly() {
+    let root = fixture("rails-mixins").join("order");
+    for (model, specs) in [
+        (
+            "billing/rate",
+            vec![
+                "b",
+                "child",
+                "conditional",
+                "eval",
+                "evaluated",
+                "local_prepend",
+                "prepend",
+                "wrapped",
+            ],
+        ),
+        ("other/rate", vec!["b", "conditional", "plain", "prepend"]),
+        ("parent/billing/rate", vec!["child"]),
+        ("rate", vec!["evaluated", "extended", "top"]),
+    ] {
+        let changed = format!("app/models/{model}.rb");
+        let result = plan("rails", &root, &changed);
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+        let expected: Vec<_> = specs.iter().map(|s| format!("spec/{s}_spec.rb")).collect();
+        assert_eq!(selected_files(&result), expected, "{changed}");
+        for test in result["selected_tests"].as_array().unwrap() {
+            assert_eq!(
+                test["reasons"],
+                serde_json::json!([{
+                    "changed_file": changed,
+                    "path": [changed, test["test_file"]],
+                    "via": ["ruby"]
+                }])
+            );
+        }
+    }
+}

@@ -11,9 +11,10 @@ workspace excludes a crate, list that crate explicitly in
 
 `tests plan` and `impacted-checks` report the same diagnostic in `warnings`,
 including when `--generic-only` follows dependencies for command
-`entrypoints`. With no configured Rust packages, an explicit Cargo plan
-can discover a standalone crate by its manifest. A root `Cargo.toml`
-alone does not cover a Rust file that no package owns.
+`entrypoints`. With no configured Rust packages, active Cargo discovery
+recognizes standalone crates by their own manifests and shared files that
+members compile through `#[path]` or `include!`. A root `Cargo.toml` alone
+does not cover a Rust file that no package owns.
 
 For a persistent production-to-test boundary, configure
 [`forbidden-dependencies`](rules/forbidden-dependencies.md#glob-semantics)

@@ -30,8 +30,7 @@ fn configuration_diagnostics(
                 file,
                 &sources,
                 None,
-                rust.as_ref()
-                    .map_or(&[], |facts| facts.rust.rust_exclusions.as_slice()),
+                rust.as_ref().map(|facts| &facts.rust),
             )?;
             Some(TsConfigDiagnostic {
                 kind: TsConfigDiagnosticKind::UnconfiguredLanguage,

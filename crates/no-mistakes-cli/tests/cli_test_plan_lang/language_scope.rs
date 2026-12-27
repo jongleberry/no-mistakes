@@ -176,3 +176,62 @@ fn unconfigured_language_follows_the_active_graph_and_cargo_owners() {
         );
     }
 }
+
+#[test]
+fn automatic_cargo_coverage_follows_compiled_files() {
+    let workspace = fixture("cargo-shared-coverage");
+    let standalone = fixture("cargo-standalone-coverage");
+    for (root, file, warns) in [
+        (&workspace, "shared/util.rs", false),
+        (&workspace, "shared/included.rs", false),
+        (&workspace, "shared/leaf.rs", false),
+        (&workspace, "shared/both.rs", false),
+        (&workspace, "shared/unused.rs", true),
+        (&standalone, "member/src/lib.rs", false),
+    ] {
+        for args in [
+            &["impacted-checks", file, "--format", "json"][..],
+            &[
+                "tests",
+                "plan",
+                "cargo",
+                "--changed-file",
+                file,
+                "--format",
+                "json",
+            ],
+        ] {
+            let report = query(root, DEFAULT, args);
+            assert_eq!(
+                report.contains("unconfigured-language"),
+                warns,
+                "{args:?}: {report}"
+            );
+        }
+    }
+}
+
+#[test]
+fn workspace_member_can_compile_a_file_in_an_excluded_crate() {
+    let root = fixture("issue-10078");
+    let file = "excluded/src/helper.rs";
+    for args in [
+        &["dependents", file, "--format", "json"][..],
+        &["impacted-checks", file, "--format", "json"],
+        &[
+            "tests",
+            "plan",
+            "cargo",
+            "--changed-file",
+            file,
+            "--format",
+            "json",
+        ],
+    ] {
+        let report = query(&root, DEFAULT, args);
+        assert!(
+            !report.contains("unconfigured-language"),
+            "{args:?}: {report}"
+        );
+    }
+}

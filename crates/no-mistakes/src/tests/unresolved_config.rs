@@ -170,18 +170,20 @@ pub(crate) fn package_warnings(
             if let Some(request) = prepared {
                 if !config.tests.rust.packages.is_empty() {
                     cargo = Some(request.graph()?.rust_test_facts());
-                } else if discovers_cargo && request.prepared_test_projects.cargo_covers(&path) {
+                } else if discovers_cargo
+                    && (request.prepared_test_projects.cargo_covers(&path)
+                        || request
+                            .graph()?
+                            .rust_test_facts()
+                            .owners_of(&path)
+                            .is_some())
+                {
                     continue;
                 }
             }
         }
         if let Some(message) = crate::codebase::lang_frontends::package_scope::gap(
-            root,
-            config,
-            &path,
-            sources,
-            cargo,
-            &[],
+            root, config, &path, sources, cargo, None,
         ) {
             warnings.push(Warning {
                 r#type: warning_type(TsConfigDiagnosticKind::UnconfiguredLanguage).into(),

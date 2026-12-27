@@ -1,9 +1,7 @@
 use super::super::analyze::Context;
 use super::super::host::{TransactionFileFacts, TransactionRuleHost};
 use super::{local, ResolvedApi};
-use no_mistakes_ts_facts::extract::{
-    ExportedBinding, ImportedBinding, ImportedBindingKind, ValueType,
-};
+use no_mistakes_ts_facts::extract::{ExportedBinding, ImportedBinding, ImportedBindingKind};
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use std::path::{Path, PathBuf};
 
@@ -55,6 +53,7 @@ pub(in super::super) fn unrelated_star<H: TransactionRuleHost>(
 #[derive(Default)]
 struct ReachState<'a> {
     configured: Option<&'a FxHashSet<PathBuf>>,
+    definitions: Option<FxHashSet<PathBuf>>,
     crossed_star: bool,
     stack: FxHashSet<(PathBuf, Option<String>)>,
     memo: FxHashMap<(PathBuf, Option<String>), bool>,
@@ -72,7 +71,7 @@ fn walk<H: TransactionRuleHost>(
         return true;
     }
     let Some(target) = ctx.host.resolve_import_file(from, spec) else {
-        return spec.starts_with(['.', '/']);
+        return state.definitions.is_some() || spec.starts_with(['.', '/']);
     };
     if state.configured.is_some_and(|files| files.contains(target)) {
         return true;
@@ -159,30 +158,31 @@ fn export_binding_reaches<H: TransactionRuleHost>(
         &|spec, _| modules.contains(spec),
         &mut visited,
     );
+    if let Some(files) = &mut state.definitions {
+        // A star can also visit siblings that do not provide this export.
+        files.insert(target.to_path_buf());
+        files.extend(visited.keys().map(|(file, _)| file.clone()));
+    }
     !matches!(result, ResolvedApi::Other)
         || state
             .configured
             .is_some_and(|files| visited.keys().any(|(path, _)| files.contains(path)))
 }
 
-pub(in super::super) fn publisher_typed_params<'a, H: TransactionRuleHost>(
+// Start at the configured file, already resolved in the caller's project.
+// An uncertain walk or a missing definition cannot prove disjointness.
+pub(in super::super) fn configured_files<H: TransactionRuleHost>(
     ctx: &Context<'_, H>,
     file: &Path,
-    file_facts: TransactionFileFacts<'a>,
-) -> FxHashSet<(usize, &'a str)> {
-    file_facts
-        .value_flow
-        .parameters
-        .iter()
-        .filter(|p| {
-            matches!(&p.type_reference, Some(ValueType::Reference(name)) if {
-                let root = name.split_once('.').map_or(name.as_str(), |(root, _)| root);
-                file_facts.imported_bindings.iter().any(|b| {
-                    b.local == root
-                        && binding_reaches_module(ctx, file, b, &ctx.targets.publisher_modules)
-                })
-            })
-        })
-        .map(|p| (p.scope, p.name.as_str()))
-        .collect()
+    export: &str,
+) -> Option<FxHashSet<PathBuf>> {
+    let mut state = ReachState {
+        definitions: Some(FxHashSet::default()),
+        ..ReachState::default()
+    };
+    let head = super::split_export(export).0;
+    if walk_target(ctx, file, Some(head), &FxHashSet::default(), &mut state) {
+        return None;
+    }
+    state.definitions.filter(|files| !files.is_empty())
 }

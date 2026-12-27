@@ -117,9 +117,13 @@ fn queue_transaction_local_star_identity_check_json_snapshot() {
 
     let root = rules_path(RULE, "fixture", "star-identity");
     let alias = rules_path(RULE, "fixture", "star-local-alias");
+    let facade = rules_path(RULE, "fixture", "star-facade");
     let reports = assert_saved_fixture_report(
         "queue_no_enqueue_in_transaction_star_identity",
         &[
+            ("facade", facade.clone(), facade.join(".no-mistakes.yml")),
+            ("begin", facade.clone(), facade.join("begin.yml")),
+            ("missing", facade.clone(), facade.join("missing.yml")),
             ("local-alias", alias.clone(), alias.join(".no-mistakes.yml")),
             ("identity", root.clone(), root.join(".no-mistakes.yml")),
             ("unresolved", root.clone(), root.join("unresolved.yml")),
@@ -130,6 +134,13 @@ fn queue_transaction_local_star_identity_check_json_snapshot() {
     let findings = reports["identity"]["report"]["rules"].as_array().unwrap();
     assert_escape_rows(findings, "use.ts", &[7, 8, 9]);
     assert_escape_rows(findings, "wrapped.ts", &[]);
+
+    for case in ["facade", "begin"] {
+        let rows = reports[case]["report"]["rules"].as_array().unwrap();
+        assert_escape_rows(rows, "use.ts", &[4]);
+    }
+    let missing = reports["missing"]["report"]["rules"].as_array().unwrap();
+    assert_escape_rows(missing, "use.ts", &[4, 5]);
 
     let local = reports["local-alias"]["report"]["rules"]
         .as_array()

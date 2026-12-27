@@ -1,6 +1,6 @@
 use super::super::analyze::Context;
 use super::super::host::{ConfiguredModule, TransactionRuleHost};
-use super::super::reexports::unrelated_star;
+use super::super::reexports::{configured_files, unrelated_star};
 use crate::call_graph::{CallSiteView, KnownTargetRef};
 
 use no_mistakes_ts_facts::fx::FxHashSet;
@@ -18,9 +18,10 @@ impl ModuleFiles {
         from: &Path,
     ) -> Option<FxHashSet<PathBuf>> {
         let mut files = FxHashSet::default();
-        for spec in &ctx.targets.transaction_modules {
+        for &(spec, export) in ctx.targets.transactions.keys().chain(&ctx.targets.begins) {
             match ctx.host.configured_module(from, spec) {
                 ConfiguredModule::File(path) => {
+                    files.extend(configured_files(ctx, &path, export)?);
                     files.insert(path);
                 }
                 ConfiguredModule::External => {}

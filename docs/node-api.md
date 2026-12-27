@@ -12,6 +12,10 @@ export, `deadExports()` can now return `anyDead: true`.
 A tracked JSON module in a fixtures folder can appear in `dependencies()`
 when an import selects it, just as `dependents()` can find its readers.
 
+For a name forwarded through `export *`, `callSites()` accepts one unambiguous
+value export, including a factory result. The report names the requested
+barrel and lists the same direct calls as the original declaration.
+
 The async `resolveCheck()` reports an import as `unknown` when an exported
 TypeScript alias might require runtime code and only a declaration is available.
 This row leaves `resolved` absent and does not add a missing import.

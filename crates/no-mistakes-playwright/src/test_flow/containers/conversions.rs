@@ -1,3 +1,4 @@
+mod arguments;
 mod iteration;
 mod primitive;
 use super::{stored, CallExpression, Expression, References};
@@ -13,68 +14,10 @@ pub(super) enum Conversion {
     Primitive,
     StringHint,
     Read,
+    Copy,
 }
 
 impl<'ast> References<'_, '_, 'ast> {
-    // Synchronous built-ins can read properties and run conversion hooks.
-    // Serializing a stored function itself does not call the function.
-    pub(super) fn record_conversion(&mut self, call: &CallExpression<'ast>) {
-        let callee = &call.callee;
-        if callee.is_specific_member_access("Object", "getOwnPropertyDescriptor")
-            || callee.is_specific_member_access("Object", "hasOwn")
-        {
-            if let Some(key) = call.arguments.get(1).and_then(Argument::as_expression) {
-                self.converted(key, Conversion::StringHint);
-            }
-            return;
-        }
-        if callee.is_specific_member_access("Array", "from") {
-            if let Some(input) = call.arguments.first().and_then(Argument::as_expression) {
-                self.consume_array_input(input);
-            }
-            return;
-        }
-        if let Some(first) = call.arguments.first().and_then(Argument::as_expression) {
-            if callee.is_specific_member_access("String", "raw") {
-                self.raw_template(first);
-            }
-            if callee.is_specific_member_access("Object", "fromEntries") {
-                self.iterate(first);
-                self.entry_keys(first);
-            } else if callee.is_specific_member_access("Object", "assign")
-                && call.arguments.len() > 1
-            {
-                self.assign_keys(first, &call.arguments[1..]);
-            }
-        }
-        let kind = if callee.is_specific_member_access("JSON", "stringify") {
-            Conversion::Json
-        } else if callee.is_specific_id("String") {
-            Conversion::StringHint
-        } else if callee.is_specific_id("structuredClone") {
-            Conversion::DeepRead
-        } else if ["values", "entries", "assign", "fromEntries"]
-            .iter()
-            .any(|name| callee.is_specific_member_access("Object", name))
-        {
-            Conversion::Read
-        } else if crate::test_flow::syntax::inert_predicate(callee)
-            || forwards_handle_call(call, self.syntax.semantic)
-        {
-            return;
-        } else {
-            Conversion::Primitive
-        };
-        let skip = usize::from(callee.is_specific_member_access("Object", "assign"));
-        for arg in call.arguments.iter().skip(skip) {
-            if let Argument::SpreadElement(spread) = arg {
-                self.converted(&spread.argument, kind);
-            } else if let Some(value) = arg.as_expression() {
-                self.converted(value, kind);
-            }
-        }
-    }
-
     pub(super) fn convert_target(&mut self, target: &oxc_ast::ast::SimpleAssignmentTarget<'ast>) {
         if let Some(member) = target.as_member_expression() {
             self.record_target(member.object());
@@ -93,6 +36,46 @@ impl<'ast> References<'_, '_, 'ast> {
         self.converted(value, Conversion::Primitive);
     }
 
+    fn convert_object(
+        &mut self,
+        value: &Expression<'ast>,
+        properties: &[ObjectPropertyKind<'ast>],
+        kind: Conversion,
+        child: Conversion,
+    ) {
+        if kind == Conversion::Json {
+            self.literal_member(value, Some("toJSON"), true);
+            if self.serialized_returns(properties) {
+                return;
+            }
+        }
+        if matches!(kind, Conversion::Primitive | Conversion::StringHint) {
+            self.primitive_hooks(value, properties, kind == Conversion::StringHint);
+        } else {
+            self.own_getters(properties, kind == Conversion::Copy);
+        }
+        for item in properties {
+            match item {
+                ObjectPropertyKind::MethodProperty(method)
+                    if method.kind == oxc_ast::ast::ObjectMethodKind::Get
+                        && matches!(child, Conversion::Json | Conversion::DeepRead) =>
+                {
+                    self.convert_returns(method.value.body.as_deref(), child);
+                }
+                ObjectPropertyKind::ObjectProperty(field)
+                    if matches!(child, Conversion::Json | Conversion::DeepRead)
+                        && !prototype(field) =>
+                {
+                    self.converted(&field.value, child);
+                }
+                ObjectPropertyKind::SpreadProperty(spread) => {
+                    self.converted(&spread.argument, child);
+                }
+                _ => {}
+            }
+        }
+    }
+
     pub(super) fn converted(&mut self, value: &Expression<'ast>, kind: Conversion) {
         let value = value.get_inner_expression();
         // Only the replacement root skips toJSON. Descendants serialize normally.
@@ -103,39 +86,11 @@ impl<'ast> References<'_, '_, 'ast> {
         };
         match value {
             Expression::ObjectExpression(object) => {
-                if kind == Conversion::Json {
-                    self.literal_member(value, Some("toJSON"), true);
-                    if self.serialized_returns(&object.properties) {
-                        return;
-                    }
-                }
-                if matches!(kind, Conversion::Primitive | Conversion::StringHint) {
-                    self.primitive_hooks(value, &object.properties, kind == Conversion::StringHint);
-                } else {
-                    self.own_getters(&object.properties);
-                }
-                for item in &object.properties {
-                    match item {
-                        ObjectPropertyKind::MethodProperty(method)
-                            if method.kind == oxc_ast::ast::ObjectMethodKind::Get
-                                && matches!(child, Conversion::Json | Conversion::DeepRead) =>
-                        {
-                            self.convert_returns(method.value.body.as_deref(), child);
-                        }
-                        ObjectPropertyKind::ObjectProperty(field)
-                            if matches!(child, Conversion::Json | Conversion::DeepRead)
-                                && !prototype(field) =>
-                        {
-                            self.converted(&field.value, child);
-                        }
-                        ObjectPropertyKind::SpreadProperty(spread) => {
-                            self.converted(&spread.argument, child);
-                        }
-                        _ => {}
-                    }
-                }
+                self.convert_object(value, &object.properties, kind, child);
             }
-            Expression::ArrayExpression(array) if kind != Conversion::Read => {
+            Expression::ArrayExpression(array)
+                if !matches!(kind, Conversion::Read | Conversion::Copy) =>
+            {
                 // Array.prototype.toString joins elements using string conversion.
                 let child = if kind == Conversion::Primitive {
                     Conversion::StringHint

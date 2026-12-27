@@ -29,6 +29,12 @@ fn selection<'a, 'b>(path: &'a [Option<&'b str>]) -> (Option<&'b str>, &'a [Opti
 }
 
 fn matches_key(key: &PropertyKey<'_>, name: Option<&str>) -> bool {
+    if key
+        .as_expression()
+        .is_some_and(|expr| expr.is_specific_member_access("Symbol", "iterator"))
+    {
+        return name.is_none_or(|name| name == "Symbol.iterator");
+    }
     name.is_none_or(|name| key.static_name().is_none_or(|key| key == name))
 }
 
@@ -117,7 +123,8 @@ impl<'ast> References<'_, '_, 'ast> {
                 ObjectPropertyKind::ObjectProperty(field)
                     if !field.key.is_computed()
                         && !field.shorthand
-                        && field.key.is_specific_static_name("__proto__") =>
+                        && field.key.is_specific_static_name("__proto__")
+                        && !writes::shadows(properties, key) =>
                 {
                     self.descend(&field.value, path, access);
                 }

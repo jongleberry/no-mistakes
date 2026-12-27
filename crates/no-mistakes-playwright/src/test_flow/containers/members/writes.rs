@@ -83,23 +83,14 @@ impl<'ast> References<'_, '_, 'ast> {
 
     fn object_setter(&mut self, properties: &[ObjectPropertyKind<'ast>], key: Option<&str>) {
         let mut prototype = None;
-        let mut own = false;
         for property in properties {
-            match property {
-                ObjectPropertyKind::ObjectProperty(field)
-                    if !field.key.is_computed()
-                        && !field.shorthand
-                        && field.key.is_specific_static_name("__proto__") =>
+            if let ObjectPropertyKind::ObjectProperty(field) = property {
+                if !field.key.is_computed()
+                    && !field.shorthand
+                    && field.key.is_specific_static_name("__proto__")
                 {
                     prototype = Some(&field.value);
                 }
-                ObjectPropertyKind::ObjectProperty(field) => {
-                    own |= key.is_some_and(|name| field.key.is_specific_static_name(name));
-                }
-                ObjectPropertyKind::MethodProperty(method) => {
-                    own |= key.is_some_and(|name| method.key.is_specific_static_name(name));
-                }
-                _ => {}
             }
             if let ObjectPropertyKind::MethodProperty(method) = property {
                 if method.kind == ObjectMethodKind::Set && matches_key(&method.key, key) {
@@ -107,8 +98,21 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
         }
-        if let Some(parent) = prototype.filter(|_| !own) {
+        if let Some(parent) = prototype.filter(|_| !shadows(properties, key)) {
             self.setter(parent, key);
         }
     }
+}
+
+pub(super) fn shadows(properties: &[ObjectPropertyKind<'_>], key: Option<&str>) -> bool {
+    key.is_some_and(|key| {
+        properties.iter().any(|item| match item {
+            ObjectPropertyKind::MethodProperty(method) => method.key.is_specific_static_name(key),
+            ObjectPropertyKind::ObjectProperty(field) => {
+                field.key.is_specific_static_name(key)
+                    && (key != "__proto__" || field.key.is_computed() || field.shorthand)
+            }
+            _ => false,
+        })
+    })
 }

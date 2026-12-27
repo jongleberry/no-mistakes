@@ -226,9 +226,12 @@ evaluates its arguments but skips message formatting. `Array.from`
 uses an iterator when present. Its fallback reads length and in-range
 indexes. Numeric conversion of an array first converts its elements to
 strings. A write can reach an inherited setter unless an own property
-shadows it. `Object.values` reads only own enumerable
-properties. Advancing a generator through `yield*` consumes the delegated
-iterator. Storing the generator leaves both bodies deferred.
+shadows it. The same lookup order applies to conversion methods.
+`Object.values` reads only own enumerable string keys. Object spread
+and `Object.assign` also read enumerable symbol keys. Extra arguments
+to `Number` are evaluated, but only its first argument is converted. Advancing a generator through `yield*` consumes the delegated
+iterator. A consumer reads `done` before deciding whether to read
+`value`. Storing the generator leaves both bodies deferred.
 Returning a callback from a simple synchronous factory leaves it
 deferred until a caller invokes it.
 A computed key can name `then`, and `String.raw` can read getters on

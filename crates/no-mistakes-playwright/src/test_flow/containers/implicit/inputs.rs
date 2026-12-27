@@ -138,11 +138,6 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    pub(in crate::test_flow::containers) fn advance_returns(&mut self, body: &FunctionBody<'ast>) {
-        Returns(|value: &Expression<'ast>| self.selected_target(value, vec![Some("next")]))
-            .visit_function_body(body);
-    }
-
     pub(in crate::test_flow::containers) fn follow_returns(
         &mut self,
         getter: &Function<'ast>,
@@ -158,7 +153,7 @@ impl<'ast> References<'_, '_, 'ast> {
 
 // Follow every return in the current body, including branches and try blocks.
 // A nested function owns its own returns.
-struct Returns<F>(F);
+pub(in crate::test_flow::containers) struct Returns<F>(pub(in crate::test_flow::containers) F);
 
 impl<'ast, F: FnMut(&Expression<'ast>)> Visit<'ast> for Returns<F> {
     fn visit_return_statement(&mut self, stmt: &ReturnStatement<'ast>) {

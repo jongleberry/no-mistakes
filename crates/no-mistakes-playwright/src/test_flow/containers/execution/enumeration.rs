@@ -5,10 +5,11 @@ impl<'ast> References<'_, '_, 'ast> {
     pub(in crate::test_flow::containers) fn own_getters(
         &mut self,
         properties: &[ObjectPropertyKind<'ast>],
+        symbols: bool,
     ) {
         for item in properties {
             if let ObjectPropertyKind::MethodProperty(method) = item {
-                if method.kind == ObjectMethodKind::Get {
+                if method.kind == ObjectMethodKind::Get && (symbols || !symbol_key(&method.key)) {
                     self.method_target(&method.value);
                 }
             }
@@ -30,8 +31,19 @@ impl<'ast> References<'_, '_, 'ast> {
                     self.read_spread(last);
                 }
             }
-            Expression::ObjectExpression(object) => self.own_getters(&object.properties),
+            Expression::ObjectExpression(object) => self.own_getters(&object.properties, true),
             other => self.literal_member(other, None, false),
         }
+    }
+}
+
+fn symbol_key(key: &oxc_ast::ast::PropertyKey<'_>) -> bool {
+    match key.as_expression().map(Expression::get_inner_expression) {
+        Some(Expression::StaticMemberExpression(member)) => member.object.is_specific_id("Symbol"),
+        Some(Expression::CallExpression(call)) => {
+            call.callee.is_specific_id("Symbol")
+                || call.callee.is_specific_member_access("Symbol", "for")
+        }
+        _ => false,
     }
 }

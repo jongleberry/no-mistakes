@@ -351,8 +351,10 @@ and the plan is less precise.
 `tests plan vitest` and `testsPlan()` statically trace each project's effective
 `setupFiles` and `globalSetup`, including their ordinary import/re-export
 closure. A changed setup dependency selects only tests owned by that Vitest
-project. Inline project fields inherit a root field only with `extends: true`;
-the default and `extends: false` keep the project independent. A string config
+project. Inline projects inherit root setup with `extends: true`.
+Omitting `extends` or setting it to `false` keeps the project independent.
+If the value is unknown, the planner keeps possible root setup and module
+dependencies so a change to one still selects the project. A string config
 in `test.projects` is likewise independent of its referencing config. A static
 inline `extends: './vite.config.js'` inherits the referenced config's setup
 fields before local values. Explicit values replace inherited fields and `[]`
@@ -362,7 +364,10 @@ Use a literal path or package name for `test.runner` and
 or the suffix of a `vitest-environment-*` package. These modules and their
 imports select the owning tests through `vitest-setup`. A project with
 `extends: true` inherits each option unless it supplies its own value.
-A built-in environment or runner replaces an inherited custom one.
+A built-in environment replaces an inherited custom one. Runner names
+such as `vitest`, `test`, `benchmark` and `default` resolve as packages.
+If a conditional spread could set a module option, the plan warns and
+selects the owner. Put a literal after the spread to settle that option.
 
 For supported inline objects, nested `test` owns `setupFiles` and
 `globalSetup`; same-named outer fields are ignored regardless of direct or

@@ -13,6 +13,8 @@ include!("import_targets_dynamic.rs");
 
 #[derive(Default)]
 pub(crate) struct FileImportTargets {
+    runtime_callbacks: FxHashMap<(u32, NodeId), RuntimeBodyCallbacks>,
+    runtime_members: FxHashMap<String, FxHashMap<String, NodeId>>,
     // Lazy runner mappings need the emitted load after the resolver is gone.
     static_require: bool,
     /// Factory-free runner calls awaiting project-specific Jest resolution.

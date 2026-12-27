@@ -160,21 +160,12 @@ fn resolve_imported_class_static_member(
         return None;
     };
     let target_index = indexes.file(facts, &target_file)?;
-    let class = target_index
-        .class_bindings
-        .values()
-        .flat_map(|bindings| bindings.values())
-        .find(|class| class.class_id == class_id)?;
-    let (owner, member_id) = target_index.resolve_static_member(
-        class,
-        member,
-        crate::codebase::dependencies::extract::InvocationKind::Call,
-    )?;
+    let (scope, member_id) = target_index.imported_static_member(class_id, member)?;
     Some(
         module_export_target(
             file,
             callee,
-            Some((target_file, format!("{}/{}", owner.scope, member))),
+            Some((target_file, scope)),
             Some(member_id),
         )
         .expect("callee came from an imported binding"),

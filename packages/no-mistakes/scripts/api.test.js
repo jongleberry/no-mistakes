@@ -1597,3 +1597,12 @@ test("parsePostgresSql exports PostgresSqlDecodedBodySlice on PostgresSqlStateme
   assert.match(source, /decodedBody\?: PostgresSqlDecodedBodySlice;/);
   assert.match(source, /export type \* from "\.\/postgres-procedural-types";/);
 });
+
+test("effects and RSC expose optional source gaps", () => {
+  const types = readFileSync(join(packageRoot, "named-query-types.d.ts"), "utf8");
+  for (const name of ["EffectsReport", "RscCallersReport"]) {
+    const fields = types.split(`export interface ${name} {`)[1].split("}")[0];
+    assert.match(fields, /partial\?: true;/);
+    assert.match(fields, /incompleteFiles\?: QueryIncompleteFile\[\];/);
+  }
+});

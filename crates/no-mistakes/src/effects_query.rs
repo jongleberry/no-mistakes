@@ -47,6 +47,8 @@ pub struct EffectCallSite {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EffectsReport {
+    #[serde(flatten)]
+    pub diagnostics: Option<crate::codebase::queries::QueryDiagnostics>,
     pub kind: String,
     pub entry: String,
     pub call_sites: Vec<EffectCallSite>,

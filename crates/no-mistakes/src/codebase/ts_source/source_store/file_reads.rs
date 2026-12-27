@@ -14,6 +14,9 @@ impl SourceStore {
         if limit != 0 && std::fs::metadata(path).is_ok_and(|meta| meta.len() > limit) {
             return Err(std::sync::Arc::new(self.skip(path, size_error(limit))));
         }
+        if minified && raw.packed_sample(path)? {
+            return Err(Arc::new(self.skip(path, minified_error())));
+        }
         let result = raw.read_path(path);
         let bytes = match &result {
             Ok(text) => Some(text.as_bytes()),

@@ -51,6 +51,9 @@ pub(crate) fn run(args: RscCallersArgs) -> Result<ExitCode> {
         depth,
     );
     let report = report?;
+    if let Some(diagnostics) = &report.diagnostics {
+        diagnostics.warn_source_skips();
+    }
     super::query_render::print_query_report(
         &report,
         report.paths(),

@@ -72,6 +72,12 @@ pub struct StaticCallPropertiesReport {
     diagnostics: QueryDiagnostics,
 }
 
+impl AsRef<QueryDiagnostics> for StaticCallPropertiesReport {
+    fn as_ref(&self) -> &QueryDiagnostics {
+        &self.diagnostics
+    }
+}
+
 impl Report for StaticCallPropertiesReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         self.diagnostics.write_human(w)?;
@@ -114,9 +120,7 @@ fn compute(args: &StaticCallPropertiesArgs) -> Result<StaticCallPropertiesReport
 }
 
 pub fn run(args: StaticCallPropertiesArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
-    report.diagnostics.warn_source_skips();
-    super::file_facts::print(&report, args.json, args.format)
+    super::file_facts::print(&compute(&args)?, args.json, args.format)
 }
 
 pub fn run_json(args: StaticCallPropertiesArgs) -> Result<String> {

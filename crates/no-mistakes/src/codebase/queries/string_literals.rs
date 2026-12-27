@@ -58,6 +58,12 @@ pub struct StringLiteralsReport {
     diagnostics: QueryDiagnostics,
 }
 
+impl AsRef<QueryDiagnostics> for StringLiteralsReport {
+    fn as_ref(&self) -> &QueryDiagnostics {
+        &self.diagnostics
+    }
+}
+
 impl Report for StringLiteralsReport {
     fn write_human(&self, w: &mut dyn Write) -> io::Result<()> {
         self.diagnostics.write_human(w)?;
@@ -94,9 +100,7 @@ fn compute(args: &StringLiteralsArgs) -> Result<StringLiteralsReport> {
 }
 
 pub fn run(args: StringLiteralsArgs) -> Result<ExitCode> {
-    let report = compute(&args)?;
-    report.diagnostics.warn_source_skips();
-    super::file_facts::print(&report, args.json, args.format)
+    super::file_facts::print(&compute(&args)?, args.json, args.format)
 }
 
 pub fn run_json(args: StringLiteralsArgs) -> Result<String> {

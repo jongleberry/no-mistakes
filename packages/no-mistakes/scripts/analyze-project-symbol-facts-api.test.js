@@ -274,3 +274,19 @@ test(
     assert.deepEqual(registry.entries, []);
   }),
 );
+
+test("effects and RSC batch reports preserve skipped evidence", { skip: !compiled }, async () => {
+  const api = require("../index.js");
+  const reports = [
+    { type: "effects", kind: "service", entry: "large.ts" },
+    { type: "rscCallers", component: "helper.ts" },
+  ];
+  const batch = await api.analyzeProject({ root: policyRoot, reports });
+  for (const [index, { type, ...options }] of reports.entries()) {
+    const standalone = await api[type]({ root: policyRoot, ...options });
+    assert.equal(standalone.partial, true);
+    const gap = standalone.incompleteFiles.find(({ file }) => file === "large.ts");
+    assert.match(gap.message, /filesystem.maxFileSize/);
+    assert.deepEqual(batch.reports[index].result, standalone);
+  }
+});

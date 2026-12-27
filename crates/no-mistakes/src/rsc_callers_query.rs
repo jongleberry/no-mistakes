@@ -16,6 +16,7 @@ use serde::Serialize;
 
 use crate::codebase::dependencies::graph::DepGraph;
 use crate::codebase::dependencies::{EdgeKind, NodeId};
+use crate::codebase::queries::QueryDiagnostics;
 use crate::codebase::ts_resolver::normalize_path;
 use crate::codebase::ts_source::relative_slash_path;
 
@@ -58,6 +59,8 @@ pub struct RscCaller {
 /// The full `rsc-callers` report.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize)]
 pub struct RscCallersReport {
+    #[serde(flatten)]
+    pub diagnostics: Option<QueryDiagnostics>,
     pub component: String,
     pub callers: Vec<RscCaller>,
 }
@@ -171,6 +174,7 @@ pub(crate) fn run_with_prepared(
     callers.dedup();
 
     Ok(RscCallersReport {
+        diagnostics: QueryDiagnostics::source_skips(root, facts, facts.keys()),
         component: relative_slash_path(root, &component_abs),
         callers,
     })

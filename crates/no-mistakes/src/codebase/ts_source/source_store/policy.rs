@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 
 const DEFAULT_LIMIT: u64 = 1_000_000;
 const LISTED: &str = "skipped by filesystem.skipFiles";
-const SAMPLE: usize = 8192;
+pub(super) const SAMPLE: usize = 8192;
 
 pub(super) struct ReadPolicy {
     root: PathBuf,
@@ -144,6 +144,9 @@ impl SourceStore {
         let (limit, minified) = self.constraints(path)?;
         if !is_indexable(path) {
             return std::fs::read(path);
+        }
+        if let Some(bytes) = self.resume_sample(path) {
+            return bytes;
         }
         let file = File::open(path)?;
         // Reject regular bundles before allocating their payload. The bounded read

@@ -5,3 +5,6 @@ filesystem:
 rules:
   - rule: unconstructed-error-class
     scope: repository
+effects:
+  service:
+    functions: [helper]

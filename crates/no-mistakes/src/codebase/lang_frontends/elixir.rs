@@ -1,10 +1,14 @@
 use super::facts::{configured_roots, files_under, owning_package, LangFactMap, LangFileFacts};
 use super::source_text::{collect_files_parallel, SourceLanguage};
 use super::strip::strip_comments_keep_strings;
+#[path = "elixir_http_ast.rs"]
+mod ast;
 #[path = "elixir_declarations.rs"]
 mod declarations;
 #[path = "elixir_http.rs"]
 mod http;
+#[path = "elixir_references.rs"]
+mod references;
 use crate::codebase::ts_source::SourceStore;
 use regex::Regex;
 use std::path::{Path, PathBuf};
@@ -41,20 +45,26 @@ fn parse_elixir_file(
     let names: Vec<_> = declaration_lines.keys().cloned().collect();
     let type_name = primary_module(&names, path.file_stem().and_then(|stem| stem.to_str()));
     declarations::add_short_names(&mut declaration_lines, names);
-    let (route_handlers, http_calls) =
-        http::routes_and_clients(source, &text, elixir_test_tree(path, roots));
+    let tree = http::parse_elixir(source);
+    let route_handlers = tree
+        .as_ref()
+        .filter(|_| !elixir_test_tree(path, roots))
+        .map(|tree| http::routes_from_tree(source, tree))
+        .unwrap_or_default();
+    let imports = extract_elixir_imports(&symbols);
+    let references = references::module_references(source, tree.as_ref(), &imports);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     LangFileFacts {
         path: path.to_path_buf(),
         package: owning_package(path, roots, apps),
         module: type_name,
-        imports: extract_elixir_imports(&symbols),
+        imports,
         declarations,
         declaration_lines,
-        references: extract_named(&symbols, elixir_ref_re()),
+        references,
         route_handlers,
         routes: Vec::new(),
-        http_calls,
+        http_calls: super::http_clients::extract_elixir(&text),
         http_call_facts: Vec::new(),
         queue_enqueues: Vec::new(),
         queue_workers: Vec::new(),
@@ -152,16 +162,6 @@ pub(super) fn expand_brace_members(prefix: &str, rest: &str) -> Vec<String> {
         .collect()
 }
 
-fn extract_named(source: &str, re: &Regex) -> Vec<String> {
-    let mut values: Vec<String> = re
-        .captures_iter(source)
-        .filter_map(|cap| cap.get(1).map(|m| m.as_str().to_string()))
-        .collect();
-    values.sort();
-    values.dedup();
-    values
-}
-
 fn elixir_import_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| {
@@ -175,11 +175,6 @@ fn elixir_module_re() -> &'static Regex {
     RE.get_or_init(|| {
         Regex::new(r"^[A-Z][A-Za-z0-9_]*(?:\.[A-Z][A-Za-z0-9_]*)*$").expect("elixir module")
     })
-}
-
-fn elixir_ref_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"\b([A-Z][A-Za-z0-9_]*)\b").expect("ref"))
 }
 
 #[cfg(all(test, any(nm_shard_all, nm_shard_1)))]

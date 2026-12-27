@@ -1,0 +1,78 @@
+use crate::common::{fixture, run, stdout};
+
+#[test]
+fn elixir_qualified_modules_trace_without_an_import() {
+    let root = fixture("elixir-qualified-modules");
+    let root = root.to_str().unwrap();
+    let report = |args: &[&str]| {
+        let output = run(args);
+        assert!(
+            output.status.success(),
+            "{}",
+            String::from_utf8_lossy(&output.stderr)
+        );
+        serde_json::from_str::<serde_json::Value>(&stdout(&output)).unwrap()
+    };
+    let plan = report(&[
+        "tests",
+        "plan",
+        "elixir",
+        "--root",
+        root,
+        "--changed-file",
+        "lib/shop/price.ex",
+        "--format",
+        "json",
+    ]);
+    assert_eq!(plan["fallback_triggered"], false, "{plan}");
+    let selected: Vec<_> = plan["selected_tests"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|test| test["test_file"].as_str().unwrap())
+        .collect();
+    assert_eq!(
+        selected,
+        [
+            "test/shop/alias_test.exs",
+            "test/shop/capture_test.exs",
+            "test/shop/full_test.exs",
+            "test/shop/prefix_test.exs",
+            "test/shop/scoped_test.exs",
+            "test/shop/struct_test.exs",
+        ]
+    );
+    let graph = report(&[
+        "dependents",
+        "lib/other/price.ex",
+        "--relationship",
+        "elixir",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        graph["files"],
+        serde_json::json!([
+            {"path":"test/shop/other_test.exs","depth":1,"via":["elixir-ref"]}
+        ])
+    );
+    let nested = report(&[
+        "dependents",
+        "lib/other/shop/price.ex",
+        "--relationship",
+        "elixir",
+        "--root",
+        root,
+        "--format",
+        "json",
+    ]);
+    assert_eq!(
+        nested["files"],
+        serde_json::json!([
+            {"path":"test/shop/redirected_test.exs","depth":1,"via":["elixir-ref"]},
+            {"path":"test/shop/scoped_test.exs","depth":1,"via":["elixir-ref"]}
+        ])
+    );
+}

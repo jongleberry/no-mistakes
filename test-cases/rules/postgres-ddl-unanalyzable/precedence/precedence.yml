@@ -1,0 +1,12 @@
+rules:
+  - rule: postgres-generated-column-predicates
+    scope: repository
+    options:
+      sqlInclude: [precedence.sql]
+      executorNames: []
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      sqlInclude: [precedence.sql]
+      executorNames: []
+      schemaCatalogPath: schema.json

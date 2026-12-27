@@ -12,6 +12,7 @@ pub(in crate::integration_tests::test_config::vitest::project_arrays) fn project
 ) -> Result<Options> {
     let scope = Scope {
         program: None,
+        argument: None,
         unstable: &Unstable::default(),
         lenient: true,
     };

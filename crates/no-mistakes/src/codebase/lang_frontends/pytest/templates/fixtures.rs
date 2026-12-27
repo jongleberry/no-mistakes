@@ -6,7 +6,7 @@ impl<'a> Loader<'a> {
     pub(super) fn fixture_marks(&self, decorators: &[ruff_python_ast::Decorator]) -> Vec<String> {
         let mut marks = Vec::new();
         for decorator in decorators {
-            if let Some(call) = self.names.usefixtures(&decorator.expression) {
+            if let Some(call) = self.names.mark(".usefixtures", &decorator.expression) {
                 for argument in &call.arguments.args {
                     if let Expr::StringLiteral(name) = argument {
                         marks.push(name.value.to_str().to_owned());

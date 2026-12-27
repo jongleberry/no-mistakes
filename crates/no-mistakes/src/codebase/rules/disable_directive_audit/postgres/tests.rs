@@ -197,3 +197,40 @@ fn incomplete_rule_file_pairs_do_not_emit_unused_disable_directives() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0].rule, "unused-disable-directive");
 }
+
+#[test]
+fn shared_sql_directive_inherits_only_selected_consumer_gaps() {
+    let root = crate::codebase::ts_resolver::normalize_path(
+        &PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+            .join("../../test-cases/rules/postgres-ddl-unanalyzable/paired"),
+    );
+    let path = root.join("failures.sql");
+    let files = std::slice::from_ref(&path);
+    let sources = crate::codebase::rules::source_store_for_files(files);
+    let config: NoMistakesConfig = serde_yaml::from_str(include_str!(
+        "../../../../../../../test-cases/rules/postgres-ddl-unanalyzable/paired/statements.yml"
+    ))
+    .unwrap();
+    let prepared = PreparedDisableDirectives::prepare(&root, &config, files, &sources).unwrap();
+    let run = |id: &str, file: Option<PathBuf>| {
+        let session = crate::codebase::analysis_session::AnalysisSession::disabled();
+        let mut failure = CheckFailure::new(id, "missing catalog");
+        failure.file = file;
+        session.record_check_failure(failure);
+        let gaps = AnalysisGaps::new(&root, &session, BTreeSet::new());
+        prepared.audit_locations(std::iter::empty(), &gaps)
+    };
+    for file in [None, Some(path.clone())] {
+        let audit = run("postgres-explicit-columns", file);
+        assert!(audit.findings.is_empty(), "{:?}", audit.findings);
+        assert!(audit.incomplete_unused_paths.contains(&path));
+    }
+    for audit in [
+        run("postgres-fk-index", None),
+        run("postgres-explicit-columns", Some(root.join("schema.sql"))),
+    ] {
+        assert_eq!(audit.findings.len(), 1);
+        assert_eq!(audit.findings[0].rule, "unused-disable-directive");
+        assert!(audit.incomplete_unused_paths.is_empty());
+    }
+}

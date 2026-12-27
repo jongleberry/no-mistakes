@@ -84,17 +84,34 @@ pub fn append_diagnostics(
         };
         output.unanalyzable(
             policy,
-            RuleFinding { causes: Vec::new(),
+            RuleFinding {
+                causes: Vec::new(),
                 rule: rule_id.to_owned(),
                 file: rel.to_owned(),
                 line,
-                message: format!(
-                    "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
-                ),
+                message: diagnostic(rel, line, head, rule_id),
                 import: None,
                 target: Some(head.to_owned()),
                 uncovered_lines: Vec::new(),
             },
         );
     }
+}
+
+fn diagnostic(rel: &str, line: usize, head: &str, rule_id: &str) -> String {
+    format!(
+        "{rel}:{line}: SQL statement `{head}` could not be analyzed for {rule_id} (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line {rule_id}: reason`, or set options.unanalyzable to advise or ignore"
+    )
+}
+
+/// Match the complete generated diagnostic, retaining a configured message
+/// prefix. A rule may also report a real violation at this very same site.
+pub fn parse_gap(finding: &RuleFinding) -> Option<(&str, &str)> {
+    let head = finding.target.as_deref()?;
+    if !RULE_IDS.contains(&finding.rule.as_str()) || !finding.message.contains("SQL statement `") {
+        return None;
+    }
+    let generated = diagnostic(&finding.file, finding.line, head, &finding.rule);
+    let prefix = finding.message.strip_suffix(&generated)?;
+    Some((head, prefix))
 }

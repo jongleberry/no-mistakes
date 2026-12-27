@@ -117,6 +117,7 @@ fn extract_queue_facts<'a>(
         queue_name_index: HashMap::new(),
         wrapper_mutations,
         wrapper_factories: super::enqueue_wrapper::factories(program, roles, scoping),
+        forwarding: super::extract_visitor::forwarding::implementations(program, roles),
         enqueue_factories: HashMap::new(),
         worker_factories: HashMap::new(),
         scheduler_factories,

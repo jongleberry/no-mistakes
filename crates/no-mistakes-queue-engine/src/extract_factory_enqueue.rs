@@ -107,7 +107,7 @@ pub(super) fn note_worker<'a>(
     let processor_specifier = call
         .arguments
         .get(processor_index)
-        .and_then(|arg| visitor.processor_module(arg));
+        .and_then(|arg| visitor.processor_module(arg, call.span.start));
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
         line: line_number(visitor.source, call.span.start),

@@ -5,6 +5,11 @@
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
 
+A custom Vitest runner can fail a file after its assertions pass. A change to
+the runner or a module it imports selects the tests in projects that use it.
+Custom environments and snapshot environments work the same way because
+they control test execution and snapshot comparisons.
+
 A Vitest plan keeps tests that reach a source module through a literal
 `vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
 test that uses a regular import can no longer hide those readers by

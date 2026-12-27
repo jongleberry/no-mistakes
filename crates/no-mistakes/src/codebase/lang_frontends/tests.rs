@@ -70,28 +70,28 @@ fn python_collects_flask_and_fastapi_literal_routes() {
         .find(|file| file.path.ends_with("flask_app.py"))
         .expect("flask");
     assert!(flask
-        .route_handlers
+        .routes
         .iter()
-        .any(|(route, handler)| route == "/users" && handler == "users"));
+        .any(|route| route.path == "/users" && route.handler == "users"));
     assert!(flask
-        .route_handlers
+        .routes
         .iter()
-        .any(|(route, handler)| route == "/ping" && handler == "ping"));
+        .any(|route| route.path == "/ping" && route.handler == "ping"));
     let fastapi = facts
         .files
         .values()
         .find(|file| file.path.ends_with("fastapi_app.py"))
         .expect("fastapi");
     assert!(fastapi
-        .route_handlers
+        .routes
         .iter()
-        .any(|(route, handler)| route == "/health" && handler == "health"));
+        .any(|route| route.path == "/health" && route.handler == "health"));
     let computed = facts
         .files
         .values()
         .find(|file| file.path.ends_with("computed.py"))
         .expect("computed");
-    assert!(computed.route_handlers.is_empty());
+    assert!(computed.routes.is_empty());
 }
 
 #[test]

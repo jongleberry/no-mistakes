@@ -304,3 +304,194 @@ fn postgres_unanalyzable_schema_check_json_snapshot() {
         .collect();
     assert_saved_fixture("postgres_unanalyzable_schema", &cases);
 }
+
+#[test]
+fn postgres_grouped_parse_gaps() {
+    use std::process::Command;
+
+    let root = rules_path("postgres-ddl-unanalyzable", "grouped", "");
+    let mut rendered = String::new();
+    for (config, exit) in [("report.yml", 1), ("advise.yml", 0), ("mixed.yml", 1)] {
+        let run = |args: &[&str]| {
+            let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+                .args(["check", "--root"])
+                .arg(&root)
+                .args(["--config", config, "--lock-timeout", "0"])
+                .args(args)
+                .output()
+                .unwrap();
+            assert_eq!(output.status.code(), Some(exit), "{output:?}");
+            String::from_utf8(output.stdout).unwrap()
+        };
+        let human = run(&[]);
+        assert_eq!(human.matches("could not be analyzed").count(), 4, "{human}");
+        assert!(!human.contains("FROBULATE invoices"), "{human}");
+        assert_eq!(human.contains("TRUNCATE"), exit == 1, "{human}");
+        rendered.push_str(&format!("{config}\n{human}"));
+
+        let json = run(&["--format", "json", "--include-suppressed"]);
+        let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+        let findings = ["rules", "advisories"]
+            .into_iter()
+            .flat_map(|key| report[key].as_array().unwrap());
+        let rules: std::collections::BTreeSet<_> = findings
+            .filter(|f| f["target"] == "FROBULATE orders")
+            .map(|f| f["rule"].as_str().unwrap())
+            .collect();
+        assert_eq!(
+            rules,
+            ["postgres-redundant-index", "postgres-sql-statement-policy"].into()
+        );
+        assert_eq!(report["suppressed"].as_array().unwrap().len(), 3);
+        assert!(!json.contains("invalid-disable-directive"));
+        assert!(!json.contains("unused-disable-directive"));
+    }
+    insta::assert_snapshot!("postgres_grouped_parse_gaps", rendered);
+}
+
+#[test]
+fn postgres_grouped_parse_gaps_delegate_to_baseline_before_suppression() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(rules_path("postgres-ddl-unanalyzable", "grouped", ""))
+        .args([
+            "--config",
+            "baseline.yml",
+            "--format",
+            "json",
+            "--include-suppressed",
+            "--lock-timeout",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(1), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    // Both the severity-demoted rule and the native advisory delegate parser
+    // gaps to the ratchet. Neither directive can hide those sites.
+    assert!(report["suppressed"].as_array().unwrap().is_empty());
+    let sites: Vec<_> = report["baselineRatchet"]["new"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|site| {
+            (
+                site["kind"].as_str().unwrap(),
+                site["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        sites,
+        [
+            ("advisory:unused-disable-directive", 3),
+            ("advisory:unused-disable-directive", 5),
+            ("unanalyzable", 1),
+            ("unanalyzable", 2),
+            ("unanalyzable", 2),
+            ("unanalyzable", 4),
+            ("unanalyzable", 6),
+        ]
+    );
+}
+
+#[test]
+fn postgres_grouped_parse_gaps_pair_raw_and_schema_failures() {
+    let run = |config: &str, exit: i32, args: &[&str]| {
+        let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+            .args(["check", "--root"])
+            .arg(rules_path("postgres-ddl-unanalyzable", "paired", ""))
+            .args(["--config", config, "--lock-timeout", "0"])
+            .args(args)
+            .output()
+            .unwrap();
+        assert_eq!(output.status.code(), Some(exit), "{output:?}");
+        String::from_utf8(output.stdout).unwrap()
+    };
+    let args = &["--format", "json", "--include-suppressed"];
+    // Generated-column predicates contributes two JSON records for one label.
+    for (config, count, snapshot) in [
+        ("paired.yml", 8, "postgres_paired_parse_gaps"),
+        ("statements.yml", 2, "postgres_statement_parse_gaps"),
+    ] {
+        let json = run(config, 1, args);
+        let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+        for (key, line) in [("rules", 6), ("suppressed", 3)] {
+            let rows = report[key].as_array().unwrap();
+            assert_eq!(rows.len(), count, "{json}");
+            assert!(rows.iter().all(|row| row["line"] == line), "{json}");
+        }
+        assert!(
+            report["advisories"].as_array().unwrap().is_empty(),
+            "{json}"
+        );
+        let human = run(config, 1, &[]);
+        let diagnostic: Vec<_> = human
+            .lines()
+            .filter(|line| line.contains("failures.sql"))
+            .collect();
+        assert_eq!(diagnostic.len(), 1, "{human}");
+        insta::assert_snapshot!(snapshot, diagnostic[0]);
+    }
+    let json = run("advise.yml", 0, args);
+    let report: serde_json::Value = serde_json::from_str(&json).unwrap();
+    for (key, line) in [("advisories", 6), ("suppressed", 3)] {
+        let rows = report[key].as_array().unwrap();
+        assert_eq!(rows.len(), 7, "{json}");
+        assert!(rows.iter().all(|row| row["line"] == line), "{json}");
+    }
+    let human = run("advise.yml", 0, &[]);
+    assert_eq!(human.matches("failures.sql").count(), 1, "{human}");
+    assert!(
+        human.contains(r#"advisory application "reader": postgres-bounded-statements"#),
+        "{human}"
+    );
+    assert!(!human.contains("could not be parsed"), "{human}");
+    let labeled = run("labels.yml", 0, &[]);
+    assert_eq!(labeled.matches("failures.sql").count(), 1, "{labeled}");
+    assert!(labeled.contains(r#"Review reads: application "reader": postgres-bounded-statements"#));
+    for ordinal in [1, 2] {
+        assert!(labeled.contains(&format!(
+            "Check columns: application #{ordinal}: postgres-explicit-columns"
+        )));
+    }
+}
+
+#[test]
+fn postgres_grouped_parse_gaps_keep_site_when_schema_rule_is_suppressed() {
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(rules_path("postgres-ddl-unanalyzable", "precedence", ""))
+        .args([
+            "--config",
+            "precedence.yml",
+            "--format",
+            "json",
+            "--include-suppressed",
+            "--lock-timeout",
+            "0",
+        ])
+        .output()
+        .unwrap();
+    assert!(output.status.success(), "{output:?}");
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    assert!(report["advisories"].as_array().unwrap().is_empty());
+    let records: Vec<_> = report["suppressed"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|f| {
+            (
+                f["rule"].as_str().unwrap(),
+                f["directive"]["line"].as_u64().unwrap(),
+            )
+        })
+        .collect();
+    assert_eq!(
+        records,
+        [
+            ("postgres-generated-column-predicates", 1),
+            ("postgres-unparseable-sql", 2),
+        ]
+    );
+}

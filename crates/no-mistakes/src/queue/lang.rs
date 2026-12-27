@@ -79,13 +79,17 @@ fn extend_file(
         return;
     }
     if let Some(cluster) = matching_cluster(root, &file.path, &globs.workers, globs) {
-        for job in &file.queue_workers {
-            workers.push(language_worker(root, &file.path, job, cluster.as_deref()));
+        for (index, job) in file.queue_workers.iter().enumerate() {
+            let mut site = language_worker(root, &file.path, job, cluster.as_deref());
+            site.site.line = file.worker_lines.get(index).copied().unwrap_or_default();
+            workers.push(site);
         }
     }
     if let Some(cluster) = matching_cluster(root, &file.path, &globs.enqueues, globs) {
-        for job in &file.queue_enqueues {
-            producers.push(language_producer(root, &file.path, job, cluster.as_deref()));
+        for (index, job) in file.queue_enqueues.iter().enumerate() {
+            let mut site = language_producer(root, &file.path, job, cluster.as_deref());
+            site.site.line = file.enqueue_lines.get(index).copied().unwrap_or_default();
+            producers.push(site);
         }
     }
 }

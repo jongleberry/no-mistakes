@@ -20,14 +20,17 @@ impl DepGraph {
     /// File targets visible through the aggregate specifier lookup, independent
     /// of whether a particular import kind contributes a dependency edge.
     pub(crate) fn aggregate_import_files(&self, importer: &Path) -> impl Iterator<Item = &Path> {
-        self.import_targets.get(importer).into_iter().flat_map(|targets| {
-            targets.records.values().filter_map(|records| {
-                match &records.aggregate.as_ref()?.target {
-                    ImportTarget::File(path) => Some(path.as_path()),
-                    _ => None,
-                }
+        self.import_targets
+            .get(importer)
+            .into_iter()
+            .flat_map(|targets| {
+                targets.records.values().filter_map(|records| {
+                    match &records.aggregate.as_ref()?.target {
+                        ImportTarget::File(path) => Some(path.as_path()),
+                        _ => None,
+                    }
+                })
             })
-        })
     }
 
     pub(crate) fn supplemental_import_targets<'a>(

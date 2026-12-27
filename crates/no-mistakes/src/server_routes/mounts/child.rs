@@ -41,3 +41,15 @@ fn imported_binding(import: &ImportBinding, facts: &FileFacts) -> Option<String>
     }
     None
 }
+
+pub(in crate::server_routes) fn commonjs_export(module: &FileFacts) -> Option<String> {
+    let name = module.commonjs_export.as_ref()?;
+    let router = module.evidence_only
+        || module.bindings.contains_key(name)
+        || module.routes.iter().any(|site| &site.binding == name)
+        || module
+            .commonjs_mounts
+            .iter()
+            .any(|site| &site.parent == name);
+    router.then(|| name.clone())
+}

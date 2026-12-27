@@ -70,6 +70,11 @@ impl Proof<'_, '_> {
         seen: &mut FxHashSet<(usize, String, u32)>,
     ) -> bool {
         let (name, scope, offset, members) = reference;
+        if members.is_empty()
+            && self.flow.identifiers.each_parameters.get(&scope).is_some_and(|names| names.contains(name))
+        {
+            return true;
+        }
         if self.has_guard(reference, context) {
             return true;
         }

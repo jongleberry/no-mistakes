@@ -178,6 +178,7 @@ pub fn collect_and_filter_entries_prepared(
         shared,
         allowed.as_ref(),
         direction,
+        &entrypoints,
         [&roots, &before],
         &entries,
     )?);

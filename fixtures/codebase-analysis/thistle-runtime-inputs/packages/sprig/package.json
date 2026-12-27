@@ -1,0 +1,6 @@
+{
+  "name": "@thistle/sprig",
+  "type": "module",
+  "dependencies": { "@thistle/relay": "workspace:*" },
+  "main": "index.js"
+}

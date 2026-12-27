@@ -68,7 +68,7 @@ impl TestRuntimeEdges {
         else {
             return;
         };
-        for call in &callbacks.calls {
+        for (source, call) in &callbacks.calls {
             let Some(indices) = graph.call_sites_by_file.get(&call.file) else {
                 continue;
             };
@@ -99,19 +99,19 @@ impl TestRuntimeEdges {
                         .collect(),
                 }
             };
-            pending.push(contribution(site_source_node(outer), &outer.file, call));
-            let original = &graph.resolved_call_sites[index];
-            if !original.targets().is_empty() {
-                // A caller in any module can independently supply the original callback.
-                let owner = site_source_node(original);
-                for (caller, kind) in graph.edges.reverse_neighbors(&owner).into_iter().flatten() {
-                    if *kind == EdgeKind::Call && !callbacks.owners.contains(caller) {
-                        pending.push(contribution(
-                            caller.clone(),
-                            caller.as_file().unwrap_or(&original.file),
-                            original,
-                        ));
-                    }
+            let importer =
+                callback_importer(&graph.import_targets, call, &outer.file, source.as_file());
+            pending.push(contribution(source.clone(), importer, call));
+            for (caller, input) in callbacks.independent.iter() {
+                if input.file == call.file
+                    && input.offset == call.offset
+                    && input.source_callee == call.source_callee
+                {
+                    pending.push(contribution(
+                        caller.clone(),
+                        caller.as_file().unwrap_or(&input.file),
+                        input,
+                    ));
                 }
             }
         }
@@ -127,6 +127,29 @@ struct RuntimeCallback {
 // Callers inside the projected body already have occurrence-specific inputs.
 // Only an independent caller can keep a superseded canonical contribution.
 struct RuntimeBodyCallbacks {
-    owners: std::sync::Arc<FxHashSet<NodeId>>,
-    calls: Vec<ResolvedCallSite>,
+    independent: std::sync::Arc<Vec<(NodeId, ResolvedCallSite)>>,
+    calls: Vec<(NodeId, ResolvedCallSite)>,
+}
+
+// A wrapper can either import a callback itself or receive it from its caller.
+// Keep its own import when present, even if the wrapper has an upstream caller.
+fn callback_importer<'a>(
+    imports: &ImportTargetMap,
+    call: &ResolvedCallSite,
+    outer: &'a Path,
+    upstream: Option<&'a Path>,
+) -> &'a Path {
+    let Some(upstream) = upstream else {
+        return outer;
+    };
+    if let Some(file) = imports.get(outer) {
+        for candidate in call.targets() {
+            if let KnownCallTargetRef::ModuleExport { specifier, .. } = candidate.target {
+                if file.records.contains_key(specifier) {
+                    return outer;
+                }
+            }
+        }
+    }
+    upstream
 }

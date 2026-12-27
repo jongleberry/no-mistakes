@@ -38,6 +38,7 @@ impl Names {
             .modules
             .into_iter()
             .filter_map(|(name, module)| Some((name, module?)))
+            .filter(|(_, value)| !Reader::patch_marker(value))
             .collect();
         reader.file.newlines = Vec::new();
         reader.file

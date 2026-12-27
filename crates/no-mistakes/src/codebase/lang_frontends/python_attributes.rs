@@ -95,7 +95,7 @@ impl Reader<'_> {
             }
         }
         if self.scopes.len() == 1 {
-            if name == "__all__" && module.is_some() {
+            if name == "__all__" && provider(module.as_ref()).is_some() {
                 self.file.exports = super::exports::Exports::Unknown;
             }
             self.file.uncertain.remove(name);
@@ -121,7 +121,7 @@ impl Reader<'_> {
     // parameter or string into an imported task, route or module.
     fn lookup_binding(&self, name: &str) -> (Option<&String>, usize) {
         let (binding, owner) = self.patch_binding(name);
-        (binding.filter(|value| !Self::patch_marker(value)), owner)
+        (provider(binding), owner)
     }
 
     fn patch_binding(&self, name: &str) -> (Option<&String>, usize) {

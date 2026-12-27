@@ -4,6 +4,7 @@
 struct PatchFlow {
     parameters: BTreeMap<usize, Vec<(String, String)>>,
     transfers: Vec<Transfer>,
+    nested: BTreeMap<String, usize>,
 }
 
 struct Transfer {
@@ -50,6 +51,7 @@ pub(super) fn receivers<'a>(
             let Some(params) = provider
                 .functions
                 .get(name)
+                .or_else(|| provider.flow.nested.get(name))
                 .and_then(|id| provider.flow.parameters.get(id))
             else {
                 continue;
@@ -99,14 +101,26 @@ fn exported_patch<'a>(
         if !seen.insert((provider, name)) {
             break;
         }
-        let Some(alias) = names
-            .get(provider)
-            .and_then(|scope| scope.aliases.get(name))
-        else {
+        let Some((provider, scope)) = visible_provider(modules, names, provider, name) else {
+            break;
+        };
+        let Some(alias) = scope.aliases.get(name) else {
             break;
         };
         api = alias;
         source = provider;
     }
     false
+}
+
+fn visible_provider<'a>(
+    modules: &Modules,
+    names: &'a BTreeMap<PathBuf, Names>,
+    provider: &'a Path,
+    name: &str,
+) -> Option<(&'a PathBuf, &'a Names)> {
+    let (provider, scope) = names.get_key_value(provider)?;
+    let start = scope.bound.get(name).copied().unwrap_or_default();
+    let stars = scope.stars.get(start..)?;
+    Some(star_alias(modules, names, provider, name, stars)?.unwrap_or((provider, scope)))
 }

@@ -182,6 +182,8 @@ impl<'a> Reader<'a> {
             self.file
                 .functions
                 .insert(function.name.to_string(), function.start().to_usize());
+        } else if !self.scopes.last().is_some_and(|scope| scope.class) {
+            self.bind_helper(function);
         }
         self.deferred.push(Deferred::Function(function));
     }

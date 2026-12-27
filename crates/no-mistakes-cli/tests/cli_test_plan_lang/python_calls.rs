@@ -65,16 +65,19 @@ fn python_mock_target_runs_parent_initializer() {
 #[test]
 fn python_patch_provenance_selects_only_verified_consumers() {
     let root = fixture("python-10073");
+    assert_traced(&root, DEFAULT, "settings.py", &["tests/test_settings.py"]);
     let report = plan(&root, DEFAULT, "shop/pricing.py", &[]);
     assert_eq!(report["fallback_triggered"], false);
     assert_eq!(selected(&report), [
         "tests/test_alias.py",
         "tests/test_anchor.py",
+        "tests/test_context.py",
         "tests/test_export.py",
         "tests/test_forward.py",
         "tests/test_helper.py",
         "tests/test_keyword.py",
         "tests/test_named.py",
+        "tests/test_nested.py",
         "tests/test_qualified.py",
     ]);
     let warnings = report["warnings"].as_array().unwrap();

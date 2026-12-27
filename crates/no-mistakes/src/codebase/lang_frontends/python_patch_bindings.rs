@@ -1,8 +1,23 @@
+// Keep patch-only provenance for calls, but never use it as import evidence.
+fn provider(binding: Option<&String>) -> Option<&String> {
+    binding.filter(|value| !Reader::patch_marker(value))
+}
+
 impl Reader<'_> {
     fn patch_marker(value: &str) -> bool {
         value.starts_with("<parameter:")
             || value.starts_with("<literal>:")
+            || value.starts_with("<helper:")
             || value.starts_with("<context>")
+    }
+
+    // Only patch transfers follow nested definitions. Their source position
+    // distinguishes same-named helpers in separate lexical scopes.
+    fn bind_helper(&mut self, function: &ruff_python_ast::StmtFunctionDef) {
+        let id = function.start().to_usize();
+        let marker = format!("<helper:{id}>");
+        self.file.flow.nested.insert(marker.clone(), id);
+        self.bind(function.name.as_str(), Some(marker));
     }
 
     fn patch_parameters(
@@ -64,7 +79,8 @@ impl Reader<'_> {
             }
             _ => return,
         };
-        let callee = match self.qualified(&call.func) {
+        let callee = match self.patch_qualified(&call.func) {
+            Some(api) if self.file.flow.nested.contains_key(&api) => api,
             Some(api) if !api.starts_with('<') => api,
             None => {
                 let Expr::Name(name) = &*call.func else {
@@ -94,8 +110,12 @@ impl Reader<'_> {
         let Some(Expr::Name(name)) = item.optional_vars.as_deref() else {
             return;
         };
-        if self.qualified(&call.func).as_deref() == Some("pytest.MonkeyPatch.context") {
-            self.bind_marker(name.id.as_str(), "<context>", &self.star_guards(&call.func));
-        }
+        let marker = match self.qualified(&call.func).as_deref() {
+            Some("pytest.MonkeyPatch.context") => "<context>",
+            // Keep the fixture identity so project overrides still suppress this use.
+            Some("<monkeypatch>.context") => "<monkeypatch>",
+            _ => return,
+        };
+        self.bind_marker(name.id.as_str(), marker, &self.star_guards(&call.func));
     }
 }

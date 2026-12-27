@@ -122,7 +122,10 @@ impl Branch {
             }
             if !different_stars
                 && reader.scopes.len() == 1
-                && (left.is_some_and(Option::is_some) || right.is_some_and(Option::is_some))
+                && [left, right]
+                    .into_iter()
+                    .flatten()
+                    .any(|value| provider(value.as_ref()).is_some())
             {
                 reader.file.uncertain.insert(key.clone());
             }

@@ -159,6 +159,8 @@ to get the edge.
 
 Run `server routes --format json` and check stderr for unresolved patterns.
 Use the line in the included URL configuration to inspect a mounted handler.
+For HTTP dependencies, match the public path including every parent prefix.
+Check the last assignment to `urlpatterns` and any local lists it references.
 For a REST framework router, publish `router.urls` through `urlpatterns`
 or `include(router.urls)`. Check the view set for supported methods.
 Use `server edges --format json` to verify a client call against the detail pattern.

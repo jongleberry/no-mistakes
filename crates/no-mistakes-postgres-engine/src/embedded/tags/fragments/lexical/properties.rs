@@ -75,7 +75,15 @@ impl Search<'_> {
     // field, so an earlier property may still supply it.
     fn field(&mut self, key: &Key, name: &str, required: bool) -> Option<Option<Key>> {
         self.step()?;
+        if self.facts.opaque.contains(key) {
+            return None;
+        }
         if let Some(fields) = self.facts.objects.get(key) {
+            // A literal on one path cannot establish presence or absence
+            // for a different return or assignment of the same binding.
+            if self.facts.aliases.contains_key(key) {
+                return None;
+            }
             for field in fields.iter().rev() {
                 match field {
                     Field::Named(found) if name == found => {

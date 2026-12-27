@@ -45,3 +45,9 @@ export async function otherPatterns() {
   await query(tail()); // GAP
   await query(defaulted()); // CLEAN
 }
+
+import { fallback, mixed } from "./helpers.mts";
+export async function alternatives() {
+  await query(fallback()); // GAP
+  await query(mixed()); // GAP
+}

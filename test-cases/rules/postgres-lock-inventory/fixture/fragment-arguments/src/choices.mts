@@ -43,3 +43,12 @@ export const FROM_REST = rest;
 export const FIRST = first;
 export const FROM_TAIL = tail;
 export const DEFAULTED = size;
+
+const { choice: { lock: fallback } = { lock: sql`FOR UPDATE` } } = {};
+function choose(flag) {
+  if (flag) return clauses;
+  return {};
+}
+const mixed = { sibling: sql`FOR SHARE`, fallback, choice: choose(enabled) };
+export const FALLBACK = mixed.fallback;
+export const MIXED = mixed.choice.lock;

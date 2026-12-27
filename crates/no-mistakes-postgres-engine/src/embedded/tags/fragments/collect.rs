@@ -159,6 +159,10 @@ impl<'a> Visit<'a> for Collector<'_> {
         if let BindingPattern::AssignmentPattern(default) = pattern {
             if let BindingPattern::BindingIdentifier(ident) = &default.left {
                 self.binding(self.bindings.declaration(ident.span.start), &default.right);
+            } else {
+                let source = Binding::Literal(default.span.start);
+                self.record((false, source.clone()), &default.right);
+                self.project(&default.left, source);
             }
         }
         walk::walk_binding_pattern(self, pattern);

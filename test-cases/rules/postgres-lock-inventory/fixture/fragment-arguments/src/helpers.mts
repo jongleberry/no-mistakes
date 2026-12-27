@@ -26,3 +26,7 @@ export function rest() { return sql`SELECT id FROM members ${FROM_REST.lock}`; }
 export function first() { return sql`SELECT id FROM members ${FIRST}`; }
 export function tail() { return sql`SELECT id FROM members ${FROM_TAIL[0]}`; }
 export function defaulted() { return sql`SELECT id FROM members LIMIT ${DEFAULTED}`; }
+
+import { FALLBACK, MIXED } from "./choices.mts";
+export function fallback() { return sql`SELECT id FROM members ${FALLBACK}`; }
+export function mixed() { return sql`SELECT id FROM members ${MIXED}`; }

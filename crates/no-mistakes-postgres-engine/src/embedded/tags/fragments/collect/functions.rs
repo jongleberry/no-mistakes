@@ -129,11 +129,11 @@ impl Collector<'_> {
                 value => self.record(key, value),
             }
         }
-        self.bindings
-            .objects
-            .entry(key.clone())
-            .or_default()
-            .extend(fields);
+        // Separate object initializers are alternatives, never one literal
+        // whose later fields overwrite earlier fields.
+        if self.bindings.objects.insert(key.clone(), fields).is_some() {
+            self.bindings.opaque.insert(key.clone());
+        }
     }
 
     pub(super) fn function_key(&mut self, function: &Function<'_>) -> Option<Key> {

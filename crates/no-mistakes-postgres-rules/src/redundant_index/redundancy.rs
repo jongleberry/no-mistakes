@@ -137,3 +137,22 @@ pub fn describe_index(index: &SqlCreateIndexMetadata) -> String {
             format!("implicit index on ({columns})")
         })
 }
+
+// Matching expression text only establishes a candidate. Functions and
+// operators can bind differently under different search paths.
+pub(super) fn expression_pair(a: &SqlCreateIndexMetadata, b: &SqlCreateIndexMetadata) -> bool {
+    !a.unique
+        && a.name != b.name
+        && a.access_method == "btree"
+        && b.access_method == "btree"
+        && a.predicate_key == b.predicate_key
+        && a.columns.len() == b.columns.len()
+        && a.columns.iter().any(|key| key.name.is_none())
+        && a.columns
+            .iter()
+            .zip(&b.columns)
+            .all(|(x, y)| match (&x.name, &y.name) {
+                (None, None) => x.expression == y.expression,
+                _ => x.name == y.name,
+            })
+}

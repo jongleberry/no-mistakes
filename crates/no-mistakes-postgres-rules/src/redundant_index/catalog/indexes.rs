@@ -121,7 +121,7 @@ fn project(catalog: &CatalogIndexInfo) -> Result<Option<Index<'_>>, &'static str
     Ok(Some(Index {
         catalog,
         metadata: SqlCreateIndexMetadata {
-            name: Some(no_mistakes_postgres_sql::idents::relation_part_key(
+            name: Some(no_mistakes_postgres_sql::idents::catalog_name_key(
                 &catalog.name,
             )),
             columns,

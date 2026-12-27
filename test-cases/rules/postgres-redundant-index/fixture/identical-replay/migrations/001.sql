@@ -1,3 +1,15 @@
 CREATE TABLE quoted (id int);
 CREATE INDEX "userId_idx" ON quoted (id);
 CREATE INDEX a_idx ON quoted (id);
+CREATE TABLE table_u (k int, v int, UNIQUE (k) INCLUDE (v));
+CREATE INDEX table_u_copy ON table_u (k) INCLUDE (v);
+CREATE TABLE table_p (k int, v int, PRIMARY KEY (k) INCLUDE (v));
+CREATE INDEX table_p_copy ON table_p (k) INCLUDE (v);
+CREATE TABLE column_u (v int, k int UNIQUE INCLUDE (v));
+CREATE INDEX column_u_copy ON column_u (k) INCLUDE (v);
+CREATE TABLE column_p (v int);
+ALTER TABLE column_p ADD COLUMN k int PRIMARY KEY INCLUDE (v);
+CREATE INDEX column_p_copy ON column_p (k) INCLUDE (v);
+CREATE TABLE reduced (k int, v int, PRIMARY KEY (k), CONSTRAINT extra UNIQUE (k) INCLUDE (v));
+ALTER TABLE reduced DROP CONSTRAINT extra;
+CREATE INDEX reduced_payload ON reduced (k) INCLUDE (v);

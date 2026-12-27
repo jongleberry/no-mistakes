@@ -14,20 +14,17 @@ impl TxState {
         }
     }
 
-    // An explicit transaction on a shared connection may roll back in
-    // another file. Closing a private connection also rolls back open work.
+    // An unwrapped transaction may remain open until disconnect, even
+    // when BEGIN and the last statement are in different files.
     pub(in crate::schema_state::replay) fn prepare_index_file(
         &mut self,
         events: &[SqlSchemaEvent],
-        shared_rollback: bool,
-        closes_connection: bool,
+        unwrapped: bool,
     ) {
-        self.can_rollback = shared_rollback
-            || events.iter().any(|event| {
-                matches!(event.kind, SqlSchemaEventKind::RollbackTransaction { .. })
-                    || (closes_connection
-                        && matches!(event.kind, SqlSchemaEventKind::BeginTransaction))
-            });
+        self.can_rollback = unwrapped
+            || events
+                .iter()
+                .any(|event| matches!(event.kind, SqlSchemaEventKind::RollbackTransaction { .. }));
     }
 
     pub(super) fn capture_snapshot(

@@ -117,8 +117,8 @@ Use `no-mistakes-disable-next-line postgres-redundant-index` for a one-off, or
 the configured SQL comment directive when the exemption should stay next to
 the DDL.
 
-v1 does not model `CREATE INDEX IF NOT EXISTS` no-ops, `ALTER INDEX ... RENAME
-TO`, `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
+The SQL strict-prefix comparison does not model skipped
+`CREATE INDEX IF NOT EXISTS` statements, `ALTER INDEX ... RENAME TO`, `DROP INDEX` / `DROP TABLE` inside `DO $$` blocks, or `ALTER TABLE ... DROP
 COLUMN` invalidating indexes.
 
 ## Why and when
@@ -145,7 +145,10 @@ Two unique indexes are both retained because either may enforce a constraint
 or support a foreign key.
 
 In SQL-file mode the equal-key check tracks each creation statement, including
-implicit indexes created by constraints. A full rollback restores the schema.
+implicit indexes created by constraints. Matching expression text does not
+prove equivalent keys. SQL mode routes those pairs through
+`options.unanalyzable`. A full rollback restores the schema, including when
+a shared connection closes with an open transaction.
 Rolling back to a savepoint removes later creation records, but schema replay
 does not restore indexes dropped since that savepoint. Check the resulting
 catalog for migrations that roll back a drop to a savepoint.

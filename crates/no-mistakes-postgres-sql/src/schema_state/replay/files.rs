@@ -24,15 +24,6 @@ pub(in crate::schema_state) fn replay_files(
     let wrap = index_session
         .as_ref()
         .is_some_and(|runner| runner.wrap_each_file);
-    let shared_rollback = shared
-        && !wrap
-        && ordered.iter().any(|(_, facts)| {
-            facts
-                .ddl_facts()
-                .schema_events
-                .iter()
-                .any(|event| matches!(event.kind, super::Kind::RollbackTransaction { .. }))
-        });
     let mut index_tx = index_session.map(|_| TxState::default());
     for (file, facts) in ordered {
         let facts = facts.ddl_facts();
@@ -41,7 +32,7 @@ pub(in crate::schema_state) fn replay_files(
             state.search_path_explicit = false;
         }
         if let Some(tx) = &mut index_tx {
-            tx.prepare_index_file(&facts.schema_events, shared_rollback, !shared);
+            tx.prepare_index_file(&facts.schema_events, !wrap);
             if wrap {
                 tx.begin(&state, &ctx);
             }
@@ -70,6 +61,9 @@ pub(in crate::schema_state) fn replay_files(
             steps::discard_temporary(&mut state);
             ctx.uncertain_temp_names.clear();
         }
+    }
+    if let Some(tx) = index_tx.as_mut().filter(|tx| tx.is_active()) {
+        tx.rollback(&mut state, &mut ctx, false);
     }
     resolve::finish_comments(&mut state);
     alter::partition::finish_index_coverage(&mut state);

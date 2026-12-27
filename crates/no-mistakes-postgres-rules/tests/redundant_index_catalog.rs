@@ -87,7 +87,7 @@ fn identical_catalog_single_key_can_scan_unique_index_backwards() {
     assert_eq!(findings.len(), 2, "{findings:#?}");
     for (target, cover) in [
         ("orders.orders_plain", "orders_unique"),
-        ("quoted.userId_idx", "a_idx"),
+        (r#"quoted."userId_idx""#, "a_idx"),
     ] {
         assert!(
             findings

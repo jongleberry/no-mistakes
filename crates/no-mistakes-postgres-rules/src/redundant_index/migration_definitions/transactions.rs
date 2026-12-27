@@ -58,6 +58,12 @@ impl<'a> Session<'a> {
         self.transactions.open.is_some() || self.transactions.unknown
     }
 
+    pub(super) fn disconnect(&mut self) {
+        if self.transactions.open.is_some() {
+            self.end(false, true);
+        }
+    }
+
     pub(super) fn begin(&mut self) {
         self.search_path.begin();
         if self.transactions.open.is_none() {

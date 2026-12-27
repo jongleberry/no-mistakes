@@ -17,6 +17,10 @@ fn identical_indexes_follow_constraint_origins_and_search_paths() {
     let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
     let expected = [
         r#"quoted."userId_idx""#,
+        "table_u.table_u_copy",
+        "table_p.table_p_copy",
+        "column_u.column_u_copy",
+        "column_p.column_p_copy",
         "split.split_id",
         "split.split_slug",
         "split.split_code",
@@ -250,4 +254,44 @@ fn only_executed_column_constraints_cover_equal_keys() {
 fn wider_index_does_not_make_an_attached_partition_index_droppable() {
     use redundant_index::{RunnerSession::Shared, RunnerTransaction::PerFile};
     assert!(runner_targets("attached-prefix", Shared, PerFile).is_empty());
+}
+
+#[test]
+fn pair_decisions_agree_with_replayed_catalog_in_both_orders() {
+    use no_mistakes_postgres_engine::SchemaCatalog;
+    use no_mistakes_postgres_sql::SchemaState;
+    use redundant_index::catalog;
+    for scenario in ["pairs-forward", "pairs-reverse"] {
+        let (root, facts) = load_scenario_dir(scenario);
+        let refs: Vec<_> = facts.iter().collect();
+        let opts = Options::default();
+        let sql = redundant_index::evaluate(&root, &refs, &FsSources, &opts, false);
+        let state = SchemaState::from_migration_files(&refs);
+        let schema = SchemaCatalog::from_schema_state(&state, Some("public")).unwrap();
+        let diagnostics = catalog::scan(&schema, true).unwrap();
+        let snapshot = catalog::findings("schema.json", &diagnostics, &opts);
+        for found in [sql, snapshot] {
+            let mut targets: Vec<_> = found.iter().map(|f| f.target.as_deref().unwrap()).collect();
+            targets.sort_unstable();
+            assert_eq!(
+                targets,
+                [
+                    "descending.descending_z",
+                    r#"dotted."z.dot""#,
+                    "included.included_a",
+                    r#"mixed."userId_idx""#,
+                    "nulls.nulls_z",
+                    "partial.partial_z",
+                    "payload.payload_z",
+                    "pk_payload.pk_payload_a",
+                    "pkey.pkey_a",
+                    "plain.plain_z",
+                    "unanalyzable",
+                    "unanalyzable",
+                    "uniq.uniq_a"
+                ],
+                "{scenario}: {found:#?}"
+            );
+        }
+    }
 }

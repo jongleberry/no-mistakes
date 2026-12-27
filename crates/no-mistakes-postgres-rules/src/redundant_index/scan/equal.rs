@@ -93,9 +93,10 @@ pub(super) fn compare<'s>(
     other: &LiveIndex<'_>,
     resolve: &impl Fn(&LiveIndex<'_>) -> Option<Resolved<'s>>,
 ) -> Option<Comparison> {
-    // Avoid replay for unrelated keys. A protected index can cover a copy
-    // even when its name sorts after that copy.
-    coverage(index.index, other.index, true)?;
+    let expression = super::super::redundancy::expression_pair(index.index, other.index);
+    if !expression {
+        coverage(index.index, other.index, true)?;
+    }
     let short = resolve(index)?;
     if short.protected {
         return None;
@@ -114,6 +115,9 @@ pub(super) fn compare<'s>(
         .is_some_and(|(a, b)| a != b)
     {
         return None;
+    }
+    if expression {
+        return Some(Comparison::Expression);
     }
     let kind = coverage(index.index, other.index, long.protected)?;
     Some(if short.proven && long.proven {
@@ -175,6 +179,7 @@ pub(super) fn resolve<'a>(
 fn protected(candidate: &LiveIndex<'_>, stored: &SchemaIndex) -> Option<bool> {
     let index = candidate.index;
     if stored.unique != index.unique
+        || stored.include_columns != index.include_columns
         || stored.keys.len() != index.columns.len()
         || !stored
             .keys
@@ -187,8 +192,5 @@ fn protected(candidate: &LiveIndex<'_>, stored: &SchemaIndex) -> Option<bool> {
     let Some(_) = &index.name else {
         return (stored.constraint_backed && stored.unique).then_some(true);
     };
-    if stored.include_columns != index.include_columns {
-        return None;
-    }
     Some(stored.constraint_backed || stored.attached_partition()?)
 }

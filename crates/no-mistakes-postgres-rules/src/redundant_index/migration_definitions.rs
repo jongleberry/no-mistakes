@@ -53,6 +53,9 @@ pub(super) fn scan(
         file_analysis::FileAnalysis::finish(file, &mut session);
         session.finish_file(opts.migration_runner);
     }
+    if projected {
+        session.disconnect();
+    }
     let indexes = session
         .origins
         .iter()

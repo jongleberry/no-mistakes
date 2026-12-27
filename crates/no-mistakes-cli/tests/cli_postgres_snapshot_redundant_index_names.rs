@@ -59,6 +59,9 @@ fn postgres_redundant_index_creation_replay_check_json_snapshot() {
         "identical-call",
         "identical-function",
         "identical-renames",
+        "pairs-forward",
+        "identical-replay",
+        "identical-transactions",
     ]
     .map(|name| {
         let root = rules_path(RULE, "fixture", name);

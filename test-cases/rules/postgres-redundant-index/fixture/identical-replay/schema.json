@@ -55,7 +55,7 @@
         }
       },
       "indexes": {
-        "userId_idx": {
+        "\"userId_idx\"": {
           "accessMethod": "btree",
           "unique": false,
           "primary": false,

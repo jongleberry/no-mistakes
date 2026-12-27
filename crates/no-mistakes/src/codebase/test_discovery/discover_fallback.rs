@@ -28,6 +28,9 @@ fn discover_with_fallback(
         request.visible_paths,
         request.tsconfig,
     );
+    let exclude_dist = request.runner == TestRunner::Vitest
+        && request.config.filesystem.follow_build_output
+        && crate::integration_tests::test_config::vitest::defaults::excludes_dist(request.root);
     let mut used_fallback = false;
     for path in files {
         if targets_by_path.contains_key(path)
@@ -37,6 +40,9 @@ fn discover_with_fallback(
             continue;
         }
         let rel = crate::codebase::ts_source::relative_slash_path(request.root, path);
+        if exclude_dist && rel.split('/').any(|component| component == "dist") {
+            continue;
+        }
         if filters::fallback_runner_match(request.runner, &rel) {
             used_fallback = true;
             targets_by_path

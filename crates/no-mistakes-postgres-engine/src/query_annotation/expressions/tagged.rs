@@ -1,6 +1,5 @@
 use super::{expression, Expr};
 use crate::embedded::render_hole;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, TaggedTemplateExpression, TemplateLiteral};
 
 pub(super) fn template(value: &TemplateLiteral<'_>, source: &str) -> Expr {
@@ -26,16 +25,9 @@ pub(super) fn tagged(
     _expr: &Expression<'_>,
     source: &str,
 ) -> Expr {
-    let tag = match unwrap_ts_wrappers(&value.tag) {
-        Expression::Identifier(tag) => tag.name.to_string(),
-        Expression::StaticMemberExpression(member)
-            if member.property.name == "raw"
-                && matches!(unwrap_ts_wrappers(&member.object), Expression::Identifier(id) if id.name == "String") =>
-        {
-            "String.raw".into()
-        }
-        _ => String::new(),
-    };
+    let tag = crate::embedded::tags::static_tag(&value.tag)
+        .map(|(_, path)| path)
+        .unwrap_or_default();
     let parts = if tag == "String.raw" {
         let mut parts = Vec::new();
         for (index, quasi) in value.quasi.quasis.iter().enumerate() {

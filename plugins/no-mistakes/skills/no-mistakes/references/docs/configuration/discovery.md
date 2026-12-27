@@ -99,9 +99,9 @@ analyzed file imports it, and then the files that one imports. Tracked TS/JS
 files in the build-output folders (`build`, `coverage`, `dist`, `target`) are
 added only when `filesystem.followBuildOutput: true` is set; with the default
 `false`, those imports are neither followed nor read, and queries that report
-gaps emit one `build-output-imports-skipped` diagnostic per query with the
-count and setting name without changing exit codes (traversal queries also emit
-a stderr warning on the CLI). An import keeps its target in an analyzed file
+gaps emit `build-output-imports-skipped` without changing exit codes. A
+reverse query targeting an output file can also be partial when unread
+output files may reference it. An import keeps its target in an analyzed file
 when it has one. They never add a file that nothing analyzed imports, that
 `filesystem.skipDirectories` excludes (by name or by path), that Git ignores, or
 that is under `node_modules`, `.git` or `.next`. To keep such a folder out, list
@@ -110,7 +110,10 @@ it in `skipDirectories`.
 `tests plan`, `tests impact`, `impacted-checks` and `importers --tests` follow
 these imports transitively, including in configured projects. The runner catalog determines `testImpact`.
 The ordinary query catalog still determines `directImporters` with either flag
-setting. `tests plan` warns about omitted tracked build-output imports.
+setting. With `filesystem.followBuildOutput: true`, `tests plan` and `tests
+targets` also discover JS/TS tests that the runner includes in these folders.
+With the default setting, `tests plan` warns about omitted imports and
+changes inside these folders.
 `tests impact` omits them silently. The CLI commands `effects` and `rsc-callers`
 do not follow these imports, so check these folders for missing callers.
 An `import.meta.glob` alone adds no file from these folders. Imported non-TS/JS

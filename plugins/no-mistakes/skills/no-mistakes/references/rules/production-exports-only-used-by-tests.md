@@ -751,8 +751,9 @@ tracks resolved public declarations without falling back to raw name-only hits:
   crate and module trees. `#[cfg(test)]` items and modules are classified as test
   consumers, never production consumers. A local `use self::Mode::*` can import
   variants from a private or public enum. A `#[cfg(test)]` variant shadows the
-  outer name only in tests. For other conditional variants, qualify each use
-  as `Mode::Variant` to avoid an unresolved glob. `pub use` (named, renamed, and glob)
+  outer name only in tests. A `cfg` or `cfg_attr` that can remove a variant
+  affects only that name. Qualify the variant as `Mode::Variant` or the
+  outer export as `self::Name` to make an ambiguous use explicit. `pub use` (named, renamed, and glob)
   re-exports preserve declaring symbol ownership. Entrypoints (`fn main`, `#[no_mangle]`,
   `#[export_name]`, `#[proc_macro*]`, `#[napi]`, `#[wasm_bindgen]`) are exempt.
   Missing/broken `Cargo.toml`, syntax errors, unresolved `mod` declarations,

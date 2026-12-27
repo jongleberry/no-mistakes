@@ -26,8 +26,10 @@ tracks language visibility, re-exports, and entrypoints, and fails closed throug
 the configured `unanalyzable` policy on syntax errors, missing manifests, or dynamic
 reflection/macro boundaries. Rust local enum globs such as `use self::Mode::*`
 can shadow outer declarations. A variant gated by `#[cfg(test)]` shadows only
-in test code. Other conditional variants leave the glob unresolved because
-a partial list could assign a reference to the wrong declaration.
+in test code. A conditional variant leaves a production use of the outer
+name possible and prevents proving a test-only use of that name. Other
+variants still shadow normally. A `cfg_attr` that only adds a lint or
+serialization attribute leaves the variant available.
 
 A consumer counts only when it names the declaration:
 a local, parameter or member that shares an export's name, an argument label, code

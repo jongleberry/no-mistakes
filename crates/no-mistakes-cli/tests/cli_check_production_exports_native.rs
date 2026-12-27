@@ -1,6 +1,23 @@
 use super::check_json_snapshot::{assert_saved_fixture, assert_saved_fixture_with_env, rules_path};
 
 #[test]
+fn production_exports_local_enum_glob_variant_conditions() {
+    let case = |name| {
+        let root = rules_path(
+            "production-exports-only-used-by-tests",
+            &format!("fixture/native/{name}"),
+            ".",
+        );
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    };
+    assert_saved_fixture(
+        "production_exports_enum_variant_conditions",
+        &[case("enum-cfg-attr"), case("enum-cfg-test")],
+    );
+}
+
+#[test]
 fn production_exports_local_enum_glob_snapshot() {
     let enum_glob = rules_path(
         "production-exports-only-used-by-tests",

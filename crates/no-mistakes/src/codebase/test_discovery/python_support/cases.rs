@@ -24,16 +24,7 @@ impl Cases {
     }
 
     pub(super) fn import(&mut self, stmt: &Stmt, local: &dyn Fn(&str) -> bool) {
-        match stmt {
-            Stmt::Assign(assign) => {
-                for target in &assign.targets {
-                    self.rebind(target);
-                }
-            }
-            Stmt::AnnAssign(assign) if assign.value.is_some() => self.rebind(&assign.target),
-            Stmt::FunctionDef(function) => self.shadow(function.name.as_str()),
-            _ => {}
-        }
+        self.rebindings(stmt);
         let (module, aliases, relative) = match stmt {
             Stmt::Import(import) => ("", &import.names, false),
             Stmt::ImportFrom(import) => (

@@ -137,26 +137,33 @@ fn disables_errexit(command: &Command) -> bool {
 /// the proof because it may disable the option.
 fn pipefail_write(command: &Command) -> Option<bool> {
     let words = set_words(command)?;
-    for (index, word) in words.iter().enumerate() {
+    let mut write = None;
+    let mut index = 0;
+    while index < words.len() {
+        let word = &words[index];
         if !word.literal {
             return Some(false);
         }
         let text = word.text();
-        if text == "--" {
-            return None;
+        if text == "--" || text == "-" || !text.starts_with(['-', '+']) {
+            break;
         }
         let Some(enable) = option_cluster_write(text) else {
+            index += 1;
             continue;
         };
-        let value = words.get(index + 1)?;
+        let Some(value) = words.get(index + 1) else {
+            break;
+        };
         if !value.literal {
             return Some(false);
         }
         if value.text() == "pipefail" {
-            return Some(enable);
+            write = Some(enable);
         }
+        index += 2;
     }
-    None
+    write
 }
 
 fn option_cluster_write(text: &str) -> Option<bool> {
@@ -166,5 +173,5 @@ fn option_cluster_write(text: &str) -> Option<bool> {
         let flags = text.strip_prefix('+')?;
         (flags, false)
     };
-    (!flags.is_empty() && !flags.starts_with('-') && flags.ends_with('o')).then_some(enable)
+    (!flags.is_empty() && !flags.starts_with('-') && flags.contains('o')).then_some(enable)
 }

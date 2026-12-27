@@ -3,6 +3,7 @@ use super::scan;
 
 mod ordering;
 mod regressions;
+mod review_round;
 
 #[test]
 fn action_build_local_images_follow_their_docker_context() {

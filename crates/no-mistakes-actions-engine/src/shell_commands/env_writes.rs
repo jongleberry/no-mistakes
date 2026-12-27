@@ -1,6 +1,7 @@
 //! Environment-file writes in a shell script.
 
 use super::nested::executable;
+use super::stdin::{echo_stdout, Stdout};
 use super::{word, Script, Text, Word};
 use crate::redirect_words::command_words;
 use tree_sitter::Node;
@@ -78,12 +79,14 @@ fn echo_write(words: &[Word]) -> EnvWrite {
         names: Vec::new(),
         unknown: false,
     };
-    for word in words.iter().skip_while(|word| word.text().starts_with('-')) {
-        if !word.literal {
-            out.unknown = true;
-            continue;
-        }
-        names_in_text(word.text(), &mut out);
+    if words.iter().any(|word| !word.literal) {
+        out.unknown = true;
+        return out;
+    }
+    match echo_stdout(words) {
+        Some(Stdout::Parsed(text)) => names_in_text(&text.text, &mut out),
+        Some(Stdout::Unread(_)) => out.unknown = true,
+        None => {}
     }
     out
 }

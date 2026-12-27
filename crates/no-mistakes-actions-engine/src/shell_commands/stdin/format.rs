@@ -2,7 +2,7 @@
 
 use super::super::{Text, Word};
 
-pub(super) enum Stdout {
+pub(in crate::shell_commands) enum Stdout {
     Parsed(Text),
     Unread(Text),
 }
@@ -12,7 +12,7 @@ enum Spec {
     Quoted,
 }
 
-pub(super) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
+pub(in crate::shell_commands) fn echo_stdout(args: &[Word]) -> Option<Stdout> {
     let mut interpret_escapes = false;
     let mut trailing_newline = true;
     let skip = args

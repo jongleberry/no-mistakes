@@ -4,6 +4,7 @@ use super::{command_definitely_runs, command_start, shell_scope};
 use exec::{shell_exit, ShellExit};
 
 mod exec;
+mod returning;
 use crate::shell_commands::Command;
 use rustc_hash::FxHashMap;
 
@@ -84,13 +85,20 @@ impl TerminationStates {
         order.sort_by_key(|&index| command_start(&commands[index]));
         let boundaries = shell_scope::boundary_owners(commands);
         let mut terminated: FxHashMap<Option<usize>, ShellTermination> = FxHashMap::default();
+        let mut returned: FxHashMap<usize, ShellTermination> = FxHashMap::default();
         for index in order {
             let command = &commands[index];
             let boundary = boundaries[index];
             let position = command_start(command);
             let shell = terminated.entry(boundary).or_default();
             shell.expire_before(position);
-            states.reachability[index] = shell.current();
+            states.reachability[index] = shell.current().max(returning::before(
+                commands,
+                command,
+                position,
+                &mut returned,
+            ));
+            returning::apply(commands, command, &mut returned);
             let Some(reachability) = exit_reachability(commands, command) else {
                 continue;
             };

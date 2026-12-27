@@ -26,8 +26,13 @@ and `exclude` cover each importing source file, walking upward through ancestor
 configs; project-referenced configs can also own files their project covers. If
 none covers it, the nearest valid ancestor config is used. An import crossing a project
 boundary continues with the target file's own config. Conflicting aliases
-therefore do not leak between packages. Other symbol/query and rule projections
-keep the rooted automatic catalog described in their own references.
+therefore do not leak between packages.
+
+Without `--tsconfig`, `importers`, `exports-of`, `dead-exports` and
+`call-sites` consider rooted configs, nested configs with an effective
+`baseUrl`, and configs below those nested projects. Each importing file uses
+its nearest covering config, so a child project can supply its own aliases
+even when it has no `baseUrl` of its own.
 
 ### Rooted configs
 

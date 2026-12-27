@@ -31,6 +31,8 @@ pub enum ImportKind {
     Key,
     /// One exported object, a row of a local list.
     Record,
+    /// A named function returning a private catalog entry.
+    Lookup,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -66,7 +68,7 @@ impl ImportedLiterals {
             ImportKind::Const => {
                 self.consts.insert(request.local.clone(), values);
             }
-            ImportKind::Catalog | ImportKind::Key | ImportKind::Record => {}
+            ImportKind::Catalog | ImportKind::Key | ImportKind::Lookup | ImportKind::Record => {}
             ImportKind::Find => {
                 let rows = values
                     .into_iter()
@@ -99,9 +101,11 @@ impl ImportedLiterals {
             ImportKind::Query => &self.queries,
             ImportKind::Filter => &self.lists,
             ImportKind::Const => &self.consts,
-            ImportKind::Find | ImportKind::Catalog | ImportKind::Key | ImportKind::Record => {
-                return None
-            }
+            ImportKind::Find
+            | ImportKind::Catalog
+            | ImportKind::Key
+            | ImportKind::Lookup
+            | ImportKind::Record => return None,
         }
         .get(name)
     }

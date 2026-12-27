@@ -144,3 +144,20 @@ fn playwright_candidate_coverage_check_json_snapshot() {
         .iter()
         .all(|r| r["message"].as_str().unwrap().contains("uncertain")));
 }
+
+#[test]
+fn playwright_single_dots_preserve_uncovered_selector() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/playwright-configs/regexp-dots/fixture");
+    let report = crate::check_json_snapshot::assert_saved_fixture_report(
+        "playwright_single_dots",
+        &[("browser", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let browser = &report["browser"]["report"];
+    assert_eq!(browser["warnings"], serde_json::json!([]));
+    let findings = browser["rules"].as_array().unwrap();
+    assert_eq!(findings.len(), 1);
+    assert_eq!(findings[0]["target"], "data-testid=cancel");
+}

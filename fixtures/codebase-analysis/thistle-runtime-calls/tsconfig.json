@@ -3,6 +3,6 @@
     "allowJs": true,
     "module": "esnext",
     "moduleResolution": "bundler",
-    "paths": { "@thistle/sprig": ["./packages/sprig/src/index.ts"] }
+    "paths": { "@thistle/relay": ["./packages/relay/src/index.ts"], "@thistle/sprig": ["./packages/sprig/src/index.ts"] }
   }
 }

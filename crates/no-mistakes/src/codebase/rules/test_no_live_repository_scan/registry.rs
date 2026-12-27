@@ -11,9 +11,7 @@ use super::super::path_filter::RulePathFilter;
 use super::config::Enumerator;
 use super::owned::path_provenance;
 use crate::codebase::dependencies::extract::InvocationKind;
-use crate::codebase::dependencies::graph::{
-    CallTraversal, DepGraph, ResolvedCallSite, TsFactLookup,
-};
+use crate::codebase::dependencies::graph::{DepGraph, ResolvedCallSite, TsFactLookup};
 use crate::codebase::ts_source::module_facts::arguments::is_name;
 use crate::fx::PathSet;
 use crate::perf_trace::trace;
@@ -80,7 +78,7 @@ pub(super) fn apply<'a>(
         }
     }
     if !reached.is_empty() {
-        let extra = graph.call_source_nodes(&reached, CallTraversal::Transitive, None);
+        let extra = scope.calls.sources(graph, &reached);
         scope.sources.extend(extra);
     }
     unresolved

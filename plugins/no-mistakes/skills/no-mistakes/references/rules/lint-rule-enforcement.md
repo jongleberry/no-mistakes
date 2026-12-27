@@ -41,7 +41,8 @@ The supported static subset is:
   selected config directory. A match in `excludeFiles` skips only that
   override, so the previous severity still applies. A bare `*.ts` matches at
   any depth and `./*.ts` matches only at the config root. Unsupported globs
-  leave only the rules set by that override unproven.
+  leave only the rules set by that override unproven. Split brace patterns
+  such as `*.{js,ts}` into separate globs such as `["*.js", "*.ts"]`.
   An overridden rule remains unproven for files
   outside that directory. Inheritance is unproven after 128 config visits,
   including repeated paths.

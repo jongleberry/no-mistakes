@@ -51,9 +51,10 @@ pub(super) fn imported_routes<'a>(
     let mut routes = Vec::new();
     let mut paths: Vec<Option<&str>> = Vec::new();
     for group in &file.hono_imports {
+        let member = group.member.as_deref();
         let value = imports
             .get(path, file, &group.local)
-            .and_then(|import| resolve_export(path, import, facts, imports, resolver))
+            .and_then(|import| resolve_export(path, import, member, facts, imports, resolver))
             .and_then(|(_, target, name)| target.hono_exports.get(name));
         let previous = group
             .previous
@@ -95,12 +96,13 @@ pub(super) fn imported_routes<'a>(
 fn resolve_export<'a>(
     path: &Path,
     import: &'a ImportBinding,
+    member: Option<&'a str>,
     facts: &'a HashMap<PathBuf, FileFacts>,
     imports: &mut ImportIndex<'a>,
     resolver: &dyn ImportResolution,
 ) -> Option<(&'a PathBuf, &'a FileFacts, &'a str)> {
     let mut target = resolver.resolve(&import.source, path)?;
-    let mut name = import.imported.as_str();
+    let mut name = member.unwrap_or(&import.imported);
     let mut seen = std::collections::HashSet::new();
     loop {
         let (path, file) = facts.get_key_value(&target)?;
@@ -132,7 +134,7 @@ fn resolve_child<'a>(
 ) -> Option<(&'a PathBuf, String)> {
     let (path, file) = facts.get_key_value(path)?;
     if let Some(import) = imports.get(path, file, local) {
-        let (target, file, name) = resolve_export(path, import, facts, imports, resolver)?;
+        let (target, file, name) = resolve_export(path, import, None, facts, imports, resolver)?;
         let binding = file.exports.get(name)?;
         is_app(file, binding).then(|| (target, binding.clone()))
     } else {

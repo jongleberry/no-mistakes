@@ -112,8 +112,14 @@ Project-referenced configs can also own files their project covers. Every valid
 git-visible `tsconfig.json` participates. A `jsconfig.json` participates when no
 visible `tsconfig.json` shares its directory, project references add their
 configs. When no config covers a file, the nearest valid ancestor config is
-used. Other symbol/query and rule projections keep their rooted automatic catalogs. Set
-`tsconfig` only to force that one config for the entire request; this preserves
-the previous single-config behavior for debugging and compatibility.
+used.
+
+Without an explicit `tsconfig`, `importers()`, `exportsOf()`, `deadExports()` and
+`callSites()` consider rooted configs, nested configs with an effective
+`baseUrl`, and configs below those nested projects. Each importing file uses
+its nearest covering config, so a child project can supply its own aliases
+even when it has no `baseUrl` of its own.
+
+An explicit `tsconfig` forces one config for the entire request.
 
 [Node/N-API guide](../node-api.md)

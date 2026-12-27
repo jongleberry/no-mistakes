@@ -59,18 +59,30 @@ pub(crate) fn root_options(
     Ok(options)
 }
 
-pub(crate) fn expand_roots(request: SharedRoots<'_>) -> Result<(Vec<NodeId>, Vec<PathBuf>)> {
+type SelectedRoots = (Vec<(PathBuf, NodeId)>, Vec<PathBuf>);
+
+pub(crate) fn expand_roots(request: SharedRoots<'_>) -> Result<SelectedRoots> {
     let options = root_options(request.rule, request.roots, request.exclude_roots)?;
-    super::roots::expand_with_files(super::roots::ExpandRequest {
-        rule: request.rule,
-        allow_sourceless: true,
-        root: request.root,
-        roots: &options.roots,
-        exclude_roots: options.exclude_roots.as_ref(),
-        graph: request.graph,
-        vitest: request.vitest,
-        playwright: None,
-        graph_files: request.graph_files,
-        target_roots: request.target_roots,
-    })
+    super::roots::expand_mapped(
+        super::roots::ExpandRequest {
+            rule: request.rule,
+            allow_sourceless: true,
+            root: request.root,
+            roots: &options.roots,
+            exclude_roots: options.exclude_roots.as_ref(),
+            graph: request.graph,
+            vitest: request.vitest,
+            playwright: None,
+            graph_files: request.graph_files,
+            target_roots: request.target_roots,
+        },
+        |_, _| anyhow::bail!("callbackOf requires forbidden-calls"),
+        |origin, node| {
+            // A function selected on a barrel can resolve into another file.
+            let file = origin
+                .or_else(|| node.as_file())
+                .expect("call roots have a file");
+            (file.to_owned(), node)
+        },
+    )
 }

@@ -1,57 +1,9 @@
 use super::{Environment, Evaluator, Phase, Rule, Value};
 use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_wrappers};
-use oxc_ast::ast::{
-    AssignmentTarget, BindingPattern, Expression, ObjectExpression, ObjectMethodKind,
-    ObjectPropertyKind, Program, Statement, VariableDeclarationKind,
-};
-use oxc_syntax::operator::AssignmentOperator;
-
-// For a named export require the declaration immediately before the export.
-// Intervening statements or a later write can mutate even a const object.
-fn exported<'a>(program: &'a Program<'a>) -> Option<&'a ObjectExpression<'a>> {
-    let (last, prefix) = program.body.split_last()?;
-    let expr = match last {
-        Statement::ExportDefaultDeclaration(export) => export.declaration.as_expression()?,
-        Statement::ExpressionStatement(stmt) => {
-            let Expression::AssignmentExpression(assign) = &stmt.expression else {
-                return None;
-            };
-            let AssignmentTarget::StaticMemberExpression(member) = &assign.left else {
-                return None;
-            };
-            if assign.operator != AssignmentOperator::Assign
-                || member.property.name != "exports"
-                || !matches!(&member.object, Expression::Identifier(id) if id.name == "module")
-            {
-                return None;
-            }
-            &assign.right
-        }
-        _ => return None,
-    };
-    let mut expr = unwrap_ts_wrappers(expr);
-    if let Expression::Identifier(id) = expr {
-        let Statement::VariableDeclaration(var) = prefix.last()? else {
-            return None;
-        };
-        let [decl] = var.declarations.as_slice() else {
-            return None;
-        };
-        if var.kind != VariableDeclarationKind::Const
-            || !matches!(&decl.id, BindingPattern::BindingIdentifier(binding) if binding.name == id.name)
-        {
-            return None;
-        }
-        expr = unwrap_ts_wrappers(decl.init.as_ref()?);
-    }
-    match expr {
-        Expression::ObjectExpression(obj) => Some(obj),
-        _ => None,
-    }
-}
+use oxc_ast::ast::{Expression, ObjectMethodKind, ObjectPropertyKind, Program};
 
 pub(super) fn rules(program: &Program<'_>) -> Option<(String, Vec<Rule>)> {
-    let object = exported(program)?;
+    let object = super::export::exported(program)?;
     // A static config without routing keys has nothing to diagnose.
     if object.properties.iter().all(|item| {
         let key = match item {

@@ -43,7 +43,7 @@ impl TestProjectDiscovery {
 
 pub struct FileMatcher {
     pub globs: GlobSet,
-    pub regexes: Vec<regex::Regex>,
+    pub regexes: Vec<crate::facts::test_patterns::FileRegex>,
     pub unknown: bool,
 }
 

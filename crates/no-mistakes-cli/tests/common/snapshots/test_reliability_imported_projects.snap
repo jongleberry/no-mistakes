@@ -472,7 +472,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "overlay.config.ts",
           "line": 5,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 0 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "message": "cannot determine Playwright retries: a later config layer may replace a retry count above 0 in this imported project list. Lower the count in the list or write the projects as object literals in one config.",
           "rule": "test-no-retries",
           "sourceLine": "{ projects: [sparrow] },",
           "target": "unanalyzable"
@@ -521,7 +521,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "shared-over.config.ts",
           "line": 5,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "message": "cannot determine Playwright retries: a later config layer may replace a retry count above 1 in this imported project list. Lower the count in the list or write the projects as object literals in one config.",
           "rule": "test-no-retries",
           "sourceLine": "{ projects: excessive },",
           "target": "unanalyzable"
@@ -545,7 +545,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "shared-over.config.ts",
           "line": 5,
-          "message": "cannot determine Playwright retries: the rule cannot read this part of the config, so a retry count above 1 in it would pass unseen. Write its projects as object literals in this file, or set `unanalyzable: advise`: a count outside the list does not replace one in it.",
+          "message": "cannot determine Playwright retries: a later config layer may replace a retry count above 1 in this imported project list. Lower the count in the list or write the projects as object literals in one config.",
           "rule": "test-no-retries",
           "sourceLine": "{ projects: excessive },",
           "target": "unanalyzable"

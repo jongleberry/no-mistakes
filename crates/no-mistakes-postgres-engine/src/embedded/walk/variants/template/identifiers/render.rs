@@ -144,6 +144,9 @@ impl super::DomainColumn {
             for name in list.records.iter().flat_map(|record| record.imports()) {
                 uses.push((name.to_owned(), list.kind));
             }
+            for (name, _) in &list.lookup_guards {
+                uses.push((name.clone(), ImportKind::Lookup));
+            }
             if list.records.is_empty() {
                 uses.push((list.name.clone(), list.kind));
             }

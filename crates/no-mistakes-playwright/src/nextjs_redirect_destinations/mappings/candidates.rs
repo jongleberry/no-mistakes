@@ -2,6 +2,12 @@ use super::{Mappings, Rule};
 use std::collections::BTreeSet;
 
 impl Mappings {
+    pub fn conditional_source(&self, path: &str) -> bool {
+        self.rules
+            .iter()
+            .any(|rule| rule.conditional && rule.source.is_some() && rule.could_match(path))
+    }
+
     pub fn possible_source(&self, url: Option<&str>) -> bool {
         self.rules
             .iter()

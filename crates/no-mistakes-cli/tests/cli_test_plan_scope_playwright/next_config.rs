@@ -476,3 +476,6 @@ fn next_config_one_redirect_does_not_hide_an_entire_dynamic_route() {
     assert_eq!(report["summary"]["uncoveredRoutes"], 1, "{report}");
     assert_eq!(report["routes"][0]["route"], "/posts/:id");
 }
+
+#[path = "next_config/aliases.rs"]
+mod aliases;

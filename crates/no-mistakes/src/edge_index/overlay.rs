@@ -187,13 +187,6 @@ where
             .filter(move |node| !base.contains_reverse(node));
         base.reverse_keys().chain(extra)
     }
-
-    pub(crate) fn iter_edges(&self) -> impl Iterator<Item = (&'a Node, &'a Node, &'a Kind)> {
-        let extra = self
-            .overlay
-            .into_iter()
-            .flat_map(|o| o.added.iter())
-            .map(|edge| (&edge.from, &edge.to, &edge.kind));
-        self.base.iter_edges().chain(extra)
-    }
 }
+
+include!("overlay_changes.rs");

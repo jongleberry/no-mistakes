@@ -50,3 +50,23 @@ impl Reader<'_> {
         }
     }
 }
+
+/// The last direct assignment determines pytest's collection flag.
+pub(super) fn excluded(body: &[Stmt]) -> bool {
+    body.iter()
+        .rev()
+        .find_map(|stmt| {
+            let value = match stmt {
+                Stmt::Assign(a) if a.targets.iter().any(test_flag) => a.value.as_ref(),
+                Stmt::AnnAssign(a) if test_flag(&a.target) => a.value.as_deref()?,
+                _ => return None,
+            };
+            Some(matches!(value, Expr::BooleanLiteral(literal) if !literal.value))
+        })
+        .unwrap_or(false)
+}
+
+fn test_flag(expr: &Expr) -> bool {
+    expr.as_name_expr()
+        .is_some_and(|name| name.id == "__test__")
+}

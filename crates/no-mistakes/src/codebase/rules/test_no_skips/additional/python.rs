@@ -18,6 +18,9 @@ struct Reader<'a> {
 }
 
 pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
+    if imports::excluded(&module.body) {
+        return Cases::default();
+    }
     let mut reader = Reader {
         source,
         tokens: tokens::Tokens::new(source),
@@ -38,13 +41,15 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
     let globals = std::mem::take(&mut reader.imports);
     for stmt in &module.body {
         match stmt {
-            Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals),
+            Stmt::FunctionDef(f) => reader.function(f, parametrized, &globals, None),
             Stmt::ClassDef(class) => {
                 reader.unittest = class
                     .bases()
                     .iter()
                     .any(|b| reader.name(b) == "unittest.TestCase");
-                if reader.unittest || class.name.starts_with("Test") {
+                if (reader.unittest || class.name.starts_with("Test"))
+                    && !imports::excluded(&class.body)
+                {
                     let mut params = parametrized;
                     for d in &class.decorator_list {
                         params |= reader.mark(&d.expression);
@@ -54,7 +59,7 @@ pub(super) fn collect(module: &ModModule, source: &str) -> Cases {
                     }
                     for item in &class.body {
                         if let Stmt::FunctionDef(f) = item {
-                            reader.function(f, params, &globals);
+                            reader.function(f, params, &globals, Some(class.start().to_u32()));
                         }
                     }
                 }
@@ -131,6 +136,7 @@ impl Reader<'_> {
         f: &StmtFunctionDef,
         mut params: bool,
         globals: &BTreeMap<String, String>,
+        suite: Option<u32>,
     ) {
         if !f.name.starts_with("test")
             || f.decorator_list
@@ -168,6 +174,7 @@ impl Reader<'_> {
                 f.name.start().to_usize() - self.starts[line - 1] + 1,
                 f.name.to_string(),
                 body,
+                suite,
             ));
         }
     }

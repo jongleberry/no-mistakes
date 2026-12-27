@@ -9,3 +9,8 @@ class MathTest extends TestCase {
     public function testDeferred() { $deferred = fn() => $this->markTestSkipped("unused"); }
     public function helper() { $this->markTestSkipped(); }
 }
+
+class SetupTest extends TestCase {
+    protected function setUp(): void { $this->markTestSkipped("offline"); }
+    public function testReady() { $this->assertTrue(ready()); }
+}

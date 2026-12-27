@@ -1,4 +1,5 @@
 use super::junit::junit;
+use super::php::php_method;
 use super::{native, AllowKind, Cases};
 use tree_sitter::Node;
 
@@ -22,7 +23,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 .trim_end_matches(';')
         })
         .collect::<Vec<_>>();
-    let mut stack = vec![(root, false, false)];
+    let mut stack = vec![(root, false, None)];
     while let Some((node, php, rspec)) = stack.pop() {
         let mut php = php;
         let mut rspec = rspec;
@@ -38,20 +39,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 junit(node, source, &imports, &mut cases);
             }
             "method_declaration" if php => {
-                let name = field(node, "name", source);
-                if name.starts_with("test")
-                    && !children(node).any(|n| {
-                        n.kind() == "visibility_modifier" && &source[n.byte_range()] != "public"
-                    })
-                {
-                    let params = node
-                        .child_by_field_name("parameters")
-                        .is_some_and(|n| n.named_child_count() > 0);
-                    if !params {
-                        native::push_block_body(node, source, None, &mut cases.bodies);
-                    }
-                    calls(node, source, true, &mut cases);
-                }
+                php_method(node, source, &mut cases);
                 continue;
             }
             "method_declaration" | "function_declaration" => {
@@ -61,9 +49,16 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
             "call" => {
                 let method = field(node, "method", source);
                 let receiver = field(node, "receiver", source);
-                rspec |=
-                    matches!(method, "describe" | "context") && matches!(receiver, "RSpec" | "");
-                if rspec && receiver.is_empty() && matches!(method, "before" | "after" | "around") {
+                if deferred(node, source) {
+                    continue;
+                }
+                if matches!(method, "describe" | "context") && matches!(receiver, "RSpec" | "") {
+                    rspec = Some(node.start_byte() as u32);
+                }
+                if rspec.is_some()
+                    && receiver.is_empty()
+                    && matches!(method, "before" | "after" | "around")
+                {
                     if let Some(body) = node
                         .child_by_field_name("block")
                         .and_then(|n| n.child_by_field_name("body"))
@@ -72,7 +67,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                     }
                     continue;
                 }
-                if rspec
+                if rspec.is_some()
                     && receiver.is_empty()
                     && matches!(method, "it" | "specify" | "xit" | "pending" | "skip")
                 {
@@ -87,7 +82,7 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                         let title = field(node, "arguments", source).to_owned();
                         cases
                             .bodies
-                            .extend(native::block_body(body, source, line, title));
+                            .extend(native::block_body(body, source, line, title, rspec));
                         calls(body, source, false, &mut cases);
                     }
                     continue;
@@ -100,7 +95,22 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
     cases
 }
 
-fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {
+fn deferred(node: Node<'_>, source: &str) -> bool {
+    let constructor = matches!(
+        (
+            field(node, "receiver", source),
+            field(node, "method", source)
+        ),
+        ("" | "Kernel" | "::Kernel", "proc" | "lambda") | ("Proc" | "::Proc", "new")
+    );
+    constructor
+        && !node.parent().is_some_and(|parent| {
+            parent.child_by_field_name("receiver") == Some(node)
+                && field(parent, "method", source) == "call"
+        })
+}
+
+pub(super) fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {
     let mut locals = std::collections::BTreeSet::new();
     let mut stack = vec![(root, false)];
     while let Some((node, guarded)) = stack.pop() {
@@ -119,6 +129,7 @@ fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {
             "member_call_expression" if php && field(node, "object", source) == "$this" => {
                 field(node, "name", source)
             }
+            "call" if !php && deferred(node, source) => continue,
             "call" if !php && field(node, "receiver", source).is_empty() => {
                 field(node, "method", source)
             }

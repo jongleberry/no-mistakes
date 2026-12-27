@@ -6,6 +6,7 @@ use no_mistakes_rules_testing::test_no_skips::{make_finding, AllowKind, Options}
 use std::path::Path;
 
 mod junit;
+mod php;
 mod python;
 mod trees;
 
@@ -45,7 +46,8 @@ pub(in crate::codebase::rules) fn collect(
     path: &Path,
     sources: &SourceStore,
 ) -> Result<Cases, String> {
-    let source = sources.read_path(path).map_err(|e| e.to_string())?;
+    let source = crate::codebase::lang_frontends::source_text::read_frontend_source(path, sources)
+        .map_err(|e| e.to_string())?;
     if path.extension().is_some_and(|e| e == "py") {
         let module = sources.python_module(path, &source)?;
         return Ok(python::collect(&module, &source));

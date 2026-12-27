@@ -41,3 +41,13 @@ class NotTests:
     @pt.mark.skip
     def test_helper(self):
         return 1
+
+class TestTemplate:
+    __test__ = False
+
+    @pt.mark.skip(reason="excluded")
+    def test_a(self):
+        assert template()
+
+    def test_b(self):
+        assert template()

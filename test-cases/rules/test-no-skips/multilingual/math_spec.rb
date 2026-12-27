@@ -19,3 +19,25 @@ RSpec.describe 'operating system' do
   end
   it('available') { expect(online).to be(true) }
 end
+
+RSpec.describe 'totals' do
+  it 'reads' do
+    expect(total).to eq(9)
+  end
+  it 'reads and verifies' do
+    expect(total).to eq(9)
+    expect(valid).to be(true)
+  end
+  context 'separate suite' do
+    it 'reads and stores' do
+      expect(total).to eq(9)
+      store(total)
+    end
+  end
+  it 'keeps deferred work' do
+    deferred = proc { skip("unused") }
+    postponed = Proc.new { skip("unused") }
+    later = lambda { pending("unused") }
+    expect(deferred).to be_a(Proc)
+  end
+end

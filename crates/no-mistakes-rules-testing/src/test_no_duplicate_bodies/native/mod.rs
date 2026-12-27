@@ -148,12 +148,13 @@ pub fn statement_body(
     column: usize,
     title: String,
     statements: Vec<Statement>,
+    suite: Option<u32>,
 ) -> TestBody {
     TestBody {
         line,
         column,
         title: Some(title),
-        suite: None,
+        suite,
         segments: statements
             .into_iter()
             .map(|statement| statement.0)
@@ -162,7 +163,13 @@ pub fn statement_body(
     }
 }
 
-pub fn block_body(body: Node<'_>, source: &str, line: usize, title: String) -> Option<TestBody> {
+pub fn block_body(
+    body: Node<'_>,
+    source: &str,
+    line: usize,
+    title: String,
+    suite: Option<u32>,
+) -> Option<TestBody> {
     let segments = if matches!(body.kind(), "body_statement" | "block_body" | "block") {
         collect_block_segments(body, source, |_| false)
     } else {
@@ -173,7 +180,7 @@ pub fn block_body(body: Node<'_>, source: &str, line: usize, title: String) -> O
         line,
         column: 1,
         title: Some(title),
-        suite: None,
+        suite,
         segments,
         expression: false,
     })

@@ -42,8 +42,9 @@ require `skip`, including skips in the fuzz callback.
 
 Python recognizes pytest and unittest skips on test functions, methods and
 classes, including `pytestmark`, `xfail`, `skipTest` and `pytest.skip()`.
+A direct `__test__ = False` excludes a Python module or class.
 Conditional decorators and guarded calls follow `allow: [conditional]`.
-PHPUnit methods can call `markTestSkipped` or `markTestIncomplete`. RSpec
+PHPUnit tests and setup or teardown hooks can call `markTestSkipped` or `markTestIncomplete`. RSpec
 examples can use `xit`, `skip` or `pending`. Java and Kotlin JUnit classes
 and tests can carry `@Disabled` or `@Ignore`.
 

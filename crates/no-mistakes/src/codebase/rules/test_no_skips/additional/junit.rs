@@ -74,6 +74,7 @@ pub(super) fn junit(node: Node<'_>, source: &str, imports: &[&str], cases: &mut 
                 source,
                 node.start_position().row + 1,
                 field(node, "name", source).to_owned(),
+                node.parent().map(|n| n.start_byte() as u32),
             ));
         }
     }

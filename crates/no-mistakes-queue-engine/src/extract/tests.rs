@@ -41,6 +41,9 @@ fn forward_scheduler_bindings_and_worker_processors_are_prepared_together() {
     take_program_visits();
     let visitor = extract_queue_facts(&path, &source, &parsed.program, &[], &roles, false, None);
     assert_eq!(visitor.facts.workers.len(), 1);
+    assert!(visitor.facts.workers[0].local_processor);
+    assert!(visitor.facts.workers[0].dispatch_read);
+    assert!(visitor.facts.unresolved_processor_paths.is_empty());
     assert_eq!(visitor.facts.workers[0].jobs, ["pack"]);
     assert_eq!(take_program_visits(), 1);
     assert_eq!(

@@ -93,7 +93,7 @@ filesystem:
 
 - `skipFiles` defaults to an empty list. Match paths relative to the request
   root. A single `*` stays within one directory and `**` crosses directories.
-- `maxFileSize` counts bytes in JS, JSX, MJS, CJS, TS, TSX, MTS and CTS.
+- `maxFileSize` counts bytes in JS, JSX, MJS, CJS, TS, TSX, MTS, CTS, Java, KT and KTS.
   Files exactly at the limit are analyzed. Set it to `0` to disable the limit.
 - Set `skipMinified` to `true` to omit `.min.js`, `.min.mjs` and `.min.cjs`
   and JavaScript with fewer than eight newlines in a full first 8 KiB.

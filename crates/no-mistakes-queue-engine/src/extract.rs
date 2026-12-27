@@ -152,6 +152,7 @@ fn extract_queue_facts<'a>(
         ),
     };
     super::number_scope::seed_program(&mut visitor, program);
+    visitor.note_wrapper_replacements(program);
     visitor.visit_program(program);
     super::extract_factory::resolve_default_function(&mut visitor.facts, program);
     visitor.workers.settle(

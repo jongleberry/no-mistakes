@@ -93,7 +93,9 @@ fn root<'a>(
     depth: usize,
 ) -> Option<(&'a IdentifierReference<'a>, Vec<String>)> {
     match crate::syntax_helpers::unwrap_ts_wrappers(expression) {
-        Expression::Identifier(identifier) => Some((identifier.as_ref(), Vec::with_capacity(depth))),
+        Expression::Identifier(identifier) => {
+            Some((identifier.as_ref(), Vec::with_capacity(depth)))
+        }
         Expression::StaticMemberExpression(member) if !member.optional => {
             let (identifier, mut path) = root(&member.object, depth + 1)?;
             path.push(member.property.name.to_string());

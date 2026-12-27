@@ -1,6 +1,7 @@
 use std::cell::Cell;
 
 thread_local! {
+    pub static SELECTIONS: Cell<usize> = const { Cell::new(0) };
     pub static WORK: Cell<(usize, usize)> = const { Cell::new((0, 0)) };
 }
 
@@ -16,4 +17,8 @@ pub(super) fn record_check() {
         let (paths, checks) = work.get();
         work.set((paths, checks + 1));
     });
+}
+
+pub(super) fn record_selection() {
+    SELECTIONS.with(|count| count.set(count.get() + 1));
 }

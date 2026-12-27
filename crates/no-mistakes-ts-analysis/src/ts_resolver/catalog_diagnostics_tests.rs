@@ -133,12 +133,10 @@ fn the_problems_behind_some_files_do_not_depend_on_what_was_read_before() {
     assert!(kinds.contains(&InvalidConfig), "{kinds:?}");
 }
 
-thread_local! {
-    pub(super) static SELECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
-}
-
 #[test]
 fn repeated_owner_queries_reuse_only_unambiguous_selections() {
+    use super::catalog_membership_work::SELECTIONS;
+
     let root = fixture("scan-overlap");
     let catalog = covering(&root, &[]);
     let web = root.join("web/src/a.ts");

@@ -37,8 +37,8 @@ impl TsConfigCatalog {
     }
 
     fn select_uncached(&self, importing_file: &Path, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
-        #[cfg(test)]
-        catalog_diagnostics_tests::SELECTIONS.with(|count| count.set(count.get() + 1));
+        #[cfg(any(test, feature = "test-instrumentation"))]
+        catalog_membership_work::record_selection();
         let applicable = self.applicable_configs(importing_file);
         let contested = std::cell::RefCell::new(Vec::new());
         let selected = self.deepest_unique(importing_file, &applicable, &|_, candidates| {

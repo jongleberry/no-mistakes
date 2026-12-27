@@ -1,7 +1,8 @@
 use super::{is_sql_tag, SqlTagNames};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
-    ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind, TemplateLiteral,
+    Argument, ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind,
+    TemplateLiteral,
 };
 mod collect;
 mod lexical;
@@ -29,17 +30,41 @@ pub(super) fn interpolates_sql_fragment(
 }
 
 /// Whether a call hands over an SQL fragment, itself or in an object or array.
-/// Where a tag may write it into the text, so does an imported name that a later
-/// spread may replace.
+/// Where a tag may write it into the text, so does an imported name that a
+/// later spread may replace. A spread whose operand is not an array
+/// literal has no arity or values the walk can prove, so it may hand one over
+/// too; an array literal is no broader than the values it lists.
 pub(in crate::embedded) fn given_to(
     call: &CallExpression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
     tags: &SqlTagNames,
 ) -> bool {
     let mut arguments = call.arguments.iter();
-    arguments.any(|argument| {
-        let given = argument.as_expression();
-        given.is_some_and(|given| holds_fragment(given, false, is_shadowed, tags))
+    arguments.any(|argument| match argument {
+        Argument::SpreadElement(spread) => {
+            tags.writes_fragments() && spread_may_hold(&spread.argument, is_shadowed, tags)
+        }
+        other => other
+            .as_expression()
+            .is_some_and(|given| holds_fragment(given, false, is_shadowed, tags)),
+    })
+}
+
+fn spread_may_hold(
+    expr: &Expression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    let Expression::ArrayExpression(array) = unwrap_ts_wrappers(expr) else {
+        return true;
+    };
+    array.elements.iter().any(|element| match element {
+        ArrayExpressionElement::SpreadElement(spread) => {
+            spread_may_hold(&spread.argument, is_shadowed, tags)
+        }
+        element => element
+            .as_expression()
+            .is_some_and(|value| holds_fragment(value, false, is_shadowed, tags)),
     })
 }
 

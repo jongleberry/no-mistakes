@@ -1,5 +1,6 @@
 //! A helper call's bounded view of its module and prepared imports.
 
+use super::settle::{collapse_choices, has_choice};
 use super::Shared;
 use crate::codebase::postgres::{
     run_helper_program, CallArg, Callee, Callees, EmbeddedSqlFileFacts, EmbeddedSqlOptions,
@@ -43,19 +44,24 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         if self.depth >= MAX_CALL_DEPTH {
             return Callee::Failed;
         }
+        let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
+            return Callee::Unresolved;
+        };
+        let collapsed;
+        let mut args = if origin != self.file && args.iter().any(has_choice) {
+            collapsed = args.iter().map(collapse_choices).collect::<Vec<_>>();
+            &collapsed
+        } else {
+            args
+        };
         let resolved;
-        let args = if args.iter().any(has_imported) {
+        if args.iter().any(has_imported) {
             resolved = args
                 .iter()
                 .map(|arg| self.resolve_imported(arg))
                 .collect::<Vec<_>>();
-            &resolved
-        } else {
-            args
-        };
-        let Some((origin, local)) = self.shared.find(&self.file, name, None) else {
-            return Callee::Unresolved;
-        };
+            args = &resolved;
+        }
         if self
             .stack
             .iter()
@@ -180,7 +186,7 @@ pub(super) fn has_imported(arg: &SiteArg) -> bool {
         SiteArg::Object(props) | SiteArg::OpenObject(props) => {
             props.iter().any(|(_, value)| has_imported(value))
         }
-        SiteArg::Array(items) => items.iter().any(has_imported),
+        SiteArg::Array(items) | SiteArg::Choice(items) => items.iter().any(has_imported),
         _ => false,
     }
 }

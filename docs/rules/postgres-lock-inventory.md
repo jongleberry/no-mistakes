@@ -157,6 +157,14 @@ fragments, so a `FOR SHARE` in any part of the query is listed where it is
 written, and a query without one needs no baseline entry. A fragment whose text
 is not known leaves a gap at the query.
 
+A helper in the query's own file is also run at the call when its fixed SQL
+would otherwise swallow a caller-supplied fragment. A conditional argument is
+read as its alternatives: a lock in any readable arm counts, and an arm that
+cannot be read leaves the query unresolved. A spread argument has no proven
+arity, so it leaves the query unresolved. Alternatives are multiplied only at
+that same-file boundary; a helper in another module keeps the unresolved
+reading for a conditional call shape it would have to multiply.
+
 A helper can pick between constant texts by an option, such as one conditional
 that chooses one of two `sql` templates. Every combination of the constant
 choices is a form of the statement, and the inventory reads each form, so a

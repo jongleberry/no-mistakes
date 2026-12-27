@@ -91,8 +91,9 @@ fn unexecuted_or_interpolated_helpers_never_become_holes() {
     assert_eq!(call(&facts, 4).sql_text.as_deref(), Some("SELECT 1 WHERE "));
     // An interpolated call is a bound value, not SQL text.
     assert!(pending_for(&facts, 6).is_none());
-    // Ten holes from the original calls, plus the bare-template argument.
-    assert_eq!(facts.pending_imported.len(), 11);
+    // Ten holes from the original calls, plus the bare-template and spread
+    // arguments.
+    assert_eq!(facts.pending_imported.len(), 12);
 }
 
 #[test]
@@ -137,14 +138,19 @@ fn argument_shapes_decide_whether_a_hole_is_recorded() {
         object,
         Some(vec![SiteArg::Object(vec![("a".into(), SiteArg::Scalar)])])
     );
-    // Spread and two-builder arguments cannot be reasoned about.
-    for index in [12, 14] {
-        assert!(pending_for(&facts, index).is_none(), "{index}");
-        assert_eq!(
-            call(&facts, index).sql_text.as_deref(),
-            Some("SELECT 1 WHERE ")
-        );
-    }
+    // A spread's arity is unknown, so its hole is pending rather than silent;
+    // two builders still cannot be reasoned about.
+    let spread = pending_for(&facts, 12).expect("spread pending");
+    assert_eq!(spread.sites[0].1.args, vec![SiteArg::Hidden]);
+    assert_eq!(
+        call(&facts, 12).sql_text.as_deref(),
+        Some("SELECT 1 WHERE ")
+    );
+    assert!(pending_for(&facts, 14).is_none());
+    assert_eq!(
+        call(&facts, 14).sql_text.as_deref(),
+        Some("SELECT 1 WHERE ")
+    );
 }
 
 #[test]

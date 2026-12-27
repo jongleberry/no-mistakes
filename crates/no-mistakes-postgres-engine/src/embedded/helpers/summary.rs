@@ -76,6 +76,8 @@ pub enum SiteArg {
     Imported(String),
     /// Call-site value proven not to be or hold a builder.
     Plain,
+    /// One of these values, each the result of a conditional arm the walk read.
+    Choice(Vec<SiteArg>),
     /// A value that is not known and may be a builder of the helper that makes
     /// the call, or hold one. The callee may carry it around, but has no text.
     Hidden,

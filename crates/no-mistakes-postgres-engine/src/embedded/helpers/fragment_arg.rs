@@ -31,7 +31,7 @@ impl SiteArg {
     pub fn holds_fragment(&self) -> bool {
         match self {
             Self::Fragment(_) => true,
-            Self::Array(items) => items.iter().any(Self::holds_fragment),
+            Self::Array(items) | Self::Choice(items) => items.iter().any(Self::holds_fragment),
             Self::Object(props) | Self::OpenObject(props) => {
                 props.iter().any(|(_, value)| value.holds_fragment())
             }
@@ -41,12 +41,24 @@ impl SiteArg {
 }
 
 impl SiteArg {
+    /// Whether the value is or holds an import the projection must settle.
+    pub fn holds_imported(&self) -> bool {
+        match self {
+            Self::Imported(_) => true,
+            Self::Array(items) | Self::Choice(items) => items.iter().any(Self::holds_imported),
+            Self::Object(props) | Self::OpenObject(props) => {
+                props.iter().any(|(_, value)| value.holds_imported())
+            }
+            _ => false,
+        }
+    }
+
     /// Whether the value is or holds one that may be or hold a builder: the
     /// fixed shape of a helper summary would bind it as a plain value.
     pub fn holds_hidden(&self) -> bool {
         match self {
             Self::Hidden => true,
-            Self::Array(items) => items.iter().any(Self::holds_hidden),
+            Self::Array(items) | Self::Choice(items) => items.iter().any(Self::holds_hidden),
             Self::Object(props) | Self::OpenObject(props) => {
                 props.iter().any(|(_, value)| value.holds_hidden())
             }

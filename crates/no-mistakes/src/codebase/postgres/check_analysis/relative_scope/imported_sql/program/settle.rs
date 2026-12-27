@@ -22,6 +22,12 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
                     .map(|item| self.resolve_imported(item))
                     .collect(),
             ),
+            SiteArg::Choice(items) => SiteArg::Choice(
+                items
+                    .iter()
+                    .map(|item| self.resolve_imported(item))
+                    .collect(),
+            ),
             _ => arg.clone(),
         }
     }
@@ -97,5 +103,40 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Frame<'_, '_, '_, R> {
             .exported_constants
             .get(&local)
             .is_none_or(|constant| !constant.fragment)
+    }
+}
+
+/// Whether a conditional arm choice remains in the argument.
+pub(super) fn has_choice(arg: &SiteArg) -> bool {
+    match arg {
+        SiteArg::Choice(_) => true,
+        SiteArg::Object(props) | SiteArg::OpenObject(props) => {
+            props.iter().any(|(_, value)| has_choice(value))
+        }
+        SiteArg::Array(items) => items.iter().any(has_choice),
+        _ => false,
+    }
+}
+
+/// Conditional arm multiplication is the same-file helper case. A helper
+/// across a module boundary keeps the established unresolved reading instead
+/// of multiplying its call shapes here.
+pub(super) fn collapse_choices(arg: &SiteArg) -> SiteArg {
+    match arg {
+        SiteArg::Choice(_) => SiteArg::Hidden,
+        SiteArg::Object(props) => SiteArg::Object(
+            props
+                .iter()
+                .map(|(key, value)| (key.clone(), collapse_choices(value)))
+                .collect(),
+        ),
+        SiteArg::OpenObject(props) => SiteArg::OpenObject(
+            props
+                .iter()
+                .map(|(key, value)| (key.clone(), collapse_choices(value)))
+                .collect(),
+        ),
+        SiteArg::Array(items) => SiteArg::Array(items.iter().map(collapse_choices).collect()),
+        _ => arg.clone(),
     }
 }

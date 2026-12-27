@@ -11,6 +11,7 @@ mod applied;
 mod bind;
 mod call;
 mod call_arg;
+mod choice;
 mod columns;
 mod expr;
 mod forms;
@@ -149,6 +150,9 @@ pub(crate) fn run_with_lists<'a>(
     strict: bool,
     lists: &'a super::Lists,
 ) -> Option<Vec<Outcome>> {
+    if choice::present(args) {
+        return choice::run(program, args, stamp, callees, strict, lists);
+    }
     let given = |arg: &SiteArg| arg.holds_fragment() && !matches!(arg, SiteArg::OpenObject(_));
     if program.read_only || (!strict && (program.destructures() || args.iter().any(given))) {
         return None;

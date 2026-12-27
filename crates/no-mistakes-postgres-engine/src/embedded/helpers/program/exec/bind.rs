@@ -127,8 +127,8 @@ pub(super) fn primitive(arg: &SiteArg) -> bool {
         | SiteArg::Plain
         | SiteArg::Hidden
         | SiteArg::OpenObject(_) => true,
-        // An array of primitives hides no builder either.
-        SiteArg::Array(items) => items.iter().all(primitive),
+        // An array or choice of primitives hides no builder either.
+        SiteArg::Array(items) | SiteArg::Choice(items) => items.iter().all(primitive),
         _ => false,
     }
 }
@@ -155,7 +155,9 @@ fn arg_value(arg: &SiteArg, path: &mut Path) -> Val {
         SiteArg::OpenObject(props) => object(props, true),
         SiteArg::Array(items) => Val::Arr(items.iter().map(|item| arg_value(item, path)).collect()),
         SiteArg::Fragment(fragment) => path.lend((*fragment.0).clone()),
-        SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
+        // Choices expand before binding; one that reaches here has no single
+        // value, so it stays hidden rather than picking an arm.
+        SiteArg::Choice(_) | SiteArg::Hidden => Val::Hidden(vec![path.hidden_slot()]),
         SiteArg::Plain => Val::Plain,
         SiteArg::Scalar | SiteArg::Imported(_) | SiteArg::Builder => Val::Unknown,
     }

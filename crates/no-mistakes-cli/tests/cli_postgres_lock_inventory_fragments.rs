@@ -208,6 +208,23 @@ fn a_fragment_held_in_a_variable_reaches_an_imported_helper() {
 }
 
 #[test]
+fn same_file_conditional_and_spread_arguments_are_read_or_unresolved() {
+    let root = fixture("same-file-fragment-args");
+    assert_marked(&root, ".no-mistakes.yml", &["src/uses.mts"]);
+    let inventory = report(&root, ".no-mistakes.yml");
+    let conditional = inventory
+        .sites
+        .iter()
+        .filter(|site| site.file == "src/uses.mts" && site.line == 18)
+        .collect::<Vec<_>>();
+    assert_eq!(conditional.len(), 2, "{conditional:?}");
+    assert!(
+        conditional.iter().all(|site| site.category == "for-update"),
+        "{conditional:?}"
+    );
+}
+
+#[test]
 fn an_imported_constant_in_a_template_hole_is_read_or_unresolved() {
     let root = fixture("imported-constant-holes");
     assert_marked(

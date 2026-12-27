@@ -68,15 +68,68 @@ fn build_call_rows(view: &view::View, export_name: &str) -> Result<CallSiteRows>
     if !view.declarations.iter().any(|name| name == export_name) {
         bail!("`{export_name}` is not a declaration of {}", view.rel_file);
     }
-    let users = view.reference_files(export_name);
     let mut unread = unread_uses::UnreadUses::new(view);
-    unread.add(&view.abs_file, export_name, &users);
-    let mut sites: Vec<CallSiteRow> = users
+    let mut site_lines: std::collections::BTreeMap<std::path::PathBuf, Option<u32>> =
+        std::collections::BTreeMap::new();
+    let mut queue = std::collections::VecDeque::from([(
+        view.abs_file.clone(),
+        export_name.to_string(),
+        0usize,
+    )]);
+    let mut visited =
+        std::collections::BTreeSet::from([(view.abs_file.clone(), export_name.to_string())]);
+    while let Some((current_file, current_name, depth)) = queue.pop_front() {
+        let users = if depth == 0 {
+            view.reference_files(&current_name)
+        } else {
+            view.reference_files_from(&current_file, &current_name)
+        };
+        unread.add(&current_file, &current_name, &users);
+        for path in users
+            .into_iter()
+            .filter(|p| p != &view.abs_file)
+            .chain(std::iter::once(current_file.clone()))
+        {
+            if view.frontend() == kind::Frontend::Rust {
+                for (alias, _) in
+                    view_meta::rust_re_exports_of(&view.facts, &path, &current_file, &current_name)
+                {
+                    if visited.insert((path.clone(), alias.clone())) {
+                        queue.push_back((path.clone(), alias, depth + 1));
+                    }
+                }
+            }
+            if path == current_file {
+                continue;
+            }
+            let found_line =
+                view_meta::capture_line(&view.facts, &path, &current_file, &current_name).or_else(
+                    || {
+                        if view.frontend() == kind::Frontend::Rust {
+                            lines::first_name_line(&view.sources, &path, &current_name)
+                        } else {
+                            Some(lines::reference_line(&view.sources, &path, &current_name))
+                        }
+                    },
+                );
+            site_lines
+                .entry(path.clone())
+                .and_modify(|prev| {
+                    *prev = match (*prev, found_line) {
+                        (Some(a), Some(b)) => Some(a.min(b)),
+                        (Some(a), None) => Some(a),
+                        (None, Some(b)) => Some(b),
+                        (None, None) => None,
+                    };
+                })
+                .or_insert(found_line);
+        }
+    }
+    let mut sites: Vec<CallSiteRow> = site_lines
         .into_iter()
-        .map(|path| CallSiteRow {
+        .map(|(path, line)| CallSiteRow {
             file: crate::codebase::queries::shared::rel_str(&path, &view.root),
-            line: view_meta::capture_line(&view.facts, &path, &view.abs_file, export_name)
-                .unwrap_or_else(|| lines::reference_line(&view.sources, &path, export_name)),
+            line: line.unwrap_or(1),
         })
         .collect();
     sites.sort_by(|left, right| (&left.file, left.line).cmp(&(&right.file, right.line)));

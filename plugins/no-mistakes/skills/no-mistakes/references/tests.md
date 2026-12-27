@@ -113,10 +113,9 @@ Key flags:
 - `--diff <FILE>` / `--diff-stdin` / `--diff-command <CMD>` — supply a diff
   directly.
 - `--entrypoint <FILE>` — treat a file as the root regardless of changes.
-  An `--entrypoint` of `file#export` requires `--symbols`.
-- `--symbols` — required for a `file#export` entrypoint. A named framework
-  plan does not build symbol edges from this flag. Use `tests impact --symbols`
-  when the entrypoint itself must be a symbol node.
+- Generic plans require `--symbols` for `--entrypoint file#export`.
+  Named framework plans warn and skip symbol traversal with or without
+  `--symbols`. Use `tests impact --symbols` for a symbol node.
   `unsupported-entrypoint-symbol` means the framework plan skipped symbol
   traversal. It says nothing about whether the file exports that name.
 - `--environment <NAME>` — pick an env group from `testPlan.environments`.

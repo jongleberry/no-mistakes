@@ -36,9 +36,8 @@ file behind one of them is not named, and the check can exit 0. The
 [`assert-no-fetch` rule page](../../rules/assert-no-fetch.md) says what is
 followed.
 
-Barrel files (`export ... from`) are not followed by this command: a component
-imported through one is reported as the barrel file, with none of its traits or
-fetches. So `--assert-no-fetch` passes even when that component fetches.
+`--assert-no-fetch` follows named re-exports, including aliases such as
+`export { default as Tea } from "./Leaf"`. It skips wildcard re-exports.
 
 Key option: `--assert-no-fetch`.
 

@@ -8,8 +8,8 @@ const MATCHES = 1;
 const PRESENT = 2;
 const MAX_GUARDS = 32;
 
-// Correlate simple reads and comparisons only. An assignment, update or call
-// anywhere inside the test can produce a different result on each evaluation.
+// Only share tests that avoid calls, getters and implicit coercion. A member
+// expression can return a different getter result on each evaluation.
 function canShareGuard(expression) {
   const node = unwrapExpression(expression);
   switch (node.type) {
@@ -17,11 +17,13 @@ function canShareGuard(expression) {
     case "ThisExpression":
     case "Literal":
       return true;
-    case "MemberExpression":
-      return canShareGuard(node.object) && (!node.computed || canShareGuard(node.property));
     case "LogicalExpression":
     case "BinaryExpression":
-      return canShareGuard(node.left) && canShareGuard(node.right);
+      return (
+        ["&&", "||", "??", "===", "!=="].includes(node.operator) &&
+        canShareGuard(node.left) &&
+        canShareGuard(node.right)
+      );
     case "UnaryExpression":
       return node.operator === "!" && canShareGuard(node.argument);
     default:

@@ -30,10 +30,18 @@ const comparison = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" &&
 const distinct = { ...(kind === "a" && { mode: "quiet" }), ...(kind === "b" && { delay }) };
 const compound = { mode: flag && ready ? "quiet" : "normal", ...(!(flag && ready) && { delay }) };
 // These guards agree, so both options can be present.
-const matching = { mode: opts.quiet ? "quiet" : "normal", ...(opts.quiet && { delay }) };
+const matching = { mode: flag && ready ? "quiet" : "normal", ...((flag && ready) && { delay }) };
 const sameKind = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" ? {} : { delay }) };
 
 // Repeated expressions that can change state are independent evaluations.
 const toggled = { mode: (flag = !flag) ? "quiet" : "normal", ...((flag = !flag) ? { delay } : {}) };
 const called = { mode: next() ? "quiet" : "normal", ...(next() && { delay }) };
 const updated = { mode: i++ === 0 ? "quiet" : "normal", ...(i++ === 0 && { delay }) };
+let current = false;
+const changing = {
+  get quiet() {
+    current = !current;
+    return current;
+  },
+};
+const getter = { mode: changing.quiet ? "quiet" : "normal", ...(changing.quiet && { delay }) };

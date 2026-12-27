@@ -21,12 +21,12 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 facts
                     .unresolved_processor_paths
                     .iter()
-                    .filter(|line| !facts.forwarding.workers.contains_key(line))
-                    .map(|line| Diagnostic {
+                    .filter(|path| !facts.forwarding.workers.contains_key(&path.worker_line))
+                    .map(|processor| Diagnostic {
                         kind: DiagnosticKind::ProcessorWarning,
                         severity: Severity::Warning,
                         file: relative_string(root, path),
-                        line: *line,
+                        line: processor.argument_line,
                         message: "cannot determine queue processor path".into(),
                     }),
             );

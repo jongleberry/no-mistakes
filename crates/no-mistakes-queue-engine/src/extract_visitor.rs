@@ -5,9 +5,9 @@ use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BinaryExpression, BlockStatement,
     CallExpression, CatchClause, Class, ComputedMemberExpression, ExportAllDeclaration,
     ExportDeclaration, ExportDefaultDeclaration, ExportFromDeclaration, ExportNamedDeclaration,
-    Function, FunctionBody, IdentifierReference, ImportDeclaration, NewExpression, Statement,
-    StaticBlock, StaticMemberExpression, SwitchStatement, ThrowStatement, VariableDeclaration,
-    VariableDeclarator,
+    Function, FunctionBody, IdentifierReference, ImportDeclaration, ImportExpression,
+    NewExpression, Statement, StaticBlock, StaticMemberExpression, SwitchStatement, ThrowStatement,
+    VariableDeclaration, VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
 use oxc_syntax::scope::ScopeFlags;
@@ -82,6 +82,11 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_import_declaration(self, import);
     }
 
+    fn visit_import_expression(&mut self, import: &ImportExpression<'a>) {
+        self.note_namespace_source(&import.source);
+        walk::walk_import_expression(self, import);
+    }
+
     fn visit_variable_declarator(&mut self, decl: &VariableDeclarator<'a>) {
         self.note_wait_variable(decl);
         super::extract_job_id::note_const(self, decl);
@@ -94,16 +99,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         walk::walk_throw_statement(self, stmt);
     }
     fn visit_call_expression(&mut self, call: &CallExpression<'a>) {
-        super::single_flight::note(self, call);
-        super::job_options::note_call(self, call);
-        self.note_wait_call(call);
-        super::extract_worker_rate_limit::note_call(self, call);
-        super::extract_job_id::note_call(self, call);
-        self.note_enqueue_call(call);
-        super::extract_factory::note_factory_call(self, call);
-        let wrapper_call = self.alloc(call);
-        super::enqueue_wrapper::note_call(self, wrapper_call);
-        self.note_job_handed_on(call);
+        self.note_call(call);
         walk::walk_call_expression(self, call);
     }
 

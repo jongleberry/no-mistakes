@@ -93,6 +93,12 @@ pub struct LocalCheck {
     pub message: String,
 }
 
+#[derive(Debug, Clone)]
+pub(crate) struct UnresolvedProcessorPath {
+    pub worker_line: usize,
+    pub argument_line: usize,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct FileData {
     pub(crate) forwarding: crate::factory_coverage::ForwardingSites,
@@ -146,7 +152,7 @@ pub struct FileData {
     pub default_function_name: Option<String>,
     /// The default function's input was covered by the job-name visitor.
     pub tracked_default_job: bool,
-    pub unresolved_processor_paths: Vec<usize>,
+    pub(crate) unresolved_processor_paths: Vec<UnresolvedProcessorPath>,
     pub checks: Vec<LocalCheck>,
     pub job_id_sites: Vec<(JobIdQueue, LocalCheck)>,
     /// Same-file `const` integers seen while extracting this file.

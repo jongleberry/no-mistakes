@@ -159,3 +159,36 @@ fn factory_implementations_preserve_unmatched_abstention() {
         .message
         .contains("unmatched-producer was not judged"));
 }
+
+#[test]
+fn factory_implementations_cover_multiline_processor_arguments() {
+    let report = analyze_project(&fixture("factory-multiline"), None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{report:#?}");
+    assert_eq!(report.workers.len(), 1);
+    assert_eq!(report.workers[0].file, "src/named.ts");
+}
+
+#[test]
+fn factory_implementations_keep_warnings_for_module_access() {
+    for case in [
+        "factory-dynamic-import",
+        "factory-require",
+        "factory-namespace-export",
+    ] {
+        let report = analyze_project(&fixture(case), None, &[]).unwrap();
+        let warnings = report
+            .diagnostics
+            .iter()
+            .filter(|note| note.file == "src/factory.ts")
+            .map(|note| (note.line, note.message.as_str()))
+            .collect::<Vec<_>>();
+        assert_eq!(
+            warnings,
+            [
+                (4, "cannot determine queue processor path"),
+                (4, "dynamic or unresolved queue worker"),
+            ],
+            "{case}"
+        );
+    }
+}

@@ -91,11 +91,23 @@ correct the configured path. Other objects and local bindings do not contribute.
 ## Select one property
 
 ```yaml
-- name: states
-  kind: ts-literal-union
-  file: types.mts
-  target: Ticket
-  property: state
+rules:
+  - name: Ticket states
+    rule: finite-set-consistency
+    scope: repository
+    options:
+      sets:
+        - name: states
+          kind: ts-literal-union
+          file: types.mts
+          target: Ticket
+          property: state
+        - name: expected
+          kind: ts-literal-union
+          file: types.mts
+          target: State
+      comparisons:
+        - {left: states, right: expected}
 ```
 
 Use a required identifier property declared directly on a module-level

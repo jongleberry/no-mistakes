@@ -1,6 +1,24 @@
 use super::super::LocalFunction;
 use super::{unwrap_ts_wrappers, Collector, ExportedProjectList, ExportedProjectLists, Runner};
-use oxc_ast::ast::{Expression, Function, Statement};
+use oxc_ast::ast::{ArrowFunctionExpression, Expression, Function, ObjectExpression, Statement};
+
+/// A retries property alone also occurs on unrelated settings objects. Keep
+/// semantic analysis scoped to Vitest test blocks and named runner projects.
+pub(super) fn project_candidate(object: &ObjectExpression<'_>) -> bool {
+    ["test", "name"]
+        .iter()
+        .any(|name| super::super::super::property(object, name).is_some())
+}
+
+pub(super) fn arrow_candidate(arrow: &ArrowFunctionExpression<'_>) -> bool {
+    arrow.params.items.len() == 1
+        && (arrow
+            .get_expression()
+            .is_some_and(|expr| matches!(unwrap_ts_wrappers(expr), Expression::Identifier(_)))
+            || arrow.get_function_body().is_some_and(|body| {
+                matches!(body.statements.as_slice(), [Statement::ReturnStatement(_)])
+            }))
+}
 
 pub(super) fn candidate(f: &Function<'_>) -> bool {
     f.params.items.len() == 1
@@ -71,7 +89,7 @@ pub(super) fn record<'a>(
     }
     if !matches!(
         unwrap_ts_wrappers(collector.resolve_const(expr)),
-        Expression::ObjectExpression(_)
+        Expression::ObjectExpression(object) if project_candidate(object)
     ) {
         return false;
     }

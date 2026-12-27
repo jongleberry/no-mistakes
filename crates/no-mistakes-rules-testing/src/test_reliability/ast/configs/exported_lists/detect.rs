@@ -144,8 +144,9 @@ fn has_const_list_decl(declaration: &Declaration<'_>, candidates: &FxHashSet<&st
 
 fn is_candidate_value(expr: &Expression<'_>, candidates: &FxHashSet<&str>) -> bool {
     match unwrap_ts_wrappers(expr) {
-        Expression::ArrayExpression(_) | Expression::ObjectExpression(_) => true,
-        Expression::ArrowFunctionExpression(a) => a.params.items.len() == 1,
+        Expression::ArrayExpression(_) => true,
+        Expression::ObjectExpression(object) => values::project_candidate(object),
+        Expression::ArrowFunctionExpression(a) => values::arrow_candidate(a),
         Expression::FunctionExpression(f) => values::candidate(f),
         Expression::ConditionalExpression(c) => {
             is_candidate_value(&c.consequent, candidates)

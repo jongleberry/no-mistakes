@@ -137,6 +137,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "postgres-redundant-index",
           "sourceLine": "CREATE INDEX events_b ON events (tenant, title DESC) INCLUDE (body) WHERE NOT archived;",
           "target": "events.events_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 59,
+          "message": "child.child_a: redundant index — its keys are covered by child_z with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX child_a ON child (id);",
+          "target": "child.child_a"
         }
       ],
       "skills": [

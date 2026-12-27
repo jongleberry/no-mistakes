@@ -133,8 +133,9 @@ Unique shorter indexes remain meaningful and are not flagged.
 
 In SQL-file and catalog mode, the rule also compares equal btree keys on the
 same table. For non-unique indexes with matching operator classes, ordering,
-NULL placement, predicate and included columns, keep the first index by name.
-The finding names that index so a group of duplicates keeps one copy.
+NULL placement, predicate and included columns, keep an index attached to a
+partitioned parent if present. Otherwise keep the first index by name. The
+finding names the covering index so a group of duplicates keeps one copy.
 
 A unique index or primary key also covers a plain index with matching keys
 and predicate if it provides all the included columns. Two unique indexes
@@ -143,6 +144,9 @@ foreign key.
 
 In SQL-file mode the equal-key check tracks each creation statement through
 transactions and savepoints, including implicit indexes created by constraints.
+It checks the replayed schema for name collisions and automatic partition
+attachments. It only suggests a drop when replay confirms the table, the
+surviving indexes and whether the proposed drop is independent of its parent.
 A skipped `CREATE INDEX IF NOT EXISTS` cannot supply replacement keys, even
 on the same line. The check skips uncertain definitions after opaque SQL,
 renames affecting the original keys, and constraint drops that could have

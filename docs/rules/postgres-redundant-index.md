@@ -16,8 +16,9 @@ remove it, while one written after does.
 
 In SQL-file and catalog mode, the rule also compares equal btree keys on the
 same table. For non-unique indexes with matching operator classes, ordering,
-NULL placement, predicate and included columns, keep the first index by name.
-The finding names that index so a group of duplicates keeps one copy.
+NULL placement, predicate and included columns, keep an index attached to a
+partitioned parent if present. Otherwise keep the first index by name. The
+finding names the covering index so a group of duplicates keeps one copy.
 
 A unique index or primary key also covers a plain index with matching keys
 and predicate if it provides all the included columns. Two unique indexes

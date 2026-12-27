@@ -1,10 +1,7 @@
 use super::findings::{finding, stale_allowlist};
-use super::redundancy::{coverage, describe_index, is_redundant_prefix, Coverage, LiveIndex};
+use super::redundancy::{describe_index, is_redundant_prefix, Coverage, LiveIndex};
 use super::{Options, RULE_ID};
-use no_mistakes_postgres_sql::{
-    idents::{relation_suffix_name, truncate_identifier},
-    SqlSchemaFileFacts,
-};
+use no_mistakes_postgres_sql::SqlSchemaFileFacts;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use no_mistakes_rule_kernel::source_access::{read_failure, RuleSources};
 use std::cell::OnceCell;
@@ -12,6 +9,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 mod drops;
+mod equal;
 use drops::{live_indexes, named_drops};
 
 pub fn evaluate(
@@ -39,7 +37,14 @@ pub fn evaluate(
     if opts.detect_repeated_definitions {
         analysis();
     }
-    let live = |candidate: &LiveIndex<'_>| analysis().is_live(candidate);
+    let state = OnceCell::new();
+    let protected = |candidate: &LiveIndex<'_>| {
+        if !analysis().is_live(candidate) {
+            return None;
+        }
+        let state = state.get_or_init(|| equal::project(root, &facts));
+        equal::protected(state, candidate, &opts.default_schema)
+    };
     let mut redundant = Vec::new();
     for table_indexes in indexes.values() {
         redundant.extend(scan_table(
@@ -48,7 +53,7 @@ pub fn evaluate(
             opts,
             sources,
             &mut used,
-            &live,
+            &protected,
         ));
     }
     let mut findings = replay.into_inner().unwrap_or_default().findings;
@@ -65,7 +70,7 @@ fn scan_table(
     opts: &Options,
     sources: &impl RuleSources,
     used: &mut BTreeSet<String>,
-    live: &impl Fn(&LiveIndex<'_>) -> bool,
+    protected: &impl Fn(&LiveIndex<'_>) -> Option<bool>,
 ) -> Vec<RuleFinding> {
     let mut findings = Vec::new();
     for shorter in table_indexes {
@@ -79,16 +84,7 @@ fn scan_table(
                     return is_redundant_prefix(shorter, candidate)
                         .then_some((Coverage::Prefix, candidate));
                 }
-                let relation = coverage(shorter.index, candidate.index, false)?;
-                // Several statements on one line can refer to the same
-                // stored identifier even when their long names differ.
-                if candidate.index.name.as_deref().is_some_and(|other| {
-                    truncate_identifier(relation_suffix_name(other))
-                        == truncate_identifier(relation_suffix_name(name))
-                }) {
-                    return None;
-                }
-                (live(shorter) && live(candidate)).then_some((relation, candidate))
+                equal::compare(shorter, candidate, protected).map(|relation| (relation, candidate))
             })
             .min_by_key(|(relation, _)| *relation)
         else {

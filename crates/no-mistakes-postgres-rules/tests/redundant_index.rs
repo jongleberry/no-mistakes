@@ -472,8 +472,9 @@ fn identical_indexes_keep_a_stable_cover_and_protect_uniqueness() {
     let (root, facts) = load_scenario_dir("identical-controls");
     let refs: Vec<_> = facts.iter().collect();
     let findings = redundant_index::evaluate(&root, &refs, &FsSources, &Options::default(), false);
-    assert_eq!(findings.len(), 3, "{findings:#?}");
+    assert_eq!(findings.len(), 4, "{findings:#?}");
     for (target, cover) in [
+        ("child.child_a", "child_z"),
         ("events.events_z", "events_a"),
         ("events.events_b", "events_a"),
         ("events.events_plain", "events_unique"),

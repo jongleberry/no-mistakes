@@ -39,3 +39,21 @@ CREATE INDEX reused_a ON reused (x);
 ALTER TABLE reused RENAME COLUMN x TO old_x;
 ALTER TABLE reused ADD COLUMN x bigint;
 CREATE INDEX reused_z ON reused (x);
+
+CREATE TABLE old_parent (id bigint) PARTITION BY RANGE (id);
+CREATE TABLE old_child (id bigint PRIMARY KEY);
+ALTER TABLE old_parent ATTACH PARTITION old_child FOR VALUES FROM (1) TO (100);
+DROP TABLE old_parent;
+CREATE TABLE old_child (id bigint);
+CREATE INDEX old_child_id ON old_child (id);
+
+CREATE TABLE busy (id bigint);
+CREATE TABLE occupied (x bigint);
+CREATE INDEX IF NOT EXISTS busy ON occupied (x);
+CREATE INDEX occupied_z ON occupied (x);
+
+CREATE TABLE parent (id bigint) PARTITION BY RANGE (id);
+CREATE TABLE child PARTITION OF parent FOR VALUES FROM (1) TO (100);
+CREATE INDEX child_z ON child (id);
+CREATE INDEX parent_id ON parent (id);
+CREATE INDEX child_a ON child (id);

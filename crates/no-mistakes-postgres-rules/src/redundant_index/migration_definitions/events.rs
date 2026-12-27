@@ -82,15 +82,10 @@ pub(super) fn apply<'a>(
             table,
             qualified,
             source_order,
-        } => {
-            if analysis.permits_relation(*qualified, &session.search_path)
-                && session.resolve(table, *qualified) == Relation::Permanent
-            {
-                Rc::make_mut(&mut session.implicit).insert((rel, *source_order), table);
-            }
-        }
+        } => create_constraint_index(session, analysis, (rel, *source_order), table, *qualified),
         Event::DropTable { table, qualified } => {
-            Rc::make_mut(&mut session.implicit).retain(|_, owner| *owner != table);
+            Rc::make_mut(&mut session.implicit)
+                .retain(|_, owner| session.parents.inherits(owner, table, true) == Some(false));
             session.drop_table(table, *qualified);
         }
         Event::AlterIndexOwner {
@@ -145,6 +140,20 @@ pub(super) fn apply<'a>(
         }
     }
     None
+}
+
+fn create_constraint_index<'a>(
+    session: &mut Session<'a>,
+    analysis: &FileAnalysis,
+    origin: (&'a str, usize),
+    table: &'a [String; 2],
+    qualified: bool,
+) {
+    if analysis.permits_relation(qualified, &session.search_path)
+        && session.resolve(table, qualified) == Relation::Permanent
+    {
+        Rc::make_mut(&mut session.implicit).insert(origin, table);
+    }
 }
 
 fn create<'a>(

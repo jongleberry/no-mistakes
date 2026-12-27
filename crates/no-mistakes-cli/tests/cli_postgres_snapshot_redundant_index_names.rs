@@ -51,3 +51,19 @@ fn postgres_redundant_index_identical_check_json_snapshot() {
         ],
     );
 }
+
+#[test]
+fn postgres_redundant_index_creation_replay_check_json_snapshot() {
+    let cases = [
+        "identical-do",
+        "identical-call",
+        "identical-function",
+        "identical-renames",
+    ]
+    .map(|name| {
+        let root = rules_path(RULE, "fixture", name);
+        let config = root.join(".no-mistakes.yml");
+        (name, root, config)
+    });
+    assert_saved_fixture("postgres_redundant_index_creation_replay", &cases);
+}

@@ -5,9 +5,7 @@ use super::{
     table_parents::TableParents,
     temporaries::Temporaries,
 };
-use no_mistakes_postgres_sql::types::{
-    SqlMigrationDefinition, SqlMigrationDefinitionEvent as Event, SqlMigrationIndexOwner,
-};
+use no_mistakes_postgres_sql::types::SqlMigrationDefinitionEvent as Event;
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::rc::Rc;
 
@@ -78,7 +76,23 @@ pub(super) fn apply<'a>(
             table,
             qualified,
             source_order,
-        } => create_constraint_index(session, analysis, (rel, *source_order), table, *qualified),
+        } => {
+            if matches!(analysis, FileAnalysis::Projected) {
+                record_origin(session, (rel, *source_order), table, *qualified);
+            }
+        }
+        Event::Create {
+            index_owner: Some(owner),
+            unqualified_index_table,
+            ..
+        } if matches!(analysis, FileAnalysis::Projected) => {
+            record_origin(
+                session,
+                (rel, owner.source_order),
+                &owner.table,
+                unqualified_index_table.is_none(),
+            );
+        }
         Event::DropTable { table, qualified } => {
             session.drop_table(table, *qualified);
         }
@@ -87,8 +101,6 @@ pub(super) fn apply<'a>(
             effect,
             qualified,
         } => {
-            // Schema replay verifies the surviving constraint and its keys.
-            // An unrelated column or constraint change leaves it intact.
             session.alter_table(table, effect, *qualified, analysis);
         }
         _ if !analysis.permits(session.search_path.known()) => {}
@@ -109,14 +121,17 @@ pub(super) fn apply<'a>(
             line,
         } => {
             let owner = index_owner.as_ref();
-            return create(
-                session,
-                rel,
-                definition,
-                owner,
-                *line,
-                unqualified_index_table,
-            );
+            if unqualified_index_table.is_some()
+                && owner.is_some_and(|o| session.resolve(&o.table, false) != Relation::Permanent)
+            {
+                return None;
+            }
+            let original = session
+                .live()
+                .entry(definition)
+                .or_insert_with(|| LiveDefinition::new(rel, owner));
+            return (original.file != rel)
+                .then(|| super::repeated(rel, *line, definition, original.file));
         }
         Event::Drop(definition) => {
             session.live().remove(definition);
@@ -142,7 +157,6 @@ fn change_search_path(
     // Equal-key checks resolve each creation against schema replay.
     // Changing the namespace does not drop an existing index.
     if matches!(analysis, FileAnalysis::Projected) {
-        // Resume tracking after an opaque statement in an earlier file.
         session.search_path.set(true, false);
         return;
     }
@@ -154,42 +168,16 @@ fn change_search_path(
     }
 }
 
-fn create_constraint_index<'a>(
+fn record_origin<'a>(
     session: &mut Session<'a>,
-    analysis: &FileAnalysis,
     origin: (&'a str, usize),
     table: &'a [String; 2],
     qualified: bool,
 ) {
-    if analysis.permits_relation(qualified, &session.search_path)
-        && session.resolve(table, qualified) == Relation::Permanent
-    {
-        Rc::make_mut(&mut session.origins).insert(origin, true);
+    // Replay can still place uncertain creations. Only a known temporary
+    // relation is outside the permanent schema being compared.
+    let relation = session.resolve(table, qualified);
+    if relation != Relation::Temporary {
+        Rc::make_mut(&mut session.origins).insert(origin, relation == Relation::Permanent);
     }
-}
-
-fn create<'a>(
-    session: &mut Session<'a>,
-    rel: &'a str,
-    definition: &'a SqlMigrationDefinition,
-    index_owner: Option<&'a SqlMigrationIndexOwner>,
-    line: usize,
-    unqualified_index_table: &Option<String>,
-) -> Option<RuleFinding> {
-    if let Some(table) = unqualified_index_table {
-        let table = [definition.name[0].clone(), table.clone()];
-        if session.resolve(&table, false) != Relation::Permanent {
-            return None;
-        }
-    }
-    // The same name can be live in multiple schemas. Track each statement
-    // through transaction boundaries and let schema replay resolve drops.
-    if let Some(owner) = index_owner {
-        Rc::make_mut(&mut session.origins).insert((rel, owner.source_order), true);
-    }
-    let original = session
-        .live()
-        .entry(definition)
-        .or_insert_with(|| LiveDefinition::new(rel, index_owner));
-    (original.file != rel).then(|| super::repeated(rel, line, definition, original.file))
 }

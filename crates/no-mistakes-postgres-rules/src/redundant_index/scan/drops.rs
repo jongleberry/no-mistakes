@@ -15,13 +15,29 @@ pub(super) struct LiveDrop {
     source_order: usize,
 }
 
-pub(super) fn live_indexes<'a>(
+pub(super) fn live_indexes<'a, 's>(
     root: &Path,
     schema: &[&'a SqlSchemaFileFacts],
     index_drops: &[LiveDrop],
     table_drops: &[LiveDrop],
     default_schema: &str,
+    resolve: &impl Fn(&LiveIndex<'_>) -> Option<super::equal::Resolved<'s>>,
 ) -> BTreeMap<String, Vec<(LiveIndex<'a>, bool)>> {
+    use no_mistakes_postgres_sql::types::{
+        SqlMigrationDefinitionEvent as Event, SqlMigrationIndexEffect as Effect,
+    };
+    // Preserve lazy replay for migrations with no table renames.
+    let renamed = schema.iter().any(|file| {
+        file.definition_events.iter().any(|event| {
+            matches!(
+                event,
+                Event::AlterIndexOwner {
+                    effect: Effect::RenameTable(_),
+                    ..
+                }
+            )
+        })
+    });
     let mut indexes = BTreeMap::<String, Vec<(LiveIndex<'a>, bool)>>::new();
     for &file in schema {
         let rel = relative_slash_path(root, &file.path);
@@ -33,19 +49,18 @@ pub(super) fn live_indexes<'a>(
             });
             // The legacy prefix check uses conservative name matching.
             // Equal-key comparisons instead verify schema-resolved drops.
-            indexes
-                // Group spellings such as items and app.items. The equal-key
-                // check verifies both the resolved schema and relation name.
-                .entry(relation_suffix_key(table_identity(index)).to_string())
-                .or_default()
-                .push((
-                    LiveIndex {
-                        rel: rel.clone(),
-                        path: &file.path,
-                        index,
-                    },
-                    dropped,
-                ));
+            let live = LiveIndex {
+                rel: rel.clone(),
+                path: &file.path,
+                index,
+            };
+            let group = renamed
+                .then(|| resolve(&live))
+                .flatten()
+                .and_then(|resolved| resolved.relation)
+                .map(|(_, table)| relation_part_key(table))
+                .unwrap_or_else(|| relation_suffix_key(table_identity(index)).to_string());
+            indexes.entry(group).or_default().push((live, dropped));
         }
     }
     indexes

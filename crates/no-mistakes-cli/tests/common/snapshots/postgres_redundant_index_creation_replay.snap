@@ -1,0 +1,177 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "identical-call": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "public.orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON public.orders (id);",
+          "target": "public.orders.orders_b"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 6,
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_code ON items (code);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-do": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "public.orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON public.orders (id);",
+          "target": "public.orders.orders_b"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 6,
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_code ON items (code);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-function": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/002.sql",
+          "line": 2,
+          "message": "public.orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON public.orders (id);",
+          "target": "public.orders.orders_b"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 4,
+          "message": "items.items_b: SQL replay cannot verify whether this index and items_a survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON items (id);",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "migrations/002.sql",
+          "line": 6,
+          "message": "items.items_code: SQL replay cannot verify whether this index and implicit index on (code) survive on the same table",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_code ON items (code);",
+          "target": "unanalyzable"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "identical-renames": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "migrations/001.sql",
+          "line": 3,
+          "message": "orders.orders_b: redundant index — its keys and included columns match orders_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX orders_b ON orders (id);",
+          "target": "orders.orders_b"
+        },
+        {
+          "file": "migrations/001.sql",
+          "line": 9,
+          "message": "archived_items.items_b: redundant index — its keys and included columns match items_a with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX items_b ON archived_items (id);",
+          "target": "archived_items.items_b"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-redundant-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

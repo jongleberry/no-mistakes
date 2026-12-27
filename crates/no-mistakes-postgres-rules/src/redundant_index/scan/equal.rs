@@ -1,8 +1,8 @@
-use super::super::redundancy::{coverage, table_identity, LiveIndex};
+use super::super::redundancy::{coverage, LiveIndex};
 use super::super::{MigrationRunner, RunnerSession, RunnerTransaction};
 use super::Comparison;
 use no_mistakes_postgres_sql::{
-    idents::{relation_suffix_key, relation_suffix_name, truncate_identifier},
+    idents::{relation_suffix_name, truncate_identifier},
     schema_state::{SchemaCoverageCategory, SchemaIndex, SchemaState},
     SqlSchemaFileFacts,
 };
@@ -124,7 +124,7 @@ pub(super) fn compare<'s>(
 }
 
 pub(super) struct Resolved<'a> {
-    relation: Option<(&'a str, &'a str)>,
+    pub(super) relation: Option<(&'a str, &'a str)>,
     proven: bool,
     pub(super) protected: bool,
 }
@@ -136,12 +136,6 @@ pub(super) fn resolve<'a>(
     candidate: &LiveIndex<'_>,
     proven: bool,
 ) -> Option<Resolved<'a>> {
-    let table = table_identity(candidate.index);
-    let schema = table
-        .strip_suffix(relation_suffix_key(table))
-        .and_then(|prefix| prefix.strip_suffix('.'))
-        .map(relation_suffix_name);
-    let name = relation_suffix_name(table);
     // A replay gap at creation differs from a proven drop or a skipped
     // IF NOT EXISTS, even if replay has no index at the original site.
     if projection
@@ -158,23 +152,24 @@ pub(super) fn resolve<'a>(
         .by_file
         .get(&candidate.rel)?
         .get(&candidate.index.source_order)?;
-    // A statement may declare several constraints or create partition copies.
+    // A rename changes the owning relation, but preserves the creation
+    // statement. Prefer the explicitly named index over partition copies.
+    let name = candidate.index.name.as_deref().map(relation_suffix_name);
     creations
         .iter()
-        .filter(|item| item.table == name && schema.as_ref().is_none_or(|s| s == &item.schema))
-        .find_map(|item| {
+        .filter(|item| {
+            name.as_ref().is_none_or(|n| n == &item.index.name) || item.index.partition_of.is_none()
+        })
+        .filter_map(|item| {
             Some(Resolved {
                 relation: Some((&item.schema, &item.table)),
                 proven: proven
                     && item.index.proven
-                    && candidate
-                        .index
-                        .name
-                        .as_deref()
-                        .is_none_or(|n| item.index.name == relation_suffix_name(n)),
+                    && name.as_ref().is_none_or(|n| item.index.name == *n),
                 protected: protected(candidate, &item.index)?,
             })
         })
+        .max_by_key(|item| item.proven)
 }
 
 fn protected(candidate: &LiveIndex<'_>, stored: &SchemaIndex) -> Option<bool> {

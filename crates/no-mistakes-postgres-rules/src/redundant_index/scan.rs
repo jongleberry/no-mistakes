@@ -48,13 +48,6 @@ pub fn evaluate_with_gaps(
     let facts: Vec<_> = facts.iter().map(|file| file.ddl_facts()).collect();
     let index_drops = named_drops(root, &facts, |file| &file.dropped_indexes);
     let table_drops = named_drops(root, &facts, |file| &file.dropped_tables);
-    let indexes = live_indexes(
-        root,
-        &facts,
-        &index_drops,
-        &table_drops,
-        &opts.default_schema,
-    );
     let mut used = BTreeSet::new();
     // Repeated definitions require a known session namespace. Equal-key
     // candidates instead have to survive the schema projection as well.
@@ -67,6 +60,14 @@ pub fn evaluate_with_gaps(
         let state = state.get_or_init(|| equal::project(root, &facts, opts.migration_runner));
         equal::resolve(state, candidate, proven)
     };
+    let indexes = live_indexes(
+        root,
+        &facts,
+        &index_drops,
+        &table_drops,
+        &opts.default_schema,
+        &resolve,
+    );
     let mut redundant = Vec::new();
     for table_indexes in indexes.values() {
         redundant.extend(scan_table(

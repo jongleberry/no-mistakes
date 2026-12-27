@@ -162,6 +162,7 @@ export interface RequireOptionsOnImportedCallTarget {
 
 export interface RequireOptionsOnImportedCallOptions {
   targets?: RequireOptionsOnImportedCallTarget[];
+  forbiddenSiblingOptions?: ForbiddenSiblingOption[];
   message?: string;
   checkedPathPatterns?: string[];
   allowedPathPatterns?: string[];

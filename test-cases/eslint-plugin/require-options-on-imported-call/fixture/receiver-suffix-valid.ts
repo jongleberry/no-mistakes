@@ -64,10 +64,10 @@ export async function nonMatchingAndUnsupported() {
   // Dynamic computed key stays unproven
   getClient()[dynamicKey].create({ model });
 
-  // Unsupported dynamic roots stay quiet (not call/await-call/this)
+  // Unsupported dynamic roots stay quiet
   new ClientClass().responses.create({ model });
   (await promiseVar).responses.create({ model });
-  (clientA || clientB).responses.create({ model });
+  (clientA || clientB).responses.create({ model, safety_identifier: userId });
 
   // Defaulted and reassigned destructures are not followed
   const { create: defaulted = fallback } = getClient().responses;

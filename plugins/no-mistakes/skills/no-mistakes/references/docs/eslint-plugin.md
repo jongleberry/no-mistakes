@@ -122,18 +122,20 @@ whatever it is bound to). Receiver-shaped
 targets set `calleeNamePatterns` and `receiverPatterns: string[]` (`*` is one
 dotted segment, `**` is any prefix; a `**` glob with a named suffix such as
 `**.responses` also matches when rooted at a call result, an awaited call,
-`this`, or a property of one of them). A pattern that starts with `/` is a
+`this`, a computed lookup, a logical expression, or a conditional expression). A pattern that starts with `/` is a
 wrapped regex
 and cannot contain an unescaped `/` (`/^@acme\/http$/` is valid;
 `/^@acme/http$/` and `/abs/**` are rejected). Optional
 `propertyMatch?: "any" | "all"` defaults to `"any"`. Optional
 `forbiddenSiblingOptions` forbids a sibling option when another sibling (optionally
 under a nested `objectPath`) has an exact literal `whenValue` (`string | number |
-boolean | null`). Optional per-target
+boolean | null`). Set `forbiddenSiblingOptions` at the top level to check every
+object literal in scope, including conditional values and conditional object
+spreads, independently of call targets. Optional per-target
 `message` or top-level `message` replaces the report text.
 `checkedPathPatterns?: string[]` limits files (empty checks every
 file) and `allowedPathPatterns?: string[]` skips matches. Empty `targets`
-disables the rule. A required property whose statically visible value is
+disables call checks. A required property whose statically visible value is
 definitely `undefined` does not count. A later spread does not erase an
 earlier explicit key.
 

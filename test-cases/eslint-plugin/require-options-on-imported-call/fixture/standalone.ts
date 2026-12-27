@@ -1,0 +1,21 @@
+const settings = { mode: "quiet", delay: 2 };
+const other = { mode: flag ? "quiet" : "normal", ...(flag ? { delay } : {}) };
+getStore().items.add({});
+stores[i].items.add({});
+(primary || backup).items.add({});
+(flag ? primary : backup).items.add({});
+const wrapped = { settings: { mode: "quiet", ...(flag && { delay }) } };
+
+// Clean twins
+getStore().items.add({ token: "ok" });
+stores[i].items.add({ token: "ok" });
+(primary || backup).items.add({ token: "ok" });
+stores[i].other.add({});
+stores[i][key].add({});
+stores[i].items[key]({});
+const outer = { delay, settings: { mode: "quiet" } };
+const split = { ...(flag ? { mode: "quiet" } : { delay }) };
+const overridden = { mode: "quiet", ...(flag ? { delay } : {}), delay: undefined };
+const unknown = { mode: "quiet", delay, ...extra };
+// no-mistakes-disable-next-line require-options-on-imported-call
+const ignored = { mode: "quiet", delay };

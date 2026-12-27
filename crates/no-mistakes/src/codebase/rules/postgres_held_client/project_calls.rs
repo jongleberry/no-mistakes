@@ -101,6 +101,8 @@ pub(super) fn project_call_sites(
         }
         call_sites.push(projected);
     }
+    // Retain only the projected rows through the shared rule pass.
+    call_sites.shrink_to_fit();
     call_sites
 }
 

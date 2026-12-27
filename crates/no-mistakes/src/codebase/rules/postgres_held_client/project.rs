@@ -18,6 +18,8 @@ use no_mistakes_postgres_rules::held_client::model::{
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
 
+mod demand;
+
 pub(in crate::codebase::rules) struct ProjectedGraph {
     pub(in crate::codebase::rules) project: ProjectProjection,
     path_to_id: FxHashMap<PathBuf, FileId>,
@@ -29,7 +31,12 @@ impl ProjectedGraph {
     }
 }
 
-pub(in crate::codebase::rules) fn project_graph(root: &Path, graph: &DepGraph, facts: &CheckFactMap) -> ProjectedGraph {
+pub(in crate::codebase::rules) fn project_graph(
+    root: &Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    graph: &DepGraph,
+    facts: &CheckFactMap,
+) -> ProjectedGraph {
     let mut paths: Vec<PathBuf> = facts
         .graph_file_universe()
         .iter()
@@ -42,9 +49,14 @@ pub(in crate::codebase::rules) fn project_graph(root: &Path, graph: &DepGraph, f
         .enumerate()
         .map(|(idx, path)| (path.clone(), FileId(idx as u32)))
         .collect();
+    let calls = demand::call_files(root, config, &paths, &path_to_id, graph);
     let files: Vec<FileProjection> = paths
         .par_iter()
-        .map(|path| project_file(root, path, graph, facts, &path_to_id))
+        .enumerate()
+        .map(|(i, path)| {
+            let needed = calls.as_ref().is_none_or(|files| files[i]);
+            project_file(root, path, graph, facts, &path_to_id, needed)
+        })
         .collect();
     ProjectedGraph {
         project: ProjectProjection { files },
@@ -58,6 +70,7 @@ fn project_file(
     graph: &DepGraph,
     facts: &CheckFactMap,
     path_to_id: &FxHashMap<PathBuf, FileId>,
+    needs_calls: bool,
 ) -> FileProjection {
     let rel = relative_slash_path(root, file);
     let Some(tf) = facts
@@ -150,8 +163,12 @@ fn project_file(
     }
 
     let class_fields = project_class_fields(flow, &construct_sites, &resolve_spec);
-    let mut call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
-    apply_field_calls(flow, &mut call_sites);
+    // Keep the full module inventory for configured package and export lookup.
+    let mut call_sites = Vec::new();
+    if needs_calls {
+        call_sites = project_call_sites(file, sites, flow, graph, path_to_id, facts);
+        apply_field_calls(flow, &mut call_sites);
+    }
 
     FileProjection {
         path: rel,

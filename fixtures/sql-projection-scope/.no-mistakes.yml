@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-held-client-imported-calls
+    scope: repository
+    include: [service.ts]
+    options:
+      transactionHelpers:
+        - { module: shared.ts, export: run, poolArgument: 0, callbackArgument: 1 }
+  - rule: postgres-explain-write-rollback
+    scope: repository
+    options:
+      include: [explain.ts]
+      importSpecifier: pg
+      transactionFactories:
+        - { module: pg, export: begin, rollbackOnDispose: true }

@@ -50,7 +50,7 @@ pub(in crate::codebase::rules) fn diagnostics_with_graph(
     projection: &OnceLock<ProjectedGraph>,
 ) -> Result<AnalysisDiagnostics> {
     let projected =
-        projection.get_or_init(|| project_graph(&normalize_path(root), graph, facts));
+        projection.get_or_init(|| project_graph(&normalize_path(root), config, graph, facts));
     super::diagnostics(
         root,
         config,

@@ -141,3 +141,10 @@ method on a value of an unwritten type, or a path that leads to no file.
 `file` is the possible user and `candidates` the declaring file. No edge is
 drawn: check the file before treating it as unaffected. `tests impact` follows
 it, and `dead-exports` and `call-sites` count it.
+
+### PHP class references
+
+Use `dependents src/Feeds/OrderMap.php --relationship php --format json` to
+inspect `php-ref` alongside `php-use`. A class can refer to a neighbor in
+its namespace without a file-level import. Fully qualified names and names
+under a namespace alias also resolve to the declaring file.

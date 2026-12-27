@@ -420,3 +420,21 @@ fn ignored_changed_python_tests_include_their_helpers() {
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
 }
+
+#[test]
+fn php_references_follow_namespace_and_aliases() {
+    let root = fixture("issue-9924");
+    let feeds = "src/Feeds";
+    for name in ["Contract", "Helper", "Failure", "Input", "Output", "Check", "Factory"] {
+        let file = format!("{feeds}/{name}.php");
+        let output = query(&root, DEFAULT, &["dependents", &file, "--format", "json"]);
+        let result: Value = serde_json::from_str(&output).unwrap();
+        assert!(result["files"].as_array().unwrap().iter().any(|row|
+            row["path"] == "src/Feeds/Consumer.php" && row["via"].as_array().unwrap().iter().any(|kind| kind == "php-ref")
+        ), "{file}: {result}");
+    }
+    assert_eq!(paths(&root, DEFAULT, "dependents", "src/Feeds/BaseFeed.php"),
+        ["composer.json", "src/Feeds/OrderFeed.php"]);
+    assert_eq!(paths(&root, DEFAULT, "dependents", "src/Feeds/OrderMap.php"),
+        ["composer.json", "src/Feeds/OrderFeed.php", "src/Other/Partial.php", "src/Other/Report.php"]);
+}

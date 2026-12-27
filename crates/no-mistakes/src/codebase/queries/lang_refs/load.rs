@@ -130,7 +130,7 @@ fn lang_view(corpus: &Corpus, abs_file: &Path, kind: Frontend) -> Result<View> {
             EdgeKind::RubyRequire,
             EdgeKind::RubyReference,
         ),
-        Frontend::Php => (|facts| &facts.php, EdgeKind::PhpUse, EdgeKind::PhpUse),
+        Frontend::Php => (|facts| &facts.php, EdgeKind::PhpUse, EdgeKind::PhpReference),
         Frontend::Java => (
             |facts| &facts.java,
             EdgeKind::JavaImport,

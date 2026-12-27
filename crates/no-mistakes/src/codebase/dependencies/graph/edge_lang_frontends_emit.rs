@@ -14,9 +14,6 @@ fn emit_lang_edges(
             EdgeKind::KotlinReference => {
                 emit_kotlin_function_edges(facts, symbols, edges, interner);
             }
-            EdgeKind::PhpUse => {
-                emit_parsed_subject_edges(facts, symbols, ref_kind, edges, interner);
-            }
             EdgeKind::JavaReference => {
                 emit_java_qualified_subject_edges(facts, symbols, edges, interner);
             }
@@ -34,8 +31,7 @@ fn emit_lang_edges(
     };
     for (source, file) in facts.files.values().enumerate() {
         for import in &file.imports {
-            let modules = imported_modules(facts, file, import, import_kind).into_iter();
-            for targets in modules.filter_map(|module| facts.files_by_module.get(module)) {
+            for targets in imported_modules(facts, file, import, import_kind).into_iter().filter_map(|module| facts.files_by_module.get(module)) {
                 let scoped: std::collections::BTreeSet<_> = targets
                     .iter()
                     .filter(|target| {

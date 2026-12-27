@@ -162,10 +162,7 @@ fn merge_language_frontend_edges(
     if let Some(options) = inputs.config_options.filter(|_| inputs.plan.correspondence_frontends && inputs.plan.tests) {
         let config = lang_config_from_options(options);
         let facts = session.lang_frontend_facts(inputs.root, &files, &config, sources);
-        // PHP uses the same edge kind for imports and parsed references.
-        // Keep the distinction even when both resolve to the same pair.
         for (language, import, reference) in [
-            (&facts.php, EdgeKind::PhpUse, EdgeKind::PhpUse),
             (&facts.java, EdgeKind::JavaImport, EdgeKind::JavaReference),
             (&facts.kotlin, EdgeKind::KotlinImport, EdgeKind::KotlinReference),
         ] {

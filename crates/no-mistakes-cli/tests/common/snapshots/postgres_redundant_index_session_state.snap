@@ -299,6 +299,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "migrations/0004.sql",
+          "line": 2,
+          "message": "audit.audit_tracked_idx: redundant index — its keys and included columns match audit_qualified_idx with the same predicate; drop it",
+          "rule": "postgres-redundant-index",
+          "sourceLine": "CREATE INDEX audit_tracked_idx ON audit (id);",
+          "target": "audit.audit_tracked_idx"
+        },
+        {
           "file": "migrations/0005.sql",
           "line": 2,
           "message": "index \"public\".\"audit_qualified_idx\" was already created in migrations/0003.sql. Remove the repeated definition or document why the replacement is intentional.",

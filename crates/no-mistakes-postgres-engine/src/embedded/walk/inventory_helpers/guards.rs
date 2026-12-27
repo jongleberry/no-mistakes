@@ -9,13 +9,19 @@ use oxc_ast::ast::{
 };
 
 impl InventoryHelper {
-    pub(super) fn prove_guard(params: &FormalParameters<'_>, body: &BodySource<'_, '_>) -> bool {
+    pub(super) fn prove_guard(
+        params: &FormalParameters<'_>,
+        body: &BodySource<'_, '_>,
+        names: &super::SqlNames,
+    ) -> bool {
         params.rest.is_none()
             && params.items.iter().all(|p| {
                 matches!(p.pattern, BindingPattern::BindingIdentifier(_)) && p.initializer.is_none()
             })
             && match body {
-                BodySource::Block(stmts) => !stmts.is_empty() && stmts.iter().all(guard_statement),
+                BodySource::Block(stmts) => {
+                    !stmts.is_empty() && stmts.iter().all(|stmt| guard_statement(stmt, names))
+                }
                 BodySource::Expression(expr) => boolean_result(expr),
             }
     }
@@ -31,18 +37,26 @@ impl InventoryHelpers {
     }
 }
 
-fn guard_statement(stmt: &Statement<'_>) -> bool {
+fn guard_statement(stmt: &Statement<'_>, names: &super::SqlNames) -> bool {
     match stmt {
-        Statement::BlockStatement(block) => block.body.iter().all(guard_statement),
+        Statement::BlockStatement(block) => {
+            block.body.iter().all(|stmt| guard_statement(stmt, names))
+        }
         Statement::IfStatement(branch) => {
             test(&branch.test)
-                && guard_statement(&branch.consequent)
-                && branch.alternate.as_ref().is_none_or(guard_statement)
+                && guard_statement(&branch.consequent, names)
+                && branch
+                    .alternate
+                    .as_ref()
+                    .is_none_or(|stmt| guard_statement(stmt, names))
         }
         Statement::ReturnStatement(ret) => ret.argument.as_ref().is_none_or(boolean_result),
         Statement::ThrowStatement(thrown) => match unwrap_ts_wrappers(&thrown.argument) {
             Expression::NewExpression(error) => {
-                matches!(error.callee, Expression::Identifier(_))
+                matches!(&error.callee, Expression::Identifier(id)
+                    if matches!(id.name.as_str(), "Error" | "TypeError" | "RangeError" | "ReferenceError" | "SyntaxError" | "URIError" | "EvalError")
+                        && !names.imports.contains(id.name.as_str())
+                        && !names.summaries.contains_key(id.name.as_str()))
                     && error.arguments.iter().all(|arg| {
                         matches!(arg.as_expression(), Some(Expression::StringLiteral(_)))
                     })

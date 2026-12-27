@@ -5,7 +5,7 @@
 Functions with high McCabe cyclomatic complexity hide control-flow branches, make
 unit testing expensive, and increase agent edit mistakes. Enable `complexity`
 when you want deterministic, AST-based per-function complexity limits across
-TypeScript/JavaScript, Rust, C#, Swift, PHP, Ruby, Go and Python with folder-level caps and a committed baseline
+TypeScript/JavaScript, Rust, C#, Swift, PHP, Ruby, Java, Kotlin, Go and Python with folder-level caps and a committed baseline
 ratchet for legacy hotspots.
 
 TS/JS files are walked from the shared `oxc` AST already parsed during the
@@ -77,6 +77,17 @@ not inflate the outer function):
   - try operator (`?`)
   - logical short-circuit operators (`&&`, `||`)
   - free `fn`, `impl` methods, trait default methods, nested `fn`, and closures (each counted separately; nested symbols are qualified with `::` by enclosing scope in both TS/JS and Rust)
+
+Java counts methods and constructors that have bodies, including compact record
+constructors. Lambdas have separate scores. Each `if`, ternary expression, loop,
+`catch`, `&&`, `||`, switch guard and non-default `case` label adds one. A label
+listing several constants counts once. Abstract signatures add no score.
+
+Kotlin counts functions with block or expression bodies, lambdas, anonymous
+functions, initializer blocks, secondary constructors and implemented accessors
+separately. Each `if`, loop, `catch`, `&&`, `||`, Elvis operator (`?:`) and
+non-`else` entry in a `when` adds one. Several conditions sharing an entry count
+once. Declaration-only signatures add no score.
 
 Files that fail to read or parse emit an `unanalyzable` diagnostic routed
 through `options.unanalyzable` (`report`, `advise`, or `ignore`) without

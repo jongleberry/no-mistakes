@@ -148,6 +148,14 @@ impl Branch {
 }
 
 impl<'a> Reader<'a> {
+    fn record_return(&mut self) {
+        if self.scopes.last().is_some_and(|scope| scope.executing) {
+            let exit = Branch::save(self);
+            let scope = self.scopes.last_mut().expect("function scope");
+            scope.returns.push(exit);
+        }
+    }
+
     fn conditional(&mut self, stmt: &'a ruff_python_ast::StmtIf) {
         let first = (Some(&*stmt.test), stmt.body.as_slice());
         let clauses = stmt

@@ -6,7 +6,7 @@ mod flags_scan;
 mod mounts;
 mod shell_operand;
 use flags_scan::scan_flags;
-pub(super) use shell_operand::opaque_shell_operand;
+use shell_operand::opaque_shell_operand;
 
 #[derive(Debug)]
 pub(super) struct WorkspaceHit {
@@ -146,7 +146,8 @@ fn command_hits(words: &[Word], custom_working_dir: bool) -> (Vec<WorkspaceHit>,
     }
     if let Some(operand) = wrappers::shell_operand(words, index) {
         let base = operand.line.saturating_sub(1);
-        let nested = workspace_hits(&operand.text, custom_working_dir || changed_dir)
+        let script = wrappers::script(words, index, operand);
+        let nested = workspace_hits(&script, custom_working_dir || changed_dir)
             .into_iter()
             .map(|mut hit| {
                 hit.line += base;

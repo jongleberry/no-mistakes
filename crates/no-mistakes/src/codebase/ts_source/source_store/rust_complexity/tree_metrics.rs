@@ -1,3 +1,5 @@
+mod java;
+mod kotlin;
 mod php;
 mod ruby;
 use super::{native, FunctionComplexity, Path, SourceStore};
@@ -25,12 +27,19 @@ pub(super) fn collect(
     if generated(root, source) {
         return Ok(native::Projections::default());
     }
-    if root.has_error() {
+    if root.has_error()
+        && !(matches!(
+            path.extension().and_then(|ext| ext.to_str()),
+            Some("kt" | "kts")
+        ) && kotlin::only_missing_final_separator(root))
+    {
         return Err("failed to parse source: syntax error".into());
     }
     let event = match path.extension().and_then(|ext| ext.to_str()) {
         Some("php") => php::event,
         Some("rb") => ruby::event,
+        Some("java") => java::event,
+        Some("kt" | "kts") => kotlin::event,
         _ => event,
     };
     let mut scope = Vec::<String>::new();
@@ -51,7 +60,13 @@ pub(super) fn collect(
         match event(node, source) {
             Event::Skip => continue,
             Event::Namespace(prefix) => namespace = prefix,
-            Event::Enter(name) => scope.push(name),
+            Event::Enter(name) => {
+                scope.push(name);
+                // Ruby class bodies and superclass expressions execute immediately.
+                if !file.ends_with(".rb") {
+                    owner = None;
+                }
+            }
             Event::Callable(name) => {
                 scope.push(name);
                 owner = Some(functions.len());

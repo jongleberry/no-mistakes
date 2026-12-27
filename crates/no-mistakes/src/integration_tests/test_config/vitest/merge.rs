@@ -37,7 +37,14 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         Some(Extends::Unknown { .. }) => RuntimeAliases::Unknown,
         _ => local,
     };
+    let mut modules = if matches!(project.extends, Some(Extends::True)) {
+        root.modules.clone()
+    } else {
+        Default::default()
+    };
+    modules.extend(project.modules);
     Options {
+        modules,
         test_aliases: inherit(project.test_aliases, &root.test_aliases),
         aliases: inherit(project.aliases, &root.aliases),
         hidden_fields: root.hidden_fields || project.hidden_fields,

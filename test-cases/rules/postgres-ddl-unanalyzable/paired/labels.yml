@@ -1,0 +1,26 @@
+unanalyzable: advise
+rules:
+  - rule: postgres-bounded-statements
+    name: reader
+    message: Review reads
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, failures.sql]
+      executorNames: []
+      schemaCatalogPath: schema.json
+  - rule: postgres-explicit-columns
+    message: Check columns
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, failures.sql]
+      executorNames: []
+      schemaCatalogPath: schema.json
+      maxColumns: 0
+  - rule: postgres-explicit-columns
+    message: Check columns
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, failures.sql]
+      executorNames: []
+      schemaCatalogPath: schema.json
+      maxColumns: 1

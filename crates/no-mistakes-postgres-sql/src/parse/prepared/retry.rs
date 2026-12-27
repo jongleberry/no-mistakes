@@ -18,7 +18,7 @@ impl PreparedSql<'_> {
     /// so downstream recovery sees the same program as the strict parser.
     pub fn retry_statements(&mut self, translate: fn(&str) -> Option<PreparedSql<'_>>) -> bool {
         let source = self.normalized();
-        if !source.contains('%') || !self.tokens_preserve_source_positions() {
+        if !source.contains('%') {
             return false;
         }
         let lines = SourceLines::new(source);

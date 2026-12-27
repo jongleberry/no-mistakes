@@ -154,18 +154,7 @@ impl Machine<'_> {
     fn key(&self, expr: &Expr) -> Option<String> {
         Some(match expr {
             Expr::Ident(name) if self.params.contains(name) => name.clone(),
-            // Length-prefix each side so `row['account.active']` and
-            // `row.account.active` do not share a decision.
-            Expr::Member(object, property) => {
-                let object = self.key(object)?;
-                format!(
-                    ".{}.{}.{}.{}",
-                    object.len(),
-                    object,
-                    property.len(),
-                    property
-                )
-            }
+            Expr::Member(object, property) => member_key(&self.key(object)?, property),
             Expr::Lit(text) => format!("'{}'", text.sql),
             Expr::Bool(value) => value.to_string(),
             Expr::Null => "null".into(),
@@ -181,4 +170,10 @@ impl Machine<'_> {
             _ => return None,
         })
     }
+}
+
+/// Length-prefix each side so `row['account.active']` and
+/// `row.account.active` do not share a decision.
+pub(super) fn member_key(object: &str, property: &str) -> String {
+    format!(".{}.{object}.{}.{property}", object.len(), property.len())
 }

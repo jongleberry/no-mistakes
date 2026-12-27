@@ -41,7 +41,7 @@ fn github_actions_pr_diff_range_json_matches_snapshot() {
 
 #[test]
 fn github_actions_pr_diff_range_consistent_pairs_json_matches_snapshot() {
-    let cases: Vec<_> = [
+    let mut cases: Vec<_> = [
         ("advise", "consistent-pairs.yml"),
         ("report", "consistent-pairs-report.yml"),
         ("ignore", "consistent-pairs-ignore.yml"),
@@ -55,6 +55,12 @@ fn github_actions_pr_diff_range_consistent_pairs_json_matches_snapshot() {
         )
     })
     .collect();
+    let saved = rules_path(RULE, "fixture", "saved-command");
+    cases.push((
+        "saved_command",
+        saved.clone(),
+        saved.join(".no-mistakes.yml"),
+    ));
     assert_saved_fixture("github_actions_pr_diff_range_consistent_pairs", &cases);
 
     let root = rules_path(RULE, "fixture", "consistent-pairs");

@@ -10,6 +10,8 @@ use names::Names;
 mod http;
 #[path = "python_names.rs"]
 mod names;
+#[path = "python_reads.rs"]
+mod reads;
 #[path = "python_roots.rs"]
 mod roots;
 
@@ -48,6 +50,10 @@ pub(crate) fn collect_python_facts(
             file.imports.extend(parsed.plugins.iter().cloned());
             names.extend(parsed.plugins.iter().cloned());
             fixtures.insert(path.to_owned(), parsed);
+        }
+        if let Some(tree) = tree.as_deref() {
+            (file.runtime_files, file.runtime_links) =
+                reads::extract(path, tree, sources.inventory());
         }
         if let Some(scope) = scope {
             bindings.insert(path.to_owned(), scope);

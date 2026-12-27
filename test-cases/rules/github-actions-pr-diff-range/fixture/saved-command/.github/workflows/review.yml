@@ -1,0 +1,33 @@
+name: Revision report
+on: pull_request
+jobs:
+  report:
+    runs-on: ubuntu-latest
+    env:
+      BASE: ${{ github.event.pull_request.base.sha }}
+      HEAD: ${{ github.event.pull_request.head.sha }}
+    steps:
+      - run: |
+          echo "Ran with --base $BASE --head $HEAD" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo git diff "$BASE..$HEAD" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: |
+          echo "args=affected --base=$BASE --head=$HEAD" >> "$GITHUB_OUTPUT"
+      - run: |
+          usage() { echo "Usage: affected --base SHA --head SHA"; }
+          usage
+      - run: |
+          echo 'affected --base A --head B' > run.sh
+          bash < run.sh
+      - run: |
+          echo 'affected --base A --head B' | tee check.sh
+          bash -c "$( <check.sh )"
+      - run: |
+          echo git diff ${{ github.event.pull_request.base.sha }}..${{ github.event.pull_request.head.sha }} | tee -a "${GITHUB_STEP_SUMMARY}"
+          echo "Done" | tee -a "${GITHUB_STEP_SUMMARY}"
+      - run: |
+          echo "Ran with --base $BASE --head $HEAD" | tee /dev/null /dev/stdout /dev/stderr
+          echo "Done" | tee /dev/null /dev/stdout /dev/stderr
+      - run: |
+          echo affected --base ${{ github.event.pull_request.base.sha }} --head ${{ github.sha }} > example.txt
+          wc -c < example.txt
+          rm example.txt

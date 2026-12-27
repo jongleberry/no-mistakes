@@ -98,7 +98,8 @@ pub fn diff(args: &ChangesDiffArgs) -> Result<ChangesReport> {
         Err(error) => return Err(error),
     };
     // The head configuration governs both trees, with globs relative to each root.
-    base.sources.configure_reads(&base.root, &config.filesystem)?;
+    base.sources
+        .configure_reads(&base.root, &config.filesystem)?;
     let rules = Rules::compile(&config.changes)?;
     let paths: BTreeSet<_> = base.paths.keys().chain(head.paths.keys()).collect();
     let mut report = ReportBuilder::new(config.changes.categories.keys(), reasons);

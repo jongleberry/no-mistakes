@@ -1,5 +1,5 @@
 use crate::extract_helpers::JobFrame;
-use crate::extract_model::FileFacts;
+use crate::extract_model::FileData;
 use no_mistakes_ts_facts::fx::{FxHashMap, FxHashSet};
 use oxc_ast::ast::{
     ArrowFunctionExpression, AssignmentExpression, BinaryExpression, BlockStatement,
@@ -31,7 +31,7 @@ mod worker_sites;
 pub(super) struct QueueVisitor<'a> {
     pub path: &'a Path,
     pub source: &'a str,
-    pub facts: FileFacts,
+    pub facts: FileData,
     pub const_strings: HashMap<String, String>,
     pub job_id_consts: FxHashMap<SymbolId, String>,
     pub job_id_flows: FxHashSet<SymbolId>,

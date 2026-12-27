@@ -1,7 +1,6 @@
-use super::super::extract_model::{FileFacts, JobOptionEvidence, JobOptionSpread};
-use super::super::object_bindings::ObjectBindings;
-use super::retention_read;
-use super::traversal::DeclarationTraversal;
+use super::{retention_read, traversal::DeclarationTraversal};
+use crate::extract_model::{FileData, JobOptionEvidence, JobOptionSpread};
+use crate::object_bindings::ObjectBindings;
 use no_mistakes_ts_facts::fx::FxHashMap;
 use oxc_ast::ast::{Expression, ObjectExpression, ObjectPropertyKind};
 
@@ -105,17 +104,14 @@ pub(super) fn read_member_with(
     evidence
 }
 
-pub(crate) fn finish(facts: &mut FileFacts, bindings: &ObjectBindings<'_>) {
+pub(crate) fn finish(facts: &mut FileData, bindings: &ObjectBindings<'_>) {
     let mut resolver = SpreadResolver {
         bindings,
         objects: FxHashMap::default(),
         members: FxHashMap::default(),
         traversal: DeclarationTraversal::default(),
     };
-    let wrappers = facts
-        .enqueue_wrappers
-        .iter_mut()
-        .map(|wrapper| &mut wrapper.options);
+    let wrappers = facts.enqueue_wrappers.iter_mut().map(|w| &mut w.options);
     for site in facts.job_option_sites.iter_mut().chain(wrappers) {
         if site.evidence.member.take().is_some() {
             resolver.fold_members(&mut site.evidence);
@@ -132,7 +128,7 @@ struct SpreadResolver<'binding, 'ast> {
     traversal: DeclarationTraversal,
 }
 
-impl SpreadResolver<'_, '_> {
+impl<'ast> SpreadResolver<'_, 'ast> {
     fn fold_keys(&mut self, evidence: &mut JobOptionEvidence) {
         for spread in std::mem::take(&mut evidence.spreads) {
             let resolved = self.option_keys(&spread);
@@ -193,9 +189,6 @@ impl SpreadResolver<'_, '_> {
         }
         member
     }
-}
-
-impl<'ast> SpreadResolver<'_, 'ast> {
     fn value(&self, spread: &JobOptionSpread) -> Option<(u32, &'ast Expression<'ast>)> {
         let binding = self.bindings.lookup(&spread.name, spread.at)?;
         Some((binding.resolve_at, binding.value()?))

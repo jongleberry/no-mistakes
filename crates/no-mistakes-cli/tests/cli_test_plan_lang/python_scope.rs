@@ -162,11 +162,42 @@ fn python_case_helpers_and_inherited_methods() {
         ]);
         assert_eq!(commands, format!("pytest {file}\n"));
     }
-    for file in ["tests/base.py", "tests/test_setup.py", "tests/fakes.py", "tests/empty.py", "tests/empty_absolute.py", "tests/regular.py", "tests/qualified.py"] {
+    for file in ["tests/base.py", "tests/test_setup.py", "tests/test_setup_chain.py", "tests/fakes.py", "tests/empty.py", "tests/empty_absolute.py", "tests/regular.py", "tests/qualified.py"] {
         let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
             "tests", "targets", "python", file, "--format", "json",
         ])).unwrap();
         assert_eq!(report["tests"], json!([]));
         assert_eq!(report["warnings"][0]["type"], "unmatched-test");
     }
+}
+
+#[test]
+fn python_inheritance_skips_only_proven_empty_chains() {
+    let root = fixture("python-inheritance");
+    let commands = super::query(&root, DEFAULT, &[
+        "tests", "plan", "python",
+        "--changed-file", "tests/test_local_empty.py",
+        "--changed-file", "tests/child_outer.py",
+        "--format", "commands",
+    ]);
+    assert_eq!(commands, concat!(
+        "pytest tests/child_outer.py\n",
+        "pytest tests/test_local_generated.py\n",
+        "pytest tests/test_local_method.py\n",
+        "pytest tests/test_local_mutated.py\n",
+        "pytest tests/test_local_rebound.py\n",
+        "pytest tests/test_local_run.py\n",
+    ));
+}
+
+#[test]
+fn python_inheritance_preserves_unnamed_setup_helpers() {
+    let root = fixture("python-setup-chains");
+    let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+        "tests", "targets", "python",
+        "tests/base.py", "tests/setup.py", "tests/classmethod_setup.py", "tests/utilities.py",
+        "tests/named_child.py", "--format", "json",
+    ])).unwrap();
+    assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["tests"][0]["testFile"], "tests/named_child.py");
 }

@@ -1,4 +1,4 @@
-fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Result<()> {
+fn print_route_diagnostics(report: &ProjectReport, files: &[String]) {
     let filters: std::collections::HashSet<_> = files.iter().map(String::as_str).collect();
     for diagnostic in &report.diagnostics {
         if filters.is_empty() || filters.contains(diagnostic.file.as_str()) {
@@ -8,6 +8,10 @@ fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Res
             );
         }
     }
+}
+
+fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Result<()> {
+    print_route_diagnostics(report, files);
     let routes = report.routes_named(files);
     match format {
         Format::Json => print_json(&routes),

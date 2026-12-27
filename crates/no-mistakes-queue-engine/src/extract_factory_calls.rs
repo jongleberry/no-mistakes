@@ -17,6 +17,17 @@ pub(crate) fn note_factory_call<'a>(visitor: &mut QueueVisitor<'a>, call: &CallE
     match call.callee.get_inner_expression() {
         Expression::Identifier(id) => {
             let local = id.name.as_str();
+            if visitor.enqueue_factories.contains_key(local)
+                || visitor.worker_factories.contains_key(local)
+            {
+                visitor
+                    .facts
+                    .forwarding
+                    .uses
+                    .entry(local.to_owned())
+                    .or_default()
+                    .calls += 1;
+            }
             if let Some(&(queue_index, job_index, options)) = visitor.enqueue_factories.get(local) {
                 enqueue::note_enqueue(visitor, call, queue_index, job_index, options);
             }

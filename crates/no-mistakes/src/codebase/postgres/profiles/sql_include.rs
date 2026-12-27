@@ -170,11 +170,31 @@ pub(in crate::codebase::postgres) fn has_query_input(
     if !profile.selects_executors() && options.trusted_sql_tags.is_empty() {
         return Ok(false);
     }
-    let non_ts = super::non_ts_effort(config, rule)?
-        && (super::scans::supports_non_ts(id)
-            || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(id, &profile));
+    let non_ts = super::reads_non_ts(config, rule, &profile)?;
     Ok(selected.iter().any(|path| {
         (is_indexable(path) || (non_ts && postgres::supports_non_ts_sql(path, &profile)))
             && filter.includes(&relative_slash_path(root, path))
     }))
+}
+
+/// SQL outside an executor glob cannot establish that the glob is useful.
+pub(crate) fn source_matcher(
+    config: &NoMistakesConfig,
+    rule: &RuleDef,
+) -> Result<impl Fn(&Path, &str) -> bool> {
+    use crate::codebase::{dependencies::extract::is_indexable, postgres};
+    let profile = super::embedded_profile_for_rule(rule)?;
+    let non_ts = super::reads_non_ts(config, rule, &profile)?;
+    let sql = SqlOptions::for_rule(rule)?
+        .map(|options| postgres::compile_sql_include(&options.sql_include))
+        .transpose()?;
+    let writes = rule.rule == "postgres-no-generated-column-writes";
+    Ok(move |path: &Path, relative: &str| {
+        is_indexable(path)
+            || (non_ts && postgres::supports_non_ts_sql(path, &profile))
+            || (writes && path.extension().is_some_and(|ext| ext == "sql"))
+            || sql
+                .as_ref()
+                .is_some_and(|globs| postgres::matches_sql_include_relative(path, relative, globs))
+    })
 }

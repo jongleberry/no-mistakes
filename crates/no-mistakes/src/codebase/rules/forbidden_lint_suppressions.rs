@@ -66,7 +66,7 @@ pub(crate) mod attribute_paths;
 
 // Candidate paths are shared across applications. An explicit include in
 // one application must not reopen a skipped directory for an implicit scope.
-fn application_files(
+pub(super) fn application_files(
     root: &Path,
     config: &NoMistakesConfig,
     rule: &crate::config::v2::schema::RuleDef,

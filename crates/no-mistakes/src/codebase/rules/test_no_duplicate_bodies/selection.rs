@@ -34,7 +34,7 @@ impl ApplicationSelection {
     }
 }
 
-pub(super) fn is_duplicate_body_source(path: &Path) -> bool {
+pub(in crate::codebase::rules) fn is_duplicate_body_source(path: &Path) -> bool {
     super::super::complexity::is_ts_source(path)
         || no_mistakes_rules_testing::test_no_duplicate_bodies::native::is_native_test_source(path)
 }
@@ -103,7 +103,7 @@ impl TestBodySelection {
         }))
     }
 
-    pub(super) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
+    pub(in crate::codebase::rules) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
         self.applications
             .iter()
             .find(|application| application.matches(rule))

@@ -52,11 +52,7 @@ pub(super) fn configured_embedded_sql_scans(
                 if annotation_seed {
                     annotation_profiles.push(profile.clone());
                 }
-                let reads_non_ts = super::non_ts_effort(config, rule)?
-                    && (scans::supports_non_ts(rule_id)
-                        || no_mistakes_postgres_engine::profiles::admits_sqlx_rule(
-                            rule_id, &profile,
-                        ));
+                let reads_non_ts = super::reads_non_ts(config, rule, &profile)?;
                 scans::record(
                     &mut grouped,
                     profile,

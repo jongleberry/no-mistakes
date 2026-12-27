@@ -16,6 +16,8 @@ pub fn run_filesystem_rules_check_with_facts(
     facts: Option<&no_mistakes::codebase::check_facts::CheckFactMap>,
     defer_suppression: bool,
 ) -> Result<CheckTask<Vec<RuleFinding>>> {
+    let analysis_warnings =
+        rules::analysis_policy::source_warnings(root, config, files, prepared.snapshot, facts)?;
     let (findings, duration) = no_mistakes::diagnostics::measure_if_enabled(
         "analysis.filesystem_rules",
         no_mistakes::diagnostics::TimingKind::Parallel,
@@ -46,7 +48,7 @@ pub fn run_filesystem_rules_check_with_facts(
         react_suppression_targets: Vec::new(),
         suppression_sources: Vec::new(),
         advisories: diagnostics.advisories,
-        analysis_warnings: Vec::new(),
+        analysis_warnings,
         warning: None,
         duration,
     })

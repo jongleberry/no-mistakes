@@ -10,6 +10,7 @@ pub(crate) enum Want<'a> {
     Property(&'a str),
     StableString,
     StableName,
+    JobName,
     Queue,
     Either,
     Definition,
@@ -183,7 +184,7 @@ fn binding_queue_name(file: &FileFacts, binding: &str, want: Want<'_>) -> Option
         Want::Queue | Want::Either | Want::Definition | Want::StableName => {
             file.queue_bindings.get(binding).cloned()
         }
-        Want::Property(_) | Want::StableString => None,
+        Want::Property(_) | Want::StableString | Want::JobName => None,
     }
 }
 

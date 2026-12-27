@@ -75,13 +75,16 @@ A worker factory records the processor. The active job is a parameter named `job
 the processor's first parameter, including `switch (task.name)` and
 `async ({ name, id }) =>`. A nested callback is a job only when one of its
 parameters is named `job`. Local named processor functions can be declared
-before the worker registration. Worker job names come from literal or
-imported-string job-name equality or inequality comparisons and `switch` labels
-on that job name; renamed imports and barrel re-exports resolve. Unrelated
-object `name` properties, comments, strings, and other switches do not narrow a
-worker. An imported constant whose export does not resolve stays dynamic.
-Dynamic job-name dispatch keeps wildcard coverage, including when the processor
-also has literal branches.
+before the worker registration. Worker job names come from literal,
+same-file constant, or imported-string job-name equality comparisons and
+`switch` labels on that job name; renamed imports and barrel re-exports resolve.
+An inequality comparison also narrows the worker when its branch is only an exit without work, such as
+`if (job.name !== NAME) return;` or a `throw`; an inequality branch that handles
+the job keeps wildcard coverage. Unrelated object `name` properties, comments,
+strings, and other switches do not narrow a worker. An imported constant whose
+export does not resolve, or whose export is a mutable `let` or `var`, stays
+dynamic. Dynamic job-name dispatch keeps wildcard coverage, including when the
+processor also has literal branches.
 An imported module with multiple callables stays wildcard when the processor
 callable cannot be selected statically. Only a direct imported processor argument
 contributes imported names; namespace references inside an inline processor do

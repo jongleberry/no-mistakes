@@ -33,7 +33,7 @@ pub(super) fn resolve_imported_job_names<R: ImportResolverFacade>(
                     remapper,
                     path,
                     &local,
-                    follow::Want::Either,
+                    follow::Want::JobName,
                 );
                 (local, job)
             })

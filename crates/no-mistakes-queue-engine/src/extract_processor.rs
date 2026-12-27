@@ -10,13 +10,11 @@ use oxc_syntax::operator::BinaryOperator;
 use std::collections::HashSet;
 
 pub(super) fn visit_binary<'a>(visitor: &mut QueueVisitor<'a>, expr: &BinaryExpression<'a>) {
-    if matches!(
+    let equality = matches!(
         expr.operator,
-        BinaryOperator::Equality
-            | BinaryOperator::StrictEquality
-            | BinaryOperator::Inequality
-            | BinaryOperator::StrictInequality
-    ) {
+        BinaryOperator::Equality | BinaryOperator::StrictEquality
+    );
+    if equality || visitor.guarded_inequalities.contains(&expr.span.start) {
         for (name, value) in [(&expr.left, &expr.right), (&expr.right, &expr.left)] {
             if visitor.tracks_job_name(name) {
                 let (job, imported) =
@@ -107,6 +105,18 @@ pub(super) fn visit_identifier(visitor: &mut QueueVisitor<'_>, id: &IdentifierRe
     }
 }
 
+fn compares_tracked_job(visitor: &QueueVisitor<'_>, expr: &BinaryExpression<'_>) -> bool {
+    [(&expr.left, &expr.right), (&expr.right, &expr.left)]
+        .into_iter()
+        .any(|(name, value)| {
+            visitor.tracks_job_name(name)
+                && matches!(
+                    literal_or_import(value, &visitor.const_strings, &visitor.facts.string_imports),
+                    (Some(_), _) | (_, Some(_))
+                )
+        })
+}
+
 fn note_job(visitor: &mut QueueVisitor<'_>, job: String) {
     record_dispatch_scope(&mut visitor.dispatch_scopes, &visitor.function_stack);
     visitor.facts.referenced_jobs.push(job.clone());
@@ -147,6 +157,10 @@ pub(super) fn finish(visitor: &mut QueueVisitor<'_>) {
     visitor.facts.referenced_job_imports.sort();
     visitor.facts.referenced_job_imports.dedup();
 }
+
+#[path = "extract_processor_if.rs"]
+mod if_guards;
+pub(super) use if_guards::visit_if;
 
 #[cfg(test)]
 #[path = "extract_processor_tests.rs"]

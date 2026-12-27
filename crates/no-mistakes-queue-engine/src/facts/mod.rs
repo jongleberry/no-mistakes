@@ -119,8 +119,10 @@ pub struct FileData {
     pub diagnostics: Vec<(usize, String)>,
     pub policy_notes: Vec<(usize, &'static str, crate::types::DiagnosticKind)>,
     pub debounce_ttl_abstentions: Vec<usize>,
-    /// `export const NAME = "value"` strings other files can import.
+    /// Exported `NAME = "value"` strings other files can import.
     pub exported_strings: HashMap<String, String>,
+    /// Exported string bindings declared with `let` or `var`.
+    pub mutable_exported_strings: HashSet<String>,
     /// Named imports that may be a string constant or a queue binding.
     pub string_imports: HashMap<String, (String, String)>,
     /// `export { imported as exported } from`. Kept off `string_imports` so a

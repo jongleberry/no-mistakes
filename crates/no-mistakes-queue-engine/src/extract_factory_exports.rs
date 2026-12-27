@@ -3,7 +3,7 @@ use crate::extract_model::FileData;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
     Declaration, ExportAllDeclaration, ExportDeclaration, ExportFromDeclaration,
-    ExportNamedDeclaration, Expression,
+    ExportNamedDeclaration, Expression, VariableDeclarationKind,
 };
 
 pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDeclaration<'_>) {
@@ -101,6 +101,12 @@ pub(crate) fn note_exported_declaration(
                         .insert(name.clone(), id.name.to_string());
                 }
                 if let Some(value) = declarator.init.as_ref().and_then(static_string) {
+                    if matches!(
+                        var_decl.kind,
+                        VariableDeclarationKind::Let | VariableDeclarationKind::Var
+                    ) {
+                        visitor.facts.mutable_exported_strings.insert(name.clone());
+                    }
                     visitor.facts.exported_strings.insert(name, value);
                 }
             }

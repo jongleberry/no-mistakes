@@ -30,7 +30,7 @@ fn metadata_text_and_unrelated_switches_do_not_narrow_workers() {
 }
 
 #[test]
-fn literal_processor_dispatch_remains_precise() {
+fn comparison_processor_dispatch_remains_precise() {
     let report = analyze_project(&fixture("processor-dispatch"), None, &[]).unwrap();
     for (name, jobs) in [
         ("literal", vec!["alpha", "beta"]),
@@ -44,6 +44,21 @@ fn literal_processor_dispatch_remains_precise() {
         ),
         ("imported-inline", vec!["imported-inline-job"]),
         ("local-constant", vec!["local-constant-job"]),
+        ("inequality-imported", vec!["imported-guard-job"]),
+        (
+            "imported-inequality-literal-guard",
+            vec!["imported-literal-guard-job"],
+        ),
+        (
+            "imported-inequality-local-guard",
+            vec!["imported-local-guard-job"],
+        ),
+        (
+            "imported-inequality-imported-guard",
+            vec!["imported-guard-job"],
+        ),
+        ("inequality-literal", vec!["inequality-literal-job"]),
+        ("inequality-throw", vec!["inequality-throw-job"]),
         ("alias", vec!["alpha", "beta"]),
     ] {
         let worker = report
@@ -58,6 +73,21 @@ fn literal_processor_dispatch_remains_precise() {
         ("literal", "unhandled"),
         ("imported", "imported-unhandled"),
         ("imported-inline", "imported-inline-unhandled"),
+        ("inequality-imported", "imported-guard-unhandled"),
+        (
+            "imported-inequality-literal-guard",
+            "imported-literal-guard-unhandled",
+        ),
+        (
+            "imported-inequality-local-guard",
+            "imported-local-guard-unhandled",
+        ),
+        (
+            "imported-inequality-imported-guard",
+            "imported-guard-job-unhandled",
+        ),
+        ("inequality-literal", "inequality-literal-unhandled"),
+        ("inequality-throw", "inequality-throw-unhandled"),
     ] {
         assert!(
             report.check.iter().any(|finding| {
@@ -72,7 +102,7 @@ fn literal_processor_dispatch_remains_precise() {
 }
 
 #[test]
-fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
+fn dynamic_dispatch_keeps_wildcard_after_a_literal_branch() {
     let report = analyze_project(&fixture("processor-dispatch"), None, &[]).unwrap();
     for (name, expected) in [
         ("mixed", vec!["known"]),
@@ -87,6 +117,14 @@ fn nonliteral_dispatch_keeps_wildcard_after_a_literal_branch() {
         ("imported-unresolved", vec![]),
         ("imported-mixed", vec!["imported-inline-job"]),
         ("imported-file-unresolved", vec!["imported-alpha"]),
+        ("inline-inequality-literal", vec![]),
+        ("inline-inequality-local", vec![]),
+        ("inline-inequality-imported", vec![]),
+        ("imported-inequality-literal", vec![]),
+        ("imported-inequality-local", vec![]),
+        ("imported-inequality-imported", vec![]),
+        ("imported-mutable-let", vec![]),
+        ("imported-mutable-var", vec![]),
     ] {
         let worker = report
             .workers

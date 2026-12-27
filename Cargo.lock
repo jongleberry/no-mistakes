@@ -2263,6 +2263,7 @@ dependencies = [
  "anyhow",
  "globset",
  "ignore",
+ "memchr",
  "no-mistakes-invocation",
  "oxc_allocator",
  "oxc_ast",

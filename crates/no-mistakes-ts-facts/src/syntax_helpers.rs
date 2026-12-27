@@ -138,11 +138,8 @@ pub fn extract_cwd_from_opts(args: &[Argument], opts_index: usize) -> Option<Str
 /// Convert a byte offset in `source` into a 1-based line number.
 pub fn byte_offset_to_line(source: &str, offset: usize) -> u32 {
     let clamped = offset.min(source.len());
-    (source.as_bytes()[..clamped]
-        .iter()
-        .filter(|&&b| b == b'\n')
-        .count()
-        + 1) as u32
+    // Count LF bytes in the prefix without allocating a per-file line index.
+    (memchr::memchr_iter(b'\n', &source.as_bytes()[..clamped]).count() + 1) as u32
 }
 
 /// Runtime property names for comparisons with cooked string values.
@@ -155,3 +152,6 @@ pub fn cooked_property_key_name<'a>(key: &'a PropertyKey<'a>) -> Option<std::bor
         _ => static_property_key_name(key),
     }
 }
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+mod tests;

@@ -158,7 +158,7 @@ fn steps_from_plan(
 
             let mut steps = Vec::new();
             for i in 0..reason.path.len() {
-                let node = reason.path[i].clone();
+                let node = reason.path[i].to_string();
                 let via = if i < reason.via.len() {
                     Some(reason.via[i].clone())
                 } else {

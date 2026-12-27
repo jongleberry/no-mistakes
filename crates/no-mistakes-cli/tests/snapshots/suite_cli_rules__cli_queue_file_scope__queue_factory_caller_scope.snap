@@ -1,0 +1,15 @@
+---
+source: crates/no-mistakes-cli/tests/cli_queue_file_scope.rs
+expression: "notes.join(\"\\n\")"
+---
+## factory-caller-scope
+src/factory.ts:2 dynamic or unresolved queue producer
+
+## factory-caller-sides
+src/enqueue.ts:6 dynamic or unresolved queue producer
+src/enqueue.ts:7 dynamic or unresolved queue producer
+src/enqueue.ts:8 dynamic or unresolved queue producer
+src/factory.ts:4 cannot determine queue processor path
+src/factory.ts:4 dynamic or unresolved queue worker
+src/factory.ts:8 dynamic or unresolved queue producer
+src/factory.ts:16 dynamic or unresolved queue producer

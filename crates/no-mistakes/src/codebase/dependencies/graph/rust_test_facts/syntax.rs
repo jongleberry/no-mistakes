@@ -23,7 +23,7 @@ pub(super) use includes_fixtures::IncludeDecl;
 pub(super) use model::{Block, Inline, Module, ScopedPath, Spot};
 use module_attributes::{cfg_test, module_path};
 pub(super) use names::{Decl, DeclKind, GlobUse, Visible};
-pub(super) use project::project;
+pub(super) use project::{project, AliasArgument};
 
 #[derive(Default)]
 pub(super) struct Parsed {
@@ -74,8 +74,8 @@ pub(super) struct Parsed {
     pub(super) decls: Vec<Decl>,
     pub(super) globs: Vec<GlobUse>,
     pub(super) singles: Vec<ScopedPath>,
-    pub(super) type_aliases: Vec<(String, ScopedPath)>,
-    pub(super) inherent_impls: Vec<(ScopedPath, Vec<String>)>,
+    pub(super) type_aliases: Vec<(String, ScopedPath, AliasArgument<String>)>,
+    pub(super) inherent_impls: Vec<(ScopedPath, Vec<String>, Option<String>)>,
     pub(super) patterns: crate::fx::FxHashSet<(Vec<String>, String)>,
     pub(super) used_bindings: crate::fx::FxHashSet<(Vec<String>, String)>,
     single_names: singles::SingleNames,

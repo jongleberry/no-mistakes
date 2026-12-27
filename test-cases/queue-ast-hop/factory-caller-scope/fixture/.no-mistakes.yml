@@ -1,0 +1,12 @@
+version: 2
+queues:
+  factories:
+    enqueue:
+      - { callee: send, queue: 0, job: 1 }
+projects:
+  api:
+    type: server
+    root: .
+    queues:
+      enqueues: ["src/**/*.ts"]
+      workers: ["src/**/*.ts"]

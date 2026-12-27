@@ -91,12 +91,8 @@ pub(super) fn continuation(
             path.reverse();
             let mut labels = vec![via.to_string()];
             labels.extend(edges.iter().map(|kind| impact_reason_label(*kind).into()));
-            let reason = ImpactReason {
-                changed_file: changed_file.clone(),
-                path,
-                via_details: vec![None; labels.len()],
-                via: labels,
-            };
+            let details = vec![None; labels.len()];
+            let reason = ImpactReason::new(changed_file.clone(), path, labels, details);
             selected.push(SelectedTest {
                 kind: None,
                 native_scope: Default::default(),

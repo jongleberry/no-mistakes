@@ -1,5 +1,5 @@
 use super::parse::RustVisibility;
-use super::resolve_index::ModKey;
+use super::resolve_index::{ModIndex, ModKey};
 
 fn same_target(a: &ModKey, b: &ModKey) -> bool {
     a.crate_dir == b.crate_dir && a.target == b.target
@@ -38,4 +38,13 @@ fn restriction(owner: &[String], path: &[String]) -> Option<Vec<String>> {
         }
     }
     Some(module)
+}
+
+/// A glob imports only modules visible from the importing scope. The
+/// visibility belongs to the declaration in its parent module.
+pub(super) fn visible_module(consumer: &ModKey, child: &ModKey, idx: &ModIndex) -> bool {
+    let Some(visibilities) = idx.module_vis.get(child) else { return true };
+    let mut parent = child.clone();
+    parent.mod_path.pop();
+    visibilities.iter().any(|vis| can_see(consumer, &parent, vis))
 }

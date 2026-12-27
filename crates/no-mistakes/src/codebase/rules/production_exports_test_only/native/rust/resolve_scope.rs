@@ -27,7 +27,7 @@ pub(super) enum IdentResolution {
 }
 
 pub(super) type NsScopedMap = HashMap<(Vec<String>, Vec<usize>, String, RustNs), Vec<ScopedBinding>>;
-pub(super) type ModuleGlobLevel = Vec<(bool, ModKey)>;
+pub(super) type ModuleGlobLevel = Vec<(bool, bool, ModKey)>;
 pub(super) type GlobLevel = Vec<(bool, bool, ModuleExports)>;
 
 #[derive(Default)]
@@ -79,7 +79,7 @@ impl FileScopes {
             if u.is_glob {
                 let targets = imported_modules(&cur_mod, &u.segments, ws, idx);
                 for target_mod in &targets {
-                    scopes.module_globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, target_mod.clone()));
+                    scopes.module_globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, target_mod.clone()));
                     let exports = module_exports(target_mod, idx);
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, exports));
                 }

@@ -31,3 +31,24 @@ mod greenhouse {
         crop::repot();
     }
 }
+mod branches;
+mod private_garden {
+    pub const NAME: &str = "garden";
+    mod plant {
+        pub fn trim() {}
+    }
+}
+mod indoor {
+    pub const NAME: &str = "garden";
+    pub mod plant {
+        pub fn grow() {}
+    }
+}
+mod external {
+    pub use crate::tools::*;
+    pub use std::time::Duration as plant;
+}
+pub fn duration() {
+    use crate::external::plant;
+    let _ = plant::default();
+}

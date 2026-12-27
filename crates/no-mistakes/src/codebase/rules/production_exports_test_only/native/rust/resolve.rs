@@ -8,7 +8,7 @@ use super::resolve_paths::{
 use super::resolve_reexports::descend_modules;
 use super::resolve_report::{findings, Consumed};
 use super::resolve_scope::{FileScopes, IdentResolution};
-use super::resolve_vis::can_see;
+use super::resolve_vis::{can_see, visible_module};
 use crate::codebase::dependencies::graph::rust_test_facts::OrdinaryWorkspace;
 use crate::codebase::rules::production_exports_test_only::native::NativeContext;
 use std::collections::{BTreeMap, BTreeSet, HashSet};
@@ -121,7 +121,7 @@ fn resolve_qualified_ref(
     let mut out = Vec::new();
     let mut seen = HashSet::new();
     if let Some(first) = pref.segments.first() {
-        let targets = module_bindings(scopes, pref, first, is_test, idx);
+        let targets = module_bindings(scopes, pref, first, is_test, cur, idx);
         if !targets.is_empty() {
             let rest = &pref.segments[1..];
             for aliased in &targets {
@@ -159,6 +159,7 @@ fn module_bindings(
     pref: &RustPathRef,
     name: &str,
     is_test: bool,
+    cur: &ModKey,
     idx: &ModIndex,
 ) -> Vec<ModKey> {
     let mut targets = Vec::new();
@@ -177,14 +178,18 @@ fn module_bindings(
         }
         if shadowed || scopes.external_uses.get(&key) == Some(&true) { break; }
         if let Some(globs) = scopes.module_globs.get(&(pref.mod_path.clone(), scope)) {
-            for (test, module) in globs {
+            for (test, cfg, module) in globs {
                 if *test && !is_test { continue; }
                 let mut child = module.clone();
                 child.mod_path.push(name.to_owned());
-                targets.extend(descend_modules(child, idx));
+                for candidate in descend_modules(child, idx) {
+                    if !visible_module(cur, &candidate, idx) { continue; }
+                    shadowed |= !cfg && !idx.conditional_modules.contains(&candidate);
+                    targets.push(candidate);
+                }
             }
         }
-        if !targets.is_empty() { break; }
+        if shadowed { break; }
     }
     targets
 }

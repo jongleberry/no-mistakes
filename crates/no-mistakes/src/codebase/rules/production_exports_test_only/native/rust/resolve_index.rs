@@ -1,4 +1,4 @@
-use super::parse::{ParsedRustFile, RustDecl};
+use super::parse::{ParsedRustFile, RustDecl, RustVisibility};
 use super::parse_bindings::RustNs;
 use super::resolve_exports::ModuleExports;
 use super::resolve_paths::extend_mod;
@@ -27,6 +27,7 @@ pub(super) struct ModIndex {
     /// One entry per Cargo target that compiles the file: `(mod_key, is_test_mod, is_cfg_mod)`.
     pub(super) file_mod: HashMap<PathBuf, Vec<(ModKey, bool, bool)>>,
     pub(super) unconditional_types: HashSet<DeclKey>,
+    pub(super) module_vis: HashMap<ModKey, Vec<RustVisibility>>,
     pub(super) conditional_modules: HashSet<ModKey>,
     pub(super) known_mods: HashSet<ModKey>,
     pub(super) decls: BTreeMap<DeclKey, (PathBuf, RustDecl)>,
@@ -52,6 +53,7 @@ pub(super) fn build_index(
     let mut idx = ModIndex {
         file_mod: HashMap::new(),
         unconditional_types: HashSet::new(),
+        module_vis: HashMap::new(),
         conditional_modules: HashSet::new(),
         known_mods: HashSet::new(),
         decls: BTreeMap::new(),
@@ -124,6 +126,11 @@ pub(super) fn build_index(
     for (file, pf) in parsed {
         for (base_mod, file_test, file_cfg) in idx.file_mod.get(file).cloned().unwrap_or_default() {
             if file_test { continue; }
+            for (path, vis) in &pf.module_vis {
+                let child = extend_mod(&base_mod, path);
+                idx.known_mods.insert(child.clone());
+                idx.module_vis.entry(child).or_default().push(vis.clone());
+            }
             for binding in &pf.item_bindings {
                 if binding.in_cfg_test || !binding.scope.is_empty() || !binding.ns.contains(RustNs::TYPE) { continue; }
                 let module = extend_mod(&base_mod, &binding.mod_path);

@@ -5,6 +5,9 @@ use garden::tools::plant;
 fn smoke() {
     plant::sow();
     plant::unused();
+    plant::grow();
+    plant::trim();
+    plant::default();
     crop::water();
     crop::harvest();
     crop::repot();

@@ -4,3 +4,6 @@ pub fn water() {}
 pub fn harvest() {}
 pub fn prune() {}
 pub fn repot() {}
+pub fn trim() {}
+pub fn grow() {}
+pub fn default() {}

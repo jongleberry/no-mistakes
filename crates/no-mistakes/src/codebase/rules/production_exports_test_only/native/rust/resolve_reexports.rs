@@ -105,6 +105,7 @@ pub(super) fn descend_modules(mut target: ModKey, idx: &ModIndex) -> Vec<ModKey>
                 }
                 // An associated call on a local type cannot use a same-named glob module.
                 idx.unconditional_types.contains(key)
+                    || idx.external_reexports_by_mod.get(&key.module).and_then(|names| names.get(&key.name)) == Some(&true)
             });
         }
         modules = next;

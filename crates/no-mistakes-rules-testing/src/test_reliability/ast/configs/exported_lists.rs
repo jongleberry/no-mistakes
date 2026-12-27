@@ -13,8 +13,7 @@ mod detect;
 mod values;
 pub use detect::has_local_project_list_exports;
 
-/// Collects project lists, project objects, identity functions and aliases
-/// from a module's already-parsed program and semantic model.
+/// Collects project lists, objects, identity functions and aliases from a module.
 pub fn collect_exported_project_lists<'a>(
     source: &str,
     program: &'a Program<'a>,
@@ -29,7 +28,9 @@ pub fn collect_exported_project_lists<'a>(
         locations: Vec::new(),
         read_constants: ReadConstants::default(),
     };
+    collector.read_constants.include_post_writes.set(true);
     let mut result = ExportedProjectLists::default();
+    let mut last_cjs = None;
     for statement in &program.body {
         match statement {
             Statement::ExportDeclaration(e) => {
@@ -57,11 +58,19 @@ pub fn collect_exported_project_lists<'a>(
                 record_expr(&mut collector, &mut result, "default", &e.expression);
             }
             Statement::ExpressionStatement(s) => {
-                if let Some(expr) = collector.commonjs_export(&s.expression) {
-                    record_expr(&mut collector, &mut result, "default", expr);
+                if let Some((span, expr)) = collector.commonjs_export(&s.expression) {
+                    last_cjs = Some((span, expr));
                 }
             }
             _ => {}
+        }
+    }
+    if let Some((span, expr)) = last_cjs {
+        if collector
+            .commonjs_export_writes(span, expr, false)
+            .is_empty()
+        {
+            record_expr(&mut collector, &mut result, "default", expr);
         }
     }
     changed::collect_changed_imports(&collector, program, &mut result);
@@ -80,14 +89,19 @@ fn collect_named_exports<'ast>(
         let ModuleExportName::IdentifierReference(local) = &spec.local else {
             continue;
         };
-        if collector.is_changed(local) {
-            continue;
-        }
         let exported = module_export_name(&spec.exported);
         if let Some(init) = collector.bindings.constant_initializer(local) {
-            record_expr(collector, result, &exported, init);
-        } else if let Some(origin) = collector.trace_name(local, Vec::new()) {
-            insert_alias(result, &exported, origin);
+            if !collector.is_changed(local) {
+                record_expr(collector, result, &exported, init);
+            }
+        } else if !collector
+            .bindings
+            .symbol(local)
+            .is_some_and(|s| collector.is_imported_list_changed(s))
+        {
+            if let Some(origin) = collector.trace_name(local, Vec::new()) {
+                insert_alias(result, &exported, origin);
+            }
         }
     }
 }
@@ -126,19 +140,20 @@ fn record_expr<'ast>(
         collector.locations.clear();
         let vitest_list = ProjectList::read(collector, expr, Runner::Vitest);
         collector.vitest_projects(vitest_list);
-        drop_repeated_unverified(&mut collector.locations);
+        drop_repeated_unverified(&mut collector.locations, 0);
         let vitest = std::mem::take(&mut collector.locations);
         let pw_list = ProjectList::read(collector, expr, Runner::Playwright);
         collector.playwright_project_list(pw_list);
-        drop_repeated_unverified(&mut collector.locations);
+        drop_repeated_unverified(&mut collector.locations, 0);
         let playwright = std::mem::take(&mut collector.locations);
         result.lists.insert(
             exported_name.to_owned(),
             ExportedProjectList { vitest, playwright },
         );
     } else if !collector.reads_changed(expr)
-        && !values::record(collector, result, exported_name, expr)
+        && values::record(collector, result, exported_name, expr)
     {
+    } else if !collector.reads_imported_list_changed(expr) {
         if let Some(origin) = collector.origin(expr) {
             insert_alias(result, exported_name, origin);
         }

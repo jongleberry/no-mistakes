@@ -15,7 +15,7 @@ use crate::imports::relative_string;
 use crate::react_traits::analyze::import_table::build_import_table;
 use crate::react_traits::analyze::jsx_callsites::collect_jsx_callsites;
 use crate::react_traits::pipeline::run::discover_react_files_from_visible;
-use crate::react_traits::report::types::{RootConfig, UsagesReport, UsagesTarget};
+use crate::react_traits::report::types::{UsagesReport, UsagesTarget};
 use anyhow::Result;
 use helpers::{filter_importers, is_story, is_test, prop_type_names_with_sources, split_target};
 use rayon::prelude::*;
@@ -65,16 +65,8 @@ pub fn run_usages_with_tsconfig(
     let snapshot = Arc::new(crate::codebase::ts_source::VisiblePathSnapshot::new(&root));
     let visible_paths = snapshot.paths_for(&root);
     let sources = snapshot.source_store_for(&root);
-    let root_config = crate::config::load_config_from_visible(
-        &root,
-        config_path,
-        &[".no-mistakes"],
-        &visible_paths,
-    );
-    let root_config: RootConfig = root_config?;
-    let file_config = root_config.into_file_config();
-    let session = AnalysisSession::new(crate::diagnostics::current());
-    session.insert_visible_paths(&root, Arc::clone(&snapshot));
+    let session = super::run::seeded_session(&root, &snapshot);
+    let file_config = super::run::project_config(&session, &root, config_path, &visible_paths)?;
     run_usages_from_visible(
         &root,
         target,

@@ -37,10 +37,7 @@ pub fn run_analyze_with_tsconfig(
     let session = seeded_session(&root, &snapshot);
     let visible_paths = snapshot.paths_for(&root);
     let sources = snapshot.source_store_for(&root);
-    let stems = [".no-mistakes"];
-    let root_config: RootConfig =
-        crate::config::load_config_from_visible(&root, config_path, &stems, &visible_paths)?;
-    let file_config = root_config.into_file_config();
+    let file_config = project_config(&session, &root, config_path, &visible_paths)?;
     run_analyze_inner_from_visible(
         &root,
         &file_config,
@@ -49,6 +46,25 @@ pub fn run_analyze_with_tsconfig(
         &visible_paths,
         (&session, Some(&sources), tsconfig),
     )
+}
+
+pub(super) fn project_config(
+    session: &AnalysisSession,
+    root: &Path,
+    config_path: Option<&Path>,
+    visible: &[PathBuf],
+) -> Result<FileConfig> {
+    if let Ok(config) = session.config(root, config_path) {
+        return Ok(super::check::file_config_from_loaded(&config));
+    }
+    // Standalone React also accepts legacy documents with unrelated keys.
+    let legacy: RootConfig =
+        crate::config::load_config_from_visible(root, config_path, &[".no-mistakes"], visible)?;
+    session
+        .dataset(root)
+        .sources_for(root)
+        .configure_reads(root, &legacy.filesystem)?;
+    Ok(legacy.into_file_config())
 }
 
 /// A session that resolves imports against the files this command listed.

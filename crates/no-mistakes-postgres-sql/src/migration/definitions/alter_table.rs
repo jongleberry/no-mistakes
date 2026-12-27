@@ -7,7 +7,11 @@ use sqlparser::ast::{
 };
 use std::{collections::BTreeSet, ops::ControlFlow};
 
-pub(super) fn index_owner(index: &CreateIndex, table: [String; 2]) -> SqlMigrationIndexOwner {
+pub(super) fn index_owner(
+    index: &CreateIndex,
+    table: [String; 2],
+    source_order: usize,
+) -> SqlMigrationIndexOwner {
     let mut visitor = IndexColumns(index.include.iter().map(stored_key).collect());
     for column in &index.columns {
         let _ = column.column.expr.visit_erased(&mut visitor);
@@ -16,6 +20,7 @@ pub(super) fn index_owner(index: &CreateIndex, table: [String; 2]) -> SqlMigrati
         let _ = predicate.visit_erased(&mut visitor);
     }
     SqlMigrationIndexOwner {
+        source_order,
         table,
         columns: visitor.0,
     }

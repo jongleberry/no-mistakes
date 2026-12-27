@@ -59,6 +59,7 @@ pub fn collect_and_filter_entries_prepared(
         &entrypoints,
         has_callable_relationship(allowed.as_ref()),
     )?;
+    validate_entrypoint_roots(&shared.root, &entrypoints, args)?;
     let deleted_diagnostics =
         shared.reject_unknown_entrypoints(args, &entrypoints, allowed.as_ref(), cwd_early)?;
 

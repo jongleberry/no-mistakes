@@ -41,3 +41,18 @@ pub fn traversal_needs_symbol_facts(args: &TraverseArgs) -> bool {
                 && parse_entrypoint(&file.display().to_string()).1.is_some()
         })
 }
+
+fn validate_entrypoint_roots(root: &Path, entries: &[Entrypoint], args: &TraverseArgs) -> Result<()> {
+    for (entry, raw) in entries.iter().zip(&args.files) {
+        if !matches!(entry.node, NodeId::Module(_)) {
+            // Missing paths can have a working-directory fallback outside the root.
+            let path = if entry.file.exists() || entry.file.starts_with(root) {
+                &entry.file
+            } else {
+                raw
+            };
+            crate::config::require_in_root(root, path, "input file")?;
+        }
+    }
+    Ok(())
+}

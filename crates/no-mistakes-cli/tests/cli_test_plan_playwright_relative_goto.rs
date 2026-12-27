@@ -22,7 +22,11 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
     for (page, expected) in [
         (
             "app/photo/[id]/page.tsx",
-            vec!["specs/absolute.spec.ts", "specs/relative.spec.ts"],
+            vec![
+                "specs/absolute.spec.ts",
+                "specs/relative.spec.ts",
+                "specs/template.spec.ts",
+            ],
         ),
         ("app/cart/page.tsx", vec!["specs/relative.spec.ts"]),
         ("app/42/page.tsx", vec!["specs/root.spec.ts"]),
@@ -33,6 +37,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/alias-control.spec.ts",
                 "specs/apricot-clean.spec.ts",
                 "specs/assign-label.spec.ts",
+                "specs/batch-clean.spec.ts",
                 "specs/birch-alias-clean.spec.ts",
                 "specs/birch-clean.spec.ts",
                 "specs/clean-extend.spec.ts",
@@ -59,6 +64,7 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/linden-object-clean.spec.ts",
                 "specs/linnet-alias-clean.spec.ts",
                 "specs/linnet-clean.spec.ts",
+                "specs/mock-server.spec.ts",
                 "specs/namespace-native.spec.ts",
                 "specs/native-active.spec.ts",
                 "specs/oriole-alias-clean.spec.ts",
@@ -67,6 +73,14 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
                 "specs/piper-space-clean.spec.ts",
                 "specs/quill-clean.spec.ts",
                 "specs/quill-rest-clean.spec.ts",
+                "specs/scope-extended.spec.ts",
+                "specs/scope-helper.spec.ts",
+                "specs/scope-named.spec.ts",
+                "specs/scope-only.spec.ts",
+                "specs/scope-opaque.spec.ts",
+                "specs/scope-renamed.spec.ts",
+                "specs/scope-siblings.spec.ts",
+                "specs/scope-untitled.spec.ts",
                 "specs/sprig-clean.spec.ts",
                 "specs/steps.spec.ts",
                 "specs/suites.spec.ts",
@@ -101,6 +115,12 @@ fn relative_goto_preserves_the_base_directory_and_same_origin_absolute_paths() {
         actual.sort_unstable();
         assert_eq!(actual, expected, "{plan}");
         assert_eq!(plan["fallback_triggered"], false);
+        assert!(
+            !navigation_warnings(&plan).iter().any(|warning| {
+                warning["file"] == "specs/scope-opaque.spec.ts" && warning["line"] == 6
+            }),
+            "{plan}"
+        );
         for spec in [
             "specs/override.spec.ts",
             "specs/computed-use.spec.ts",

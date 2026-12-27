@@ -15,6 +15,7 @@ impl PreparedScopePlan {
         let (config, config_path) = if scope_needs_config(demand_options) {
             session.config_with_path(&root, options.config.as_deref().map(Path::new))?
         } else {
+            session.prepare_source_config(&root, None)?;
             (Default::default(), None)
         };
         let check_options = include_check_plan
@@ -184,8 +185,6 @@ impl PreparedScopePlan {
                 playwright: None,
                 sources: std::sync::Arc::clone(&sources),
             },
-            // Configured finite-set call sources can intentionally sit outside
-            // the discovered check scope, so the helper keeps them fact-only.
             supplemental_call_sites,
             domain,
             configs,

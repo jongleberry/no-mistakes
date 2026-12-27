@@ -62,7 +62,19 @@ fn merge_configured_lang_routes(
         .ok()
         .flatten();
     let test_filter = prepared.session.test_file_filter(&prepared.root, config);
+    let skipped = sources.skipped_sources();
     for map in crate::codebase::lang_frontends::each_lang_map(&collected) {
+        let gap = |path| skipped.get_key_value(path);
+        for (path, reason) in map.unread_files.iter().filter_map(gap) {
+            let rel = path.strip_prefix(&prepared.root).unwrap_or(path);
+            if config_route_filter.as_ref().is_none_or(|f| f.is_match(rel))
+                && cli_filter.is_none_or(|f| f.is_match(rel))
+                && !test_filter.is_match(&prepared.root, path)
+            {
+                let entry = facts.entry(path.clone()).or_default();
+                entry.diagnostics.push((1, reason.clone()));
+            }
+        }
         for file in map.files.values() {
             let projected = django::project(file, &map.files, |path| {
                 !test_filter.is_match(&prepared.root, path)
@@ -140,14 +152,10 @@ fn merge_file_routes(
         return;
     }
     let rel = file.path.strip_prefix(root).unwrap_or(&file.path);
-    let matches_config = config_route_filter
-        .map(|filter| filter.is_match(rel))
-        .unwrap_or(true);
-    let matches_cli = cli_filter
-        .map(|filter| filter.is_match(rel))
-        .unwrap_or(true);
-    let is_test = test_filter.is_some_and(|filter| filter.is_match(root, &file.path));
-    if !(matches_config && matches_cli && !is_test) {
+    if config_route_filter.is_some_and(|filter| !filter.is_match(rel))
+        || cli_filter.is_some_and(|filter| !filter.is_match(rel))
+        || test_filter.is_some_and(|filter| filter.is_match(root, &file.path))
+    {
         return;
     }
     let merged = facts.entry(file.path.clone()).or_default();

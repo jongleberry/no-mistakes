@@ -50,7 +50,7 @@ impl VisiblePathSnapshot {
             "discovery.candidates",
             request_paths.visible.len() as u64,
         );
-        let request_view = snapshot_path_view(request_paths, observer.clone());
+        let request_view = snapshot_path_view(request_paths, observer.clone(), None);
         Self {
             request_root: normalized_request_root,
             authoritative_tracked_paths: false,
@@ -154,7 +154,7 @@ impl VisiblePathSnapshot {
                 "discovery.candidates",
                 paths.visible.len() as u64,
             );
-            snapshot_path_view(paths, self.observer.clone())
+            snapshot_path_view(paths, self.observer.clone(), Some(&self.request_view.sources))
         }))
     }
 }
@@ -162,6 +162,7 @@ impl VisiblePathSnapshot {
 fn snapshot_path_view(
     paths: DiscoveredClassifiedPathViews,
     observer: Option<Arc<crate::diagnostics::InvocationObserver>>,
+    request: Option<&SourceStore>,
 ) -> Arc<SnapshotPathView> {
     let mut tracked_paths = paths
         .tracked
@@ -174,7 +175,10 @@ fn snapshot_path_view(
         paths.visible,
         paths.metadata_stats,
     ));
-    let sources = SourceStore::new_observed(inventory, observer).with_complete_inventory();
+    let mut sources = SourceStore::new_observed(inventory, observer).with_complete_inventory();
+    if let Some(request) = request {
+        sources.inherit_policy(request);
+    }
     Arc::new(SnapshotPathView {
         sources: Arc::new(sources),
         visible_paths: None,

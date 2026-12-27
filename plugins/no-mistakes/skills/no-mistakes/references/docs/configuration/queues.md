@@ -83,11 +83,31 @@ A worker factory records the processor. The active job is a parameter named `job
 the processor's first parameter, including `switch (task.name)` and
 `async ({ name, id }) =>`. A nested callback is a job only when one of its
 parameters is named `job`. Local named processor functions can be declared
-before the worker registration. Worker job names come from literal job-name
-equality comparisons and
-`switch` labels on that job name. Unrelated object `name` properties, comments,
-strings, and other switches do not narrow a worker. Dynamic job-name dispatch
-keeps wildcard coverage, including when the processor also has literal branches.
+before the worker registration. Worker job names come from literal,
+same-file constant, or imported-string job-name equality comparisons and
+`switch` labels on that job name; renamed imports and barrel re-exports resolve.
+Same-file constants can refer to other constants by lexical binding.
+For imports, later declarations and strings wrapped in `as const`, `satisfies`
+or `!`, equality and switch dispatch narrow only in the processor body when
+other names cannot reach a handler. A nested callback or named function alone
+cannot narrow these names. A simple `const data = job.data` is allowed before
+the comparison. A default that throws a literal error can narrow, but an
+interpolated error such as `` throw new Error(`unknown ${job.name}`) `` keeps
+wildcard coverage because it reads the job name outside dispatch.
+Earlier plain local string declarations (including `let` and `var`) retain
+their initial value for equality and switch matching even with fallback work
+or reassignment. Mismatch guards do not narrow reassigned bindings.
+A leading `if (job.name !== NAME) return;` (also `!=`) narrows the
+processor only as its first direct statement. The mismatch branch must contain
+only a bare return, a thrown string literal, or `throw new Error("skip")` with
+the global constructor and literal string arguments. Nested guards, consecutive
+filters, earlier work and throws that call a handler keep wildcard coverage.
+A local or parameter that shadows an import stays dynamic.
+Unrelated object `name` properties, comments,
+strings, and other switches do not narrow a worker. An imported constant whose
+export does not resolve, or whose export is a mutable `let` or `var`, stays
+dynamic. Dynamic job-name dispatch keeps wildcard coverage, including when the
+processor also has literal branches.
 An imported module with multiple callables stays wildcard when the processor
 callable cannot be selected statically. Only a direct imported processor argument
 contributes imported names; namespace references inside an inline processor do

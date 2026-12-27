@@ -126,8 +126,12 @@ pub struct FileData {
     pub diagnostics: Vec<(usize, String)>,
     pub policy_notes: Vec<(usize, &'static str, crate::types::DiagnosticKind)>,
     pub debounce_ttl_abstentions: Vec<usize>,
-    /// `export const NAME = "value"` strings other files can import.
+    /// Exported `NAME = "value"` strings other files can import.
     pub exported_strings: HashMap<String, String>,
+    /// Module-level string constants, exported or not, kept for named export lists and re-exports.
+    pub named_job_strings: HashMap<String, String>,
+    /// Exported bindings declared with `let` or `var`.
+    pub mutable_exported_strings: HashSet<String>,
     /// Named imports that may be a string constant or a queue binding.
     pub string_imports: HashMap<String, (String, String)>,
     /// `export { imported as exported } from`. Kept off `string_imports` so a
@@ -146,7 +150,9 @@ pub struct FileData {
     pub star_exports: Vec<String>,
     /// Static `job.name` / `case` names in this file, used when it is an imported processor.
     pub referenced_jobs: Vec<String>,
-    /// A job-name use outside a literal comparison or switch label keeps imported processors open.
+    /// Local names of imported constants in those comparisons, resolved after all exports are known.
+    pub referenced_job_imports: Vec<String>,
+    /// A job-name use outside a comparison or switch label with a literal or resolved constant keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
     pub has_default_function: bool,
     pub default_function_name: Option<String>,

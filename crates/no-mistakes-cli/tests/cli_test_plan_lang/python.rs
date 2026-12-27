@@ -4,6 +4,8 @@ use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "php.rs"]
+mod php;
 #[path = "python_calls.rs"]
 mod calls;
 #[path = "python_scope.rs"]
@@ -143,28 +145,6 @@ fn untraced_python_helpers_fall_back_to_the_package_tests() {
 }
 
 #[test]
-fn php_use_requires_a_matching_full_class_name() {
-    let root = fixture("issue-9925");
-    for file in ["src/Utils/LegacyTimer.php", "src/Utils/ModernTimer.php", "src/Utils/Polyfill.php"] {
-        let files = paths(&root, DEFAULT, "dependents", file);
-        assert!(files.iter().any(|path| path == "src/Other/TimeSource.php"), "{files:?}");
-        assert!(files.iter().any(|path| path == "shared/TimerConsumer.php"), "{files:?}");
-        let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
-        let tests = query(&root, DEFAULT, &args);
-        assert!(tests.lines().any(|path| path == "tests/TimerTest.php"), "{tests}");
-    }
-    let file = "src/Utils/DateTime.php";
-    let args = ["tests", "plan", "php", "--format", "paths", "--changed-file", file];
-    assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/LocalClockTest.php");
-    assert!(paths(&root, DEFAULT, "dependents", "src/Utils/Conditional.php").contains(&"src/Other/LocalClock.php".into()));
-    assert!(paths(&root, DEFAULT, "dependents", "src/Other/Timestamped.php").contains(&"src/Other/Event.php".into()));
-    assert_eq!(
-        paths(&root, DEFAULT, "dependents", file),
-        ["composer.json", "shared/Calendar.php", "src/Other/LocalClock.php", "tests/LocalClockTest.php"]
-    );
-}
-
-#[test]
 fn python_helper_plans_keep_the_requested_scope() {
     let root = fixture("python-test-helpers");
     let changed = "tests/factories.py";
@@ -183,18 +163,6 @@ fn python_helper_plans_keep_the_requested_scope() {
     );
     let included = plan(&root, DEFAULT, changed, &["--include-glob", "tests/api/**"]);
     assert_eq!(selected(&included), ["tests/api/test_api.py"]);
-}
-
-#[test]
-fn changed_php_helper_selects_the_test_that_uses_it() {
-    let root = fixture("php-test-helpers");
-    let changed = "tests/Support/CartFactory.php";
-    let args = ["tests", "plan", "php", "--format", "paths"];
-    let output = query(&root, DEFAULT, &[&args[..], &["--changed-file", changed]].concat());
-    assert_eq!(
-        output.lines().collect::<Vec<_>>(),
-        [changed, "tests/Unit/CartTest.php"]
-    );
 }
 
 #[test]
@@ -372,6 +340,34 @@ fn impacted_checks_reports_unresolved_python_imports_once() {
     // `entrypoints` alone builds the graph, without a plan.
     let entrypoints = ["--generic-only", "--config", "entrypoints.yml"];
     assert_unresolved(&root, &[&args[..], &entrypoints].concat(), true);
+}
+
+#[test]
+fn sibling_paths_report_the_required_root() {
+    let root = fixture("issue-9909");
+    for (folder, command, expected) in [
+        ("client", &["server", "edges"][..], "tests.go.modules"),
+        ("swift", &["server", "edges"], "tests.swift.packages"),
+        ("routed", &["server", "edges"], "projects.shop.root"),
+        ("routed", &["server", "routes"], "projects.shop.root"),
+        ("routed", &["dependents", "../api/shop/views.py"], "projects.shop.root"),
+        ("standalone", &["flow", "../api/shop/views.py"], "input file"),
+        ("standalone", &["import-usages", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#job:build"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#job:build/step:0"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#procedure:user.get"], "input file"),
+        ("standalone", &["dependents", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../missing.py"], "input file"),
+    ] {
+        let folder = root.join(folder);
+        let mut args = command.to_vec();
+        args.extend(["--root", folder.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(!output.status.success());
+        let message = format!("{}{}", stdout(&output), String::from_utf8_lossy(&output.stderr));
+        assert!(message.contains(expected) && message.contains("outside --root"), "{message}");
+    }
 }
 
 /// A format without a place for warnings prints them on stderr.

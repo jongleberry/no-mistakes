@@ -156,6 +156,12 @@ export interface PostgresCatalogCheckConfig extends DeclaredConfigObject {
 
 export interface DeclaredFilesystemConfig extends DeclaredConfigObject {
   skipDirectories?: string[];
+  /** Root-relative paths or globs. Imports still resolve. */
+  skipFiles?: string[];
+  /** JS/TS byte limit. Defaults to 1,000,000. Zero disables the limit. */
+  maxFileSize?: number;
+  /** Skip minified JavaScript. Defaults to false. */
+  skipMinified?: boolean;
   /** Follow imports into tracked build-output folders (`build`, `coverage`, `dist`, `target`). Defaults to `false`. */
   followBuildOutput?: boolean;
 }

@@ -308,15 +308,6 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "coverage_edges.py",
-          "import": "delay",
-          "line": 88,
-          "message": "Celery task `local_t` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
-          "rule": "queue-no-enqueue-in-transaction",
-          "sourceLine": "_ = (local_t.delay() for _ in items)",
-          "target": "local_t"
-        },
-        {
-          "file": "coverage_edges.py",
           "import": "send_task",
           "line": 102,
           "message": "Cannot verify Celery `.send_task(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",

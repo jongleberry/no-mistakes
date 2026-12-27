@@ -69,6 +69,7 @@ fn source_overlay_without_table_identity_cannot_use_the_allow_list() {
         &paths,
         &sources,
         &facts,
+        Unanalyzable::Report,
     )
     .expect("scan the source overlay");
     let finding = findings
@@ -94,6 +95,7 @@ fn missing_prepared_migration_reports_rule_context() {
         &migrations,
         &sources,
         &CheckFactMap::default(),
+        Unanalyzable::Report,
     )
     .unwrap_err();
     let diagnostic = format!("{error:#}");
@@ -171,4 +173,39 @@ fn migration_runner_requires_repeated_definitions_and_known_values() {
         .unwrap_err();
         assert!(format!("{error:#}").contains(expected), "{error:#}");
     }
+}
+
+#[test]
+fn uncertain_index_comparisons_follow_the_analysis_policy() {
+    use crate::codebase::postgres::{extract_schema_facts, SqlVerdictStatus};
+    use crate::codebase::ts_source::FileInventory;
+    use std::sync::Arc;
+
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-redundant-index/fixture/identical-unknown");
+    let paths = ["001.sql", "002.sql"].map(|file| root.join("migrations").join(file));
+    let sources = SourceStore::new(Arc::new(FileInventory::from_paths(&paths)));
+    let mut facts = CheckFactMap::default();
+    for file in extract_schema_facts(&root, &sources, &paths).unwrap() {
+        facts
+            .postgres_mut()
+            .schema
+            .insert(file.path.clone(), Ok(Arc::new(file)));
+    }
+    let opts = compile_options(&Options {
+        sql_include: vec!["migrations/*.sql".into()],
+        ..Options::default()
+    });
+    let run = |policy| scan_sql(&root, &opts, &paths, &sources, &facts, policy).unwrap();
+    assert_eq!(
+        run(Unanalyzable::Report)[0].target.as_deref(),
+        Some("unanalyzable")
+    );
+    assert!(run(Unanalyzable::Ignore).is_empty());
+    assert!(facts.sql_verdicts().is_empty());
+    assert!(run(Unanalyzable::Advise).is_empty());
+    let advice = facts.sql_verdicts();
+    assert_eq!(advice.len(), 1);
+    assert_eq!(advice[0].file, "migrations/002.sql");
+    assert_eq!(advice[0].status, SqlVerdictStatus::Abstain);
 }

@@ -189,9 +189,28 @@ the same job binding as inline callbacks. A local copy such as
 `jobId: id`. A defaulted binding does not.
 
 Worker job names come from dispatches on the processor's job name, such as
-`task.name === "send"` or `switch (task.name)`. Unrelated objects such as
-`{ name: "metadata" }` do not declare jobs. A processor with dynamic dispatch
-stays a wildcard, so its literal branches do not exclude other job names.
+`task.name === "send"` or `switch (task.name)`. Names can be literals,
+same-file constants or imported strings, including renamed imports through a
+barrel and constants published with `export { SEND as JOB }`.
+Same-file constants can refer to other constants by lexical binding.
+For imports, later declarations and strings wrapped in `as const`, `satisfies`
+or `!`, equality and switch dispatch narrow only in the processor body when
+other names cannot reach a handler. A nested callback or named function alone
+cannot narrow these names. A simple `const data = job.data` is allowed before
+the comparison. A default that throws a literal error can narrow, but an
+interpolated error such as `` throw new Error(`unknown ${job.name}`) `` keeps
+wildcard coverage because it reads the job name outside dispatch.
+Earlier plain local string declarations (including `let` and `var`) retain
+their initial value for equality and switch matching even with fallback work
+or reassignment. Mismatch guards do not narrow reassigned bindings.
+A leading `if (task.name !== NAME) return;` (also `!=`) narrows the
+processor only as its first direct statement. The mismatch branch must contain
+only a bare return, a thrown string literal, or `throw new Error("skip")` with
+the global constructor and literal string arguments. Nested guards, consecutive
+filters, earlier work and throws that call a handler keep wildcard coverage.
+Shadowed imports, unresolved values and mutable exports stay dynamic.
+A processor with dynamic dispatch stays a wildcard, so its literal branches do
+not exclude other job names.
 Imported processor summaries stay open when a module has multiple top-level
 callables, or job-name notes in more than one function, and the processor
 cannot be selected soundly. A nested callback that does not read the job name

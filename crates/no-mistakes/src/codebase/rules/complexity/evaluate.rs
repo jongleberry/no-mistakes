@@ -53,6 +53,7 @@ pub fn diagnostics_prepared(
         session,
         defer_suppression,
         |mut app| {
+            app.target_files.retain(|path| !sources.listed(path));
             app.options.config = config_entries(&normalized_root, config, sources, app.rule);
             let baseline_file = app.options.baseline_file.as_deref();
             app.options.baseline_rows = baseline_rows(&normalized_root, baseline_file, sources);
@@ -105,7 +106,7 @@ fn check_application(
         sources,
     )?;
     let path = |rel: &str| crate::config::resolve(root, Path::new(rel));
-    let in_scope = |rel: &str| app.filter.is_match(&path(rel));
+    let in_scope = |rel: &str| app.filter.is_match(&path(rel)) && !sources.listed(&path(rel));
     let request = EvaluateRequest {
         files: &inputs,
         options: &app.options,
@@ -149,16 +150,16 @@ fn collect_single_file(
         let Some(file_facts) = facts.and_then(|facts| facts.ts.get(path)) else {
             bail!("{RULE_ID}: missing prepared facts for {file}");
         };
-        if file_facts.parse_error.is_some() {
+        if let Some(reason) = &file_facts.parse_error {
+            let mut finding =
+                unanalyzable_source(root, path, RULE_ID, "failed to parse TS/JS source");
+            if SourceStore::is_skip_reason(reason) {
+                finding.message = format!("cannot verify {RULE_ID}: {reason}");
+            }
             return Ok(FileComplexityInput {
                 file,
                 functions: Vec::new(),
-                unanalyzable: vec![unanalyzable_source(
-                    root,
-                    path,
-                    RULE_ID,
-                    "failed to parse TS/JS source",
-                )],
+                unanalyzable: vec![finding],
             });
         }
         let collected = if count_optional_chaining {

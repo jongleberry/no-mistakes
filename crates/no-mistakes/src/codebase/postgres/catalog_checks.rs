@@ -11,6 +11,7 @@ use std::{
 
 mod bind;
 mod cache;
+mod django;
 mod findings;
 mod gaps;
 mod project;
@@ -74,6 +75,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
     let mut projections = Projections::with_runtime_tables(runtime_tables);
     let mut changed = false;
     let mut unresolved = BTreeSet::new();
+    let mut skipped = Vec::new();
     for (index, rule) in applications(config) {
         let mut options: RuleInput = rule.try_rule_options()?;
         let spec = crate::codebase::rules::catalog_rule::catalog_rule_spec(&rule.rule);
@@ -97,7 +99,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
         }
         if live.is_none() && scope.path.is_empty() && spec.requires_database {
             effective.rules[index].enabled = false;
-            reports.skipped(&rule.rule);
+            skipped.push(rule);
             continue;
         }
         // A strict write scan needs replay gaps, but the scanner still
@@ -139,6 +141,10 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             before_skip: offline.then_some(skip_warnings),
         };
         replay::report(request, &mut reports, &mut unresolved)?;
+        // Defer deduplication until we know which project scopes actually skipped.
+        if offline && reports.warnings.remove(&Reports::skip_warning(&rule.rule)) {
+            skipped.push(rule);
+        }
         scope::report_projected_storage(
             &input,
             &effective.rules[index],
@@ -146,6 +152,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut reports,
         )?;
     }
+    django::explain_skips(&input, skipped, &mut reports);
     let (warnings, errors) = reports.finish();
     if !changed && warnings.is_empty() && errors.is_empty() {
         return Ok(None);

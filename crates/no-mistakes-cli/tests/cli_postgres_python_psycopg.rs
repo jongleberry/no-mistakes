@@ -374,3 +374,40 @@ fn django_module_cursors_respect_sql_policy_and_receiver_identity() {
         }));
     }
 }
+
+#[test]
+fn django_guarded_module_recognizes_imported_and_literal_queries() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-guarded-django");
+    let report = assert_saved_fixture_report(
+        "python_guarded_django",
+        &[("guard", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["guard"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["target"], "unanalyzable");
+    assert_eq!(rows[1]["target"], "offset");
+}
+
+#[test]
+fn django_loop_siblings_preserve_package_but_replacements_invalidate_it() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-django-loops");
+    let report = assert_saved_fixture_report(
+        "python_django_loops",
+        &[("loops", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["loops"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 12);
+    for file in ["app/each.py", "app/until.py"] {
+        let mut lines: Vec<_> = rows
+            .iter()
+            .filter(|row| row["file"] == file)
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, [5, 10, 14, 19, 23, 25]);
+    }
+}

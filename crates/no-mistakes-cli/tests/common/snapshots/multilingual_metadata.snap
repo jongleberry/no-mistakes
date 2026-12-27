@@ -1,0 +1,291 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "ruby_and_jvm": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "metadata_spec.rb",
+          "line": 14,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"computed\", skip: ENV[\"OFFLINE\"]) { check_env }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 15,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"call\", pending: waiting?) { check_wait }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 16,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"variable\", skip: offline) { check_flag }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 18,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"splat last\", skip: true, **opts) { check_merge }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 19,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"splat only\", **opts) { check_opts }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 22,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"unknown key\", { skip: true, key => false }) { check_unknown }",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 36,
+          "message": "Cannot determine RSpec skip or pending metadata. Check the final values after hash expansion.",
+          "rule": "test-no-skips",
+          "sourceLine": "context \"dynamic\", skip: disabled? do",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "DisabledTest.java",
+          "line": 12,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled @RepeatedTest(3) void repeat() {}",
+          "target": "disabled"
+        },
+        {
+          "file": "DisabledTest.java",
+          "line": 13,
+          "message": "test disabled by `Disabled`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Disabled @ParameterizedTest @ValueSource(ints = {1}) void parameters(int number) {}",
+          "target": "disabled"
+        },
+        {
+          "file": "DisabledTest.java",
+          "line": 6,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@org.junit.Ignore",
+          "target": "ignore"
+        },
+        {
+          "file": "Legacy.kt",
+          "line": 4,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Ignore @org.junit.Test fun legacy() { verify() }",
+          "target": "ignore"
+        },
+        {
+          "file": "Legacy.kt",
+          "line": 5,
+          "message": "test disabled by `Ignore`",
+          "rule": "test-no-skips",
+          "sourceLine": "@Ignore @kotlin.test.Test fun nativeTest() { checkNative() }",
+          "target": "ignore"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 10,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"pattern\", skip: /offline/) { check_pattern }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 11,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"range\", pending: 1..2) { check_range }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 12,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"quoted symbol\", skip: :\"not ready\") { check_quoted }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 13,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"rocket\", { :skip => :offline }) { check_rocket }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 17,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"splat first\", **opts, skip: 1) { check_order }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 2,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it \"symbol\", skip: :offline do",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 20,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"static splat\", **{pending: :later}) { check_static }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 21,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"computed key\", { key => false, skip: true }) { check_key }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 27,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"only title\")",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 28,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "example \"planned\"",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 29,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "specify \"pending work\", :slow",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 33,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "context \"group\", pending: :later do",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 42,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "after { skip(\"cleanup\") }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 43,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "around { |ex| pending(\"later\") if unavailable }",
+          "target": "conditional"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 44,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "let!(:client) { skip(\"client\") }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 45,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "subject! { skip(\"subject\") }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 5,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "example(\"zero\", pending: 0) { check_zero }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 6,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "specify(\"number\", skip: -2) { check_integer }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 7,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"float\", pending: 2.5) { check_float }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 8,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"empty array\", skip: []) { check_array }",
+          "target": "skip"
+        },
+        {
+          "file": "metadata_spec.rb",
+          "line": 9,
+          "message": "test disabled by `pending`",
+          "rule": "test-no-skips",
+          "sourceLine": "it(\"hash\", pending: {}) { check_hash }",
+          "target": "skip"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

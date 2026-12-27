@@ -7,6 +7,7 @@ pub(super) struct Receivers {
     pub(super) direct: Vec<SymbolId>,
     namespaces: Vec<SymbolId>,
     option_receivers: Vec<SymbolId>,
+    pub(super) uses: Vec<SuiteUse>,
     options: Vec<SymbolId>,
     safe_keys: Vec<SymbolId>,
 }
@@ -31,7 +32,10 @@ impl Receivers {
         if self.safe_key(value, scope) {
             self.safe_keys.push(id);
         }
-        if self.imported_receiver(value, scope) {
+        // Local extensions of named fixtures retain the imported suite receiver.
+        if super::project_base::extension_base(value, |_| true)
+            .is_some_and(|base| self.imported_receiver(base, scope))
+        {
             self.option_receivers.push(id);
         }
         if self.has_options(value, scope) {
@@ -115,9 +119,9 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
             import.source.value == "@playwright/test" || import.source.value == "playwright/test";
         for specifier in import.specifiers.iter().flatten() {
             if !playwright {
-                suite
-                    .option_receivers
-                    .extend(specifier.local().symbol_id.get());
+                if let Some(id) = specifier.local().symbol_id.get() {
+                    suite.option_receivers.push(id);
+                }
             }
             let id = match specifier {
                 ImportDeclarationSpecifier::ImportSpecifier(spec)
@@ -146,4 +150,36 @@ pub(super) fn test_bindings(program: &Program<'_>) -> (Receivers, Receivers) {
         }
     }
     (suite, native)
+}
+
+#[derive(Clone, PartialEq, Eq)]
+pub struct SuiteUse {
+    pub receiver: String,
+    pub argument: String,
+    pub suite_path: Vec<u32>,
+    pub line: u32,
+}
+
+impl super::UrlVisitor<'_, '_> {
+    pub(super) fn imported_use(&mut self, call: &oxc_ast::ast::CallExpression<'_>) -> Option<()> {
+        let member = call.callee.get_inner_expression().as_member_expression()?;
+        let receiver = stable_symbol(member.object(), self.scope)?;
+        let argument = stable_symbol(call.arguments.first()?.as_expression()?, self.scope)?;
+        let bindings = &mut self.test_bindings;
+        if bindings.option_receivers.contains(&receiver)
+            && bindings.option_receivers.contains(&argument)
+        {
+            bindings.uses.push(SuiteUse {
+                receiver: self.scope.symbol_name(receiver).to_string(),
+                argument: self.scope.symbol_name(argument).to_string(),
+                suite_path: self.suite_path.clone(),
+                line: no_mistakes_ts_analysis::text::byte_offset_to_line(
+                    self.source,
+                    call.span.start as usize,
+                ),
+            });
+            return Some(());
+        }
+        None
+    }
 }

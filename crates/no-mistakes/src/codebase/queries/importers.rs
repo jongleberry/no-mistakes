@@ -177,6 +177,7 @@ impl Report for ImportersReport {
 
 pub fn run(args: ImportersArgs) -> Result<ExitCode> {
     let report = compute_with_config(&args, None)?;
+    report.diagnostics.warn_source_skips();
     let format = resolve_format(args.json, args.format, io::stdout().is_terminal());
     let stdout = io::stdout();
     let mut out = stdout.lock();

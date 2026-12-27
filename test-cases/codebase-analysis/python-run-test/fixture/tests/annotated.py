@@ -1,0 +1,1 @@
+runTest: object = lambda: None

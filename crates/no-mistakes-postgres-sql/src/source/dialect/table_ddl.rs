@@ -136,3 +136,19 @@ pub(super) fn column_option(parser: &mut Parser<'_>) -> Result<Option<ColumnOpti
         .collect();
     Ok(Some(ColumnOption::DialectSpecific(tokens)))
 }
+
+pub(super) fn inline_index(parser: &mut Parser<'_>) -> Result<Option<ColumnOption>, ParserError> {
+    // sqlparser leaves INCLUDE unconsumed on inline index constraints.
+    if parser.peek_keyword(K::UNIQUE) || parser.peek_keyword(K::PRIMARY) {
+        if let Some(key) = parser.maybe_parse(|p| constraint::index_constraint(p, None, true))? {
+            return Ok(match key {
+                sqlparser::ast::TableConstraint::Unique(key) => Some(ColumnOption::Unique(key)),
+                sqlparser::ast::TableConstraint::PrimaryKey(key) => {
+                    Some(ColumnOption::PrimaryKey(key))
+                }
+                _ => None,
+            });
+        }
+    }
+    Ok(None)
+}

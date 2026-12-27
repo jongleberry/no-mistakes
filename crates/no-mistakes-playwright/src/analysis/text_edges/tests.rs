@@ -431,6 +431,7 @@ fn teardown_text_locators_do_not_create_text_edges() {
         &["data-pw".to_string()],
         &context,
         &[crate::playwright_tests::TestOccurrence {
+            suite_path: Vec::new(),
             value: locator,
             status: crate::playwright_tests::TestStatus::Active,
             scope: TestOccurrenceScope::TeardownHook,

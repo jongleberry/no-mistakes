@@ -19,7 +19,7 @@ pub(super) fn apply(
     else {
         unreachable!("only primary keys are routed here");
     };
-    let provenance = SchemaProvenance::new(fallback.file.clone(), *line);
+    let provenance = fallback.constraint_origin(*line);
     let cname = name
         .clone()
         .unwrap_or_else(|| index_backed_name(state, key, None, "pkey"));

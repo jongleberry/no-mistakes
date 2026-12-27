@@ -434,6 +434,7 @@ fn analyze_test_occurrences_skips_non_test_route_inputs() {
         },
     };
     let occurrence = |value, status, scope| playwright_tests::TestOccurrence {
+        suite_path: Vec::new(),
         value,
         status,
         scope,
@@ -465,23 +466,19 @@ fn analyze_test_occurrences_skips_non_test_route_inputs() {
             selectors::SelectorMatcher::Exact("save".to_string()),
         )
     };
+    let selector = |status, scope| playwright_tests::TestOccurrence {
+        suite_path: Vec::new(),
+        value: playwright_selector(),
+        status,
+        scope,
+        test_name: None,
+        describe_path: Vec::new(),
+        line: 1,
+    };
+    use playwright_tests::{TestOccurrenceScope, TestStatus};
     let playwright_selectors = vec![
-        playwright_tests::TestOccurrence {
-            value: playwright_selector(),
-            status: playwright_tests::TestStatus::Skipped,
-            scope: playwright_tests::TestOccurrenceScope::Test,
-            test_name: None,
-            describe_path: Vec::new(),
-            line: 1,
-        },
-        playwright_tests::TestOccurrence {
-            value: playwright_selector(),
-            status: playwright_tests::TestStatus::Active,
-            scope: playwright_tests::TestOccurrenceScope::TeardownHook,
-            test_name: None,
-            describe_path: Vec::new(),
-            line: 1,
-        },
+        selector(TestStatus::Skipped, TestOccurrenceScope::Test),
+        selector(TestStatus::Active, TestOccurrenceScope::TeardownHook),
     ];
 
     let occurrences = crate::playwright::test_file_occurrences::TestFileOccurrences {

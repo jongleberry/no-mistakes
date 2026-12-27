@@ -1,0 +1,242 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "python": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "test_guarded.py",
+          "line": 12,
+          "message": "Cannot determine the final pytestmark after a conditional write. Check the branches or assign the final mark directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pytest.mark.skip",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_guarded.py",
+          "line": 6,
+          "message": "Cannot determine the final pytestmark after a conditional write. Check the branches or assign the final mark directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pytest.mark.skip(reason=\"device\")",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_try.py",
+          "line": 18,
+          "message": "Cannot determine the final pytestmark after a conditional write. Check the branches or assign the final mark directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pt.mark.skip",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "test_try.py",
+          "line": 7,
+          "message": "Cannot determine the final pytestmark after a conditional write. Check the branches or assign the final mark directly.",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pt.mark.skip(reason=\"missing\")",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "test_guarded.py",
+          "line": 25,
+          "message": "Identical test bodies: \"test_one\" at test_guarded.py:25, \"test_two\" at test_guarded.py:28. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_one():"
+        },
+        {
+          "file": "test_guarded.py",
+          "line": 8,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"offline\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 12,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"pytest module setup\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 15,
+          "message": "test disabled by `pytest.importorskip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.importorskip(\"optional\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 19,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Offline(\"function setup\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 22,
+          "message": "test disabled by `pytest.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.xfail(\"function teardown\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 30,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"class setup\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 34,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Offline(\"class teardown\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 37,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"method setup\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 41,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"method teardown\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 6,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Offline(\"module setup\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_hooks.py",
+          "line": 9,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise unittest.SkipTest(\"module teardown\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 11,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@offline",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 126,
+          "message": "test disabled by `unittest.skipUnless`",
+          "rule": "test-no-skips",
+          "sourceLine": "@unittest.skipUnless(online, \"offline\")",
+          "target": "conditional"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 14,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"base setup\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 16,
+          "message": "Identical test bodies: \"test_first\" at test_inherited.py:16, \"test_second\" at test_inherited.py:19. Merge these cases into one test or make each assert something different.",
+          "rule": "test-no-duplicate-bodies",
+          "sourceLine": "def test_first(self):"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 22,
+          "message": "test disabled by `pytest.mark.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "@pytest.mark.skip(reason=\"method\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 38,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"shared setup\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 41,
+          "message": "test disabled by `self.skipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "self.skipTest(\"mixin test\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 47,
+          "message": "test disabled by `pytest.mark.xfail`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytestmark = pytest.mark.xfail(run=False)",
+          "target": "skip"
+        },
+        {
+          "file": "test_inherited.py",
+          "line": 67,
+          "message": "test disabled by `pytest.skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "pytest.skip(\"hidden\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_module.py",
+          "line": 2,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise SkipTest(\"module unavailable\")",
+          "target": "skip"
+        },
+        {
+          "file": "test_try.py",
+          "line": 12,
+          "message": "test disabled by `unittest.SkipTest`",
+          "rule": "test-no-skips",
+          "sourceLine": "raise Offline(\"no backend\")",
+          "target": "conditional"
+        }
+      ],
+      "skills": [
+        {
+          "name": "testing-rules",
+          "rules": [
+            "test-no-duplicate-bodies",
+            "test-no-skips"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

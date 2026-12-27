@@ -10,7 +10,7 @@ pub(crate) fn dialect_for(tokens: &[TokenWithSpan]) -> &'static dyn Dialect {
     if tokens.iter().any(|token| {
         matches!(&token.token, Token::Word(word)
             if word.quote_style.is_none()
-                && matches!(word.keyword, Keyword::GENERATED | Keyword::PARTITION | Keyword::ALTER))
+                && matches!(word.keyword, Keyword::GENERATED | Keyword::PARTITION | Keyword::ALTER | Keyword::INCLUDE))
     }) {
         &PostgresGeneratedDialect
     } else {
@@ -69,6 +69,9 @@ impl Dialect for PostgresGeneratedDialect {
 pub(super) fn parse_column_option(
     parser: &mut Parser,
 ) -> Result<Option<Result<Option<ColumnOption>, ParserError>>, ParserError> {
+    if let Some(option) = super::table_ddl::inline_index(parser)? {
+        return Ok(Some(Ok(Some(option))));
+    }
     // Backport the generated-expression branch of datafusion-sqlparser-rs#2820.
     if parser.peek_nth_token_ref(3).token != Token::LParen
         || !parser.parse_keywords(&[Keyword::GENERATED, Keyword::ALWAYS, Keyword::AS])

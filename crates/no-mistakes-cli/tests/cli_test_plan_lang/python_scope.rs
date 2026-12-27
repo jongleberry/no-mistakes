@@ -4,6 +4,49 @@ use super::{layout, plan, selected, DEFAULT};
 use crate::common::{fixture, run, stdout};
 use serde_json::{json, Value};
 
+#[test]
+fn python_run_test_only_skips_proven_helpers() {
+    let root = fixture("python-run-test");
+    let commands = |file: &str| {
+        run(&["tests", "targets", "python", file, "--root", root.to_str().unwrap(), "--format", "commands"])
+    };
+    for file in [
+        "tests/defined.py",
+        "tests/imported.py",
+    ] {
+        let result = commands(file);
+        assert_eq!(result.status.code(), Some(2), "{file}");
+        assert_eq!(stdout(&result), "", "{file}");
+        assert!(String::from_utf8_lossy(&result.stderr).contains("holds no tests"), "{file}");
+    }
+    for file in [
+        "tests/assigned.py",
+        "tests/annotated.py",
+        "tests/unpacked.py",
+        "tests/plain.py",
+        "tests/restored.py",
+        "tests/attribute.py",
+        "tests/attached_import.py",
+        "tests/setter.py",
+        "tests/generated.py",
+        "tests/imported_mixin.py",
+        "tests/reexport.py",
+        "tests/star.py",
+        "tests/dynamic.py",
+        "tests/default_value.py",
+        "tests/unknown.py",
+        "tests/direct.py",
+        "tests/inherited.py",
+        "tests/cases.py",
+        "tests/decorated.py",
+        "tests/meta.py",
+    ] {
+        let result = commands(file);
+        assert!(result.status.success(), "{file}");
+        assert_eq!(stdout(&result), format!("pytest {file}\n"));
+    }
+}
+
 /// `include` and `exclude` choose the tests to run. A changed helper that they
 /// leave out can still serve one of those tests.
 #[test]

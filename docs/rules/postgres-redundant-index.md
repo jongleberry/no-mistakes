@@ -14,6 +14,18 @@ index behind a `UNIQUE` or `PRIMARY KEY` constraint counts at the position of
 its own statement, so a `DROP TABLE` written before that statement does not
 remove it, while one written after does.
 
+In SQL-file and catalog mode, the rule also compares equal btree keys on the
+same table. For non-unique indexes with matching operator classes, ordering,
+NULL placement, predicate and included columns, keep an index attached to a
+partitioned parent if present. Otherwise keep the first index by name. The
+finding names the covering index so a group of duplicates keeps one copy.
+
+A unique index or primary key also covers a plain index with matching keys
+and predicate if it provides all the included columns. For a single key,
+a backward scan can reverse the direction and NULL placement together.
+Two unique indexes are both retained because either may enforce a constraint
+or support a foreign key.
+
 Table, schema, column and index names compare the way PostgreSQL reads them: a
 quoted name as written, an unquoted name in lower case. `ON "Kept"` and
 `ON Kept` are different tables; `ON Folded` and `ON folded` are one. The same

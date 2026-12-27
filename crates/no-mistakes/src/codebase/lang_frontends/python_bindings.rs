@@ -159,6 +159,13 @@ impl<'a> Visitor<'a> for Reader<'a> {
                     }
                 }
             }
+            Stmt::AugAssign(assign) => {
+                // Ruff marks the target as a store, but the old value is read before the RHS.
+                if let Expr::Attribute(attr) = assign.target.as_ref() {
+                    self.attribute(attr);
+                }
+                walk_stmt(self, stmt);
+            }
             Stmt::ImportFrom(import) => self.from(import),
             _ => walk_stmt(self, stmt),
         }

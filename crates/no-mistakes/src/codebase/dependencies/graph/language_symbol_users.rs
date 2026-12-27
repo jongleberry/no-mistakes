@@ -96,6 +96,7 @@ fn add_possible_key_users(
         .take_while(|(path, _)| path.starts_with(dir));
     for (path, candidate) in siblings {
         if path.parent() == Some(dir)
+            && crate::codebase::lang_frontends::go_packages::visible_from(path, file)
             && candidate.go_names.as_ref().is_some_and(|names| {
                 names.namespace == target.namespace && names.go_possible_keys.contains(symbol)
             })

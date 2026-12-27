@@ -174,3 +174,35 @@ fn go_keeps_default_package_name_alongside_an_alias() {
         assert_go_caller("paired/send.go", name, "bindings/default.go");
     }
 }
+
+#[test]
+fn go_test_only_key_is_visible_only_to_package_tests() {
+    let report = query_in(
+        "native-dependents",
+        &["dependents", "visibility/x_test.go#key", "--depth", "1"],
+    );
+    assert_eq!(
+        super::files(&report["files"], "path"),
+        super::set(&["visibility/use_test.go"])
+    );
+}
+
+#[test]
+fn python_attribute_writes_only_count_values_read() {
+    let fixture = "native-dependents";
+    let report = query_in(fixture, &["dead-exports", "py/picking.py"]);
+    let rows = report["results"].as_array().unwrap();
+    let pack = rows.iter().find(|row| row["name"] == "pack").unwrap();
+    assert_eq!(pack["referenced"], false);
+    for (name, expected) in [
+        ("pack", None),
+        ("Options", Some("py/augment.py")),
+        ("nested", Some("py/nested_store.py")),
+    ] {
+        let sites = query_in(fixture, &["call-sites", "py/picking.py", name]);
+        assert_eq!(
+            super::files(&sites["callSites"], "file"),
+            expected.into_iter().map(String::from).collect()
+        );
+    }
+}

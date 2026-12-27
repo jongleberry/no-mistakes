@@ -112,7 +112,7 @@ impl<'a> Reader<'a> {
                     self.file.star_load(local, start, name.start().to_usize());
                 }
             }
-            Expr::Attribute(attr) => self.attribute(attr),
+            Expr::Attribute(attr) if attr.ctx.is_load() => self.attribute(attr),
             _ => {}
         }
         ruff_python_ast::visitor::walk_expr(self, expr);

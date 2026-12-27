@@ -39,13 +39,14 @@ pub(super) fn collect_spec_closure(
             .cloned()
             .collect();
         if !to_parse.is_empty() {
-            precollected.extend(collect_wave_check_file_facts(
+            collect_wave_check_file_facts(
                 &request.root,
                 &to_parse,
                 &spec_wave_plan,
                 discovery_playwright,
                 &request.sources,
-            ));
+                precollected,
+            );
         }
         spec_frontier = advance_navigation_frontier(
             &spec_frontier,

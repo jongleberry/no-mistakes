@@ -40,14 +40,16 @@ pub(crate) fn collect_wave_check_file_facts(
     plan: &CheckFactPlan,
     playwright: &PlaywrightFactPlan,
     sources: &crate::codebase::ts_source::SourceStore,
-) -> crate::codebase::ts_source::FileIdMap<super::super::super::CheckFileFacts> {
+    facts: &mut crate::codebase::ts_source::FileIdMap<super::super::super::CheckFileFacts>,
+) {
     let session = AnalysisSession::disabled();
-    super::super::collect_fact_map_with_sources(
+    super::super::super::collect_helpers::insert_playwright_facts(
         session.as_ref().into(),
         root,
         files,
         plan,
-        Some(playwright),
+        playwright,
         sources,
-    )
+        facts,
+    );
 }

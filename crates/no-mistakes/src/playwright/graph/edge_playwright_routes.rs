@@ -140,6 +140,17 @@ fn collect_playwright_route_edges_for_settings(
                 let reached = specs.collect(&test_files, &routes, pages);
                 test_edges.extend(reached.0);
                 navigations = reached.1;
+                for spec in test_files.iter() {
+                    if let Some(test) = facts.get_playwright_facts(&spec.path) {
+                        for usage in &test.suite_uses {
+                            navigations.uncertain_suites.insert((
+                                spec.path.clone(),
+                                usage.line,
+                                usage.receiver.clone(),
+                            ));
+                        }
+                    }
+                }
             }
         }
         let graph = (interner, &all_file_set);

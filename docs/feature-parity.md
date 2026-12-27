@@ -30,7 +30,7 @@ The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and 
 complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
-JavaScript and TypeScript (`oxc`, reusing the single shared parse) and Rust,
+JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
 Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
 tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
@@ -227,9 +227,11 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression. Python `boto3` DynamoDB
 operations (`languages: ["python"]`) and Celery transaction enqueue checks
-(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+(`beginTransactions` with `celery` `delay`/`apply_async`/`retry`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
-and `analyzeDynamodb()`.
+and `analyzeDynamodb()`. Celery checks follow synchronous helpers in the same
+file, recognize bound tasks, and match relative imports to configured task
+exports. Passing a callback to `transaction.on_commit` defers its work.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.
@@ -993,7 +995,10 @@ path(prefix + "/users/", views.user_list)
 
 A shared `unittest.TestCase` with only setup or teardown code contributes
 dependencies to its users without producing an empty pytest command. Test
-methods, `runTest` and potential inherited tests keep a file in the plan.
+methods, including an assigned or inherited `runTest`, keep the case in the
+plan. A helper containing only a plain zero-argument `runTest` function
+or its direct import has no command. A re-export can expose a case under
+the same name, so an uncertain provider keeps the command.
 An empty subclass of an imported helper can also be excluded when the base
 defines no tests and supplies none through its own bases.
 

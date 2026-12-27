@@ -80,3 +80,39 @@ fn a_target_names_its_other_file_with_or_without_an_occurrence() {
         assert_eq!(partner_file(target), file, "{target}");
     }
 }
+
+#[test]
+fn shared_spans_connect_transitively_but_disjoint_occurrences_stay_distinct() {
+    let fixture: Occurrences = serde_json::from_str(include_str!(
+        "../../../../fixtures/metrics/duplication/baseline-occurrences.json"
+    ))
+    .unwrap();
+    let mut matches = Vec::new();
+    for start in fixture.first_file_starts {
+        for (first, second) in [("c.ts", "d.ts"), ("a.ts", "b.ts"), ("b.ts", "c.ts")] {
+            matches.push(CloneMatch {
+                first: span(first, start),
+                second: span(second, start),
+                token_count: 25,
+                similarity: 1.0,
+            });
+        }
+    }
+    let findings = findings_for_matches(&matches, &[], &BaselineIndex::default(), None, None);
+    assert_eq!(findings.len(), 2);
+    let (first, spans) = &findings[0];
+    assert_eq!(spans.len(), 4);
+    assert_ne!(first.target, findings[1].0.target);
+    assert_eq!(
+        clone_files(&first.file, first.target.as_deref().unwrap()),
+        ["a.ts", "b.ts", "c.ts", "d.ts"]
+    );
+    let mut baseline = fixture.baseline;
+    baseline.entries[0].symbol = first.target.clone().unwrap();
+    let baseline = BaselineIndex::build(RULE_ID, Some(&baseline), &[]).unwrap();
+    matches.reverse();
+    assert_eq!(
+        findings_for_matches(&matches, &[], &baseline, None, None),
+        findings[1..]
+    );
+}

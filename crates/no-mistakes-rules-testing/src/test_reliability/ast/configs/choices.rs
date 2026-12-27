@@ -1,13 +1,11 @@
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
-use oxc_span::ContentEq;
 use oxc_syntax::operator::UnaryOperator;
 
 /// The branch of a condition that a configuration belongs to.
 #[derive(Clone, Copy)]
 pub(super) struct Choice<'ast> {
-    test: &'ast Expression<'ast>,
-    taken: bool,
+    pub(super) test: &'ast Expression<'ast>,
+    pub(super) taken: bool,
 }
 
 impl<'ast> Choice<'ast> {
@@ -30,50 +28,73 @@ impl<'ast> Choice<'ast> {
     }
 }
 
-/// The branches that a configuration needs. Two conditions with the same text
-/// count as the same condition.
+/// The branches that a configuration needs. Deduplicated by AST identity so
+/// shadowed bindings with identical text never collide.
 #[derive(Clone, Default)]
-pub(super) struct Choices<'ast>(Vec<Choice<'ast>>);
+pub(in super::super) struct Choices<'ast> {
+    items: Vec<Choice<'ast>>,
+    uncertain: bool,
+    impossible: bool,
+    conditional_config: bool,
+}
 
 impl<'ast> Choices<'ast> {
+    pub(super) fn is_empty(&self) -> bool {
+        self.items.is_empty()
+    }
+
+    pub(super) fn is_uncertain(&self) -> bool {
+        self.uncertain
+    }
+
+    pub(super) fn mark_uncertain(&mut self) {
+        self.uncertain = true;
+    }
+
+    pub(super) fn is_impossible(&self) -> bool {
+        self.impossible
+    }
+
+    pub(super) fn mark_impossible(&mut self) {
+        self.impossible = true;
+    }
+
+    pub(super) fn is_conditional_config(&self) -> bool {
+        self.conditional_config
+    }
+
+    pub(super) fn mark_conditional_config(&mut self) {
+        self.conditional_config = true;
+    }
+
+    pub(super) fn iter(&self) -> std::slice::Iter<'_, Choice<'ast>> {
+        self.items.iter()
+    }
+
+    pub(super) fn with(&self, choice: Choice<'ast>) -> Self {
+        let mut next = self.clone();
+        next.push(choice);
+        next
+    }
+
     pub(super) fn push(&mut self, choice: Choice<'ast>) {
-        let mut known = self.0.iter();
-        if !known.any(|known| known.taken == choice.taken && known.test.content_eq(choice.test)) {
-            self.0.push(choice);
-        }
-    }
-
-    pub(super) fn contradict(&self, choice: Choice<'ast>) -> bool {
-        self.0
+        if !self
+            .items
             .iter()
-            .any(|known| known.taken != choice.taken && known.test.content_eq(choice.test))
-    }
-
-    /// Whether both can hold at once.
-    pub(super) fn allow(&self, other: &Self) -> bool {
-        !other.0.iter().any(|choice| self.contradict(*choice))
+            .any(|known| known.taken == choice.taken && std::ptr::eq(known.test, choice.test))
+        {
+            self.items.push(choice);
+        }
     }
 
     pub(super) fn and(&self, other: &Self) -> Self {
         let mut both = self.clone();
-        for choice in &other.0 {
+        both.uncertain |= other.uncertain;
+        both.impossible |= other.impossible;
+        both.conditional_config |= other.conditional_config;
+        for choice in &other.items {
             both.push(*choice);
         }
         both
-    }
-
-    /// The branch of `value` that these choices leave.
-    pub(super) fn branch(&self, value: &'ast Expression<'ast>) -> &'ast Expression<'ast> {
-        let mut value = value;
-        while let Expression::ConditionalExpression(choice) = unwrap_ts_wrappers(value) {
-            value = if self.contradict(Choice::new(&choice.test, false)) {
-                &choice.consequent
-            } else if self.contradict(Choice::new(&choice.test, true)) {
-                &choice.alternate
-            } else {
-                break;
-            };
-        }
-        value
     }
 }

@@ -1,12 +1,14 @@
 use super::bindings::{self as b, Scope};
 use super::calls::FindingKind;
+use super::helpers::order;
 use super::scope::TxState;
 use no_mistakes_dynamodb_engine::python::scope_flow::Flow;
 use no_mistakes_dynamodb_engine::python::scope_flow::{
-    apply_walrus, bind_params, hide_target, Exceptions, LoopExits,
+    apply_walrus, hide_target, Exceptions, LoopExits,
 };
 use no_mistakes_rules_queues::queue_no_enqueue_in_transaction::options::Targets;
 use ruff_python_ast::{Expr, ModModule, Stmt};
+use std::rc::Rc;
 
 pub(super) type Violation = (usize, &'static str, FindingKind);
 
@@ -14,42 +16,44 @@ pub(super) fn violations(
     mod_ast: &ModModule,
     source: &str,
     targets: &Targets<'_>,
+    file: &str,
 ) -> Vec<Violation> {
     let mut w = Walker {
         source,
+        file,
         targets,
-        module_scope: Scope::new(),
+        module_scope: Rc::default(),
         collect_only: true,
         in_function: false,
         loop_exits: None,
         try_states: Default::default(),
-        out: Vec::new(),
+        effects: Default::default(),
     };
     let mut mod_scope = Scope::new();
     w.stmts(&mod_ast.body, &mut mod_scope, TxState::None);
-    w.module_scope = mod_scope;
+    super::helpers::lexical::invalidate_globals(&mod_ast.body, &mut mod_scope);
+    w.module_scope = Rc::new(mod_scope);
     w.collect_only = false;
     w.stmts(&mod_ast.body, &mut Scope::new(), TxState::None);
-    w.out.sort();
-    w.out.dedup();
-    w.out
+    w.effects.finish()
 }
 
 pub(super) struct Walker<'a, 'b> {
     pub(super) source: &'a str,
+    pub(super) file: &'a str,
     pub(super) targets: &'a Targets<'b>,
-    pub(super) module_scope: Scope,
+    pub(super) module_scope: Rc<Scope>,
     pub(super) collect_only: bool,
     pub(super) in_function: bool,
     pub(super) loop_exits: Option<LoopExits<b::Binding>>,
     pub(super) try_states: Exceptions<b::Binding>,
-    pub(super) out: Vec<Violation>,
+    pub(super) effects: super::helpers::Effects,
 }
 
 impl Walker<'_, '_> {
     pub(super) fn stmts(&mut self, body: &[Stmt], scope: &mut Scope, in_tx: TxState) -> bool {
         for stmt in body {
-            if !self.stmt(stmt, scope, in_tx) {
+            if self.effects.stopped() || !self.stmt(stmt, scope, in_tx) {
                 return false;
             }
         }
@@ -57,16 +61,34 @@ impl Walker<'_, '_> {
     }
 
     pub(super) fn eval_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
-        if in_tx.is_active() && !self.collect_only {
-            return super::calls::inspect_calls(
-                self.source,
-                self.targets,
-                expr,
-                scope,
-                in_tx,
-                &mut self.out,
-                cond,
-            );
+        if self.collect_only {
+            apply_walrus(expr, scope, cond, b::resolve_expr);
+        } else {
+            self.inspect_expr(expr, scope, in_tx, cond);
+        }
+        super::reads::record(expr, scope, cond);
+    }
+
+    fn inspect_expr(&mut self, expr: &Expr, scope: &mut Scope, in_tx: TxState, cond: bool) {
+        let mut discard = super::helpers::Calls::default();
+        let track_captures = self.in_function && !self.effects.nested.is_empty();
+        if let Some((state, out)) = self
+            .effects
+            .destination(in_tx)
+            .or_else(|| track_captures.then_some((TxState::Definite, &mut discard)))
+        {
+            out.initializing = (!self.in_function).then(|| Rc::clone(&self.module_scope));
+            super::calls::inspect_calls(self.source, self.targets, expr, scope, state, out, cond);
+            if !out.closures.is_empty() {
+                let mut calls = std::mem::take(&mut out.closures);
+                order::children_first(&mut calls);
+                let mut eager = Vec::new();
+                if !cond {
+                    order::eager_calls(expr, &mut eager);
+                }
+                self.follow_nested(in_tx, calls, scope, &eager);
+            }
+            return;
         }
         apply_walrus(expr, scope, cond, b::resolve_expr);
     }
@@ -74,7 +96,7 @@ impl Walker<'_, '_> {
     fn stmt(&mut self, stmt: &Stmt, scope: &mut Scope, in_tx: TxState) -> bool {
         match stmt {
             Stmt::Import(node) => b::apply_import(node, scope, self.targets),
-            Stmt::ImportFrom(node) => b::apply_import_from(node, scope, self.targets),
+            Stmt::ImportFrom(node) => b::apply_import_from(node, scope, self.targets, self.file),
             Stmt::Assign(_) | Stmt::AnnAssign(_) | Stmt::AugAssign(_) | Stmt::Delete(_) => {
                 self.visit_binding_stmt(stmt, scope, in_tx);
             }
@@ -88,12 +110,20 @@ impl Walker<'_, '_> {
             Stmt::If(node) => return self.visit_if(node, scope, in_tx),
             Stmt::For(node) => return self.visit_for(node, scope, in_tx),
             Stmt::While(node) => return self.visit_while(node, scope, in_tx),
-            Stmt::Try(node) => return self.visit_try(node, scope, in_tx),
+            Stmt::Try(node) => {
+                if !self.collect_only && !node.finalbody.is_empty() {
+                    self.effects.record_cleanup();
+                }
+                return self.visit_try(node, scope, in_tx);
+            }
             Stmt::Match(node) => return self.visit_match(node, scope, in_tx),
             Stmt::Expr(node) => self.eval_expr(&node.value, scope, in_tx, false),
             Stmt::Return(node) => {
                 if let Some(val) = &node.value {
                     self.eval_expr(val, scope, in_tx, false);
+                }
+                if !self.collect_only {
+                    self.effects.record_return(scope);
                 }
             }
             Stmt::Raise(node) => {
@@ -110,56 +140,23 @@ impl Walker<'_, '_> {
                     self.eval_expr(msg, scope, in_tx, true);
                 }
             }
+            Stmt::Nonlocal(node) => {
+                if let Some(id) = self.effects.current.filter(|_| !self.collect_only) {
+                    self.effects
+                        .nonlocals
+                        .entry(id)
+                        .or_default()
+                        .extend(node.names.iter().map(ToString::to_string));
+                }
+            }
             Stmt::Break(_)
             | Stmt::Continue(_)
             | Stmt::Global(_)
-            | Stmt::Nonlocal(_)
             | Stmt::Pass(_)
             | Stmt::IpyEscapeCommand(_) => {}
         }
         self.try_states
             .finish_stmt(stmt, scope, self.loop_exits.as_mut())
-    }
-
-    fn visit_function(
-        &mut self,
-        node: &ruff_python_ast::StmtFunctionDef,
-        scope: &mut Scope,
-        in_tx: TxState,
-    ) {
-        let task_binding = b::task_decorator_binding(&node.decorator_list, &node.name, scope);
-        for dec in &node.decorator_list {
-            self.eval_expr(&dec.expression, scope, in_tx, false);
-        }
-        for d in node
-            .parameters
-            .iter_non_variadic_params()
-            .filter_map(|p| p.default.as_deref())
-        {
-            self.eval_expr(d, scope, in_tx, false);
-        }
-        if !self.collect_only && !in_tx.is_active() {
-            let tx = node.decorator_list.iter().fold(TxState::None, |acc, d| {
-                acc.enter(b::tx_boundary_state(&d.expression, scope, self.targets))
-            });
-            let mut inner = if self.in_function {
-                scope.clone()
-            } else {
-                self.module_scope.clone()
-            };
-            bind_params(&node.parameters, &mut inner, b::Binding::Local);
-            let prev_fn = self.in_function;
-            let (prev_loop, prev_try) =
-                (self.loop_exits.take(), std::mem::take(&mut self.try_states));
-            self.in_function = true;
-            self.stmts(&node.body, &mut inner, tx);
-            (self.loop_exits, self.try_states) = (prev_loop, prev_try);
-            self.in_function = prev_fn;
-        }
-        scope.remove(node.name.as_str());
-        if let Some(binding) = task_binding {
-            scope.insert(node.name.to_string(), binding);
-        }
     }
 
     fn visit_class(

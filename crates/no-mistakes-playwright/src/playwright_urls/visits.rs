@@ -70,8 +70,13 @@ pub fn calls(
 ) -> Vec<TestOccurrence<Visit>> {
     let imports = receiver::imports(program);
     let mut visits = Vec::new();
-    let mut suites = vec![(program.body.as_slice(), TestStatus::Active, Vec::new())];
-    while let Some((statements, mut annotation, path)) = suites.pop() {
+    let mut suites = vec![(
+        program.body.as_slice(),
+        TestStatus::Active,
+        Vec::new(),
+        Vec::new(),
+    )];
+    while let Some((statements, mut annotation, path, suite_path)) = suites.pop() {
         for statement in statements {
             let Statement::ExpressionStatement(statement) = statement else {
                 continue;
@@ -97,10 +102,14 @@ pub fn calls(
             let ArrowFunctionBody::FunctionBody(body) = &callback.body else {
                 continue;
             };
-            if let Some(name) = crate::test_calls::describe_name(test) {
+            if crate::test_calls::registration::Registration::bound(test)
+                .is_some_and(|reg| reg.suite())
+            {
                 let mut nested = path.clone();
-                nested.push(name);
-                suites.push((&body.statements, status, nested));
+                nested.extend(crate::test_calls::describe_name(test));
+                let mut offsets = suite_path.clone();
+                offsets.push(test.span.start);
+                suites.push((&body.statements, status, nested, offsets));
                 continue;
             }
             let Some(page) = crate::test_flow::page_parameter(&callback.params) else {
@@ -147,6 +156,7 @@ pub fn calls(
                 };
 
                 visits.push(TestOccurrence {
+                    suite_path: suite_path.clone(),
                     value: Visit {
                         certain: unconditional
                             && certain

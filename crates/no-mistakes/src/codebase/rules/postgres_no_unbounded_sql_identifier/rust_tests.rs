@@ -110,6 +110,7 @@ fn application_scan_reports_rust_identifier_origins() {
         &root,
         &config,
         &config.rules[0],
+        0,
         &graph,
         &facts,
         None,

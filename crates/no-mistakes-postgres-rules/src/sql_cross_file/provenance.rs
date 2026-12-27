@@ -39,6 +39,7 @@ pub use interpolations::interpolations;
 
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
 pub enum Provenance {
+    UnresolvedHelper,
     ProcessEnv(String),
     Reference {
         name: String,

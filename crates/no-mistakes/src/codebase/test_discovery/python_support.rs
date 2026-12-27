@@ -7,6 +7,7 @@
 use super::python_layout::PythonLayout;
 mod bases;
 mod cases;
+mod run_test;
 use crate::codebase::{
     lang_frontends::{pytest::names::Names, source_text::read_frontend_source},
     ts_source::SourceStore,

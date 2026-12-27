@@ -48,3 +48,18 @@ impl CreateRequire {
         }
     }
 }
+
+impl super::TsFileFacts {
+    /// Resolution uses the loader-relative key. Reports quote the original literal.
+    pub(crate) fn imports_with_source(
+        &self,
+    ) -> impl Iterator<Item = (&super::ExtractedImport, &str)> {
+        let mut originals = self.namespaces.loader_sources.iter().peekable();
+        self.imports.iter().enumerate().map(move |(index, import)| {
+            let source = originals
+                .next_if(|(i, _)| *i == index)
+                .map_or(import.specifier.as_str(), |(_, source)| source.as_str());
+            (import, source)
+        })
+    }
+}

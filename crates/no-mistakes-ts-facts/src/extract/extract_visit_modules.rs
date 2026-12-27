@@ -105,15 +105,14 @@ fn record_runtime_require_import(
         // A created-require binding keeps the call site, so loader rules still
         // name that callee. The literal span is the specifier fact.
         if let Some(base) = &base {
-            if (specifier.starts_with("./") || specifier.starts_with("../"))
-                && specifier.ends_with(".json")
-                && collector.keeps_import(kind)
-            {
+            let relative = specifier.starts_with("./") || specifier.starts_with("../");
+            let here = matches!(base, RequireBase::Module) && !specifier.starts_with('#');
+            if (relative || here) && !specifier.is_empty() && collector.keeps_import(kind) {
                 let site = collector.import_site(
                     &specifier, kind, call.span.start as usize, ImportOperationFlags::default(),
                 );
                 let field = collector.deferred_field_owner.is_some();
-                collector.namespace.facts.created_json.push((site, base.clone(), field));
+                collector.namespace.facts.created_loads.push((site, base.clone(), field));
             }
         }
         if base.is_none() {

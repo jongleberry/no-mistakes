@@ -46,14 +46,19 @@ pub(crate) fn extract_import_facts_with_forwarders(
         forwarders,
         mapper_bindings,
     );
-    for (mut site, base, field) in std::mem::take(&mut facts.namespaces.created_json) {
-        if let Some(specifier) = json_specifier(&base, path, &site.specifier) {
+    for (mut site, base, field) in std::mem::take(&mut facts.namespaces.created_loads) {
+        if let Some(specifier) = loader_specifier(&base, path, &site.specifier) {
             if site.specifier != specifier {
                 facts
                     .namespaces
-                    .created_json_sources
+                    .loader_sources
                     .push((facts.imports.len(), site.specifier));
                 site.specifier = specifier;
+            }
+            // The semantic selector pass handles createRequire(import.meta.url).
+            // Other static bases can only be resolved here, with the file path.
+            if site.kind == ImportKind::Require && !matches!(base, RequireBase::Module) {
+                facts.namespaces.loader_reads.push(facts.imports.len());
             }
             if field {
                 facts.instance_field_imports.push(facts.imports.len());
@@ -79,7 +84,7 @@ mod identifier_provenance_demand_tests;
 
 // Keep the original spelling for same-directory loads. A different base must
 // never fall through to the importing file's directory.
-fn json_specifier(base: &RequireBase, path: &Path, specifier: &str) -> Option<String> {
+fn loader_specifier(base: &RequireBase, path: &Path, specifier: &str) -> Option<String> {
     let loader = loader_path(base, path)?;
     let directory = if loader.to_str()?.ends_with(std::path::is_separator) {
         &loader

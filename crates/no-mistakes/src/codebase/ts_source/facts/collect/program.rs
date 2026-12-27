@@ -115,7 +115,7 @@ pub(crate) fn collect_file_facts_from_program_with_semantic(
         ancestry: ancestry::collect(plan, program, source, &import_facts),
         manual_mock_specifiers: mocks,
         module_bindings,
-        module_reads,
+        module_reads: modules::with_loader_reads(module_reads, &import_facts, plan),
         operational_error: None,
         parse_error,
         next_mappings,

@@ -45,3 +45,24 @@ pub(super) fn forwarders(
         (None, None) => module_facts::arguments::transparent_receiver_writes_from_program(program),
     }
 }
+
+pub(super) fn with_loader_reads(
+    mut reads: Vec<ModuleRead>,
+    imports: &crate::codebase::dependencies::extract::ImportFacts,
+    plan: TsFactPlan,
+) -> Vec<ModuleRead> {
+    if plan.module_reads {
+        for &index in &imports.namespaces.loader_reads {
+            let import = &imports.imports[index];
+            reads.push(ModuleRead {
+                specifier: import.specifier.clone(),
+                kind: import.kind,
+                names: None,
+                namespace: None,
+                unused_namespace: false,
+                mocked: false,
+            });
+        }
+    }
+    reads
+}

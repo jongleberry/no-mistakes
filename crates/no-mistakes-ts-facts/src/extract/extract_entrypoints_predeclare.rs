@@ -139,6 +139,7 @@ fn predeclare_import_bindings(collector: &mut ImportCollector, import: &ImportDe
                         specifier.local.name == "NonNullable";
                     continue;
                 }
+                note_actual_loader(collector, import, specifier);
                 &specifier.local
             }
             ImportDeclarationSpecifier::ImportDefaultSpecifier(specifier) => &specifier.local,

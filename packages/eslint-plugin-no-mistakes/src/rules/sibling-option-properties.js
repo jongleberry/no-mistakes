@@ -25,6 +25,16 @@ function hasLaterWrite(variable) {
   return variable.references.some((reference) => reference.isWrite() && !reference.init);
 }
 
+function hasStableReads(identifier, sourceCode) {
+  const variable = findVariable(sourceCode, identifier);
+  if (variable) return !hasLaterWrite(variable);
+  // Undeclared globals have no binding. Their reads and writes propagate to
+  // the outermost scope as unresolved references.
+  let scope = sourceCode.getScope(identifier);
+  while (scope.upper) scope = scope.upper;
+  return !scope.through.some((ref) => ref.identifier.name === identifier.name && ref.isWrite());
+}
+
 function resolveStaticLiteral(node, sourceCode, seen = new Set()) {
   const current = unwrapExpression(node);
   if (!current) return { known: false };
@@ -71,4 +81,4 @@ function isForbiddenPropertyPresent(property, sourceCode) {
   return !isDefinitelyUndefinedValue(property.value, sourceCode);
 }
 
-module.exports = { isForbiddenPropertyPresent, resolveStaticLiteral, staticKey };
+module.exports = { hasStableReads, isForbiddenPropertyPresent, resolveStaticLiteral, staticKey };

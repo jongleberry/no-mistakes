@@ -34,7 +34,7 @@ const matching = { mode: flag && ready ? "quiet" : "normal", ...((flag && ready)
 const sameKind = { ...(kind === "a" && { mode: "quiet" }), ...(kind !== "a" ? {} : { delay }) };
 
 // Repeated expressions that can change state are independent evaluations.
-const toggled = { mode: (flag = !flag) ? "quiet" : "normal", ...((flag = !flag) ? { delay } : {}) };
+const toggled = { mode: (toggle = !toggle) ? "quiet" : "normal", ...((toggle = !toggle) ? { delay } : {}) };
 const called = { mode: next() ? "quiet" : "normal", ...(next() && { delay }) };
 const updated = { mode: i++ === 0 ? "quiet" : "normal", ...(i++ === 0 && { delay }) };
 let current = false;
@@ -45,3 +45,7 @@ const changing = {
   },
 };
 const getter = { mode: changing.quiet ? "quiet" : "normal", ...(changing.quiet && { delay }) };
+function changedBetweenReads(local: boolean) {
+  return { mode: local ? "quiet" : "normal", flip: local = !local, ...(local ? { delay } : {}) };
+}
+const globalChange = { mode: globalFlag ? "quiet" : "normal", flip: globalFlag = !globalFlag, ...(globalFlag && { delay }) };

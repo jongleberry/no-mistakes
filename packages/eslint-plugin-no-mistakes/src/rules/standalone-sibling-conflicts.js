@@ -2,7 +2,7 @@
 
 const { unwrapExpression } = require("./async-ast");
 const { isDefinitelyUndefinedValue } = require("./imported-call-undefined");
-const { resolveStaticLiteral, staticKey } = require("./sibling-option-properties");
+const { hasStableReads, resolveStaticLiteral, staticKey } = require("./sibling-option-properties");
 
 const MATCHES = 1;
 const PRESENT = 2;
@@ -10,10 +10,11 @@ const MAX_GUARDS = 32;
 
 // Only share tests that avoid calls, getters and implicit coercion. A member
 // expression can return a different getter result on each evaluation.
-function canShareGuard(expression) {
+function canShareGuard(expression, sourceCode) {
   const node = unwrapExpression(expression);
   switch (node.type) {
     case "Identifier":
+      return hasStableReads(node, sourceCode);
     case "ThisExpression":
     case "Literal":
       return true;
@@ -21,11 +22,11 @@ function canShareGuard(expression) {
     case "BinaryExpression":
       return (
         ["&&", "||", "??", "===", "!=="].includes(node.operator) &&
-        canShareGuard(node.left) &&
-        canShareGuard(node.right)
+        canShareGuard(node.left, sourceCode) &&
+        canShareGuard(node.right, sourceCode)
       );
     case "UnaryExpression":
-      return node.operator === "!" && canShareGuard(node.argument);
+      return node.operator === "!" && canShareGuard(node.argument, sourceCode);
     default:
       return false;
   }
@@ -39,7 +40,7 @@ function guardOf(test, sourceCode) {
   }
   const literal = resolveStaticLiteral(node, sourceCode);
   if (literal.known) return { positive: Boolean(literal.value) };
-  if (!canShareGuard(node)) return { key: node, positive: true };
+  if (!canShareGuard(node, sourceCode)) return { key: node, positive: true };
   if (node.type === "BinaryExpression" && ["===", "!=="].includes(node.operator)) {
     const operands = [node.left, node.right].map((operand) =>
       sourceCode.getText(unwrapExpression(operand)),

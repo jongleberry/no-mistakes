@@ -4,6 +4,7 @@ use super::{LangFactMap, SourceLanguage, SourceStore};
 use crate::codebase::ts_resolver::normalize_path;
 use anyhow::{ensure, Context, Result};
 use no_mistakes_invocation::RepoPath;
+use no_mistakes_rule_kernel::source_access::reread_source;
 use serde_yaml::{Mapping, Value};
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -38,7 +39,7 @@ pub(super) fn link(facts: &mut LangFactMap, roots: &[PathBuf], sources: &SourceS
             continue;
         }
         // The route pass already populated the shared source store.
-        let Ok(source) = sources.read_path(&path) else {
+        let Some(source) = reread_source(sources, &path) else {
             continue;
         };
         let mut services = Services::default();

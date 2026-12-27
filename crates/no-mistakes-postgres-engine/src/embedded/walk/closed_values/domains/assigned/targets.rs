@@ -109,23 +109,27 @@ impl Assigned {
 impl Assigned {
     /// A declaration's name binds in the enclosing scope, so the escape scan
     /// can tell a declared — unproven — bare callee from an imported one.
-    /// The walk enters the declaration's own scope first, so the binding
-    /// lands in its parent.
+    /// The binding runs before the walk enters the declaration's own scope,
+    /// so the enclosing scope is the current one. An expression's name is
+    /// visible only inside its own body, and binding it here would leak it
+    /// to the siblings around it exactly as a declaration leaked outward.
     pub(super) fn bind_function_name(&mut self, function: &oxc_ast::ast::Function<'_>) {
+        if function.r#type == oxc_ast::ast::FunctionType::FunctionExpression {
+            return;
+        }
         if let Some(id) = &function.id {
-            self.bind_enclosing(id.name.as_str());
+            self.scopes[self.current].names.insert(id.name.to_string());
         }
     }
 
     /// A class name binds exactly as a function declaration's does.
     pub(super) fn bind_class_name(&mut self, class: &oxc_ast::ast::Class<'_>) {
-        if let Some(id) = &class.id {
-            self.bind_enclosing(id.name.as_str());
+        if class.r#type == oxc_ast::ast::ClassType::ClassExpression {
+            return;
         }
-    }
-    fn bind_enclosing(&mut self, name: &str) {
-        let parent = self.scopes[self.current].parent;
-        self.scopes[parent].names.insert(name.to_string());
+        if let Some(id) = &class.id {
+            self.scopes[self.current].names.insert(id.name.to_string());
+        }
     }
 }
 impl Assigned {

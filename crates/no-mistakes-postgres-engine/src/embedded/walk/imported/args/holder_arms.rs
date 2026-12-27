@@ -36,6 +36,44 @@ pub(super) fn arm_value(visitor: &ScopeVisitor<'_>, expr: &Expression<'_>) -> Op
     }
 }
 
+/// One arm's properties indexed for the merge: each key's last position —
+/// a repeated property reads its last definition at runtime — and the sparse
+/// spread positions, so a spread-free arm answers a property in one lookup.
+struct ArmIndex<'a> {
+    props: &'a [(String, SiteArg)],
+    keyed: crate::fx::FxHashMap<&'a str, usize>,
+    spreads: Vec<usize>,
+}
+
+impl<'a> ArmIndex<'a> {
+    fn build(props: &'a [(String, SiteArg)]) -> Self {
+        let mut keyed = crate::fx::FxHashMap::default();
+        let mut spreads = Vec::new();
+        for (at, (name, _)) in props.iter().enumerate() {
+            if name == SPREAD {
+                spreads.push(at);
+            } else {
+                keyed.insert(name.as_str(), at);
+            }
+        }
+        Self {
+            props,
+            keyed,
+            spreads,
+        }
+    }
+
+    /// The property's effective value: what it and every spread written
+    /// after it agree on, since the spread may overwrite it.
+    fn effective(&self, at: usize) -> SiteArg {
+        let mut value = self.props[at].1.clone();
+        for &position in &self.spreads[self.spreads.partition_point(|&pos| pos <= at)..] {
+            value = merge_arms(value, self.props[position].1.clone());
+        }
+        value
+    }
+}
+
 /// What two possible values agree on. Equal values keep theirs; objects with
 /// the same keys merge property by property; any other choice is hidden.
 pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
@@ -47,48 +85,33 @@ pub(super) fn merge_arms(then: SiteArg, otherwise: SiteArg) -> SiteArg {
         (SiteArg::OpenObject(then), SiteArg::OpenObject(otherwise)) => (then, otherwise),
         _ => return SiteArg::Hidden,
     };
+    let mine = ArmIndex::build(&then);
+    let other = ArmIndex::build(&otherwise);
     // Repeated keys collapse to their last definition, so the shapes the
-    // merge compares are the sets of distinct keys, not the raw entries.
-    let distinct = |props: &[(String, SiteArg)]| {
-        props
-            .iter()
-            .map(|(key, _)| key.clone())
-            .collect::<std::collections::BTreeSet<_>>()
-    };
-    if distinct(&then) != distinct(&otherwise) {
+    // merge compares are the sets of distinct keys, not the raw entries:
+    // the same cardinality with one side inside the other is the same set.
+    let same_keys = mine.keyed.len() == other.keyed.len()
+        && mine.keyed.keys().all(|key| other.keyed.contains_key(key));
+    if !same_keys {
         return SiteArg::Hidden;
     }
-    // A spread written after a property may overwrite it, so the property's
-    // effective value in one arm is what it and every later spread agree on.
-    // Merging the bare values across arms whose spread ordering differs would
-    // keep a certainty only one arm has.
-    let effective = |props: &[(String, SiteArg)], at: usize| {
-        let mut value = props[at].1.clone();
-        for (name, spread) in &props[at + 1..] {
-            if name == SPREAD {
-                value = merge_arms(value, spread.clone());
-            }
-        }
-        value
-    };
-    // A repeated property reads its last definition at runtime in either
-    // arm, so only the last occurrence of a key carries its value into the
-    // merge — the same semantics the destructuring classifier applies.
+    // Only the last occurrence of a key carries its value into the merge —
+    // the same semantics the destructuring classifier applies. Merging the
+    // bare values across arms whose spread ordering differs would keep a
+    // certainty only one arm has, so each side reads its effective value.
     SiteArg::Object(
         then.iter()
             .enumerate()
-            .filter(|(at, (key, _))| {
-                key == SPREAD || !then[at + 1..].iter().any(|(name, _)| name == key)
-            })
+            .filter(|(at, (key, _))| key == SPREAD || mine.keyed.get(key.as_str()) == Some(at))
             .map(|(at, (key, value))| {
                 if key == SPREAD {
                     return (key.clone(), value.clone());
                 }
-                let mine = effective(&then, at);
-                let other = otherwise
-                    .iter()
-                    .rposition(|(known, _)| known == key)
-                    .map(|at| effective(&otherwise, at))
+                let mine = mine.effective(at);
+                let other = other
+                    .keyed
+                    .get(key.as_str())
+                    .map(|&at| other.effective(at))
                     .unwrap_or(SiteArg::Hidden);
                 (key.clone(), merge_arms(mine, other))
             })

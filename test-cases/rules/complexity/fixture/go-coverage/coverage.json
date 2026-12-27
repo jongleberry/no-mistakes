@@ -1,0 +1,6 @@
+{
+  "files": {
+    "__init__.py": {"executed_lines": [0], "missing_lines": [], "excluded_lines": []},
+    "choice.py": {"executed_lines": [3], "missing_lines": [0, 6], "excluded_lines": [0]}
+  }
+}

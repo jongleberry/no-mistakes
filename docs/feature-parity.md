@@ -21,13 +21,13 @@ the same graph in CLI and Node requests.
 
 The opt-in [`complexity`](rules/complexity.md) rule computes per-function
 McCabe cyclomatic complexity for TS/JS (`oxc`, reusing the single shared parse),
-Rust (`syn`), C# and Swift (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
+Rust (`syn`), Python (Ruff), C#, Swift and Go (`tree-sitter`) with optional `fileMax` totals in check reports, per-folder `thresholds`, committed `baselineFile` and
 inline `exceptions` ratchets, and configurable `countOptionalChaining` across
 Rust, CLI `check`, async Node `check()`, `analyzeProject()` check reports, and
 the async `complexity()` programmatic API.
 
-The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and Swift
-complexity against LCOV line coverage in CLI and async Node check reports.
+The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C#, Swift, Go and Python
+complexity against LCOV, Go cover profiles and coverage.py JSON in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
 JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,

@@ -131,7 +131,12 @@ fn score_function(
 ) -> Option<f64> {
     let known = request
         .coverage
-        .line_hits(&function.file, function.start_line, function.end_line);
+        // Exclude declaration hits when the first executable statement is later.
+        .line_hits(
+            &function.file,
+            request.coverage.body_start(function),
+            function.end_line,
+        );
     let known_coverage = known.is_some();
     let Some(hits) = known.or_else(|| {
         (request.options.unknown_coverage == UnknownCoverage::Complexity

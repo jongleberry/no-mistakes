@@ -3,7 +3,20 @@
 ## Why and when
 
 CRAP (Change Risk Anti-Patterns) highlights functions with branching that tests
-leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C# and Swift.
+leave uncovered. The opt-in rule works for JavaScript, TypeScript, Rust, C#, Swift, Go and Python.
+
+Go and Python accept LCOV as well as Go cover profiles and coverage.py JSON.
+Run coverage before checking. Go counters apply to block start lines with
+statements. Go import paths use the nearest `go.mod`, including nested modules.
+Any Go file in the repository inventory can make a profile record ambiguous,
+even if `include` or the rule's scope excludes it. If a record matches multiple
+files, coverage is unusable for the selected matches, even with
+`unknownCoverage: complexity`.
+Keep the module manifest inside the checked root or supply local paths.
+Python uses
+`executed_lines` and `missing_lines`. Both use the same score and baseline.
+Python functions and Ruby methods use the first statement of the body as
+the start of the coverage span, even when it shares the declaration line.
 
 Run coverage before `check`. When no report supplies usable executable lines,
 the rule names the attempted `lcovFiles` paths once per rule application.
@@ -41,7 +54,9 @@ rules:
           max: 20
 ```
 
-Pass repository-relative LCOV paths in `lcovFiles`. The rule merges shards
+Pass repository-relative report paths (for example `cover.out` from
+`go test -coverprofile=cover.out ./...` and `coverage.json` from
+`coverage json`) in `lcovFiles`. The rule merges shards
 before scoring. A `DA` record counts as one executable line, and a positive hit
 count marks it covered. Missing or unusable data follows the configured
 `unanalyzable` policy, set at the top level or in the rule's `options`.

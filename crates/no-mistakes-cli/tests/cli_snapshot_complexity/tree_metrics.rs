@@ -46,3 +46,14 @@ fn php_decisions_and_coverage() {
 fn ruby_decisions_and_coverage() {
     check_language("ruby", "Billing::Plan::self.route", 24);
 }
+
+#[test]
+fn php_hooks_and_closures_and_repeated_ruby_methods() {
+    let root = rules_path("complexity", "fixture", "body-lines");
+    assert_saved_fixture_report(
+        "complexity_body_lines",
+        &[("scores", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+}

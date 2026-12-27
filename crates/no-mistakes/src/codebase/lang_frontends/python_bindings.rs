@@ -31,6 +31,7 @@ struct Scope {
 
 struct Reader<'a> {
     file: Names,
+    route_strings: BTreeMap<String, String>,
     monkeypatch: BTreeSet<u32>,
     postponed: bool,
     annotation: bool,
@@ -61,6 +62,7 @@ impl Names {
     ) -> Self {
         let mut reader = Reader {
             monkeypatch,
+            route_strings: BTreeMap::new(),
             file: Self {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
                 ..Self::default()

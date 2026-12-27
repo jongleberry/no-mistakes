@@ -250,3 +250,84 @@ fn django_local_extend_lists_the_route_without_a_gap() {
     assert_eq!(routes[0]["route"], "/a");
     assert!(!warnings.contains("Unresolved Django"), "{warnings}");
 }
+
+#[test]
+fn python_route_paths_select_http_callers_even_when_an_import_already_traces_the_file() {
+    let root = fixture("issue-10084");
+    for (changed, callers) in [
+        ("api", &["app/test_teams.py", "app/test_users.py"][..]),
+        ("detail", &["app/test_detail.py"]),
+        ("files", &["app/test_files.py"]),
+        ("resources", &["app/test_resources.py"]),
+    ] {
+        let report = plan(&root, DEFAULT, &format!("app/{changed}.py"), &[]);
+        let mut expected = vec!["app/test_anchor.py"];
+        expected.extend_from_slice(callers);
+        assert_eq!(selected(&report), expected, "{changed}: {report}");
+        assert_eq!(report["fallback_triggered"], false, "{report}");
+    }
+}
+
+#[test]
+fn python_route_gaps_keep_callers_without_inventing_http_edges() {
+    let root = fixture("issue-10084");
+    for (changed, test, message) in [
+        (
+            "app/helper.py",
+            "app/test_helper.py",
+            "Unresolved Django URL pattern",
+        ),
+        (
+            "app/dynamic.py",
+            "app/test_dynamic.py",
+            "HTTP decorator path",
+        ),
+    ] {
+        let report = plan(&root, DEFAULT, changed, &[]);
+        assert!(selected(&report).contains(&test), "{report}");
+        let warnings = report["warnings"].as_array().unwrap();
+        assert!(
+            warnings
+                .iter()
+                .any(|w| w["file"] == changed && w["message"].as_str().unwrap().contains(message)),
+            "{report}"
+        );
+        assert!(
+            !warnings.iter().any(|w| w["file"] == "app/control.py"),
+            "{report}"
+        );
+        for line in [2, 3, 4, 5] {
+            assert!(
+                warnings
+                    .iter()
+                    .any(|w| w["file"] == "app/lists.py" && w["line"] == line),
+                "{report}"
+            );
+        }
+    }
+    let edges = query(&root, DEFAULT, &["server", "edges", "--format", "json"]);
+    let links: Vec<Value> = serde_json::from_str(&edges).unwrap();
+    let clients: Vec<_> = links
+        .iter()
+        .filter(|link| link["kind"] == "client-call")
+        .map(|link| {
+            assert_eq!(link["from"], "app/client.py", "{edges}");
+            link["to"].as_str().unwrap()
+        })
+        .collect();
+    assert_eq!(
+        clients,
+        [
+            "/archive/<path:name>/raw",
+            "/article/v-<slug:key>.html",
+            "/files/<path:name>",
+            "/item/<int:pk>.json",
+            "/orders",
+            "/raw/<name>.txt",
+            "/v1/teams",
+            "/v1/users"
+        ]
+    );
+    assert!(!edges.contains("private"), "{edges}");
+    assert!(paths(&root, DEFAULT, "dependencies", "app/test_control.py").is_empty());
+}

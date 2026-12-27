@@ -68,7 +68,7 @@ def users():
 }
 
 #[test]
-fn computed_flask_path_is_not_a_route() {
+fn computed_flask_path_uses_local_prefix() {
     let source = r#"
 from flask import Flask
 app = Flask(__name__)
@@ -77,7 +77,10 @@ prefix = "/api"
 def users():
     return []
 "#;
-    assert!(extract_http_routes(source).is_empty());
+    assert_eq!(
+        extract_http_routes(source),
+        [("/api/users".into(), "users".into())]
+    );
 }
 
 #[test]

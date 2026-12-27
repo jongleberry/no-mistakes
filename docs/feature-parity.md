@@ -929,7 +929,7 @@ are configured domain extractors on top of it.
 | Package identity | `package.json` workspaces | configured package roots; `pyproject.toml` / `setup.cfg` names            |
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
 | Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
-| HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator literals |
+| HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
@@ -938,8 +938,15 @@ Python plans follow literal module names in dynamic imports and mock targets.
 A change to a patched module can select tests that never import it directly.
 Computed targets produce a warning. Known mappings passed to `patch.dict`
 and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
-Flask and FastAPI decorators identify
-handlers in the file where they are defined. A path decorator on an
+Django routes follow registrations through router aliases. The `path`
+converter consumes one or more segments, and a pattern such as
+`item/<int:pk>.json` requires the literal suffix. A helper that receives
+a published URL list can add routes that the graph cannot prove, so the
+plan warns even when the call is nested in an assignment.
+
+Flask and FastAPI decorators identify handlers from literal paths and
+same-file string constants joined with `+`. An unreadable path on a known
+router warns without adding an HTTP edge. A literal path decorator on an
 unverified receiver, such as an application passed as a parameter, warns
 that HTTP callers may be missing. A mock patch on `setUp` cannot
 make unrelated test classes depend on each other through an HTTP route.
@@ -1016,7 +1023,11 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through cursors obtained from
+module, including a guarded import with no competing binding. A function-local
+declaration hides an outer name throughout the function. A receiver that can
+change on a previous loop iteration loses its proof. Changing a connection
+setting such as `autocommit` leaves earlier calls visible. Django queries are
+checked through cursors obtained from
 `django.db.connection`, whether the code imports the connection or the database
 module directly or under an alias. After `import django.db`, importing
 `django` or a sibling such as `django.conf` keeps the database connection

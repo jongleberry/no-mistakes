@@ -70,17 +70,15 @@ impl PythonVisitor {
                 .unwrap_or(&self.module_bindings)
                 .iter()
                 .any(|name| name == &callee || name == root || name == "*");
-        let callback = matches!(
-            callee.as_str(),
-            "map" | "filter" | "reduce" | "functools.reduce"
-        )
-        .then_some(0)
-        .filter(|_| !shadowed);
+        let lazy = matches!(callee.as_str(), "map" | "filter")
+            || (callee == "iter" && call.arguments.args.len() == 2);
+        let callback =
+            !shadowed && (lazy || matches!(callee.as_str(), "reduce" | "functools.reduce"));
         let list_sort = matches!(&*call.func, Expr::Attribute(attr) if attr.attr.as_str() == "sort"
             && self.receiver(&attr.value) == Some("list"));
         let keyword_callback =
             list_sort || (!shadowed && matches!(callee.as_str(), "sorted" | "min" | "max"));
-        if callback.is_none() && !keyword_callback {
+        if !callback && !keyword_callback {
             self.ordinary_call(call, &callee, line, awaited);
         }
         for (index, argument) in call.arguments.args.iter().enumerate() {
@@ -90,28 +88,28 @@ impl PythonVisitor {
                 self.visit_iterable(argument, false);
                 continue;
             }
-            if callback == Some(index) {
+            if callback && index == 0 {
                 if !matches!(argument, Expr::NoneLiteral(_)) || callee != "filter" {
-                    self.visit_callback(
-                        argument,
-                        line,
-                        matches!(callee.as_str(), "map" | "filter"),
-                    );
+                    self.visit_callback(argument, line, lazy);
                 }
             } else {
                 self.visit_unknown_argument(argument, line);
             }
         }
         for keyword in &call.arguments.keywords {
-            if keyword_callback && keyword.arg.is_none() {
+            let name = keyword.arg.as_ref().map(|name| name.as_str());
+            if !shadowed
+                && matches!(callee.as_str(), "bytes" | "bytearray")
+                && call.arguments.args.is_empty()
+                && call.arguments.keywords.len() == 1
+                && name == Some("source")
+                && matches!(keyword.value, Expr::Generator(_))
+            {
+                self.visit_iterable(&keyword.value, false);
+            } else if keyword_callback && keyword.arg.is_none() {
                 self.opaque_callback(line);
                 self.visit_expr(&keyword.value);
-            } else if keyword_callback
-                && keyword
-                    .arg
-                    .as_ref()
-                    .is_some_and(|name| name.as_str() == "key")
-            {
+            } else if keyword_callback && name == Some("key") {
                 if !matches!(keyword.value, Expr::NoneLiteral(_)) {
                     self.visit_callback(&keyword.value, line, false);
                 }

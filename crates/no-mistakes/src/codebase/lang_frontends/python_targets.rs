@@ -164,7 +164,7 @@ impl Reader<'_> {
         guards
     }
 
-    fn marked_targets<'s>(&self, stmt: &'s Stmt) -> Option<Marked<'s>> {
+    fn marked_targets<'s>(&mut self, stmt: &'s Stmt) -> Option<Marked<'s>> {
         let (value, targets) = match stmt {
             Stmt::Assign(assign) => (assign.value.as_ref(), assign.targets.as_slice()),
             Stmt::AnnAssign(assign) => (
@@ -173,6 +173,13 @@ impl Reader<'_> {
             ),
             _ => return None,
         };
+        if matches!(value, Expr::StringLiteral(_) | Expr::BinOp(_)) {
+            if let Some(path) = self.route_string(value) {
+                let marker = format!("<string:{}>", self.route_strings.len());
+                self.route_strings.insert(marker.clone(), path);
+                return Some((targets, marker, vec![]));
+            }
+        }
         if value.is_dict_expr() {
             return Some((targets, "<mapping>".into(), vec![]));
         }

@@ -9,11 +9,14 @@ fn lang_name_files(
     let Some(target) = facts.files.get(declaration) else {
         return sources;
     };
-    // Receiver methods are absent from the package scope. Keep the conservative
-    // exported-name lookup below for them until receiver types are resolved.
+    // A package function and a receiver method can share a name. In that case
+    // also collect conservative method references from the exported-name lookup.
     if kind == EdgeKind::GoReference {
         if let Some(names) = target.go_names.as_ref().filter(|n| n.declarations.contains(name)) {
-            return go_name_files(facts, target, &names.namespace, name, linked);
+            sources = go_name_files(facts, target, &names.namespace, name, linked);
+            if !names.go_methods.contains(name) {
+                return sources;
+            }
         }
     }
     if !facts

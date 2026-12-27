@@ -46,7 +46,9 @@ files. Nested TypeScript callers use their own covering configuration.
 
 In configured Python packages and Go modules, a symbol root such as
 `helpers/picking.py#pack` follows references to that declaration. A file
-importing only another function from the same module is excluded. Go uses package-local names and
-import qualifiers to distinguish functions with the same name. Python
-re-exports count as direct uses. Transitive results include all importers of
+importing only another function from the same module is excluded. Go uses
+package-local names and import qualifiers to distinguish functions. When
+a receiver method and a package function share a name in one file, either
+can keep the name live. A key in a named literal can be a map key or a
+struct field, so Go keeps possible key references too. Python re-exports count as direct uses. Transitive results include all importers of
 the re-exporting file, even those that import only another name.

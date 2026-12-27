@@ -24,6 +24,7 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
     let mut receiver_declarations = BTreeSet::new();
     let mut references = Vec::new();
     let mut selectors = Vec::new();
+    let mut possible_keys = Vec::new();
     walk(root, |node| {
         let Some(parent) = node.parent() else { return };
         match node.kind() {
@@ -70,7 +71,10 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
             "method_declaration" => {
                 let from = node
                     .child_by_field_name("name")
-                    .map_or(node.start_byte(), |name| name.end_byte());
+                    .map_or(node.start_byte(), |name| {
+                        symbols.go_methods.insert(text(name, source).to_owned());
+                        name.end_byte()
+                    });
                 for parameter in receiver_type_parameters(node) {
                     receiver_declarations.insert(parameter.id());
                     bind(&mut bindings, node, text(parameter, source), from);
@@ -105,6 +109,10 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
             "identifier" if is_go_value_use(node, parent) => {
                 references.push((node, text(node, source)));
             }
+            "identifier" if parent.kind() == "literal_element" => {
+                // The preceding arm already accepted proven value uses.
+                possible_keys.push((node, text(node, source)));
+            }
             "type_identifier"
                 if parent.kind() != "qualified_type"
                     && parent.child_by_field_name("name") != Some(node)
@@ -131,6 +139,11 @@ pub(crate) fn go_names(tree: &Tree, source: &str) -> Option<SubjectSymbols> {
                 .entry(qualifier.to_owned())
                 .or_default()
                 .insert(name.to_owned());
+        }
+    }
+    for (node, name) in possible_keys {
+        if visible(node, name) {
+            symbols.go_possible_keys.insert(name.to_owned());
         }
     }
     for (node, name) in references {

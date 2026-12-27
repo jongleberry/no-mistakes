@@ -118,17 +118,35 @@ fn native_queries_explain_unsupported_modes() {
 
 #[test]
 fn go_method_calls_keep_exported_methods_live() {
+    assert_go_caller("service/send.go", "Send", "service/use.go");
+}
+
+#[test]
+fn go_method_and_package_function_sharing_a_name_keep_receiver_calls() {
+    assert_go_caller("shared/send.go", "Send", "shared/use.go");
+}
+
+#[test]
+fn go_named_map_keys_retain_local_and_qualified_references() {
+    assert_go_caller("keys/key.go", "Key", "keys/use.go");
+    assert_go_caller("keys/key.go", "HeaderKey", "keys/header.go");
+    assert_go_caller("keys/key.go", "PublicKey", "consumer/use.go");
+}
+
+fn assert_go_caller(file: &str, name: &str, caller: &str) {
     let fixture = "native-dependents";
-    let sites = query_in(fixture, &["call-sites", "service/send.go", "Send"]);
-    assert_eq!(sites["callSites"][0]["file"], "service/use.go");
-    let users = query_in(fixture, &["dependents", "service/send.go#Send"]);
-    assert_eq!(users["files"][0]["path"], "service/use.go");
-    let report = query_in(fixture, &["dead-exports", "service/send.go"]);
-    let method = report["results"]
-        .as_array()
-        .unwrap()
-        .iter()
-        .find(|row| row["name"] == "Send")
-        .unwrap();
-    assert_eq!(method["referenced"], true);
+    let sites = query_in(fixture, &["call-sites", file, name]);
+    assert_eq!(
+        super::files(&sites["callSites"], "file"),
+        super::set(&[caller])
+    );
+    let users = query_in(
+        fixture,
+        &["dependents", &format!("{file}#{name}"), "--depth", "1"],
+    );
+    assert_eq!(super::files(&users["files"], "path"), super::set(&[caller]));
+    let report = query_in(fixture, &["dead-exports", file]);
+    let rows = report["results"].as_array().unwrap();
+    let declaration = rows.iter().find(|row| row["name"] == name).unwrap();
+    assert_eq!(declaration["referenced"], true);
 }

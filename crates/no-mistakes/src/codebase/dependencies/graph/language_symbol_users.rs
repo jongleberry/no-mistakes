@@ -48,7 +48,8 @@ fn go_name_files(
         .filter_map(|path| {
             let file = facts.files.get(path)?;
             let names = file.go_names.as_ref()?;
-            let bare = names.references.contains(name) && !names.declarations.contains(name);
+            let bare = (names.references.contains(name) || names.go_possible_keys.contains(name))
+                && !names.declarations.contains(name);
             if path.parent() == target.path.parent() && names.namespace == namespace {
                 return bare.then(|| path.clone());
             }

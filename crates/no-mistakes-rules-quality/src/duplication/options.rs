@@ -50,6 +50,7 @@ pub struct DuplicationRuleOptions {
     pub min_similarity: f32,
     pub min_tokens: usize,
     pub max_gap_lines: usize,
+    pub include_generated: bool,
     pub thresholds: Vec<FolderThreshold>,
     pub baseline_file: Option<String>,
     pub exceptions: Vec<BaselineEntry>,
@@ -63,6 +64,7 @@ impl Default for DuplicationRuleOptions {
             min_similarity: defaults.min_similarity,
             min_tokens: 25,
             max_gap_lines: 2,
+            include_generated: false,
             thresholds: Vec::new(),
             baseline_file: None,
             exceptions: Vec::new(),
@@ -75,6 +77,7 @@ pub struct CompiledDuplicationOptions {
     folders: Vec<(GlobMatcher, DuplicationThreshold)>,
     pub min_tokens: usize,
     pub max_gap_lines: usize,
+    pub include_generated: bool,
     pub baseline_file: Option<String>,
     pub exceptions: Vec<BaselineEntry>,
 }
@@ -124,6 +127,7 @@ impl CompiledDuplicationOptions {
             folders,
             min_tokens: options.min_tokens,
             max_gap_lines: options.max_gap_lines,
+            include_generated: options.include_generated,
             baseline_file: options.baseline_file,
             exceptions: options.exceptions,
         })

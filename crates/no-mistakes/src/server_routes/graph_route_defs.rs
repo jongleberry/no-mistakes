@@ -19,7 +19,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
                 .map(|facts| (path.clone(), facts))
         })
         .collect::<HashMap<_, _>>();
-    let modules = Some(autoload::Modules { paths: prepared.graph_files().unwrap_or(route_files), lookup: prepared });
+    let modules = Some(autoload::Modules { session, paths: prepared.graph_files().unwrap_or(route_files), lookup: prepared });
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     if let Some(catalog) = tsconfig_catalog {
         let resolver = ScopedImportResolver::new_in_session(catalog, &visible, session);

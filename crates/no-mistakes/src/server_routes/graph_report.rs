@@ -13,7 +13,7 @@ fn build_report_with_session(
         &prepared.root,
         facts,
         native_calls,
-        Some(autoload::Modules { paths: &prepared.source_files, lookup: &prepared.facts }),
+        Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -45,7 +45,7 @@ pub(super) fn build_prepared_report(
         &prepared.root,
         facts,
         native_calls,
-        Some(autoload::Modules { paths: &prepared.source_files, lookup: &prepared.facts }),
+        Some(autoload::Modules { session: &prepared.session, paths: &prepared.source_files, lookup: &prepared.facts }),
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -72,10 +72,12 @@ fn build_report_and_relationships(
     client_inputs: Option<ClientRelationshipInputs<'_>>,
     resolver: &dyn ImportResolution,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
-    let plugins = callbacks::resolve(facts, resolver);
     let mut routes = Vec::new();
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
+    let plugins = callbacks::resolve(facts, resolver, |source, plugin| {
+        diagnostics.push(plugins::unresolved(root, modules.as_ref(), resolver, source, plugin));
+    });
     let mut imports = super::hono_imports::ImportIndex::default();
     let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {
         diagnostics.push(Diagnostic {

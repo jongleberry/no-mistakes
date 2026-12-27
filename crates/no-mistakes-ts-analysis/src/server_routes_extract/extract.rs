@@ -55,6 +55,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     direct_statements: HashSet<oxc_span::Span>,
     const_strings: const_strings::ConstStringScopes,
     pub(super) express_names: HashSet<String>,
+    commonjs_plugins: HashMap<String, String>,
     pub(super) fastify_names: HashSet<String>,
     pub(super) hono_names: HashSet<String>,
     pub(super) koa_router_names: HashSet<String>,

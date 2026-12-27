@@ -72,7 +72,8 @@ pub(super) fn graph_warnings(
         .map(|file| file.split('#').next().unwrap_or_default())
         .collect();
     for gap in graph.route_omissions() {
-        if reached.contains(gap.file.as_str())
+        if gap.affected_files.is_empty()
+            || reached.contains(gap.file.as_str())
             || gap
                 .affected_files
                 .iter()
@@ -83,10 +84,14 @@ pub(super) fn graph_warnings(
                     TsConfigDiagnosticKind::OmittedServerRoute,
                 )
                 .into(),
-                message: format!(
-                    "The test plan includes possible client links. {}",
-                    gap.message
-                ),
+                message: if gap.affected_files.is_empty() {
+                    gap.message.clone()
+                } else {
+                    format!(
+                        "The test plan includes possible client links. {}",
+                        gap.message
+                    )
+                },
                 file: gap.file.clone(),
                 line: Some(gap.line as u32),
             });

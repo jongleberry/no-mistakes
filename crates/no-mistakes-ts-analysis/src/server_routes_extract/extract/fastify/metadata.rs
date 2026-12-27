@@ -132,14 +132,8 @@ impl ServerRouteVisitor<'_> {
 }
 
 impl ServerRouteVisitor<'_> {
-    pub(in crate::server_routes_extract::extract) fn plugin_wrapper(
-        &mut self,
-        expr: &Expression<'_>,
-    ) {
-        let Expression::CallExpression(call) = expr else {
-            return;
-        };
-        let wrapper = match &call.callee {
+    pub(super) fn is_plugin_wrapper(&self, callee: &Expression<'_>) -> bool {
+        match callee {
             Expression::Identifier(id) => self
                 .facts
                 .imports
@@ -149,8 +143,17 @@ impl ServerRouteVisitor<'_> {
                 super::super::commonjs::server_module_from_require(callee).as_deref()
                     == Some("fastify-plugin")
             }
+        }
+    }
+
+    pub(in crate::server_routes_extract::extract) fn plugin_wrapper(
+        &mut self,
+        expr: &Expression<'_>,
+    ) {
+        let Expression::CallExpression(call) = expr else {
+            return;
         };
-        if !wrapper {
+        if !self.is_plugin_wrapper(&call.callee) {
             return;
         }
         self.facts.plugin_scope = match call.arguments.get(1) {

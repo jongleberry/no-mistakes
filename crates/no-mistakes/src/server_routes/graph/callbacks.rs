@@ -11,9 +11,13 @@ use std::path::PathBuf;
 pub(super) fn resolve(
     files: &mut HashMap<PathBuf, FileFacts>,
     resolver: &dyn ImportResolution,
+    unresolved: impl FnMut(
+        &std::path::Path,
+        &no_mistakes_ts_analysis::server_routes_extract::model::PluginMount,
+    ),
 ) -> Vec<Registration> {
     let mut owned = autoloaded(files);
-    let registrations = super::plugins::registrations(files, resolver, &mut owned);
+    let registrations = super::plugins::registrations(files, resolver, &mut owned, unresolved);
     for (path, file) in files {
         if file.register_callbacks.is_empty() && file.plugin_routes.is_empty() {
             continue;

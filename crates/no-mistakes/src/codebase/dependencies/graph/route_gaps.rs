@@ -19,7 +19,10 @@ impl ProjectRoutes {
             omissions: report
                 .diagnostics
                 .into_iter()
-                .filter(|diagnostic| !diagnostic.affected_files.is_empty())
+                .filter(|diagnostic| {
+                    !diagnostic.affected_files.is_empty()
+                        || diagnostic.message == crate::server_routes::Diagnostic::UNKNOWN_AUTOLOAD
+                })
                 .collect(),
         }
     }

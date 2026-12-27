@@ -143,6 +143,10 @@ pub struct Diagnostic {
     pub affected_files: std::collections::BTreeSet<String>,
 }
 
+impl Diagnostic {
+    pub(crate) const UNKNOWN_AUTOLOAD: &'static str = "Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.";
+}
+
 #[derive(Debug, Clone, Default, Eq, PartialEq, Ord, PartialOrd, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct Summary {

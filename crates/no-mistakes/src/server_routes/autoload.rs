@@ -8,6 +8,7 @@ use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
 pub(in crate::server_routes) struct Modules<'a> {
+    pub session: &'a crate::codebase::analysis_session::AnalysisSession,
     pub paths: &'a [PathBuf],
     pub lookup: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
 }
@@ -93,7 +94,7 @@ pub(super) fn resolve(
         if !affected_files.is_empty()
             || (!facts[source].evidence_only && (load.dir.is_none() || load.options.is_none()))
         {
-            let mut message = String::from("Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.");
+            let mut message = String::from(Diagnostic::UNKNOWN_AUTOLOAD);
             if !affected_files.is_empty() {
                 message.push_str(" Omitted files: ");
                 message.push_str(

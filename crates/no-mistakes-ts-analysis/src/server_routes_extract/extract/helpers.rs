@@ -16,6 +16,7 @@ impl<'a> ServerRouteVisitor<'a> {
         }
         if let Some(source) = commonjs_source {
             self.record_commonjs_module(name, source);
+            self.commonjs_plugins.insert(name.into(), source.into());
         }
         if let Some(binding) = self.binding_from_expr(init) {
             if binding.framework == Framework::Express {
@@ -66,6 +67,7 @@ impl<'a> ServerRouteVisitor<'a> {
             direct_statements: HashSet::new(),
             const_strings: ConstStringScopes::new(program),
             express_names: HashSet::new(),
+            commonjs_plugins: HashMap::new(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
             hono_names: HashSet::new(),

@@ -369,3 +369,90 @@ fn imported_plugins_keep_outer_and_encapsulated_prefixes() {
         assert_eq!(paths, expected);
     }
 }
+
+#[test]
+fn registration_warnings_distinguish_external_plugins_from_possible_local_routes() {
+    for (case, gap, selected, definite) in [
+        ("default", false, false, false),
+        ("named", false, false, false),
+        ("namespace", false, false, false),
+        ("require", false, false, false),
+        ("dynamic", false, false, false),
+        ("wrapped", false, false, false),
+        ("workspace", true, true, false),
+        ("relative", true, true, false),
+        ("alias", true, true, false),
+        ("unknown", true, true, false),
+        ("literal-inside", false, true, true),
+        ("literal-outside", false, true, true),
+        ("runtime-inside", true, true, false),
+        ("runtime-outside", true, false, false),
+    ] {
+        let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "../../test-cases/codebase-analysis/fastify-registration-{case}/fixture"
+        ));
+        let query = |args: &[&str]| {
+            let mut args = args.to_vec();
+            args.extend(["--root", root.to_str().unwrap(), "--format", "json"]);
+            let output = run(&args);
+            let stderr = String::from_utf8_lossy(&output.stderr);
+            assert!(output.status.success(), "{case}: {stderr}");
+            let result: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+            (result, stderr.into_owned())
+        };
+        let (routes, warnings) = query(&["server", "routes"]);
+        assert_eq!(
+            warnings.contains("Cannot resolve Fastify"),
+            !definite,
+            "{case}: {warnings}"
+        );
+        assert!(
+            routes
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|r| r["route"] == "/hours"),
+            "{case}"
+        );
+        let changed = if case.ends_with("inside") {
+            "backend/server/routes/harbor/index.ts"
+        } else if case.ends_with("outside") {
+            "backend/routes/harbor/index.ts"
+        } else {
+            "backend/server/app.ts"
+        };
+        let (deps, _) = query(&["dependencies", "src/client.ts", "--relationship", "route"]);
+        assert_eq!(
+            deps["files"].as_array().unwrap().len(),
+            usize::from(definite),
+            "{case}: {deps}"
+        );
+        if definite {
+            assert_eq!(deps["files"][0]["path"], changed);
+        }
+        assert_eq!(
+            deps["diagnostics"].as_array().unwrap().len(),
+            usize::from(gap),
+            "{case}: {deps}"
+        );
+        if gap {
+            assert_eq!(deps["diagnostics"][0]["kind"], "omitted-server-route");
+            let candidates: Vec<_> = selected.then_some(changed).into_iter().collect();
+            assert_eq!(
+                deps["diagnostics"][0]["candidates"],
+                serde_json::json!(candidates)
+            );
+        }
+        let (plan, _) = query(&["tests", "plan", "vitest", "--changed-file", changed]);
+        assert_eq!(
+            plan["selected_tests"].as_array().unwrap().len(),
+            usize::from(selected),
+            "{case}: {plan}"
+        );
+        assert_eq!(
+            plan["warnings"][0]["type"] == "omitted-server-route",
+            gap,
+            "{case}: {plan}"
+        );
+    }
+}

@@ -15,9 +15,10 @@ pub(super) struct Registration {
 // Visit each bound registration once. An imported plugin in turn establishes
 // ownership of its deferred registrations, even when imports form cycles.
 pub(super) fn registrations(
-    files: &mut HashMap<PathBuf, FileFacts>,
+    files: &HashMap<PathBuf, FileFacts>,
     resolver: &dyn ImportResolution,
     owned: &mut HashSet<PathBuf>,
+    mut unresolved: impl FnMut(&Path, &PluginMount),
 ) -> Vec<Registration> {
     let mut pending = Vec::new();
     for (path, file) in files.iter() {
@@ -30,14 +31,13 @@ pub(super) fn registrations(
         }
     }
     let mut registrations = Vec::new();
-    let mut unresolved = Vec::new();
     while let Some((source, plugin)) = pending.pop() {
         let Some((target, file)) = resolver
             .resolve(&plugin.source, source)
             .and_then(|path| files.get_key_value(&path))
         else {
             if plugin.bound && !files[source].evidence_only {
-                unresolved.push((source.clone(), plugin.line));
+                unresolved(source, plugin);
             }
             continue;
         };
@@ -54,14 +54,32 @@ pub(super) fn registrations(
             }
         }
     }
-    for (path, line) in unresolved {
-        files
-            .get_mut(&path)
-            .expect("registration source")
-            .diagnostics
-            .push((line, UNRESOLVED_RECEIVER.into()));
-    }
     registrations
+}
+
+pub(super) fn unresolved(
+    root: &Path,
+    modules: Option<&super::autoload::Modules<'_>>,
+    resolver: &dyn ImportResolution,
+    source: &Path,
+    plugin: &PluginMount,
+) -> Diagnostic {
+    let spec = plugin.source.as_str();
+    let local = spec.starts_with(['.', '/', '#'])
+        || resolver.matches_paths_alias(spec, source)
+        || modules.is_some_and(|m| {
+            m.session
+                .workspace(root)
+                .recognizes_specifier_from(spec, source)
+        });
+    let file = relative_string(root, source);
+    Diagnostic {
+        severity: Severity::Warning,
+        affected_files: local.then(|| file.clone()).into_iter().collect(),
+        file,
+        line: plugin.line,
+        message: UNRESOLVED_RECEIVER.into(),
+    }
 }
 
 pub(super) fn mount(

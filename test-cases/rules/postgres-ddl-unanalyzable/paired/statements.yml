@@ -1,0 +1,14 @@
+rules:
+  - rule: postgres-bounded-statements
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, failures.sql]
+      executorNames: []
+      schemaCatalogPath: schema.json
+  - rule: postgres-explicit-columns
+    scope: repository
+    options:
+      sqlInclude: [schema.sql, failures.sql]
+      executorNames: []
+      schemaCatalogPath: schema.json
+      maxColumns: 0

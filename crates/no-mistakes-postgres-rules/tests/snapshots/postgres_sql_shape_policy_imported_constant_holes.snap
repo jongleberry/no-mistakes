@@ -1,5 +1,5 @@
 ---
-source: crates/no-mistakes/tests/common/check_json_snapshot.rs
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
 ---
 {
   "imported_constant_holes": {
@@ -169,6 +169,14 @@ source: crates/no-mistakes/tests/common/check_json_snapshot.rs
           "message": "src/uses.mts:174: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
           "rule": "postgres-sql-shape-policy",
           "sourceLine": "await query(quietByOverwrittenSpread()); // GAP",
+          "target": "not-in-subquery"
+        },
+        {
+          "file": "src/uses.mts",
+          "line": 180,
+          "message": "src/uses.mts:180: executed SQL is not statically recoverable for shape policy; pass a SQL literal or trusted tagged template, or set unanalyzableSql: ignore",
+          "rule": "postgres-sql-shape-policy",
+          "sourceLine": "await query({ text: statement }); // GAP",
           "target": "not-in-subquery"
         },
         {

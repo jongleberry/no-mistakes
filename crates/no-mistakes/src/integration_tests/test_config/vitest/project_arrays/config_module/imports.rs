@@ -60,6 +60,7 @@ fn lookup(
             };
             let scope = Scope {
                 program: Some(program),
+                argument: scope.argument,
                 unstable: &Unstable::default(),
                 lenient: scope.lenient,
             };

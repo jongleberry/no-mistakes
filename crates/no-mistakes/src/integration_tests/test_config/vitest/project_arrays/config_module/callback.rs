@@ -11,6 +11,8 @@ use oxc_ast::ast::{
 use oxc_span::{GetSpan, Span};
 
 mod effects;
+mod forwarded;
+pub(super) use forwarded::argument;
 mod selecting;
 mod unstable;
 pub(in super::super) use unstable::changed_names;
@@ -150,11 +152,16 @@ fn read_return(
         unstable.extend(effects::changed_names(body, &scoped));
         unstable.forget(&mut scoped);
     }
+    let argument = scope.argument;
     let scope = Scope {
+        argument: None,
         unstable: &unstable,
         ..scope
     };
     let mut config = read(value, Want::Object, scope, &mut scoped)?;
+    if let Some(input) = argument.filter(|_| body.is_none_or(|body| body.statements.len() == 1)) {
+        forwarded::resolve(input, params, value, &scoped, &mut config.options);
+    }
     obscure_deadlines(&mut config.options, value.span(), &scoped);
     Ok(config)
 }

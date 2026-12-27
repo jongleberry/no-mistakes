@@ -25,11 +25,11 @@ pub(super) fn add(
     options: &mut JestRawOptions,
     setups: impl IntoIterator<Item = VitestSetupDependency>,
 ) {
-    use VitestSetupField::{GlobalSetup, GlobalTeardown, SetupFiles, SetupFilesAfterEnv};
+    use VitestSetupField::{GlobalSetup, GlobalTeardown};
     for setup in setups {
         match setup.field {
-            SetupFiles | SetupFilesAfterEnv => options.setup_files.push(setup),
             GlobalSetup | GlobalTeardown => options.global_setup.push(setup),
+            _ => options.setup_files.push(setup),
         }
     }
 }

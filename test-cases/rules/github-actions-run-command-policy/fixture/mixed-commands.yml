@@ -1,0 +1,21 @@
+on: push
+jobs:
+  mixed:
+    strategy:
+      matrix:
+        command:
+          - docker run -p 3000:80 app
+          - ${{ inputs.command }}
+          - docker run -p 3000:80 app
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          echo "${{ github.ref }}"
+          ${{ matrix.command }}
+  safe:
+    strategy:
+      matrix:
+        command: [pnpm test, pnpm lint]
+    runs-on: ubuntu-latest
+    steps:
+      - run: ${{ matrix.command }}

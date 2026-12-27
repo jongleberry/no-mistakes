@@ -1,0 +1,4 @@
+-- +goose Up
+CREATE TABLE p (id BIGINT PRIMARY KEY);
+-- +goose Down
+ALTER TABLE a DROP COLUMN IF EXISTS mode;

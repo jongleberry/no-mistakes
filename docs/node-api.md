@@ -12,9 +12,14 @@ export, `deadExports()` can now return `anyDead: true`.
 A tracked JSON module in a fixtures folder can appear in `dependencies()`
 when an import selects it, just as `dependents()` can find its readers.
 
-For a name forwarded through `export *`, `callSites()` accepts one unambiguous
-value export, including a factory result. The report names the requested
-barrel and lists the same direct calls as the original declaration.
+Through `export *`, `callSites()` can resolve a unique function or a value
+initialized by a call. For a direct factory result such as `makeStyle()`,
+the report names the requested barrel and lists the same direct calls as
+the declaring file.
+
+For `makeKit().button` and `await makeStyle()`, both queries return an empty
+`callSites` array. For `makeStyle() ?? fallback`, the declaring file returns
+an empty array and the wildcard barrel query rejects the promise.
 
 The async `resolveCheck()` reports an import as `unknown` when an exported
 TypeScript alias might require runtime code and only a declaration is available.
@@ -91,6 +96,12 @@ A process launch from a folder that cannot be read appears there with kind
 `unreadable-launch-folder` when it can change the answer. A Rust name that may
 or may not join two crates appears as `unplaced-rust-name`, so an empty result
 is not read as proof that two files are unrelated.
+
+For a Rust method, `dependents()` also returns `unplaced-rust-name` when a
+call on a value could use that method and the receiver type is unknown.
+This includes private and trait methods. The diagnostic identifies the possible
+caller in `file` and the queried file in `candidates`. Known unrelated packages
+are excluded. A matching method name alone creates no dependency.
 
 A source or manifest of another configured language that cannot be read appears
 in `diagnostics` with kind `unreadable-source`, and in the `warnings` of

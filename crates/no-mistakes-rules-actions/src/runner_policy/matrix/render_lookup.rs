@@ -28,7 +28,7 @@ pub enum LookupError {
     BudgetExceeded,
 }
 
-pub(super) fn lookup_path<'a>(
+pub(in crate::runner_policy::matrix) fn lookup_path<'a>(
     row: &Row<'a>,
     path: &[&str],
     budget: &mut LookupBudget,

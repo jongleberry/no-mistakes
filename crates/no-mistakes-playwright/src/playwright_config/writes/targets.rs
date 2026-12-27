@@ -165,7 +165,8 @@ impl Writes<'_, '_> {
                 self.invalidate_all_aliases(target.symbol);
                 continue;
             }
-            if !private
+            if self.relevant(&target, cause)
+                && !private
                 && target.affects_selection(self.name_only, selected, cause, self.strict_all)
             {
                 self.invalid

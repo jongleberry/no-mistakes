@@ -3,7 +3,37 @@ use crate::playwright_tests;
 use no_mistakes_ts_analysis::text::byte_offset_to_line;
 use oxc_ast::ast::CallExpression;
 
-impl UrlVisitor<'_, '_> {
+use crate::test_calls::registration::Registration;
+impl<'a> UrlVisitor<'a, '_> {
+    pub(super) fn visit_test_callback_call(
+        &mut self,
+        call: &CallExpression<'a>,
+        registration: Option<&Registration>,
+    ) -> bool {
+        let Some((index, status)) = registration
+            .and_then(|reg| reg.callback(call, self.annotation_status))
+            .or_else(|| playwright_tests::test_callback_traversal(call, self.annotation_status))
+        else {
+            return false;
+        };
+        let describe = match registration {
+            Some(reg) if reg.suite() => Registration::name(call),
+            _ => playwright_tests::describe_name(call),
+        };
+        if let Some(name) = describe {
+            self.describe_stack.push(name);
+            self.visit_callback_arguments(call, index, status);
+            self.describe_stack.pop();
+        } else {
+            let previous = std::mem::replace(&mut self.current_test_name, Registration::name(call));
+            self.with_scope(playwright_tests::TestOccurrenceScope::Test, |visitor| {
+                visitor.visit_callback_arguments(call, index, status);
+            });
+            self.current_test_name = previous;
+        }
+        true
+    }
+
     pub(super) fn insert(&mut self, value: String, byte_offset: u32) {
         self.urls.push(playwright_tests::TestOccurrence {
             value,
@@ -44,9 +74,7 @@ impl UrlVisitor<'_, '_> {
         self.current_scope = previous;
     }
 
-    pub(super) fn apply_annotation_call(&mut self, call: &CallExpression<'_>) {
-        let status = playwright_tests::annotation_status_for_call(call)
-            .expect("only annotation calls are applied");
+    pub(super) fn apply_annotation(&mut self, status: playwright_tests::TestStatus) {
         let status = playwright_tests::merge_annotation_status(self.status, status);
         self.annotation_status =
             playwright_tests::merge_annotation_status(self.annotation_status, status);

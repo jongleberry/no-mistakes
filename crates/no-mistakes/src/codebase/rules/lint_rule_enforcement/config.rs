@@ -94,8 +94,11 @@ impl StaticConfig {
         {
             return Level::Lower;
         }
-        if relevant.any(|layer| matches!(layer.files, Scope::Unknown)) {
-            return Level::UnsupportedGlob;
+        if let Some(pattern) = relevant.find_map(|layer| match &layer.files {
+            Scope::Unknown(pattern) => Some(pattern),
+            _ => None,
+        }) {
+            return Level::UnsupportedGlob(pattern.clone());
         }
         self.effective(file, rule)
     }

@@ -5,6 +5,8 @@ use oxc_ast::ast::{
 use std::collections::{BTreeMap, BTreeSet};
 
 mod elements;
+mod mount;
+pub use mount::{mount_bindings, mount_object};
 mod properties;
 pub use elements::{may_override_selection, property_expression};
 pub use properties::{lookup, lookup_skipping, Property};
@@ -148,7 +150,7 @@ pub fn projects_line(root: &ObjectExpression<'_>, source: &str) -> u32 {
     source_line(source, start)
 }
 
-pub(super) fn source_line(source: &str, start: u32) -> u32 {
+pub fn source_line(source: &str, start: u32) -> u32 {
     source[..start as usize]
         .bytes()
         .filter(|byte| *byte == b'\n')

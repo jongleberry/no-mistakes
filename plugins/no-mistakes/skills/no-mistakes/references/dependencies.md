@@ -83,6 +83,10 @@ no-mistakes dependencies src/main.mts --root /path/to/project --tsconfig tsconfi
 | `--json`                     | false                        | Shorthand for `--format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `-j / --jobs <N>`            | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+`--test` uses discovered test paths when available. The built-in fallback
+globs cover `vitest`, `jest`, `playwright`, `cargo`, `dotnet`, `swift`, `python`,
+`go`, `rails`, `php`, `java`, `kotlin`, `elixir` and `dart`.
+
 With `--symbols`, a namespace read as `ns.name` lists only that export, also in `<ns.Name></ns.Name>`, `extends ns.Name` and `typeof ns.name`. A file that only exports it again (`export { ns }`) lists none. One that is used whole, such as `const { a } = ns` or `f(ns)`, lists every export of the module, because the file may read any of them. The output does not mark such rows.
 
 Discovery is git-aware: tracked files plus untracked non-ignored files are considered, and `.gitignore`d files are skipped. `--relationship import` follows reachable imports, including literal dynamic imports and `require()`. Invalid relationship values fail at argument parsing.
@@ -154,3 +158,9 @@ leads to no file, as inside `println!`. `file` uses the name, `candidates`
 holds the declaring file, and no edge is drawn. It is also printed on stderr.
 Treat the two files as possibly related. Import the type (`use tally::Ledger;`)
 to get the edge.
+
+### Go routes
+
+Run `server routes --format json` to locate a registration made through
+`gin.IRouter` or `gin.IRoutes`. For an inline handler on any supported Go router,
+inspect the reported file and line. There is no separate handler name to look up.

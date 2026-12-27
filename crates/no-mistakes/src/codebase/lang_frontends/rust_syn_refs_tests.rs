@@ -4,7 +4,10 @@ use crate::test_support::allocations::observe;
 #[test]
 fn a_repeated_rust_name_is_copied_only_once() {
     let mut visitor = RefVisitor {
+        hidden_receivers: &mut crate::fx::fx_set(),
         generated: false,
+        in_opaque: false,
+        opaque_refs: crate::fx::fx_set(),
         capture_lines: &mut BTreeMap::new(),
         references: crate::fx::fx_set(),
         paths: crate::fx::fx_set(),
@@ -32,4 +35,18 @@ fn a_repeated_rust_name_is_copied_only_once() {
     assert_eq!(repeated, 0, "every name and path is already recorded");
     assert_eq!(visitor.references.len(), 2);
     assert!(visitor.paths.contains("crate.shape.Shape"));
+}
+
+#[test]
+fn matches_macro_keeps_bare_constant_patterns_opaque() {
+    let path = no_mistakes_invocation::RepoPath::resolve_os_path(
+        std::path::Path::new(env!("CARGO_MANIFEST_DIR")),
+        "../../fixtures/rust-name-resolution/crates/shop/src/scoped/patterns.rs",
+    );
+    let source = std::fs::read_to_string(path).expect("read patterns fixture");
+    let file = syn::parse_file(&source).expect("parse patterns fixture");
+    let mut captures = BTreeMap::new();
+    let mut members = RustMembers::default();
+    collect_references(&file, None, &mut captures, &mut members, false);
+    assert!(members.has_opaque_ref("STEP"), "{:?}", members.opaque_refs);
 }

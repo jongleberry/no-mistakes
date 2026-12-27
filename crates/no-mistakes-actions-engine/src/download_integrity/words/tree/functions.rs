@@ -7,6 +7,23 @@ pub(super) fn exec_only(words: &[Word]) -> bool {
     matches!(words, [word] if word.text == "exec")
 }
 
+fn command_name(words: &[Word]) -> Option<&Word> {
+    words
+        .iter()
+        .find(|word| !word.header && !is_assignment(&word.text))
+}
+
+// An expanded command name can invoke a shell function even when its
+// definition came from outside the step. Keep the response in scope.
+pub(super) fn unresolved_call(words: &[Word]) -> bool {
+    command_name(words).is_some_and(|name| {
+        name.expansion_may_split
+            || name.quoted_expansion.is_some()
+            || !name.parameter_expansions.is_empty()
+            || name.text.contains("${{")
+    })
+}
+
 pub(super) struct Function<'a> {
     name: &'a str,
     end: usize,
@@ -89,32 +106,17 @@ impl Walker<'_> {
         let mut pending = vec![index];
         let mut seen = HashSet::new();
         while let Some(call) = pending.pop() {
-            let Some(name) = self.commands[call]
-                .words
-                .iter()
-                .find(|word| !word.header && !is_assignment(&word.text))
-            else {
+            let Some(name) = command_name(&self.commands[call].words) else {
                 continue;
             };
-            let dynamic = name.expansion_may_split
-                || name.quoted_expansion.is_some()
-                || !name.parameter_expansions.is_empty()
-                || name.text.contains("${{");
-            for function in self.functions.iter().rev() {
-                if function.end > at
-                    || at >= function.visible_until
-                    || (!dynamic && function.name != name.text)
-                {
-                    continue;
-                }
+            if let Some(function) = self.functions.iter().rev().find(|function| {
+                function.end <= at && at < function.visible_until && function.name == name.text
+            }) {
                 if function.redirects {
                     return true;
                 }
                 if seen.insert(function.end) {
                     pending.extend_from_slice(&function.calls);
-                }
-                if !dynamic {
-                    break;
                 }
             }
         }

@@ -395,6 +395,7 @@ fn curl_exec_redirects_stay_in_their_shell() {
             (file, 43),
             (file, 55),
             (file, 63),
+            (file, 67),
         ],
     );
 }

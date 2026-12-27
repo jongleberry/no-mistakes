@@ -61,3 +61,7 @@ runs:
         curl -d x https://api.example.com/after-stage
         wrapper
         curl -d x https://api.example.com/wrapped
+    - shell: bash
+      run: |
+        "$unknown_setup"
+        curl -d x https://api.example.com/unresolved

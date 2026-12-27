@@ -12,3 +12,10 @@ RSpec.describe 'math' do
     skip
   end
 end
+
+RSpec.describe 'operating system' do
+  before do
+    skip('offline') if offline
+  end
+  it('available') { expect(online).to be(true) }
+end

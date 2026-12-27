@@ -6,5 +6,6 @@ class MathTest extends TestCase {
     public function testSecond() { $this->assertSame(42, score()); }
     public function testLater() { $this->markTestSkipped('pending'); }
     public function testIncomplete() { $this->markTestIncomplete(); }
+    public function testDeferred() { $deferred = fn() => $this->markTestSkipped("unused"); }
     public function helper() { $this->markTestSkipped(); }
 }

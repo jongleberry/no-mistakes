@@ -63,6 +63,15 @@ pub(super) fn collect(root: Node<'_>, source: &str) -> Cases {
                 let receiver = field(node, "receiver", source);
                 rspec |=
                     matches!(method, "describe" | "context") && matches!(receiver, "RSpec" | "");
+                if rspec && receiver.is_empty() && matches!(method, "before" | "after" | "around") {
+                    if let Some(body) = node
+                        .child_by_field_name("block")
+                        .and_then(|n| n.child_by_field_name("body"))
+                    {
+                        calls(body, source, false, &mut cases);
+                    }
+                    continue;
+                }
                 if rspec
                     && receiver.is_empty()
                     && matches!(method, "it" | "specify" | "xit" | "pending" | "skip")
@@ -130,7 +139,7 @@ fn calls(root: Node<'_>, source: &str, php: bool, cases: &mut Cases) {
             {
                 &source[node.byte_range()]
             }
-            "anonymous_function" | "lambda" | "method" => continue,
+            "anonymous_function" | "arrow_function" | "lambda" | "method" => continue,
             _ => "",
         };
         if matches!(

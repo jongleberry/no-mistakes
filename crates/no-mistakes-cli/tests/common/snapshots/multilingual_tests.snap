@@ -31,7 +31,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 4,
           "message": "test disabled by `Disabled`",
           "rule": "test-no-skips",
-          "sourceLine": "@Disabled",
+          "sourceLine": "@Off",
           "target": "disabled"
         },
         {
@@ -39,7 +39,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 6,
           "message": "Identical test bodies: \"first\" at MathTest.kt:6, \"second\" at MathTest.kt:11. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
-          "sourceLine": "@Test"
+          "sourceLine": "@CheckCase"
         },
         {
           "file": "MathTest.php",
@@ -93,6 +93,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "test-no-skips",
           "sourceLine": "skip",
           "target": "skip"
+        },
+        {
+          "file": "math_spec.rb",
+          "line": 18,
+          "message": "test disabled by `skip`",
+          "rule": "test-no-skips",
+          "sourceLine": "skip('offline') if offline",
+          "target": "conditional"
         },
         {
           "file": "math_spec.rb",
@@ -292,7 +300,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 4,
           "message": "test disabled by `Disabled`",
           "rule": "test-no-skips",
-          "sourceLine": "@Disabled",
+          "sourceLine": "@Off",
           "target": "disabled"
         },
         {
@@ -300,7 +308,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "line": 6,
           "message": "Identical test bodies: \"first\" at MathTest.kt:6, \"second\" at MathTest.kt:11. Merge these cases into one test or make each assert something different.",
           "rule": "test-no-duplicate-bodies",
-          "sourceLine": "@Test"
+          "sourceLine": "@CheckCase"
         },
         {
           "file": "MathTest.php",

@@ -17,6 +17,14 @@ pub(super) fn junit(node: Node<'_>, source: &str, imports: &[&str], cases: &mut 
             .next()
             .unwrap_or("")
             .trim();
+        let raw = imports
+            .iter()
+            .find_map(|item| {
+                let mut words = item.split_whitespace();
+                let qualified = words.next()?;
+                (words.next()? == "as" && words.next()? == raw).then_some(qualified)
+            })
+            .unwrap_or(raw);
         let name = raw.rsplit('.').next().unwrap_or("");
         let recognized = [
             "org.junit",

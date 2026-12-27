@@ -1,17 +1,17 @@
-import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.Disabled
+import org.junit.jupiter.api.Test as CheckCase
+import org.junit.jupiter.api.Disabled as Off
 
-@Disabled
+@Off
 class MathTest {
-    @Test
+    @CheckCase
     fun first() {
         check(score() == 42)
     }
 
-    @Test
+    @CheckCase
     fun second() {
         check(score() == 42)
     }
-    @Test fun add() = a + b
-    @Test fun subtract() = a - b
+    @CheckCase fun add() = a + b
+    @CheckCase fun subtract() = a - b
 }

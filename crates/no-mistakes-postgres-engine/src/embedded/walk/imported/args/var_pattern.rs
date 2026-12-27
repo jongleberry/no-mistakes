@@ -14,8 +14,7 @@ pub(super) fn note_var_pattern(
     crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
         visitor
             .literal_objects
-            .mutable_holders
-            .insert(name.to_string());
+            .note_mutable_holder(&visitor.scopes, name);
     });
     let uncertain =
         visitor.control_depth > 0 || visitor.loop_depth > 0 || visitor.caught_effect_depth > 0;

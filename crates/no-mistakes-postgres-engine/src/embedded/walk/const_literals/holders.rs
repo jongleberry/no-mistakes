@@ -5,6 +5,34 @@ use super::{BindingState, HashMap, LiteralObjects};
 use crate::embedded::helpers::SiteArg;
 
 impl LiteralObjects {
+    /// A binding goes mutable in the scope that owns it, never in a flat
+    /// file-wide set: a `let` inside one function says nothing about a
+    /// same-named constant in a sibling.
+    pub(in crate::embedded::walk) fn note_mutable_holder(
+        &mut self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) {
+        for (frame, scope) in self.mutable_holders.iter_mut().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                frame.insert(name.to_string());
+                return;
+            }
+        }
+    }
+    /// Whether the binding `name` resolves to here is rebindable.
+    pub(in crate::embedded::walk) fn is_mutable_holder(
+        &self,
+        scopes: &[HashMap<String, BindingState>],
+        name: &str,
+    ) -> bool {
+        for (frame, scope) in self.mutable_holders.iter().zip(scopes).rev() {
+            if scope.contains_key(name) {
+                return frame.contains(name);
+            }
+        }
+        false
+    }
     /// One alias edge, owned by the deeper of the two bindings' scopes so it
     /// dies when that scope pops instead of chaining same-named bindings in
     /// sibling functions into one mutation component.

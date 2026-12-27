@@ -31,9 +31,12 @@ pub(super) struct LiteralObjects {
     /// scope pops, so a copy inside one function never chains a same-named
     /// binding in a sibling into its mutation component.
     pub(in crate::embedded::walk) holder_aliases: Vec<(usize, String, String)>,
-    /// `let` bindings a holder is recorded for: rebindable, so a read inside
-    /// a nested function cannot know which replacement the invocation sees.
-    pub(in crate::embedded::walk) mutable_holders: HashSet<String>,
+    /// `let` bindings a holder is recorded for, per scope: rebindable, so a
+    /// read inside a nested function cannot know which replacement the
+    /// invocation sees. Scoped exactly as the holders are — a flat name set
+    /// would treat a constant in one function as rebindable for a `let` of
+    /// the same name in a sibling.
+    pub(in crate::embedded::walk) mutable_holders: Vec<HashSet<String>>,
     poisoned: HashSet<String>,
     literals: RefCell<Vec<Splice>>,
     /// What `spliced_template` put in each hole, to map the lines of its text.
@@ -51,6 +54,7 @@ impl LiteralObjects {
         self.text_consts.push(HashSet::new()); self.held.push(HashSet::new());
         self.fragment_consts.push(HashSet::new());
         self.holders.push(HashMap::new());
+        self.mutable_holders.push(HashSet::new());
     }
     pub(super) fn pop_frame(&mut self) {
         self.frames.pop();
@@ -59,6 +63,7 @@ impl LiteralObjects {
         self.text_consts.pop(); self.held.pop();
         self.fragment_consts.pop();
         self.holders.pop();
+        self.mutable_holders.pop();
         self.holder_aliases.retain(|(depth, ..)| *depth < self.holders.len());
     }
     fn object<'a>(&'a self, scopes: &'a [HashMap<String, BindingState>], name: &str) -> Option<&'a Members> {

@@ -87,8 +87,7 @@ pub(in crate::embedded::walk) fn note_visited_holder(
         crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
             visitor
                 .literal_objects
-                .mutable_holders
-                .insert(name.to_string());
+                .note_mutable_holder(&visitor.scopes, name);
         });
         return;
     }
@@ -98,8 +97,7 @@ pub(in crate::embedded::walk) fn note_visited_holder(
         crate::embedded::walk::resolve::for_each_bound_name(&declarator.id, &mut |name| {
             visitor
                 .literal_objects
-                .mutable_holders
-                .insert(name.to_string());
+                .note_mutable_holder(&visitor.scopes, name);
         });
     }
     let scope_index = visitor.scopes.len() - 1;

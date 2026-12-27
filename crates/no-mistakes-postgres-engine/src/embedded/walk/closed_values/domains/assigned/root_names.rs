@@ -24,8 +24,19 @@ pub(in crate::embedded::walk) fn write_root_names(
             }
         }
         // Awaiting a non-thenable returns the object itself, so the awaited
-        // operand's roots are the expression's own.
+        // operand's roots are the expression's own. An optional chain over a
+        // present receiver evaluates to the member exactly as the plain
+        // member does.
         Expression::AwaitExpression(awaited) => write_root_names(&awaited.argument, out),
+        Expression::ChainExpression(chain) => {
+            if let oxc_ast::ast::ChainElement::StaticMemberExpression(member) = &chain.expression {
+                write_root_names(&member.object, out);
+            }
+            if let oxc_ast::ast::ChainElement::ComputedMemberExpression(member) = &chain.expression
+            {
+                write_root_names(&member.object, out);
+            }
+        }
         Expression::ConditionalExpression(conditional) => {
             write_root_names(&conditional.consequent, out);
             write_root_names(&conditional.alternate, out);

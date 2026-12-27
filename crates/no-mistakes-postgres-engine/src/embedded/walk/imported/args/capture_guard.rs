@@ -33,7 +33,9 @@ pub(in crate::embedded::walk) fn capture_uncertain(
     position: u32,
 ) -> bool {
     visitor.append_crosses_function(name)
-        && (visitor.literal_objects.mutable_holders.contains(name)
+        && (visitor
+            .literal_objects
+            .is_mutable_holder(&visitor.scopes, name)
             || alias_component(visitor, name)
                 .iter()
                 .any(|alias| visitor.mutates_object(alias, position))

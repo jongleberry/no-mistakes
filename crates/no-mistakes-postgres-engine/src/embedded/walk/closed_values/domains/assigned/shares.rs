@@ -54,6 +54,19 @@ pub(super) fn collect_shared(expression: &Expression<'_>, out: &mut Vec<String>)
         // Awaiting a non-thenable returns the object itself, so the awaited
         // operand shares exactly as the bare reference does.
         Expression::AwaitExpression(awaited) => collect_shared(&awaited.argument, out),
+        // An optional chain over a present receiver evaluates to the member
+        // exactly as the plain member does.
+        Expression::ChainExpression(chain) => {
+            if let Some(member) = match &chain.expression {
+                oxc_ast::ast::ChainElement::StaticMemberExpression(member) => Some(&member.object),
+                oxc_ast::ast::ChainElement::ComputedMemberExpression(member) => {
+                    Some(&member.object)
+                }
+                _ => None,
+            } {
+                collect_shared(member, out);
+            }
+        }
         Expression::ConditionalExpression(conditional) => {
             collect_shared(&conditional.consequent, out);
             collect_shared(&conditional.alternate, out);

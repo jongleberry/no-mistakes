@@ -333,6 +333,96 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/limit.py",
           "import": "delay",
+          "line": 405,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 420,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 436,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 455,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 456,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(literal)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 457,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(keyword)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 484,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 485,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(siblings)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 486,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 497,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
           "line": 64,
           "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
           "rule": "queue-no-enqueue-in-transaction",
@@ -554,6 +644,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/limit.py",
           "import": "delay",
+          "line": 458,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(saved)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
           "line": 46,
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
@@ -576,6 +675,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "x = page() if send_receipt.delay(10) else None",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 498,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(103)",
           "target": "send_receipt"
         },
         {

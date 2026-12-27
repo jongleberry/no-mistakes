@@ -388,3 +388,111 @@ def captured_views():
     with transaction.atomic():
         list(jobs)
         list(others)
+
+
+def sibling_extend():
+    jobs = (send_receipt.delay(i) for i in range(3))
+    seen = []
+
+    def step():
+        return next(jobs)
+
+    def consume():
+        seen.extend(step() for _ in range(3))
+
+    consume()
+    with transaction.atomic():
+        list(jobs)
+
+
+def local_extend():
+    jobs = (send_receipt.delay(i) for i in range(3))
+    seen = []
+
+    def consume():
+        def step():
+            return next(jobs)
+
+        seen.extend(step() for _ in range(3))
+
+    consume()
+    with transaction.atomic():
+        list(jobs)
+
+
+def stored_extend():
+    jobs = (send_receipt.delay(i) for i in range(3))
+    seen = []
+
+    def step():
+        return next(jobs)
+
+    def consume():
+        g = (step() for _ in range(3))
+        seen.extend(g)
+
+    consume()
+    with transaction.atomic():
+        list(jobs)
+
+
+def joins(sep):
+    jobs = (send_receipt.delay(i) for i in range(3))
+    literal = (send_receipt.delay(i) for i in range(3))
+    keyword = (send_receipt.delay(i) for i in range(3))
+    saved = (send_receipt.delay(i) for i in range(3))
+
+    def consume():
+        sep.join(str(next(jobs)) for _ in range(3))
+        ",".join(str(next(literal)) for _ in range(3))
+        collect(values=(next(keyword) for _ in range(3)))
+        unused = (next(saved) for _ in range(3))
+        enumerate(unused)
+        zip((next(saved) for _ in range(3)))
+
+    consume()
+    with transaction.atomic():
+        list(jobs)
+        list(literal)
+        list(keyword)
+        list(saved)
+
+
+def generator_aliases():
+    jobs = (send_receipt.delay(i) for i in range(3))
+    siblings = (send_receipt.delay(i) for i in range(3))
+    task = None
+
+    def sibling():
+        nonlocal task
+        task = send_receipt
+        yield next(siblings)
+
+    def consume():
+        def relay():
+            yield next(jobs)
+
+        alias = relay
+        list(alias())
+        first = sibling
+        first()
+        later = first
+        list(later())
+
+    consume()
+    with transaction.atomic():
+        list(jobs)
+        list(siblings)
+        task.delay()
+
+
+def stored_argument():
+    jobs = (send_receipt.delay(i) for i in range(3))
+
+    def consume():
+        collect(values=jobs, callback=send_receipt)
+
+    consume()
+    with transaction.atomic():
+        list(jobs)
+        send_receipt.delay(103)

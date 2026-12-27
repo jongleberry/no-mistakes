@@ -1,4 +1,5 @@
-use super::super::super::consumers::{self, Consumption};
+mod calls;
+use super::super::super::consumers;
 use ruff_python_ast::visitor::{self, Visitor};
 use ruff_python_ast::{Alias, CmpOp, Comprehension, Expr, ExprContext, Stmt, StmtFunctionDef};
 use std::collections::{BTreeMap, BTreeSet};
@@ -6,6 +7,7 @@ use std::collections::{BTreeMap, BTreeSet};
 #[derive(Default)]
 pub(super) struct Body<'a> {
     aliases: BTreeMap<String, Vec<&'a Expr>>,
+    pub(super) arguments: BTreeSet<String>,
     pub(super) defs: BTreeMap<String, &'a StmtFunctionDef>,
     pub(super) calls: BTreeSet<String>,
     pub(super) consumed: BTreeSet<String>,
@@ -19,6 +21,12 @@ impl<'ast> Body<'ast> {
     // work list bounds cycles and repeated references to the same input.
     pub(super) fn follow_aliases(&mut self) {
         let aliases = std::mem::take(&mut self.aliases);
+        self.mutated.extend(
+            self.arguments
+                .iter()
+                .filter(|name| aliases.contains_key(*name))
+                .cloned(),
+        );
         let mut processed = BTreeSet::new();
         while let Some(name) = self.mutated.pop_first() {
             if !processed.insert(name.clone()) {
@@ -35,43 +43,13 @@ impl<'ast> Body<'ast> {
         while let Some(name) = calls.pop_first() {
             for value in aliases.get(&name).into_iter().flatten() {
                 if let Expr::Name(n) = value {
-                    if self.calls.insert(n.id.to_string()) {
+                    // A later use can consume an already visited alias.
+                    let consumed =
+                        self.consumed.contains(&name) && self.consumed.insert(n.id.to_string());
+                    if self.calls.insert(n.id.to_string()) || consumed {
                         calls.insert(n.id.to_string());
                     }
                 }
-            }
-        }
-    }
-
-    fn call(&mut self, call: &'ast ruff_python_ast::ExprCall) {
-        if let Expr::Name(n) = call.func.as_ref() {
-            self.calls.insert(n.id.to_string());
-        }
-        if let Expr::Attribute(a) = call.func.as_ref() {
-            if matches!(
-                a.attr.as_str(),
-                "append"
-                    | "extend"
-                    | "insert"
-                    | "remove"
-                    | "clear"
-                    | "pop"
-                    | "reverse"
-                    | "sort"
-                    | "update"
-                    | "__setitem__"
-                    | "__delitem__"
-                    | "__next__"
-            ) {
-                self.capture(&a.value);
-            }
-        }
-        if matches!(
-            consumers::consumption(call, &Default::default()),
-            Some(Consumption::Full | Consumption::Partial)
-        ) {
-            if let Some(arg) = call.arguments.args.first() {
-                self.capture(arg);
             }
         }
     }

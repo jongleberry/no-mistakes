@@ -157,7 +157,7 @@ impl Uses {
         if let Some(projections) = self.indexed.get_mut(id.name.as_str()) {
             for (_, read, start, end, extra) in projections {
                 if (*start..*end).contains(&id.span.start) && id.span.start != *read {
-                    *extra += 1
+                    *extra += 1;
                 }
             }
         }

@@ -66,7 +66,7 @@ impl ScopeVisitor<'_> {
                 return None;
             };
             let kind = match unwrap_ts_wrappers(against) {
-                Expression::StringLiteral(text) if strict => {
+                Expression::StringLiteral(literal) if strict => {
                     // Only a complete two-member domain makes equality to either
                     // literal the same binary decision, with opposite polarity.
                     let (declaration, _) = self.stable_declaration(binding.name.as_str())?;
@@ -81,7 +81,7 @@ impl ScopeVisitor<'_> {
                     let position = column
                         .values
                         .iter()
-                        .position(|v| Some(v.as_str()) == text.value.as_str())?;
+                        .position(|v| Some(v.as_str()) == literal.value.as_str())?;
                     return Some(((1 << 56) | u64::from(declaration), arm ^ position as u32));
                 }
                 Expression::NullLiteral(_) => IS_NULL,

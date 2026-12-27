@@ -64,14 +64,15 @@ impl Join {
         if values.len() > super::LIMIT {
             return None;
         }
-        let mut selections = vec![values.clone()];
+        // A nonempty selector outside the imported list keeps no rows.
+        let mut selections = vec![values.clone(), Vec::new()];
         for value in &values {
             if value.is_empty() {
                 continue;
             }
             let matching = values.iter().filter(|v| *v == value).cloned().collect();
             if !selections.contains(&matching) {
-                selections.push(matching)
+                selections.push(matching);
             }
         }
         selections

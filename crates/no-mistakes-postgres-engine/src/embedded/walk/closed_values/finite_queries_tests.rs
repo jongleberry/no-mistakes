@@ -76,6 +76,7 @@ fn finite_queries_preserve_import_order_and_subsets() {
     assert_eq!(
         texts(30),
         [
+            "SELECT ()",
             "SELECT (EXISTS (SELECT 1 FROM blue))",
             "SELECT (EXISTS (SELECT 1 FROM red) OR EXISTS (SELECT 1 FROM blue))",
             "SELECT (EXISTS (SELECT 1 FROM red))",

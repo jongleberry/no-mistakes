@@ -46,6 +46,16 @@ impl ModuleLiterals {
         );
     }
 
+    /// Another importer may mutate this exported row via any lookup returning it.
+    pub fn row_lookups<'a>(&'a self, record: &'a str) -> impl Iterator<Item = &'a String> {
+        self.0.iter().filter_map(move |((name, _), value)| {
+            let ExportedLiterals::Lookup(entries) = value else {
+                return None;
+            };
+            entries.values().any(|row| row == record).then_some(name)
+        })
+    }
+
     pub fn get(&self, name: &str, kind: ImportKind) -> Option<&ExportedLiterals> {
         self.0.get(&(name.to_owned(), kind))
     }

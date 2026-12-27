@@ -12,10 +12,22 @@ use oxc_span::GetSpan;
 use std::collections::{BTreeMap, HashSet};
 
 pub(in super::super) fn calls_only(semantic: &Semantic<'_>, symbol: SymbolId) -> bool {
-    references(semantic,symbol).all(|node|{
-        let (id,AstKind::CallExpression(call))=parent(semantic,node) else{return false};
-        let (_,AstKind::VariableDeclarator(decl))=parent(semantic,id) else{return false};
-        call.callee.span()==semantic.nodes().kind(node).span() && matches!(&decl.id,BindingPattern::ObjectPattern(p) if p.rest.is_none() && p.properties.iter().all(|prop|matches!(prop.value,BindingPattern::BindingIdentifier(_))))
+    references(semantic, symbol).all(|node| {
+        let (id, AstKind::CallExpression(call)) = parent(semantic, node) else {
+            return false;
+        };
+        let (_, AstKind::VariableDeclarator(decl)) = parent(semantic, id) else {
+            return false;
+        };
+        let BindingPattern::ObjectPattern(pattern) = &decl.id else {
+            return false;
+        };
+        call.callee.span() == semantic.nodes().kind(node).span()
+            && pattern.rest.is_none()
+            && pattern.properties.iter().all(|prop| {
+                !prop.key.is_computed()
+                    && matches!(prop.value, BindingPattern::BindingIdentifier(_))
+            })
     })
 }
 

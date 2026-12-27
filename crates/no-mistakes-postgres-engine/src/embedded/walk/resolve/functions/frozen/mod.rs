@@ -22,10 +22,10 @@ pub(super) fn install<'a>(
     raw: &HashMap<&str, Resolvable<'a>>,
     programs: &mut FxHashMap<String, Arc<HelperProgram>>,
 ) {
-    keyed::install(module, source, programs);
     if refs::shadows_object(module) {
         return;
     }
+    keyed::install(module, source, programs);
     let records = module_records(module, source);
     for (name, function) in raw {
         // `Object.hasOwn` lowers to a call, so a program may already exist

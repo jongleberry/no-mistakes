@@ -37,7 +37,7 @@ fn postgres_sql_imported_constants_check_json_snapshot() {
         ("barrel-writes/unproven.mts", (0, 14)),
         ("barrel-writes/clean-queries.mts", (2, 0)),
         ("issue-8583/demo.mts", (1, 0)),
-        ("issue-8583/forms.mts", (0, 8)),
+        ("issue-8583/forms.mts", (1, 7)),
         ("issue-8583/origins.mts", (2, 13)),
         ("issue-8584/demo.mts", (1, 0)),
         ("issue-8584/chains.mts", (0, 3)),
@@ -62,19 +62,47 @@ fn postgres_finite_queries_9767_9788() {
     };
     let reports = check_json_snapshot::assert_saved_fixture_report(
         "postgres_finite_queries",
-        &[fixture("9767"), fixture("9788")],
+        &[fixture("9767"), fixture("9788"), fixture("9767-mutated")],
         &[],
         &["--include-sql-verdicts"],
     );
     for (name, expected) in [("9767", 7), ("9788", 6)] {
         let verdicts = reports[name]["report"]["sqlVerdicts"].as_array().unwrap();
-        let statuses: Vec<_> = verdicts
+        let calls: Vec<_> = verdicts
             .iter()
             .filter(|v| v["file"] == "demo.mts")
-            .map(|v| v["status"].as_str().unwrap())
             .collect();
-        assert_eq!(statuses, vec!["proven-clear"; expected], "{name}");
+        assert_eq!(calls.len(), expected);
+        // An unmatched optional filter leaves SELECT (), a concrete syntax error.
+        // No call should retain a placeholder or an unresolved fragment.
+        let invalid = if name == "9767" { 1 } else { 0 };
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|v| v["status"] == "proven-clear")
+                .count(),
+            expected - invalid
+        );
+        assert_eq!(
+            calls
+                .iter()
+                .filter(|v| v["residualReasons"] == serde_json::json!(["invalid-sql"]))
+                .count(),
+            invalid
+        );
     }
+    assert_eq!(
+        reports["9767-mutated"]["report"]["sqlVerdicts"][0]["status"],
+        "abstain"
+    );
+    let controls = reports["9767"]["report"]["sqlVerdicts"].as_array().unwrap();
+    assert_eq!(
+        controls
+            .iter()
+            .filter(|v| v["file"] == "controls.mts" && v["status"] == "abstain")
+            .count(),
+        2
+    );
     let controls = &reports["9788"]["report"];
     for line in [5, 9] {
         assert!(controls["advisories"]

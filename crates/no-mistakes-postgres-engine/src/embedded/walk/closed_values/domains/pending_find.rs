@@ -159,7 +159,7 @@ impl ScopeVisitor<'_> {
             .bindings
             .get(scope)?
             .get(id.name.as_str())?;
-        if list.kind == ImportKind::Key {
+        if list.kind == ImportKind::Key || (list.kind == ImportKind::Lookup && field.is_some()) {
             return None;
         }
         match &list.find {

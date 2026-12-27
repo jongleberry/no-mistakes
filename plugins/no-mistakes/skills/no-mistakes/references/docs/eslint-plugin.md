@@ -736,7 +736,9 @@ with custom executor names.
 
 Opt-in bounded Playwright test deadline policy. Options: `max`, `fixtureMax`,
 `unknownValues`, `configUnknownValues`, `registrationPackages`, `exportRoles`,
-`configFiles`, and `banOverrides`.
+`configFiles`, `banOverrides`, and `overrideTestNames`.
+With the ban enabled, `overrideTestNames: ["test", "fixture"]` also matches those
+identifiers without requiring a Playwright import. The list defaults to empty.
 `banOverrides` defaults to false. Set it to true to report every admitted test
 deadline override, including values within the cap and bare `setTimeout` or
 `slow` references, including escapes through test info. `describe.configure({ timeout })`

@@ -6,6 +6,16 @@ Keep test and hook deadlines positive, finite and bounded. This opt-in ESLint/Ox
 rule owns Playwright test deadlines; `playwright-assertion-timeout-cap` continues
 to own assertion waits separately.
 
+## Injected or wrapped test objects
+
+Use `{ banOverrides: true, overrideTestNames: ["test", "fixture"] }` to check
+identifiers by name even without a Playwright import. This reports
+`test.setTimeout(60000)`, a saved `test.slow` reference and its call, and
+`configure({ timeout: 60000 })` after `const { configure } = fixture.describe`.
+A mode-only configuration passes. Names match in every scope, including
+unrelated objects with the same name. List only names reserved for test objects.
+The list defaults to empty and affects only the override ban.
+
 ## Disallowed
 
 The rule checks admitted `test.setTimeout`, actual test/hook callback TestInfo

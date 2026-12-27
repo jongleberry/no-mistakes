@@ -171,6 +171,16 @@ arity, so it leaves the query unresolved. Alternatives are multiplied only at
 that same-file boundary; a helper in another module keeps the unresolved
 reading for a conditional call shape it would have to multiply.
 
+A direct call of an imported function in those arguments is not fragment-shaped
+by itself. When the import resolves into the project, the inventory reads the
+export's visible returns: exact fragment text is read, a
+fragment-shaped return without the text leaves a gap, and returns with no
+fragment shape bind as scalar data. Calls from packages outside the
+configured SQL tag module keep the scalar reading they had. A fragment assigned
+through a destructuring default to an exported mutable binding is also a
+fragment export, so using it fails closed instead of disappearing from the
+inventory.
+
 A helper can pick between constant texts by an option, such as one conditional
 that chooses one of two `sql` templates. Every combination of the constant
 choices is a form of the statement, and the inventory reads each form, so a

@@ -265,6 +265,14 @@ the helper call stay unresolved, while equal arms read normally; spread
 arguments stay unresolved. Choose the object before the call, or write the
 query in the helper's module.
 
+A direct call of an imported function is not a fragment merely because the
+function was imported. A project export's visible returns are read: exact
+fragment text is read, an opaque fragment-shaped return stays unresolved, and
+plainly non-fragment returns bind as data. Package calls outside the
+configured SQL tag module stay quiet. A destructuring
+assignment default can also give an exported mutable binding a fragment; using
+that export stays unresolved rather than disappearing silently.
+
 A helper imported from another module can build the query from fragments it is
 given, positionally, in an array or in an object:
 

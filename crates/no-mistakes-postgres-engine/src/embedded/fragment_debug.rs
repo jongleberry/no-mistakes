@@ -51,6 +51,8 @@ pub struct EmbeddedSqlFileFacts {
         crate::fx::FxHashMap<String, std::sync::Arc<super::helpers::program::Program>>,
     /// Functions without a program whose bodies are known not to change SQL.
     pub silent_functions: crate::fx::FxHashSet<String>,
+    /// Top-level callables whose visible returns the fragment scan read.
+    pub function_return_fragments: crate::fx::FxHashMap<String, bool>,
     pub exported_constants: crate::fx::FxHashMap<String, super::helpers::ExportedConstant>,
     pub exported_const_records: crate::fx::FxHashMap<String, super::helpers::ExportedConstRecord>,
     pub imported_record_escapes: Vec<super::helpers::ImportedRecordEscape>,

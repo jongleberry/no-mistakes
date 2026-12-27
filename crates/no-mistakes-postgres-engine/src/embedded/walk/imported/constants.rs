@@ -13,7 +13,7 @@ mod exports;
 mod names;
 #[path = "const_record_exports.rs"]
 mod records;
-pub(in crate::embedded::walk) use exports::{may_be_fragment, snapshot_exports};
+pub(in crate::embedded::walk) use exports::{may_be_non_call_fragment, snapshot_exports};
 #[path = "namespace_constants.rs"]
 pub(in crate::embedded::walk) mod namespace;
 

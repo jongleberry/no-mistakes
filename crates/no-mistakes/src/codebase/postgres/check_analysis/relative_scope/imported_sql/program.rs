@@ -21,6 +21,7 @@ use text::{clause_text, hole_text};
 mod filled;
 mod frame;
 mod settle;
+mod settle_calls;
 mod summary_text;
 
 mod frozen;

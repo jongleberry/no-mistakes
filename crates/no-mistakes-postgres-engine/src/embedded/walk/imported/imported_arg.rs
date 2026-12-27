@@ -1,7 +1,7 @@
 //! Whether a call hands over an imported value a fixed helper text cannot bind.
 
 use super::super::ScopeVisitor;
-use super::{args::classify, constants::may_be_fragment};
+use super::{args::classify, constants::may_be_non_call_fragment};
 use crate::embedded::helpers::SiteArg;
 use oxc_ast::ast::{Argument, CallExpression};
 
@@ -15,9 +15,9 @@ pub(in crate::embedded::walk) fn has_imported_arg(
 ) -> bool {
     classify(visitor, call).is_some_and(|(args, _)| args.iter().any(SiteArg::holds_imported))
         || call.arguments.iter().any(|argument| match argument {
-            Argument::SpreadElement(spread) => may_be_fragment(visitor, &spread.argument),
+            Argument::SpreadElement(spread) => may_be_non_call_fragment(visitor, &spread.argument),
             other => other
                 .as_expression()
-                .is_some_and(|expression| may_be_fragment(visitor, expression)),
+                .is_some_and(|expression| may_be_non_call_fragment(visitor, expression)),
         })
 }

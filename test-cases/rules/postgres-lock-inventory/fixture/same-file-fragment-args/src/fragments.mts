@@ -6,3 +6,6 @@ export const PLAIN_TAIL = sql`active`;
 
 export let filter: unknown;
 ({ filter } = { filter: sql`destructured FOR UPDATE` });
+
+export let defaulted: unknown;
+({ defaulted = sql`defaulted FOR UPDATE` } = {});

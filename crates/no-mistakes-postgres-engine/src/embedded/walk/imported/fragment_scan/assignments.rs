@@ -5,6 +5,9 @@ use crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_nam
 use crate::embedded::walk::ScopeVisitor;
 use no_mistakes_ts_facts::syntax_helpers::byte_offset_to_line;
 use oxc_ast::ast::Program;
+
+#[path = "assignments/defaults.rs"]
+mod defaults;
 use oxc_ast_visit::{walk, Visit};
 use oxc_span::GetSpan;
 
@@ -42,6 +45,7 @@ impl Scan<'_, '_> {
 
 impl<'a> Visit<'a> for Scan<'_, '_> {
     fn visit_assignment_expression(&mut self, assignment: &oxc_ast::ast::AssignmentExpression<'a>) {
+        self.note_defaulted(&assignment.left);
         if may_be_fragment(self.visitor, &assignment.right) {
             let line =
                 byte_offset_to_line(self.visitor.source, assignment.right.span().start as usize)

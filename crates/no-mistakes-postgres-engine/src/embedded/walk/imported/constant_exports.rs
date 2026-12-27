@@ -18,7 +18,7 @@ mod default_export;
 #[path = "fragment_scan.rs"]
 mod fragment_scan;
 
-pub(in crate::embedded::walk) use fragment_scan::may_be_fragment;
+pub(in crate::embedded::walk) use fragment_scan::may_be_non_call_fragment;
 
 use super::names::{binding_name, local_name};
 

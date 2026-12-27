@@ -129,6 +129,12 @@ Each call runs the model against the call site's arguments:
   needs no literal. An object-literal argument is accepted when its properties
   are literals, identifiers or member chains; the helper may read it only in a
   bind position or a branch test.
+- **Imported call arguments.** A direct imported function call in a helper
+  argument keeps its scalar reading unless the project-local export can return
+  a fragment. A fixed SQL export supplies its SQL, any fragment-shaped return
+  fails closed, and an export whose visible returns are plainly non-fragment
+  stays scalar. Calls from outside the project's modules keep their scalar
+  reading unless they come from the configured SQL tag module.
 - **Literal text.** Raw text, such as ``.append(`${alias}.approved_at IS NOT
   NULL`)``, an object property passed as `.append(config.cteAlias)`, or a
   string parameter appended directly, needs a string literal at the call site

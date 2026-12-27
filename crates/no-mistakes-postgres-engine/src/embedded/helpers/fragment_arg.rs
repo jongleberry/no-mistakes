@@ -57,6 +57,7 @@ impl SiteArg {
     pub fn holds_imported(&self) -> bool {
         match self {
             Self::Imported(_) => true,
+            Self::ImportedCall { .. } => true,
             Self::Array(items) | Self::Choice(items) => items.iter().any(Self::holds_imported),
             Self::Object(props) | Self::OpenObject(props) => {
                 props.iter().any(|(_, value)| value.holds_imported())

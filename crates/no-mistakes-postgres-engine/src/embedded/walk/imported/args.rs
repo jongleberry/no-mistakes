@@ -2,6 +2,7 @@
 
 mod alias;
 mod assigned;
+mod call_result;
 mod capture_guard;
 mod conditional;
 mod destructured;
@@ -158,6 +159,7 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::NullLiteral(_) => SiteArg::Null,
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
         Expression::Identifier(ident) => holders::identifier_arg(visitor, ident, expression)?,
+        Expression::CallExpression(nested) => return call_result::value(visitor, nested),
         Expression::StaticMemberExpression(member) => {
             return holders::member(visitor, expression, member);
         }

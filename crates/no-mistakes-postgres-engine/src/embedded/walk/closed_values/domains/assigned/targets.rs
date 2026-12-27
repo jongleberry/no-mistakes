@@ -114,6 +114,14 @@ impl Assigned {
         super::defaulted::note_parameter_shares(self, param);
     }
 
+    /// A rest parameter destructures the arguments array exactly as a
+    /// catch binding destructures the thrown value: a defaulted position
+    /// evaluates when the arguments run out, sharing its default's sources.
+    pub(super) fn note_rest_parameter(&mut self, param: &oxc_ast::ast::FormalParameterRest<'_>) {
+        self.bind(self.current, &param.rest.argument);
+        super::defaulted::note_defaulted_shares(self, &param.rest.argument);
+    }
+
     /// A catch binding is a destructuring exactly as a parameter is: its
     /// defaulted positions evaluate when the thrown value lacks them, so
     /// they share their defaults' sources the same way.

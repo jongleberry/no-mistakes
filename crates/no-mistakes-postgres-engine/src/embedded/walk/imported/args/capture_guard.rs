@@ -12,9 +12,13 @@ fn alias_component(visitor: &ScopeVisitor<'_>, name: &str) -> Vec<String> {
     let mut index = 0;
     while index < component.len() {
         let reach = component[index].clone();
-        for neighbor in visitor.literal_objects.alias_neighbors(&reach) {
+        let mut neighbors = Vec::new();
+        visitor
+            .literal_objects
+            .for_each_alias_neighbor(&reach, &mut |name| neighbors.push(name.to_string()));
+        for neighbor in neighbors {
             if seen.insert(neighbor.clone()) {
-                component.push(neighbor.clone());
+                component.push(neighbor);
             }
         }
         index += 1;

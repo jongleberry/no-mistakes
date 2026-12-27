@@ -5,6 +5,7 @@ use no_mistakes_ts_facts::syntax_helpers::{static_property_key_name, unwrap_ts_w
 use oxc_ast::ast::{CallExpression, Expression, IdentifierReference, ObjectPropertyKind};
 use std::cell::RefCell;
 use std::collections::{HashMap, HashSet};
+mod aliases;
 mod apply;
 mod holders;
 mod splice;
@@ -25,16 +26,20 @@ pub(super) struct LiteralObjects {
     pub(in crate::embedded::walk) held: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) fragment_consts: Vec<HashSet<String>>,
     pub(in crate::embedded::walk) holders: Vec<HashMap<String, Holder>>,
-    /// `(depth, copy, source)` triples for `const copy = source`: one object
-    /// behind both names, so a mutation through either reaches every alias.
-    /// The depth is the deeper binding's scope index: an edge dies when that
-    /// scope pops, so a copy inside one function never chains a same-named
-    /// binding in a sibling into its mutation component.
-    pub(in crate::embedded::walk) holder_aliases: Vec<(usize, String, String)>,
-    /// The same edges indexed both ways by name: component queries expand
-    /// one binding's neighbors instead of scanning the whole vector, so many
-    /// captured reads over many aliases stay linear in the edge count.
-    alias_adjacency: HashMap<String, Vec<String>>,
+    /// `(copy, source)` pairs for `const copy = source`: one object behind
+    /// both names, so a mutation through either reaches every alias. Each
+    /// edge keeps the slot it was pushed into — a dead one is taken, never
+    /// moved — so the adjacency ids stay valid without a rebuild.
+    alias_edges: Vec<Option<(String, String)>>,
+    /// The edges indexed both ways by name as id sets: component queries
+    /// expand one binding's neighbors instead of scanning the edges, and a
+    /// scope pop removes only what it owns instead of rebuilding the rest.
+    alias_adjacency: HashMap<String, HashSet<usize>>,
+    /// The edge ids grouped by owning depth — the deeper binding's scope
+    /// index: an edge dies when that scope pops, so a copy inside one
+    /// function never chains a same-named binding in a sibling into its
+    /// mutation component, and the pop drains exactly its own group.
+    alias_depths: Vec<Vec<usize>>,
     /// `let` bindings a holder is recorded for, per scope: rebindable, so a
     /// read inside a nested function cannot know which replacement the
     /// invocation sees. Scoped exactly as the holders are — a flat name set

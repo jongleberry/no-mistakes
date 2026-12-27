@@ -60,9 +60,7 @@ impl<'a> Visit<'a> for Assigned {
             AstKind::IfStatement(branch) => branch.span.start,
             AstKind::SwitchStatement(switch) => switch.span.start,
             AstKind::FormalParameter(param) => return self.note_formal_parameter(param),
-            AstKind::FormalParameterRest(param) => {
-                return self.bind(self.current, &param.rest.argument)
-            }
+            AstKind::FormalParameterRest(param) => return self.note_rest_parameter(param),
             AstKind::IdentifierReference(ident) => {
                 self.sites.insert(ident.span.start, self.current);
                 return self.read(ident.name.as_str());

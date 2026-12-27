@@ -13,8 +13,9 @@ impl ServerRouteVisitor<'_> {
         synchronous: bool,
     ) {
         let (routes, paths, mounts) = start;
-        let Some((Statement::ReturnStatement(ret), setup)) = body.split_last() else {
-            return;
+        let (returned, setup) = match body.split_last() {
+            Some((Statement::ReturnStatement(ret), setup)) => (ret.argument.as_ref(), setup),
+            _ => (None, body),
         };
         let straight = synchronous
             && setup.iter().all(|stmt| {
@@ -42,16 +43,19 @@ impl ServerRouteVisitor<'_> {
                 }
                 let proven = straight
                     && vars.kind == VariableDeclarationKind::Const
-                    && ret
-                        .argument
-                        .as_ref()
-                        .is_some_and(|expr| expr.is_specific_id(local.as_str()));
+                    && returned.is_some_and(|expr| expr.is_specific_id(local.as_str()));
                 let key = format!("#express:{name}:{local}");
                 self.facts.bindings.insert(key.clone(), binding);
+                // A bootstrap function is not a mount. Defer suppression until
+                // a use() call actually consumes this function's result.
+                let factory = self
+                    .facts
+                    .express_factories
+                    .entry(name.to_owned())
+                    .or_default();
+                factory.routers.push(key.clone());
                 if proven {
-                    self.facts
-                        .express_factories
-                        .insert(name.to_owned(), key.clone());
+                    factory.returned = Some(key.clone());
                 }
                 let facts = &mut self.facts;
                 for site in facts.routes[routes..].iter_mut().chain(
@@ -70,9 +74,6 @@ impl ServerRouteVisitor<'_> {
                     if mount.child == local {
                         mount.child.clone_from(&key);
                     }
-                }
-                if !proven {
-                    facts.unresolved_routers.insert(key);
                 }
             }
         }
@@ -127,7 +128,8 @@ impl<'a> ServerRouteVisitor<'a> {
         flags: oxc_semantic::ScopeFlags,
     ) {
         let start = self.factory_start();
-        let module = self.const_strings.module_scope();
+        let module = self.const_strings.module_scope()
+            && matches!(func.r#type, oxc_ast::ast::FunctionType::FunctionDeclaration);
         self.visit_bun_function(func, flags);
         if let (true, Some(id), Some(body)) = (module, &func.id, &func.body) {
             self.finish_factory(
@@ -145,10 +147,23 @@ impl<'a> ServerRouteVisitor<'a> {
     ) {
         let start = self.factory_start();
         oxc_ast_visit::walk::walk_variable_declarator(self, decl);
-        if let Some(Expression::ArrowFunctionExpression(arrow)) = &decl.init {
-            if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
-                self.finish_factory(name, &body.statements, start, !arrow.r#async);
+        match &decl.init {
+            Some(Expression::ArrowFunctionExpression(arrow)) => {
+                if let oxc_ast::ast::ArrowFunctionBody::FunctionBody(body) = &arrow.body {
+                    self.finish_factory(name, &body.statements, start, !arrow.r#async);
+                }
             }
+            Some(Expression::FunctionExpression(function)) => {
+                if let Some(body) = &function.body {
+                    self.finish_factory(
+                        name,
+                        &body.statements,
+                        start,
+                        !function.r#async && !function.generator,
+                    );
+                }
+            }
+            _ => {}
         }
     }
 }

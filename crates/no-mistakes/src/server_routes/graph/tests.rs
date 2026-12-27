@@ -53,6 +53,10 @@ fn express_static_paths_barrels_and_factories_share_mounted_edges() {
             (26, "Cannot resolve Express child router"),
             (29, "Cannot resolve Express mount prefix"),
             (35, "Cannot resolve Express child router"),
+            (47, "Cannot resolve Express child router"),
+            (48, "Cannot resolve Express route path"),
+            (54, "Cannot resolve Express mount prefix"),
+            (56, "Cannot resolve Express mount prefix"),
         ]
     );
 }
@@ -71,6 +75,7 @@ fn express_controls_preserve_middleware_and_router_bindings() {
             "/factory/item",
             "/one",
             "/outer/api/detail",
+            "/shop/orders",
             "/two",
             "/users"
         ]
@@ -207,5 +212,36 @@ fn hono_uninitialized_var_preserves_hoisted_middleware_until_assignment() {
     assert_eq!(
         report.diagnostics[0].message,
         "Cannot resolve Hono route path"
+    );
+}
+
+#[test]
+fn express_bootstraps_and_pathless_middleware_keep_main_routes() {
+    let root = root_fixture("express-app");
+    let report = analyze_project(&root, None, &[]).unwrap();
+    assert!(report.diagnostics.is_empty(), "{:?}", report.diagnostics);
+    let routes: Vec<_> = report.routes.iter().map(|r| r.raw_path.as_str()).collect();
+    assert_eq!(
+        routes,
+        [
+            "/accounts",
+            "/health",
+            "/api/users",
+            "/ready",
+            "/live",
+            "/events",
+            "/secure",
+            "/settings",
+            "/profile",
+            "/members",
+            "/status",
+            "/version",
+            "/admin",
+        ]
+    );
+    let contracts = crate::server_routes::analyze_contracts(&root, None, &report, &[]).unwrap();
+    assert_eq!(
+        contracts.client_refs[0].matched_route.as_deref(),
+        Some("/version")
     );
 }

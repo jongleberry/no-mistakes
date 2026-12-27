@@ -13,3 +13,5 @@ endpoint.get(auth, handler);
 app.use("/api", auth, goods);
 app.use("/factory", makeRouter());
 app.use("/outer", makeApp());
+import { makeOrders } from "./factory";
+app.use("/shop", makeOrders());

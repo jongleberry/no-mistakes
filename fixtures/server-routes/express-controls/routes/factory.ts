@@ -12,3 +12,9 @@ export default function makeApp() {
   app.use("/api", router);
   return app;
 }
+
+export const makeOrders = function () {
+  const router = Router();
+  router.get("/orders", handler);
+  return router;
+};

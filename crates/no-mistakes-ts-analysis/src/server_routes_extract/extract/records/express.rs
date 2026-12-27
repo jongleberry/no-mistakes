@@ -18,8 +18,9 @@ impl ServerRouteVisitor<'_> {
         call: &CallExpression<'_>,
         binding: &str,
         method: &str,
+        argument: &Argument<'_>,
     ) {
-        if let Some(local) = self.imported_identifier(&call.arguments[0]) {
+        if let Some(local) = self.imported_identifier(argument) {
             let site = self.route_site(call, binding, method, "");
             self.facts.express_paths.push((local, site));
         } else {
@@ -33,21 +34,19 @@ impl ServerRouteVisitor<'_> {
         };
         let literal = self.literal_arg(first);
         let imported_prefix = self.imported_identifier(first);
-        let (prefix, children) = if literal.is_some() {
-            (literal, rest)
-        } else if rest.is_empty()
-            || matches!(
-                first,
-                Argument::ArrowFunctionExpression(_) | Argument::FunctionExpression(_)
-            )
-            || matches!(first, Argument::Identifier(id) if self.framework_for(id.name.as_str()) == super::Framework::Express)
-            || self.literal_handler(first)
-        {
-            (Some("/".to_owned()), call.arguments.as_slice())
-        } else {
-            (None, rest)
-        };
-        for arg in children {
+        // An imported first argument can itself be a router. Keep it as
+        // a pathless child until the export is known, and defer the prefix
+        // of the remaining children to the same resolver.
+        let pathless = rest.is_empty() || self.middleware_first(first);
+        for (position, arg) in call.arguments.iter().enumerate() {
+            if position == 0 && !pathless && imported_prefix.is_none() {
+                continue;
+            }
+            let prefix = if position == 0 || pathless {
+                Some("/".to_owned())
+            } else {
+                literal.clone()
+            };
             let (child, factory) = match arg {
                 Argument::CallExpression(call) => {
                     let Expression::Identifier(id) = &call.callee else {
@@ -87,6 +86,22 @@ impl ServerRouteVisitor<'_> {
                     imported_prefix: imported_prefix.clone(),
                 },
             );
+        }
+    }
+
+    fn middleware_first(&self, arg: &Argument<'_>) -> bool {
+        match arg {
+            Argument::Identifier(id) => {
+                let name = id.name.as_str();
+                self.framework_for(name) == super::Framework::Express
+                    || self.const_strings.is_handler(name)
+                    || self.const_strings.call_result(name)
+            }
+            Argument::FunctionExpression(_)
+            | Argument::ArrowFunctionExpression(_)
+            | Argument::StaticMemberExpression(_) => true,
+            Argument::CallExpression(call) => !self.path_builder(call),
+            _ => false,
         }
     }
 

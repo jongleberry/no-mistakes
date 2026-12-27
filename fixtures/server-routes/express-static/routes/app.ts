@@ -39,3 +39,18 @@ const createArchive = () => {
   return router;
 };
 app.use("/archive", createArchive());
+function sometimes() {
+  const router = Router();
+  router.get("/sometimes", handler);
+  if (flag) return router;
+}
+app.use("/conditional", sometimes());
+app.route(UNKNOWN).get(handler);
+function pathForRegion() {
+  return `/regions/${region}`;
+}
+const regional = Router();
+regional.get("/regions", handler);
+app.use(pathForRegion(), regional);
+const location = pathForRegion();
+app.use(location, regional);

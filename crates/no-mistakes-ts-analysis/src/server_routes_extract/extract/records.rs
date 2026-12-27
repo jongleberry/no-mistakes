@@ -1,3 +1,4 @@
+mod chain;
 mod express;
 use super::{
     helpers::{method_name, mounted_binding, object_identifier},
@@ -37,8 +38,7 @@ impl ServerRouteVisitor<'_> {
         if self.client_http_from_expr(object) {
             return;
         }
-        if let Some((binding, path)) = self.path_from_chain(object) {
-            self.push_route(call, &binding, method, &path);
+        if self.record_chain(call, object, method) {
             return;
         }
         let Some(binding) = object_identifier(object) else {
@@ -68,7 +68,7 @@ impl ServerRouteVisitor<'_> {
             paths.push("/".to_string());
         }
         if framework == Framework::Express && paths.is_empty() && call.arguments.len() >= 2 {
-            self.defer_express_path(call, &binding, method);
+            self.defer_express_path(call, &binding, method, &call.arguments[0]);
             return;
         }
         for path in paths {
@@ -128,33 +128,6 @@ impl ServerRouteVisitor<'_> {
             .or_insert_with(|| Binding::new(Framework::Heuristic, None))
             .prefixes
             .push(prefix);
-    }
-
-    fn path_from_chain(&self, object: &Expression<'_>) -> Option<(String, String)> {
-        let Expression::CallExpression(call) = object else {
-            return None;
-        };
-        if let Expression::Identifier(id) = &call.callee {
-            return self
-                .facts
-                .bindings
-                .get(id.name.as_str())
-                .filter(|binding| binding.framework == Framework::KoaPathMatch)
-                .and_then(|_| call.arguments.first().and_then(|arg| self.literal_arg(arg)))
-                .map(|path| (id.name.to_string(), path));
-        }
-        let Expression::StaticMemberExpression(member) = &call.callee else {
-            return None;
-        };
-        if member.property.name.as_str() == "route" || member.property.name.as_str() == "basePath" {
-            let binding = object_identifier(&member.object)?;
-            let path = call
-                .arguments
-                .first()
-                .and_then(|arg| self.literal_arg(arg))?;
-            return Some((binding, path));
-        }
-        self.path_from_chain(&member.object)
     }
 
     pub(super) fn push_route(

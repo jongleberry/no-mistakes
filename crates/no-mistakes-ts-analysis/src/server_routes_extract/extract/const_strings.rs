@@ -8,6 +8,7 @@ use std::collections::HashMap;
 enum LocalValue {
     Text(String),
     SearchParams,
+    Call,
     Hono(usize),
     Function(Callable),
     ReassignedBuilder,
@@ -74,20 +75,15 @@ impl ConstStringScopes {
             _ => None,
         }
     }
-
     pub(super) fn bind_handler(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(
-                name.to_owned(),
-                LocalValue::Function(Callable::Direct(HonoExport::Handler)),
-            );
+            let handler = Callable::Direct(HonoExport::Handler);
+            scope.insert(name.to_owned(), LocalValue::Function(handler));
         }
     }
-
     pub(super) fn is_handler(&self, name: &str) -> bool {
         matches!(self.lookup(name), Some(LocalValue::Function(_)))
     }
-
     pub(super) fn is_unbound(&self, name: &str) -> bool {
         self.lookup(name).is_none()
     }
@@ -109,6 +105,9 @@ impl ConstStringScopes {
         self.scopes.len() == 1
     }
 
+    pub(super) fn call_result(&self, name: &str) -> bool {
+        matches!(self.lookup(name), Some(LocalValue::Call))
+    }
     pub(super) fn is_search_params(&self, name: &str) -> bool {
         matches!(self.lookup(name), Some(LocalValue::SearchParams))
     }
@@ -118,13 +117,11 @@ impl ConstStringScopes {
             scope.insert(name.to_string(), LocalValue::Unknown);
         }
     }
-
     pub(super) fn clear_pattern(&mut self, pattern: &BindingPattern<'_>) {
         for name in binding_names(pattern) {
             self.clear_binding(&name);
         }
     }
-
     pub(super) fn clear_params(&mut self, params: &FormalParameters<'_>) {
         for param in &params.items {
             self.clear_pattern(&param.pattern);
@@ -161,9 +158,12 @@ impl ConstStringScopes {
                     Some(LocalValue::Function(Callable::Factory(value))) => {
                         LocalValue::Function(Callable::Direct(value.clone()))
                     }
-                    _ => LocalValue::Unknown,
+                    Some(LocalValue::Function(Callable::Direct(HonoExport::PathBuilder(_)))) => {
+                        LocalValue::Unknown
+                    }
+                    _ => LocalValue::Call,
                 },
-                _ => LocalValue::Unknown,
+                _ => LocalValue::Call,
             },
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams

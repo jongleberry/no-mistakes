@@ -63,15 +63,16 @@ pub(super) fn emits_prefix(
     nested: bool,
 ) -> bool {
     let parent = &mount.parent;
-    let requires_parent = owner.is_some_and(|file| file.unresolved_routers.contains(parent));
     let nested = nested
         || owner.is_some_and(|file| {
             file.commonjs_export.as_ref() == Some(parent)
-                || file.express_factories.values().any(|name| name == parent)
+                || file
+                    .express_factories
+                    .values()
+                    .any(|factory| factory.routers.contains(parent))
         });
-    !requires_parent
-        && (!nested
-            || !mounts
-                .iter()
-                .any(|m| m.child_file == mount.parent_file && &m.child == parent))
+    !nested
+        || !mounts
+            .iter()
+            .any(|m| m.child_file == mount.parent_file && &m.child == parent)
 }

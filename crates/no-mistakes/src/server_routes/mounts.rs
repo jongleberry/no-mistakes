@@ -91,7 +91,6 @@ pub(super) fn prefixes_for(
         .unwrap_or_else(|| vec![String::new()]);
     let mount_prefixes = mount_prefixes(&site.file, &site.binding, facts, mounts);
     let mount_prefixes = if mount_prefixes.is_empty()
-        && !file.is_some_and(|f| f.unresolved_routers.contains(&site.binding))
         && !mounts
             .iter()
             .any(|m| m.child_file == site.file && m.child == site.binding)

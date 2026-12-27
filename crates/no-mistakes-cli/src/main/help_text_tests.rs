@@ -112,6 +112,10 @@ fn graph_help_lists_the_additional_test_filters() {
         .expect("--test option");
     let description = test.split("\n\n").next().unwrap();
     let frameworks = include_str!("../../../../test-cases/graph-help/additional-frameworks.txt");
+    assert!(
+        frameworks.lines().next().is_some(),
+        "empty framework fixture"
+    );
     for framework in frameworks.lines() {
         assert!(
             description

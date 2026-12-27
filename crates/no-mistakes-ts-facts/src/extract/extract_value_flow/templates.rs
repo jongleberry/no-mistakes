@@ -9,6 +9,7 @@ pub(super) mod origins;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TaggedTemplateInfo {
+    pub member_unchanged: bool,
     pub literal_arguments: Vec<usize>,
     pub opaque_parameter_defaults: Vec<usize>,
     pub origins: Option<std::sync::Arc<origins::TextOrigins>>,
@@ -85,6 +86,7 @@ impl ImportCollector {
         self.value_flow.tagged_templates.insert(
             (tag_offset(tagged), tagged.span.end),
             TaggedTemplateInfo {
+                member_unchanged: false,
                 origins: None,
                 opaque_parameter_defaults: Vec::new(),
                 literal_arguments: tagged

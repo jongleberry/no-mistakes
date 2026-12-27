@@ -936,6 +936,16 @@ are configured domain extractors on top of it.
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
 
+Python plans follow literal module names in dynamic imports and mock targets.
+A change to a patched module can select tests that never import it directly.
+Computed targets produce a warning. Known mappings passed to `patch.dict`
+and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
+Flask and FastAPI decorators identify
+handlers in the file where they are defined. A path decorator on an
+unverified receiver, such as an application passed as a parameter, warns
+that HTTP callers may be missing. A mock patch on `setUp` cannot
+make unrelated test classes depend on each other through an HTTP route.
+
 Python test plans follow Jinja `FileSystemLoader` dependencies through
 `python-ref` edges. A file-relative search directory such as
 `Path(__file__).parent / "pages"` can match resources anywhere under that
@@ -976,6 +986,12 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
+A shared `unittest.TestCase` with only setup or teardown code contributes
+dependencies to its users without producing an empty pytest command. Test
+methods, `runTest` and potential inherited tests keep a file in the plan.
+An empty subclass of an imported helper can also be excluded when the base
+defines no tests and supplies none through its own bases.
+
 Pytest plans select whole files. Required test parameters connect to local
 fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so
@@ -1002,8 +1018,10 @@ left out for that reason looks the same as one that is not affected.
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
 queries that pass bind arguments. Functions can use driver imports from the
-module. Django queries are checked through a cursor obtained from the imported
-`django.db.connection`. A method named `cursor` alone gives no database proof.
+module. Django queries are checked through cursors obtained from
+`django.db.connection`, whether the code imports the connection or the database
+module directly or under an alias. A method named `cursor` alone gives no
+database proof.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.
@@ -1772,7 +1790,9 @@ canonical call paths and configured effect sinks, including transaction markers
 and batch exemptions. Python uses Ruff, Rust uses syn, and Go, Ruby, PHP,
 Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
-[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
+[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Python recognizes named imports and methods of known built-in containers
+and strings. Go resolves standard library calls from the file's imports.
+Both frontends check for names that shadow built-ins. Detected
 calls with unresolved dispatch and files rejected by a parser follow
 `options.unanalyzable`. Standalone `call-sites` answers from language reference
 facts (one reference-only row per referencing file) for Swift, .NET, Python,

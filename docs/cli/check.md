@@ -13,6 +13,14 @@ point to that inventory for lock sites in its configured scope, including
 baselined entries. Structured output keeps every finding and advisory as a
 separate entry.
 
+When several PostgreSQL rules cannot read a migration statement, human
+output lists the statement once with the affected rules. If some rules
+advise and others block, the blocking entry also names the advisory rules.
+When two unreadable statements start on one line, matching first eight
+tokens can merge their labels. Statement rules alone report only a start
+line in SQL files. Use one statement per line to keep groups separate.
+Counts and structured reports still reflect each rule's own decision.
+
 An explicit file selector can leave a rule with no input. A full check warns
 once per affected application of `complexity`, `crap`, `duplication`,
 `test-no-skips`, `test-no-duplicate-bodies`, `forbidden-lint-suppressions`

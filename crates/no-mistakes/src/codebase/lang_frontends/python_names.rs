@@ -10,6 +10,12 @@ mod exports;
 
 #[derive(Default)]
 pub(super) struct Names {
+    pub(super) targets: BTreeSet<StringTarget>,
+    pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
+    mock_args: BTreeMap<u32, MockArgs>,
+    alias_guards: BTreeMap<String, Vec<StarGuard>>,
+    imported_routes: Vec<(Router, super::super::http_evidence::NativeRouteFact)>,
+    gaps: BTreeSet<StringTarget>,
     enqueues: BTreeMap<usize, (String, usize, bool)>,
     workers: BTreeMap<usize, (String, usize)>,
     task_names: BTreeMap<String, String>,
@@ -58,21 +64,15 @@ pub(super) fn link(
 ) {
     exports::gaps(facts, names, modules, gaps);
     for (source, scope) in names {
-        let jobs = scope
-            .enqueues
-            .values()
-            .map(|(job, line, imported)| {
-                let worker = if *imported {
-                    imported_task(facts, names, modules, source, job)
-                } else {
-                    scope.task_names.get(job)
-                };
-                (worker.unwrap_or(job).clone(), *line)
-            })
-            .unzip();
-        let file = facts.files.get_mut(source).expect("parsed Python file");
-        (file.queue_enqueues, file.enqueue_lines) = jobs;
-        (file.queue_workers, file.worker_lines) = scope.workers.values().cloned().unzip();
+        link_routes(facts, names, modules, source, scope, gaps);
+        gaps.extend(
+            scope
+                .gaps
+                .iter()
+                .filter(|gap| gap.visible(modules, names, source))
+                .map(|gap| (source.clone(), gap.value.clone())),
+        );
+        link_tasks(facts, names, modules, source, scope);
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
         });
@@ -186,4 +186,7 @@ fn declaration(
 
 include!("python_modules.rs");
 
+include!("python_imported_routes.rs");
+
+include!("python_string_targets.rs");
 include!("python_tasks.rs");

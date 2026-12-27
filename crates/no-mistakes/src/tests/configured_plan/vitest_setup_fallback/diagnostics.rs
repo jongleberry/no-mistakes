@@ -121,7 +121,14 @@ pub(super) fn fallback_warning(
                 .as_deref()
                 .or(setup.specifier.as_deref())
                 .unwrap_or("<dynamic expression>"),
-            "Use a literal array of resolvable setup module paths.",
+            match setup.field {
+                crate::integration_tests::types::VitestSetupField::Runner
+                | crate::integration_tests::types::VitestSetupField::Environment
+                | crate::integration_tests::types::VitestSetupField::SnapshotEnvironment => {
+                    "Use a literal, resolvable module path."
+                }
+                _ => "Use a literal array of resolvable setup module paths.",
+            },
         )
     };
     crate::tests::unresolved_config::warning(

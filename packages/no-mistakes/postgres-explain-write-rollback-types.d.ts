@@ -36,6 +36,7 @@ export interface PostgresExplainWriteRollbackOptions {
   /** Option objects `{ name }` carrying an override executor. */
   executorOptions?: { name: string }[];
   /** Named imports trusted as parameterized SQL template tags. */
+  /** Each name selects an exact export or dotted member path such as sql.unsafe. */
   trustedSqlTags?: { module: string; name: string }[];
   /** Imported helpers whose inline callback always rolls back its transaction. */
   rollbackHelpers?: PostgresExplainWriteRollbackHelper[];

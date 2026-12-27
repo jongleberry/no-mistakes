@@ -10,8 +10,9 @@ and leading comments. See the
 For Python PostgreSQL statement checks, configure the driver import
 (`psycopg` with `executorNames: [execute]`, or `psycopg2` with
 `executorNames: [execute]` / `[execute, executemany]`), and include the
-intended Python sources. For a Django cursor from `from django.db import connection`,
-use `importSpecifier: django.db` and `executorNames: [execute]`. See the
+intended Python sources. For Django cursors, use `importSpecifier: django.db`
+and `executorNames: [execute]`. Both the database module and its `connection`
+can be imported under an alias. See the
 [Python executor configuration](../docs/configuration/rules.md#python-psycopg-executors).
 
 For C# Npgsql statement checks, configure `importSpecifier: Npgsql`, select the

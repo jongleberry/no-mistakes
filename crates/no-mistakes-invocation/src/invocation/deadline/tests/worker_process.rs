@@ -45,7 +45,7 @@ pub(super) fn run_isolated(module: &str, test: &str, guard: &str, body: impl FnO
     let stderr = collected(stderr);
     assert!(
         status.success(),
-        "isolated test process failed: {test_name}\nstdout:\n{stdout}\nstderr:\n{stderr}"
+        "isolated test process failed: {test_name} ({status})\nstdout:\n{stdout}\nstderr:\n{stderr}"
     );
     let marker = format!("{guard}: completed");
     assert!(

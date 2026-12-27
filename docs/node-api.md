@@ -1,5 +1,9 @@
 # Node/N-API Guide
 
+The async [`fetches()`](cli/fetches.md) report includes calls behind rendered
+React lazy components with fixed imports. For a proven string constant, the
+call keeps the argument in `rawPath` and the resolved URL in `path`.
+
 The async `importers()` result counts literal loads and TypeScript import type
 expressions in `directImporters`. Computed paths can leave `partial` true.
 The corresponding `dependencies()` and `dependents()` traversals identify

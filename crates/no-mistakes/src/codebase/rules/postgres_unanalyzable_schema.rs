@@ -10,7 +10,8 @@ use no_mistakes_rule_kernel::file_diagnostics::AnalysisDiagnostics;
 use serde::Deserialize;
 use std::path::{Path, PathBuf};
 
-pub use no_mistakes_postgres_rules::unanalyzable_schema::RULE_IDS;
+pub use no_mistakes_postgres_rules::unanalyzable_schema::{parse_gap, RULE_IDS};
+pub const PARSE_DIRECTIVE: &str = "postgres-unparseable-sql";
 pub(crate) use no_mistakes_postgres_rules::unanalyzable_schema::uses_ddl_projection;
 use no_mistakes_postgres_rules::unanalyzable_schema::append_diagnostics;
 

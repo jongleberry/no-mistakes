@@ -1,5 +1,7 @@
 "use strict";
 
+const { memberPathWritten } = require("./postgres-member-writes");
+
 const { resolveModuleBinding } = require("./postgres-module-binding");
 
 function isCursorModule(name, config) {
@@ -62,6 +64,31 @@ function trustedTagName(source, name, config) {
 function sqlTagBindingStatus(context, tag, helpers, config) {
   const value = helpers.unwrap(tag);
   if (value?.type === "MemberExpression") {
+    let root = value;
+    const keys = [];
+    while (
+      root?.type === "MemberExpression" &&
+      !root.computed &&
+      !root.optional &&
+      root.property.type === "Identifier"
+    ) {
+      keys.unshift(root.property.name);
+      root = helpers.unwrap(root.object);
+    }
+    const aliases = [];
+    const named = resolveModuleBinding(root, context, new Set(), aliases);
+    if (
+      keys.length &&
+      named?.kind === "named" &&
+      trustedTagName(named.source, [named.name, ...keys].join("."), config)
+    ) {
+      if (
+        named.status === "unresolved" ||
+        aliases.some((variable) => memberPathWritten(variable, keys, context))
+      )
+        return "unresolved";
+      return "trusted";
+    }
     const name = helpers.propertyName(value);
     const binding = resolveModuleBinding(helpers.unwrap(value.object), context);
     if (binding?.kind !== "namespace" || !name) return null;

@@ -5,6 +5,7 @@ use crate::fetch::types::SkippedHttpHelperCall;
 #[derive(Default)]
 struct GraphFactDiagnostics {
     language_symbols: Option<Arc<crate::codebase::lang_frontends::CollectedLangFacts>>,
+    implicit_initializers: std::collections::BTreeMap<PathBuf, std::collections::BTreeSet<PathBuf>>,
     go: go_graph_facts::GoGraphFacts,
     launch_gaps: Vec<LaunchGap>,
     name_gaps: Vec<NameGap>,
@@ -92,6 +93,9 @@ fn record_language_symbols(
             &sources,
         );
         fact_diagnostics.language_symbols = Some(Arc::clone(&native));
+        if inputs.plan.correspondence_frontends {
+            fact_diagnostics.implicit_initializers = native.python.implicit_initializers.clone();
+        }
         if options.go_modules.is_empty() {
             return;
         }

@@ -34,6 +34,7 @@ impl Config {
         base.test_alias_sources.extend(next.test_alias_sources);
         base.include_sources.extend(next.include_sources);
         base.exclude_sources.extend(next.exclude_sources);
+        base.modules.extend(next.modules);
         base.setup_files = joined(base.setup_files.take(), next.setup_files);
         base.global_setup = joined(base.global_setup.take(), next.global_setup);
         base.setup_files_cleared = base.setup_files.as_ref().is_some_and(Vec::is_empty);

@@ -92,6 +92,31 @@ for (const relative of ["actions/shell_compatibility.rs", "queues/transaction.rs
   });
 }
 
+test("local Rust test plans cover all workspace libraries with unit tests", () => {
+  const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
+  // The facade disables its library test harness and registers integration suites instead.
+  const libraries = graph.members
+    .map(({ dir }) => dir)
+    .filter((dir) => dir !== "crates/no-mistakes-cli");
+  assert.deepEqual(config.tests.rust.packages.toSorted(), libraries.toSorted());
+});
+
+test("local Rust validation runs both Actions packages for parser changes", () => {
+  const config = YAML.parse(readFileSync(path.join(REPO_ROOT, ".no-mistakes.yml"), "utf8"));
+  const validation = config.checks.commands.find(
+    ({ name }) => name === "rust-actions-rules-validation",
+  );
+  assert.deepEqual(validation.command, [
+    "cargo",
+    "test",
+    "--locked",
+    "-p",
+    "no-mistakes-actions-engine",
+    "-p",
+    "no-mistakes-rules-actions",
+  ]);
+});
+
 test("workspace graph loads Cargo manifests and transitive reverse dependencies", () => {
   const expectedMembers =
     "no-mistakes no-mistakes-core no-mistakes-napi no-mistakes-lockfile no-mistakes-invocation no-mistakes-metrics no-mistakes-rules-quality no-mistakes-coverage no-mistakes-rule-kernel no-mistakes-queue-engine no-mistakes-rules-queues no-mistakes-testing-engine no-mistakes-rules-testing no-mistakes-playwright no-mistakes-impacted-checks no-mistakes-rules-tsconfig-gate no-mistakes-workflow-topology no-mistakes-dynamodb-engine no-mistakes-ts-facts";

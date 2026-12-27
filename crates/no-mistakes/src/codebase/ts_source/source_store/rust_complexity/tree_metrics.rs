@@ -55,7 +55,8 @@ pub(super) fn collect(
             Event::Namespace(prefix) => namespace = prefix,
             Event::Enter(name) => {
                 scope.push(name);
-                if node.kind() != "singleton_class" {
+                // Ruby class bodies and superclass expressions execute immediately.
+                if !file.ends_with(".rb") {
                     owner = None;
                 }
             }

@@ -15,15 +15,10 @@ pub(super) struct ImplIndex<'a> {
 
 impl<'a> ImplIndex<'a> {
     pub(super) fn collect(&self, owner: Owner<'a>, name: &str, trace: &mut Trace<'_, 'a>) {
-        let mut walk = self.aliases.walk((owner, None)).peekable();
-        if walk.peek().is_none() {
-            if let Some(entries) = self.uncertain.get(&owner).and_then(|m| m.get(name)) {
-                for &(_, file) in entries {
-                    trace.uncertain.insert((file.to_owned(), name.to_owned()));
-                }
-            }
-        }
-        for (key, arg) in walk {
+        let mut walk = self.aliases.walk((owner, None));
+        let mut resolved = false;
+        for (key, arg) in walk.by_ref() {
+            resolved = true;
             if let Some(entries) = self.members.get(&key).and_then(|m| m.get(name)) {
                 for &(expected, file) in entries {
                     if arg
@@ -32,6 +27,16 @@ impl<'a> ImplIndex<'a> {
                     {
                         trace.files.push(file);
                         trace.hops.push((file, name.to_owned()));
+                    }
+                }
+            }
+        }
+        if !resolved {
+            // A caller can enter the implementation's cycle through another alias.
+            for (key, _) in walk.seen {
+                if let Some(entries) = self.uncertain.get(&key).and_then(|m| m.get(name)) {
+                    for &(_, file) in entries {
+                        trace.uncertain.insert((file.to_owned(), name.to_owned()));
                     }
                 }
             }

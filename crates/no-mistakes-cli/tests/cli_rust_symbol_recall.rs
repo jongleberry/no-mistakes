@@ -140,13 +140,23 @@ fn distinct_alias_specializations_have_separate_callers() {
 
 #[test]
 fn cyclic_aliases_warn_without_inventing_an_implementation_owner() {
-    let report = query_fixture("rust-alias-cycle", &["dependents", "src/shared.rs#launch"]);
-    assert_eq!(report["files"], serde_json::json!([]), "{report}");
-    assert_eq!(
-        report["diagnostics"][0]["kind"], "unplaced-rust-name",
-        "{report}"
-    );
-    assert_eq!(report["diagnostics"][0]["file"], "src/calls.rs");
+    for (target, expected) in [
+        (
+            "src/shared.rs#launch",
+            &["src/calls.rs", "src/indirect.rs", "src/longer.rs"][..],
+        ),
+        ("src/lib.rs#start", &["src/recursive.rs"][..]),
+    ] {
+        let report = query_fixture("rust-alias-cycle", &["dependents", target]);
+        assert_eq!(report["files"], serde_json::json!([]), "{report}");
+        let diagnostics = report["diagnostics"].as_array().expect("diagnostics");
+        let mut callers = Vec::new();
+        for diagnostic in diagnostics {
+            assert_eq!(diagnostic["kind"], "unplaced-rust-name", "{report}");
+            callers.push(diagnostic["file"].as_str().expect("caller"));
+        }
+        assert_eq!(callers, expected, "{report}");
+    }
 }
 
 #[test]
@@ -203,6 +213,8 @@ fn projected_alias_keeps_the_caller_of_the_associated_type_specialization() {
         "--symbol",
         "open",
     ]);
+    assert_eq!(deps["diagnostics"], serde_json::json!([]), "{deps}");
+    assert_eq!(deps["files"].as_array().unwrap().len(), 1, "{deps}");
     assert_eq!(deps["files"][0]["path"], "src/calls.rs", "{deps}");
     assert_eq!(sites["callSites"][0]["file"], "src/calls.rs", "{sites}");
     assert_eq!(

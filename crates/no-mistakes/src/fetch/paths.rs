@@ -1,6 +1,6 @@
-//! Projection of string exports for direct fetch calls. Following a re-export
+//! Projection of string and lazy component exports. Following a re-export
 //! for a value must not add the barrel's other modules to the route's calls.
-use super::bindings::{binding, literal};
+use super::bindings::{binding, initializer_value};
 use super::file_facts::ParsedFileCache;
 use super::types::FetchOccurrence;
 use crate::codebase::{analysis_session::AnalysisSession, import_lookup::ImportLookup};
@@ -9,16 +9,18 @@ use no_mistakes_ts_facts::ast::{js_literal, module_export_name};
 use oxc_ast::ast::{Declaration, Program, Statement};
 use oxc_semantic::Semantic;
 use std::collections::{HashMap, HashSet};
-use std::path::Path;
+use std::path::{Path, PathBuf};
 
 #[derive(Clone)]
 pub(super) enum Value {
     Text(String),
+    Lazy(String),
     Import(String, String),
 }
 
 #[derive(Clone, Default)]
 pub(crate) struct PathFacts {
+    pub(super) rendered: Vec<Value>,
     pub(super) calls: Vec<(usize, Value)>,
     exports: HashMap<String, Value>,
     star: Option<String>,
@@ -44,7 +46,7 @@ impl PathFacts {
                     if let Some(expr) = export.declaration.as_expression() {
                         let value = match expr.get_identifier_reference() {
                             Some(id) => local(id.name.as_str()),
-                            None => literal(expr, 0).map(Value::Text),
+                            None => initializer_value(expr, semantic),
                         };
                         facts.insert("default", value);
                     }
@@ -100,6 +102,18 @@ impl PathFacts {
     }
 }
 
+#[derive(Clone)]
+pub(super) struct LazyTarget {
+    pub path: PathBuf,
+    /// A directive in the export chain takes precedence over the rendering file.
+    pub client: Option<bool>,
+}
+
+enum Resolved {
+    Url(String),
+    Component(LazyTarget),
+}
+
 pub(super) struct Resolution<'a> {
     pub session: &'a AnalysisSession,
     pub root: &'a Path,
@@ -114,8 +128,9 @@ impl Resolution<'_> {
         facts: PathFacts,
         calls: &mut [FetchOccurrence],
     ) -> Result<()> {
+        self.prepare_rendered(file, facts.rendered)?;
         for (index, value) in facts.calls {
-            if let Some(path) = self.resolve(file, value)? {
+            if let Some(Resolved::Url(path)) = self.resolve(file, value)? {
                 let call = &mut calls[index];
                 call.path = path;
                 call.dynamic = false;
@@ -125,12 +140,33 @@ impl Resolution<'_> {
         Ok(())
     }
 
-    fn resolve(&mut self, file: &Path, mut value: Value) -> Result<Option<String>> {
+    pub(super) fn prepare_rendered(&mut self, file: &Path, values: Vec<Value>) -> Result<()> {
+        if values.is_empty() || self.cache.rendered.contains_key(file) {
+            return Ok(());
+        }
+        let mut targets = Vec::new();
+        for value in values {
+            if let Some(Resolved::Component(target)) = self.resolve(file, value)? {
+                targets.push(target);
+            }
+        }
+        self.cache.rendered.insert(file.to_path_buf(), targets);
+        Ok(())
+    }
+
+    fn resolve(&mut self, file: &Path, mut value: Value) -> Result<Option<Resolved>> {
+        let mut client = None;
         let mut from = file.to_path_buf();
         let mut seen = HashSet::new();
         loop {
             match value {
-                Value::Text(text) => return Ok(Some(text)),
+                Value::Text(text) => return Ok(Some(Resolved::Url(text))),
+                Value::Lazy(specifier) => {
+                    return Ok(self
+                        .lookup
+                        .module(&specifier, &from)
+                        .map(|path| Resolved::Component(LazyTarget { path, client })))
+                }
                 Value::Import(module, name) => {
                     let Some(path) = self.lookup.module(&module, &from) else {
                         return Ok(None);
@@ -138,8 +174,13 @@ impl Resolution<'_> {
                     if !seen.insert((path.clone(), name.clone())) {
                         return Ok(None);
                     }
-                    let read = self.cache.load_ref(self.session, &path, self.root)?;
-                    let Some(next) = read.and_then(|facts| facts.paths.exported(name)) else {
+                    let Some(facts) = self.cache.load_ref(self.session, &path, self.root)? else {
+                        return Ok(None);
+                    };
+                    if facts.has_use_server_directive || facts.has_use_client_directive {
+                        client = Some(!facts.has_use_server_directive);
+                    }
+                    let Some(next) = facts.paths.exported(name) else {
                         return Ok(None);
                     };
                     value = next;

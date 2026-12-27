@@ -30,7 +30,10 @@ module is followed whole: importing one helper lists every call the module can
 reach through `import` statements. Rendering `<Card />` with
 `const Card = lazy(() => import("./Card"))` also follows the fixed module.
 This includes `React.lazy` and named exports selected by
-`.then(m => ({ default: m.Card }))`. An unused lazy binding or a computed
+`.then(m => ({ default: m.Card }))`. An imported JSX tag follows the named
+or default lazy export, including renamed imports and re-exports. The
+loader's path resolves from its declaration file, and a `"use client"`
+boundary there applies to the component. An unused lazy binding or a computed
 import does not add the module. A route lists each call site once for each
 side it runs on, however many imported modules lead to it. A `"use client"` or
 `"use server"` file runs on one side, so a page and a client component that

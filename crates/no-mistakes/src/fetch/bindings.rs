@@ -14,8 +14,6 @@ pub(super) fn collect(
     program: &Program<'_>,
     semantic: &Semantic<'_>,
     visitor: &FetchVisitor<'_>,
-    imports: &mut Vec<String>,
-    used: &mut Vec<String>,
 ) -> PathFacts {
     let mut paths = PathFacts::exports(program, semantic);
     let dynamic: FxHashMap<_, _> = visitor
@@ -36,9 +34,8 @@ pub(super) fn collect(
             }
             AstKind::JSXOpeningElement(opening) => {
                 if let JSXElementName::IdentifierReference(id) = &opening.name {
-                    if let Some(specifier) = lazy_component(id, semantic) {
-                        imports.push(specifier.clone());
-                        used.push(specifier);
+                    if let Some(value) = symbol(semantic, id).and_then(|id| binding(semantic, id)) {
+                        paths.rendered.push(value);
                     }
                 }
             }
@@ -90,7 +87,7 @@ fn initializer<'a>(semantic: &Semantic<'a>, symbol: SymbolId) -> Option<&'a Expr
 
 pub(super) fn binding(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<Value> {
     if let Some(init) = initializer(semantic, symbol) {
-        return literal(init, 0).map(Value::Text);
+        return initializer_value(init, semantic);
     }
     let (module, name) = imported(semantic, symbol)?;
     Some(Value::Import(module, name?))
@@ -128,9 +125,9 @@ fn imported(semantic: &Semantic<'_>, symbol: SymbolId) -> Option<(String, Option
     Some((js_literal(&import.source).into_owned(), name))
 }
 
-fn lazy_component(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> Option<String> {
-    let Expression::CallExpression(call) = initializer(semantic, symbol(semantic, id)?)? else {
-        return None;
+pub(super) fn initializer_value(expr: &Expression<'_>, semantic: &Semantic<'_>) -> Option<Value> {
+    let Expression::CallExpression(call) = expr.get_inner_expression() else {
+        return literal(expr, 0).map(Value::Text);
     };
     let (callee, member) = match call.callee.get_inner_expression() {
         Expression::Identifier(id) => (id.as_ref(), false),
@@ -149,7 +146,7 @@ fn lazy_component(id: &IdentifierReference<'_>, semantic: &Semantic<'_>) -> Opti
         return None;
     }
     let (specifier, _) = loaded(call.arguments.first()?.as_expression()?)?;
-    Some(specifier)
+    Some(Value::Lazy(specifier))
 }
 
 pub(super) fn may_export_value(program: &Program<'_>) -> bool {

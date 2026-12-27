@@ -4,7 +4,9 @@ The route map connects Next.js App Router pages with statically identifiable
 fetch calls. It exposes the network dependencies behind a page.
 
 A page that renders a React lazy component includes calls in the component's
-module when the loader names a fixed import. Calls using distinct local or
+module when the loader names a fixed import. The lazy declaration can live in
+a separate module. When that module exports several lazy components, a page
+picks up calls from the ones it renders. Calls using distinct local or
 imported string constants keep their individual paths, so they no longer
 appear together as duplicates of an unknown URL.
 

@@ -29,6 +29,7 @@ pub struct ParsedFileCache {
     /// Prepared facts know no HTTP client helpers, so `helpers` is empty then.
     prepared_failures: HashMap<PathBuf, Unread>,
     missing: HashSet<PathBuf>,
+    pub(super) rendered: HashMap<PathBuf, Vec<super::paths::LazyTarget>>,
     /// The fetches report requests binding analysis even with no configured helpers.
     /// Playwright uses its existing prepared call facts.
     helpers: Option<Vec<crate::fetch::helpers::HttpClientHelper>>,
@@ -140,12 +141,13 @@ impl ParsedFileFacts {
         helpers: Option<&[crate::fetch::helpers::HttpClientHelper]>,
     ) -> Self {
         let referenced_identifiers = collect_identifier_references(program);
-        let mut used_imports = runtime_import_specifiers(program, &referenced_identifiers);
-        let mut imports = module_specifiers(program);
+        let used_imports = runtime_import_specifiers(program, &referenced_identifiers);
+        let imports = module_specifiers(program);
         let mut visitor = FetchVisitor::new(source, &relative_string(root, path), false, false);
         let semantic = helpers
             .filter(|helpers| {
                 referenced_identifiers.contains("fetch")
+                    || (program.source_type.is_jsx() && !used_imports.is_empty())
                     || used_imports.iter().any(|module| module == "react")
                     || crate::fetch::helpers::imports_helper_module(program, helpers)
                     || super::bindings::may_export_value(program)
@@ -159,13 +161,7 @@ impl ParsedFileFacts {
             });
         visitor.visit_program(program);
         let paths = semantic.map_or_else(Default::default, |semantic| {
-            super::bindings::collect(
-                program,
-                &semantic,
-                &visitor,
-                &mut imports,
-                &mut used_imports,
-            )
+            super::bindings::collect(program, &semantic, &visitor)
         });
         Self {
             has_use_client_directive: program

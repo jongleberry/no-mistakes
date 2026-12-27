@@ -259,3 +259,27 @@ fn binding_identity_and_reexports_keep_only_proven_paths() {
         ]
     );
 }
+
+#[test]
+fn binding_imported_lazy_wrappers_keep_their_own_route_and_client_side() {
+    let root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/nextjs-fetches/imported-lazy/fixture");
+    let text = run_ok(
+        fetches_cmd()
+            .arg("--root")
+            .arg(root)
+            .args(["--format", "json"]),
+    );
+    let report: serde_json::Value = serde_json::from_str(&text).unwrap();
+    assert_eq!(report["summary"]["clientApiCalls"], 2);
+    assert_eq!(report["summary"]["serverApiCalls"], 0);
+    for (index, route, path) in [(0, "/metrics", "/api/Chart"), (1, "/other", "/api/Other")] {
+        let page = &report["routes"][index];
+        assert_eq!(page["route"], route);
+        assert_eq!(page["apiCalls"].as_array().unwrap().len(), 1);
+        assert_eq!(page["apiCalls"][0]["path"], path);
+    }
+    let filtered = binding_report("imported-lazy", &["web/components/Chart.tsx"]);
+    assert_eq!(filtered["routes"][0]["route"], "/metrics");
+    assert_eq!(filtered["routes"][0]["apiCalls"][0]["path"], "/api/Chart");
+}

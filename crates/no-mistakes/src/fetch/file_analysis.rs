@@ -99,18 +99,15 @@ pub(crate) fn analyze_file_from_visible_with_facts(
             analyze_file_from_visible_with_facts(
                 &import,
                 (cached_file.is_client, inherited_is_route_handler),
-                &mut VisibleFileAnalysis {
-                    session,
-                    root,
-                    visited,
-                    fetches,
-                    cache,
-                    parsed_files,
-                    visible_files,
-                    lookup,
-                },
+                context,
             )?;
         }
+        walk_rendered(
+            &abs_path,
+            cached_file.is_client,
+            inherited_is_route_handler,
+            context,
+        )?;
         return Ok(cached_file.is_client);
     }
 
@@ -160,7 +157,29 @@ pub(crate) fn analyze_file_from_visible_with_facts(
         )?;
         Ok(())
     };
-    store_own_calls(cache, visited, fetches, call, &mut walk)
+    store_own_calls(cache, visited, fetches, call, &mut walk)?;
+    walk_rendered(&abs_path, is_client, inherited_is_route_handler, context)?;
+    Ok(is_client)
+}
+
+// A module can export multiple wrappers. Follow only the ones rendered by
+// this importer, even when another route has already loaded the same module.
+fn walk_rendered(
+    path: &Path,
+    client: bool,
+    handler: bool,
+    context: &mut VisibleFileAnalysis<'_>,
+) -> Result<()> {
+    if let Some(targets) = context.parsed_files.rendered.get(path).cloned() {
+        for target in targets {
+            analyze_file_from_visible_with_facts(
+                &target.path,
+                (target.client.unwrap_or(client), handler),
+                context,
+            )?;
+        }
+    }
+    Ok(())
 }
 
 include!("file_analysis/legacy.rs");

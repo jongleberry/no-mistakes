@@ -93,32 +93,6 @@ fn extract_requires(source: &str, path: &Path, roots: &[PathBuf]) -> Vec<String>
     imports
 }
 
-// Only a constant read is a dependency. In particular the nested class in
-// "module Admin; class Price; end; end" does not read the top-level Price.
-fn static_const<'a>(source: &'a str, node: tree_sitter::Node<'_>) -> Option<&'a str> {
-    if !matches!(node.kind(), "constant" | "scope_resolution") {
-        return None;
-    }
-    let parent = node.parent()?;
-    let is_field = |field| parent.child_by_field_name(field) == Some(node);
-    match parent.kind() {
-        "scope_resolution" => return None,
-        "class" | "module" if is_field("name") && node.kind() == "constant" => return None,
-        "method" | "singleton_method" if is_field("name") => return None,
-        "assignment" if is_field("left") => return None,
-        "call" if is_field("method") => return None,
-        _ => {}
-    }
-    let name = source[node.byte_range()].trim_start_matches("::");
-    if source[node.end_byte()..]
-        .trim_start()
-        .starts_with(".constantize")
-    {
-        return None;
-    }
-    ruby_const_re().is_match(name).then_some(name)
-}
-
 fn extract_named(source: &str, re: &Regex) -> Vec<String> {
     let mut values: Vec<String> = re
         .captures_iter(source)
@@ -175,9 +149,4 @@ fn extract_ruby_declarations(source: &str) -> DeclarationLines {
 fn ruby_decl_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
     RE.get_or_init(|| Regex::new(r"(?m)^\s*(?:class|module)\s+([A-Z][\w:]*)").expect("decl"))
-}
-
-fn ruby_const_re() -> &'static Regex {
-    static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| Regex::new(r"^[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*$").expect("const"))
 }

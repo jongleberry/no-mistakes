@@ -96,24 +96,31 @@ fn rails_qualified_constants_respect_scope_and_autoload_roots() {
     for (changed, expected) in [
         (
             "app/models/admin/billing/price.rb",
-            "spec/models/relative_spec.rb",
+            vec!["spec/models/relative_spec.rb", "spec/models/spaced_spec.rb"],
         ),
         (
             "app/models/billing/price.rb",
-            "spec/models/absolute_spec.rb",
+            vec!["spec/models/absolute_spec.rb"],
         ),
         (
             "app/models/concerns/admin/billing/priced.rb",
-            "spec/models/concern_spec.rb",
+            vec!["spec/models/concern_spec.rb"],
         ),
         (
             "app/models/invoice/taxes/rate.rb",
-            "spec/models/regional_spec.rb",
+            vec!["spec/models/regional_spec.rb"],
         ),
-        ("app/models/taxes/rate.rb", "spec/models/taxes_spec.rb"),
+        (
+            "app/models/billing/taxes/rate.rb",
+            vec!["spec/models/receipt_spec.rb"],
+        ),
+        (
+            "app/models/taxes/rate.rb",
+            vec!["spec/models/taxes_spec.rb"],
+        ),
     ] {
         let result = plan("rails", &root, changed);
         assert_eq!(result["fallback_triggered"], false, "{result}");
-        assert_eq!(selected_files(&result), [expected], "{changed}");
+        assert_eq!(selected_files(&result), expected, "{changed}");
     }
 }

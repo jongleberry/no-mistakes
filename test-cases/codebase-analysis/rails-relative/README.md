@@ -6,3 +6,6 @@ Inside `module Admin`, the relative name `Billing::Price` resolves within
 A concern in the same namespace has its own autoload root. A subclass
 inherits a nested constant from `Invoice` even when a top-level constant
 shares its name.
+
+The receipt reads a constant from an included module. The spaced spec
+writes a qualified name with whitespace and a comment between segments.

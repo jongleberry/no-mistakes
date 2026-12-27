@@ -73,7 +73,9 @@ impl<R: FnMut(&str, &Path) -> Option<PathBuf>> Callees for Frame<'_, '_, '_, R> 
         // call with only proven data, reuse the strict execution even where
         // the SQL position itself required a placeholder.
         let strict = strict
-            || (origin == self.file && !args.is_empty() && args.iter().all(super::settle::data));
+            || (origin == self.file
+                && args.iter().any(|arg| matches!(arg, SiteArg::Object(_)))
+                && args.iter().all(super::settle::data));
         let key = (
             self.profile,
             self.root.clone(),

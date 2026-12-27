@@ -1,3 +1,6 @@
+#[path = "check_json_keys.rs"]
+mod keys;
+use keys::{is_pid_key, is_timing_key};
 use serde_json::Value;
 use std::path::Path;
 use std::sync::OnceLock;
@@ -51,35 +54,6 @@ pub(super) fn normalize_value(value: &mut Value, roots: &[String]) {
 
 fn is_scalar(value: &Value) -> bool {
     !value.is_array() && !value.is_object()
-}
-
-fn is_pid_key(key: &str) -> bool {
-    matches!(key, "pid" | "ppid" | "processid" | "process_id") || key.ends_with("_pid")
-}
-
-fn is_timing_key(key: &str) -> bool {
-    matches!(
-        key,
-        "elapsed"
-            | "elapsed_ms"
-            | "elapsedms"
-            | "duration"
-            | "duration_ms"
-            | "durationms"
-            | "duration_ns"
-            | "durationns"
-            | "started_ms"
-            | "startedms"
-            | "time_ms"
-            | "timems"
-            | "millis"
-            | "milliseconds"
-            | "micros"
-            | "microseconds"
-            | "nanos"
-            | "timing"
-            | "timings"
-    )
 }
 
 fn normalize_text(text: &str, roots: &[String]) -> String {

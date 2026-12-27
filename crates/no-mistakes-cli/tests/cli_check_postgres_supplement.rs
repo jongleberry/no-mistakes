@@ -24,6 +24,22 @@ fn postgres_catalog_options_distinguish_local_and_inherited_paths() {
 }
 
 #[test]
+fn postgres_catalog_options_reject_local_lock_reason_path() {
+    let root = fixture().join("catalog-options");
+    let output = Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(&root)
+        .arg("--config")
+        .arg(root.join("lock-reason-local.yml"))
+        .output()
+        .unwrap();
+    assert_eq!(output.status.code(), Some(2));
+    let stderr = String::from_utf8_lossy(&output.stderr);
+    assert!(stderr.contains("postgres-lock-reason"), "{stderr}");
+    assert!(stderr.contains("options.schemaCatalogPath"), "{stderr}");
+}
+
+#[test]
 fn postgres_catalog_options_explain_shape_conflicts_once() {
     let root = fixture().join("catalog-options");
     let reports = super::check_json_snapshot::assert_saved_fixture_report(

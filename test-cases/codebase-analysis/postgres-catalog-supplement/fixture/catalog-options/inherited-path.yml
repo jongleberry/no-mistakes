@@ -13,3 +13,5 @@ rules:
     projects: [db]
   - rule: postgres-json-relation-ids
     projects: [db]
+  - rule: postgres-lock-reason
+    projects: [db]

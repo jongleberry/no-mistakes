@@ -34,9 +34,6 @@ pub(super) fn publish_scan(script: &str) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
     (hits, unknown)
 }
 
-mod matrix;
-pub(super) use matrix::matrix_commands;
-
 fn command_hits(words: &[Word]) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
     let index = match lead::skip_prefix(words) {
         lead::PrefixResult::NoCommand => return (Vec::new(), Vec::new()),

@@ -1,6 +1,5 @@
 use super::{
-    expand_matrix_for_paths, parse_matrix_path, scalar_string, LookupBudget, Segment,
-    MAX_LOOKUP_WORK,
+    expand_matrix_for_paths, parse_matrix_path, scalar_string, LookupBudget, MAX_LOOKUP_WORK,
 };
 use crate::run_scripts::{run_scripts, RunScript};
 use crate::script_expressions::interpolated_expression_end;
@@ -10,12 +9,24 @@ use std::collections::BTreeSet;
 
 #[derive(Default)]
 pub(crate) struct Variant {
-    pub(crate) label: String,
+    pub(crate) multiple: bool,
+    labels: Vec<(std::ops::RangeInclusive<usize>, String)>,
     // Each inserted newline continues the same source line as its interpolation.
     inserted: Vec<usize>,
 }
 
 impl Variant {
+    pub(crate) fn label(&self, line: usize) -> &str {
+        self.labels
+            .iter()
+            .find(|(range, _)| range.contains(&line))
+            .map_or("", |(_, label)| label.as_str())
+    }
+
+    pub(crate) fn expanded(&self) -> bool {
+        !self.labels.is_empty()
+    }
+
     pub(crate) fn remap(&self, step: Option<&StepRun>, script: &str) -> Option<StepRun> {
         let step = step.filter(|_| !self.inserted.is_empty())?;
         let lines = script
@@ -57,26 +68,17 @@ pub(crate) fn command_scripts(
                 // Let each policy apply its existing unanalyzable setting to unresolved commands.
                 variants.push((body, Variant::default()));
             }
+            if variants.len() > 1 {
+                for (_, variant) in &mut variants {
+                    variant.multiple = true;
+                }
+            }
             variants
         })
 }
 
-fn segments(mut text: &str) -> Option<Vec<Segment<'_>>> {
-    let mut parts = Vec::new();
-    while let Some(start) = text.find("${{") {
-        let inner = &text[start + 3..];
-        let end = interpolated_expression_end(inner)?;
-        if let Some(path) = parse_matrix_path(inner[..end].trim()) {
-            parts.push(Segment::Literal(&text[..start]));
-            parts.push(Segment::MatrixPath(path));
-        } else {
-            parts.push(Segment::Literal(&text[..start + 3 + end + 2]));
-        }
-        text = &inner[end + 2..];
-    }
-    parts.push(Segment::Literal(text));
-    Some(parts)
-}
+mod segments;
+use segments::{segments, Segment};
 
 fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) -> bool {
     let Some(parts) = segments(&body.script) else {
@@ -86,7 +88,7 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
         .iter()
         .filter_map(|part| match part {
             Segment::MatrixPath(path) => Some(path.as_slice()),
-            Segment::Literal(_) => None,
+            Segment::Literal(_) | Segment::Argument(..) | Segment::Break => None,
         })
         .collect();
     if paths.is_empty() {
@@ -100,12 +102,24 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
     let mut budget = LookupBudget::with_limit(MAX_LOOKUP_WORK);
     for row in expanded.rows {
         let mut script = String::new();
-        let mut names = Vec::new();
+        let mut labels = Vec::new();
         let mut inserted = Vec::new();
         let mut line = 0;
         for part in &parts {
             match part {
-                Segment::Literal(text) => {
+                Segment::Break => {
+                    script.push('\n');
+                    line += 1;
+                    inserted.push(line);
+                }
+                // Actions renders absent properties as empty. Defined arguments
+                // stay dynamic, even when the executable comes from the matrix.
+                Segment::Argument(_, path)
+                    if matches!(
+                        super::render::lookup_path(&row, path, &mut budget),
+                        Ok(None)
+                    ) => {}
+                Segment::Literal(text) | Segment::Argument(text, _) => {
                     if budget.examine(text.len()).is_err() {
                         return false;
                     }
@@ -122,27 +136,31 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                         value.filter(|s| budget.examine(s.len() + 1).is_ok() && !s.contains("${{"))
                     else {
                         complete = false;
-                        names.clear();
+                        labels.clear();
                         break;
                     };
+                    let first = line + 1;
                     for _ in text.matches('\n') {
                         line += 1;
                         inserted.push(line);
                     }
                     script.push_str(&text);
-                    names.push(format!("matrix.{}={text:?}", path.join(".")));
+                    labels.push((
+                        first..=line + 1,
+                        format!(" (matrix.{}={text:?})", path.join(".")),
+                    ));
                 }
             }
         }
-        if !names.is_empty() && seen.insert(script.clone()) {
-            let variant = format!(" ({})", names.join(", "));
+        if !labels.is_empty() && seen.insert(script.clone()) {
             out.push((
                 RunScript {
                     script,
                     ..body.clone()
                 },
                 Variant {
-                    label: variant,
+                    multiple: false,
+                    labels,
                     inserted,
                 },
             ));

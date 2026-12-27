@@ -35,20 +35,25 @@ pub fn check_parsed_with_workspace(
             findings.extend(super::ports::service_findings(rel, source, jobs));
         }
     }
+    let mut seen = std::collections::BTreeSet::new();
     for body in bodies(action, value) {
         let lines = located
             .iter()
             .find(|item| item.job == body.job && item.step == body.step);
         let expanded = body.variant.remap(lines, &body.script);
         let lines = expanded.as_ref().or(lines);
-        let (mut definite, mut unknown) = judge(rel, &body, lines, workspace_user);
-        findings.append(&mut definite);
-        undecidable.append(&mut unknown);
+        let (mut definite, mut unknown) = judge(rel, &body, lines);
         if workspace_user {
-            let (mut definite, mut unknown) = judge_workspace(rel, &body, lines);
-            findings.append(&mut definite);
-            undecidable.append(&mut unknown);
+            let (hits, unread) = judge_workspace(rel, &body, lines);
+            definite.extend(hits);
+            unknown.extend(unread);
         }
+        if body.variant.multiple {
+            definite.retain(|hit| seen.insert((false, hit.clone())));
+            unknown.retain(|hit| seen.insert((true, hit.clone())));
+        }
+        findings.extend(definite);
+        undecidable.extend(unknown);
     }
     (findings, undecidable)
 }
@@ -69,14 +74,12 @@ fn bodies(action: bool, value: &Value) -> impl Iterator<Item = Body> + '_ {
     })
 }
 
-fn place(body: &Body) -> String {
+fn place(body: &Body, line: usize) -> String {
     if body.composite {
         format!("composite step {}", body.step)
     } else {
-        format!(
-            "job `{}` step {}{}",
-            body.target, body.step, body.variant.label
-        )
+        let label = body.variant.label(line);
+        format!("job `{}` step {}{label}", body.target, body.step)
     }
 }
 
@@ -84,17 +87,12 @@ fn judge(
     rel: &str,
     body: &Body,
     located: Option<&StepRun>,
-    workspace_user: bool,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-    let place = place(body);
-    let (hits, mut unread) = publish_scan(&body.script);
-    // The workspace scan already reports unresolved executable names when enabled.
-    if !workspace_user && body.script.contains("${{") {
-        unread.extend(super::publish::matrix_commands(&body.script));
-    }
+    let (hits, unread) = publish_scan(&body.script);
     let findings = hits
         .into_iter()
         .map(|hit| {
+            let place = place(body, hit.line);
             let line = source_line(located, &body.script, hit.line, &hit.spec);
             RuleFinding {
                 causes: Vec::new(),
@@ -111,6 +109,7 @@ fn judge(
     let undecidable = unread
         .into_iter()
         .map(|hit| {
+            let place = place(body, hit.line);
             let line = source_line(located, &body.script, hit.line, &hit.token);
             RuleFinding {
                 causes: Vec::new(),
@@ -132,10 +131,10 @@ fn judge_workspace(
     body: &Body,
     located: Option<&StepRun>,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-    let place = place(body);
     let mut findings = Vec::new();
     let mut undecidable = Vec::new();
     for hit in workspace_hits(&body.script, body.custom_working_dir) {
+        let place = place(body, hit.line);
         let (token, message, unknown) = match hit.kind {
             WorkspaceHitKind::MissingUser { spec: source, .. } => {
                 let line = source_line(located, &body.script, hit.line, &source);

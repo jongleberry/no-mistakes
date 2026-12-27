@@ -5,8 +5,11 @@
 For `${{ matrix.command }}`, the rule checks each literal command from
 `strategy.matrix`, including `include` rows and omitting excluded combinations.
 A finding names the failing value, such as `docker run -p 8080:80 nginx`.
-Computed commands and `fromJSON` matrices follow the rule’s `unanalyzable` policy
-when the command cannot be determined.
+A separate literal command in the step is reported once without a matrix label.
+A host port written as an expression, such as `-p ${{ matrix.port }}:5432`,
+stays allowed even when the matrix lists literal ports. An unresolved command
+such as one from a `fromJSON` matrix triggers the dynamic command diagnostic
+only when `requireWorkspaceUser` is enabled.
 
 ## Why and when
 

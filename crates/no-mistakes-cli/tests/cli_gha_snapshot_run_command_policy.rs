@@ -7,9 +7,17 @@ const RULE: &str = "github-actions-run-command-policy";
 #[test]
 fn matrix_command_variants_json_matches_snapshot() {
     let root = rules_path(RULE, "fixture", "matrix");
+    let defaults = rules_path(RULE, "fixture", "matrix-default");
     assert_saved_fixture(
         "github_actions_matrix_commands",
-        &[("variants", root.clone(), root.join(".no-mistakes.yml"))],
+        &[
+            ("variants", root.clone(), root.join(".no-mistakes.yml")),
+            (
+                "defaults",
+                defaults.clone(),
+                defaults.join(".no-mistakes.yml"),
+            ),
+        ],
     );
 }
 

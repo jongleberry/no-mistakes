@@ -27,7 +27,7 @@ fn matrix_command_variants_leave_other_script_readers_unchanged() {
 }
 
 #[test]
-fn matrix_command_variants_keep_computed_ports_uncertain_without_workspace_checks() {
+fn matrix_command_variants_skip_computed_commands_without_workspace_checks() {
     let source = include_str!(concat!(
         env!("CARGO_MANIFEST_DIR"),
         "/../../test-cases/rules/github-actions-run-command-policy/fixture/matrix/.github/workflows/list.yml"
@@ -42,8 +42,7 @@ fn matrix_command_variants_keep_computed_ports_uncertain_without_workspace_check
     );
     assert_eq!(hits.len(), 1, "{hits:?}");
     assert!(hits[0].message.contains("9000:80"));
-    assert_eq!(unknown.len(), 1, "{unknown:?}");
-    assert_eq!(unknown[0].target.as_deref(), Some("computed"));
+    assert!(unknown.is_empty(), "{unknown:?}");
 }
 
 #[test]

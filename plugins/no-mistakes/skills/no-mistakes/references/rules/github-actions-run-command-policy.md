@@ -5,6 +5,8 @@
 For `${{ matrix.command }}`, the rule checks each literal command from
 `strategy.matrix`, including `include` rows and omitting excluded combinations.
 A finding names the failing value, such as `gh api -f key=value repos/a/b`.
+A separate literal command in the step is reported once without a matrix label.
+Matrix expressions in arguments keep their original expression text.
 Computed commands and `fromJSON` matrices follow the rule’s `unanalyzable` policy
 when the command cannot be determined.
 

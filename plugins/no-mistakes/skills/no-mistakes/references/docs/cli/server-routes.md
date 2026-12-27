@@ -40,7 +40,12 @@ verbs at `/park/owls`. Mount named children with `route("/park", birds)`.
 Use literal paths, local string constants or imported strings. Named
 re-exports work for paths, handlers and child apps. Keep the exporting
 files in configured scope even when using `--filter` to select route files.
-Use `app.use(factory())` for custom middleware. In verb position, calls
+Use `app.use(factory())` for custom middleware. Named and namespace imports
+can also select a path with `app.use(paths.fromBase(), handler)`. Return
+a literal or module string constant from a zero-argument helper, or use a
+local factory that returns a literal path builder. A dynamic or reassigned
+path builder warns at the call and leaves that route out. Unknown middleware
+factories keep `/*` without a warning. In verb position, calls
 to factories imported from `hono/*` or `@hono/*` count as handlers, including
 aliased imports. An uncertain call keeps the current path with a warning.
 Use an explicit path to disambiguate it. Known string builders and unresolved

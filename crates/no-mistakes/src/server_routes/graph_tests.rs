@@ -126,7 +126,19 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
             .map(|r| (r.line, r.method.as_str(), r.route.as_str()))
             .collect();
         routes.sort_unstable();
-        assert_eq!(routes, [(6, "all", "/grove"), (9, "all", "/*")]);
+        assert_eq!(
+            routes,
+            [
+                (6, "all", "/grove"),
+                (9, "all", "/*"),
+                (10, "all", "/users"),
+                (11, "all", "/factory"),
+                (13, "all", "/users"),
+                (14, "all", "/factory"),
+                (17, "all", "/*"),
+                (18, "all", "/*"),
+            ]
+        );
         let warnings: Vec<_> = report
             .diagnostics
             .iter()
@@ -137,6 +149,11 @@ fn hono_use_namespace_builders_and_reassigned_exports() {
             [
                 (7, "Cannot resolve Hono route path"),
                 (8, "Cannot resolve Hono route path"),
+                (12, "Cannot resolve Hono route path"),
+                (15, "Cannot resolve Hono route path"),
+                (16, "Cannot resolve Hono route path"),
+                (19, "Cannot resolve Hono route path"),
+                (20, "Cannot resolve Hono route path"),
             ]
         );
     }

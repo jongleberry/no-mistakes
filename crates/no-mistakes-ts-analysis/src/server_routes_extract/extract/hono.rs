@@ -23,7 +23,7 @@ impl HonoState {
     }
 }
 
-mod builders;
+pub(super) mod builders;
 mod imports;
 mod registration;
 

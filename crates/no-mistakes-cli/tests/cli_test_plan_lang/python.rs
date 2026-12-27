@@ -346,6 +346,7 @@ fn sibling_paths_report_the_required_root() {
         ("swift", &["server", "edges"], "tests.swift.packages"),
         ("routed", &["server", "edges"], "projects.shop.root"),
         ("routed", &["server", "routes"], "projects.shop.root"),
+        ("routed", &["dependents", "../api/shop/views.py"], "projects.shop.root"),
         ("standalone", &["flow", "../api/shop/views.py"], "input file"),
         ("standalone", &["import-usages", "../api/shop/views.py"], "input file"),
         ("standalone", &["dependencies", "../api/shop/views.py#job:build"], "input file"),

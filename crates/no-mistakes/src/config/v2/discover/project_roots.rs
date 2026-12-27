@@ -35,6 +35,18 @@ pub(super) fn validate(
         let Some(folder) = project.root.as_deref().map(str::trim) else {
             continue;
         };
+        if !project.routes.is_empty()
+            && project
+                .type_
+                .as_ref()
+                .is_none_or(|kind| kind == &crate::config::v2::schema::ProjectType::Server)
+        {
+            crate::config::require_in_root(
+                root,
+                Path::new(folder),
+                &format!("projects.{name}.root"),
+            )?;
+        }
         if !folder.contains(['*', '?', '[', ']', '{', '}'])
             || RepoPath::resolve_os_path(root, folder).is_dir()
         {

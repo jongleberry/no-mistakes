@@ -14,6 +14,9 @@ pub(super) struct Names {
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
     imported_routes: Vec<(String, super::super::http_evidence::NativeRouteFact)>,
     gaps: BTreeSet<StringTarget>,
+    enqueues: BTreeMap<usize, (String, usize, bool)>,
+    workers: BTreeMap<usize, (String, usize)>,
+    task_names: BTreeMap<String, String>,
     incomplete_calls: bool,
     functions: BTreeMap<String, usize>,
     classes: Vec<String>,
@@ -67,6 +70,7 @@ pub(super) fn link(
                 .filter(|gap| gap.visible(modules, names, source))
                 .map(|gap| (source.clone(), gap.value.clone())),
         );
+        link_tasks(facts, names, modules, source, scope);
         let imports = scope.lines.iter().map(|((module, name), line)| {
             (source, name, std::slice::from_ref(module), *line, false)
         });
@@ -188,3 +192,4 @@ include!("python_modules.rs");
 include!("python_imported_routes.rs");
 
 include!("python_string_targets.rs");
+include!("python_tasks.rs");

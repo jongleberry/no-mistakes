@@ -35,10 +35,7 @@ fn python_collects_relative_import_celery_and_django_routes() {
         .values()
         .find(|file| file.path.ends_with("tasks.py"))
         .expect("tasks");
-    assert!(tasks
-        .queue_workers
-        .iter()
-        .any(|job| job.contains("send_welcome")));
+    assert_eq!(tasks.queue_workers, ["mail.send_welcome"]);
     let enqueue = facts
         .files
         .values()
@@ -49,10 +46,8 @@ fn python_collects_relative_import_celery_and_django_routes() {
         .imports
         .iter()
         .any(|import| import == "app.users.models"));
-    assert!(enqueue
-        .queue_enqueues
-        .iter()
-        .any(|job| job == "send_welcome"));
+    assert_eq!(enqueue.queue_enqueues, ["mail.send_welcome"]);
+    assert_eq!(enqueue.enqueue_lines, [5]);
     assert!(urls
         .route_handlers
         .iter()

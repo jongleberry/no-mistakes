@@ -87,3 +87,73 @@ pub fn is_client_http_module(source: &str) -> bool {
             | "@playwright/test"
     )
 }
+
+impl super::ServerRouteVisitor<'_> {
+    pub(super) fn record_commonjs_export(
+        &mut self,
+        assign: &oxc_ast::ast::AssignmentExpression<'_>,
+    ) {
+        let Some(member) = assign.left.as_member_expression() else {
+            return;
+        };
+        if !member
+            .object()
+            .get_inner_expression()
+            .is_specific_id("module")
+        {
+            return;
+        }
+        let property = no_mistakes_ts_facts::ast::member_property_name(member);
+        if property.as_deref().is_some_and(|key| key != "exports") {
+            return;
+        }
+        // An unknown property may replace the entire export.
+        self.facts.commonjs_export = match assign.right.get_inner_expression() {
+            Expression::Identifier(id)
+                if property.is_some()
+                    && assign.operator.is_assign()
+                    && self.direct_statements.contains(&assign.span) =>
+            {
+                Some(id.name.to_string())
+            }
+            _ => None,
+        };
+    }
+
+    pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
+        let Expression::StaticMemberExpression(member) = &call.callee else {
+            return;
+        };
+        let Expression::Identifier(parent) = &member.object else {
+            return;
+        };
+        if member.property.name != "use" {
+            return;
+        }
+        let [prefix, Argument::CallExpression(loader)] = call.arguments.as_slice() else {
+            return;
+        };
+        if !loader.callee.is_specific_id("require") {
+            return;
+        }
+        let Some(prefix) = self.literal_arg(prefix) else {
+            self.warn_route(call.span.start, "Cannot resolve CommonJS mount prefix");
+            return;
+        };
+        let [Argument::StringLiteral(source)] = loader.arguments.as_slice() else {
+            self.warn_route(call.span.start, "Cannot resolve CommonJS mount source");
+            return;
+        };
+        let source = no_mistakes_ts_facts::ast::js_literal(source);
+        if source.starts_with("./") || source.starts_with("../") {
+            self.facts
+                .commonjs_mounts
+                .push(crate::server_routes_extract::model::CommonJsMount {
+                    parent: parent.name.to_string(),
+                    prefix,
+                    source: source.into_owned(),
+                    line: crate::text::line_number(self.source, call.span.start),
+                });
+        }
+    }
+}

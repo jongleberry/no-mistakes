@@ -1,4 +1,16 @@
 impl Reader<'_> {
+    fn attribute(&mut self, attr: &ruff_python_ast::ExprAttribute) {
+        let mut base = attr.value.as_ref();
+        let mut parts = Vec::new();
+        while let Expr::Attribute(part) = base {
+            parts.push(part.attr.as_str());
+            base = &part.value;
+        }
+        let Expr::Name(name) = base else { return };
+        parts.reverse();
+        self.record_attribute(name.id.as_str(), parts, attr);
+    }
+
     fn record_attribute(
         &mut self,
         local: &str,

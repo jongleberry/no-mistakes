@@ -55,22 +55,22 @@ pub fn build_coverage(inputs: CoverageInputs<'_>) -> CoverageReport {
             .collect()
     };
 
-    let mut coverage_routes: Vec<CoverageRoute> = Vec::new();
+    let mut coverage_routes = Vec::new();
     for route in routes {
         let file = relative_string(root, &route.file);
         let (tests, urls, tests_detail) = by_route
             .get(&(file.as_str(), route.pattern.as_str()))
             .cloned()
             .unwrap_or_default();
-        let covered = !tests.is_empty() || is_ignored(&route.pattern, &ignored);
         coverage_routes.push(CoverageRoute {
+            unresolved_mount: None,
             possible_tests: possible_routes
                 .get(&(file.as_str(), route.pattern.as_str()))
                 .map(|entry| candidates(&entry.0, &tests))
                 .unwrap_or_default(),
             route: route.pattern.clone(),
             file,
-            covered,
+            covered: !tests.is_empty() || is_ignored(&route.pattern, &ignored),
             tests: tests.into_iter().map(|test| test.to_string()).collect(),
             tests_detail: tests_detail.into_iter().collect(),
             urls: urls.into_iter().map(|url| url.to_string()).collect(),

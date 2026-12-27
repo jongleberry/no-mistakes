@@ -104,6 +104,38 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "playwright-unique-test-ids",
           "sourceLine": "<button data-testid={controls.save}>Submit</button>",
           "target": "data-testid=save"
+        },
+        {
+          "file": "web/app/toolbar.tsx",
+          "line": 10,
+          "message": "selector [data-testid=\"open\"] is duplicated at web/app/toolbar.tsx:9; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"open\">Open again</button>",
+          "target": "data-testid=open"
+        },
+        {
+          "file": "web/app/toolbar.tsx",
+          "line": 11,
+          "message": "selector [data-testid=\"close\"] is duplicated at web/app/toolbar.tsx:12; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={text.close}>Close</button>",
+          "target": "data-testid=close"
+        },
+        {
+          "file": "web/app/toolbar.tsx",
+          "line": 12,
+          "message": "selector [data-testid=\"close\"] is duplicated at web/app/toolbar.tsx:11; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid=\"close\">Close again</button>",
+          "target": "data-testid=close"
+        },
+        {
+          "file": "web/app/toolbar.tsx",
+          "line": 9,
+          "message": "selector [data-testid=\"open\"] is duplicated at web/app/toolbar.tsx:10; Playwright selectors must be unique",
+          "rule": "playwright-unique-test-ids",
+          "sourceLine": "<button data-testid={buttons.open}>Open</button>",
+          "target": "data-testid=open"
         }
       ],
       "skills": [

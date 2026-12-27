@@ -73,8 +73,7 @@ impl ImportSource<'_> {
         if self.defer {
             let pending = Pending {
                 writes: writes
-                    .and_then(|writes| writes.names.get(&path))
-                    .cloned()
+                    .map(|writes| writes.affecting(&path, access))
                     .unwrap_or_default(),
                 path,
                 exported: exported.to_string(),

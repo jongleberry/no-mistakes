@@ -23,6 +23,15 @@ pub(super) fn object(semantic: &Semantic<'_>, mut node: NodeId) -> bool {
             AstKind::ComputedMemberExpression(access) if access.object.span() == span => {
                 member = true;
             }
+            // Object spread copies properties without exposing the original.
+            AstKind::SpreadElement(_)
+                if matches!(
+                    nodes.parent_kind(nodes.parent_id(node)),
+                    AstKind::ObjectExpression(_)
+                ) =>
+            {
+                return false
+            }
             AstKind::ExportSpecifier(_) | AstKind::ExportDefaultDeclaration(_) => return false,
             // Destructuring copies the selected values and creates a fresh
             // rest object. It never aliases the map itself.

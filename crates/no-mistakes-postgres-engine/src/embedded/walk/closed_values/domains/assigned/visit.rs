@@ -55,7 +55,11 @@ impl<'a> Visit<'a> for Assigned {
             AstKind::NewExpression(expression) => expression.span.start,
             AstKind::IfStatement(branch) => branch.span.start,
             AstKind::SwitchStatement(switch) => switch.span.start,
-            AstKind::FormalParameter(param) => return self.bind(self.current, &param.pattern),
+            AstKind::FormalParameter(param) => {
+                self.bind(self.current, &param.pattern);
+                super::pattern_shares::note_parameter_shares(self, param);
+                return;
+            }
             AstKind::FormalParameterRest(param) => {
                 return self.bind(self.current, &param.rest.argument)
             }

@@ -28,6 +28,26 @@ pub(super) fn defaulted_binding<'p>(
 /// defaulted position evaluates its default when the source is absent, so
 /// the names under it may hold what the default shares exactly as what the
 /// source position does — whatever shape the initializer is.
+/// A parameter's sharing: the pattern's defaulted positions, plus the
+/// plain initializer form — the argumentless call supplies the default's
+/// object to every name the pattern binds.
+pub(super) fn note_parameter_shares(
+    scan: &mut Assigned,
+    param: &oxc_ast::ast::FormalParameter<'_>,
+) {
+    note_defaulted_shares(scan, &param.pattern);
+    let Some(initializer) = &param.initializer else {
+        return;
+    };
+    let mut shared = Vec::new();
+    collect_shared(initializer, &mut shared);
+    crate::embedded::walk::resolve::for_each_bound_name(&param.pattern, &mut |name| {
+        for source in &shared {
+            scan.note_share(name, source);
+        }
+    });
+}
+
 pub(super) fn note_defaulted_shares(
     scan: &mut Assigned,
     pattern: &oxc_ast::ast::BindingPattern<'_>,

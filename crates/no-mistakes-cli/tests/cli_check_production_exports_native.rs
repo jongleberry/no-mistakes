@@ -407,3 +407,16 @@ fn production_exports_rust_name_resolution_check_json_snapshot() {
         )],
     );
 }
+
+#[test]
+fn production_exports_rust_generic_scope_snapshot() {
+    let root = rules_path(
+        "production-exports-only-used-by-tests",
+        "fixture/native/edge-cases/rust-generic-scope",
+        ".",
+    );
+    assert_saved_fixture(
+        "production_exports_rust_generic_scope",
+        &[("rust", root.clone(), root.join("default.yml"))],
+    );
+}

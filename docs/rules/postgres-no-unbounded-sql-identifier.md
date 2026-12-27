@@ -109,7 +109,7 @@ whose interpolations are only binds produces no finding either.
 Outside identifier positions, the rule drops known bind values. When it can
 parse a single complete rendering of a `CREATE TABLE` statement, it also
 drops holes inside single-quoted `FROM` or `TO` partition bounds. In
-`FOR VALUES FROM (MINVALUE) TO ('${next}')`, the date in `next` is a value.
+`FOR VALUES FROM ('2026-01-01') TO ('${next}')`, the date in `next` is a value.
 An unbounded schema name in the same statement still triggers a finding.
 
 An alias used as an identifier is still checked. Other holes in a call that

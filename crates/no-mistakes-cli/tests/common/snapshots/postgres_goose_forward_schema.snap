@@ -75,5 +75,150 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       ],
       "warnings": []
     }
+  },
+  "rollback-gaps": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001.sql",
+          "line": 4,
+          "message": "m/001.sql:4: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 4,
+          "message": "m/001.sql:4: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-identifier-length (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-identifier-length: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 4,
+          "message": "m/001.sql:4: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: INSERT could not be proven replay-safe",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "insert"
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: SQL statement `INSERT INTO jobs (id) VALUES (` could not be analyzed for postgres-idempotent-insert (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-idempotent-insert: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-idempotent-insert",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "INSERT INTO jobs (id) VALUES ("
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: SQL statement `INSERT INTO jobs (id) VALUES (` could not be analyzed for postgres-identifier-length (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-identifier-length: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "INSERT INTO jobs (id) VALUES ("
+        },
+        {
+          "file": "m/001.sql",
+          "line": 5,
+          "message": "m/001.sql:5: SQL statement `INSERT INTO jobs (id) VALUES (` could not be analyzed for postgres-sql-statement-policy (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-sql-statement-policy: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-sql-statement-policy",
+          "sourceLine": "INSERT INTO jobs (id) VALUES (;",
+          "target": "INSERT INTO jobs (id) VALUES ("
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-idempotent-insert",
+            "postgres-identifier-length",
+            "postgres-sql-statement-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-index": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001.sql",
+          "line": 3,
+          "message": "c.p_id: foreign key has no leading btree/hash index (predicate must be absent or `WHERE p_id IS NOT NULL`)",
+          "rule": "postgres-fk-index",
+          "sourceLine": "CREATE TABLE c (id BIGINT PRIMARY KEY, p_id BIGINT REFERENCES p (id));",
+          "target": "c.p_id"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-fk-index"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "rollback-name": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "m/001.sql",
+          "line": 8,
+          "message": "m/001.sql:8: identifier \"archived_customer_subscription_payment_notification_delivery_attempts\" is 69 bytes; PostgreSQL truncates identifiers longer than 63 bytes to \"archived_customer_subscription_payment_notification_delivery_at\"",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "CREATE TABLE archived_customer_subscription_payment_notification_delivery_attempts (id bigint);",
+          "target": "archived_customer_subscription_payment_notification_delivery_attempts"
+        },
+        {
+          "file": "m/002.sql",
+          "line": 9,
+          "message": "m/002.sql:9: SQL statement `ALTER TABLE jobs ADD COLUMN` could not be analyzed for postgres-identifier-length (unsupported or unparseable SQL). For an intentional statement, use `-- no-mistakes-disable-next-line postgres-identifier-length: reason`, or set options.unanalyzable to advise or ignore",
+          "rule": "postgres-identifier-length",
+          "sourceLine": "ALTER TABLE jobs ADD COLUMN;",
+          "target": "ALTER TABLE jobs ADD COLUMN"
+        }
+      ],
+      "skills": [
+        {
+          "name": "postgresql-rules",
+          "rules": [
+            "postgres-identifier-length"
+          ]
+        }
+      ],
+      "warnings": []
+    }
   }
 }

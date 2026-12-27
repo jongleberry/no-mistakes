@@ -78,6 +78,18 @@ pub(super) fn project(
         // Rollbacks must still obey script policies. Reuse the full AST,
         // including transaction boundaries, without changing the live schema.
         let script = extract(source, statements, &functions, failures, &tokens, locs);
+        // Identifier checks leave stored routine bodies opaque even when
+        // the only routine in the full script belongs to Down.
+        if let Some(script_ddl) = script.ddl_projection {
+            if value.ddl_projection.is_none() {
+                value.ddl_projection = Some(Box::new(value.clone()));
+            }
+            if let Some(ddl) = &mut value.ddl_projection {
+                ddl.declared_identifiers = script_ddl.declared_identifiers;
+                ddl.script_gaps = Some(script_ddl.unanalyzable_statements);
+            }
+        }
+        value.script_gaps = Some(script.unanalyzable_statements);
         value.function_calls = script.function_calls;
         functions.retain(|call| forward(call.line));
         value.statement_kinds = script.statement_kinds;

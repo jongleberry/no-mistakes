@@ -213,3 +213,20 @@ fn evaluate_sql_batch_collects_both_malformed_schema_and_malformed_insert_diagno
     assert_eq!(report.diagnostics[2].line, 5);
     assert!(report.diagnostics[2].procedural_body);
 }
+
+#[test]
+fn batch_keeps_rollback_parse_diagnostics_once_per_statement() {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-fk-index/fixture/rollback-gaps/m/001.sql");
+    let report = evaluate_sql_batch(
+        &[SqlInput {
+            file_name: "001.sql".into(),
+            sql: std::fs::read_to_string(path).unwrap(),
+        }],
+        &empty_complete_catalog(),
+        &BatchPolicyOptions::default(),
+    )
+    .unwrap();
+    let lines: Vec<_> = report.diagnostics.iter().map(|gap| gap.line).collect();
+    assert_eq!(lines, [4, 5], "{report:?}");
+}

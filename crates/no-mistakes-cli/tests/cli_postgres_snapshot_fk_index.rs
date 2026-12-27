@@ -145,7 +145,16 @@ fn postgres_fk_index_check_json_snapshot() {
 
 #[test]
 fn postgres_goose_forward_schema() {
-    let cases = ["goose-drop", "goose-alter", "goose-catalog", "goose-policy"].map(|name| {
+    let cases = [
+        "goose-drop",
+        "goose-alter",
+        "goose-catalog",
+        "goose-policy",
+        "rollback-gaps",
+        "rollback-name",
+        "rollback-index",
+    ]
+    .map(|name| {
         let root = rules_path("postgres-fk-index", "fixture", name);
         let config = root.join(".no-mistakes.yml");
         (name, root, config)

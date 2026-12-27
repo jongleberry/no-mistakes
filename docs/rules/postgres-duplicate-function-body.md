@@ -1,8 +1,12 @@
 # `postgres-duplicate-function-body`
 
-Migration replay skips SQL from `-- +goose Down` until the next
-`-- +goose Up` or the end of the file. A rollback that alters a table absent from the deployed schema does not make
-function comparison incomplete.
+<!-- cspell:ignore dbmate -->
+
+Migration replay skips rollback SQL until the next Up marker or the end of
+the file. It recognizes Goose (`-- +goose Down`), dbmate (`-- migrate:down`),
+sql-migrate (`-- +migrate Down`) and node-pg-migrate (`-- down migration`).
+A rollback ALTER on a missing table no longer prevents comparison. Duplicate
+functions defined in Up can now be reported even if Down drops one.
 
 ## Why and when
 

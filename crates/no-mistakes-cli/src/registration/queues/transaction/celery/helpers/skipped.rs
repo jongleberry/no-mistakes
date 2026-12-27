@@ -1,107 +1,22 @@
 //! Once replay is bounded, retain the old origins but lose proof that a
 //! captured binding (or the input of a lazy iterator) is still unchanged.
-use super::{frames, lexical, BTreeSet, Binding, ClosureCall, Effects, Scope};
-use no_mistakes_dynamodb_engine::python::scope_flow::ScopeBinding;
-use ruff_python_ast::visitor::{self, Visitor};
-use ruff_python_ast::{Expr, ExprContext, Stmt, StmtFunctionDef};
+use super::{frames, BTreeSet, Binding, ClosureCall, Effects, Scope};
+use no_mistakes_dynamodb_engine::python::scope_flow::{bind_params, ScopeBinding};
+
+use ruff_python_ast::{visitor::Visitor, StmtFunctionDef};
+use ruff_text_size::Ranged;
+use std::rc::Rc;
 
 #[derive(Default)]
 pub(super) struct Writes {
     calls: BTreeSet<String>,
-    shared: BTreeSet<String>,
+    consumed: BTreeSet<String>,
     assigned: BTreeSet<String>,
     mutated: BTreeSet<String>,
 }
 
-impl Writes {
-    fn capture(&mut self, mut value: &Expr) {
-        loop {
-            match value {
-                Expr::Name(n) => {
-                    self.mutated.insert(n.id.to_string());
-                    return;
-                }
-                Expr::Attribute(a) => value = &a.value,
-                Expr::Subscript(s) => value = &s.value,
-                _ => return,
-            }
-        }
-    }
-}
-
-impl<'ast> Visitor<'ast> for Writes {
-    fn visit_stmt(&mut self, stmt: &'ast Stmt) {
-        match stmt {
-            Stmt::Nonlocal(n) => self.shared.extend(n.names.iter().map(ToString::to_string)),
-            Stmt::Global(n) => self.shared.extend(n.names.iter().map(ToString::to_string)),
-            Stmt::FunctionDef(n) => {
-                self.assigned.insert(n.name.to_string());
-            }
-            Stmt::ClassDef(n) => {
-                self.assigned.insert(n.name.to_string());
-            }
-            _ => visitor::walk_stmt(self, stmt),
-        }
-    }
-
-    fn visit_expr(&mut self, expr: &'ast Expr) {
-        match expr {
-            Expr::Lambda(_) => return,
-            Expr::Name(n) if n.ctx != ExprContext::Load => {
-                self.assigned.insert(n.id.to_string());
-            }
-            Expr::Attribute(a) if a.ctx != ExprContext::Load => self.capture(&a.value),
-            Expr::Subscript(s) if s.ctx != ExprContext::Load => self.capture(&s.value),
-            Expr::Call(call) => {
-                if let Expr::Name(n) = call.func.as_ref() {
-                    self.calls.insert(n.id.to_string());
-                }
-                if let Expr::Attribute(a) = call.func.as_ref() {
-                    if matches!(
-                        a.attr.as_str(),
-                        "append"
-                            | "extend"
-                            | "insert"
-                            | "remove"
-                            | "clear"
-                            | "pop"
-                            | "reverse"
-                            | "sort"
-                            | "update"
-                            | "__setitem__"
-                            | "__delitem__"
-                            | "__next__"
-                    ) {
-                        self.capture(&a.value);
-                    }
-                }
-                if matches!(call.func.as_ref(), Expr::Name(n) if matches!(n.id.as_str(), "list" | "tuple" | "next" | "set" | "sum"))
-                {
-                    if let Some(arg) = call.arguments.args.first() {
-                        self.capture(arg);
-                    }
-                }
-            }
-            _ => {}
-        }
-        visitor::walk_expr(self, expr);
-    }
-}
-
+mod body;
 mod inputs;
-
-impl Writes {
-    fn scan(node: &StmtFunctionDef) -> Self {
-        let mut writes = Writes::default();
-        for stmt in &node.body {
-            writes.visit_stmt(stmt);
-        }
-        writes
-            .mutated
-            .retain(|name| writes.shared.contains(name) || !lexical::declares(node, name));
-        writes
-    }
-}
 
 impl Effects {
     // Follow known sibling calls without replaying bodies. A diamond or
@@ -119,17 +34,17 @@ impl Effects {
             };
             let writes = self.skipped.entry(id).or_insert_with(|| Writes::scan(node));
             changed.mutated.extend(writes.mutated.iter().cloned());
-            changed
-                .names
-                .extend(writes.shared.intersection(&writes.assigned).cloned());
+            changed.rebound.extend(writes.assigned.iter().cloned());
             for name in &writes.calls {
                 if let Some(Binding::Helper(helper)) = scope.get(name) {
-                    if helper.nested && !helper.generator && !lexical::declares(node, name) {
+                    if helper.nested && (!helper.generator || writes.consumed.contains(name)) {
                         pending.push(helper.id);
                     }
                 }
             }
         }
+        changed.capture_inputs(scope);
+        changed.names.extend(changed.rebound.iter().cloned());
         changed.names.extend(changed.mutated.iter().cloned());
         changed
     }
@@ -147,12 +62,13 @@ impl Effects {
             return;
         }
         for (name, binding) in scope {
-            if !changed.names.contains(name) && !changed.affects_generator(binding, scope) {
+            if !changed.names.contains(name) && !changed.affects_generator(binding) {
                 continue;
             }
             let mut uncertain = binding.to_uncertain();
             if let Binding::Uncertain(value) = &mut uncertain {
                 value.changed_by_skip = true;
+                value.task |= changed.rebound.contains(name);
             }
             frames::propagate(name, &uncertain, true, caller, pending, eager, false);
         }
@@ -166,5 +82,77 @@ pub(in super::super) fn changed_item(binding: Binding) -> Option<Binding> {
             Some(Binding::Uncertain(u))
         }
         _ => None,
+    }
+}
+
+struct Frame<'a> {
+    body: body::Body<'a>,
+    parent: Option<Rc<Self>>,
+}
+
+impl Frame<'_> {
+    fn owner(self: &Rc<Self>, name: &str) -> Option<Rc<Self>> {
+        let mut current = Some(self);
+        while let Some(frame) = current {
+            if !frame.body.shared.contains(name) && frame.body.assigned.contains(name) {
+                return Some(Rc::clone(frame));
+            }
+            current = frame.parent.as_ref();
+        }
+        None
+    }
+}
+
+impl Writes {
+    // Inner definitions have no runtime helper IDs because their enclosing
+    // body was skipped. Resolve direct calls in their lexical environment,
+    // visiting each definition at most once even across recursive calls.
+    fn scan(root: &StmtFunctionDef) -> Self {
+        let mut result = Self::default();
+        let mut pending = vec![(root, None)];
+        let mut seen = BTreeSet::new();
+        while let Some((node, parent)) = pending.pop() {
+            if !seen.insert(node.start()) {
+                continue;
+            }
+            let mut body = body::Body::default();
+            let mut params = std::collections::BTreeMap::new();
+            bind_params(&node.parameters, &mut params, ());
+            body.assigned.extend(params.into_keys());
+            for stmt in &node.body {
+                body.visit_stmt(stmt);
+            }
+            body.follow_aliases();
+            let frame = Rc::new(Frame { body, parent });
+            let body = &frame.body;
+            for name in body.shared.intersection(&body.assigned) {
+                if frame.owner(name).is_none() {
+                    result.assigned.insert(name.clone());
+                }
+            }
+            for name in &body.mutated {
+                if frame.owner(name).is_none() {
+                    result.mutated.insert(name.clone());
+                }
+            }
+            for name in &body.calls {
+                let Some(owner) = frame.owner(name) else {
+                    result.calls.insert(name.clone());
+                    if body.consumed.contains(name) {
+                        result.consumed.insert(name.clone());
+                    }
+                    continue;
+                };
+                if let Some(&child) = owner.body.defs.get(name) {
+                    if !child.is_async
+                        && (body.consumed.contains(name)
+                            || !super::super::generators::yields(&child.body))
+                    {
+                        pending.push((child, Some(owner)));
+                    }
+                }
+            }
+        }
+        result
     }
 }

@@ -63,6 +63,276 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/limit.py",
           "import": "delay",
+          "line": 171,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 183,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task.delay(100)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 197,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task.delay(101)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 233,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(comp)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 234,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(unpack)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 235,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(membership)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 236,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(ordered)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 237,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(some)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 238,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(every)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 239,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(pairs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 240,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(indexed)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 241,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(delegated)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 268,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "imported.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 269,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "loop.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 270,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "context.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 271,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "named.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 272,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "deleted.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 286,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because a function can rebind the global receiver. Keep the binding stable or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "global_task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 305,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(one)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 306,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(two)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 307,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(three)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 308,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(four)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 309,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(five)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 328,
+          "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task.delay()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 329,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 371,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 372,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(unpacked)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 373,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(mapped)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 389,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 390,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(others)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
           "line": 64,
           "message": "Cannot verify Celery `.delay(...)` inside transaction because its receiver is conditionally rebound across branches. Keep the task or Celery app binding unambiguous, or move the call after commit.",
           "rule": "queue-no-enqueue-in-transaction",
@@ -176,10 +446,55 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         {
           "file": "src/shop/limit.py",
           "import": "delay",
+          "line": 198,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(102)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 242,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(untouched)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 273,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "saved.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
           "line": 34,
           "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
           "rule": "queue-no-enqueue-in-transaction",
           "sourceLine": "send_receipt.delay(1)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 346,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "task.delay()",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 374,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(saved)",
           "target": "send_receipt"
         },
         {

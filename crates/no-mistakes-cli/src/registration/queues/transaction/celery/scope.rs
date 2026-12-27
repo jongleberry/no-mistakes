@@ -36,6 +36,8 @@ pub(super) struct CeleryUncertain {
     pub(super) bound_task: bool,
     pub(super) helpers: BTreeSet<super::bindings::Helper>,
     pub(super) external: bool,
+    pub(super) module_argument: bool,
+    pub(super) mutable_global: bool,
 }
 
 impl CeleryUncertain {
@@ -49,6 +51,7 @@ impl CeleryUncertain {
             && self.helpers.is_empty()
             && !self.task
             && !self.external
+            && !self.module_argument
     }
 
     pub(super) fn merge_with(&mut self, other: Self) {
@@ -62,6 +65,8 @@ impl CeleryUncertain {
         self.task |= other.task;
         self.bound_task |= other.bound_task;
         self.external |= other.external;
+        self.module_argument |= other.module_argument;
+        self.mutable_global |= other.mutable_global;
     }
 }
 
@@ -69,7 +74,8 @@ impl ScopeBinding for Binding {
     fn to_uncertain(&self) -> Self {
         let mut u = CeleryUncertain::default();
         match self {
-            Self::Local | Self::ModuleArgument => {}
+            Self::Local => {}
+            Self::ModuleArgument => u.module_argument = true,
             Self::CeleryModule => u.celery_module = true,
             Self::CeleryCls => u.celery_cls = true,
             Self::SharedTask => u.shared_task = true,

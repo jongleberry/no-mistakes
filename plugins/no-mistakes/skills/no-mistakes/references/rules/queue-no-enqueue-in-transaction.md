@@ -377,7 +377,8 @@ Calling the helper while constructing the callback still runs it immediately.
 A nested helper sees captured variables at the call. A publish through a
 helper parameter, including one with a default, follows the rule’s
 `unanalyzable` policy. The same policy applies when control flow leaves the
-captured receiver uncertain, when module bindings change after a helper
+captured receiver uncertain, when a function declares the receiver `global`,
+when module bindings change after a helper
 call during initialization, or when a file exceeds 1,024 nested helper calls
 or 24 levels of expansion. Creating a generator expression evaluates its
 first iterable immediately and defers the body.

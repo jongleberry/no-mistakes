@@ -288,3 +288,37 @@ def assignment_result(order):
     with transaction.atomic():
         (task := reset())
         task.delay(order)  # the return value overwrites reset's nonlocal write
+
+
+def maybe_dispatch(task, dry_run):
+    if dry_run:
+        task = DryRunTask()
+    task.delay(42)
+
+
+current_task = send_receipt
+
+
+def disable_receipts():
+    global current_task
+    current_task = DryRunTask()
+
+
+def dispatch_current(order):
+    current_task.delay(order)
+
+
+def changing_bindings(order, flag):
+    task = DryRunTask()
+
+    def enable():
+        nonlocal task
+        task = send_receipt
+        return DryRunTask()
+
+    disable_receipts()
+    with transaction.atomic():
+        maybe_dispatch(send_receipt, flag)
+        dispatch_current(order)
+        [task.delay(order) for task in (enable(),)]  # comprehension-local task
+        task.delay(order)  # outer task was enabled

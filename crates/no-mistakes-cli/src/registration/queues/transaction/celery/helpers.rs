@@ -13,7 +13,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::rc::Rc;
 
 mod frames;
-mod lexical;
+pub(super) mod lexical;
 mod limits;
 pub(super) mod order;
 mod summary;

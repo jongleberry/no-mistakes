@@ -123,6 +123,14 @@ impl Effects {
                     }
                     _ => {}
                 }
+                // Comprehension targets have been hidden from the receiver's scope.
+                // An enclosing cell write cannot change a comprehension local.
+                if matches!(call.action, Action::Publish(_))
+                    && !call.scope.contains_key(&name)
+                    && before.contains_key(&name)
+                {
+                    continue;
+                }
                 update(&mut call.scope, &name, &binding, conditional);
             }
             if !overwritten {

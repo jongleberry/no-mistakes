@@ -31,6 +31,7 @@ pub(super) fn violations(
     };
     let mut mod_scope = Scope::new();
     w.stmts(&mod_ast.body, &mut mod_scope, TxState::None);
+    super::helpers::lexical::invalidate_globals(&mod_ast.body, &mut mod_scope);
     w.module_scope = Rc::new(mod_scope);
     w.collect_only = false;
     w.stmts(&mod_ast.body, &mut Scope::new(), TxState::None);

@@ -74,3 +74,34 @@ impl<'ast> Visitor<'ast> for Declaration<'_> {
         }
     }
 }
+
+// Module summaries can run after any function that writes a global.
+// Retain possible task origins without assuming an invocation order.
+pub(in super::super) fn invalidate_globals(body: &[Stmt], scope: &mut super::Scope) {
+    let mut globals = GlobalWrites(scope);
+    for stmt in body {
+        globals.visit_stmt(stmt);
+    }
+}
+
+struct GlobalWrites<'a>(&'a mut super::Scope);
+
+impl<'ast> Visitor<'ast> for GlobalWrites<'_> {
+    fn visit_stmt(&mut self, stmt: &'ast Stmt) {
+        use no_mistakes_dynamodb_engine::python::scope_flow::ScopeBinding;
+
+        if let Stmt::Global(decl) = stmt {
+            for name in &decl.names {
+                let binding = self
+                    .0
+                    .entry(name.to_string())
+                    .or_insert(super::Binding::Local);
+                *binding = binding.clone().combine_uncertain(super::Binding::External);
+                if let super::Binding::Uncertain(u) = binding {
+                    u.mutable_global = true;
+                }
+            }
+        }
+        visitor::walk_stmt(self, stmt);
+    }
+}

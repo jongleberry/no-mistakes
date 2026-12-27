@@ -67,8 +67,16 @@ impl CallFinder<'_, '_, '_> {
             return;
         }
         let receiver = resolve_expr(&attr.value, self.scope);
+        if matches!(&receiver, Some(Binding::Uncertain(u)) if u.mutable_global) {
+            self.out
+                .findings
+                .push((line(), static_method, FindingKind::UnanalyzableGlobal));
+            return;
+        }
         if matches!(receiver, Some(Binding::Argument))
             || (self.out.summarizing && matches!(receiver, Some(Binding::ModuleArgument)))
+            || (self.out.summarizing
+                && matches!(&receiver, Some(Binding::Uncertain(u)) if u.module_argument))
         {
             self.out
                 .findings

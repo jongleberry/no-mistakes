@@ -38,6 +38,7 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
         vec![
             "src/consumer.rs",
             "src/nested_macro_caller.rs",
+            "src/shadowed_macro_caller.rs",
             "src/std_fmt_caller.rs",
         ]
     );
@@ -56,6 +57,12 @@ fn rust_queries_do_not_invent_std_generic_or_unrelated_callers() {
     let label_impact = impact_val(&root, "src/badge.rs", "label");
     assert_eq!(
         caller_files(&label_impact["productionCallers"]),
+        vec!["src/consumer.rs"]
+    );
+
+    let internal_new_calls = call_val(&root, "src/badge.rs", "internal_new");
+    assert_eq!(
+        caller_files(&internal_new_calls["callSites"]),
         vec!["src/consumer.rs"]
     );
 }

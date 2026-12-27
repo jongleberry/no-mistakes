@@ -105,9 +105,49 @@ pub(super) fn record_opaque_macro(
     template: Option<usize>,
 ) {
     let prev = visitor.in_opaque;
-    visitor.in_opaque = !is_parsed_std_macro(&node.path);
+    visitor.in_opaque =
+        !is_parsed_std_macro(&node.path) || !std_macro_args_parse(&node.path, &node.tokens);
     visitor.record_token_idents(node.tokens.clone(), template);
     visitor.in_opaque = prev;
+}
+
+fn std_macro_args_parse(path: &Path, tokens: &proc_macro2::TokenStream) -> bool {
+    use syn::parse::Parser;
+    let Some(last) = path.segments.last() else {
+        return false;
+    };
+    let name = last.ident.to_string();
+    if matches!(name.as_str(), "include" | "include_bytes" | "include_str") {
+        return true;
+    }
+    if name == "matches" {
+        return (|input: syn::parse::ParseStream<'_>| {
+            let _: syn::Expr = input.parse()?;
+            input.parse::<syn::Token![,]>()?;
+            let _ = syn::Pat::parse_multi_with_leading_vert(input)?;
+            if input.peek(syn::Token![if]) {
+                input.parse::<syn::Token![if]>()?;
+                let _: syn::Expr = input.parse()?;
+            }
+            let _ = input.parse::<Option<syn::Token![,]>>()?;
+            Ok(())
+        })
+        .parse2(tokens.clone())
+        .is_ok();
+    }
+    let exprs = syn::punctuated::Punctuated::<syn::Expr, syn::Token![,]>::parse_terminated;
+    if exprs.parse2(tokens.clone()).is_ok() {
+        return true;
+    }
+    name == "vec"
+        && (|input: syn::parse::ParseStream<'_>| {
+            let _: syn::Expr = input.parse()?;
+            input.parse::<syn::Token![;]>()?;
+            let _: syn::Expr = input.parse()?;
+            Ok(())
+        })
+        .parse2(tokens.clone())
+        .is_ok()
 }
 
 pub(super) fn record_opaque_attr(

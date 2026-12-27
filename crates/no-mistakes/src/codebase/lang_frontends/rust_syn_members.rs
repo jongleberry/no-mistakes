@@ -19,13 +19,15 @@ pub(super) fn collect_impl(block: &ItemImpl, out: &mut Members, methods: &mut Ve
             ImplItem::Type(item) => (&item.vis, &item.ident, false),
             _ => continue,
         };
-        if matches!(visibility, Visibility::Public(_)) {
-            let owner = owner_name.get_or_insert_with(|| owner.ident.to_string());
+        if !matches!(visibility, Visibility::Inherited) {
             let name_str = name.to_string();
             if is_method {
                 methods.push(name_str.clone());
             }
-            out.push((name_str, owner.clone()));
+            if matches!(visibility, Visibility::Public(_)) {
+                let owner = owner_name.get_or_insert_with(|| owner.ident.to_string());
+                out.push((name_str, owner.clone()));
+            }
         }
     }
 }

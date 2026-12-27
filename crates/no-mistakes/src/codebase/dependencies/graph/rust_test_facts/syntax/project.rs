@@ -52,7 +52,7 @@ impl Parsed {
                     syn::ImplItem::Type(i) => (&i.vis, &i.ident),
                     _ => return None,
                 };
-                matches!(vis, syn::Visibility::Public(_)).then(|| ident.unraw().to_string())
+                (!matches!(vis, syn::Visibility::Inherited)).then(|| ident.unraw().to_string())
             })
             .collect();
         if members.is_empty() {

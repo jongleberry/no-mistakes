@@ -12,7 +12,7 @@ use crate::codebase::dependencies::graph::{DepGraph, ImportTarget, TsFactLookup}
 use crate::codebase::ts_source::relative_slash_path;
 use crate::fx::FxHashMap;
 use no_mistakes_postgres_rules::held_client::model::{
-    ArgExpr, FileId, FileProjection, LocalAlias, ParamDecl,
+    ArgExpr, FileId, FileProjection, LocalAlias, ParamDecl, ProjectProjection,
 };
 use std::path::{Path, PathBuf};
 

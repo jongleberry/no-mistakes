@@ -90,7 +90,7 @@ pub(super) fn unquote(token: &str) -> Option<String> {
             None => bytes.extend_from_slice(text.as_bytes()),
             Some("\\") => bytes.push(b'\\'),
             Some(value) if value.starts_with('x') => {
-                bytes.push(u8::from_str_radix(&value[1..], 16).ok()?)
+                bytes.push(u8::from_str_radix(&value[1..], 16).ok()?);
             }
             Some(value) if value.starts_with(['u', 'U']) => {
                 let ch = char::from_u32(u32::from_str_radix(&value[1..], 16).ok()?)?;

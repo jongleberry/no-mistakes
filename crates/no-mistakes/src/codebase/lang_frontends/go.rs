@@ -78,29 +78,32 @@ fn exclude_nested_go_modules(
     roots: &[PathBuf],
     all_files: &[PathBuf],
 ) -> Vec<PathBuf> {
-    let go_mod_dirs: Vec<PathBuf> = all_files
+    let manifests: std::collections::HashSet<_> = all_files
         .iter()
-        .filter(|path| path.file_name().and_then(|name| name.to_str()) == Some("go.mod"))
-        .filter_map(|path| path.parent().map(Path::to_path_buf))
+        .filter(|path| path.ends_with("go.mod"))
+        .filter_map(|path| path.parent())
         .collect();
     files
         .into_iter()
-        .filter(|path| {
-            let Some(owner) = roots
-                .iter()
-                .filter(|root| path.starts_with(root))
-                .max_by_key(|root| root.components().count())
-            else {
-                return false;
-            };
-            !go_mod_dirs.iter().any(|dir| {
-                path.starts_with(dir)
-                    && dir.starts_with(owner)
-                    && dir != owner
-                    && !roots.iter().any(|root| root == dir)
-            })
-        })
+        .filter(|path| in_module(path, roots, |dir| manifests.contains(dir)))
         .collect()
+}
+
+/// The nearest configured root or module boundary determines ownership.
+pub(super) fn in_module(
+    path: &Path,
+    roots: &[PathBuf],
+    has_manifest: impl Fn(&Path) -> bool,
+) -> bool {
+    for dir in path.ancestors().skip(1) {
+        if roots.iter().any(|root| root == dir) {
+            return true;
+        }
+        if has_manifest(dir) {
+            return false;
+        }
+    }
+    false
 }
 
 fn extract_go_imports(source: &str, in_code: &dyn Fn(usize) -> bool) -> Vec<String> {

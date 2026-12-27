@@ -56,3 +56,15 @@ even for unexported names. These candidates add no file-level edges.
 
 Python re-exports count as direct uses. Transitive results include all
 importers of the re-exporting file, even those that import only another name.
+
+<!-- cspell:ignore unconfigured -->
+
+### Files outside language configuration
+
+An empty result cannot establish that a file has no users when the graph
+does not cover its language or directory. For languages enabled by package,
+module or app lists, `unconfigured-language` identifies the missing setting.
+Dependency queries report this diagnostic when the requested relationships
+use language configuration. Test plans and
+impacted checks include it in their warnings. A root Cargo manifest alone
+does not guarantee that the current command runs Rust test discovery.

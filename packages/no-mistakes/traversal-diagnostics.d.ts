@@ -8,6 +8,7 @@ export type TsConfigDiagnosticKind =
   | "unanalyzable-go-source"
   | "unreadable-source"
   | "unread-rust-include"
+  | "unconfigured-language"
   | "unreadable-launch-folder"
   /** A runtime path leaves the traversal partial. No target is inferred. */
   | "computed-import"

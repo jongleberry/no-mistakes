@@ -139,6 +139,7 @@ pub(crate) struct CollectedLangFacts {
     pub elixir: LangFactMap,
     pub dart: LangFactMap,
     correspondence: std::sync::OnceLock<CorrespondenceFacts>,
+    php_subjects: std::sync::OnceLock<CorrespondenceFacts>,
 }
 
 pub(crate) fn collect_all_lang_facts(
@@ -173,10 +174,18 @@ pub(crate) fn collect_all_lang_facts(
         elixir: collect_elixir_facts(root, &parts.elixir, &config.elixir_apps, sources),
         dart: collect_dart_facts(root, &parts.dart, &config.dart_packages, sources),
         correspondence: std::sync::OnceLock::new(),
+        php_subjects: std::sync::OnceLock::new(),
     }
 }
 
 impl CollectedLangFacts {
+    pub(crate) fn php_subjects(&self) -> &CorrespondenceFacts {
+        self.correspondence.get().unwrap_or_else(|| {
+            self.php_subjects
+                .get_or_init(|| CorrespondenceFacts::php_only(self))
+        })
+    }
+
     pub(crate) fn correspondence(
         &self,
         sources: &crate::codebase::ts_source::SourceStore,

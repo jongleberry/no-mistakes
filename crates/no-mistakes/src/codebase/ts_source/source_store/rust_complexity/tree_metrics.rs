@@ -3,6 +3,7 @@ use super::{native, FunctionComplexity, Path, SourceStore};
 use tree_sitter::Node;
 
 enum Event {
+    Skip,
     Enter(String),
     Namespace(String),
     Callable(String),
@@ -37,6 +38,7 @@ pub(super) fn collect(
     while let Some((node, depth, mut owner)) = pending.pop() {
         scope.truncate(depth);
         match event(node, source) {
+            Event::Skip => continue,
             Event::Namespace(prefix) => namespace = prefix,
             Event::Enter(name) => scope.push(name),
             Event::Callable(name) => {

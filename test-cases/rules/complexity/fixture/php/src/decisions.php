@@ -22,3 +22,5 @@ abstract class Service {
         return match ($x) {1, 2 => 1, default => 0};
     }
 }
+
+function simple($value = true ? 1 : 0) { return $value; }

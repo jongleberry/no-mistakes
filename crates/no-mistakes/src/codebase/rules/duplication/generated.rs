@@ -14,10 +14,19 @@ pub(super) fn generated(language: DuplicationLanguage, source: &str) -> bool {
     });
     // Restrict marker matching to complete comments before the first source
     // token. In particular, a copyright block may precede the generator tag.
-    static HEADER: LazyLock<Regex> = LazyLock::new(|| {
+    static HASH: LazyLock<Regex> = LazyLock::new(|| Regex::new(r"\A(?:\s+|#[^\n]*)*").unwrap());
+    static SLASH: LazyLock<Regex> = LazyLock::new(|| {
+        Regex::new(concat!(
+            r"\A(?:#![^\[\n][^\n]*\n)?",
+            r"(?:\s+|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/)*"
+        ))
+        .unwrap()
+    });
+    // PHP also accepts # comments, except where #[ starts an attribute.
+    static PHP: LazyLock<Regex> = LazyLock::new(|| {
         Regex::new(concat!(
             r"\A(?:<\?php[ \t]*\r?\n)?",
-            r"(?:\s+|(?://|#)[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/)*"
+            r"(?:\s+|#(?:[^\[\n][^\n]*)?|//[^\n]*|/\*(?:[^*]|\*+[^*/])*\*+/)*"
         ))
         .unwrap()
     });
@@ -30,9 +39,14 @@ pub(super) fn generated(language: DuplicationLanguage, source: &str) -> bool {
         .unwrap()
     });
     let source = source.strip_prefix('\u{feff}').unwrap_or(source);
-    if language == DuplicationLanguage::Go {
-        GO.is_match(source)
-    } else {
-        MARKER.is_match(HEADER.find(source).unwrap().as_str())
-    }
+    let header = match language {
+        DuplicationLanguage::Go => return GO.is_match(source),
+        DuplicationLanguage::Python
+        | DuplicationLanguage::Ruby
+        | DuplicationLanguage::Elixir
+        | DuplicationLanguage::Bash => &HASH,
+        DuplicationLanguage::Php => &PHP,
+        _ => &SLASH,
+    };
+    MARKER.is_match(header.find(source).unwrap().as_str())
 }

@@ -1,6 +1,8 @@
 use no_mistakes_metrics::duplication::{DuplicationTokenKind as Kind, SourceToken, TokenEncoder};
-use ruff_python_ast::visitor::{walk_keyword, walk_stmt, Visitor};
-use ruff_python_ast::{helpers::is_docstring_stmt, token::TokenKind, Keyword, ModModule, Stmt};
+use ruff_python_ast::visitor::{walk_keyword, walk_pattern_keyword, walk_stmt, Visitor};
+use ruff_python_ast::{
+    helpers::is_docstring_stmt, token::TokenKind, Keyword, ModModule, PatternKeyword, Stmt,
+};
 use ruff_text_size::{Ranged, TextRange, TextSize};
 use std::collections::BTreeSet;
 
@@ -16,6 +18,11 @@ impl<'a> Visitor<'a> for Projection {
             self.labels.insert(label.start());
         }
         walk_keyword(self, keyword);
+    }
+
+    fn visit_pattern_keyword(&mut self, keyword: &'a PatternKeyword) {
+        self.labels.insert(keyword.attr.start());
+        walk_pattern_keyword(self, keyword);
     }
 
     fn visit_stmt(&mut self, stmt: &'a Stmt) {

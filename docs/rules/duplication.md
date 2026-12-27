@@ -19,8 +19,9 @@ when they share a complete source span, including its start and end offsets.
 This keeps unrelated copies in the same files separate. The finding lists the
 locations so you can extract a helper once for the entire group.
 
-Python `.py` files use the same thresholds as the other languages. Keyword argument
-names stay fixed and comments add no tokens. A docstring or import splits the
+Python `.py` files use the same thresholds as the other languages. Class pattern
+attribute names and keyword argument names stay fixed. Comments add no tokens.
+A docstring or import splits the
 token stream, so shared documentation or imports alone cannot trigger the rule.
 
 Generated files are skipped by default. Go uses the standard

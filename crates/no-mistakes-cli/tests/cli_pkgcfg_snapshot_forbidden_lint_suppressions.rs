@@ -138,3 +138,33 @@ fn registry_literals_missing_file_stays_incomplete_under_advise() {
         "{report}"
     );
 }
+
+#[test]
+fn forbidden_lint_suppressions_python_go_mixed_newlines() {
+    let root = tempfile::tempdir().unwrap();
+    let fixture = rules_path(
+        "forbidden-lint-suppressions",
+        "python-go",
+        ".no-mistakes.yml",
+    );
+    std::fs::copy(fixture, root.path().join(".no-mistakes.yml")).unwrap();
+    std::fs::write(
+        root.path().join("sample.py"),
+        "value = 1\r# ruff: noqa: F401\rimport os\r\nimport sys  # noqa: F401\n",
+    )
+    .unwrap();
+    let output = std::process::Command::new(env!("CARGO_BIN_EXE_no-mistakes"))
+        .args(["check", "--root"])
+        .arg(root.path())
+        .args(["--format", "json"])
+        .output()
+        .unwrap();
+    let report: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+    let lines: Vec<_> = report["rules"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|r| r["line"].as_u64().unwrap())
+        .collect();
+    assert_eq!(lines, [2, 4], "{report}");
+}

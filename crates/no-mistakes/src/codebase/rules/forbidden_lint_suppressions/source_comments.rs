@@ -73,10 +73,11 @@ fn python(store: &SourceStore, path: &Path, source: &str) -> Result<Vec<Suppress
     for range in comments.iter().copied() {
         let start = usize::from(range.start());
         let prefix = &source[offset..start];
-        line += prefix.matches('\n').count();
+        // Python treats CR, LF and CRLF as one physical line break each.
+        line += prefix.matches(['\r', '\n']).count() - prefix.matches("\r\n").count();
         offset = start;
         let own_line = prefix
-            .rsplit('\n')
+            .rsplit(['\r', '\n'])
             .next()
             .unwrap_or_default()
             .trim()

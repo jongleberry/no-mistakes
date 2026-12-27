@@ -42,7 +42,17 @@ impl Search<'_> {
                 }
             }
         }
+        if self.facts.opaque.contains(key) {
+            return None;
+        }
         for source in self.facts.aliases.get(key).into_iter().flatten() {
+            let mut root = &source.1;
+            while let Binding::Property(parent, _) = root {
+                root = parent;
+            }
+            if self.facts.imported.contains(root) {
+                return None;
+            }
             if self.check(source, descendants)? {
                 return Some(true);
             }

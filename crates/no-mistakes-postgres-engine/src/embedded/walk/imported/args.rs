@@ -159,8 +159,8 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
             scalar(visitor, expression)?
         }
         Expression::StaticMemberExpression(member) => {
-            let object = value(visitor, &member.object, false)?;
-            return holders::selected(object, member.property.name.as_str())
+            return value(visitor, &member.object, false)
+                .and_then(|object| holders::selected(object, member.property.name.as_str()))
                 .or_else(|| scalar(visitor, expression));
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,

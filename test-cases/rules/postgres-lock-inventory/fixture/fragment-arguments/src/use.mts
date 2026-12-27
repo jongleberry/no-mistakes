@@ -22,3 +22,10 @@ export async function containers() {
   await query(array()); // GAP
   await query(sizes()); // CLEAN
 }
+
+import { accessor, remote, pageQuery } from "./helpers.mts";
+export async function dynamicProperties() {
+  await query(accessor()); // GAP
+  await query(remote()); // GAP
+  await query(pageQuery(aliased.page)); // CLEAN
+}

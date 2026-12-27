@@ -92,6 +92,17 @@ impl Collector<'_> {
                         other => Read::of(other).map(|read| self.bindings.key(&read)),
                     };
                     fields.push(Field::Spread(source));
+                } else if let ObjectPropertyKind::MethodProperty(method) = property {
+                    // Evaluating an accessor can produce a fragment. A static
+                    // name limits uncertainty to this property.
+                    if let Some(name) = property_key_name(&method.key) {
+                        fields.push(Field::Named(name.to_string()));
+                        self.bindings
+                            .opaque
+                            .insert((key.0, key.1.clone().property(&name)));
+                    } else {
+                        fields.push(Field::Spread(None));
+                    }
                 }
                 continue;
             };

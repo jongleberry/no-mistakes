@@ -74,6 +74,7 @@ pub(in crate::embedded::tags) struct FragmentBindings {
     pub(super) offsets: FxHashMap<u32, u32>,
     pub(super) aliases: FxHashMap<Key, Vec<Key>>,
     pub(super) objects: FxHashMap<Key, Vec<Field>>,
+    pub(super) opaque: FxHashSet<Key>,
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.
     pub(super) plain: FxHashSet<Binding>,

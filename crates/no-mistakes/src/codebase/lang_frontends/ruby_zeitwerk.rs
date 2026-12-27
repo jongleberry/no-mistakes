@@ -1,61 +1,53 @@
 use super::super::facts::LangFactMap;
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 
-pub(super) fn attach_zeitwerk_refs(
-    facts: &mut LangFactMap,
-    roots: &[PathBuf],
-    all_files: &[PathBuf],
-) {
-    let app_files: Vec<&PathBuf> = all_files
-        .iter()
-        .filter(|path| {
-            path.extension().and_then(|ext| ext.to_str()) == Some("rb")
-                && roots.iter().any(|root| under_app(root, path))
-        })
-        .collect();
-    let refs: Vec<(PathBuf, Vec<String>)> = facts
-        .files
-        .values()
-        .map(|file| (file.path.clone(), file.references.clone()))
-        .collect();
-    for (path, references) in refs {
-        let Some(owner) = roots
-            .iter()
-            .filter(|root| path.starts_with(root))
-            .max_by_key(|root| root.components().count())
-        else {
-            continue;
-        };
-        for reference in references {
-            let rel = zeitwerk_rel(&reference);
-            let Some(target) = app_files.iter().copied().find(|candidate| {
-                under_app(owner, candidate)
-                    && no_mistakes_invocation::RepoPath::slash_os_display(candidate).ends_with(&rel)
-            }) else {
+pub(super) fn attach_zeitwerk_refs(facts: &mut LangFactMap) {
+    // A Rails module key is relative to its innermost configured app. Each
+    // directory immediately under app/ contributes an autoload root.
+    let mut index: BTreeMap<_, Vec<&PathBuf>> = BTreeMap::new();
+    for file in facts.files.values() {
+        if let Some(key) = file.module.as_deref().and_then(app_relative) {
+            index
+                .entry((&file.package, key))
+                .or_default()
+                .push(&file.path);
+        }
+    }
+    for file in facts.files.values() {
+        for name in &file.references {
+            let key = zeitwerk_rel(name);
+            let Some(targets) = index.get(&(&file.package, key.as_str())) else {
                 continue;
             };
             facts
                 .declarations
-                .entry(reference)
+                .entry(name.clone())
                 .or_default()
-                .insert(target.clone());
+                .extend(targets.iter().copied().cloned());
+            if !name.contains("::") {
+                facts
+                    .resolved_references
+                    .entry(file.path.clone())
+                    .or_default()
+                    .entry(name.clone())
+                    .or_default()
+                    .extend(targets.iter().copied().cloned());
+            }
         }
     }
 }
 
-fn under_app(root: &std::path::Path, path: &std::path::Path) -> bool {
-    path.strip_prefix(root)
-        .ok()
-        .and_then(|rel| rel.components().next())
-        .is_some_and(|part| part.as_os_str() == "app")
+fn app_relative(module: &str) -> Option<&str> {
+    let (_, rest) = module.strip_prefix("app/")?.split_once('/')?;
+    Some(rest)
 }
 
 fn zeitwerk_rel(name: &str) -> String {
-    let mut parts = Vec::new();
-    for segment in name.split("::") {
-        parts.push(underscore(segment));
-    }
-    format!("/{}.rb", parts.join("/"))
+    name.split("::")
+        .map(underscore)
+        .collect::<Vec<_>>()
+        .join("/")
 }
 
 fn underscore(name: &str) -> String {

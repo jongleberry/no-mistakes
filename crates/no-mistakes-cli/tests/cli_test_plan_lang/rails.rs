@@ -1,0 +1,82 @@
+use super::{fixture, plan, run, selected_files, stdout};
+use serde_json::Value;
+
+#[test]
+fn rails_short_constant_selects_autoloaded_and_requiring_specs() {
+    let root = fixture("rails-zeitwerk");
+    for (changed, expected) in [
+        (
+            "app/models/price.rb",
+            vec!["spec/lib/direct_spec.rb", "spec/models/price_spec.rb"],
+        ),
+        (
+            "app/models/admin/price.rb",
+            vec!["spec/models/admin_spec.rb"],
+        ),
+        (
+            "second/app/models/price.rb",
+            vec!["second/spec/price_spec.rb"],
+        ),
+    ] {
+        let result = plan("rails", &root, changed);
+        assert_eq!(result["fallback_triggered"], false, "{result}");
+        assert_eq!(selected_files(&result), expected, "{changed}");
+    }
+}
+
+fn query(args: &[&str]) -> Value {
+    let root = fixture("rails-zeitwerk");
+    let flags = ["--root", root.to_str().unwrap(), "--format", "json"];
+    let output = run(&[args, &flags].concat());
+    assert!(
+        output.status.success(),
+        "{}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    serde_json::from_str(&stdout(&output)).unwrap()
+}
+
+#[test]
+fn rails_short_constant_links_only_the_owning_app_and_namespace() {
+    let expected = [
+        "app/services/estimate.rb",
+        "spec/lib/direct_spec.rb",
+        "spec/models/price_spec.rb",
+    ];
+    let graph = query(&["dependents", "app/models/price.rb"]);
+    let edges = graph["files"].as_array().unwrap();
+    let paths: Vec<_> = edges
+        .iter()
+        .map(|row| row["path"].as_str().unwrap())
+        .collect();
+    assert_eq!(paths, expected);
+    assert!(edges.iter().all(|row| row["via"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .any(|kind| kind == "ruby-ref")));
+    let references = query(&["call-sites", "app/models/price.rb", "Price"]);
+    let sites = references["callSites"].as_array().unwrap();
+    let files: Vec<_> = sites
+        .iter()
+        .map(|row| row["file"].as_str().unwrap())
+        .collect();
+    assert_eq!(files, expected);
+}
+
+#[test]
+fn test_plan_rails_selects_minitest_and_rspec() {
+    let root = fixture("rails-test-plan");
+    let users = plan("rails", &root, "app/models/user.rb");
+    assert_eq!(selected_files(&users), vec!["test/models/user_test.rb"]);
+    assert_eq!(
+        users["selected_tests"][0]["targets"][0]["base_command"],
+        serde_json::json!(["bin/rails", "test"])
+    );
+    let job = plan("rails", &root, "app/jobs/welcome_job.rb");
+    assert_eq!(selected_files(&job), vec!["spec/jobs/welcome_job_spec.rb"]);
+    assert_eq!(
+        job["selected_tests"][0]["targets"][0]["base_command"],
+        serde_json::json!(["rspec"])
+    );
+}

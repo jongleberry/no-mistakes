@@ -1206,6 +1206,12 @@ it does not mean the referenced object is frozen or its members cannot change.
 one package. A reference edge that trusted the name alone would report a
 dependency between packages that never see each other.
 
+A Rails `ruby-ref` edge for a bare constant such as `Price` follows the
+autoload path `app/*/price.rb` in the referencing file's configured app.
+A nested `app/models/admin/price.rb` matches `Admin::Price`. A matching
+filename in another app or text such as `"a Price"` provides no evidence.
+See the [Rails constant fixture](../test-cases/codebase-analysis/rails-zeitwerk/fixture).
+
 A `go-ref` edge stays in the file's own package or leads to a package that an
 import path names. The import path of a configured folder is the module line of
 the nearest `go.mod` at or above it, plus the folder below that file. An import

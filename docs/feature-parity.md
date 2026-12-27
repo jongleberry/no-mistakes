@@ -1232,8 +1232,11 @@ Sidekiq extractors.
 | Queues           | BullMQ              | Active Job `SomeJob.perform_later` or Sidekiq `SomeWorker.perform_async` → job class; Kafka static topics |
 | Lockfile         | npm-family          | `Gemfile.lock` specs (`lockfile diff`)                                                                    |
 
-Zeitwerk inference is heuristic and must stay inside configured roots. Do not
-scan the whole repository for `app/models`. Dynamic `constantize`,
+Zeitwerk inference uses the innermost configured app. Each direct child
+directory of `app/` is an autoload root. A spec using `Price` can therefore
+trace to `app/models/price.rb` alongside a spec that requires it explicitly.
+The path heuristic does not model custom inflections or autoload roots.
+Dynamic `constantize`,
 `send(:"#{name}_path")`, and `perform_later` / `perform_async` on a computed
 job class produce no edge. `only:` / `except:`, singular `resource`, and
 namespaced `resources` produce no extra route edges. Bare `resources :users`

@@ -24,13 +24,21 @@ pub(crate) fn collect_ruby_facts(
     let mut facts = collect_files_parallel(files, SourceLanguage::Ruby, sources, |path, source| {
         parse_ruby_file(path, &roots, apps, source)
     });
-    zeitwerk::attach_zeitwerk_refs(&mut facts, &roots, all_files);
+    zeitwerk::attach_zeitwerk_refs(&mut facts);
     facts
 }
 
 fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str) -> LangFileFacts {
     let text = strip_comments_keep_strings(source);
-    let declaration_lines = extract_ruby_declarations(&super::syntax_mask::ruby(source));
+    let mut references = Vec::new();
+    let code = super::syntax_mask::ruby(source, |node| {
+        if let Some(name) = static_const(source, node) {
+            references.push(name.to_owned());
+        }
+    });
+    references.sort();
+    references.dedup();
+    let declaration_lines = extract_ruby_declarations(&code);
     let (declarations, declaration_lines) = declaration_lines.into_iter().unzip();
     LangFileFacts {
         path: path.to_path_buf(),
@@ -41,7 +49,7 @@ fn parse_ruby_file(path: &Path, roots: &[PathBuf], apps: &[String], source: &str
         imports: extract_requires(&text, path, roots),
         declarations,
         declaration_lines,
-        references: extract_static_consts(&text),
+        references,
         route_handlers: http::extract_routes(&text),
         routes: Vec::new(),
         http_calls: super::http_clients::extract_ruby(&text),
@@ -83,23 +91,29 @@ fn extract_requires(source: &str, path: &Path, roots: &[PathBuf]) -> Vec<String>
     imports
 }
 
-fn extract_static_consts(source: &str) -> Vec<String> {
-    let mut names = Vec::new();
-    for cap in ruby_const_re().captures_iter(source) {
-        let matched = cap.get(1).expect("ruby const capture includes group 1");
-        let before = &source[..matched.start()];
-        let after = &source[matched.end()..];
-        if after.trim_start().starts_with(".constantize")
-            || before.ends_with('"')
-            || before.ends_with('\'')
-        {
-            continue;
-        }
-        names.push(matched.as_str().to_string());
+// Only a constant read is a dependency. In particular the nested class in
+// "module Admin; class Price; end; end" does not read the top-level Price.
+fn static_const<'a>(source: &'a str, node: tree_sitter::Node<'_>) -> Option<&'a str> {
+    if !matches!(node.kind(), "constant" | "scope_resolution") {
+        return None;
     }
-    names.sort();
-    names.dedup();
-    names
+    let parent = node.parent()?;
+    let is_field = |field| parent.child_by_field_name(field) == Some(node);
+    match parent.kind() {
+        "scope_resolution" => return None,
+        "class" | "module" | "method" | "singleton_method" if is_field("name") => return None,
+        "assignment" if is_field("left") => return None,
+        "call" if is_field("method") => return None,
+        _ => {}
+    }
+    let name = source[node.byte_range()].trim_start_matches("::");
+    if source[node.end_byte()..]
+        .trim_start()
+        .starts_with(".constantize")
+    {
+        return None;
+    }
+    ruby_const_re().is_match(name).then_some(name)
 }
 
 fn extract_named(source: &str, re: &Regex) -> Vec<String> {
@@ -162,7 +176,5 @@ fn ruby_decl_re() -> &'static Regex {
 
 fn ruby_const_re() -> &'static Regex {
     static RE: OnceLock<Regex> = OnceLock::new();
-    RE.get_or_init(|| {
-        Regex::new(r"\b([A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*)\b").expect("const")
-    })
+    RE.get_or_init(|| Regex::new(r"^[A-Z][A-Za-z0-9_]*(?:::[A-Z][A-Za-z0-9_]*)*$").expect("const"))
 }

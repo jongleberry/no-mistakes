@@ -58,6 +58,26 @@ fn name_match(
     found
 }
 
+// A short Rails constant targeting app/ must match the autoload path in
+// this app. Imports with the same file stem can also name a nested class.
+fn resolved_target(
+    kind: EdgeKind,
+    facts: &LangFactMap,
+    file: &LangFileFacts,
+    target: &LangFileFacts,
+    reference: &str,
+) -> Option<bool> {
+    let short_rails = kind == EdgeKind::RubyReference
+        && !reference.contains("::")
+        && target.module.as_deref().is_some_and(|key| key.starts_with("app/"));
+    if short_rails || matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
+        return Some(facts.resolved_references.get(&file.path)
+            .and_then(|names| names.get(reference))
+            .is_some_and(|paths| paths.contains(&target.path)));
+    }
+    None
+}
+
 fn reference_target_allowed(
     kind: EdgeKind,
     facts: &LangFactMap,
@@ -66,10 +86,8 @@ fn reference_target_allowed(
     reference: &str,
     (unread, target_unread): (&[rust_test_facts::UnreadInclude], &[rust_test_facts::UnreadInclude]),
 ) -> bool {
-    if matches!(kind, EdgeKind::DartReference | EdgeKind::PythonReference) {
-        return facts.resolved_references.get(&file.path)
-            .and_then(|names| names.get(reference))
-            .is_some_and(|paths| paths.contains(&target.path));
+    if let Some(allowed) = resolved_target(kind, facts, file, target, reference) {
+        return allowed;
     }
     let imports = ReferenceImports::for_kind(kind, file, facts);
     let source_packages = compiling_packages(kind, facts, file, unread);

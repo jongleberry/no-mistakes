@@ -182,6 +182,9 @@ impl<'a> ReferenceEmitter<'a> {
         reference: &str,
         reachable: bool,
     ) -> bool {
+        if let Some(allowed) = resolved_target(self.kind, self.targets.facts, file, other, reference) {
+            return allowed;
+        }
         reachable
             || self.correspondence.is_some_and(|symbols| {
                 same_jvm_namespace(file, other, reference, self.kind, symbols)

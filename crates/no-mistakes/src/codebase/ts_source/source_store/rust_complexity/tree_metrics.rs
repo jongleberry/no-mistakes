@@ -4,6 +4,7 @@ use tree_sitter::Node;
 
 enum Event {
     Enter(String),
+    Namespace(String),
     Callable(String),
     Decision,
     Other,
@@ -30,11 +31,13 @@ pub(super) fn collect(
         _ => event,
     };
     let mut scope = Vec::<String>::new();
+    let mut namespace = String::new();
     let mut functions = Vec::<(FunctionComplexity, &str)>::new();
     let mut pending = vec![(root, 0, None::<usize>)];
     while let Some((node, depth, mut owner)) = pending.pop() {
         scope.truncate(depth);
         match event(node, source) {
+            Event::Namespace(prefix) => namespace = prefix,
             Event::Enter(name) => scope.push(name),
             Event::Callable(name) => {
                 scope.push(name);
@@ -42,7 +45,7 @@ pub(super) fn collect(
                 functions.push((
                     FunctionComplexity {
                         file: file.into(),
-                        name: scope.join("::"),
+                        name: format!("{namespace}{}", scope.join("::")),
                         complexity: 1,
                         start_line: node.start_position().row as u32 + 1,
                         end_line: node.end_position().row as u32 + 1,

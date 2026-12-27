@@ -4,6 +4,12 @@ use tree_sitter::Node;
 pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     let name = || field(node, source, "name").unwrap_or_default().to_owned();
     match node.kind() {
+        "namespace_definition" if node.child_by_field_name("body").is_none() => {
+            Event::Namespace(format!("{}::", name()))
+        }
+        "namespace_definition" if node.child_by_field_name("name").is_some() => {
+            Event::Enter(name())
+        }
         "class_declaration" | "trait_declaration" | "enum_declaration" => Event::Enter(name()),
         "function_definition" | "method_declaration"
             if node.child_by_field_name("body").is_some() =>

@@ -54,6 +54,7 @@ not inflate the outer function):
   `catch`, non-default `switch` case or non-default `match` arm adds one.
   `&&`, `||`, `and`, `or`, `??` and `??=` each add one. Grouped values in a
   single `match` arm count once. Abstract methods have no body to score.
+  Callable names include the enclosing namespace, for example `Billing::Service::route`.
 - **Rust (`syn`)**:
   - `if` / `else if` (including `if let`) and `let ... else` diverging branches
   - `while` (including `while let`), `for`, and `loop`

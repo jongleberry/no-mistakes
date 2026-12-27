@@ -1,6 +1,35 @@
 {
   "version": 1,
   "entries": [
-    { "file": "src/branch.php", "symbol": "classify", "max": 3, "reason": "Legacy branches" }
+    {
+      "file": "src/branch.php",
+      "symbol": "classify",
+      "max": 3,
+      "reason": "Legacy branches"
+    },
+    {
+      "file": "src/names.php",
+      "symbol": "A::Service::route",
+      "max": 3,
+      "reason": "Legacy branches"
+    },
+    {
+      "file": "src/names.php",
+      "symbol": "B::Service::route",
+      "max": 3,
+      "reason": "Legacy branches"
+    },
+    {
+      "file": "src/blocks.php",
+      "symbol": "C::Service::route",
+      "max": 3,
+      "reason": "Legacy branches"
+    },
+    {
+      "file": "src/blocks.php",
+      "symbol": "D::Service::route",
+      "max": 3,
+      "reason": "Legacy branches"
+    }
   ]
 }

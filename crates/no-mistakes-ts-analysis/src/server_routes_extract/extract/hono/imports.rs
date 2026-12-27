@@ -104,11 +104,9 @@ impl ServerRouteVisitor<'_> {
 
     pub(in crate::server_routes_extract::extract) fn record_hono_exports(&mut self) {
         for (export, local) in &self.facts.exports {
-            let value = if self.const_strings.is_path_builder(local) {
-                HonoExport::PathBuilder
-            } else if self.named_handler_query_params.contains_key(local)
-                || self.const_strings.is_handler(local)
-            {
+            let value = if let Some(function) = self.const_strings.function(local) {
+                function.clone()
+            } else if self.named_handler_query_params.contains_key(local) {
                 HonoExport::Handler
             } else if let Some(path) = self.const_strings.get(local) {
                 HonoExport::Path(path)
@@ -127,15 +125,18 @@ impl ServerRouteVisitor<'_> {
             ExportDefaultDeclarationKind::FunctionDeclaration(function) => {
                 HonoExport::from_function(function)
             }
-            _ if decl.as_expression().is_some_and(super::string_factory) => HonoExport::PathBuilder,
-            ExportDefaultDeclarationKind::FunctionExpression(_)
-            | ExportDefaultDeclarationKind::ArrowFunctionExpression(_) => HonoExport::Handler,
-            _ => {
-                let Some(path) = decl.as_expression().and_then(const_string) else {
-                    return;
-                };
-                HonoExport::Path(path)
-            }
+            _ => match decl.as_expression().map(Expression::get_inner_expression) {
+                Some(Expression::FunctionExpression(function)) => {
+                    HonoExport::from_function(function)
+                }
+                Some(Expression::ArrowFunctionExpression(arrow)) => HonoExport::from_arrow(arrow),
+                _ => {
+                    let Some(path) = decl.as_expression().and_then(const_string) else {
+                        return;
+                    };
+                    HonoExport::Path(path)
+                }
+            },
         };
         self.facts.hono_exports.insert("default".into(), value);
     }
@@ -149,10 +150,12 @@ impl ServerRouteVisitor<'_> {
             return false;
         };
         let name = id.name.as_str();
-        self.const_strings.is_path_builder(name)
-            || (name == "String"
-                && self.const_strings.is_unbound(name)
-                && !self.hono.value_imports.contains(name))
+        matches!(
+            self.const_strings.function(name),
+            Some(HonoExport::PathBuilder(_))
+        ) || (name == "String"
+            && self.const_strings.is_unbound(name)
+            && !self.hono.value_imports.contains(name))
     }
 
     pub(super) fn handler_first(&self, args: &[Argument<'_>], method: &str) -> bool {

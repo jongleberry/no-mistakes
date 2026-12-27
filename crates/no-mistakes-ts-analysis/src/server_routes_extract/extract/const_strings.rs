@@ -1,4 +1,5 @@
 use super::helpers::{binding_names, const_string};
+use crate::server_routes_extract::model::HonoExport;
 use crate::ts_resources::assignment_targets::assignment_target_names;
 use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression, FormalParameters};
 use std::collections::HashMap;
@@ -7,8 +8,7 @@ enum LocalValue {
     Text(String),
     SearchParams,
     Hono(usize),
-    Handler,
-    PathBuilder,
+    Function(HonoExport),
     Unknown,
 }
 
@@ -58,30 +58,26 @@ impl ConstStringScopes {
 
     pub(super) fn bind_function(&mut self, name: &str, function: &oxc_ast::ast::Function<'_>) {
         if let Some(scope) = self.scopes.last_mut() {
-            let value = if super::hono::returns_string(function) {
-                LocalValue::PathBuilder
-            } else {
-                LocalValue::Handler
-            };
+            let value = LocalValue::Function(HonoExport::from_function(function));
             scope.insert(name.to_owned(), value);
         }
     }
 
-    pub(super) fn is_path_builder(&self, name: &str) -> bool {
-        matches!(self.lookup(name), Some(LocalValue::PathBuilder))
+    pub(super) fn function(&self, name: &str) -> Option<&HonoExport> {
+        match self.lookup(name)? {
+            LocalValue::Function(value) => Some(value),
+            _ => None,
+        }
     }
 
     pub(super) fn bind_handler(&mut self, name: &str) {
         if let Some(scope) = self.scopes.last_mut() {
-            scope.insert(name.to_owned(), LocalValue::Handler);
+            scope.insert(name.to_owned(), LocalValue::Function(HonoExport::Handler));
         }
     }
 
     pub(super) fn is_handler(&self, name: &str) -> bool {
-        matches!(
-            self.lookup(name),
-            Some(LocalValue::Handler | LocalValue::PathBuilder)
-        )
+        self.function(name).is_some()
     }
 
     pub(super) fn is_unbound(&self, name: &str) -> bool {
@@ -145,9 +141,11 @@ impl ConstStringScopes {
             return self.clear_pattern(pattern);
         };
         let value = match init.map(Expression::get_inner_expression) {
-            Some(expression) if super::hono::string_factory(expression) => LocalValue::PathBuilder,
-            Some(Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_)) => {
-                LocalValue::Handler
+            Some(Expression::FunctionExpression(function)) => {
+                LocalValue::Function(HonoExport::from_function(function))
+            }
+            Some(Expression::ArrowFunctionExpression(arrow)) => {
+                LocalValue::Function(HonoExport::from_arrow(arrow))
             }
             Some(Expression::NewExpression(new)) if matches!(&new.callee, Expression::Identifier(ctor) if ctor.name == "URLSearchParams") => {
                 LocalValue::SearchParams

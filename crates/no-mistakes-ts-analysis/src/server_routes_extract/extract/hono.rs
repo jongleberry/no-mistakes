@@ -24,7 +24,6 @@ impl HonoState {
 
 mod builders;
 mod imports;
-pub(super) use builders::{returns_string, string_factory};
 mod registration;
 
 #[derive(Clone)]

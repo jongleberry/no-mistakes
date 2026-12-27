@@ -1,0 +1,13 @@
+import { Hono } from "hono";
+import { cors } from "hono/cors";
+import { makePath } from "./bridge.ts";
+import selectPath, { dynamic, unknown } from "./paths.ts";
+import { external } from "middleware";
+const handler = async (_, next) => next();
+export const app = new Hono().basePath("/api");
+app.use(makePath(), handler).get(handler);
+app.use(dynamic(), handler).post(handler);
+app.use(cors());
+app.use(unknown(), handler);
+app.use(external(), handler);
+app.use(selectPath()).put(handler);

@@ -12,7 +12,8 @@ const {
   staticPropertyName,
   visiblePropertyNames,
 } = require("./imported-call-options");
-const { reportMissing } = require("./imported-call-report");
+const { compileForbiddenSiblingOptions } = require("./imported-call-sibling-conflicts");
+const { reportMissing, reportSiblingConflicts } = require("./imported-call-report");
 const { shouldCheckOptionsFile } = require("./required-call-selector-compile");
 const { createCallSelectors } = require("./required-call-selectors");
 
@@ -33,6 +34,8 @@ module.exports = Object.assign(
         tooManyArguments: "Call '{{calleeName}}' must pass at most {{maxArguments}} arguments.",
         invalidOptionValue:
           "Call '{{calleeName}}' passes option(s) {{properties}} with a value that is not an allowed factory call.",
+        forbiddenObjectOption:
+          "Option '{{optionPath}}' cannot be set when '{{whenPath}}' is {{whenValue}}.",
         forbiddenSiblingOption:
           "Option '{{optionPath}}' cannot be set on '{{calleeName}}' when '{{whenPath}}' is {{whenValue}}.",
       },
@@ -42,13 +45,27 @@ module.exports = Object.assign(
       if (!shouldCheckOptionsFile(context.filename, options)) return {};
       const optionTargets = compileImportedCallTargets(options);
       const selectors = createCallSelectors(context, options);
-      if (optionTargets.length === 0 && !selectors.hasTargets) return {};
+      const forbiddenSiblingOptions = compileForbiddenSiblingOptions(
+        options.forbiddenSiblingOptions,
+      );
+      const hasCalls = optionTargets.length > 0 || selectors.hasTargets;
+      if (!hasCalls && !forbiddenSiblingOptions) return {};
       const matcher = optionTargets.length > 0 ? createTargetMatcher(context) : null;
       const suppressed = ruleSuppression(context, "require-options-on-imported-call");
       const fallback = typeof options.message === "string" ? options.message : "";
       const reported = new WeakMap();
 
+      const visitors = {};
+      if (forbiddenSiblingOptions) {
+        const target = { forbiddenSiblingOptions, requiredProperties: [] };
+        visitors.ObjectExpression = (node) => {
+          if (!suppressed(node))
+            reportSiblingConflicts(context, node, target, null, fallback, reported, node);
+        };
+      }
+      if (!hasCalls) return visitors;
       return {
+        ...visitors,
         ...(matcher ? matcher.visitors : {}),
         Program(node) {
           matcher?.visitors.Program(node);

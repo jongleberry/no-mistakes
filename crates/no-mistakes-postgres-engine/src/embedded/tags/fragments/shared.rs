@@ -72,7 +72,9 @@ impl FragmentBindings {
         let [Argument::Identifier(id)] = call.arguments.as_slice() else {
             return;
         };
-        if member.property.name != "append" {
+        // Direct statement.append(CONST) already has an insertion-site
+        // projection. Leave those references to it, including suppressions.
+        if member.property.name != "append" || matches!(member.object, Expression::Identifier(_)) {
             return;
         }
         let mut root = &member.object;

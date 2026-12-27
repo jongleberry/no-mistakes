@@ -30,33 +30,11 @@ fn piece(scope: &Scope<'_, '_>, quasi: &TemplateElement<'_>, raw_mode: bool) -> 
 }
 
 pub(super) fn untagged(scope: &mut Scope<'_, '_>, template: &TemplateLiteral<'_>) -> Expr {
-    let pieces: Vec<_> = template
+    let pieces = template
         .quasis
         .iter()
         .map(|quasi| piece(scope, quasi, false))
         .collect();
-    // Compose literal module text with its own source positions. Runtime
-    // interpolation still goes through the restricted scalar evaluator.
-    let constants = template
-        .expressions
-        .iter()
-        .map(|hole| {
-            let oxc_ast::ast::Expression::Identifier(id) = hole else {
-                return None;
-            };
-            scope.ctx.tags.module_text(id.span.start).cloned()
-        })
-        .collect::<Option<Vec<_>>>();
-    if let Some(constants) = constants {
-        let mut parts = pieces.into_iter();
-        let first = parts.next();
-        let rest = constants
-            .into_iter()
-            .zip(parts)
-            .flat_map(|(text, tail)| [text, tail]);
-        return crate::embedded::helpers::split::compose(first.into_iter().chain(rest))
-            .map_or(Expr::Opaque, Expr::Lit);
-    }
     let holes = template
         .expressions
         .iter()
@@ -92,4 +70,32 @@ pub(super) fn tagged(scope: &mut Scope<'_, '_>, tagged: &TaggedTemplateExpressio
     } else {
         Expr::Sql(pieces, holes, scope.ctx.tags.parameterizes_all(&tagged.tag))
     }
+}
+
+/// A switch arm must return complete SQL. Keep each module literal's
+/// positions, and never fold these operands into arbitrary concatenations.
+pub(super) fn returned_text(
+    scope: &Scope<'_, '_>,
+    expression: &oxc_ast::ast::Expression<'_>,
+) -> Option<Expr> {
+    use oxc_ast::ast::Expression;
+    let Expression::TemplateLiteral(template) = expression else {
+        return None;
+    };
+    if template.expressions.is_empty() {
+        return None;
+    }
+    let mut pieces = template
+        .quasis
+        .iter()
+        .map(|quasi| piece(scope, quasi, false));
+    let mut parts = vec![pieces.next()?];
+    for (hole, tail) in template.expressions.iter().zip(pieces) {
+        let Expression::Identifier(id) = hole else {
+            return None;
+        };
+        parts.push(scope.ctx.tags.module_text(id.span.start)?.clone());
+        parts.push(tail);
+    }
+    crate::embedded::helpers::split::compose(parts).map(Expr::Lit)
 }

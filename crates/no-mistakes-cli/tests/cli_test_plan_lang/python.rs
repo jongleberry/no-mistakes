@@ -457,6 +457,7 @@ fn python_call_targets_follow_bindings_and_warn_on_computed_names() {
     }
     assert!(paths(&root, DEFAULT, "dependents", "tests/test_other.py").is_empty());
     assert_traced(&root, DEFAULT, "shop/api.py", &["tests/test_api.py"]);
+    assert_traced(&root, DEFAULT, "shop/copied.py", &["tests/test_api.py"]);
     assert_traced(&root, DEFAULT, "shop/wildcard.py", &["tests/test_api.py"]);
     assert_traced(&root, DEFAULT, "shop/factory.py", &["tests/test_api.py"]);
     assert_traced(&root, DEFAULT, "shop/views.py", &["tests/test_api.py"]);

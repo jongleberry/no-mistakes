@@ -39,20 +39,21 @@ impl Reader<'_> {
                 + 1,
             implicit_head: method == "get",
         };
-        // A later import cannot change a decorator that has already run.
         if let Expr::Attribute(attr) = call.func.as_ref() {
-            if let Expr::Name(name) = attr.value.as_ref() {
-                let local = name.id.as_str();
-                let start = self.file.bound.get(local).copied().unwrap_or_default();
-                if start < self.file.stars.len() && self.lookup_binding(local).1 == 0 {
-                    self.file.imported_routes.push((
-                        super::Router {
-                            receiver: receiver.into(),
-                            wildcard: Some((local.into(), self.file.stars[start..].to_vec())),
-                        },
-                        route,
-                    ));
-                    return;
+            if attr.value.is_name_expr() {
+                if let Some((_, paths)) = self.assignment_identity(&attr.value) {
+                    if !paths.is_empty() {
+                        for guards in paths {
+                            self.file.imported_routes.push((
+                                super::Router {
+                                    receiver: receiver.into(),
+                                    guards,
+                                },
+                                route.clone(),
+                            ));
+                        }
+                        return;
+                    }
                 }
             }
         }
@@ -62,10 +63,30 @@ impl Reader<'_> {
             self.file.imported_routes.push((
                 super::Router {
                     receiver: receiver.to_owned(),
-                    wildcard: None,
+                    guards: Vec::new(),
                 },
                 route,
             ));
         }
+    }
+
+    fn assignment_identity(&self, value: &Expr) -> Option<(String, Vec<super::StarGuard>)> {
+        if let Some(identity) = self.qualified(value) {
+            return Some((identity, self.star_guards(value)));
+        }
+        // A wildcard may supply a name with no lexical binding. Preserve
+        // the provider list at the assignment, even if more imports follow.
+        let Expr::Name(name) = value else { return None };
+        let local = name.id.as_str();
+        let start = self.file.bound.get(local).copied().unwrap_or_default();
+        if start >= self.file.stars.len() || self.lookup_binding(local).1 != 0 {
+            return None;
+        }
+        let guard = (
+            local.into(),
+            String::new(),
+            self.file.stars[start..].to_vec(),
+        );
+        Some(("<wildcard>".into(), vec![vec![guard]]))
     }
 }

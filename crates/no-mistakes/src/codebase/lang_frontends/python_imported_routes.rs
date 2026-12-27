@@ -1,6 +1,6 @@
 struct Router {
     receiver: String,
-    wildcard: Option<(String, Vec<String>)>,
+    guards: StarGuard,
 }
 
 fn local_router(receiver: &str) -> bool {
@@ -20,14 +20,27 @@ fn imported_router<'a>(
     router: &'a Router,
 ) -> Option<()> {
     let mut receiver = router.receiver.as_str();
-    if let Some((local, stars)) = &router.wildcard {
-        if let Some((provider, scope)) = star_alias(modules, names, source, local, stars)? {
-            source = provider;
-            receiver = scope.aliases.get(local)?;
-        }
-    }
+    let mut guards = router.guards.as_slice();
     let mut seen = BTreeSet::new();
-    while !local_router(receiver) {
+    'resolve: loop {
+        for (local, _, stars) in guards.iter().rev() {
+            if let Some((provider, scope)) = star_alias(modules, names, source, local, stars)? {
+                if !seen.insert((provider, local.as_str())) {
+                    return None;
+                }
+                source = provider;
+                receiver = scope.aliases.get(local)?;
+                guards = scope
+                    .alias_guards
+                    .get(local)
+                    .and_then(|paths| paths.first())
+                    .map_or(&[], Vec::as_slice);
+                continue 'resolve;
+            }
+        }
+        if local_router(receiver) {
+            return Some(());
+        }
         let (module, object) = receiver.rsplit_once('.')?;
         let provider = imported_file(facts, modules, names, source, module)?;
         if !seen.insert((provider, object)) {
@@ -39,9 +52,13 @@ fn imported_router<'a>(
             star_alias(modules, names, provider, object, scope.stars.get(start..)?)?
                 .unwrap_or((provider, scope));
         receiver = visible.aliases.get(object)?;
+        guards = visible
+            .alias_guards
+            .get(object)
+            .and_then(|paths| paths.first())
+            .map_or(&[], Vec::as_slice);
         source = owner;
     }
-    Some(())
 }
 
 fn link_routes(

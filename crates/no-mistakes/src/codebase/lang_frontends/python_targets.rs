@@ -185,7 +185,8 @@ impl Reader<'_> {
             return Some((targets, "<mapping>".into(), vec![]));
         }
         let Expr::Call(call) = value else {
-            return Some((targets, self.qualified(value)?, self.star_guards(value)));
+            let (identity, guards) = self.assignment_identity(value)?;
+            return Some((targets, identity, guards));
         };
         (self.router_constructor(call) || self.router_factory(call))
             .then(|| (targets, "<router>".into(), vec![]))

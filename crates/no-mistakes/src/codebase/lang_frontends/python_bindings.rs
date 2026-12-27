@@ -83,10 +83,9 @@ impl Names {
         };
         reader.visit_body(&tree.body);
         reader.finish_scope();
-        reader.file.aliases = reader
-            .scopes
-            .pop()
-            .expect("module scope")
+        let module = reader.scopes.pop().expect("module scope");
+        reader.file.alias_guards = module.guards;
+        reader.file.aliases = module
             .modules
             .into_iter()
             .filter_map(|(name, module)| Some((name, module?)))

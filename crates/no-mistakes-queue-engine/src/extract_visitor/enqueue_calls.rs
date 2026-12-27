@@ -14,10 +14,15 @@ impl<'a> QueueVisitor<'a> {
         if !matches!(method, "add" | "addBulk") {
             return;
         }
-        if method == "add" && self.forwards_enqueue(&member.object, &call.arguments) {
-            // Options written here still belong to the implementation.
-            note_self_dedup(self, call, self.facts.producers.len());
-            return;
+        if let Some(factory) = self
+            .current_factory()
+            .filter(|_| method == "add" && self.forwards_enqueue(&member.object, &call.arguments))
+            .map(|factory| factory.name.clone())
+        {
+            self.facts.forwarding.producers.insert(
+                crate::source::line_number(self.source, call.span.start),
+                factory,
+            );
         }
         let binding = if let Expression::Identifier(object) = &member.object {
             self.producer_binding(object.name.as_str(), call.span.start)

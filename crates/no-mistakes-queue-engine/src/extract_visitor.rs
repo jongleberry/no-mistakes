@@ -116,7 +116,6 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
         super::extract_worker_rate_limit::note_assignment(self, expr);
         walk::walk_assignment_expression(self, expr);
     }
-
     fn visit_export_named_declaration(&mut self, decl: &ExportNamedDeclaration<'a>) {
         super::extract_factory::note_export(self, decl);
         walk::walk_export_named_declaration(self, decl);
@@ -175,6 +174,7 @@ impl<'a> Visit<'a> for QueueVisitor<'a> {
     }
 
     fn visit_identifier_reference(&mut self, id: &IdentifierReference<'a>) {
+        self.note_factory_reference(id.name.as_str());
         super::extract_processor::visit_identifier(self, id);
     }
     fn visit_function_body(&mut self, body: &FunctionBody<'a>) {

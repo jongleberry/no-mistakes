@@ -101,6 +101,7 @@ fn factory_implementations_preserve_unresolved_sites() {
     let mut sites = report
         .diagnostics
         .iter()
+        .filter(|note| note.message.starts_with("dynamic or unresolved"))
         .map(|note| (note.file.as_str(), note.line))
         .collect::<Vec<_>>();
     sites.sort_unstable();
@@ -110,6 +111,7 @@ fn factory_implementations_preserve_unresolved_sites() {
             ("src/use.ts", 5),       // Dynamic imported worker call.
             ("src/use.ts", 6),       // Dynamic imported enqueue call.
             ("src/use.ts", 10),      // Private lookalike.
+            ("src/use.ts", 12),      // Named factory call with a different local name.
             ("src/wrappers.ts", 7),  // Shadowed receiver.
             ("src/wrappers.ts", 9),  // Separate nested operation.
             ("src/wrappers.ts", 14), // Different processor.
@@ -117,4 +119,43 @@ fn factory_implementations_preserve_unresolved_sites() {
         ],
         "{report:#?}"
     );
+}
+
+#[test]
+fn factory_implementations_keep_notes_for_unrecorded_calls() {
+    let report = analyze_project(&fixture("factory-unsupported"), None, &[]).unwrap();
+    let mut sites = report
+        .diagnostics
+        .iter()
+        .filter(|note| note.message.starts_with("dynamic or unresolved"))
+        .map(|note| (note.file.as_str(), note.line))
+        .collect::<Vec<_>>();
+    sites.sort_unstable();
+    assert_eq!(
+        sites,
+        [
+            ("src/also.ts", 2),
+            ("src/also.ts", 3),
+            ("src/indirect.ts", 4),
+            ("src/indirect.ts", 7),
+            ("src/local.ts", 3),
+            ("src/local.ts", 6),
+            ("src/mixed.ts", 2),
+            ("src/namespace.ts", 2),
+            ("src/overlap.ts", 2),
+            ("src/renamed.ts", 3),
+            ("src/renamed.ts", 6),
+        ],
+        "{report:#?}"
+    );
+}
+
+#[test]
+fn factory_implementations_preserve_unmatched_abstention() {
+    let report = analyze_project(&fixture("factory-unmatched"), None, &[]).unwrap();
+    assert!(report.check.is_empty(), "{report:#?}");
+    assert_eq!(report.diagnostics.len(), 1, "{report:#?}");
+    assert!(report.diagnostics[0]
+        .message
+        .contains("unmatched-producer was not judged"));
 }

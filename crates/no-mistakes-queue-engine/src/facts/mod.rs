@@ -95,6 +95,7 @@ pub struct LocalCheck {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileData {
+    pub(crate) forwarding: crate::factory_coverage::ForwardingSites,
     pub imports: Vec<ImportBinding>,
     pub namespace_imports: HashMap<String, String>,
     pub enqueue_wrappers: Vec<wrapper::WrapperSite>,

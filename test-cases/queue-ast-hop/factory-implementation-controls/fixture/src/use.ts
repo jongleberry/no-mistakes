@@ -1,5 +1,5 @@
 import { Worker } from "bullmq";
-import { register as start, submit } from "./wrappers";
+import { register as start, submit, run as configured } from "./wrappers";
 
 export function dynamic(queue, job, name, handler) {
   start(handler, name);
@@ -9,3 +9,4 @@ export function dynamic(queue, job, name, handler) {
 function run(name, handler) {
   return new Worker(name, handler);
 }
+configured(name, handler);

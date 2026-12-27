@@ -11,6 +11,7 @@ use oxc_ast::ast::{
 type Pair = (u32, u32);
 
 pub(crate) struct Forwarding {
+    pub(crate) name: String,
     worker: Option<Pair>,
     enqueue: Option<Pair>,
 }
@@ -36,7 +37,14 @@ pub(crate) fn implementations(
             .and_then(|role| role.positional())
             .and_then(|(queue, job, _)| pair(params, queue, job));
         if worker.is_some() || enqueue.is_some() {
-            factories.insert(start, Forwarding { worker, enqueue });
+            factories.insert(
+                start,
+                Forwarding {
+                    name: name.to_owned(),
+                    worker,
+                    enqueue,
+                },
+            );
         }
     };
     for statement in &program.body {
@@ -88,6 +96,21 @@ fn pair(params: &FormalParameters<'_>, first: usize, second: usize) -> Option<Pa
 }
 
 impl QueueVisitor<'_> {
+    // Any other use can be a call through a local alias or a callback.
+    pub(super) fn note_factory_reference(&mut self, name: &str) {
+        if self.enqueue_factories.contains_key(name)
+            || self.worker_factories.contains_key(name)
+            || self.forwarding.values().any(|factory| factory.name == name)
+        {
+            self.facts
+                .forwarding
+                .uses
+                .entry(name.to_owned())
+                .or_default()
+                .references += 1;
+        }
+    }
+
     pub(super) fn forwards_worker(&self, args: &[Argument<'_>]) -> bool {
         self.current_factory()
             .and_then(|factory| factory.worker)
@@ -106,7 +129,7 @@ impl QueueVisitor<'_> {
             })
     }
 
-    fn current_factory(&self) -> Option<&Forwarding> {
+    pub(super) fn current_factory(&self) -> Option<&Forwarding> {
         self.forwarding.get(self.function_stack.last()?)
     }
 

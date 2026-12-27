@@ -1,0 +1,152 @@
+//! Suppress only presentation of a forwarding site with a recorded consumer.
+//! The unresolved worker remains evidence for unmatched-producer abstentions.
+use crate::extract::FileFacts;
+use crate::{InternalProducer, InternalWorker, PathRemapper};
+use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
+use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct ForwardingSites {
+    pub(crate) producers: HashMap<usize, String>,
+    pub(crate) workers: HashMap<usize, String>,
+    pub(crate) uses: HashMap<String, Uses>,
+}
+
+#[derive(Clone, Debug, Default)]
+pub(crate) struct Uses {
+    pub(crate) calls: usize,
+    pub(crate) references: usize,
+}
+
+pub(crate) type Files = HashMap<PathBuf, FileFacts>;
+
+pub(crate) fn visible_worker(facts: &Files, worker: &InternalWorker) -> bool {
+    worker.queue.is_some()
+        || !facts
+            .get(&worker.site.file)
+            .is_some_and(|file| file.forwarding.workers.contains_key(&worker.site.line))
+}
+
+pub(crate) fn visible_producer(facts: &Files, producer: &InternalProducer) -> bool {
+    producer.queue.is_some()
+        || !facts
+            .get(&producer.site.file)
+            .is_some_and(|file| file.forwarding.producers.contains_key(&producer.site.line))
+}
+
+pub(crate) fn resolve<R: ImportResolverFacade>(
+    facts: &mut Files,
+    resolver: &R,
+    remapper: &dyn PathRemapper,
+) {
+    let mut candidates = HashSet::new();
+    for file in facts.values() {
+        let sites = &file.forwarding;
+        candidates.extend(
+            sites
+                .workers
+                .values()
+                .chain(sites.producers.values())
+                .cloned(),
+        );
+    }
+    if candidates.is_empty() {
+        return;
+    }
+    let mut covered = HashMap::<PathBuf, HashSet<String>>::new();
+    let mut blocked = HashSet::new();
+    let mut uncertain = HashMap::<PathBuf, HashSet<String>>::new();
+    for (path, file) in facts.iter() {
+        let target = |source: &str| {
+            resolver
+                .resolve(source, path)
+                .and_then(|p| remapper.remap(&p))
+        };
+        // A namespace or barrel can expose another spelling that the
+        // configured named-import matcher does not follow.
+        for source in file.namespace_imports.values().chain(&file.star_exports) {
+            blocked.extend(target(source));
+        }
+        for (source, imported) in file.export_from.values() {
+            if candidates.contains(imported) {
+                if let Some(owner) = target(source) {
+                    uncertain.entry(owner).or_default().insert(imported.clone());
+                }
+            }
+        }
+        for import in &file.imports {
+            if !candidates.contains(&import.imported) {
+                continue;
+            }
+            if let Some(owner) = target(&import.source) {
+                if file
+                    .forwarding
+                    .uses
+                    .get(&import.local)
+                    .is_some_and(|usage| usage.calls > 0 && usage.calls == usage.references)
+                    && !reexported(file, &import.local)
+                {
+                    covered
+                        .entry(owner)
+                        .or_default()
+                        .insert(import.imported.clone());
+                } else {
+                    uncertain
+                        .entry(owner)
+                        .or_default()
+                        .insert(import.imported.clone());
+                }
+            }
+        }
+    }
+    for (path, file) in facts {
+        if file.forwarding.workers.is_empty() && file.forwarding.producers.is_empty() {
+            continue;
+        }
+        let mut sites = std::mem::take(&mut file.forwarding);
+        let proven = |name: &str| {
+            !blocked.contains(path)
+                && !sites.uses.contains_key(name)
+                && !uncertain.get(path).is_some_and(|set| set.contains(name))
+                && !reexported(file, name)
+                && covered.get(path).is_some_and(|set| set.contains(name))
+        };
+        retain_unique(
+            &mut sites.workers,
+            file.workers.iter().map(|w| w.line),
+            proven,
+        );
+        retain_unique(
+            &mut sites.producers,
+            file.producers.iter().map(|p| p.line),
+            proven,
+        );
+        file.forwarding = sites;
+    }
+}
+
+fn reexported(file: &FileFacts, name: &str) -> bool {
+    file.reexports.iter().any(|(_, local)| local == name)
+        || file
+            .exported_initializers
+            .values()
+            .any(|local| local == name)
+        || file.default_export_alias.as_deref() == Some(name)
+}
+
+// The diagnostic key is a file, line and role. A second operation on that
+// same line must not lose its warning along with the forwarding expression.
+fn retain_unique(
+    sites: &mut HashMap<usize, String>,
+    lines: impl Iterator<Item = usize>,
+    proven: impl Fn(&str) -> bool,
+) {
+    let mut seen = HashSet::new();
+    for line in lines {
+        if !seen.insert(line) {
+            sites.remove(&line);
+        }
+    }
+    sites.retain(|_, name| proven(name));
+}

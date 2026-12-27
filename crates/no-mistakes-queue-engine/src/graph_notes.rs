@@ -21,6 +21,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 facts
                     .unresolved_processor_paths
                     .iter()
+                    .filter(|line| !facts.forwarding.workers.contains_key(line))
                     .map(|line| Diagnostic {
                         kind: DiagnosticKind::ProcessorWarning,
                         severity: Severity::Warning,
@@ -72,6 +73,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
         producers
             .iter()
             .filter(|p| crate::file_scope::producer_in_scope(root, p, test_scope))
+            .filter(|p| crate::factory_coverage::visible_producer(facts, p))
             .filter_map(|p| unresolved_producer(root, p)),
     );
     for worker in workers
@@ -87,7 +89,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
                 message: message.to_string(),
             });
         };
-        if worker.queue.is_none() {
+        if worker.queue.is_none() && crate::factory_coverage::visible_worker(facts, worker) {
             warn(
                 DiagnosticKind::AnalysisNote,
                 "dynamic or unresolved queue worker",

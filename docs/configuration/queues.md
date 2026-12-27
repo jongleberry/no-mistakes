@@ -30,10 +30,14 @@ queues before the rest of its code is ready.
 ## Queue factory calls
 
 A queue wrapper can serve many jobs. When a configured worker or positional
-enqueue factory forwards its parameters directly, the imported calls identify
-the jobs and queues. Reporting the generic parameters as unresolved would add
-a warning even when every call is known. A call with a dynamic name still
-gets a warning at the call site.
+enqueue factory forwards its parameters unchanged, direct calls through named
+imports supply the queue and job. A dynamic call still gets a warning at the
+call site. The generic parameters no longer produce a second warning when the
+analyzer can account for all uses this way.
+
+If the wrapper is also called in its own file, exposed through a barrel or used
+through a namespace, the implementation can still warn. An unresolved worker
+that might handle a job still prevents an `unmatched-producer` finding.
 
 ## Defaults set by a queue factory
 

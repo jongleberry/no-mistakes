@@ -15,12 +15,20 @@ type Name = (Option<String>, Option<String>);
 
 impl<'a> QueueVisitor<'a> {
     pub(super) fn note_constructed_worker(&mut self, new_expr: &NewExpression<'a>) {
-        if !self.is_worker_constructor(&new_expr.callee)
-            || self.forwards_worker(&new_expr.arguments)
-        {
+        if !self.is_worker_constructor(&new_expr.callee) {
             return;
         }
         let start = new_expr.span.start;
+        if let Some(factory) = self
+            .current_factory()
+            .filter(|_| self.forwards_worker(&new_expr.arguments))
+            .map(|factory| factory.name.clone())
+        {
+            self.facts
+                .forwarding
+                .workers
+                .insert(line_number(self.source, start), factory);
+        }
         self.note_worker(&new_expr.callee, &new_expr.arguments, start, false);
     }
 

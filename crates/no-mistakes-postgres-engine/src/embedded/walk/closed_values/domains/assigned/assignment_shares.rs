@@ -45,7 +45,17 @@ impl Assigned {
                 &mut |name| self.note_share(name, source.name.as_str()),
             );
         }
-        note_target_literal_shares(self, &assign.left, unwrap_ts_wrappers(&assign.right));
+        if !note_target_literal_shares(self, &assign.left, unwrap_ts_wrappers(&assign.right))
+            && !matches!(unwrap_ts_wrappers(&assign.right), Expression::Identifier(_))
+        {
+            // Whatever else the right side evaluates to — a member
+            // selection, a call — every name the target rebinds may hold
+            // what its shared sources hold, exactly as the declaration
+            // form's fallback answers.
+            let mut shared = Vec::new();
+            collect_shared(&assign.right, &mut shared);
+            share_target_names(self, &assign.left, &shared);
+        }
         super::target_defaults::note_target_defaulted_shares(self, &assign.left);
     }
 }
@@ -62,7 +72,7 @@ fn note_target_literal_shares(
     scan: &mut Assigned,
     target: &AssignmentTarget<'_>,
     right: &Expression<'_>,
-) {
+) -> bool {
     match (target, right) {
         (
             AssignmentTarget::ObjectAssignmentTarget(pattern),
@@ -73,7 +83,20 @@ fn note_target_literal_shares(
         (AssignmentTarget::ArrayAssignmentTarget(pattern), Expression::ArrayExpression(array)) => {
             note_array_target_shares(scan, pattern, array);
         }
-        _ => {}
+        _ => return false,
+    }
+    true
+}
+
+/// The target a position writes, through any default layer.
+fn target_through_default<'t>(
+    target: &'t AssignmentTargetMaybeDefault<'t>,
+) -> Option<&'t AssignmentTarget<'t>> {
+    match target {
+        AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) => {
+            Some(&default.binding)
+        }
+        _ => target.as_assignment_target(),
     }
 }
 
@@ -118,6 +141,11 @@ fn note_object_target_shares(
             for source in shared {
                 scan.note_share(local, &source);
             }
+        } else if let Some(binding) = binding.and_then(target_through_default) {
+            // A nested target rebinds names deep inside it: every one may
+            // hold what its position supplies, exactly as the declaration
+            // form answers.
+            share_target_names(scan, binding, &shared);
         }
     }
     // A rest target collects the remaining keys exactly as the declaration
@@ -156,11 +184,13 @@ fn note_array_target_shares(
         let Some(element) = element.as_assignment_target_maybe_default() else {
             continue;
         };
-        let Some(local) = target_identifier(element) else {
-            continue;
-        };
-        for source in super::array_shares::positional_sources(array, index) {
-            scan.note_share(local, &source);
+        let shared = super::array_shares::positional_sources(array, index);
+        if let Some(local) = target_identifier(element) {
+            for source in shared {
+                scan.note_share(local, &source);
+            }
+        } else if let Some(target) = target_through_default(element) {
+            share_target_names(scan, target, &shared);
         }
     }
     let Some(rest) = &pattern.rest else { return };

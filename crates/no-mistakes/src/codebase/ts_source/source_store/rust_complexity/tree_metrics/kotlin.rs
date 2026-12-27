@@ -8,11 +8,17 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     };
     match node.kind() {
         "class_declaration" | "object_declaration" | "companion_object" => Event::Enter(name()),
-        "function_declaration" if has_child(node, "function_body") => Event::Callable(name()),
+        "function_declaration" if child(node, "function_body").is_some() => Event::Callable(name()),
         "secondary_constructor" => Event::Callable("constructor".into()),
         "anonymous_initializer" => Event::Callable("init".into()),
-        "getter" | "setter" if has_child(node, "function_body") => {
-            Event::Callable(node.kind().into())
+        "getter" | "setter" if child(node, "function_body").is_some() => {
+            let property = node
+                .parent()
+                .and_then(|parent| child(parent, "variable_declaration"))
+                .and_then(|variable| child(variable, "identifier"))
+                .map(|name| &source[name.byte_range()])
+                .unwrap_or("<property>");
+            Event::Callable(format!("{property}::{}", node.kind()))
         }
         "anonymous_function" | "lambda_literal" => Event::Callable("<closure>".into()),
         // Only non-else entries carry a condition. Count one branch per result.
@@ -23,10 +29,26 @@ pub(super) fn event(node: Node<'_>, source: &str) -> Event {
     }
 }
 
-fn has_child(node: Node<'_>, kind: &str) -> bool {
+fn child<'a>(node: Node<'a>, kind: &str) -> Option<Node<'a>> {
     let mut cursor = node.walk();
     let found = node
         .named_children(&mut cursor)
-        .any(|child| child.kind() == kind);
+        .find(|child| child.kind() == kind);
     found
+}
+
+/// The pinned grammar inserts a hidden separator after a final member on
+/// the same line as the closing brace. It appears in the tree's S-expression
+/// but not in children(). Require each missing token to end its class body.
+pub(super) fn only_missing_final_separator(root: Node<'_>) -> bool {
+    let tree = root.to_sexp();
+    if tree.contains("(ERROR") {
+        return false;
+    }
+    let Some((_, missing)) = tree.split_once("(MISSING ") else {
+        return false;
+    };
+    missing
+        .split("(MISSING ")
+        .all(|token| token.starts_with("_class_member_semi))"))
 }

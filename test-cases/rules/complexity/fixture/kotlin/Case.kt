@@ -26,6 +26,8 @@ class Price(val size: Int) {
     }
     val premium: Int
         get() = if (size > 5) 10 else 0
+    val surcharge: Int
+        get() = if (size > 5) 10 else 0
     companion object {
         fun small(value: Int) = value == 0 || value == 1
     }

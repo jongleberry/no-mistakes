@@ -53,6 +53,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [
         {
+          "file": "Broken.kt",
+          "line": 1,
+          "message": "cannot verify complexity: failed to parse source: syntax error; repair source syntax so this check can verify the file",
+          "rule": "complexity",
+          "sourceLine": "class Broken { fun fee(flag: Boolean) = }",
+          "target": "unanalyzable"
+        },
+        {
           "file": "Case.kt",
           "line": 15,
           "message": "function `Case::price::<closure>` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
@@ -78,15 +86,15 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Case.kt",
-          "line": 28,
-          "message": "function `Price::getter` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "line": 30,
+          "message": "function `Price::surcharge::getter` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "get() = if (size > 5) 10 else 0",
-          "target": "Price::getter"
+          "target": "Price::surcharge::getter"
         },
         {
           "file": "Case.kt",
-          "line": 30,
+          "line": 32,
           "message": "function `Price::Companion::small` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "fun small(value: Int) = value == 0 || value == 1",
@@ -94,7 +102,7 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": "Case.kt",
-          "line": 35,
+          "line": 37,
           "message": "function `Flag::constructor` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
           "rule": "complexity",
           "sourceLine": "constructor(flag: Boolean) : this(if (flag) 1 else 0)",
@@ -107,6 +115,14 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "rule": "complexity",
           "sourceLine": "fun price(items: List<Int?>): Int {",
           "target": "Case::price"
+        },
+        {
+          "file": "Compact.kt",
+          "line": 1,
+          "message": "function `Compact::fee` has cyclomatic complexity 2 which exceeds threshold 1; split into smaller helpers or simplify branching",
+          "rule": "complexity",
+          "sourceLine": "class Compact { fun fee(flag: Boolean) = if (flag) 1 else 0 }",
+          "target": "Compact::fee"
         }
       ],
       "warnings": []

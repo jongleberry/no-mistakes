@@ -27,7 +27,12 @@ pub(super) fn collect(
     if generated(root, source) {
         return Ok(native::Projections::default());
     }
-    if root.has_error() {
+    if root.has_error()
+        && !(matches!(
+            path.extension().and_then(|ext| ext.to_str()),
+            Some("kt" | "kts")
+        ) && kotlin::only_missing_final_separator(root))
+    {
         return Err("failed to parse source: syntax error".into());
     }
     let event = match path.extension().and_then(|ext| ext.to_str()) {

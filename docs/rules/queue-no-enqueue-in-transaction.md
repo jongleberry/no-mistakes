@@ -5,9 +5,17 @@ while a scoped transaction handle is live.
 In Go, a direct Asynq `Enqueue` or `EnqueueContext` call inside a configured inline callback can race
 the commit even when the task name is dynamic. Constructing the task there and submitting after commit is safe
 from that race.
-In Python, a direct Celery `.delay`, `.apply_async`, or `send_task` call inside a configured
-`beginTransactions` `with` block or decorated function can race the commit. Creating a signature
-with `.s(...)`, deferring via a lambda callback, or submitting after the block exits stays clean.
+In Python, a Celery `.delay`, `.apply_async`, or `send_task` call inside a configured
+transaction can race the commit. A synchronous helper that calls `send_receipt.delay(order)`
+has the same risk as a direct call. Inside a task with `bind=True`, retrying the
+task also publishes a message. The rule recognizes the task through its first
+positional parameter and resolves relative imports such as `from .tasks import send_receipt`.
+For a file in `src/shop`, set `tests.python.packages` to include `src` so
+`.tasks` resolves to `shop.tasks`.
+Publishing through a helper parameter follows the `unanalyzable` policy.
+The same policy applies when nested helper analysis reaches its per-file limit.
+Creating a signature with `.s(...)`, passing a deferred callback to
+`transaction.on_commit`, or submitting after the block exits stays clean.
 Receivers rebound unconditionally before a call drop their task binding; receivers rebound on only
 some control-flow branches stay reported as `unanalyzable`.
 For a built-in call such as `this.items().slice(1)`, the receiver is local
@@ -194,8 +202,14 @@ by default, or `advise` / `ignore`):
 
 - Unresolved or ambiguous transaction or publish targets (including unresolved
   imports, dynamic callees, dynamic receivers, publisher-module factory returns,
-  nullish/alternative call targets, wildcard re-exports that reach a configured
-  module or a cycle, and unresolvable or cyclic local re-exports).
+  nullish/alternative call targets, and unresolvable or cyclic local re-exports).
+- Outside a transaction, an `export *` chain that reaches a configured
+  transaction module, a missing local file or a cycle can leave the transaction
+  target unresolved. A different relative path, TypeScript alias or workspace
+  package name can still identify the same transaction file. A named wrapper
+  around an unrelated local star export stays clean.
+  External packages and Node builtins follow the same rule as direct imports.
+  Conflicting local exports alone do not imply a transaction.
 - Unprovable, spread, or generator callbacks passed to built-in methods inside
   a transaction callback.
 - Callbacks selected by a dynamic member key, such as `callbacks[key]` passed

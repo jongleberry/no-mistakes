@@ -148,3 +148,108 @@ fn python_targets_have_no_command_for_a_file_without_tests() {
         assert_eq!(stdout(&targets(test, "commands")), format!("pytest {test}\n"));
     }
 }
+
+#[test]
+fn python_case_helpers_and_inherited_methods() {
+    let root = fixture("python-9975");
+    super::assert_traced(&root, DEFAULT, "shop/pricing.py", &["tests/test_a.py"]);
+    super::assert_traced(&root, DEFAULT, "tests/shared.py", &[
+        "tests/child_assign.py", "tests/children.py", "tests/mixed.py", "tests/shared.py", "tests/test_imported.py",
+    ]);
+    for file in ["tests/child_context.py", "tests/child_loop.py", "tests/child_branch.py", "tests/child_assign.py", "tests/child_package.py", "tests/child_rebound.py", "tests/child_mutated.py", "tests/child_hooks.py", "tests/child_overlap.py", "tests/child_external.py", "tests/assigned.py", "tests/annotated.py", "tests/test_generated.py", "tests/test_imported.py", "tests/test_populated.py"] {
+        let commands = super::query(&root, DEFAULT, &[
+            "tests", "targets", "python", file, "--format", "commands",
+        ]);
+        assert_eq!(commands, format!("pytest {file}\n"));
+    }
+    for file in ["tests/base.py", "tests/test_setup.py", "tests/test_setup_chain.py", "tests/fakes.py", "tests/empty.py", "tests/empty_absolute.py", "tests/regular.py", "tests/qualified.py"] {
+        let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+            "tests", "targets", "python", file, "--format", "json",
+        ])).unwrap();
+        assert_eq!(report["tests"], json!([]));
+        assert_eq!(report["warnings"][0]["type"], "unmatched-test");
+    }
+}
+
+#[test]
+fn python_inheritance_skips_only_proven_empty_chains() {
+    let root = fixture("python-inheritance");
+    let commands = super::query(&root, DEFAULT, &[
+        "tests", "plan", "python",
+        "--changed-file", "tests/test_local_empty.py",
+        "--changed-file", "tests/child_outer.py",
+        "--format", "commands",
+    ]);
+    assert_eq!(commands, concat!(
+        "pytest tests/child_outer.py\n",
+        "pytest tests/test_local_generated.py\n",
+        "pytest tests/test_local_method.py\n",
+        "pytest tests/test_local_mutated.py\n",
+        "pytest tests/test_local_rebound.py\n",
+        "pytest tests/test_local_run.py\n",
+    ));
+}
+
+#[test]
+fn python_inheritance_preserves_unnamed_setup_helpers() {
+    let root = fixture("python-setup-chains");
+    let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
+        "tests", "targets", "python",
+        "tests/base.py", "tests/setup.py", "tests/classmethod_setup.py", "tests/utilities.py",
+        "tests/named_child.py", "--format", "json",
+    ])).unwrap();
+    assert_eq!(report["tests"].as_array().unwrap().len(), 1, "{report}");
+    assert_eq!(report["tests"][0]["testFile"], "tests/named_child.py");
+}
+
+#[test]
+fn python_inheritance_traces_changes_through_outer_package_aliases() {
+    let root = fixture("python-outer-alias");
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "pkg/alternate/inner.py",
+        &["tests/child_from.py", "tests/child_import.py"],
+    );
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "deeper/alternate/inner/deep.py",
+        &["tests/child_deep.py"],
+    );
+}
+
+#[test]
+fn python_inheritance_excludes_empty_children_even_during_fallback() {
+    let root = fixture("python-outer-alias");
+    for changed in ["ordinary/sub/inner.py", "unrelated/sub/inner.py"] {
+        let report = plan(&root, DEFAULT, changed, &[]);
+        assert_eq!(report["fallback_triggered"], true, "{changed}: {report}");
+        assert_eq!(report["warnings"], json!([]), "{changed}: {report}");
+        assert_eq!(
+            selected(&report),
+            ["tests/child_deep.py", "tests/child_from.py", "tests/child_import.py"],
+            "{changed}"
+        );
+    }
+}
+
+#[test]
+fn python_inheritance_checks_the_package_named_by_relative_imports() {
+    let root = fixture("python-relative-alias");
+    super::assert_traced(
+        &root,
+        DEFAULT,
+        "tests/outer/alternate/inner.py",
+        &[
+            "tests/outer/alternate/inner.py",
+            "tests/outer/child.py",
+            "tests/outer/nested/child.py",
+        ],
+    );
+
+    // Re-exporting the same submodule leaves its empty base provably empty.
+    let report = plan(&root, DEFAULT, "tests/clean/sub/inner.py", &[]);
+    assert_eq!(report["warnings"], json!([]), "{report}");
+    assert!(!selected(&report).contains(&"tests/clean/child.py"), "{report}");
+}

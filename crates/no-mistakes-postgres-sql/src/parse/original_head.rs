@@ -3,7 +3,7 @@ use super::distinct_group::HeadSourceMap;
 use super::LocatedStatement;
 use sqlparser::tokenizer::{Location, Span, Token, TokenWithSpan};
 mod lines;
-use lines::SourceLines;
+pub(super) use lines::SourceLines;
 
 pub(super) struct OriginalHeads(Vec<HeadToken>);
 

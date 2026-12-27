@@ -122,25 +122,10 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
+                    || !routes.commonjs_mounts.is_empty()
+                    || routes.commonjs_export.is_some()
                 {
-                    // A route filter selects registrations, not the evidence for
-                    // their first arguments or the parents of mounted apps.
-                    facts.insert(
-                        path.clone(),
-                        FileFacts {
-                            evidence_only: true,
-                            route_bindings: routes.route_bindings.clone(),
-                            route_mounts: routes.route_mounts.clone(),
-                            hono_exports: routes.hono_exports.clone(),
-                            reexports: routes.reexports.clone(),
-                            imports: routes.imports.clone(),
-                            exports: routes.exports.clone(),
-                            bindings: routes.bindings.clone(),
-                            mounts: routes.mounts.clone(),
-                            hono_mount_lines: routes.hono_mount_lines.clone(),
-                            ..FileFacts::default()
-                        },
-                    );
+                    facts.insert(path.clone(), super::model::mount_evidence(routes));
                 }
             }
         }
@@ -195,3 +180,6 @@ pub(super) fn build_filter(filters: &[String]) -> anyhow::Result<Option<GlobSet>
 #[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
 #[path = "graph_tests.rs"]
 mod graph_tests;
+
+#[cfg(all(test, any(nm_shard_all, nm_shard_0)))]
+mod tests;

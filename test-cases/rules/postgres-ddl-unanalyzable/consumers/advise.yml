@@ -1,0 +1,17 @@
+unanalyzable: advise
+rules:
+  - rule: postgres-no-offset
+    scope: repository
+    options: { sqlInclude: [consumers.sql], importSpecifier: '@example/db' }
+  - rule: postgres-no-duplicate-keyed-lookups
+    scope: repository
+    options: { schemaCatalogPath: schema.json, sqlInclude: [consumers.sql], importSpecifier: '@example/db' }
+  - rule: postgres-conflict-ordering
+    scope: repository
+    options: { schemaCatalogPath: schema.json, sqlInclude: [consumers.sql], importSpecifier: '@example/db' }
+  - rule: postgres-lock-reason
+    scope: repository
+    options: { sqlInclude: [consumers.sql], importSpecifier: '@example/db' }
+  - rule: postgres-lock-inventory
+    scope: repository
+    options: { baselineFile: baseline.json, sqlInclude: [consumers.sql], importSpecifier: '@example/db' }

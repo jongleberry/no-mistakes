@@ -14,7 +14,7 @@ pub(crate) struct CorrespondenceFacts {
 
 impl CorrespondenceFacts {
     pub(super) fn collect(facts: &CollectedLangFacts, sources: &SourceStore) -> Self {
-        let files: Vec<_> = [&facts.php, &facts.java, &facts.kotlin]
+        let files: Vec<_> = [&facts.java, &facts.kotlin]
             .into_iter()
             .flat_map(|facts| facts.files.keys())
             .collect();
@@ -22,14 +22,13 @@ impl CorrespondenceFacts {
             .par_iter()
             .filter_map(|path| {
                 let extension = path.extension()?.to_str()?;
-                if !matches!(extension, "php" | "java" | "kt") {
+                if !matches!(extension, "java" | "kt") {
                     return None;
                 }
                 let source = reread_source(sources, path)?;
                 #[cfg(any(test, feature = "test-support"))]
                 crate::ast::record_parse_path(path);
                 let subject = match extension {
-                    "php" => super::correspondence_symbols::php(&source),
                     "java" => super::correspondence_symbols::java(&source),
                     _ => None,
                 };
@@ -40,7 +39,7 @@ impl CorrespondenceFacts {
             })
             .collect();
         // Go names come from the tree the fact pass already parsed.
-        let mut result = Self::default();
+        let mut result = Self::php_only(facts);
         for (path, file) in &facts.go.files {
             if let Some(names) = file.go_names.as_deref() {
                 result.subjects.insert(path.clone(), names.clone());
@@ -52,6 +51,16 @@ impl CorrespondenceFacts {
             }
             if let Some(kotlin) = kotlin {
                 result.kotlin.insert(path, kotlin);
+            }
+        }
+        result
+    }
+
+    pub(super) fn php_only(facts: &CollectedLangFacts) -> Self {
+        let mut result = Self::default();
+        for (path, file) in &facts.php.files {
+            if let Some(names) = file.php_names.as_deref() {
+                result.subjects.insert(path.clone(), names.clone());
             }
         }
         result.link_phpunit_mocks(facts);

@@ -1,4 +1,4 @@
-use super::regions::{display_name, split_separator, Scan};
+use super::regions::{display_name, split_separator, LoopCall, Origin, Scan, Target};
 use super::{Ctx, Sink};
 use no_mistakes_rule_kernel::finding::RuleFinding;
 use std::collections::HashMap;
@@ -19,17 +19,16 @@ pub fn project(file: &str, text: Option<&str>, extension: &str, ctx: &Ctx<'_>) -
     project_scan(file, &scan, ctx)
 }
 
-fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
+pub(super) fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     let functions = index_functions(scan);
     let mut findings = Vec::new();
     for call in &scan.loops {
         let Some(outcome) = classify_loop(
-            &call.callee,
-            &call.function,
+            call,
             &functions,
             &scan.shadows,
-            call.shadowed,
-            !call.awaited && scan.async_functions.contains(&call.callee),
+            scan.generators.contains(&call.callee)
+                || (!call.awaited && scan.async_functions.contains(&call.callee)),
             ctx.sinks,
         ) else {
             continue;
@@ -61,7 +60,7 @@ fn project_scan(file: &str, scan: &Scan, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     findings
 }
 
-fn unreadable(file: &str, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
+pub(super) fn unreadable(file: &str, ctx: &Ctx<'_>) -> Vec<RuleFinding> {
     if suppressed_file(ctx, file) {
         return Vec::new();
     }
@@ -74,22 +73,29 @@ enum Outcome {
 }
 
 fn classify_loop(
-    callee: &str,
-    function: &str,
-    functions: &HashMap<String, Result<Vec<String>, ()>>,
+    call: &LoopCall,
+    functions: &HashMap<String, Result<Vec<Target>, ()>>,
     shadows: &[(String, Vec<String>)],
-    shadow: bool,
     deferred: bool,
     sinks: &[Sink],
 ) -> Option<Outcome> {
-    match kind_of(callee, sinks) {
+    let function = &call.function;
+    let callee = &call.callee;
+    let target = call.resolved.as_ref();
+    match kind_of(
+        target.map_or(callee.as_str(), |t| &t.name),
+        target.map_or(Origin::Named, |t| t.origin),
+        sinks,
+    ) {
         Kind::Sink { kind, export } => Some(Outcome::Proven {
             kind: kind.to_string(),
             path: format!("{} → {export}", display_name(function)),
         }),
         Kind::Clean => None,
         Kind::Receiver => Some(Outcome::Unproven),
-        Kind::Bare if shadow || shadowed(shadows, function, callee) => Some(Outcome::Unproven),
+        Kind::Bare if call.shadowed || shadowed(shadows, function, callee) => {
+            Some(Outcome::Unproven)
+        }
         Kind::Bare => match visible_function(functions, function, callee) {
             Some(Ok(calls)) => match function_reach(calls, sinks) {
                 Reach::Sink { .. } if deferred => Some(Outcome::Unproven),
@@ -106,10 +112,10 @@ fn classify_loop(
 }
 
 fn visible_function<'a>(
-    functions: &'a HashMap<String, Result<Vec<String>, ()>>,
+    functions: &'a HashMap<String, Result<Vec<Target>, ()>>,
     caller: &str,
     reused_workflow: &str,
-) -> Option<&'a Result<Vec<String>, ()>> {
+) -> Option<&'a Result<Vec<Target>, ()>> {
     if let Some((_, scope)) = caller.split_once("\0scope:") {
         return functions.get(&format!("{reused_workflow}\0scope:{scope}"));
     }
@@ -132,7 +138,7 @@ enum Kind<'a> {
     Receiver,
 }
 
-fn kind_of<'a>(callee: &'a str, sinks: &'a [Sink]) -> Kind<'a> {
+fn kind_of<'a>(callee: &str, origin: Origin, sinks: &'a [Sink]) -> Kind<'a> {
     if split_separator(callee).is_none() {
         return Kind::Bare;
     }
@@ -151,9 +157,10 @@ fn kind_of<'a>(callee: &'a str, sinks: &'a [Sink]) -> Kind<'a> {
                 export: &sink.export,
             };
         }
-        same_module = true;
+        // A named import from db.helpers is not an export of db.
+        same_module |= origin != Origin::Imported || !rest.contains('.');
     }
-    if same_module {
+    if same_module || origin == Origin::StandardLibrary {
         Kind::Clean
     } else {
         Kind::Receiver
@@ -166,10 +173,10 @@ enum Reach {
     Unproven,
 }
 
-fn function_reach(calls: &[String], sinks: &[Sink]) -> Reach {
+fn function_reach(calls: &[Target], sinks: &[Sink]) -> Reach {
     let mut unproven = false;
     for callee in calls {
-        match kind_of(callee, sinks) {
+        match kind_of(&callee.name, callee.origin, sinks) {
             Kind::Sink { kind, export } => {
                 return Reach::Sink {
                     kind: kind.to_string(),

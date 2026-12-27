@@ -68,7 +68,7 @@ mod source_lines;
 mod source_positions;
 pub(crate) use source_lines::decoded_lines;
 pub use source_positions::EmbeddedSqlSourcePosition;
-mod tags;
+pub(crate) mod tags;
 #[doc(hidden)]
 pub use tags::is_string_raw_tag_spelling;
 mod text;

@@ -50,15 +50,15 @@ pub(in crate::tests::configured_plan) fn dotnet_dependency_seed_candidates(
                     test_file: relative_path(root, &test),
                     confidence: path_confidence(&edges),
                     targets: Vec::new(),
-                    reasons: vec![ImpactReason {
-                        changed_file: relative_path(root, &artifact.path),
+                    reasons: vec![ImpactReason::new(
+                        relative_path(root, &artifact.path),
                         path,
-                        via: edges
+                        edges
                             .iter()
                             .map(|edge| impact_reason_label(*edge).to_string())
                             .collect(),
-                        via_details: via_details_from_edges(&edges),
-                    }],
+                        via_details_from_edges(&edges),
+                    )],
                 });
             }
         }

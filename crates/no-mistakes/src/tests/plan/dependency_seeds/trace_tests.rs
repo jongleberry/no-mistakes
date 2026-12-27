@@ -25,54 +25,61 @@ fn trace_lockfile_seed_handles_direct_test_start_confidence_upgrade_and_dedup() 
         &[],
         &WorkspaceMap::default(),
     );
-    let mut selected_map = HashMap::new();
-    let mut seeded_any_test = false;
-
-    trace_lockfile_seed(
+    let mut reasons = PackageReasons::default();
+    let mut selected_map = trace_lockfile_seed(
+        &mut reasons,
         LockfileSeedContext {
             graph: &graph,
             test_filter: &test_filter,
             root: &root,
             lockfile_rel: "package.json",
         },
-        LockfileSeedState {
-            selected_map: &mut selected_map,
-            seeded_any_test: &mut seeded_any_test,
-        },
         &starts[0],
     );
 
-    assert!(seeded_any_test);
     assert_eq!(selected_map[&test_file].confidence, Confidence::High);
 
     selected_map.clear();
     insert_lockfile_candidate(
+        &mut reasons,
         &root,
         &test_file,
         "package.json",
-        vec!["dep-a".into(), "package.json".into()],
+        vec!["dep-a".to_owned().into(), "package.json".to_owned().into()],
         vec![EdgeKind::PackageDependency],
         &mut selected_map,
     );
     assert_eq!(selected_map[&test_file].confidence, Confidence::Low);
 
     insert_lockfile_candidate(
+        &mut reasons,
         &root,
         &test_file,
         "package.json",
-        vec!["dep-a".into(), "app/src/index.test.ts".into()],
+        vec![
+            "dep-a".to_owned().into(),
+            "app/src/index.test.ts".to_owned().into(),
+        ],
         vec![EdgeKind::Import],
         &mut selected_map,
     );
     assert_eq!(selected_map[&test_file].confidence, Confidence::High);
 
     insert_lockfile_candidate(
+        &mut reasons,
         &root,
         &test_file,
         "package.json",
-        vec!["dep-a".into(), "app/src/index.test.ts".into()],
+        vec![
+            "dep-a".to_owned().into(),
+            "app/src/index.test.ts".to_owned().into(),
+        ],
         vec![EdgeKind::Import],
         &mut selected_map,
     );
+    selected_map
+        .get_mut(&test_file)
+        .unwrap()
+        .dedup_reasons_from(0);
     assert_eq!(selected_map[&test_file].reasons.len(), 2);
 }

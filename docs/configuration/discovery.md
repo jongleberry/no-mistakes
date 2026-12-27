@@ -15,7 +15,9 @@ those files.
 
 `tests plan`, `tests impact`, `impacted-checks` and the `testImpact` field of
 `importers --tests` follow these TS/JS chains. `tests plan` warns about omitted
-build-output imports. `tests impact` omits them silently. The CLI commands
+build-output imports and changes inside skipped output folders. With the
+setting enabled, runner-owned tests in those folders can enter the plan
+even when no file imports them. `tests impact` omits skipped imports silently. The CLI commands
 `effects` and `rsc-callers` do not follow imports into these folders, so their
 results can miss calls and callers there.
 

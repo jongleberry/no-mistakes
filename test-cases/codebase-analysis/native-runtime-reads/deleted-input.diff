@@ -1,0 +1,6 @@
+diff --git a/a/entries/gone.txt b/a/entries/gone.txt
+deleted file mode 100644
+--- a/a/entries/gone.txt
++++ /dev/null
+@@ -1 +0,0 @@
+-removed

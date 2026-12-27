@@ -1,5 +1,10 @@
 # `postgres-no-generated-column-writes`
 
+The rule checks writes in SQL files and in JavaScript and TypeScript
+executor calls. At maximum effort it also checks Rust calls through
+configured SQLx executors. Use `include` to select writes and `sqlInclude`
+to select schema definitions.
+
 ## Why and when
 
 A static `ALTER TABLE ... SET SCHEMA` moves the table with its generated

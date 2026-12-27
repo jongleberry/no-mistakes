@@ -1284,14 +1284,43 @@ receiver proof. An assertion preserves unchanged bindings while its expressions
 are visited. The analyzer visits calls inside expressions, including
 comprehensions and Python 3.12 f-string interpolations. It visits statement
 headers, including conditions, iterables, context expressions, exception types,
-match guards, decorators, defaults, and annotations. Import the driver inside
-each function or method to analyze its body. Calls on arbitrary parameters,
-module-global imports used from a function, shadowed driver or cursor bindings,
-and receivers reassigned to an unknown value have no executor proof.
+match guards, decorators, defaults, and annotations. A function can use a visible driver import from the module, including
+`import psycopg2` or `from psycopg2 import connect` and their aliases.
+A method also sees module imports, bypassing class attributes. Keep the import
+unchanged through the enclosing block. A driver imported under an `if` or
+`try` can also reach a function when no other binding competes for that name.
+A parameter or local declaration hides the inherited name throughout the
+function, even before the assignment. Explicit `global` and `nonlocal`
+declarations select the outer binding. Calls on arbitrary parameters and
+receivers reassigned to an unknown value have no executor proof.
+
+Inside a loop, keep the receiver unchanged across iterations or establish it
+before the call on each iteration. Changing `autocommit` after a query leaves
+the earlier call visible. Replacing `cursor.execute` can affect the next
+iteration. A pattern capture can survive a failed
+match guard, so choose a distinct name for the captured value.
+
+For Django, select `importSpecifier: django.db` and `executorNames: [execute]`.
+Open the cursor with `with connection.cursor() as cursor:` or assign it
+directly. The import determines how to reach the connection.
+
+- `from django.db import connection as conn` gives `conn.cursor()`.
+- `import django.db` gives `django.db.connection.cursor()`. You can import
+  `django` or `django.conf` before or after it. A sibling import alone does
+  not establish a database connection. Assigning to `django` or writing
+  `import other as django` replaces the package binding.
+- `import django.db as db` and `from django import db` give `db.connection.cursor()`.
+
+Pass SQL by position or as `sql=`. With `unanalyzableSql: fail`, a dynamic query
+on the proven cursor is reported. This includes SQL imported from another
+Python module, even when the driver import is guarded. Other objects with a `cursor()` method are
+outside this profile.
 
 The analyzer visits function and class definitions inside `if`, `try`, `with`,
-`for`, `while`, and `match` bodies. It starts with a fresh scope in a branching
-body and derives proof from imports and assignments inside it.
+`for`, `while`, and `match` bodies. Visible bindings carry into these bodies,
+including a Django cursor inside `with transaction.atomic():`. A possible
+reassignment removes the affected proof after the block. Local re-exports
+and custom factories need a direct driver import to establish a receiver.
 
 For `execute`, pass a literal SQL string by position or as `query=`. Bind
 arguments go second or by name: `params=` for `psycopg`, `vars=` for

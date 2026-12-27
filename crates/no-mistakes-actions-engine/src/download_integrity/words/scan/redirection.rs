@@ -12,6 +12,7 @@ impl Scan<'_> {
         }
         if let Some(opener) = shell_heredoc::operator(remaining, false) {
             self.flush_before_redirect();
+            self.current.redirected = true;
             self.wordless_stage = true;
             let operand = self.index + opener.width();
             match opener {
@@ -40,6 +41,7 @@ impl Scan<'_> {
             ['<' | '>', ..] => 1,
             _ => return false,
         };
+        self.current.redirected_output |= remaining[..length].contains(&'>');
         if remaining[0] == '&' {
             self.flush_word();
         } else {
@@ -47,6 +49,7 @@ impl Scan<'_> {
         }
         self.redirect_operand = true;
         self.wordless_stage = true;
+        self.current.redirected = true;
         self.index += length;
         true
     }

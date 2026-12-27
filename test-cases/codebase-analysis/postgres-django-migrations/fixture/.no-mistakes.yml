@@ -1,0 +1,2 @@
+rules:
+  - { rule: postgres-redundant-index, scope: repository, options: { useSchemaCatalog: true } }

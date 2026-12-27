@@ -61,10 +61,11 @@ impl RustVisitor {
         if let Some(function) = self.fn_stack.last() {
             self.scan
                 .body_calls
-                .push((function.clone(), callee.to_string()));
+                .push((function.clone(), super::Target::named(callee)));
         }
         if let Some(construct) = self.loop_stack.last() {
             self.scan.loops.push(LoopCall {
+                resolved: None,
                 line,
                 callee: callee.to_string(),
                 construct,

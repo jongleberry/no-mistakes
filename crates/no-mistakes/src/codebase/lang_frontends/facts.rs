@@ -8,6 +8,7 @@ pub(crate) use module_paths::{module_from_path, rust_module_from_path};
 pub(crate) struct LangFileFacts {
     pub path: PathBuf,
     pub go_types: Option<Box<super::go_interfaces::Types>>,
+    pub php_names: Option<Box<SubjectSymbols>>,
     pub go_names: Option<Box<SubjectSymbols>>,
     pub package: Option<String>,
     pub module: Option<String>,
@@ -24,13 +25,24 @@ pub(crate) struct LangFileFacts {
     pub capture_lines: BTreeMap<String, u32>,
     pub re_exports: Vec<super::declaration_lines::ReExportAlias>,
     pub references: Vec<String>,
+    pub route_diagnostics: Vec<(usize, String)>,
+    pub route_parents: Vec<(PathBuf, String, usize)>,
+    pub route_targets: BTreeSet<PathBuf>,
     pub route_handlers: Vec<(String, String)>,
     pub routes: Vec<super::http_evidence::NativeRouteFact>,
     pub http_calls: Vec<String>,
     pub http_call_facts: Vec<super::http_evidence::NativeHttpCallFact>,
     pub queue_enqueues: Vec<String>,
     pub queue_workers: Vec<String>,
+    pub enqueue_lines: Vec<usize>,
+    pub worker_lines: Vec<usize>,
     pub mods: Vec<String>,
+    pub go_embeds: Vec<String>,
+    /// Literal read targets, resolved against the visible inventory at graph projection.
+    pub runtime_files: Vec<PathBuf>,
+    /// Links traversed by resolve(), independent of the final read target.
+    pub runtime_links: Vec<PathBuf>,
+    pub runtime_dirs: Vec<PathBuf>,
 }
 pub(crate) use super::rust_members::RustMembers;
 
@@ -43,6 +55,7 @@ pub(crate) struct PhpClass {
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub(crate) struct SubjectSymbols {
+    pub php_imports: BTreeSet<String>,
     pub php_classes: Vec<PhpClass>,
     pub namespace: String,
     pub declarations: BTreeSet<String>,
@@ -65,6 +78,7 @@ pub(crate) struct LangFactMap {
     pub resolved_references: BTreeMap<PathBuf, BTreeMap<String, BTreeSet<PathBuf>>>,
     pub reference_lines: BTreeMap<PathBuf, BTreeMap<PathBuf, BTreeMap<String, u32>>>,
     pub template_users: BTreeMap<PathBuf, Vec<PathBuf>>,
+    pub implicit_initializers: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     pub pytest: BTreeMap<PathBuf, BTreeSet<PathBuf>>, // Test, helper or `conftest.py` to the files of its fixtures.
     pub files: BTreeMap<PathBuf, LangFileFacts>,
     pub declarations: HashMap<String, BTreeSet<PathBuf>>,
@@ -99,6 +113,7 @@ pub(crate) struct LangFactMap {
     /// For each Rust package with a proven dependency closure, the other
     /// packages in it.
     pub crate_reach: BTreeMap<String, BTreeSet<String>>,
+    pub rust_exclusions: Vec<PathBuf>,
     pub rust_members: BTreeMap<PathBuf, RustMembers>,
 }
 

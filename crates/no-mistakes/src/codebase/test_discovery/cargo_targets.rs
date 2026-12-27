@@ -15,6 +15,7 @@ use targets::Package;
 pub(super) struct CargoTargets {
     packages: BTreeMap<PathBuf, Package>,
     manifests: BTreeSet<PathBuf>,
+    failed_manifests: BTreeSet<PathBuf>,
     external_entries: BTreeMap<PathBuf, BTreeSet<PathBuf>>,
     scopes: BTreeSet<PathBuf>,
     runner: crate::config::v2::schema::CargoTestRunner,
@@ -76,6 +77,7 @@ impl CargoTargets {
             }
             let edition = manifests.edition(path, &visible);
             let Some(value) = manifests.read(path) else {
+                result.failed_manifests.insert(directory.to_path_buf());
                 continue;
             };
             if let Some(package) = manifest::parse(directory, value, &visible, edition.as_deref()) {

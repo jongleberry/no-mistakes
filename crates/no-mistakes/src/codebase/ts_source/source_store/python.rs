@@ -19,7 +19,9 @@ pub(super) struct Diagnostics {
     errors: OnceLock<DashMap<PathBuf, String>>,
     import_gaps: OnceLock<Vec<(PathBuf, String)>>,
     unknown_fixture_users: OnceLock<BTreeSet<PathBuf>>,
+    unknown_test_users: OnceLock<BTreeSet<PathBuf>>,
     in_report: OnceLock<()>,
+    route_gaps: OnceLock<Vec<(PathBuf, usize, String)>>,
 }
 
 impl SourceStore {
@@ -54,6 +56,38 @@ impl SourceStore {
         self.python_diagnostics.in_report.get_or_init(|| ());
     }
 
+    pub(crate) fn record_django_route_gaps(
+        &self,
+        root: &Path,
+        gaps: Vec<(PathBuf, usize, String)>,
+    ) {
+        if self.python_diagnostics.route_gaps.set(gaps).is_ok()
+            && self.python_diagnostics.in_report.get().is_none()
+        {
+            self.print_django_gaps(root);
+        }
+    }
+
+    #[doc(hidden)]
+    pub fn django_route_gaps(&self) -> &[(PathBuf, usize, String)] {
+        self.python_diagnostics
+            .route_gaps
+            .get()
+            .map_or(&[], Vec::as_slice)
+    }
+
+    fn print_django_gaps(&self, root: &Path) {
+        for (file, line, message) in self.django_route_gaps() {
+            let file = super::super::relative_slash_path(root, file);
+            eprintln!(
+                "{}",
+                serde_json::json!({
+                    "level": "warning", "kind": "django-route-unresolved", "file": file, "line": line, "message": message
+                })
+            );
+        }
+    }
+
     /// Imports of first-party modules that no edge represents, with the first
     /// importer of each. Queries without a warnings field get them on stderr.
     pub(crate) fn record_python_import_gaps(&self, root: &Path, gaps: Vec<(PathBuf, String)>) {
@@ -66,6 +100,9 @@ impl SourceStore {
     /// For a caller that turned stderr off and has no field to return them in.
     #[doc(hidden)]
     pub fn print_python_import_gaps(&self, root: &Path) {
+        if self.python_diagnostics.in_report.get().is_some() {
+            self.print_django_gaps(root);
+        }
         let gaps = self.python_import_gaps().iter();
         let entries: Vec<_> = gaps
             .map(|(file, message)| {
@@ -93,10 +130,20 @@ impl SourceStore {
         let _ = self.python_diagnostics.unknown_fixture_users.set(providers);
     }
 
-    /// Files whose pytest fixtures or hooks can reach tests that no edge shows.
+    /// Only projected route gaps can widen a plan. Raw URLconfs include
+    /// excluded tests and files outside the configured route scope.
     #[doc(hidden)]
     pub fn unknown_fixture_users(&self) -> Option<&BTreeSet<PathBuf>> {
-        self.python_diagnostics.unknown_fixture_users.get()
+        let fixtures = self.python_diagnostics.unknown_fixture_users.get()?;
+        let routes = self.django_route_gaps();
+        if routes.is_empty() {
+            return Some(fixtures);
+        }
+        Some(self.python_diagnostics.unknown_test_users.get_or_init(|| {
+            let mut files = fixtures.clone();
+            files.extend(routes.iter().map(|(path, _, _)| path.clone()));
+            files
+        }))
     }
 
     pub fn python_module(&self, path: &Path, source: &str) -> Result<Arc<ModModule>, String> {

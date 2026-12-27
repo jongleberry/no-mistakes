@@ -4,10 +4,20 @@ use crate::common::{fixture, run, stdout};
 use serde_json::Value;
 use std::path::Path;
 
+#[path = "php.rs"]
+mod php;
+#[path = "python_calls.rs"]
+mod calls;
 #[path = "python_scope.rs"]
 mod scope;
 #[path = "python_templates.rs"]
 mod templates;
+#[path = "initializers.rs"]
+mod initializers;
+#[path = "language_scope.rs"]
+mod language_scope;
+#[path = "django.rs"]
+mod django;
 
 /// Graph queries take no `--config`, so another package list is tried on a copy
 /// of the saved layout that has it as its own configuration.
@@ -156,18 +166,6 @@ fn python_helper_plans_keep_the_requested_scope() {
 }
 
 #[test]
-fn changed_php_helper_selects_the_test_that_uses_it() {
-    let root = fixture("php-test-helpers");
-    let changed = "tests/Support/CartFactory.php";
-    let args = ["tests", "plan", "php", "--format", "paths"];
-    let output = query(&root, DEFAULT, &[&args[..], &["--changed-file", changed]].concat());
-    assert_eq!(
-        output.lines().collect::<Vec<_>>(),
-        [changed, "tests/Unit/CartTest.php"]
-    );
-}
-
-#[test]
 fn src_layout_imports_resolve_for_every_package_list() {
     let root = layout("src-layout");
     let pricing = "src/shop/pricing.py";
@@ -196,7 +194,7 @@ fn src_layout_imports_resolve_for_every_package_list() {
         );
         assert_eq!(
             paths(&root, config, "dependencies", "tests/test_cart.py"),
-            ["src/shop/cart.py", pricing]
+            ["src/shop/__init__.py", "src/shop/cart.py", "src/shop/models.py", pricing]
         );
     }
 }
@@ -215,7 +213,7 @@ fn namespace_and_flat_packages_resolve() {
     assert_traced(&root, DEFAULT, "shop/cart.py", &["tests/test_cart.py"]);
     assert_eq!(
         paths(&root, DEFAULT, "dependencies", "tests/test_cart.py"),
-        ["shop/cart.py", "shop/pricing.py"]
+        ["shop/__init__.py", "shop/cart.py", "shop/pricing.py"]
     );
 }
 
@@ -241,7 +239,13 @@ fn services_resolve_their_own_modules_and_shared_libraries() {
     assert!(paths(&root, DEFAULT, "dependents", "services/worker/celery.py").is_empty());
     assert_eq!(
         paths(&root, DEFAULT, "dependencies", api_test),
-        [money, "services/api/app/views.py", "services/api/settings.py"]
+        [
+            "libs/core/acme_core/__init__.py",
+            money,
+            "services/api/app/__init__.py",
+            "services/api/app/views.py",
+            "services/api/settings.py",
+        ]
     );
 }
 
@@ -338,6 +342,34 @@ fn impacted_checks_reports_unresolved_python_imports_once() {
     assert_unresolved(&root, &[&args[..], &entrypoints].concat(), true);
 }
 
+#[test]
+fn sibling_paths_report_the_required_root() {
+    let root = fixture("issue-9909");
+    for (folder, command, expected) in [
+        ("client", &["server", "edges"][..], "tests.go.modules"),
+        ("swift", &["server", "edges"], "tests.swift.packages"),
+        ("routed", &["server", "edges"], "projects.shop.root"),
+        ("routed", &["server", "routes"], "projects.shop.root"),
+        ("routed", &["dependents", "../api/shop/views.py"], "projects.shop.root"),
+        ("standalone", &["flow", "../api/shop/views.py"], "input file"),
+        ("standalone", &["import-usages", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#job:build"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#job:build/step:0"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py#procedure:user.get"], "input file"),
+        ("standalone", &["dependents", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../api/shop/views.py"], "input file"),
+        ("standalone", &["dependencies", "../missing.py"], "input file"),
+    ] {
+        let folder = root.join(folder);
+        let mut args = command.to_vec();
+        args.extend(["--root", folder.to_str().unwrap(), "--format", "json"]);
+        let output = run(&args);
+        assert!(!output.status.success());
+        let message = format!("{}{}", stdout(&output), String::from_utf8_lossy(&output.stderr));
+        assert!(message.contains(expected) && message.contains("outside --root"), "{message}");
+    }
+}
+
 /// A format without a place for warnings prints them on stderr.
 #[test]
 fn every_report_format_shows_unresolved_python_imports() {
@@ -384,15 +416,34 @@ fn an_import_from_outside_an_unlisted_folder_is_reported() {
         ]
     );
     // The advice works, and leaves nothing to report.
-    for (changed, test) in [
-        ("backend/app/__init__.py", "tests/test_app.py"),
-        (changed, "tests/test_db.py"),
-        ("services/billing/src/ledger/entries.py", "tests/test_ledger.py"),
+    for (changed, tests) in [
+        ("backend/app/__init__.py", &["tests/test_app.py", "tests/test_db.py"][..]),
+        (changed, &["tests/test_db.py"]),
+        ("services/billing/src/ledger/entries.py", &["tests/test_ledger.py"]),
     ] {
-        assert_traced(&root, "listed.yml", changed, &[test]);
+        assert_traced(&root, "listed.yml", changed, tests);
         let plan = plan(&root, "listed.yml", changed, &[]);
         assert_eq!(plan["warnings"], serde_json::json!([]));
     }
+}
+
+#[test]
+fn go_test_declarations_stay_local() {
+    let root = fixture("issue-9923");
+    for (file, expected) in [
+        ("web/web.go", &["store/store.go"][..]),
+        ("store/store.go", &[]),
+        ("web/web_test.go", &["store/store.go", "web/helper_test.go", "web/web.go"]),
+    ] {
+        let args = ["dependencies", file, "--depth", "1", "--format", "paths"];
+        let output = query(&root, DEFAULT, &args);
+        let mut files = output.lines().collect::<Vec<_>>();
+        files.sort_unstable();
+        assert_eq!(files, expected, "{file}");
+    }
+    let result = super::plan("go", &root, "core/core.go");
+    assert_eq!(selected(&result), ["store/store_test.go"]);
+    assert_eq!(result["fallback_triggered"], false);
 }
 
 /// `tests/conftest.py` has a hook and calls the Go route over HTTP.
@@ -419,4 +470,20 @@ fn ignored_changed_python_tests_include_their_helpers() {
         let report = query(&root, DEFAULT, &["impacted-checks", changed, "--format", "json"]);
         assert_eq!(report.contains("web/cart.test.ts"), vitest, "{changed}: {report}");
     }
+}
+
+#[test]
+fn gin_interfaces_and_inline_handlers_have_routes() {
+    let root = fixture("issue-9904");
+    let output = query(&root, DEFAULT, &["server", "routes", "--format", "json"]);
+    let routes: Vec<Value> = serde_json::from_str(&output).unwrap();
+    let found: Vec<_> = routes.iter().map(|row| {
+        if row["file"] == "standard.go" {
+            assert_eq!(row["line"], 6);
+        } else {
+            assert_eq!(row["method"], "GET");
+        }
+        row["route"].as_str().unwrap()
+    }).collect();
+    assert_eq!(found, ["/param", "/local", "/iface", "/closure", "/routes", "/x"]);
 }

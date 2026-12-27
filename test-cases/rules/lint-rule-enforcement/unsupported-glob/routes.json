@@ -1,0 +1,4 @@
+{
+  "rules": { "no-var": "error" },
+  "overrides": [{ "files": ["app/(marketing)/**"], "rules": { "no-var": "off" } }]
+}

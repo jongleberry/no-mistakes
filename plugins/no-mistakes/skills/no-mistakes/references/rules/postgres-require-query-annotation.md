@@ -1,5 +1,19 @@
 # `postgres-require-query-annotation`
 
+At maximum effort, `trustedSqlTags: [{ module: pg, name: sql.unsafe }]`
+lets the rule check the leading comment on `tag.unsafe` when the file imports
+`{ sql as tag }` from `pg`. Listing `sql` alone leaves that member unresolved.
+A sibling member or a parameter shadowing `tag` also stays unresolved.
+Replacing a configured member or its parent invalidates that path. A computed
+write such as `String[key] = value` can replace `String.raw` even without
+configured tags. Keep application data on a separate object so the check
+can verify the intrinsic.
+
+Keep the annotation in the outer template's literal prefix. A nested template
+from a sibling factory such as `tag.type(schema)` can splice SQL. Checks that
+need the full statement apply their unanalyzable policy even when the leading
+comment is known. Listing `sql.unsafe` gives the factory no tag trust.
+
 `executorNames` replaces the default `[query, read, write]` list; it does not
 extend it. Use `extraExecutorNames: [readPool, writePool]` to keep the defaults
 and add names. Setting both options is a configuration error. When a replacement
@@ -255,8 +269,8 @@ batches of only `BEGIN`, `COMMIT`, and `ROLLBACK` are exempt; line comments do n
 At `low`, an ordinary template can interpolate the annotation name when its
 literal text opens the first `/*` comment and a later literal part closes it
 with `*/` before SQL. Every interpolation before that closing delimiter belongs
-to the comment. For example, `` read(`/* ${name} */ SELECT 1`) `` and
-`` query(`/* listPage:${source} */ SELECT id FROM t`) `` have leading
+to the comment. For example, ``read(`/* ${name} */ SELECT 1`)`` and
+``query(`/* listPage:${source} */ SELECT id FROM t`)`` have leading
 annotations, including when the template is held in one local `const` passed
 directly to the executor. An interpolated whole head, a later comment, an
 interpolated closing delimiter does not establish this proof. Once a literal
@@ -384,8 +398,8 @@ preserve that trusted local builder's fixed prefix. For example, the helper call
 and later append here preserve the initializer's annotation:
 
 ```ts
-import sql, { type SQLStatement } from 'sql-template-strings';
-import { read } from '@example/db';
+import sql, { type SQLStatement } from "sql-template-strings";
+import { read } from "@example/db";
 
 function addFilters(q: SQLStatement, id: string) {
   q.append(sql` AND x = ${id}`);

@@ -1,5 +1,4 @@
-#[path = "elixir_http_ast.rs"]
-mod ast;
+use super::ast;
 
 use std::cell::RefCell;
 use tree_sitter::{Node, Parser, Tree};
@@ -16,23 +15,14 @@ pub(super) fn new_elixir_parser() -> Parser {
     parser
 }
 
-pub(super) fn routes_and_clients(
-    source: &str,
-    stripped: &str,
-    skip_routes: bool,
-) -> (Vec<(String, String)>, Vec<String>) {
-    let routes = if skip_routes {
-        Vec::new()
-    } else {
-        extract_http_routes(source)
-    };
-    (routes, super::super::http_clients::extract_elixir(stripped))
+#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
+fn extract_http_routes(source: &str) -> Vec<(String, String)> {
+    parse_elixir(source)
+        .map(|tree| routes_from_tree(source, &tree))
+        .unwrap_or_default()
 }
 
-pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
-    let Some(tree) = parse_elixir(source) else {
-        return Vec::new();
-    };
+pub(super) fn routes_from_tree(source: &str, tree: &Tree) -> Vec<(String, String)> {
     let mut walker = Walker {
         source,
         prefixes: Vec::new(),
@@ -44,7 +34,7 @@ pub(super) fn extract_http_routes(source: &str) -> Vec<(String, String)> {
     walker.routes
 }
 
-fn parse_elixir(source: &str) -> Option<Tree> {
+pub(super) fn parse_elixir(source: &str) -> Option<Tree> {
     ELIXIR_PARSER.with(|parser| parser.borrow_mut().parse(source, None))
 }
 

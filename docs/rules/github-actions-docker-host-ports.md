@@ -2,6 +2,25 @@
 
 # `github-actions-docker-host-ports`
 
+For `${{ matrix.command }}`, the rule checks each literal command from
+`strategy.matrix`, including `include` rows and omitting excluded combinations.
+A finding names the failing value, such as `docker run -p 8080:80 nginx`.
+A separate literal command in the step is reported once without a matrix label.
+A host port written as an expression, such as `-p ${{ matrix.port }}:5432`,
+stays allowed even when the matrix lists literal ports. When a shell runs a matrix
+expression as its script, such as `bash -c '${{ matrix.command }}'`, the rule
+cannot verify the published ports and applies the unanalyzable policy. With
+`requireWorkspaceUser` enabled, the workspace diagnostic covers the same
+script once. A direct unresolved command still triggers a diagnostic only
+with that option enabled. Findings from multiline matrix expressions point
+to the opening `${{` so line suppressions apply there. A separate command
+after `}};` belongs to the closing line.
+
+With workspace checks off, the shell diagnostic recognizes a complete
+dot-access matrix expression at the start of a script operand. Bracket
+access, unquoted `eval` operands split across words, and expressions after
+a command such as `cd app &&` can go undetected.
+
 ## Why and when
 
 Use this rule when a workflow or composite action starts a container with

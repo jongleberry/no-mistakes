@@ -9,7 +9,6 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 mod collect;
-
 pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     use super::{
         rule_enabled, test_reliability, COMPLEXITY, CRAP, CSP_ALLOWED_ORIGINS, DUPLICATION,
@@ -20,6 +19,7 @@ pub(super) fn requires_shared_facts(config: &NoMistakesConfig) -> bool {
     [
         FORBIDDEN_LINT_SUPPRESSIONS,
         super::INTEGRATION_TEST_NO_MOCKS,
+        super::VITEST_PROJECT_MAPPING,
         LINT_RULE_ENFORCEMENT,
         REACT_NO_NESTED_BUTTONS_AND_LINKS,
         VITEST_DEFAULT_EXCLUDES,
@@ -72,9 +72,9 @@ pub(super) fn prepare_call_site_facts(
         super::postgres_explain_write_rollback::required_files(root, config, files, sources)?;
     let mut call_site_files = finite_set_consistency::configure_sources(root, config, &mut plan)?;
     plan.require_call_site_paths(&call_site_files);
-    let mocks = super::integration_test_no_mocks::required_files(root, config, files)?;
-    plan.imports |= !mocks.is_empty();
-    call_site_files.extend(mocks);
+    let test_imports = super::super::test_import_files(root, config, files)?;
+    plan.imports |= !test_imports.is_empty();
+    call_site_files.extend(test_imports);
     plan.vitest_default_exclude_paths =
         super::vitest_default_excludes::required_files(root, config, files)?;
     plan.csp_allowed_origins_paths =

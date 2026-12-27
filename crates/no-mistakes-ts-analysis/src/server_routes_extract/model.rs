@@ -50,8 +50,21 @@ pub struct ImportBinding {
     pub source: String,
 }
 
+#[derive(Debug, Clone)]
+pub struct CommonJsMount {
+    pub parent: String,
+    pub prefix: String,
+    pub source: String,
+    pub line: usize,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub express_paths: Vec<(String, RouteSite)>,
+    pub express_mounts: HashMap<usize, ExpressMount>,
+    pub express_factories: HashMap<String, ExpressFactory>,
+    pub commonjs_export: Option<String>,
+    pub commonjs_mounts: Vec<CommonJsMount>,
     pub evidence_only: bool,
     pub reexports: HashMap<String, (String, String)>,
     pub route_bindings: std::collections::HashSet<String>,
@@ -66,6 +79,19 @@ pub struct FileFacts {
     pub client_calls: Vec<String>,
     pub mounts: Vec<MountSite>,
     pub diagnostics: Vec<(usize, String)>,
+}
+
+#[derive(Debug, Default, Clone)]
+pub struct ExpressFactory {
+    pub returned: Option<String>,
+    pub routers: Vec<String>,
+}
+
+#[derive(Debug, Clone)]
+pub struct ExpressMount {
+    pub line: usize,
+    pub factory: bool,
+    pub imported_prefix: Option<String>,
 }
 
 #[derive(Debug, Clone)]

@@ -30,7 +30,7 @@ The opt-in [`crap`](rules/crap.md) rule scores per-function TS/JS, Rust, C# and 
 complexity against LCOV line coverage in CLI and async Node check reports.
 
 [`duplication`](rules/duplication.md) detects within-language clones across
-JavaScript and TypeScript (`oxc`, reusing the single shared parse) and Rust,
+JavaScript and TypeScript (`oxc`, reusing the single shared parse), Python (Ruff), and Rust,
 Go, Java, Kotlin, C#, Swift, Dart, Ruby, PHP, Elixir, and Bash (one pinned
 tree-sitter parse per file) through Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports.
@@ -227,9 +227,11 @@ callbacks or while scoped transaction handles are live. Rust, CLI `check`,
 async Node `check()`, and `analyzeProject()` check reports share the same
 call identity, transaction scope, and suppression. Python `boto3` DynamoDB
 operations (`languages: ["python"]`) and Celery transaction enqueue checks
-(`beginTransactions` with `celery` `delay`/`apply_async`/`send_task`) share
+(`beginTransactions` with `celery` `delay`/`apply_async`/`retry`/`send_task`) share
 one request-scoped Python AST parse across CLI `check`, async Node `check()`,
-and `analyzeDynamodb()`.
+and `analyzeDynamodb()`. Celery checks follow synchronous helpers in the same
+file, recognize bound tasks, and match relative imports to configured task
+exports. Passing a callback to `transaction.on_commit` defers its work.
 Configured inline callbacks also cover Rails Sidekiq and Active Job, Laravel
 dispatch, and direct Go kafka-go and Rust Kafka submissions with literal
 broker and topic identities. These checks leave queue graph extraction unchanged.
@@ -606,12 +608,12 @@ per-language surface when those stacks are configured.
 | TypeScript / JavaScript | yes                                            | Vitest, Playwright, Jest, Bun, Node                                      | Express, Hono, Koa, Fastify, NestJS, Bun, Next.js, Remix file routes                    | BullMQ, glide-mq; Kafka static topics                                             | shipped (tRPC procedures opt-in) |
 | Swift                   | `swift-import`, `swift-ref`, `swift-package`   | `tests plan swift`, semantic `Package.swift` / `Package.resolved` impact, opt-in Xcode `.xcodeproj` / `.xcworkspace` / `.xctestplan` (`xcodebuild test`) | opt-in Vapor/Hummingbird routes (`projects.*.routes`); client `http` edges | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
 | .NET / C#               | `dotnet-using`, `dotnet-ref`, `dotnet-project` | `tests plan dotnet`, semantic project / central NuGet / lock impact      | ASP.NET minimal APIs (`MapGroup`, helpers) + `[Route]`/`[HttpGet]` AST + `HttpClient` AST | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 + HTTP + test lint)  |
-| Python, Django, Celery  | `python-import`, `python-ref`                  | `tests plan python`                                                      | Django `path(`, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
-| Go, Asynq               | `go-import`, `go-ref`, `go-implements`         | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin, Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
+| Python, Django, Celery  | `python-import`, `python-ref`, `resource`      | `tests plan python`                                                      | Django `path`, literal `re_path`, `include` and REST framework routers, Flask, FastAPI                                                          | Celery `.delay(` / `@shared_task`                                                 | shipped (v1 extractors + plan)   |
+| Go, Asynq               | `go-import`, `go-ref`, `go-implements`, `resource` | `tests plan go`                                                          | net/http (incl. Go 1.22 verbs), Chi `.Route`/`.Mount`, Gin (including interfaces and inline handlers), Echo, Fiber AST + `net/http` client AST | Asynq `NewTask` / `HandleFunc`; Kafka static topics                               | shipped (v1 + HTTP + test lint)  |
 | Kafka                   | n/a                                            | n/a                                                                      | n/a                                                                                     | static topic produce/consume                                                      | shipped (v1 extractors)          |
 | Rust                    | `rust-use`, `rust-mod`, `rust-package`          | `tests plan cargo`                                                       | Axum `.nest`/`.merge`, Actix `web::scope`, Rocket `.mount` AST + `reqwest` AST          | declined: no Rust job facts; Kafka static topics                                  | shipped (v1 + HTTP + test lint)  |
 | Ruby on Rails           | `ruby-require`, `ruby-ref`                     | `tests plan rails`                                                       | `routes.rb` `to:` / `resources`                                                         | Active Job `perform_later`, Sidekiq `perform_async`; Kafka static topics          | shipped (v1 extractors + plan)   |
-| PHP                     | `php-use`, `php-package`                       | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
+| PHP                     | `php-use`, `php-ref`, `php-package`            | `tests plan php`                                                         | Laravel `Route::` / static resource and `apiResources` forms, or Symfony attribute/YAML | Laravel `::dispatch` / `ShouldQueue` or Symfony Messenger; Kafka static topics    | shipped (v1 extractors + plan)   |
 | Java, Spring            | `java-import`, `java-ref`                      | `tests plan java`                                                        | Spring `@RequestMapping` / `@GetMapping` literals                                       | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Kotlin, Spring          | `kotlin-import`, `kotlin-ref`                  | `tests plan kotlin`, Multiplatform JVM task selection                    | Spring `@RequestMapping` / `@GetMapping` literals on `.kt`                              | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
 | Elixir, Phoenix         | `elixir-import`, `elixir-ref`                  | `tests plan elixir`                                                      | Phoenix verb literals, literal `scope` prefixes, and static `resources`                 | declined: no documented language-specific producer or worker; Kafka static topics | shipped (v1 extractors + plan)   |
@@ -929,10 +931,27 @@ are configured domain extractors on top of it.
 | Package identity | `package.json` workspaces | configured package roots; `pyproject.toml` / `setup.cfg` names            |
 | Symbols          | exports and importers     | module-level `def` / `class` and qualified references                     |
 | Tests            | `tests plan vitest`       | `tests plan python` over pytest / unittest files                          |
-| HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator literals |
+| HTTP routes      | Express / Hono / Koa      | Django URLconf → view, plus configured Flask / FastAPI decorator paths |
 | HTTP clients     | `fetch` `http` edge       | `requests` / `httpx` static literals; computed URLs are non-edges         |
 | Queues           | BullMQ / glide-mq         | Celery `@shared_task` / `@app.task`, `.delay(` / `.apply_async(`          |
 | Lockfile         | pnpm / npm / yarn / bun   | `poetry.lock`, `uv.lock`, and `Pipfile.lock` (`lockfile diff`)            |
+
+Python plans follow literal module names in dynamic imports and mock targets.
+A change to a patched module can select tests that never import it directly.
+Computed targets produce a warning. Known mappings passed to `patch.dict`
+and calls on a custom replacement for the pytest patching fixture do not imply module lookups.
+Django routes follow registrations through router aliases. The `path`
+converter consumes one or more segments, and a pattern such as
+`item/<int:pk>.json` requires the literal suffix. A helper that receives
+a published URL list can add routes that the graph cannot prove, so the
+plan warns even when the call is nested in an assignment.
+
+Flask and FastAPI decorators identify handlers from literal paths and
+same-file string constants joined with `+`. An unreadable path on a known
+router warns without adding an HTTP edge. A literal path decorator on an
+unverified receiver, such as an application passed as a parameter, warns
+that HTTP callers may be missing. A mock patch on `setUp` cannot
+make unrelated test classes depend on each other through an HTTP route.
 
 Python test plans follow Jinja `FileSystemLoader` dependencies through
 `python-ref` edges. A file-relative search directory such as
@@ -974,6 +993,12 @@ path(prefix + "/users/", views.user_list)
 @router.post(prefix + "/items")
 ```
 
+A shared `unittest.TestCase` with only setup or teardown code contributes
+dependencies to its users without producing an empty pytest command. Test
+methods, `runTest` and potential inherited tests keep a file in the plan.
+An empty subclass of an imported helper can also be excluded when the base
+defines no tests and supplies none through its own bases.
+
 Pytest plans select whole files. Required test parameters connect to local
 fixtures and the nearest visible `conftest.py` providers within a configured
 Python package. Fixture dependencies resolve from the test's directory, so
@@ -999,7 +1024,17 @@ left out for that reason looks the same as one that is not affected.
 
 Python PostgreSQL checks recognize configured `psycopg` (`execute`) and
 `psycopg2` cursor (`execute` and `executemany`) executors, including literal
-queries that pass bind arguments.
+queries that pass bind arguments. Functions can use driver imports from the
+module, including a guarded import with no competing binding. A function-local
+declaration hides an outer name throughout the function. A receiver that can
+change on a previous loop iteration loses its proof. Changing a connection
+setting such as `autocommit` leaves earlier calls visible. Django queries are
+checked through cursors obtained from
+`django.db.connection`, whether the code imports the connection or the database
+module directly or under an alias. After `import django.db`, importing
+`django` or a sibling such as `django.conf` keeps the database connection
+visible. Rebinding `django` to another object breaks that link. A method
+named `cursor` alone gives no database proof.
 
 Django settings, middleware, and model graphs are out of scope for the first
 cut unless they are needed to resolve a static import or route.
@@ -1013,6 +1048,7 @@ Go support is the language frontend. Asynq is the queue extractor. Configured
 | Feature          | TS/JS reference     | Go equivalent                                                                             |
 | ---------------- | ------------------- | ----------------------------------------------------------------------------------------- |
 | Module graph     | file imports        | `import` of local packages from configured `go.mod` modules                               |
+| Resources        | runtime files       | `//go:embed` in source and test files, runtime reads in Go tests                          |
 | Package identity | workspace packages  | `go.mod` module path plus configured package directories                                  |
 | Symbols          | named exports       | exported (`Uppercase`) funcs/types and references                                         |
 | Tests            | `tests plan vitest` | `tests plan go` → `go test` in owning packages                                            |
@@ -1390,8 +1426,12 @@ Empty lists disable the extractor; there is no `mix.exs` inference.
 Exact `alias`/`import`/`use MyApp.User` statements and brace aliases
 `alias MyApp.{User, Role}` emit `elixir-import`. Nested braces
 `alias MyApp.{Foo.{Bar}}` and wildcard imports are non-edges.
-Module names plus capitalized identifiers emit `elixir-ref`. Same-package
-refs without an `alias`/`import`/`use` are non-edges.
+Calls such as `Shop.Price.of(1)`, captures such as `&Shop.Price.of/1` and
+structs such as `%Shop.Price{}` emit `elixir-ref` for the declared module
+`Shop.Price` even without an alias. The same holds for the module as a
+value, as in `apply(Shop.Price, :of, [1])`. A test that uses the full name
+stays in the plan alongside a test that aliases that module. A short name alone
+does not establish a dependency on a sibling module.
 
 Phoenix HTTP v1 matches literal `get "/users", Controller, :index` (and
 `post`/`put`/`patch`/`delete`) registrations, joins literal `scope "/api"`
@@ -1407,7 +1447,7 @@ it), stay non-edges.
 
 | Feature          | TS/JS reference     | Elixir equivalent                                                                                                            |
 | ---------------- | ------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| Module graph     | `import`            | exact `alias`/`import`/`use MyApp.User` and brace aliases `alias MyApp.{User, Role}`                                         |
+| Module graph     | `import`            | Exact and brace imports, qualified calls, captures and structs                                                               |
 | Package identity | workspace packages  | configured `tests.elixir.apps`                                                                                               |
 | Tests            | `tests plan vitest` | `tests plan elixir` over `*_test.exs`; `mix test <path>` from the Mix project root (umbrella child paths stay repo-relative) |
 | HTTP routes      | `server routes`     | Phoenix verb literals, literal `scope` prefixes, and static `resources` macros                                               |
@@ -1763,7 +1803,9 @@ canonical call paths and configured effect sinks, including transaction markers
 and batch exemptions. Python uses Ruff, Rust uses syn, and Go, Ruby, PHP,
 Java, Kotlin, Elixir, Dart, Swift, and C# use Tree-sitter. Set
 `options.languages` and the corresponding `tests` roots to enable their
-[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Detected
+[per-item call policy](../plugins/no-mistakes/skills/no-mistakes/references/rules/query-reached-per-item.md#other-languages). Python recognizes named imports and methods of known built-in containers
+and strings. Go resolves standard library calls from the file's imports.
+Both frontends check for names that shadow built-ins. Detected
 calls with unresolved dispatch and files rejected by a parser follow
 `options.unanalyzable`. Standalone `call-sites` answers from language reference
 facts (one reference-only row per referencing file) for Swift, .NET, Python,

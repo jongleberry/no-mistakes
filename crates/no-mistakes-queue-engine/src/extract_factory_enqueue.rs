@@ -1,9 +1,9 @@
 use super::super::identifier_arg;
-use crate::extract_helpers::{literal_or_import, processor_specifier};
+use crate::extract_helpers::literal_or_import;
 use crate::extract_model::{EnqueuePriority, ProducerBinding, ProducerSite, WorkerSite};
 use crate::extract_visitor::QueueVisitor;
 use crate::source::line_number;
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression};
 use oxc_span::GetSpan;
 
 pub(super) fn note_enqueue<'a>(
@@ -93,9 +93,9 @@ fn note_job_id_options(
     }
 }
 
-pub(super) fn note_worker(
-    visitor: &mut QueueVisitor<'_>,
-    call: &CallExpression<'_>,
+pub(super) fn note_worker<'a>(
+    visitor: &mut QueueVisitor<'a>,
+    call: &CallExpression<'a>,
     name_index: usize,
     processor_index: usize,
 ) {
@@ -104,13 +104,17 @@ pub(super) fn note_worker(
         .get(name_index)
         .map(|arg| visitor.resolve_queue_name_arg(arg))
         .unwrap_or((None, None));
+    let processor_specifier = call
+        .arguments
+        .get(processor_index)
+        .and_then(|arg| visitor.processor_module(arg, call.span.start));
     visitor.facts.workers.push(WorkerSite {
         file: visitor.path.to_path_buf(),
         line: line_number(visitor.source, call.span.start),
         queue_name,
         queue_name_import,
         jobs: Vec::new(),
-        processor_specifier: processor_binding(visitor, call, processor_index),
+        processor_specifier,
         processor_file: None,
         sweep_calls: Vec::new(),
         wildcard: true,
@@ -141,27 +145,4 @@ fn queue_binding(
     }
     // Anything but a name is read like the receiver of a direct call.
     visitor.member_receiver(arg.as_expression()?, at)
-}
-
-fn processor_binding(
-    visitor: &QueueVisitor<'_>,
-    call: &CallExpression<'_>,
-    processor_index: usize,
-) -> Option<String> {
-    let expr = call
-        .arguments
-        .get(processor_index)?
-        .as_expression()?
-        .get_inner_expression();
-    if let Expression::Identifier(id) = expr {
-        if let Some(import) = visitor
-            .facts
-            .imports
-            .iter()
-            .find(|import| import.local == id.name.as_str())
-        {
-            return Some(import.source.clone());
-        }
-    }
-    processor_specifier(expr, &visitor.namespace_imports)
 }

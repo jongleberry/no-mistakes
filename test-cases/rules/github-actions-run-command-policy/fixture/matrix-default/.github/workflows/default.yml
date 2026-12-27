@@ -1,0 +1,34 @@
+on: push
+jobs:
+  ports:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        port: [8001, 8002]
+    steps:
+      - run: docker run --rm -p ${{ matrix.port }}:5432 postgres
+  unrelated:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [linux, mac, windows]
+    steps:
+      - run: |
+          docker run -p 8080:80 nginx
+          echo ${{ matrix.os }}
+  computed:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - run: ${{ matrix.command }}
+  commands:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: [docker run --rm nginx, docker run -p 9000:80 nginx]
+    steps:
+      - run: |
+          ${{ matrix.command }}
+          docker run -p 7777:80 nginx
+      - run: docker run -p 6666:80 nginx; ${{ matrix.command }}

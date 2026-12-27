@@ -103,7 +103,7 @@ impl TestBodySelection {
         }))
     }
 
-    pub(super) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
+    pub(in crate::codebase::rules) fn paths_for(&self, rule: &RuleDef) -> Option<&[PathBuf]> {
         self.applications
             .iter()
             .find(|application| application.matches(rule))

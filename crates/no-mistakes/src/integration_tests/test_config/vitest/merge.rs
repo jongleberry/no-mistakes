@@ -37,7 +37,19 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
         Some(Extends::Unknown { .. }) => RuntimeAliases::Unknown,
         _ => local,
     };
+    // The project may use root dependencies even when the condition is unreadable.
+    let may_inherit = matches!(
+        project.extends,
+        Some(Extends::True | Extends::Unknown { .. })
+    );
+    let mut modules = if may_inherit {
+        root.modules.clone()
+    } else {
+        Default::default()
+    };
+    modules.extend(project.modules);
     Options {
+        modules,
         test_aliases: inherit(project.test_aliases, &root.test_aliases),
         aliases: inherit(project.aliases, &root.aliases),
         hidden_fields: root.hidden_fields || project.hidden_fields,
@@ -63,14 +75,12 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             own => own,
         },
         include: project.include.or_else(|| root.include.clone()),
-        exclude: combine(root.exclude.clone(), project.exclude),
+        exclude: combine_excludes(root.exclude.clone(), project.exclude),
         setup_files: if project.setup_files_cleared {
             project.setup_files
         } else {
             inherit_setup_files(
-                matches!(project.extends.as_ref(), Some(Extends::True))
-                    .then(|| root.setup_files.clone())
-                    .flatten(),
+                may_inherit.then(|| root.setup_files.clone()).flatten(),
                 project.setup_files,
             )
         },
@@ -78,9 +88,7 @@ pub(super) fn merge_options(root: &Options, project: Options) -> Options {
             project.global_setup
         } else {
             inherit_setup_files(
-                matches!(project.extends.as_ref(), Some(Extends::True))
-                    .then(|| root.global_setup.clone())
-                    .flatten(),
+                may_inherit.then(|| root.global_setup.clone()).flatten(),
                 project.global_setup,
             )
         },
@@ -134,10 +142,17 @@ pub(super) fn dedupe_resolved_setups(setups: &mut Vec<VitestSetupDependency>) {
     *setups = retained;
 }
 
-fn combine(left: Option<Vec<String>>, right: Option<Vec<String>>) -> Option<Vec<String>> {
-    let mut values = left.unwrap_or_default();
-    values.extend(right.unwrap_or_default());
-    (!values.is_empty()).then_some(values)
+pub(super) fn combine_excludes(
+    left: Option<Vec<String>>,
+    right: Option<Vec<String>>,
+) -> Option<Vec<String>> {
+    match (left, right) {
+        (Some(mut left), Some(right)) => {
+            left.extend(right);
+            Some(left)
+        }
+        (left, right) => left.or(right),
+    }
 }
 
 const DEFAULT_EXTENSIONS: &[&str] = &[

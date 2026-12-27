@@ -9,6 +9,7 @@ pub(super) mod origins;
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct TaggedTemplateInfo {
+    pub member_unchanged: bool,
     pub literal_arguments: Vec<usize>,
     pub opaque_parameter_defaults: Vec<usize>,
     pub origins: Option<std::sync::Arc<origins::TextOrigins>>,
@@ -85,6 +86,7 @@ impl ImportCollector {
         self.value_flow.tagged_templates.insert(
             (tag_offset(tagged), tagged.span.end),
             TaggedTemplateInfo {
+                member_unchanged: false,
                 origins: None,
                 opaque_parameter_defaults: Vec::new(),
                 literal_arguments: tagged
@@ -136,5 +138,44 @@ pub(super) fn literal_argument(value: &Expression<'_>) -> bool {
         | Expression::NullLiteral(_) => true,
         Expression::TemplateLiteral(template) => template.expressions.is_empty(),
         _ => false,
+    }
+}
+
+impl ImportCollector {
+    /// Unknown represents both literals and unsupported expressions. Only
+    /// literal returns can prove a closed set of identifiers.
+    pub(super) fn note_opaque_identifier_return(
+        &mut self,
+        owner: super::CallableId,
+        expression: Option<&Expression<'_>>,
+        value: &ValueExpression,
+    ) {
+        if !self.collect_identifier_provenance {
+            return;
+        }
+        if let Some(Expression::ComputedMemberExpression(member)) =
+            expression.map(crate::syntax_helpers::unwrap_ts_wrappers)
+        {
+            if let Expression::Identifier(root) =
+                crate::syntax_helpers::unwrap_ts_wrappers(&member.object)
+            {
+                let name = root.name.as_str();
+                if let Some(scope) = self.callee_binding_scope(name) {
+                    self.value_flow
+                        .identifiers
+                        .record_returns
+                        .insert(self.value_flow.returns.len(), (scope, name.to_owned()));
+                    return;
+                }
+            }
+        }
+        if matches!(value, ValueExpression::Unknown)
+            && !expression.is_some_and(origins::scalar_literal)
+        {
+            self.value_flow
+                .identifiers
+                .opaque_identifier_returns
+                .insert(owner);
+        }
     }
 }

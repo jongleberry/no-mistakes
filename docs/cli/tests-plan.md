@@ -1,7 +1,24 @@
 # `no-mistakes tests plan`
 
+<!-- cspell:ignore testdata -->
+
 The plan identifies tests relevant to a change. It records selection reasons and
 fallback decisions so reviewers can judge the scope of the proposed run.
+
+A custom Vitest runner can fail a file after its assertions pass. A change to
+the runner or a module it imports selects the tests in projects that use it.
+Custom environments and snapshot environments work the same way because
+they control test execution and snapshot comparisons. Vitest imports even
+a runner named `default`. When a conditional spread could set one of these
+modules, the plan warns and selects the owning project's tests unless a
+later value settles the option. When `extends` is undecidable, changes to
+root modules, setup files and global setup can select the project too.
+An explicit `extends: false` keeps it independent.
+
+A Vitest plan keeps tests that reach a source module through a literal
+`vi.importActual`, `jest.requireActual` or Node `createRequire` load. A
+test that uses a regular import can no longer hide those readers by
+providing the only trace to a changed module.
 
 When a missing npm base leaves TypeScript resolution undecided, a change
 to `shimmer.css.js` can still select tests through an import of `./shimmer.css`.
@@ -69,6 +86,12 @@ Configured Bun and Node projects use the same dependency graph. A shared
 helper can select both runners, while a Bun preload affects the tests owned
 by its configuration. The selected runner determines the command even when
 a Bun test imports Vitest.
+
+A change in a Go package's `testdata/` directory selects its tests even
+when code computes the file name. This selection is a precaution. Only
+literal reads add dependencies. A changed non-source file that no test accounts for
+in a Go or Python plan gets an `unaccounted-change` warning when fallback
+for unaccounted changes is off.
 
 A Go command names the folder of its module, or the package's path from the root
 when a `go.work` there lists the module. It then runs from the root as printed,
@@ -246,6 +269,12 @@ the program with `go run` or as a built binary. When a program uses the changed
 file and the plan found only tests of the file's own package or of a program,
 it keeps them and adds the tests of the whole module, and of the program's
 module when that is another one and has tests. A library that no program uses stays narrow.
+
+Changing or deleting a file embedded with `//go:embed` changes the compiled
+Go package. Its own tests and tests that import it can both run. If a program
+uses the package, the same module fallback applies as for the embedding source.
+An embed in a test changes only that test. Deleting a runtime input also selects
+the Go tests that read it.
 
 One test of a third package is enough to keep a Go plan narrow, even when it
 uses only an unexported function there. For example, `cmd/server` imports

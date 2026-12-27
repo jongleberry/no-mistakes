@@ -58,6 +58,7 @@ pub(super) const fn key(kind: EdgeKind) -> (u8, u8) {
         | EdgeKind::RubyRequire
         | EdgeKind::RubyReference
         | EdgeKind::PhpUse
+        | EdgeKind::PhpReference
         | EdgeKind::PhpPackage
         | EdgeKind::JavaImport
         | EdgeKind::JavaReference
@@ -146,7 +147,9 @@ const fn language(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::RustPackage => (45, 0),
         EdgeKind::RubyRequire => (46, 0),
         EdgeKind::RubyReference => (47, 0),
-        EdgeKind::PhpUse => (48, 0),
+        EdgeKind::PhpUse | EdgeKind::PhpReference => {
+            (48, matches!(kind, EdgeKind::PhpReference) as u8)
+        }
         EdgeKind::PhpPackage => (49, 0),
         EdgeKind::JavaImport => (52, 0),
         EdgeKind::JavaReference => (53, 0),
@@ -171,6 +174,9 @@ const fn workflow(kind: EdgeKind) -> (u8, u8) {
         EdgeKind::VitestSetup(VitestSetupField::SetupFiles) => (36, 0),
         EdgeKind::VitestSetup(VitestSetupField::GlobalSetup) => (36, 1),
         EdgeKind::VitestSetup(VitestSetupField::SetupFilesAfterEnv) => (36, 2),
+        EdgeKind::VitestSetup(VitestSetupField::Runner) => (36, 4),
+        EdgeKind::VitestSetup(VitestSetupField::Environment) => (36, 5),
+        EdgeKind::VitestSetup(VitestSetupField::SnapshotEnvironment) => (36, 6),
         EdgeKind::VitestSetup(VitestSetupField::GlobalTeardown) => (36, 3),
         _ => panic!("workflow edge group is exhaustive"),
     }

@@ -1531,7 +1531,7 @@ For example, if the package entry exports `read` and `quiet`, calling
 does, even when its TypeScript source returns an empty array. Top-level
 scans run when the entry loads.
 
-An uncertain mapping produces `unanalyzable` at the import with
+An uncertain mapping produces `unanalyzable` on line 1 of the importing file with
 “Cannot determine whether the runner loads a workspace entry”. Replace a
 computed alias such as `alias: makeAliases()` with a literal mapping that
 matches the intended test target, for example

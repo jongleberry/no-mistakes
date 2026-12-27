@@ -1,0 +1,19 @@
+name: Container checks
+on: push
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: [docker run -p 7070:80 nginx]
+    steps:
+      - run: |
+          # no-mistakes-disable-next-line github-actions-docker-host-ports
+          ${{
+            matrix.command
+          }}; docker run -p 8080:80 nginx
+      - run: |
+          # no-mistakes-disable-next-line github-actions-run-command-policy
+          ${{
+            matrix.command
+          }} && docker run -p 9090:80 nginx

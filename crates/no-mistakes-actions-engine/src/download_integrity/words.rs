@@ -38,6 +38,7 @@ impl Word {
     }
 }
 
+#[derive(Default)]
 pub struct Command {
     // The preceding separator's character offset plus one, or zero at script start.
     // On the tree path, this is the command's own start offset.
@@ -45,6 +46,11 @@ pub struct Command {
     pub dynamic: bool,
     pub pipeline: bool,
     pub pipes_to_next: bool,
+    pub redirected_output: bool,
+    /// The word scanner saw `&&`, `||`, `|` or `|&` after this command.
+    pub joins_next: bool,
+    /// The word scanner removed a redirection from the command words.
+    pub redirected: bool,
     pub words: Vec<Word>,
 }
 
@@ -146,10 +152,7 @@ fn flush_command(current: &mut Command, commands: &mut Vec<Command>, wordless: b
             current,
             Command {
                 anchor,
-                dynamic: false,
-                pipeline: false,
-                pipes_to_next: false,
-                words: Vec::new(),
+                ..Command::default()
             },
         ));
     }

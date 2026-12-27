@@ -2,7 +2,7 @@
 //! A comma after DISTINCT keeps those grouping expressions parseable
 //! without moving later lines.
 
-use std::borrow::Cow;
+use std::{borrow::Cow, collections::BTreeMap};
 
 mod head_map;
 pub(super) mod opaque;
@@ -21,23 +21,35 @@ pub(super) fn skip_opaque_source(sql: &str, index: usize) -> Option<usize> {
 }
 
 pub(super) fn separate_distinct_grouping(sql: &str) -> Cow<'_, str> {
-    let edits = distinct_grouping_edits(sql);
+    separated(sql, &distinct_grouping_edits(sql))
+}
+
+fn separated<'a>(sql: &'a str, edits: &[Edit]) -> Cow<'a, str> {
     if edits.is_empty() {
         Cow::Borrowed(sql)
     } else {
-        Cow::Owned(apply_edits(sql, &edits))
+        Cow::Owned(apply_edits(sql, edits))
     }
 }
 
 /// Share the same edit inventory with diagnostics that render original source.
 pub(super) fn separate_with_head_map(sql: &str) -> (Cow<'_, str>, HeadSourceMap) {
     let edits = distinct_grouping_edits(sql);
-    let map = HeadSourceMap::new(sql, &edits);
-    if edits.is_empty() {
-        (Cow::Borrowed(sql), map)
-    } else {
-        (Cow::Owned(apply_edits(sql, &edits)), map)
+    (separated(sql, &edits), HeadSourceMap::new(sql, &edits))
+}
+
+/// Replacements preserve character columns, even for blanked Unicode comments.
+/// Only a gap made entirely of line breaks needs an extra comma.
+pub(super) fn prepared_grouping(sql: &str) -> (Cow<'_, str>, BTreeMap<u64, Vec<u64>>) {
+    let edits = distinct_grouping_edits(sql);
+    let mut columns = BTreeMap::<u64, Vec<u64>>::new();
+    let lines = std::cell::LazyCell::new(|| super::original_head::SourceLines::new(sql));
+    for edit in edits.iter().filter(|edit| edit.replace == 0) {
+        let at = lines.location(edit.at);
+        let row = columns.entry(at.line).or_default();
+        row.push(at.column + row.len() as u64);
     }
+    (separated(sql, &edits), columns)
 }
 
 struct Edit {
@@ -156,4 +168,24 @@ fn skip_grouping_gap(sql: &str, mut index: usize) -> Option<(usize, Option<usize
         }
     }
     (index > start).then_some((index, last_break))
+}
+
+/// sqlparser commits to a grouping set before checking for an opening
+/// parenthesis. Preserve the unquoted identifier and its span in qualified names.
+pub(super) fn qualified_names(tokens: &mut [sqlparser::tokenizer::TokenWithSpan]) {
+    use sqlparser::{keywords::Keyword, tokenizer::Token};
+
+    let mut period = false;
+    for item in tokens.iter_mut().rev() {
+        match &mut item.token {
+            Token::Whitespace(_) => continue,
+            Token::Word(word)
+                if period && matches!(word.keyword, Keyword::ROLLUP | Keyword::CUBE) =>
+            {
+                word.keyword = Keyword::NoKeyword;
+            }
+            _ => {}
+        }
+        period = item.token == Token::Period;
+    }
 }

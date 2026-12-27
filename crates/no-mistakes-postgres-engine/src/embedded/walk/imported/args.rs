@@ -1,8 +1,17 @@
 //! What a helper call's arguments are, as far as the projection may know.
 
 mod alias;
+mod assigned;
+mod capture_guard;
+mod destructured;
+mod holder_arms;
+mod holder_copy;
 pub(in crate::embedded::walk) mod holders;
 mod literal;
+mod pattern_writes;
+mod read_source;
+mod shaped;
+mod var_pattern;
 
 use super::super::resolve::compose::{builder_binding_recovered, static_fragment};
 use super::super::resolve::functions::provenance::RecoveredSql;
@@ -23,6 +32,19 @@ pub(super) fn classify<'a>(
     visitor: &ScopeVisitor<'_>,
     call: &'a CallExpression<'a>,
 ) -> Option<(Vec<SiteArg>, Option<&'a Expression<'a>>)> {
+    // Arguments evaluate in order before the call reads any of them: a
+    // mutation one carries may rewrite what a sibling's snapshot already
+    // recorded, and nothing connects the write to the objects the sibling
+    // holds, so the call classifies only when no argument can mutate.
+    if call.arguments.len() > 1
+        && call.arguments.iter().any(|argument| {
+            argument
+                .as_expression()
+                .is_some_and(|expression| pattern_writes::contains_mutation(expression, visitor))
+        })
+    {
+        return None;
+    }
     let mut args = Vec::with_capacity(call.arguments.len());
     let mut builder = None;
     let mut literals = Vec::new();
@@ -146,30 +168,28 @@ fn value(visitor: &ScopeVisitor<'_>, expression: &Expression<'_>, nested: bool) 
         Expression::BooleanLiteral(literal) => SiteArg::Bool(literal.value),
         Expression::NullLiteral(_) => SiteArg::Null,
         Expression::Identifier(ident) if ident.name == "undefined" => SiteArg::Undefined,
-        Expression::Identifier(ident) => {
-            if is_builder(visitor, ident.name.as_str()) {
-                return None;
-            }
-            if let Some(held) = visitor
-                .literal_objects
-                .holder(&visitor.scopes, ident.name.as_str())
-            {
-                return held;
-            }
-            SiteArg::Scalar
-        }
+        Expression::Identifier(ident) => holders::identifier_arg(visitor, ident, expression)?,
         Expression::StaticMemberExpression(member) => {
-            value(visitor, &member.object, false)?;
-            SiteArg::Scalar
+            return holders::member(visitor, expression, member);
+        }
+        // Both arms of a conditional may hold the value: only what they agree
+        // on is certain. An arm is at the conditional's own depth, so object
+        // literals classify exactly as the conditional itself does, and what
+        // they disagree on is hidden rather than bound as a plain scalar.
+        Expression::ConditionalExpression(conditional) => {
+            // The test evaluates before either arm: one that writes makes
+            // what the arms read unproven exactly as a writey initializer
+            // does, whatever the arms agree on.
+            if pattern_writes::contains_mutation(&conditional.test, visitor) {
+                SiteArg::Hidden
+            } else {
+                let then = value(visitor, &conditional.consequent, nested)?;
+                let otherwise = value(visitor, &conditional.alternate, nested)?;
+                holder_arms::merge_arms(then, otherwise)
+            }
         }
         Expression::ObjectExpression(object) if nested => literal::object_literal(visitor, object)?,
-        Expression::ArrayExpression(array) if nested => {
-            let mut items = Vec::with_capacity(array.elements.len());
-            for element in &array.elements {
-                items.push(held(visitor, element.as_expression()?)?);
-            }
-            SiteArg::Array(items)
-        }
+        Expression::ArrayExpression(array) if nested => literal::array_literal(visitor, array)?,
         _ => return None,
     })
 }

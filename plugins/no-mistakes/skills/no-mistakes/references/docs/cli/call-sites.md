@@ -22,10 +22,15 @@ their local callable identity. A nested binding that shadows an import is
 excluded, as are type-only imports.
 
 Query a barrel directly with `no-mistakes call-sites index.ts button --format json`
-when `export *` forwards one value named `button`. A factory result reports
-the same direct calls as its original export, including an empty list for
-a non-callable result. Conflicting stars, missing names and type-only exports
-fail validation.
+when `export *` resolves `button` to a unique function or a value initialized
+by a call. For `const button = makeStyle()`, the barrel and declaring file
+report the same direct calls. Conflicting stars, missing names and type-only
+exports fail validation.
+
+Check the initializer before treating an empty list as evidence of no callers.
+For `makeKit().button` and `await makeStyle()`, both queries return an empty
+list. For `makeStyle() ?? fallback`, the declaring file returns an empty list
+and the wildcard barrel fails validation.
 
 For a variable initialized with an arrow or function expression, query the
 variable name even when parentheses, `as`, or `satisfies` wrap the function.
@@ -66,6 +71,10 @@ The query emits one row per referencing file and sorts by file and line. It
 looks for the qualified name before falling back to the last segment. If the
 name only appears inside a string, it uses that line. If the frontend proves
 the reference but no matching text is available, the row points to line 1.
+For Rust, query the file that defines the inherent method. Calls through
+aliases follow each concrete owner across configurations. A single named
+type argument on an alias or implementation can distinguish specializations.
+With blanket implementations or complex arguments, inspect all matching files.
 A name that is not a declaration errors. For Rust, `partial` is true with the
 reason `unread-include` when a package compiles a file that cannot be told and
 that file could hold another reference, also when `callSites` is not empty. Open

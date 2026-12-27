@@ -2,6 +2,20 @@
 
 Find every file that the given file(s) transitively import.
 
+Check `diagnostics` for `unconfigured-language` before treating an empty
+result as proof that a file has no dependencies. The language frontend
+could not cover that input. Add the containing project to the setting
+named in the warning and rerun the query. For example, if a Cargo
+workspace excludes a crate, list that crate explicitly in
+`tests.rust.packages` alongside the workspace root.
+
+`tests plan` and `impacted-checks` report the same diagnostic in `warnings`,
+including when `--generic-only` follows dependencies for command
+`entrypoints`. With no configured Rust packages, active Cargo discovery
+recognizes standalone crates by their own manifests and shared files that
+members compile through `#[path]` or `include!`. A root `Cargo.toml` alone
+does not cover a Rust file that no package owns.
+
 For a persistent production-to-test boundary, configure
 [`forbidden-dependencies`](rules/forbidden-dependencies.md#glob-semantics)
 and run `no-mistakes check --root /path/to/project --format json`. Its glob
@@ -83,6 +97,10 @@ no-mistakes dependencies src/main.mts --root /path/to/project --tsconfig tsconfi
 | `--json`                     | false                        | Shorthand for `--format json`                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                  |
 | `-j / --jobs <N>`            | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+`--test` uses discovered test paths when available. The built-in fallback
+globs cover `vitest`, `jest`, `playwright`, `cargo`, `dotnet`, `swift`, `python`,
+`go`, `rails`, `php`, `java`, `kotlin`, `elixir` and `dart`.
+
 With `--symbols`, a namespace read as `ns.name` lists only that export, also in `<ns.Name></ns.Name>`, `extends ns.Name` and `typeof ns.name`. A file that only exports it again (`export { ns }`) lists none. One that is used whole, such as `const { a } = ns` or `f(ns)`, lists every export of the module, because the file may read any of them. The output does not mark such rows.
 
 Discovery is git-aware: tracked files plus untracked non-ignored files are considered, and `.gitignore`d files are skipped. `--relationship import` follows reachable imports, including literal dynamic imports and `require()`. Invalid relationship values fail at argument parsing.
@@ -154,3 +172,34 @@ leads to no file, as inside `println!`. `file` uses the name, `candidates`
 holds the declaring file, and no edge is drawn. It is also printed on stderr.
 Treat the two files as possibly related. Import the type (`use tally::Ledger;`)
 to get the edge.
+
+### Go routes
+
+Run `server routes --format json` to locate a registration made through
+`gin.IRouter` or `gin.IRoutes`. For an inline handler on any supported Go router,
+inspect the reported file and line. There is no separate handler name to look up.
+
+### Django URL patterns
+
+Run `server routes --format json` and check stderr for unresolved patterns.
+Use the line in the included URL configuration to inspect a mounted handler.
+For HTTP dependencies, match the public path including every parent prefix.
+Check the last assignment to `urlpatterns` and any local lists it references.
+For a REST framework router, publish `router.urls` through `urlpatterns`
+or `include(router.urls)`. Check the view set for supported methods.
+Use `server edges --format json` to verify a client call against the detail pattern.
+For a string include, follow the route edge from the parent URL module to
+the included file. Check stderr and test plan warnings for
+`django-route-unresolved`. Registrations inside `if`, `for` and `try` blocks
+are omitted from routes and HTTP edges. Check those blocks, format suffixes,
+language prefixes and imported pattern lists before relying on an empty result.
+
+### PHP class imports
+
+For `use DateTime;`, check for a global declaration of `DateTime`. To import a
+project class in a namespace, write its full name, for example
+`use App\Utils\DateTime;`. An alias changes the name used locally.
+
+An alias applies to subsequent declarations. If several files in the app
+declare the same full class name, the graph lists all possible targets.
+Check the bootstrap to determine which one loads.

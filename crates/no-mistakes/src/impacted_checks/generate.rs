@@ -56,6 +56,16 @@ fn generate_impacted_checks_with_timing_and_cache(
     let mut fallback_triggered = false;
     let mut framework_files: Vec<(crate::tests::TestFramework, Vec<String>)> = Vec::new();
 
+    if !args.generic_only || prepared.prepared_request().is_some() {
+        warnings.extend(crate::tests::unresolved_config::package_warnings(
+            prepared.root(),
+            prepared.config(),
+            &prepared.source_store(),
+            prepared.prepared_request(),
+            frameworks.contains(&crate::tests::TestFramework::Cargo),
+            &prepared.changed_files,
+        )?);
+    }
     if let Some(request) = prepared.prepared_request() {
         if !frameworks.is_empty() {
             for framework in &frameworks {
@@ -75,7 +85,14 @@ fn generate_impacted_checks_with_timing_and_cache(
                 );
                 let plan = timing.finish_phase_result(phase, started, plan_result)?;
                 fallback_triggered |= plan.fallback_triggered;
-                warnings.extend(plan.warnings.iter().cloned());
+                // Package coverage was checked once against all active frameworks.
+                // A sibling plan cannot override discovery by the Cargo plan.
+                warnings.extend(
+                    plan.warnings
+                        .iter()
+                        .filter(|warning| warning.r#type != "unconfigured-language")
+                        .cloned(),
+                );
                 let selected_from = checks.len();
                 test_checks::append_test_checks(&mut checks, &plan);
                 if checks.len() > selected_from {

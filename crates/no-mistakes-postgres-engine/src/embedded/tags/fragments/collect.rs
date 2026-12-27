@@ -1,4 +1,4 @@
-use super::lexical::{Binding, FragmentBindings, Key};
+use super::lexical::{Binding, FragmentBindings, Key, Read};
 use super::{yields_fragment, SqlTagNames};
 use crate::fx::FxHashMap;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
@@ -8,11 +8,11 @@ use oxc_ast::ast::{
     VariableDeclarator,
 };
 use oxc_ast_visit::{walk, Visit};
-use oxc_span::GetSpan;
 use oxc_syntax::scope::ScopeFlags;
 use std::collections::HashSet;
 
 mod functions;
+mod patterns;
 
 /// Fragment ownership, including aliases, parameter defaults and helpers.
 pub(in crate::embedded::tags) fn collect_fragment_bindings(
@@ -30,9 +30,14 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
         dependents: FxHashMap::default(),
         helper_names: crate::fx::FxHashMap::default(),
         return_targets: Vec::new(),
+        writes: Vec::new(),
+        links: Vec::new(),
+        write_source: None,
     };
     collector.bindings.collect_imported(program);
+    collector.bindings.module_constants(program, tags);
     collector.visit_program(program);
+    collector.bindings.finish_captures();
     // Build alias edges once, then propagate to closure. A pass cutoff
     // silently reads longer fragment alias chains as bind values.
     let mut pending: Vec<_> = collector.bindings.keys.iter().cloned().collect();
@@ -43,6 +48,10 @@ pub(in crate::embedded::tags) fn collect_fragment_bindings(
             }
         }
     }
+    collector
+        .bindings
+        .invalidate(collector.writes, &mut collector.links);
+    collector.bindings.index_evidence(collector.links);
     collector.bindings
 }
 
@@ -53,6 +62,9 @@ struct Collector<'t> {
     dependents: FxHashMap<Key, Vec<Key>>,
     helper_names: FxHashMap<u32, Binding>,
     return_targets: Vec<Option<Key>>,
+    writes: Vec<(Key, Option<String>, Option<Binding>)>,
+    write_source: Option<Binding>,
+    links: Vec<(Binding, Binding)>,
 }
 
 impl Collector<'_> {
@@ -60,6 +72,7 @@ impl Collector<'_> {
         if let Expression::ObjectExpression(object) = unwrap_ts_wrappers(init) {
             return self.record_properties(&key, object, false);
         }
+        self.record_sources(&key, init);
         let mut dependencies = Vec::new();
         // Shadowing is intentionally unknown in this file-wide projection.
         let direct = yields_fragment(init, &mut |_| false, self.tags, &mut |read| {
@@ -77,29 +90,18 @@ impl Collector<'_> {
             }
         }
     }
-
-    fn binding(&mut self, binding: Binding, init: &Expression<'_>) {
-        self.record((false, binding.clone()), init);
-        match unwrap_ts_wrappers(init) {
-            Expression::FunctionExpression(_) | Expression::ArrowFunctionExpression(_) => {
-                self.helper_names
-                    .insert(unwrap_ts_wrappers(init).span().start, binding);
-            }
-            Expression::Identifier(ident) => {
-                self.dependents
-                    .entry((
-                        true,
-                        self.bindings.binding(ident.name.as_str(), ident.span.start),
-                    ))
-                    .or_default()
-                    .push((true, binding));
-            }
-            _ => {}
-        }
-    }
 }
 
 impl<'a> Visit<'a> for Collector<'_> {
+    fn visit_formal_parameters(&mut self, params: &oxc_ast::ast::FormalParameters<'a>) {
+        self.record_parameters(params);
+        walk::walk_formal_parameters(self, params);
+    }
+
+    fn visit_call_expression(&mut self, call: &oxc_ast::ast::CallExpression<'a>) {
+        self.bindings.append_operand(call, self.tags);
+        walk::walk_call_expression(self, call);
+    }
     fn visit_formal_parameter(&mut self, parameter: &FormalParameter<'a>) {
         if let (BindingPattern::BindingIdentifier(ident), Some(annotation)) =
             (&parameter.pattern, &parameter.type_annotation)
@@ -117,10 +119,8 @@ impl<'a> Visit<'a> for Collector<'_> {
                 }
             }
         }
-        if let (BindingPattern::BindingIdentifier(ident), Some(initializer)) =
-            (&parameter.pattern, &parameter.initializer)
-        {
-            self.binding(self.bindings.declaration(ident.span.start), initializer);
+        if let Some(init) = &parameter.initializer {
+            self.initialize(&parameter.pattern, init);
         }
         walk::walk_formal_parameter(self, parameter);
     }
@@ -131,29 +131,38 @@ impl<'a> Visit<'a> for Collector<'_> {
     }
 
     fn visit_variable_declarator(&mut self, declarator: &VariableDeclarator<'a>) {
-        if let (BindingPattern::BindingIdentifier(ident), Some(init)) =
-            (&declarator.id, &declarator.init)
-        {
-            self.binding(self.bindings.declaration(ident.span.start), init);
+        if let Some(init) = &declarator.init {
+            self.initialize(&declarator.id, init);
         }
         walk::walk_variable_declarator(self, declarator);
     }
 
     fn visit_assignment_expression(&mut self, assignment: &AssignmentExpression<'a>) {
-        if let AssignmentTarget::AssignmentTargetIdentifier(ident) = &assignment.left {
-            self.binding(
-                self.bindings.binding(ident.name.as_str(), ident.span.start),
-                &assignment.right,
-            );
+        if let Some(source) = self.assignment_source(assignment) {
+            let previous = self.write_source.replace(source);
+            self.visit_assignment_target(&assignment.left);
+            self.write_source = previous;
         }
-        walk::walk_assignment_expression(self, assignment);
+        self.visit_expression(&assignment.right);
+    }
+
+    // Destructuring and loop targets have no single initializer to record.
+    fn visit_assignment_target(&mut self, target: &AssignmentTarget<'a>) {
+        self.record_write(target);
+        walk::walk_assignment_target(self, target);
+    }
+
+    fn visit_assignment_target_property_identifier(
+        &mut self,
+        property: &oxc_ast::ast::AssignmentTargetPropertyIdentifier<'a>,
+    ) {
+        self.assigned(&property.binding);
+        walk::walk_assignment_target_property_identifier(self, property);
     }
 
     fn visit_binding_pattern(&mut self, pattern: &BindingPattern<'a>) {
         if let BindingPattern::AssignmentPattern(default) = pattern {
-            if let BindingPattern::BindingIdentifier(ident) = &default.left {
-                self.binding(self.bindings.declaration(ident.span.start), &default.right);
-            }
+            self.initialize(&default.left, &default.right);
         }
         walk::walk_binding_pattern(self, pattern);
     }

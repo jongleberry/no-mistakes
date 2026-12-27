@@ -1,0 +1,3 @@
+const args = [{}];
+const pick = (options = { next: { basePath: "/docs" } }) => options.next;
+export default pick(process.env.LIVE ? args[0] : {});

@@ -6,6 +6,11 @@ use crate::fx::{FxHashMap, FxHashSet};
 /// Facts only the identifier rule reads.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct IdentifierRuleFacts {
+    /// Computed return index to the lexical record read by that return.
+    pub record_returns: FxHashMap<usize, (usize, String)>,
+    pub opaque_identifier_returns: FxHashSet<CallableId>,
+    /// Unchanged scalar parameters supplied by literal Vitest tables.
+    pub each_parameters: FxHashMap<usize, FxHashSet<String>>,
     /// Locals as an identifier source reads them.
     pub locals: Vec<ValueBinding>,
     /// What a `let` that statements write again started with. It is a source of

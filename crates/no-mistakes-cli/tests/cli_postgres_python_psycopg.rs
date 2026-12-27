@@ -1,6 +1,20 @@
 use super::check_json_snapshot::{assert_saved_fixture_report, rules_path};
 
 #[test]
+fn python_imported_cursor_profiles() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-imports");
+    let report = assert_saved_fixture_report(
+        "python_imported_cursors",
+        &[("imports", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["imports"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 12, "{rows:?}");
+    assert!(rows.iter().all(|row| row["file"] != "app/other.py"));
+}
+
+#[test]
 fn postgres_python_psycopg_check_json_snapshot() {
     let root = rules_path("postgres-no-offset", "fixture", "python-psycopg");
     let report = assert_saved_fixture_report(
@@ -316,4 +330,84 @@ fn postgres_python_psycopg_binds_lookup_check_json_snapshot() {
     assert_eq!(findings.len(), 1, "{findings:?}");
     assert_eq!(findings[0]["line"], 7);
     assert_eq!(findings[0]["target"], "offset");
+}
+
+#[test]
+fn python_sql_files_check_json_snapshot() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-files");
+    let cases = [
+        ("default", ".no-mistakes.yml"),
+        ("ignore", ".ignore.yml"),
+        ("advise", ".advise.yml"),
+    ];
+    super::check_json_snapshot::assert_saved_fixture(
+        "python_sql_files",
+        &cases.map(|(label, file)| (label, root.clone(), root.join(file))),
+    );
+}
+
+#[test]
+fn django_module_cursors_respect_sql_policy_and_receiver_identity() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-django");
+    let report = assert_saved_fixture_report(
+        "python_django_modules",
+        &[
+            ("fail", root.clone(), root.join(".no-mistakes.yml")),
+            ("ignore", root.clone(), root.join("ignore.yml")),
+        ],
+        &[],
+        &[],
+    );
+    for (policy, expected) in [("fail", &[5, 6, 12, 18][..]), ("ignore", &[5, 12, 18][..])] {
+        let rows = report[policy]["report"]["rules"].as_array().unwrap();
+        let mut lines: Vec<_> = rows
+            .iter()
+            .filter(|row| row["file"] == "app/siblings.py")
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected);
+        assert!(rows.iter().all(|row| match row["file"].as_str().unwrap() {
+            "app/views.py" => row["line"].as_u64().unwrap() < 17,
+            "app/siblings.py" => true,
+            _ => false,
+        }));
+    }
+}
+
+#[test]
+fn django_guarded_module_recognizes_imported_and_literal_queries() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-guarded-django");
+    let report = assert_saved_fixture_report(
+        "python_guarded_django",
+        &[("guard", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["guard"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 2);
+    assert_eq!(rows[0]["target"], "unanalyzable");
+    assert_eq!(rows[1]["target"], "offset");
+}
+
+#[test]
+fn django_loop_siblings_preserve_package_but_replacements_invalidate_it() {
+    let root = rules_path("postgres-no-offset", "fixture", "python-django-loops");
+    let report = assert_saved_fixture_report(
+        "python_django_loops",
+        &[("loops", root.clone(), root.join(".no-mistakes.yml"))],
+        &[],
+        &[],
+    );
+    let rows = report["loops"]["report"]["rules"].as_array().unwrap();
+    assert_eq!(rows.len(), 12);
+    for file in ["app/each.py", "app/until.py"] {
+        let mut lines: Vec<_> = rows
+            .iter()
+            .filter(|row| row["file"] == file)
+            .map(|row| row["line"].as_u64().unwrap())
+            .collect();
+        lines.sort_unstable();
+        assert_eq!(lines, [5, 10, 14, 19, 23, 25]);
+    }
 }

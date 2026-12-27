@@ -5,6 +5,8 @@ use oxc_ast::ast::{
     BindingPattern, Expression, IdentifierReference, ObjectExpression, ObjectPropertyKind, Program,
     Statement, VariableDeclaration, VariableDeclarationKind,
 };
+mod evidence;
+mod properties;
 #[path = "lexical/read.rs"]
 mod read;
 pub(in crate::embedded) use read::Read;
@@ -12,6 +14,7 @@ pub(in crate::embedded) use read::Read;
 #[derive(Clone, PartialEq, Eq, Hash)]
 pub(super) enum Binding {
     Local(u32),
+    Literal(u32),
     Unresolved(String),
     /// A property of the object literal that a binding was given.
     Property(Box<Binding>, String),
@@ -25,6 +28,11 @@ impl Binding {
 
 // The flag distinguishes a fragment value from a function returning one.
 pub(super) type Key = (bool, Binding);
+
+pub(super) enum Field {
+    Named(String),
+    Spread(Option<Key>),
+}
 
 /// Whether a spread that comes after the property may replace it.
 pub(super) fn may_be_replaced(object: &ObjectExpression<'_>, index: usize) -> bool {
@@ -64,10 +72,19 @@ fn is_plain_literal(init: &Expression<'_>) -> bool {
 
 #[derive(Default)]
 pub(in crate::embedded::tags) struct FragmentBindings {
+    pub(super) shared: super::shared::Shared,
     pub(super) offsets: FxHashMap<u32, u32>,
+    pub(super) aliases: FxHashMap<Key, Vec<Key>>,
+    pub(super) objects: FxHashMap<Key, Vec<Field>>,
+    pub(super) related: FxHashSet<Binding>,
+    pub(super) opaque: FxHashSet<Key>,
+    pub(super) parameter_writes: FxHashMap<Binding, FxHashSet<String>>,
+    pub(super) written: FxHashMap<Key, FxHashSet<String>>,
     pub(super) keys: FxHashSet<Key>,
     /// `const` names of a number, text or boolean, which is never a fragment.
     pub(super) plain: FxHashSet<Binding>,
+    /// A parameter in a returned expression needs the caller's actual argument.
+    pub(super) parameters: FxHashSet<Binding>,
     /// Imported names. What they hold is not known.
     pub(super) imported: FxHashSet<Binding>,
 }
@@ -91,25 +108,13 @@ impl FragmentBindings {
     }
 
     pub(super) fn contains(&self, read: &Read<'_, '_>) -> bool {
-        !self.keys.is_empty() && self.keys.contains(&self.key(read))
+        self.selected(self.key(read), false)
     }
 
-    /// Whether any fragment binding is a property of the read's root, such as
-    /// `settings.filter` when `settings` itself is read. The projection is
-    /// file-wide, so this only decides whether a call is run again, never
-    /// what the value is.
+    /// A whole object may carry a fragment through any descendant. A property
+    /// read carries only its own subtree, never a sibling's fragment.
     pub(super) fn contains_rooted(&self, read: &Read<'_, '_>) -> bool {
-        if self.keys.is_empty() || read.called {
-            return false;
-        }
-        let root = self.binding(read.root.name.as_str(), read.root.span.start);
-        self.keys.iter().any(|(_, binding)| {
-            let mut at = binding;
-            while let Binding::Property(inner, _) = at {
-                at = inner;
-            }
-            at == &root && binding != &root
-        })
+        !read.called && self.selected(self.key(read), true)
     }
 
     pub(super) fn collect_imported(&mut self, program: &Program<'_>) {
@@ -149,5 +154,39 @@ impl FragmentBindings {
     pub(in crate::embedded::tags) fn is_plain(&self, name: &IdentifierReference<'_>) -> bool {
         self.plain
             .contains(&self.binding(name.name.as_str(), name.span.start))
+    }
+}
+
+impl super::SqlTagNames {
+    // Read paths run leaf first. Project the receiver before comparing it
+    // with the argument, so outer.inner.lock selects inner, not outer.
+    pub(in crate::embedded) fn object_id(
+        &self,
+        at: u32,
+        path: &[std::borrow::Cow<'_, str>],
+    ) -> Option<u32> {
+        let mut key = (false, Binding::Local(*self.fragments.offsets.get(&at)?));
+        for name in path.iter().rev() {
+            key = self.fragments.receiver_field(&key, name)?;
+        }
+        // A spread has its own literal. Only direct aliases name the same object.
+        for _ in 0..=self.fragments.aliases.len() {
+            match self.fragments.aliases.get(&key).map(Vec::as_slice) {
+                Some([source]) if !source.0 => key = source.clone(),
+                _ => {
+                    return match key.1 {
+                        Binding::Local(id) | Binding::Literal(id) => Some(id),
+                        _ => None,
+                    }
+                }
+            }
+        }
+        None // An alias cycle has no unique receiver.
+    }
+
+    pub(in crate::embedded) fn parameter_writes(&self, at: u32) -> Option<&FxHashSet<String>> {
+        self.fragments
+            .parameter_writes
+            .get(&self.fragments.declaration(at))
     }
 }

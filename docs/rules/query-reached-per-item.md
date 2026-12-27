@@ -1,4 +1,4 @@
-<!-- cspell:ignore hget -->
+<!-- cspell:ignore hget bytearray -->
 # `query-reached-per-item`
 
 ## Why and when
@@ -15,6 +15,69 @@ to a query or other configured effect. A batch operation can serve the whole
 collection in one round trip. Mapping a single-item helper across that same
 collection still makes a separate request for each item, even if the caller
 awaits all the promises together.
+
+For Python, a loop that appends `str(item)` to a local list stays clean.
+An imported database call such as `from db import query` followed by
+`query(item)` reaches the configured `db.query` target. In Go, a helper
+that only formats an item with `fmt.Sprint` stays clean. A shadowed name or
+a method on an unknown receiver can still need review. For an async Python
+helper, the rule follows `await fetch(item)` to a query. Collecting calls to
+`fetch(item)` in a list leaves execution unproven. The same applies when
+collecting generators. A direct consumer such as
+`sum(query(item) for item in items)` or a string's `join` runs the
+generator body immediately. Direct iteration in a `for` loop, comprehension
+or `yield from`, unpacking and membership tests also consume a generator.
+The rule follows a single iterable passed to `min` or `max` and a generator
+expression passed directly to a known list's `extend` or a set's `update`.
+Passing the same generator to `append` stores it without running it.
+The `source=` argument to `bytes` or `bytearray` consumes a generator too.
+The two-argument form `iter(query, None)` can call `query` repeatedly when
+consumed. The rule leaves this lazy callback unproven.
+Sorting a known list can still run a query through its `key` callback.
+
+Go bindings in sibling files can shadow built-ins across
+the selected package, even if the rule excludes the sibling from reports.
+Passing a package constant, variable or type as a call argument does not
+by itself indicate a callback. A parameter or local variable that shares
+a package function's name takes precedence in its scope. If the local
+binding has a function type or a function literal as its initial value,
+it can still be a callback. This includes a local closure with a unique
+name and a local alias of a package function. `regexp.MatchReader` can
+call application code through `ReadRune`, so it needs review even when
+`regexp.MatchString` would be clean. Methods do not shadow
+built-ins. An unreadable Go sibling may contain a package declaration
+that shadows a built-in, so affected calls stay unproven.
+JSON encoding can dispatch to a custom method.
+Go collection operations such as `sort.Sort` can call user code through
+an interface. Sorting primitive integers uses a known ordering.
+A comparator such as `store.Less` passed to
+`sort.Slice` still needs review when the call target is unknown. Python
+`map` and `filter` defer callbacks until iteration. Advancing an iterator can resume
+a generator that runs a query. Dynamic code passed to `eval` or `exec` can
+also hide a query. Unproven calls follow `options.unanalyzable`.
+
+The rule identifies ordinary built-ins and formatting functions from the
+callee. It does not infer runtime methods on every argument. A query hidden
+inside a custom Python `__str__` or Go `String` method can go undetected
+when called implicitly by `str(item)` or `fmt.Sprint(item)`. Go calls to
+`errors.Is` or `errors.As` can invoke custom `Is`, `As` or `Unwrap` methods.
+The string scanning functions in `fmt` can invoke a custom `Scan` method.
+The rule does not follow these implicit calls. The same limit
+applies to a local list's `extend(iterator)` when the iterator comes from
+elsewhere and runs a query during iteration. Sorting a list can also
+invoke custom comparisons through `__lt__` without an explicit callback.
+A list call such as `values.sort(**options)` stays unproven because the
+mapping can supply a key callback.
+
+A Python assignment expression in a lambda body can shadow an imported
+target within that lambda. In a default argument, the assignment binds
+in the enclosing scope. A use before the import in source order stays
+unproven, even in a helper that might run later. When only `db.query`
+is configured, `from db import lookup` followed by `lookup(item)` is clean,
+just like `db.lookup(item)`. A name from another module, even one with
+the same prefix such as `from db.helpers import fetch`, stays unproven
+unless a target identifies that module or matches the call. The rule
+matches the exported name without inspecting its implementation.
 
 A whole-chunk read can map each row to a label. Both `row.active ? "yes" : "no"`
 and an equivalent `if/else` with two direct returns preserve that relationship.

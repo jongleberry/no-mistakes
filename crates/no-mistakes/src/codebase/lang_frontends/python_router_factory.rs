@@ -1,0 +1,47 @@
+impl Reader<'_> {
+    fn router_constructor(&self, call: &ruff_python_ast::ExprCall) -> bool {
+        matches!(
+            self.qualified(&call.func).as_deref(),
+            Some(
+                "fastapi.FastAPI"
+                    | "fastapi.APIRouter"
+                    | "fastapi.routing.APIRouter"
+                    | "flask.Flask"
+                    | "flask.Blueprint"
+                    | "starlette.applications.Starlette"
+                    | "starlette.routing.Router"
+            )
+        )
+    }
+
+    // Only a direct, undecorated return with no arguments or local bindings
+    // can be interpreted using the caller's module scope.
+    fn router_factory(&self, call: &ruff_python_ast::ExprCall) -> bool {
+        let Expr::Name(name) = &*call.func else {
+            return false;
+        };
+        if self.scopes.len() != 1 || !call.arguments.is_empty() {
+            return false;
+        }
+        let name = name.id.as_str();
+        let Some(position) = self.file.functions.get(name) else {
+            return false;
+        };
+        let function = self.definitions[position];
+        if function.is_async
+            || !function.decorator_list.is_empty()
+            || !function.parameters.is_empty()
+            || self
+                .file
+                .bound
+                .get(name)
+                .is_some_and(|start| *start < self.file.stars.len())
+        {
+            return false;
+        }
+        let [Stmt::Return(ret)] = function.body.as_slice() else {
+            return false;
+        };
+        matches!(ret.value.as_deref(), Some(Expr::Call(inner)) if self.router_constructor(inner))
+    }
+}

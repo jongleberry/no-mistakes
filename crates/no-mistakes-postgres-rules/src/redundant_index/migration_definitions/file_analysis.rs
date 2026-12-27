@@ -36,10 +36,18 @@ impl FileAnalysis {
     }
 
     fn classify(file: &SqlSchemaFileFacts) -> Self {
+        // Policies inspect SET in both directions. Definition events only
+        // model forward SQL, so compare them with settings from the same lines.
         let settings = file
             .setting_uses
             .iter()
             .filter(|setting| setting.name.eq_ignore_ascii_case("search_path"))
+            .filter(|setting| {
+                !file
+                    .rollback_lines
+                    .iter()
+                    .any(|lines| lines.contains(&setting.line))
+            })
             .count();
         let modeled = file
             .definition_events

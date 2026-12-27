@@ -66,6 +66,10 @@ no-mistakes dependents src/utils.mts --root /path/to/project --tsconfig backend/
 | `--timings`              | false                        | Emit phase timings on stderr                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
 | `-j / --jobs <N>`        | all cores                    | Worker threads. `0` or omitted = all cores. Honors `RAYON_NUM_THREADS`.                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
 
+`--test` uses discovered test paths when available. The built-in fallback
+globs cover `vitest`, `jest`, `playwright`, `cargo`, `dotnet`, `swift`, `python`,
+`go`, `rails`, `php`, `java`, `kotlin`, `elixir` and `dart`.
+
 `--candidate-include` / `--candidate-exclude` and `--projection paths` are invalid on `dependents` and `related`; they are import-only inputs or `dependencies`-only projections.
 
 Discovery is git-aware: tracked files plus untracked non-ignored files are considered, and `.gitignore`d files are skipped. Relationship filters also gate graph construction so unrelated edge producers are not run. Invalid relationship values fail at argument parsing.
@@ -86,6 +90,17 @@ no-mistakes dependents src/queues.mts#sendEmail --root /path/to/project
 - `import "x"`, `void import("x")` and other loads whose module is unused count as using none, and so does a name destructured from `await import()` that the file never uses. A file with `import "./barrel"` still depends on the barrel, so it is listed after the files that use the symbol, at depth 2 or more
 - `--relationship` narrows the files that load a whole module, such as `import-dynamic` for `import()`. Barrels, both `export *` and named re-exports, and files that import the symbol by name in a static `import` are listed with every `--relationship`, including `test` and `route`
 - `#SYMBOL` syntax is for `no-mistakes dependents` named-export impact, and for `no-mistakes dependencies --relationship call` callable roots
+
+## Check language scope first
+
+An empty result with `unconfigured-language` proves nothing about usage.
+Check `diagnostics` in dependency queries and `warnings` in `tests plan` and
+`impacted-checks`. Add the directory to the setting named there, such as
+`tests.python.packages`, `tests.go.modules`, `tests.rails.apps` or
+`tests.php.apps`, then repeat the query.
+
+An explicit `tests plan cargo` can discover a root Cargo manifest. For
+`impacted-checks`, configure Rust packages or a Cargo test plan.
 
 ## Output
 
@@ -133,6 +148,14 @@ in `spawn("pnpm", ["-C", dir, "exec", "node", "server.mjs"])`. `file` is the
 launching file and `detail` gives the line and the names. It is also printed on
 stderr. It appears when a root or a file in the result could be the named file. Write the folder as a literal relative path to get the link.
 
+## PHP class references
+
+Use `dependents src/Feeds/OrderMap.php --relationship php --format json` to
+inspect `php-ref` alongside `php-use`. A class can refer to a neighbor in
+its namespace without a file-level import. Fully qualified names and names
+under a namespace alias also resolve to the declaring file.
+A directly imported class, including a simple alias, uses `php-use` alone.
+
 ## Unplaced Rust names
 
 `diagnostics` holds `unplaced-rust-name` when another crate may use a name of a
@@ -141,3 +164,9 @@ method on a value of an unwritten type, or a path that leads to no file.
 `file` is the possible user and `candidates` the declaring file. No edge is
 drawn: check the file before treating it as unaffected. `tests impact` follows
 it, and `dead-exports` and `call-sites` count it.
+
+For `dependents src/record.rs#len`, check each `.len()` receiver in the
+reported files. This warning includes private and trait methods and skips
+packages known to have no route to the target. Unknown package scope keeps
+the warning. Query an associated function at the file containing its
+`impl`, even if the implementation names a type alias.

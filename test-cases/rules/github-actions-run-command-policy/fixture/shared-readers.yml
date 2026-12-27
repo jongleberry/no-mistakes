@@ -1,0 +1,14 @@
+on: push
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        command: [echo ok]
+        exclude:
+          - command: echo ok
+    steps:
+      - run: |
+          ${{ matrix.command }}
+          until gh run view 1; do sleep 1; done
+          pnpm exec vitest run --project widgets src/widgets.test.ts

@@ -1,0 +1,188 @@
+use super::{Location, Shape, SourceDemand};
+use oxc_allocator::Allocator;
+use std::path::Path;
+
+pub(super) fn collect_with_visits(
+    source: &str,
+    filename: &str,
+    demand: SourceDemand,
+) -> (Vec<Location>, usize, usize, usize) {
+    let path = Path::new(filename);
+    let allocator = Allocator::default();
+    let source_type = no_mistakes_ts_facts::ast::source_type(path).expect("source type");
+    let parsed = no_mistakes_ts_facts::ast::parse(path, &allocator, source, source_type);
+    let built = oxc_semantic::SemanticBuilder::new()
+        .with_build_nodes(true)
+        .build(&parsed.program);
+    let ls = std::iter::once(0)
+        .chain(source.match_indices('\n').map(|(o, _)| o + 1))
+        .collect();
+    let mut c = super::Collector {
+        bindings: super::bindings::Bindings::new(
+            &parsed.program,
+            &built.semantic,
+            demand.vitest_globals,
+            demand.playwright_tests || demand.vitest_config || demand.playwright_config,
+        ),
+        demand,
+        line_starts: ls,
+        locations: Vec::new(),
+        read_constants: super::configs::ReadConstants::default(),
+    };
+    if demand.vitest_config || demand.playwright_config {
+        c.collect_config(&parsed.program, demand);
+    }
+    if demand.standard_tests || demand.playwright_tests {
+        c.collect_calls();
+    }
+    (
+        c.locations,
+        c.read_constants.fn_cache.config_entry_prop_visits.get(),
+        c.read_constants.fn_cache.assign_source_prop_visits.get(),
+        c.read_constants.fn_cache.call_guard_ancestor_steps.get(),
+    )
+}
+
+pub(super) fn collect_locs(source: &str, filename: &str, demand: SourceDemand) -> Vec<Location> {
+    collect_with_visits(source, filename, demand).0
+}
+
+pub(super) fn retry_flags(body: &str) -> (bool, bool) {
+    let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+    let demand = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let locs = collect_locs(&src, "spec.ts", demand);
+    let r = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
+    let u = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+    (r, u)
+}
+
+pub(super) fn serial_flags(body: &str) -> (bool, bool) {
+    let src = format!("import {{ test }} from \"@playwright/test\";\n{body}\n");
+    let demand = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let locs = collect_locs(&src, "spec.ts", demand);
+    let s = locs.iter().any(|l| matches!(l.shape, Shape::Serial(_)));
+    let u = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadSerial(_)));
+    (s, u)
+}
+
+#[test]
+fn prototype_writes_invalidate_const_and_cjs_configs() {
+    for body in [
+        "const opts = { retries: 2 }; opts.__proto__ = { set reset(value) { this.retries = 0; } }; opts.reset = true; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; opts[\"__proto__\"] = { set reset(value) { this.retries = 0; } }; opts.reset = true; test.describe.configure(opts);",
+        "const opts = { retries: 2 }; opts.constructor.prototype.reset = 1; test.describe.configure(opts);",
+    ] {
+        assert_eq!(retry_flags(body), (false, true), "{body}");
+    }
+
+    let cjs = "module.exports = { retries: 2 }; module.exports.__proto__ = { set reset(value) { this.retries = 0; } }; module.exports.reset = true;";
+    let pw = SourceDemand {
+        playwright_config: true,
+        ..Default::default()
+    };
+    let locs = collect_locs(cjs, "playwright.config.cjs", pw);
+    let unread = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+    let stale = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
+    assert_eq!((unread, stale), (true, false), "{cjs}");
+
+    let vitest = "const cfg = { test: { retry: 2 } }; cfg.test.__proto__ = { set reset(value) { this.retry = 0; } }; cfg.test.reset = true; export default cfg;";
+    let vt = SourceDemand {
+        vitest_config: true,
+        ..Default::default()
+    };
+    let locs = collect_locs(vitest, "vitest.config.ts", vt);
+    let unread = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+    let stale = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(2))));
+    assert_eq!((unread, stale), (true, false), "{vitest}");
+}
+
+#[test]
+fn config_properties_are_indexed_once_across_configure_calls() {
+    let extras: String = (0..32).map(|i| format!("extra{i}: 0, ")).collect();
+    let calls: String = (0..32)
+        .map(|_| "test.describe.configure(opts);\n")
+        .collect();
+    let src = format!(
+        "import {{ test }} from \"@playwright/test\";\nconst opts = {{ retries: 0, {extras} }};\n{calls}"
+    );
+    let pw = SourceDemand {
+        playwright_tests: true,
+        ..Default::default()
+    };
+    let (locs, visits, _, _) = collect_with_visits(&src, "spec.ts", pw);
+    assert_eq!(
+        visits, 33,
+        "expected single scan of config entry properties"
+    );
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+
+    let dup = "import { test } from \"@playwright/test\";\nconst opts = { retries: 2, retries: 0 };\ntest.describe.configure(opts);\n";
+    let locs = collect_locs(dup, "spec.ts", pw);
+    assert!(locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0)))));
+    assert!(!locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(2)))));
+}
+
+#[test]
+fn deferred_and_loop_reads_observe_later_const_writes() {
+    for (body, want) in [
+        ("const opts = { retries: 2 }; function configure() { test.describe.configure(opts); } opts.retries = 0; configure();", (false, true)),
+        ("const opts = { retries: 2 }; const configure = () => test.describe.configure(opts); opts.retries = 0; configure();", (false, true)),
+        ("const opts = { retries: 2 }; for (let i = 0; i < 2; i++) { test.describe.configure(opts); opts.retries = 0; }", (false, true)),
+        ("function run() { const opts = { retries: 2 }; test.describe.configure(opts); opts.retries = 0; } run();", (true, false)),
+    ] {
+        assert_eq!(retry_flags(body), want, "{body}");
+    }
+}
+
+#[test]
+fn standard_test_only_detects_static_process_imports() {
+    let std_only = SourceDemand {
+        standard_tests: true,
+        ..Default::default()
+    };
+    let bad = "import { test } from \"vitest\";\nimport { env } from \"node:process\";\nconst ci = Boolean(process.env.CI);\nenv.CI = \"\";\nif (ci) test(\"example\", { retry: process.env.CI ? 0 : 2 }, () => {});\n";
+    let locs = collect_locs(bad, "example.test.ts", std_only);
+    let unread = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+    let zero = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0))));
+    assert_eq!((unread, zero), (true, false));
+
+    let clean = "import { test } from \"vitest\";\nimport { type ProcessEnv } from \"node:process\";\nconst ci = Boolean(process.env.CI);\nif (ci) test(\"example\", { retry: process.env.CI ? 0 : 2 }, () => {});\n";
+    let locs = collect_locs(clean, "example.test.ts", std_only);
+    let unread = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::UnreadRetry(..)));
+    let zero = locs
+        .iter()
+        .any(|l| matches!(l.shape, Shape::Retry(_, Some(0))));
+    assert_eq!((unread, zero), (false, true));
+}

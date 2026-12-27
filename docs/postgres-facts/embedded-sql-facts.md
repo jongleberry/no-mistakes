@@ -13,7 +13,7 @@ Supported argument shapes:
   a default import from `sql-template-strings` under any local name, a named
   import of `sql` from that module whose local name is still `sql`, or a
   `trustedSqlTags`
-  named import (including a rename) from that module or a subpath of it. An
+  named import or explicitly listed member such as `sql.unsafe` (including a rename) from that module or a subpath of it. An
   identifier spelled `sql` is not enough. A local helper, an import from a
   package that is not configured, and a parameter that shadows the configured binding
   stay unknown: the template is unanalyzable and the call remains a candidate.
@@ -24,6 +24,12 @@ Supported argument shapes:
   intrinsic, not a local import, class, parameter, or callable rebinding.
 - template literals
 - identifiers bound in scope (`const q = \`SELECT ...\`; query(q)`)
+
+With only `sql.unsafe` configured, a nested template tagged by
+`sql.type(schema)` can splice SQL into the outer statement. The extractor
+follows factory calls back to the imported export, including through a rename
+or namespace. The outer statement stays unresolved so each rule can apply
+its unanalyzable policy. The factory gains no independent tag trust.
 
 Value interpolations in a parameterized tag become `$N` binds, in the same
 order as the driver parameters. Untagged interpolations and unresolved

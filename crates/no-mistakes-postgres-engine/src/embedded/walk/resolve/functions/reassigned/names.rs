@@ -49,33 +49,8 @@ pub(in crate::embedded::walk) fn for_each_assigned_name<'a>(
 ) {
     match target {
         AssignmentTarget::AssignmentTargetIdentifier(ident) => on_name(ident.name.as_str()),
-        AssignmentTarget::ArrayAssignmentTarget(array) => {
-            for element in array
-                .elements
-                .iter()
-                .filter_map(|e| e.as_assignment_target_maybe_default())
-            {
-                for_each_assigned_name_maybe_default(element, on_name);
-            }
-            if let Some(rest) = &array.rest {
-                for_each_assigned_name(&rest.target, on_name);
-            }
-        }
-        AssignmentTarget::ObjectAssignmentTarget(object) => {
-            for property in &object.properties {
-                match property {
-                    AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(property) => {
-                        on_name(property.binding.name.as_str());
-                    }
-                    AssignmentTargetProperty::AssignmentTargetPropertyProperty(property) => {
-                        for_each_assigned_name_maybe_default(&property.binding, on_name);
-                    }
-                }
-            }
-            if let Some(rest) = &object.rest {
-                for_each_assigned_name(&rest.target, on_name);
-            }
-        }
+        AssignmentTarget::ArrayAssignmentTarget(array) => for_each_array_target(array, on_name),
+        AssignmentTarget::ObjectAssignmentTarget(object) => for_each_object_target(object, on_name),
         AssignmentTarget::TSAsExpression(wrapper) => {
             for_each_wrapped_assigned_name(&wrapper.expression, on_name);
         }
@@ -111,5 +86,55 @@ fn for_each_assigned_name_maybe_default<'a>(
     }
     if let AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(with_default) = target {
         for_each_assigned_name(&with_default.binding, on_name);
+    }
+}
+
+fn for_each_array_target<'a>(
+    array: &oxc_ast::ast::ArrayAssignmentTarget<'a>,
+    on_name: &mut impl FnMut(&'a str),
+) {
+    for element in array
+        .elements
+        .iter()
+        .filter_map(|e| e.as_assignment_target_maybe_default())
+    {
+        for_each_assigned_name_maybe_default(element, on_name);
+    }
+    if let Some(rest) = &array.rest {
+        for_each_assigned_name(&rest.target, on_name);
+    }
+}
+
+fn for_each_object_target<'a>(
+    object: &oxc_ast::ast::ObjectAssignmentTarget<'a>,
+    on_name: &mut impl FnMut(&'a str),
+) {
+    for property in &object.properties {
+        match property {
+            AssignmentTargetProperty::AssignmentTargetPropertyIdentifier(property) => {
+                on_name(property.binding.name.as_str());
+            }
+            AssignmentTargetProperty::AssignmentTargetPropertyProperty(property) => {
+                for_each_assigned_name_maybe_default(&property.binding, on_name);
+            }
+        }
+    }
+    if let Some(rest) = &object.rest {
+        for_each_assigned_name(&rest.target, on_name);
+    }
+}
+
+/// Every name a non-declaration `for-of`/`for-in` target rebinds — the same
+/// writes an assignment of the same shape makes, one per iteration.
+pub(in crate::embedded::walk) fn for_each_loop_target_name<'a>(
+    left: &oxc_ast::ast::ForStatementLeft<'a>,
+    on_name: &mut impl FnMut(&'a str),
+) {
+    use oxc_ast::ast::ForStatementLeft;
+    match left {
+        ForStatementLeft::AssignmentTargetIdentifier(ident) => on_name(ident.name.as_str()),
+        ForStatementLeft::ArrayAssignmentTarget(array) => for_each_array_target(array, on_name),
+        ForStatementLeft::ObjectAssignmentTarget(object) => for_each_object_target(object, on_name),
+        _ => {}
     }
 }

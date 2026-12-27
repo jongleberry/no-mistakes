@@ -1,6 +1,6 @@
-use crate::extract::{FileFacts, ProducerSite};
 use crate::extract_helpers::{literal_expr, literal_or_import};
 use crate::extract_model::ProducerBinding;
+use crate::extract_model::{FileData, ProducerSite};
 use crate::source::line_number;
 use no_mistakes_ts_facts::ast;
 use oxc_ast::ast::{Argument, CallExpression, ObjectPropertyKind};
@@ -14,7 +14,7 @@ pub(super) fn record_enqueue(
     path: &Path,
     source: &str,
     consts: &HashMap<String, String>,
-    facts: &mut FileFacts,
+    facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
     if method == "add" {
@@ -48,7 +48,7 @@ fn record_bulk(
     path: &Path,
     source: &str,
     consts: &HashMap<String, String>,
-    facts: &mut FileFacts,
+    facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
     let Some(argument) = call.arguments.first() else {
@@ -79,7 +79,7 @@ pub(super) fn record_flow(
     path: &Path,
     source: &str,
     consts: &HashMap<String, String>,
-    facts: &mut FileFacts,
+    facts: &mut FileData,
     call: &CallExpression<'_>,
 ) {
     let Some(Argument::ObjectExpression(object)) = call.arguments.first() else {
@@ -125,7 +125,7 @@ fn record_bulk_item(
     path: &Path,
     source: &str,
     consts: &HashMap<String, String>,
-    facts: &mut FileFacts,
+    facts: &mut FileData,
     call: &CallExpression<'_>,
     object: &oxc_ast::ast::ObjectExpression<'_>,
 ) {

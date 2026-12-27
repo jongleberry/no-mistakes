@@ -1,19 +1,23 @@
 //! Follows each used name through imports, re-exports and globs to the file
 //! that declares it. A name that leads out of the workspace adds no edge. A
 //! path to an undeclared name still adds the last module it reaches.
-use super::super::syntax::{Parsed, ScopedPath};
+use super::super::syntax::ScopedPath;
 use super::super::OrdinaryWorkspace;
 use super::borrowed::Borrowed;
 use super::names::Names;
 use super::ExternalPaths;
 use crate::codebase::lang_frontends::declaration_lines::ReExportAlias;
+use crate::codebase::lang_frontends::LangFactMap;
 use crate::fx::{FxHashMap, PathSet};
 use rayon::prelude::*;
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+mod assoc;
+mod impl_index;
 mod lookup;
 mod lost;
+mod owners;
 mod reexports;
 mod trace;
 pub(crate) use lost::LostNames;
@@ -21,7 +25,7 @@ pub(crate) use lost::LostNames;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Found<'a> {
     Module(usize),
-    Item(&'a Path, &'a str),
+    Item(&'a Path, &'a str, usize),
 }
 
 /// What the last name of a path can be. A macro and an item can share a name.
@@ -34,10 +38,15 @@ enum Kind {
 
 struct Trace<'n, 'a> {
     names: &'n Names<'a>,
+    impl_index: Option<&'n impl_index::ImplIndex<'a>>,
     /// Every file on the way, in order, so that a dead end can be taken back.
     files: Vec<&'a Path>,
+    /// Intermediate `(file, name)` hops (re-exports, modules, globs, inherent impls).
+    hops: Vec<(&'a Path, String)>,
     // Imports being followed. An import never explains its own path.
     open: Vec<&'a ScopedPath>,
+    /// Candidate implementations behind an alias cycle, by file and member name.
+    uncertain: BTreeSet<(PathBuf, String)>,
     /// The names that the module before them does not declare.
     lost: BTreeSet<String>,
 }
@@ -49,21 +58,49 @@ pub(crate) struct Resolved {
     pub(crate) lost: Vec<LostNames>,
 }
 
+impl Resolved {
+    pub(crate) fn apply_links(
+        self,
+        facts: &mut crate::codebase::lang_frontends::LangFactMap,
+    ) -> Vec<LostNames> {
+        impl_index::filter_pure_reexports(&self.links, facts);
+        for (file_path, targets) in self.links {
+            if let Some(members) = facts.rust_members.get_mut(&file_path) {
+                members.mounted = targets.mounted;
+                members.named_items = targets.items;
+                members.uncertain_items = targets.uncertain;
+            }
+            if let Some(file) = facts.files.get_mut(&file_path) {
+                let mut files = targets.files;
+                files.retain(|target| file.resolved_imports.binary_search(target).is_err());
+                file.named_imports = files;
+            }
+        }
+        crate::codebase::lang_frontends::declaration_lines::apply_re_export_targets(
+            facts,
+            self.re_export_targets,
+        );
+        self.lost
+    }
+}
+
 pub(crate) fn resolve_names(
     workspace: &OrdinaryWorkspace,
     files: &[(PathBuf, ExternalPaths)],
     borrowed: &Borrowed,
     re_exports: &FxHashMap<&Path, &[ReExportAlias]>,
+    facts: &LangFactMap,
 ) -> Resolved {
     let inventory: PathSet = files.iter().map(|(path, _)| path.clone()).collect();
     let mut names = Names::new(workspace, files, &inventory, &borrowed.taken);
     link_globs(&mut names);
+    let impl_index = impl_index::build_impl_index(&names);
     let mut parsed: Vec<_> = names.parsed.iter().map(|(f, p)| (*f, *p)).collect();
     parsed.sort_by_key(|(file, _)| *file);
     let links = parsed
         .into_par_iter()
         .map(|(file, parsed)| {
-            let targets = file_targets(&names, file, parsed);
+            let targets = assoc::file_targets(&names, &impl_index, facts, file, parsed);
             (file.to_owned(), targets)
         })
         .collect();
@@ -88,40 +125,11 @@ pub(crate) fn resolve_names(
 
 #[derive(Default)]
 pub(crate) struct Targets {
+    pub(crate) mounted: bool,
+    pub(crate) uncertain: Vec<(PathBuf, String)>,
     pub(crate) files: Vec<PathBuf>,
     pub(crate) items: Vec<(PathBuf, String)>,
-}
-
-fn file_targets<'a>(names: &Names<'a>, file: &'a Path, parsed: &'a Parsed) -> Targets {
-    let Some(mounts) = names.mounts.get(file) else {
-        return Targets::default();
-    };
-    let mut trace = Trace::new(names);
-    let mut items = BTreeSet::new();
-    let tests = parsed.inline.iter().flat_map(|inline| &inline.paths);
-    for path in parsed.paths.iter().chain(tests).chain(&parsed.singles) {
-        for &node in mounts.get(&path.scope).into_iter().flatten() {
-            // Keep the declaration reached through the mounted module tree.
-            // The final written segment can be an alias or an associated item.
-            let mut found = trace.use_path(node, file, path);
-            // Several glob paths may reach the same declaration. Adjacent
-            // deduplication leaves one entry exactly when all hits agree.
-            found.dedup();
-            if let [Found::Item(target, name)] = found.as_slice() {
-                if *target != file {
-                    items.insert((*target, *name));
-                }
-            }
-        }
-    }
-    let targets: BTreeSet<_> = trace.files.into_iter().filter(|f| *f != file).collect();
-    Targets {
-        files: targets.into_iter().map(Path::to_owned).collect(),
-        items: items
-            .into_iter()
-            .map(|(p, n)| (p.to_owned(), n.to_owned()))
-            .collect(),
-    }
+    pub(crate) pure_reexports: Vec<(PathBuf, String, String)>,
 }
 
 // A glob can sit behind another glob, so repeat while a target is new. Real
@@ -161,9 +169,19 @@ impl<'n, 'a> Trace<'n, 'a> {
     fn new(names: &'n Names<'a>) -> Self {
         Self {
             names,
+            impl_index: None,
             files: Vec::new(),
+            hops: Vec::new(),
             open: Vec::new(),
+            uncertain: BTreeSet::new(),
             lost: BTreeSet::new(),
+        }
+    }
+
+    fn with_impls(names: &'n Names<'a>, impl_index: &'n impl_index::ImplIndex<'a>) -> Self {
+        Self {
+            impl_index: Some(impl_index),
+            ..Self::new(names)
         }
     }
 

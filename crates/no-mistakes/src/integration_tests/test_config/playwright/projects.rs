@@ -130,6 +130,7 @@ impl super::Options {
         match (self.validate_directory(), policy) {
             (Ok(()), _) => Ok(true),
             (Err(error), DirectoryPolicy::Strict) => Err(error),
+            (Err(_), DirectoryPolicy::Ownership(_)) => Ok(false),
             (Err(error), DirectoryPolicy::KnownOnly(first)) => {
                 first.get_or_init(|| error.to_string());
                 Ok(false)
@@ -163,7 +164,7 @@ pub(super) fn effective_directory_known(
     policy: DirectoryPolicy<'_>,
     any_unknown: &mut bool,
 ) -> anyhow::Result<bool> {
-    let known_only = matches!(policy, DirectoryPolicy::KnownOnly(_));
+    let known_only = !matches!(policy, DirectoryPolicy::Strict);
     let mut is_unknown = |flag| {
         *any_unknown |= flag;
         flag && known_only

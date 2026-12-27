@@ -1,5 +1,9 @@
 # `postgres-no-unbounded-sql-identifier`
 
+The rule checks how JavaScript and TypeScript build SQL identifiers.
+At maximum effort it also checks Rust calls through configured SQLx
+executors. Standalone SQL files are outside this rule’s scope.
+
 ## Why and when
 
 Use this when `config.schema`, `process.env.SCHEMA`, a request parameter, or a
@@ -8,6 +12,18 @@ identifier as a closed set.
 
 ## What it catches
 
+At maximum effort, a helper in an identifier position can return a finite
+set of names. For example, a switch returning only `"id"` or `"email"` passes.
+An awaited async switch and a helper that returns a module constant such as
+`const USERS = "users"` also pass. A lookup such as `return tables[key]` passes
+when the rule can read an unchanged const object of literal strings. An
+unreadable or mutated record follows the `unanalyzable` policy.
+A helper that returns an input unchanged preserves the source of that input,
+including when the call is awaited or a spread follows that argument.
+An unchecked request parameter still produces a finding. Wrapping the
+input in quotes leaves the result uncertain because the input can close the
+quote. Other unproven transformations also follow the `unanalyzable` policy.
+
 A configured executor interpolates `process.env.*` (including
 `process.env["SCHEMA"]`, `import { env } from "node:process"`, and `import {
 process } from "node:process"`), a local alias of it, a uniquely imported export
@@ -15,6 +31,13 @@ whose initializer reads `process.env`, a function parameter
 (`req.params.schema`), or a query-result binding (`result.rows[0].schema`) into
 a recovered SQL relation. Findings name the producer and the SQL sink and ask
 for a throwing switch.
+
+A Vitest table can supply a finite set of names. For example, with `it`
+imported from `vitest`, `it.each([{ column: "red" }, { column: "blue" }])`
+limits the callback's `({ column })` to those two names. The same proof
+applies to `test.each` and `describe.each`, including positional tuple rows.
+A local function called `it` makes no such promise. A changed table or a row
+containing external input also leaves the identifier unbounded.
 
 Conditional value branches, string concatenation, and local alias chains retain
 their source provenance. This includes `const e = process.env; e.SCHEMA` and

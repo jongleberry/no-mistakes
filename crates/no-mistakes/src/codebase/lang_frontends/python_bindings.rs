@@ -3,6 +3,7 @@ use super::super::imports::{prefix_package, resolve_relative};
 use super::Names;
 use ruff_python_ast::visitor::{walk_stmt, Visitor};
 use ruff_text_size::Ranged;
+include!("python_celery.rs");
 include!("python_expressions.rs");
 include!("python_branches.rs");
 include!("python_loops.rs");
@@ -12,6 +13,8 @@ use std::path::Path;
 
 #[derive(Default)]
 struct Scope {
+    fixture: Option<u32>,
+    guards: BTreeMap<String, Vec<super::StarGuard>>,
     // None hides an outer import.
     modules: BTreeMap<String, Option<String>>,
     global_writes: BTreeMap<String, Option<String>>,
@@ -28,6 +31,8 @@ struct Scope {
 
 struct Reader<'a> {
     file: Names,
+    route_strings: BTreeMap<String, String>,
+    monkeypatch: BTreeSet<u32>,
     postponed: bool,
     annotation: bool,
     definitions: BTreeMap<usize, &'a ruff_python_ast::StmtFunctionDef>,
@@ -39,7 +44,7 @@ struct Reader<'a> {
     active_calls: std::collections::BTreeSet<usize>,
     call_names: Vec<String>,
     deferred: Vec<Deferred<'a>>,
-    exits: Vec<Exits>,
+    exits: Vec<Exits<'a>>,
     scopes: Vec<Scope>,
     path: &'a Path,
     package: Option<&'a str>,
@@ -53,8 +58,11 @@ impl Names {
         package: Option<&str>,
         root: Option<&Path>,
         source: &str,
+        monkeypatch: BTreeSet<u32>,
     ) -> Self {
         let mut reader = Reader {
+            monkeypatch,
+            route_strings: BTreeMap::new(),
             file: Self {
                 newlines: memchr::memchr_iter(b'\n', source.as_bytes()).collect(),
                 ..Self::default()
@@ -78,10 +86,9 @@ impl Names {
         };
         reader.visit_body(&tree.body);
         reader.finish_scope();
-        reader.file.aliases = reader
-            .scopes
-            .pop()
-            .expect("module scope")
+        let module = reader.scopes.pop().expect("module scope");
+        reader.file.alias_guards = module.guards;
+        reader.file.aliases = module
             .modules
             .into_iter()
             .filter_map(|(name, module)| Some((name, module?)))
@@ -92,6 +99,7 @@ impl Names {
 }
 
 include!("python_from.rs");
+include!("python_targets.rs");
 
 impl<'a> Visitor<'a> for Reader<'a> {
     fn visit_body(&mut self, body: &'a [Stmt]) {
@@ -102,6 +110,7 @@ impl<'a> Visitor<'a> for Reader<'a> {
         if self.writes_exports() {
             self.file.exports.statement(stmt);
         }
+        let marked = self.marked_targets(stmt);
         match stmt {
             Stmt::Return(_) => {
                 walk_stmt(self, stmt);
@@ -160,6 +169,13 @@ impl<'a> Visitor<'a> for Reader<'a> {
             }
             Stmt::ImportFrom(import) => self.from(import),
             _ => walk_stmt(self, stmt),
+        }
+        if let Some((targets, marker, guards)) = marked {
+            for target in targets {
+                if let Expr::Name(name) = target {
+                    self.bind_marker(name.id.as_str(), &marker, &guards);
+                }
+            }
         }
     }
 

@@ -68,6 +68,12 @@ pub enum SiteArg {
     Array(Vec<SiteArg>),
     /// An identifier or number. It never contributes SQL text.
     Scalar,
+    /// An identifier bound by an import, whose export the per-file walk cannot
+    /// see. The completion resolves it against the exporting module: a proven
+    /// scalar becomes [`Self::Scalar`], a fragment with known text a
+    /// [`Self::Fragment`], anything else [`Self::Hidden`]. A program never
+    /// runs on it unresolved.
+    Imported(String),
     /// Call-site value proven not to be or hold a builder.
     Plain,
     /// A value that is not known and may be a builder of the helper that makes
@@ -113,7 +119,7 @@ pub struct ImportedSite {
     /// Line of the call in the caller's file.
     pub line: u32,
     /// `Some(allow_fragment)` reads an exported constant instead of calling a helper.
-    /// The flag is true for a template hole or `.append`, which may take a tagged fragment.
+    /// The flag says whether this use accepts a tagged fragment.
     pub constant: Option<bool>,
     /// What later calls did to the statement this site returned, in order.
     pub given: Vec<super::GivenStep>,

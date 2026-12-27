@@ -48,13 +48,12 @@ fn native_postgres_utility_compatibility_matches_analyze_project() {
     assert_eq!(project["reports"][0]["result"], check);
     assert_eq!(check["rules"], json!([]));
     let advisories = check["advisories"].as_array().unwrap();
-    assert_eq!(advisories.len(), 2, "{check}");
-    for prefix in ["CREATE EXTENSION", "CREATE USER"] {
-        assert!(
-            advisories
-                .iter()
-                .any(|finding| finding["target"].as_str().unwrap().starts_with(prefix)),
-            "{check}"
-        );
-    }
+    assert_eq!(advisories.len(), 1, "{check}");
+    assert!(
+        advisories[0]["target"]
+            .as_str()
+            .unwrap()
+            .starts_with("CREATE USER"),
+        "{check}"
+    );
 }

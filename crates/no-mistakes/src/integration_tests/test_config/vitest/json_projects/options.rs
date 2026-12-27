@@ -1,22 +1,15 @@
+use super::super::modules;
 use super::Options;
 use crate::integration_tests::test_config::vitest::Extends;
 use crate::integration_tests::types::{VitestSetupDependency, VitestSetupField};
 use anyhow::{Context, Result};
 use serde_json::{Map, Value};
-use std::collections::BTreeSet;
 use std::path::Path;
 
 pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options> {
     let extends =
-        optional_bool(object, "extends")?.map(
-            |value| {
-                if value {
-                    Extends::True
-                } else {
-                    Extends::False
-                }
-            },
-        );
+        optional_bool(object, "extends")?
+            .map(|value| if value { Extends::True } else { Extends::False });
     let mut suites = super::super::suites::Suites::default();
     for key in ["typecheck", "benchmark"] {
         if let Some(fields) = object.get(key).and_then(Value::as_object) {
@@ -31,7 +24,15 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
             suite.exclude = exclude.unwrap_or_default();
         }
     }
+    let mut modules = modules::Modules::default();
+    for field in modules::FIELDS {
+        if let Some(value) = object.get(field.as_str()) {
+            let name = value.as_str().map(str::to_owned);
+            modules.insert(field, vec![modules::declaration(field, path, 1, name)]);
+        }
+    }
     Ok(Options {
+        modules,
         suites,
         concurrent: object.get("sequence").and_then(sequence),
         deadlines: crate::integration_tests::types::DeclaredDeadlines {
@@ -62,6 +63,7 @@ pub(super) fn parse(object: &Map<String, Value>, path: &Path) -> Result<Options>
 }
 
 pub(super) fn merge(base: &mut Options, nested: Options) {
+    base.modules = nested.modules;
     base.suites = nested.suites;
     base.concurrent = nested.concurrent.or(base.concurrent);
     base.deadlines = nested.deadlines;
@@ -150,33 +152,13 @@ fn dependencies(
     let Some(value) = object.get(key) else {
         return Ok(None);
     };
-    let base = path
-        .parent()
-        .unwrap_or_else(|| Path::new("."))
-        .to_path_buf();
-    strings(value, key).map(|values| {
-        Some(
-            values
-                .into_iter()
-                .map(|specifier| VitestSetupDependency {
-                    field,
-                    specifier: Some(specifier),
-                    dynamic_expression: None,
-                    needs_final_catalog_reparse: false,
-                    unresolved_config_extends: None,
-                    config_extends_provenance: false,
-                    resolved_path: None,
-                    resolution_base: base.clone(),
-                    declaration_path: path.to_path_buf(),
-                    declaration_line: 1,
-                    trigger_paths: BTreeSet::from([path.to_path_buf()]),
-                    resolver_candidate_paths: BTreeSet::new(),
-                    conservative_specifiers: BTreeSet::new(),
-                    transitive_trigger_paths: BTreeSet::new(),
-                })
-                .collect(),
-        )
-    })
+    let values = strings(value, key)?;
+    Ok(Some(
+        values
+            .into_iter()
+            .map(|specifier| modules::declaration(field, path, 1, Some(specifier)))
+            .collect(),
+    ))
 }
 
 fn sequence(value: &Value) -> Option<bool> {

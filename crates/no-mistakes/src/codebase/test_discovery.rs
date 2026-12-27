@@ -36,8 +36,8 @@ pub(crate) use filters::{
     fallback_runner_match,
 };
 pub use filters::{fallback_test_path, ProjectTestFilter};
-pub(crate) use named_projects::NamedProjects;
 pub use named_projects::RunnerProjects;
+pub(crate) use named_projects::{NamedProjects, Ownership};
 pub use no_mistakes_rule_kernel::paths::literal_path_glob;
 use ownership::owning_projects;
 pub use project_patterns::project_dependency_patterns;
@@ -62,7 +62,7 @@ include!("test_discovery/prepared_vitest_setup.rs");
 include!("test_discovery/discover.rs");
 include!("test_discovery/api.rs");
 
-fn resolve_tsconfig_lossy(
+pub(crate) fn resolve_tsconfig_lossy(
     root: &Path,
     visible_paths: &[PathBuf],
 ) -> crate::codebase::ts_resolver::TsConfig {

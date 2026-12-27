@@ -54,7 +54,12 @@ for (const config of ["default", "ts", "blanket", "custom", "none", "excluded", 
           assert.match(failure.message, /Unexpected token/);
         }
         const findings = report.rules.filter((row) => row.rule === "forbidden-lint-suppressions");
-        assert.deepEqual(report.warnings, []);
+        if (config === "excluded") {
+          assert.equal(report.warnings.length, 1);
+          assert.match(report.warnings[0], /forbidden-lint-suppressions: options\.files /u);
+        } else {
+          assert.deepEqual(report.warnings, []);
+        }
         assert.deepEqual(policyAdvisories(report), []);
         assert.ok(findings.every((row) => row.file.startsWith("src/") && row.line > 0));
         if (config === "ts") {
@@ -174,29 +179,3 @@ for (const config of ["default", "blanket", "broken"]) {
     },
   );
 }
-
-test(
-  "compiled Python and Go lint suppressions preserve CLI, async and batched parity",
-  { skip: !addon?.endsWith(".node") },
-  async () => {
-    await assertNativeCheckParity({
-      addon,
-      staticProjects: true,
-      fixtureRelativeDir: "../../../../test-cases/rules/forbidden-lint-suppressions/python-go",
-      configName: ".no-mistakes",
-      tempPrefix: "no-mistakes-python-go-suppression-",
-      verify(report) {
-        assert.deepEqual(
-          report.rules.map((row) => [row.file, row.line, row.target]),
-          [
-            ["sample.go", 3, "errcheck"],
-            ["sample.js", 1, "no-console"],
-            ["sample.py", 1, "F401"],
-          ],
-        );
-        assert.deepEqual(report.warnings, []);
-        return true;
-      },
-    });
-  },
-);

@@ -51,7 +51,14 @@ call on a `const` local initialized to a provable non-queue JavaScript built-in
 array literal, or a primitive/function literal) is ignored and never produces a
 `dynamic or unresolved queue producer` diagnostic. Function parameters,
 configured enqueue wrappers whose queue does not resolve, and imported names
-(including an imported `Set`) still emit `dynamic or unresolved queue producer`.
+(including an imported `Set`) can still emit `dynamic or unresolved queue producer`.
+
+A configured positional enqueue factory that forwards its queue and job
+parameters unchanged to `queue.add` skips the implementation warning when
+direct named imports account for all uses and at least one call is in
+`enqueues` scope. A dynamic call in scope still warns at the call site.
+The same rule uses `workers` scope for a worker factory. Calls outside the
+relevant globs alone cannot hide an in-scope wrapper.
 
 ### Queues held in a class field
 

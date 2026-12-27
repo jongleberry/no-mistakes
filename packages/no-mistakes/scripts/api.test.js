@@ -1575,12 +1575,15 @@ test("swift query reports expose structured warnings", () => {
   );
 });
 
-test("setup edge details preserve Jest declaration names", () => {
+test("setup edge details preserve Vitest and Jest declaration names", () => {
   const declarations = readFileSync(join(packageRoot, "test-impact-types.d.ts"), "utf8");
+  assert.ok(declarations.includes("field: VitestSetupField;"));
   assert.ok(
-    declarations.includes(
-      'field: "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown";',
-    ),
+    declarations
+      .replace(/\s+/g, " ")
+      .includes(
+        'export type VitestSetupField = | "setupFiles" | "setupFilesAfterEnv" | "globalSetup" | "globalTeardown" | "runner" | "environment" | "snapshotEnvironment";',
+      ),
   );
 });
 

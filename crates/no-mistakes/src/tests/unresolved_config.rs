@@ -15,6 +15,7 @@ pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
         TsConfigDiagnosticKind::UnanalyzableGoSource => "unanalyzable-go-source",
         TsConfigDiagnosticKind::UnreadableSource => "unreadable-source",
         TsConfigDiagnosticKind::UnreadRustInclude => "unread-rust-include",
+        TsConfigDiagnosticKind::UnconfiguredLanguage => "unconfigured-language",
         TsConfigDiagnosticKind::UnreadableLaunchFolder => "unreadable-launch-folder",
         TsConfigDiagnosticKind::ComputedImport => "computed-import",
         TsConfigDiagnosticKind::UnplacedRustName => "unplaced-rust-name",
@@ -69,6 +70,14 @@ pub(super) fn apply(
     plan: &mut TestPlan,
 ) -> Result<()> {
     jest::apply(args, prepared, plan);
+    plan.warnings.extend(package_warnings(
+        &prepared.root,
+        &prepared.config,
+        &prepared.visible_paths.source_store_for(&prepared.root),
+        Some(prepared),
+        args.framework == Some(TestFramework::Cargo),
+        &plan.changed_files,
+    )?);
     if args.direct_test_owner {
         return Ok(());
     }
@@ -143,4 +152,46 @@ impl PreparedTestPlanRequest {
             .map(|(file, line, message)| warning(file, line, message))
             .collect())
     }
+}
+
+pub(crate) fn package_warnings(
+    root: &std::path::Path,
+    config: &crate::config::v2::NoMistakesConfig,
+    sources: &crate::codebase::ts_source::SourceStore,
+    prepared: Option<&PreparedTestPlanRequest>,
+    discovers_cargo: bool,
+    files: &[String],
+) -> Result<Vec<Warning>> {
+    let mut warnings = Vec::new();
+    for file in files {
+        let path = crate::config::resolve(root, std::path::Path::new(file));
+        let mut cargo = None;
+        if file.ends_with(".rs") {
+            if let Some(request) = prepared {
+                if !config.tests.rust.packages.is_empty() {
+                    cargo = Some(request.graph()?.rust_test_facts());
+                } else if discovers_cargo
+                    && (request.prepared_test_projects.cargo_covers(&path)
+                        || request
+                            .graph()?
+                            .rust_test_facts()
+                            .owners_of(&path)
+                            .is_some())
+                {
+                    continue;
+                }
+            }
+        }
+        if let Some(message) = crate::codebase::lang_frontends::package_scope::gap(
+            root, config, &path, sources, cargo, None,
+        ) {
+            warnings.push(Warning {
+                r#type: warning_type(TsConfigDiagnosticKind::UnconfiguredLanguage).into(),
+                file: file.clone(),
+                message,
+                line: None,
+            });
+        }
+    }
+    Ok(warnings)
 }

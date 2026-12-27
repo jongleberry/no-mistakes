@@ -1,6 +1,6 @@
 use super::{shared, Ctx, ExprMap, Options};
 use crate::integration_tests::test_config::deadlines;
-use crate::integration_tests::test_config::vitest::Extends;
+use crate::integration_tests::test_config::vitest::{modules, Extends};
 use crate::integration_tests::types::DeadlineUnknownReason;
 use crate::integration_tests::types::VitestSetupField;
 use anyhow::Result;
@@ -118,6 +118,7 @@ fn parse_options(object: &ObjectExpression<'_>, ctx: &mut Ctx<'_, '_>) -> Result
                     }
                     unresolved => {
                         obscure_aliases(&mut options, ctx, Some(&spread.argument));
+                        spread_keys::conditional_modules(&mut options, spread, ctx);
                         options.incomplete_projects |= unresolved.is_some() || getter_spread;
                         if spread_keys::hides_fields(object, index, spread, ctx) {
                             options.hidden_fields = true;
@@ -177,5 +178,15 @@ fn obscure_aliases(options: &mut Options, ctx: &Ctx<'_, '_>, spread: Option<&Exp
         "test"
     }) {
         options.test_aliases = RuntimeAliases::Unknown;
+    }
+}
+
+fn unread_module(options: &mut Options, name: Option<&str>, start: u32, ctx: &Ctx<'_, '_>) {
+    if let Some(field) = modules::field(name) {
+        let line = crate::codebase::ts_source::line_number(ctx.source, start) as u32;
+        options.modules.insert(
+            field,
+            vec![modules::declaration(field, ctx.path, line, None)],
+        );
     }
 }

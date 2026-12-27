@@ -120,6 +120,18 @@ fn c_operand<'a>(words: &'a [Word], index: usize, text: &str) -> Option<&'a Word
     }
 }
 
+pub(super) fn matrix_script(words: &[Word], index: usize) -> Option<super::UnanalyzableHit> {
+    let (line, token) = super::super::workspace::opaque_shell_operand(words, index)?;
+    let expression = token.trim_start().strip_prefix("${{")?;
+    let end = crate::script_expressions::interpolated_expression_end(expression)?;
+    crate::runner_policy::matrix::parse_matrix_path(expression[..end].trim())?;
+    Some(super::UnanalyzableHit {
+        line,
+        token,
+        detail: "passes a matrix command to a shell, so published host ports cannot be checked. Run a literal Docker command and pass matrix values as arguments.".to_string(),
+    })
+}
+
 fn command_name(text: &str) -> &str {
     text.trim_start_matches('(').trim_end_matches(')')
 }

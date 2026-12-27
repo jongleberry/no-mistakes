@@ -7,6 +7,7 @@ struct Branch {
     global_writes: BTreeMap<String, Option<String>>,
     global_imports: BTreeMap<String, (String, String)>,
     uncertain_globals: std::collections::BTreeSet<String>,
+    guards: BTreeMap<String, Vec<super::StarGuard>>,
     modules: BTreeMap<String, Option<String>>,
     exports: super::exports::Exports,
     bindings: BTreeMap<String, (String, String)>,
@@ -25,6 +26,7 @@ impl Branch {
             global_writes: scope.global_writes.clone(),
             global_imports: scope.global_imports.clone(),
             uncertain_globals: scope.uncertain_globals.clone(),
+            guards: scope.guards.clone(),
             modules: scope.modules.clone(),
             exports: file.exports.clone(),
             bindings: file.bindings.clone(),
@@ -38,6 +40,7 @@ impl Branch {
 
     fn restore(self, reader: &mut Reader<'_>) {
         let scope = reader.scopes.last_mut().expect("module scope");
+        scope.guards = self.guards;
         scope.modules = self.modules;
         scope.global_writes = self.global_writes;
         scope.global_imports = self.global_imports;
@@ -56,6 +59,16 @@ impl Branch {
         if self.exports != other.exports {
             self.exports = super::exports::Exports::Unknown;
         }
+        // Either path can supply a real use. An unguarded path suffices.
+        self.guards.retain(|key, paths| {
+            let Some(right) = other.guards.get(key) else {
+                return false;
+            };
+            paths.extend_from_slice(right);
+            paths.sort();
+            paths.dedup();
+            true
+        });
         let different_stars = self.stars != other.stars;
         if different_stars {
             self.stars.truncate(
@@ -173,17 +186,3 @@ impl<'a> Reader<'a> {
 }
 
 include!("python_try.rs");
-
-impl<'a> Reader<'a> {
-    fn match_block(&mut self, block: &'a ruff_python_ast::StmtMatch) {
-        self.visit_expr(&block.subject);
-        let initial = Branch::save(self);
-        let mut joined = initial.clone();
-        for case in &block.cases {
-            initial.clone().restore(self);
-            self.visit_match_case(case);
-            joined.merge(Branch::save(self), self);
-        }
-        joined.restore(self);
-    }
-}

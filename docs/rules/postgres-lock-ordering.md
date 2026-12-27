@@ -1,5 +1,9 @@
 # `postgres-lock-ordering`
 
+The rule checks lock ordering in JavaScript and TypeScript executor calls.
+At maximum effort it also checks Rust calls through configured SQLx
+executors. Standalone SQL files are outside this rule’s scope.
+
 ## Why and when
 
 Use this rule for worker or request code that locks several rows by ID, where

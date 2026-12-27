@@ -1,7 +1,9 @@
+mod enum_glob;
 mod parse;
 mod parse_attrs;
 mod parse_bindings;
 mod parse_cfg;
+mod parse_generics;
 mod parse_refs;
 mod parse_refs_scope;
 mod resolve;

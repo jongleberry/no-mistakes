@@ -47,6 +47,13 @@ fn record_specifier(
             }
             let local = named.local.name.as_str();
             let imported = no_mistakes_ts_facts::ast::module_export_name(&named.imported);
+            let mut member = false;
+            for path in
+                crate::embedded::tags::local_members(source, &imported, local, trusted_sql_tags)
+            {
+                shadows.imported.insert_imported(path);
+                member = true;
+            }
             if matches_trusted_sql_import(source, imported.as_ref(), trusted_sql_tags) {
                 if trusted {
                     shadows.imported.insert_template_strings(local.to_string());
@@ -63,7 +70,9 @@ fn record_specifier(
                 shadows.imported.insert_template_strings(local.to_string());
                 return;
             }
-            shadow_sql_local(local, shadows);
+            if !member {
+                shadow_sql_local(local, shadows);
+            }
         }
         ImportDeclarationSpecifier::ImportDefaultSpecifier(default) => {
             let local = default.local.name.as_str();
@@ -74,7 +83,11 @@ fn record_specifier(
             shadow_sql_local(local, shadows);
         }
         ImportDeclarationSpecifier::ImportNamespaceSpecifier(namespace) => {
-            shadow_sql_local(namespace.local.name.as_str(), shadows);
+            let local = namespace.local.name.as_str();
+            shadows
+                .imported
+                .record_namespace(local, source, trusted_sql_tags);
+            shadow_sql_local(local, shadows);
         }
     }
 }

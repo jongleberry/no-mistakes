@@ -57,7 +57,7 @@ impl<'a> Visit<'a> for Assigned {
             AstKind::SwitchStatement(switch) => switch.span.start,
             AstKind::FormalParameter(param) => {
                 self.bind(self.current, &param.pattern);
-                super::pattern_shares::note_parameter_shares(self, param);
+                super::defaulted::note_parameter_shares(self, param);
                 return;
             }
             AstKind::FormalParameterRest(param) => {

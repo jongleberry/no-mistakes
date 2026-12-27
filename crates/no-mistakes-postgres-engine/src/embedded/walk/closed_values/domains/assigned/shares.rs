@@ -125,7 +125,7 @@ impl Assigned {
         // Whatever the initializer's shape, a defaulted position may supply
         // its own object: the default's sources share exactly as the
         // position's source does.
-        super::pattern_shares::note_defaulted_shares(self, &declarator.id);
+        super::defaulted::note_defaulted_shares(self, &declarator.id);
         // Every name a destructuring pattern binds to an identifier-initialized
         // source shares what the source's properties hold.
         if let Expression::Identifier(source) = unwrap_ts_wrappers(init) {

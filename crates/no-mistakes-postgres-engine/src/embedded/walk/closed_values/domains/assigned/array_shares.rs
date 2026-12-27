@@ -74,7 +74,7 @@ pub(super) fn note_array_literal_shares(
             continue;
         };
         let shared = positional_sources(array, index);
-        if let Some(local) = super::pattern_shares::defaulted_binding(binding) {
+        if let Some(local) = super::defaulted::defaulted_binding(binding) {
             for source in shared {
                 scan.note_share(local, &source);
             }

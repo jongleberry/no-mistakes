@@ -40,10 +40,10 @@ impl Assigned {
         // declaration form does: every one shares what an identifier
         // source's properties hold.
         if let Expression::Identifier(source) = unwrap_ts_wrappers(&assign.right) {
-            crate::embedded::walk::resolve::functions::reassigned::for_each_assigned_name(
-                &assign.left,
-                &mut |name| self.note_share(name, source.name.as_str()),
-            );
+            // Member targets share exactly as identifier ones do: what
+            // `({ options: box.value } = source)` stores behind the
+            // receiver, a write through the receiver reaches.
+            share_target_names(self, &assign.left, &[source.name.to_string()]);
         }
         if !note_target_literal_shares(self, &assign.left, unwrap_ts_wrappers(&assign.right))
             && !matches!(unwrap_ts_wrappers(&assign.right), Expression::Identifier(_))
@@ -61,7 +61,6 @@ impl Assigned {
 
 use oxc_ast::ast::{
     ArrayAssignmentTarget, ArrayExpression, AssignmentTarget, AssignmentTargetMaybeDefault,
-    ObjectAssignmentTarget, ObjectExpression,
 };
 
 /// An inline container destructured by assignment shares exactly as the
@@ -77,7 +76,7 @@ fn note_target_literal_shares(
             AssignmentTarget::ObjectAssignmentTarget(pattern),
             Expression::ObjectExpression(object),
         ) => {
-            note_object_target_shares(scan, pattern, object);
+            super::object_targets::note_object_target_shares(scan, pattern, object);
         }
         (AssignmentTarget::ArrayAssignmentTarget(pattern), Expression::ArrayExpression(array)) => {
             note_array_target_shares(scan, pattern, array);
@@ -101,7 +100,9 @@ pub(super) fn target_through_default<'t>(
 
 /// The target a position writes, through any default layer, when it is a
 /// plain identifier.
-fn target_identifier<'t>(target: &'t AssignmentTargetMaybeDefault<'_>) -> Option<&'t str> {
+pub(super) fn target_identifier<'t>(
+    target: &'t AssignmentTargetMaybeDefault<'_>,
+) -> Option<&'t str> {
     use oxc_ast::ast::SimpleAssignmentTarget as Simple;
     let binding = match target {
         AssignmentTargetMaybeDefault::AssignmentTargetWithDefault(default) => &default.binding,
@@ -111,48 +112,6 @@ fn target_identifier<'t>(target: &'t AssignmentTargetMaybeDefault<'_>) -> Option
         Some(Simple::AssignmentTargetIdentifier(local)) => Some(local.name.as_str()),
         _ => None,
     }
-}
-
-fn note_object_target_shares(
-    scan: &mut Assigned,
-    pattern: &ObjectAssignmentTarget<'_>,
-    object: &ObjectExpression<'_>,
-) {
-    use oxc_ast::ast::AssignmentTargetProperty as Property;
-    for property in &pattern.properties {
-        let (key, binding) = match property {
-            Property::AssignmentTargetPropertyIdentifier(identifier) => {
-                (identifier.binding.name.to_string(), None)
-            }
-            Property::AssignmentTargetPropertyProperty(property) => {
-                let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.name) else {
-                    continue;
-                };
-                (key.into_owned(), Some(&property.binding))
-            }
-        };
-        let shared = super::pattern_shares::keyed_sources(object, &key);
-        let local = match &binding {
-            Some(binding) => target_identifier(binding),
-            None => Some(key.as_str()),
-        };
-        if let Some(local) = local {
-            for source in shared {
-                scan.note_share(local, &source);
-            }
-        } else if let Some(binding) = binding.and_then(target_through_default) {
-            // A nested target rebinds names deep inside it: every one may
-            // hold what its position supplies, exactly as the declaration
-            // form answers.
-            share_target_names(scan, binding, &shared);
-        }
-    }
-    // A rest target collects the remaining keys exactly as the declaration
-    // form does: which survive is unproven, so every value may be among
-    // them.
-    let Some(rest) = &pattern.rest else { return };
-    let shared = super::pattern_shares::object_sources(object);
-    share_target_names(scan, &rest.target, &shared);
 }
 
 /// Every name a target rebinds shares the sources, when there are any.

@@ -373,3 +373,15 @@ fn callable_queries_accept_a_proven_star_export() {
     assert_eq!(report.call_sites[0].file, "bloom.ts");
     assert!(compute(&args(root, "meadow.ts", "missing")).is_err());
 }
+
+#[test]
+fn factory_calls_follow_the_exported_binding_without_conflating_instances() {
+    let root = fixture_root("factory-call-sites");
+    let report = compute(&args(root, "styles.ts", "button")).unwrap();
+    let sites: Vec<_> = report
+        .call_sites
+        .iter()
+        .map(|site| (site.file.as_str(), site.line))
+        .collect();
+    assert_eq!(sites, [("page.ts", 3), ("styles.ts", 8)]);
+}

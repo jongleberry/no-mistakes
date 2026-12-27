@@ -1,7 +1,7 @@
 use super::super::diagnostics::QueryDiagnostics;
 use super::super::shared::rel_str;
 use super::CallSite;
-use crate::codebase::dependencies::extract::InvocationKind;
+use crate::codebase::dependencies::extract::{InvocationKind, ValueExpression};
 use crate::codebase::dependencies::graph::{CallRoot, DepGraph};
 use rayon::prelude::*;
 use std::path::{Path, PathBuf};
@@ -27,6 +27,21 @@ pub(super) fn project_sites(
         }])
         .into_iter()
         .collect();
+    // A factory can return a different function on each invocation. Compare
+    // the exported const itself, without attributing every result to the factory.
+    let value = projection
+        .graph
+        .resolve_exported_value_binding(file, export_name)
+        .filter(|(producer, local)| {
+            projection.facts.get(*producer).is_some_and(|facts| {
+                facts.value_flow.bindings.iter().any(|binding| {
+                    binding.scope == 0
+                        && binding.name == *local
+                        && binding.immutable
+                        && matches!(binding.value, ValueExpression::Call(..))
+                })
+            })
+        });
     let mut sites: Vec<_> = projection
         .files
         .par_iter()
@@ -34,6 +49,7 @@ pub(super) fn project_sites(
             sites_for_file(
                 path,
                 &targets,
+                value,
                 root,
                 projection.graph,
                 projection.facts.get(path),
@@ -47,6 +63,7 @@ pub(super) fn project_sites(
 fn sites_for_file(
     path: &Path,
     targets: &crate::fx::FxHashSet<crate::codebase::dependencies::NodeId>,
+    value: Option<(&Path, &str)>,
     root: &Path,
     graph: &DepGraph,
     facts: Option<&crate::codebase::ts_source::facts::TsFileFacts>,
@@ -62,7 +79,7 @@ fn sites_for_file(
         .filter(|site| site.target_nodes().any(|node| targets.contains(node)))
         .map(|site| (site.offset, site.source_callee.as_str()))
         .collect();
-    if invocations.is_empty() {
+    if invocations.is_empty() && value.is_none() {
         return Vec::new();
     }
     // Value flow and the graph share normalized names (including call/apply).
@@ -71,7 +88,11 @@ fn sites_for_file(
         .value_flow
         .calls
         .iter()
-        .filter(|call| invocations.contains(&(call.offset, call.source_callee.as_str())))
+        .filter(|call| {
+            invocations.contains(&(call.offset, call.source_callee.as_str()))
+                || value
+                    .is_some_and(|target| calls_factory_result(graph, path, &call.callee, target))
+        })
         .map(|call| (call.offset, call.end))
         .collect();
     facts
@@ -88,4 +109,27 @@ fn sites_for_file(
             reference_only: false,
         })
         .collect()
+}
+
+fn calls_factory_result(
+    graph: &DepGraph,
+    path: &Path,
+    callee: &ValueExpression,
+    (producer, local): (&Path, &str),
+) -> bool {
+    match callee {
+        ValueExpression::Named {
+            name,
+            scope: Some(0),
+            ..
+        } => path == producer && name == local,
+        // Imports have no local lexical frame. The canonical selector follows
+        // aliases and barrels, while a parameter or block shadow has its own scope.
+        ValueExpression::Named {
+            name, scope: None, ..
+        } => graph
+            .imported_value(path, name)
+            .is_some_and(|(file, binding)| file == producer && binding == local),
+        _ => false,
+    }
 }

@@ -45,6 +45,9 @@ fn graph_build_plan(options: &AnalyzeProjectOptions) -> Result<GraphBuildPlan> {
             plan.include(runtime_import_graph_plan());
         }
     }
+    plan.value_import_selectors |= options.reports.iter().any(|request| {
+        request.report_type == "callSites" && !request_has_language_file(request, options)
+    });
     Ok(plan)
 }
 

@@ -10,10 +10,10 @@ pub(super) fn has_real_content_rust(content: &str) -> bool {
         !matches!(
             token.kind,
             TokenKind::Whitespace
-                | TokenKind::LineComment { .. }
+                | TokenKind::LineComment { doc_style: None }
                 | TokenKind::BlockComment {
                     terminated: true,
-                    ..
+                    doc_style: None,
                 }
         )
     })

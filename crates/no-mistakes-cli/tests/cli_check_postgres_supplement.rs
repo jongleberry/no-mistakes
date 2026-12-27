@@ -418,3 +418,40 @@ mod drift;
 
 #[path = "cli_check_postgres_supplement/optional.rs"]
 mod optional;
+
+#[test]
+fn postgres_skipped_rule_explains_django_migrations() {
+    let root = fixture().join("../../postgres-django-migrations");
+    let cases = [
+        ("django", "fixture", ".no-mistakes.yml"),
+        ("other_project", "fixture", "other.yml"),
+        ("shop_only", "fixture", "shop-only.yml"),
+        ("mixed", "fixture", "mixed.yml"),
+        ("unrelated", "unrelated", ".no-mistakes.yml"),
+    ]
+    .map(|(label, dir, config)| {
+        let case = root.join(dir);
+        (label, case.clone(), case.join(config))
+    });
+    let reports = super::check_json_snapshot::assert_saved_fixture_report(
+        "postgres_skipped_django_migrations",
+        &cases,
+        &[],
+        &[],
+    );
+    for (name, _, _) in cases {
+        let warnings = reports[name]["report"]["warnings"].as_array().unwrap();
+        if name == "shop_only" {
+            assert!(warnings.is_empty());
+            continue;
+        }
+        assert_eq!(warnings.len(), if name == "unrelated" { 2 } else { 1 });
+        assert_eq!(
+            warnings.iter().any(|warning| warning
+                .as_str()
+                .unwrap()
+                .contains("Django migrations were found")),
+            name == "django"
+        );
+    }
+}

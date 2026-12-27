@@ -1,4 +1,4 @@
-use super::publish::publish_scan;
+use super::publish::scan;
 use super::workspace::{workspace_hits, WorkspaceHitKind};
 use super::RULE_ID;
 use crate::runner_policy::matrix::commands::{command_scripts, Variant};
@@ -42,7 +42,7 @@ pub fn check_parsed_with_workspace(
             .find(|item| item.job == body.job && item.step == body.step);
         let expanded = body.variant.remap(lines, &body.script);
         let lines = expanded.as_ref().or(lines);
-        let (mut definite, mut unknown) = judge(rel, &body, lines);
+        let (mut definite, mut unknown) = judge(workspace_user, rel, &body, lines);
         if workspace_user {
             let (hits, unread) = judge_workspace(rel, &body, lines);
             definite.extend(hits);
@@ -84,11 +84,12 @@ fn place(body: &Body, line: usize) -> String {
 }
 
 fn judge(
+    workspace_user: bool,
     rel: &str,
     body: &Body,
     located: Option<&StepRun>,
 ) -> (Vec<RuleFinding>, Vec<RuleFinding>) {
-    let (hits, unread) = publish_scan(&body.script);
+    let (hits, unread) = scan(&body.script, workspace_user);
     let findings = hits
         .into_iter()
         .map(|hit| {

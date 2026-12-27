@@ -18,11 +18,43 @@ pub(super) fn with_context(
             && bindings.identifier_return(
                 file,
                 value_call,
-                matches!(usage, IdentifierUse::Identifier),
+                matches!(
+                    usage,
+                    IdentifierUse::Identifier | IdentifierUse::AwaitedIdentifier
+                ),
             ))
         || is_finite_validator(graph, facts, &bindings.routes, file, &value_call.callee)
         || closed_map_lookup(facts, file, value_call)
     {
+        return;
+    }
+    if bindings.identifier_returns.is_some()
+        && matches!(
+            usage,
+            IdentifierUse::Identifier | IdentifierUse::AwaitedIdentifier
+        )
+        && matches!(value_call.callee, ValueExpression::Named { .. })
+        && !facts.get_ts_facts(file).is_some_and(|ts| {
+            ts.value_flow
+                .tagged_templates
+                .contains_key(&(value_call.offset, value_call.end))
+        })
+    {
+        let forwarded = super::super::validators::forwarded_argument(
+            graph,
+            facts,
+            &bindings.routes,
+            file,
+            &value_call.callee,
+            matches!(usage, IdentifierUse::AwaitedIdentifier),
+        )
+        .filter(|index| value_call.spread_at.is_none_or(|spread| spread > *index))
+        .and_then(|index| value_call.arguments.get(index));
+        if let Some(argument) = forwarded {
+            super::classify(graph, facts, file, argument, out, bindings);
+        } else {
+            out.insert(Provenance::UnresolvedHelper);
+        }
         return;
     }
     classify_value(graph, facts, file, &value_call.callee, out, bindings);

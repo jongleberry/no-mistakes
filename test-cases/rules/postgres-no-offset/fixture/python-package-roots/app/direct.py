@@ -1,0 +1,49 @@
+from django.db import connection
+
+def rows():
+    import django.conf
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM a OFFSET 1")
+
+def outer():
+    def inner():
+        import django.conf
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM a OFFSET 1")
+
+class Body:
+    import django.conf
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM a OFFSET 1")
+
+class Service:
+    def method(self):
+        import django.conf
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM a OFFSET 1")
+
+def before(items):
+    import django.conf
+    for item in items:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM a OFFSET 1")
+
+def inside(items):
+    for item in items:
+        import django.conf
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT id FROM a OFFSET 1")
+
+def conditional(flag):
+    if flag:
+        import django.conf
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM a OFFSET 1")
+
+def attempt():
+    try:
+        import django.conf
+    except ImportError:
+        pass
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT id FROM a OFFSET 1")

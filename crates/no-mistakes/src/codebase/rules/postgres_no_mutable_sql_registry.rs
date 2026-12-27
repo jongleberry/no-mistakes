@@ -124,7 +124,7 @@ fn registry_finding(
                 .or_else(|| unique_namespace_member(graph, facts, &call.file, local, exported))?,
             local.as_str(),
         ),
-        Provenance::ProcessEnv(_) => return None,
+        Provenance::ProcessEnv(_) | Provenance::UnresolvedHelper => return None,
     };
     let producer_file = matching_writer(writes, &unique.producer, &unique.exported)?;
     let producer = relative_slash_path(root, &unique.producer);

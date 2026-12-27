@@ -6,6 +6,7 @@ use super::{
 #[derive(Clone, Copy)]
 pub(super) enum IdentifierUse<'a> {
     Identifier,
+    AwaitedIdentifier,
     Value,
     Member(&'a [String]),
 }
@@ -105,6 +106,25 @@ pub(super) fn classify_in(
             }
         }
         ValueExpression::Awaited(inner) => {
+            if let ValueExpression::Call(start, end) = inner.as_ref() {
+                if value_call_at(facts, file, *start, *end).is_some_and(|call| {
+                    super::super::validators::awaited_finite(
+                        graph,
+                        facts,
+                        &bindings.routes,
+                        file,
+                        &call.callee,
+                    )
+                }) {
+                    return;
+                }
+            }
+            let usage = match (usage, inner.as_ref()) {
+                (IdentifierUse::Identifier, ValueExpression::Call(..)) => {
+                    IdentifierUse::AwaitedIdentifier
+                }
+                _ => usage,
+            };
             classify_in(graph, facts, file, inner, out, bindings, usage);
         }
         ValueExpression::Member(inner, key) => {

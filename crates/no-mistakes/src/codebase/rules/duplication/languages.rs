@@ -6,6 +6,7 @@ use std::path::Path;
 pub(crate) enum DuplicationLanguage {
     JsTs,
     Rust,
+    Python,
     Go,
     Java,
     Kotlin,
@@ -26,6 +27,8 @@ impl DuplicationLanguage {
         let ext = path.extension()?.to_str()?;
         if ext.eq_ignore_ascii_case("rs") {
             Some(Self::Rust)
+        } else if ext.eq_ignore_ascii_case("py") {
+            Some(Self::Python)
         } else if ext.eq_ignore_ascii_case("go") {
             Some(Self::Go)
         } else if ext.eq_ignore_ascii_case("java") {
@@ -54,6 +57,7 @@ impl DuplicationLanguage {
     pub(crate) fn display_name(self) -> &'static str {
         match self {
             Self::JsTs => "TS/JS",
+            Self::Python => "Python",
             Self::Rust => "Rust",
             Self::Go => "Go",
             Self::Java => "Java",
@@ -70,7 +74,7 @@ impl DuplicationLanguage {
 
     pub(crate) fn tree_sitter_language(self) -> Option<tree_sitter::Language> {
         Some(match self {
-            Self::JsTs => return None,
+            Self::JsTs | Self::Python => return None,
             Self::Rust => tree_sitter_rust::LANGUAGE.into(),
             Self::Go => tree_sitter_go::LANGUAGE.into(),
             Self::Java => tree_sitter_java::LANGUAGE.into(),

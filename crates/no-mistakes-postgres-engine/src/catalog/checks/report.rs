@@ -80,9 +80,13 @@ impl Reports {
     }
 
     pub fn skipped(&mut self, rule: &str) {
-        self.warnings.insert(format!(
+        self.warnings.insert(Self::skip_warning(rule));
+    }
+
+    pub fn skip_warning(rule: &str) -> String {
+        format!(
             "Skipped {rule}: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
-        ));
+        )
     }
 
     pub fn skipped_database_side(&mut self, rule: &str) {

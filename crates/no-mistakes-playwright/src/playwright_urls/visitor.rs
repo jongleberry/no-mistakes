@@ -11,6 +11,7 @@ mod context;
 
 mod fixture_writes;
 mod project_base;
+pub use bindings::SuiteUse;
 use bindings::{test_bindings, Receivers};
 use project_base::{may_override_base, project_test};
 
@@ -25,6 +26,7 @@ pub(super) struct UrlVisitor<'a, 'h> {
     pub urls: Vec<playwright_tests::TestOccurrence<String>>,
     pub current_test_name: Option<String>,
     pub current_scope: playwright_tests::TestOccurrenceScope,
+    suite_path: Vec<u32>,
     pub describe_stack: Vec<String>,
     has_base_override: bool,
     project_page: Option<project_base::ProjectPage>,
@@ -63,7 +65,11 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         let registration = project_test(call, &self.test_bindings, self.scope)
             .then(|| playwright_tests::registration::Registration::bound(call))
             .flatten();
-        let suite = registration.as_ref().is_some_and(|reg| reg.suite());
+        let suite = registration.as_ref().is_some_and(|reg| reg.suite())
+            || project_base::imported_suite(call, &self.test_bindings, self.scope);
+        if suite {
+            self.suite_path.push(call.span.start);
+        }
         let start = self.urls.len();
         let inherited = self.has_base_override;
         // An imported fixture may register the callback under any local name.
@@ -91,6 +97,7 @@ impl<'a> Visit<'a> for UrlVisitor<'a, '_> {
         }
         self.project_page = outer;
         if suite {
+            self.suite_path.pop();
             if self.has_base_override {
                 self.urls
                     .extract_if(start.., |raw| crate::url::relative_goto(&raw.value))
@@ -144,6 +151,7 @@ pub fn extract_playwright_url_occurrences_from_program(
         navigation_helpers,
         &templates,
         built.semantic.scoping(),
+        &mut Vec::new(),
     )
 }
 
@@ -153,6 +161,7 @@ pub fn extract_with_static_templates(
     navigation_helpers: &[String],
     static_templates: &no_mistakes_ts_facts::fx::FxHashMap<oxc_span::Span, String>,
     scope: &oxc_semantic::Scoping,
+    uses: &mut Vec<SuiteUse>,
 ) -> Vec<playwright_tests::TestOccurrence<String>> {
     let static_zero_arg_paths = super::statics::collect_static_zero_arg_paths(source);
     let (test_bindings, project_bindings) = test_bindings(program);
@@ -168,6 +177,7 @@ pub fn extract_with_static_templates(
         current_test_name: None,
         current_scope: playwright_tests::TestOccurrenceScope::File,
         describe_stack: Vec::new(),
+        suite_path: Vec::new(),
         has_base_override: project_bindings.is_empty(),
         project_page: None,
         project_bindings,
@@ -175,6 +185,7 @@ pub fn extract_with_static_templates(
         test_bindings,
     };
     visitor.visit_program(program);
+    *uses = visitor.test_bindings.uses;
     if visitor.has_base_override {
         visitor
             .urls

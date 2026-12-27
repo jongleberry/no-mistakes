@@ -699,7 +699,8 @@ Malformed and unrecognized statements retain findings.
 Keep valid top-level `CREATE EXTENSION` statements in place when fixing an
 unreadable neighbor. The parser also accepts `ALTER COLUMN` settings for
 statistics, storage and column options, plus qualified names such as
-`GROUP BY rollup.id` or `GROUP BY cube.id`. These need no suppression.
+`GROUP BY rollup.id` or `GROUP BY cube.id`. The column settings still count
+as `ALTER TABLE` under the default ban.
 
 Privileges are `SELECT`, `INSERT`, `UPDATE`, `DELETE`, `TRUNCATE`, `REFERENCES`,
 `TRIGGER`, `USAGE`, `CREATE`, `EXECUTE`, and `MAINTAIN`. `view` and each `table`

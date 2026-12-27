@@ -473,3 +473,19 @@ fn issue_8496_raw_sql_literals_with_playwright_collection_snapshot() {
         );
     }
 }
+
+#[test]
+fn postgres_sql_statement_policy_bans_column_settings_by_default() {
+    let out = check_fixture_config(&fixture("fail-column-settings"));
+    let body = stdout(&out);
+    assert_eq!(out.status.code(), Some(1), "{body}");
+    for line in 1..=5 {
+        assert!(
+            body.contains(&format!(
+                "sql/settings.sql:{line} SQL files matching this rule must not use ALTER TABLE"
+            )),
+            "{body}"
+        );
+    }
+    assert!(!body.contains("could not be analyzed"), "{body}");
+}

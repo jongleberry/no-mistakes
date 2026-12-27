@@ -434,6 +434,29 @@ fn malformed_settings_do_not_change_extension_or_qualified_column_recovery() {
             .iter()
             .map(|failure| failure.line)
             .collect::<Vec<_>>(),
-        [2, 3, 4, 5]
+        [2, 3, 4, 5, 6]
     );
+}
+
+#[test]
+fn column_settings_remain_writes_without_replay_operations() {
+    let sql = include_str!(concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/../../test-cases/rules/postgres-sql-statement-policy/fixture/fail-column-settings/sql/settings.sql"
+    ));
+    let parsed = crate::parse::PreparedSql::new(sql).parse_policy().unwrap();
+    assert_eq!(parsed.len(), 5);
+    for (line, statement) in sql.lines().zip(&parsed) {
+        assert_eq!(
+            crate::classify_sql_access(line, false),
+            crate::SqlAccess::Write
+        );
+        assert!(matches!(statement, Statement::AlterTable(table) if table.operations.is_empty()));
+    }
+    assert!(
+        matches!(&parsed[4], Statement::AlterTable(table) if table.if_exists && table.only && table.name.to_string() == "public.orders")
+    );
+    assert!(crate::extract_migration_facts(sql)
+        .unanalyzable_statements
+        .is_empty());
 }

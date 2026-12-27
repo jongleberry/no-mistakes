@@ -40,12 +40,6 @@ pub(crate) fn actions() -> &'static ActionsRules {
     installed().actions
 }
 
-// Unit tests link the core directly. Compile the production adapter against
-// this test crate so it sees the same instrumented SourceStore as the tests.
-#[cfg(test)]
-#[path = "../../../../no-mistakes-cli/src/registration/mod.rs"]
-pub(crate) mod registration;
-
 /// Dispatch through the installed adapter with the caller's prepared sources.
 macro_rules! action_diagnostics {
     ($field:ident) => {

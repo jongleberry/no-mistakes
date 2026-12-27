@@ -44,14 +44,10 @@ fn cached_origin_still_reports_conflict_across_star_branches() {
     shared.exported_values.insert("parcels".into());
     let mut other = FileFacts::default();
     other.exported_values.insert("parcels".into());
-    let left = FileFacts {
-        star_exports: vec!["./shared".into()],
-        ..FileFacts::default()
-    };
-    let right = FileFacts {
-        star_exports: vec!["./shared".into(), "./other".into()],
-        ..FileFacts::default()
-    };
+    let mut left = FileFacts::default();
+    left.star_exports = vec!["./shared".into()];
+    let mut right = FileFacts::default();
+    right.star_exports = vec!["./shared".into(), "./other".into()];
     let edges = [
         ("/root.ts", "./left", "/left.ts"),
         ("/root.ts", "./right", "/right.ts"),
@@ -60,10 +56,8 @@ fn cached_origin_still_reports_conflict_across_star_branches() {
         ("/right.ts", "./other", "/other.ts"),
     ];
     for order in [["./left", "./right"], ["./right", "./left"]] {
-        let root = FileFacts {
-            star_exports: order.into_iter().map(String::from).collect(),
-            ..FileFacts::default()
-        };
+        let mut root = FileFacts::default();
+        root.star_exports = order.into_iter().map(String::from).collect();
         let facts = HashMap::from([
             (PathBuf::from("/root.ts"), root),
             (PathBuf::from("/left.ts"), left.clone()),
@@ -85,22 +79,14 @@ fn cached_origin_still_reports_conflict_across_star_branches() {
 
 #[test]
 fn cycle_truncated_branch_does_not_hide_origin_on_other_branch() {
-    let root = FileFacts {
-        star_exports: vec!["./a".into(), "./b".into()],
-        ..FileFacts::default()
-    };
-    let a = FileFacts {
-        star_exports: vec!["./x".into(), "./def".into()],
-        ..FileFacts::default()
-    };
-    let x = FileFacts {
-        star_exports: vec!["./a".into()],
-        ..FileFacts::default()
-    };
-    let b = FileFacts {
-        star_exports: vec!["./x".into()],
-        ..FileFacts::default()
-    };
+    let mut root = FileFacts::default();
+    root.star_exports = vec!["./a".into(), "./b".into()];
+    let mut a = FileFacts::default();
+    a.star_exports = vec!["./x".into(), "./def".into()];
+    let mut x = FileFacts::default();
+    x.star_exports = vec!["./a".into()];
+    let mut b = FileFacts::default();
+    b.star_exports = vec!["./x".into()];
     let mut def = FileFacts::default();
     def.exported_values.insert("parcels".into());
     let facts = HashMap::from([

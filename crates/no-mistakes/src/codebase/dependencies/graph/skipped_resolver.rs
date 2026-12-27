@@ -156,6 +156,10 @@ impl ImportResolution for GraphImportResolver<'_> {
             })
     }
 
+    fn possible_custom_conditions(&self, importer: &Path) -> &[String] {
+        self.ordinary.possible_custom_conditions(importer)
+    }
+
     fn custom_conditions(&self, importer: &Path) -> &[String] {
         self.ordinary.custom_conditions(importer)
     }

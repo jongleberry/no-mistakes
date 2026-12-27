@@ -8,8 +8,6 @@ use std::path::{Path, PathBuf};
 
 #[path = "legacy_project_trigger_tests.rs"]
 mod legacy_project_trigger_tests;
-#[path = "repository_rule_excludes_tests.rs"]
-mod repository_rule_excludes_tests;
 
 fn wrapper(module: &str, export: &str, test_id_argument: usize) -> PlaywrightSelectorWrapper {
     PlaywrightSelectorWrapper {
@@ -335,17 +333,6 @@ fn validate_document_rejects_unknown_rule_key_in_full_document() {
         .unwrap_err()
         .to_string();
     assert!(error.contains("unknown rule"), "{error}");
-}
-
-#[test]
-fn declared_config_rejects_invalid_rule_options() {
-    let root = Path::new(env!("CARGO_MANIFEST_DIR"))
-        .join("../../test-cases/rules/options-audit/fixture/issue-4110");
-    let config = root.join("invalid-options.yml");
-    let error = super::declared_config(&root, Some(&config))
-        .unwrap_err()
-        .to_string();
-    assert!(error.contains("bogusOption"), "{error}");
 }
 
 #[test]

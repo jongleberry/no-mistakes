@@ -31,7 +31,7 @@ pub(super) fn read_map(
     ctx: &Ctx<'_, '_>,
     sources: &mut Vec<ListSource>,
 ) -> Result<Vec<(String, String)>, ()> {
-    let mut aliases = Vec::new();
+    let mut aliases: Vec<(String, String)> = Vec::new();
     let value = tracked(value, ctx, sources);
     let Expression::ObjectExpression(map) = unwrap_ts_wrappers(value) else {
         return Err(());
@@ -43,12 +43,17 @@ pub(super) fn read_map(
         };
         let key = property.key.static_name().ok_or(())?;
         let value = tracked(&property.value, ctx, sources);
-        aliases.push((
-            key.as_str().ok_or(())?.to_owned(),
-            no_mistakes_invocation::RepoPath::slash_os_display(
-                &super::super::config_root::config_root(value, ctx)?.ok_or(())?,
-            ),
-        ));
+        let key = key.as_str().ok_or(())?;
+        let target = no_mistakes_invocation::RepoPath::slash_os_display(
+            &super::super::config_root::config_root(value, ctx)?.ok_or(())?,
+        );
+        // Object assignment replaces the value without moving the key past
+        // overlapping prefixes. Separate alias maps still use runner precedence.
+        if let Some((_, previous)) = aliases.iter_mut().find(|(name, _)| name == key) {
+            *previous = target;
+        } else {
+            aliases.push((key.to_owned(), target));
+        }
     }
     Ok(aliases)
 }

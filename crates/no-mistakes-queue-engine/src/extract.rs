@@ -65,6 +65,7 @@ pub fn extract_program_with_scoping(
         scoping,
     )
     .facts
+    .into()
 }
 
 fn extract_queue_facts<'a>(
@@ -98,7 +99,7 @@ fn extract_queue_facts<'a>(
     let mut visitor = QueueVisitor {
         path,
         source,
-        facts: FileFacts::default(),
+        facts: Default::default(),
         processor_consts: Default::default(),
         const_strings: HashMap::new(),
         job_id_consts: Default::default(),

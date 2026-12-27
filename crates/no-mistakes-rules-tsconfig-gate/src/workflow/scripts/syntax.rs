@@ -6,6 +6,8 @@ use tree_sitter::{Node, Parser};
 pub(super) struct Command {
     pub span: Range<usize>,
     pub effect: Effect,
+    pub writes: bool,
+    pub sources: Vec<String>,
 }
 
 pub(super) enum Effect {
@@ -26,15 +28,18 @@ pub(super) fn commands(text: &str, workflow: bool) -> Option<Vec<Command>> {
         .ok()?;
     let tree = parser.parse(text, None)?;
     let root = tree.root_node();
-    if root.has_error() {
-        return None;
+    if root.has_error()
+        || root
+            .children(&mut root.walk())
+            .any(|node| node.kind() == "&")
+    {
+        return Some(vec![command(root, text)]);
     }
     let mut commands = Vec::new();
     let mut cursor = root.walk();
     for node in root.children(&mut cursor) {
         match node.kind() {
             "comment" | ";" => continue,
-            "&" => return None,
             "list" if workflow => {
                 // Bash lists associate to the left. Walk the spine iteratively
                 // so a long chain cannot exhaust the stack.
@@ -72,27 +77,67 @@ fn command(node: Node<'_>, text: &str) -> Command {
     let raw = &text[node.byte_range()];
     let effect = match node.kind() {
         "command" => classify(raw),
-        "redirected_statement" if runner_file(node, text) => Effect::RunnerFile,
+        "redirected_statement"
+            if node.child_by_field_name("body").is_some_and(|body| {
+                matches!(classify(&text[body.byte_range()]), Effect::Print)
+            }) && node.child_count() == 2
+                && node.child(1).is_some_and(|r| runner_file(r, text)) =>
+        {
+            Effect::RunnerFile
+        }
         _ => Effect::Unknown,
     };
-    Command {
+    let mut command = Command {
         span: node.byte_range(),
         effect,
+        writes: false,
+        sources: Vec::new(),
+    };
+    // Compound commands cannot prove shell behavior, but their redirects
+    // and literal sources can still change the next step's environment.
+    if matches!(command.effect, Effect::Unknown) {
+        let mut cursor = node.walk();
+        loop {
+            let child = cursor.node();
+            match child.kind() {
+                "file_redirect" => command.writes |= runner_file(child, text),
+                "command" => {
+                    if let Effect::Source(Some(path)) = classify(&text[child.byte_range()]) {
+                        command.sources.push(path);
+                    }
+                }
+                _ => {}
+            }
+            if cursor.goto_first_child() {
+                continue;
+            }
+            while !cursor.goto_next_sibling() {
+                if !cursor.goto_parent() {
+                    return command;
+                }
+            }
+        }
     }
+    command
 }
 
 fn runner_file(node: Node<'_>, text: &str) -> bool {
-    let Some(body) = node.child_by_field_name("body") else {
+    let redirect = &text[node.byte_range()];
+    let Some(path) = redirect
+        .strip_prefix(">>")
+        .or_else(|| redirect.strip_prefix('>'))
+    else {
         return false;
     };
-    let redirect = text[body.end_byte()..node.end_byte()].trim();
-    let Some(path) = redirect.strip_prefix(">>") else {
-        return false;
-    };
+    let path = path.trim();
+    let path = path
+        .strip_prefix('"')
+        .and_then(|p| p.strip_suffix('"'))
+        .unwrap_or(path);
     matches!(
-        path.trim(),
-        "\"$GITHUB_ENV\"" | "\"$GITHUB_PATH\"" | "$GITHUB_ENV" | "$GITHUB_PATH"
-    ) && matches!(classify(&text[body.byte_range()]), Effect::Print)
+        path,
+        "$GITHUB_ENV" | "$GITHUB_PATH" | "${GITHUB_ENV}" | "${GITHUB_PATH}"
+    )
 }
 
 fn classify(raw: &str) -> Effect {

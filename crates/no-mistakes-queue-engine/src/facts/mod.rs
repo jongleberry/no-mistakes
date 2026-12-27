@@ -3,6 +3,8 @@ use std::path::PathBuf;
 
 pub(crate) mod class_fields;
 pub use class_fields::{ClassFieldFacts, HeldNote, BOUND_DEFAULT};
+mod shared;
+pub use shared::FileFacts;
 mod factory_defaults;
 mod job_options;
 mod job_state;
@@ -92,7 +94,7 @@ pub struct LocalCheck {
 }
 
 #[derive(Debug, Default, Clone)]
-pub struct FileFacts {
+pub struct FileData {
     pub imports: Vec<ImportBinding>,
     pub namespace_imports: HashMap<String, String>,
     pub enqueue_wrappers: Vec<wrapper::WrapperSite>,
@@ -158,17 +160,13 @@ pub struct FileFacts {
     pub factory_defaults: FactoryDefaultsFacts,
     pub class_fields: ClassFieldFacts,
     pub job_option_findings: Vec<JobOptionFinding>,
-    pub required_job_options: Option<RequiredJobOptions>,
     pub has_queue_package_import: bool,
     pub worker_rate_limits: Vec<WorkerRateLimitCall>,
     pub worker_bindings: HashMap<String, ExportedWorkerBinding>,
     pub worker_exports: HashMap<String, ExportedWorkerBinding>,
     pub worker_import_aliases: HashMap<String, String>,
     pub worker_namespace_exports: HashMap<String, (String, String)>,
-    pub unbounded_job_retention: Option<UnboundedRetentionPolicy>,
     pub job_state_sites: Vec<JobStateSite>,
-    pub job_state_as_record:
-        Option<no_mistakes_rule_kernel::config::queues::JobStateAsRecordConfig>,
     pub worker_class_imports: HashMap<String, String>,
     pub worker_class_namespaces: HashMap<String, (String, String)>,
     pub worker_constructed_aliases: HashMap<String, String>,

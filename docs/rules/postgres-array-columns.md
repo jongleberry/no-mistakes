@@ -85,7 +85,7 @@ CREATE TABLE orders (
 
 `column is an array (text[]); store the values as child rows or an enum, or add an allow entry with a reason`
 
-`coupon_ids` reports:
+With the default settings, `coupon_ids` triggers this finding.
 
 `column is a uuid[] array; model each reference as a child row with a foreign key (uuid arrays cannot be allowlisted)`
 

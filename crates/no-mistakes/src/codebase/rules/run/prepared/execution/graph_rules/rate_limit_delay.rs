@@ -1,6 +1,6 @@
 use super::{queue_rate_limit_error_delay, rule_enabled, GraphRuleRequest, Result, RuleFinding};
 
-pub(super) fn collect(
+pub fn collect(
     request: &GraphRuleRequest<'_>,
     session: Option<&crate::codebase::analysis_session::AnalysisSession>,
     findings: &mut Vec<RuleFinding>,

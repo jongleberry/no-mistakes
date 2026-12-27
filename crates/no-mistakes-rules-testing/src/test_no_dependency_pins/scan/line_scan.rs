@@ -55,6 +55,7 @@ pub(super) fn scan_lines(
     file: &str,
     content: &str,
     pattern: &CompiledPattern,
+    report: impl Fn(usize) -> bool,
     found: &mut Vec<Found>,
 ) {
     let mut offset = 0;
@@ -66,6 +67,9 @@ pub(super) fn scan_lines(
             custom_pins(line, pattern)
         };
         for pin in pins {
+            if !report(offset + pin.start()) {
+                continue;
+            }
             let reading = if pattern.line_context.is_none() {
                 Reading::Free
             } else if ends_uses_value(&line[..pin.start()]) {

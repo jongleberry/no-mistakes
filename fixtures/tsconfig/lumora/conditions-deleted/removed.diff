@@ -1,0 +1,6 @@
+diff --git a/alpha.ts b/alpha.ts
+deleted file mode 100644
+--- a/alpha.ts
++++ /dev/null
+@@ -1 +0,0 @@
+-export const tag = "alpha";

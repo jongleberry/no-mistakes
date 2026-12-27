@@ -1,5 +1,5 @@
-use crate::extract::FileFacts;
 use crate::extract_helpers::{binding_name, export_name, static_string};
+use crate::extract_model::FileData;
 use crate::extract_visitor::QueueVisitor;
 use oxc_ast::ast::{
     Declaration, ExportAllDeclaration, ExportDeclaration, ExportDefaultDeclaration,
@@ -31,7 +31,7 @@ pub(crate) fn note_export(visitor: &mut QueueVisitor<'_>, decl: &ExportNamedDecl
 }
 
 /// `export { local }` can appear before `const local = new Queue(...)`.
-pub(crate) fn publish_reexported_queues(facts: &mut FileFacts) {
+pub(crate) fn publish_reexported_queues(facts: &mut FileData) {
     let copied = facts
         .reexports
         .iter()

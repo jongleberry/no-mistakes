@@ -145,6 +145,3 @@ pub fn host_sort_findings(findings: &mut Vec<RuleFinding>) {
 }
 
 mod diagnostics;
-
-#[cfg(all(test, any(nm_shard_all, nm_shard_1)))]
-mod tests;

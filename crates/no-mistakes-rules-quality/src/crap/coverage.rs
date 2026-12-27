@@ -51,7 +51,9 @@ impl LineCoverage {
     }
 
     pub fn add_lcov(&mut self, source: &[u8]) {
-        self.merge_lcov(source);
+        if self.merge_lcov(source) {
+            self.no_usable_input = false;
+        }
     }
 
     fn merge_lcov(&mut self, source: &[u8]) -> bool {

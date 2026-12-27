@@ -160,3 +160,26 @@ fn complexity_mode_leaves_a_recorded_file_without_span_data_to_the_policy() {
     assert_eq!(output.findings.len(), 1);
     assert!(output.findings[0].message.contains("no usable LCOV"));
 }
+
+#[test]
+fn usable_shard_added_after_empty_input_restores_scoring() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let mut coverage = LineCoverage::from_lcov_inputs("/repository", [None::<&[u8]>]);
+    let before = check(30, UnknownCoverage::Unanalyzable, &coverage, &baseline);
+    assert_eq!(before.findings[0].target.as_deref(), Some("unanalyzable"));
+    coverage.add_lcov(fixture("ceiling-zero.lcov").as_bytes());
+    let after = check(30, UnknownCoverage::Unanalyzable, &coverage, &baseline);
+    assert_eq!(after.findings.len(), 1);
+    assert_eq!(after.findings[0].target.as_deref(), Some("classify"));
+    assert!(after.findings[0].message.contains("CRAP score 90.00"));
+}
+
+#[test]
+fn no_configured_shards_preserves_explicit_complexity_fallback() {
+    let baseline = BaselineIndex::build(RULE_ID, None, &[]).unwrap();
+    let coverage =
+        LineCoverage::from_lcov_inputs("/repository", std::iter::empty::<Option<&[u8]>>());
+    let result = check(8, UnknownCoverage::Complexity, &coverage, &baseline);
+    assert_eq!(result.findings.len(), 1);
+    assert_eq!(result.findings[0].target.as_deref(), Some("classify"));
+}

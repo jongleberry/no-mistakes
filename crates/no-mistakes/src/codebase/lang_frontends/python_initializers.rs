@@ -5,7 +5,12 @@ use std::path::PathBuf;
 
 /// Python runs each regular package on the way to the imported module.
 /// Follow the chosen file, since another import root may share its prefixes.
-pub(super) fn link(facts: &mut LangFactMap, resolved: &Modules, packages: &[Package]) {
+pub(super) fn link(
+    facts: &mut LangFactMap,
+    resolved: &Modules,
+    packages: &[Package],
+    inventory: &[PathBuf],
+) {
     for (path, modules) in resolved {
         let file = &facts.files[path];
         let mut imports = BTreeSet::new();
@@ -26,7 +31,7 @@ pub(super) fn link(facts: &mut LangFactMap, resolved: &Modules, packages: &[Pack
                     .iter()
                     .find(|p| Some(&p.name) == file.package.as_ref())
                 {
-                    namespace_parents(facts, packages, own, name, &mut imports);
+                    namespace_parents(facts, packages, own, name, &mut imports, inventory);
                 }
                 continue;
             };
@@ -60,6 +65,7 @@ fn namespace_parents(
     own: &Package,
     name: &str,
     imports: &mut BTreeSet<PathBuf>,
+    inventory: &[PathBuf],
 ) {
     let mut local = false;
     for (end, _) in name.match_indices('.') {
@@ -81,11 +87,13 @@ fn namespace_parents(
         };
         let mut dir = parent.to_path_buf();
         dir.extend(name[end + 1..].split('.'));
-        if facts
-            .files
-            .range(dir.clone()..)
-            .next()
-            .is_some_and(|(path, _)| path.starts_with(&dir))
+        // FileInventory is sorted by OS strings. Include a separator in the
+        // search key so a sibling like data.json cannot hide data/schema.json.
+        dir.push("");
+        let index = inventory.partition_point(|path| path.as_os_str() < dir.as_os_str());
+        if inventory
+            .get(index)
+            .is_some_and(|path| path.starts_with(&dir))
         {
             imports.insert((*init).clone());
         }

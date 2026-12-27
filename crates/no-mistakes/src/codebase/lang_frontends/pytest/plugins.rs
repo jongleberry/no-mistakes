@@ -47,19 +47,9 @@ pub(super) fn collection_files(facts: &LangFactMap, files: &Files) -> BTreeSet<P
                     .take_while(|init| facts.files.contains_key(init)),
             );
         }
-        for plugin in &file.plugins {
-            // Importing a dotted plugin also executes its regular parents,
-            // including ones separated by namespace package directories.
-            let mut name = plugin.as_str();
-            loop {
-                if let Some(found) = facts.files_by_module.get(name) {
-                    paths.extend(found.iter().cloned());
-                }
-                let Some((parent, _)) = name.rsplit_once('.') else {
-                    break;
-                };
-                name = parent;
-            }
+        if !file.plugins.is_empty() {
+            // Plugin imports run for every test collected through this file.
+            paths.insert(path.clone());
         }
     }
     paths

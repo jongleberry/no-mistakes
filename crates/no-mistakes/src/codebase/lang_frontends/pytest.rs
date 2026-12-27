@@ -2,8 +2,8 @@
 
 mod conftest;
 mod loose;
-mod plugins;
 pub(crate) mod names;
+mod plugins;
 mod reader;
 mod resolve;
 mod shared;
@@ -29,7 +29,7 @@ enum Kind {
 
 #[derive(Debug, Default)]
 pub(super) struct Fixtures {
-    plugins: BTreeSet<String>,
+    pub(super) plugins: BTreeSet<String>,
     templates: BTreeSet<std::path::PathBuf>,
     kind: Kind,
     module: Scope,

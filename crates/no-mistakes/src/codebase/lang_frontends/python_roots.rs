@@ -30,6 +30,7 @@ pub(super) fn resolve(
     names: &[String],
     absolute: &FxHashSet<String>,
     facts: &mut LangFactMap,
+    inventory: &[PathBuf],
 ) -> (super::names::Modules, Vec<(PathBuf, String)>) {
     let regular: FxHashSet<&Path> = all_files
         .iter()
@@ -94,7 +95,7 @@ pub(super) fn resolve(
         }
         resolved.insert(file.path.clone(), targets);
     }
-    initializers::link(facts, &resolved, &packages);
+    initializers::link(facts, &resolved, &packages, inventory);
     let gaps = gaps
         .into_iter()
         .map(|(message, file)| (file, message))

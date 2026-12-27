@@ -453,9 +453,11 @@ fn imports_run_parent_initializers() {
 
 #[test]
 fn pytest_collects_tests_through_all_parent_packages() {
-    let root = fixture("issue-9922").with_file_name("plugins");
-    let result = plan(&root, DEFAULT, "shop/registry.py", &[]);
-    assert!(selected(&result).contains(&"tests/test_smoke.py"), "{result}");
+    for (case, changed) in [("plugins", "shop/registry.py"), ("src-plugins", "src/shop/registry.py")] {
+        let root = fixture("issue-9922").with_file_name(case);
+        let result = plan(&root, DEFAULT, changed, &[]);
+        assert!(selected(&result).contains(&"tests/test_smoke.py"), "{case}: {result}");
+    }
     for case in ["collection", "conftest"] {
         let root = fixture("issue-9922").with_file_name(case);
         let result = plan(&root, DEFAULT, "shop/registry.py", &[]);
@@ -466,6 +468,6 @@ fn pytest_collects_tests_through_all_parent_packages() {
 #[test]
 fn a_namespace_directory_still_loads_its_regular_parent() {
     let root = fixture("issue-9922").with_file_name("namespace");
-    assert_traced(&root, DEFAULT, "shop/registry.py", &["tests/test_calc.py", "tests/test_namespace.py"]);
+    assert_traced(&root, DEFAULT, "shop/registry.py", &["tests/test_calc.py", "tests/test_data.py", "tests/test_namespace.py"]);
     assert_eq!(paths(&root, DEFAULT, "dependencies", "tests/test_namespace.py"), ["shop/__init__.py", "shop/registry.py"]);
 }

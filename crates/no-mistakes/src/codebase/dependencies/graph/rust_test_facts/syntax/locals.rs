@@ -4,6 +4,16 @@ use syn::ext::IdentExt;
 use syn::visit::{self, Visit};
 
 impl Parsed {
+    // A bare identifier may name a constant or a unit constructor. Keep this
+    // ambiguity local to barrel traversal, separate from ordinary path uses.
+    pub(super) fn record_pattern(&mut self, pat: &syn::PatIdent) {
+        let name = pat.ident.unraw().to_string();
+        if pat.by_ref.is_none() && pat.mutability.is_none() && pat.subpat.is_none() {
+            self.patterns.insert((self.scope.clone(), name.clone()));
+        }
+        self.locals.push(name);
+    }
+
     pub(super) fn is_local(&self, path: &syn::Path) -> bool {
         if self.locals.is_empty() {
             return false;

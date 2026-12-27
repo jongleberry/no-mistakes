@@ -9,15 +9,21 @@ fn every_lookup_of_a_view_reuses_one_pass_for_undecided_names() {
         .expect("prepare facts")
         .expect("rust view");
     assert!(view.undecided.get().is_none());
+    assert!(view.linked_sources.get().is_none());
 
     let live = view.reference_files("limit");
     assert!(live.contains(&view.root.join("crates/kiosk/src/factory.rs")));
     let first = view.undecided.get().expect("undecided names");
+    let first_linked = view.linked_sources.get().expect("linked sources");
 
     view.reference_files_from(&view.root.join("crates/tally/src/ledger.rs"), "make");
     assert!(std::ptr::eq(
         first,
         view.undecided.get().expect("reused names")
+    ));
+    assert!(std::ptr::eq(
+        first_linked,
+        view.linked_sources.get().expect("reused linked sources")
     ));
 }
 

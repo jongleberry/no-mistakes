@@ -42,6 +42,7 @@ struct ImportCollector {
     metadata_registry_names: FxHashSet<String>,
     metadata_lookup_calls: FxHashSet<u32>,
     metadata_rows: extract_value_flow::closed_identifiers::rows::State,
+    vitest_each: extract_value_flow::closed_identifiers::vitest_each::Tables,
     callable_assignment_state: Option<Box<CallableAssignmentState>>,
     /// Cutoff for the current callable's body when its suffix is unreachable.
     /// Saved and restored around body traversal; absent for ordinary bodies.

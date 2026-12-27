@@ -30,8 +30,7 @@ impl<'ast> References<'_, '_, 'ast> {
         }
         if callee.is_specific_member_access("Array", "from") {
             if let Some(input) = call.arguments.first().and_then(Argument::as_expression) {
-                self.iterate(input);
-                self.array_like(input);
+                self.consume_array_input(input);
             }
             return;
         }
@@ -136,6 +135,12 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
             Expression::ArrayExpression(array) if kind != Conversion::Read => {
+                // Array.prototype.toString joins elements using string conversion.
+                let child = if kind == Conversion::Primitive {
+                    Conversion::StringHint
+                } else {
+                    child
+                };
                 for element in &array.elements {
                     if let ArrayExpressionElement::SpreadElement(spread) = element {
                         self.converted(&spread.argument, child);

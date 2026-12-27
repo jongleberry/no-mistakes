@@ -43,6 +43,15 @@ impl<'ast> References<'_, '_, 'ast> {
         if method == Some("dir") && !self.dir_inspection(call) {
             return false;
         }
+        if method == Some("assert")
+            && call
+                .arguments
+                .first()
+                .and_then(Argument::as_expression)
+                .is_some_and(|arg| truthy(resolve(self.syntax, arg)))
+        {
+            return false;
+        }
         if self.custom_inspection(call) {
             self.facts.operations.invokes_inline = true;
             self.facts.references.invokes_inline = true;
@@ -109,5 +118,19 @@ impl<'ast> References<'_, '_, 'ast> {
             found = true;
         }
         found
+    }
+}
+
+fn truthy(value: &Expression<'_>) -> bool {
+    match value {
+        Expression::BooleanLiteral(flag) => flag.value,
+        Expression::NumericLiteral(number) => number.value != 0.0,
+        Expression::StringLiteral(text) => !text.value.is_empty(),
+        Expression::ObjectExpression(_)
+        | Expression::ArrayExpression(_)
+        | Expression::FunctionExpression(_)
+        | Expression::ArrowFunctionExpression(_)
+        | Expression::ClassExpression(_) => true,
+        _ => false,
     }
 }

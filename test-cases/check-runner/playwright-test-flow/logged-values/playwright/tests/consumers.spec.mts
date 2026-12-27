@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test';
 import { expect, test } from '../fixtures.mts';
-
+import { inspect } from 'node:util';
 declare const sessionPage: Page;
 declare const items: Page[];
 
@@ -111,6 +111,122 @@ test('write getter', async ({ page }) => {
 test('write other', async ({ page }) => {
   const act = (p: Page) => { p.reload(); return 1; };
   const result = { data: (({ nested: { set started(value: number) { act(sessionPage); } } }).nested.other = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('array value', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { n: Number([[{ valueOf() { return act(sessionPage); }, toString() { return '1'; } }]]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('array string', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { n: Number([[{ toString() { return act(sessionPage); }, valueOf() { return '1'; } }]]) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('prototype inherited', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (({ __proto__: { set started(value: number) { act(sessionPage); } } }).started = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('prototype own', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (({ __proto__: { set started(value: number) { act(sessionPage); } }, started: 0 }).started = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('prototype getter', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: (({ __proto__: { set started(value: number) { act(sessionPage); } }, get started() { return 1; } }).started = 1) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('fallback iterable', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Array.from({ *[Symbol.iterator]() { yield 1; }, get length() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('fallback unused', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Array.from({ length: 1, get unused() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('fallback outside', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Array.from({ length: 1, get 1() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('fallback index', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Array.from({ length: 1, get 0() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('fallback length', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  const result = { data: Array.from({ get length() { return act(sessionPage); } }) };
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assertion true', async ({ page }) => {
+  console.assert(true, { [inspect.custom]() { return 'shown'; } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assertion false', async ({ page }) => {
+  console.assert(false, { [inspect.custom]() { return 'shown'; } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assertion 1', async ({ page }) => {
+  console.assert(1, { [inspect.custom]() { return 'shown'; } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assertion ok', async ({ page }) => {
+  console.assert('ok', { [inspect.custom]() { return 'shown'; } });
+  await page.goto('/catalog');
+  await expect(page.getByRole('heading')).toBeVisible();
+  await page.getByRole('button').click();
+});
+
+test('assert eager', async ({ page }) => {
+  const act = (p: Page) => { p.reload(); return 1; };
+  console.assert(true, act(sessionPage));
   await page.goto('/catalog');
   await expect(page.getByRole('heading')).toBeVisible();
   await page.getByRole('button').click();

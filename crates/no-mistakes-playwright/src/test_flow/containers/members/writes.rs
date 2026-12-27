@@ -63,13 +63,7 @@ impl<'ast> References<'_, '_, 'ast> {
         }
         match base {
             Expression::ObjectExpression(object) => {
-                for property in &object.properties {
-                    if let ObjectPropertyKind::MethodProperty(method) = property {
-                        if method.kind == ObjectMethodKind::Set && matches_key(&method.key, key) {
-                            self.method_target(&method.value);
-                        }
-                    }
-                }
+                self.object_setter(&object.properties, key);
             }
             Expression::ClassExpression(class) => {
                 for item in &class.body.body {
@@ -84,6 +78,37 @@ impl<'ast> References<'_, '_, 'ast> {
                 }
             }
             _ => self.record_target(receiver),
+        }
+    }
+
+    fn object_setter(&mut self, properties: &[ObjectPropertyKind<'ast>], key: Option<&str>) {
+        let mut prototype = None;
+        let mut own = false;
+        for property in properties {
+            match property {
+                ObjectPropertyKind::ObjectProperty(field)
+                    if !field.key.is_computed()
+                        && !field.shorthand
+                        && field.key.is_specific_static_name("__proto__") =>
+                {
+                    prototype = Some(&field.value);
+                }
+                ObjectPropertyKind::ObjectProperty(field) => {
+                    own |= key.is_some_and(|name| field.key.is_specific_static_name(name));
+                }
+                ObjectPropertyKind::MethodProperty(method) => {
+                    own |= key.is_some_and(|name| method.key.is_specific_static_name(name));
+                }
+                _ => {}
+            }
+            if let ObjectPropertyKind::MethodProperty(method) = property {
+                if method.kind == ObjectMethodKind::Set && matches_key(&method.key, key) {
+                    self.method_target(&method.value);
+                }
+            }
+        }
+        if let Some(parent) = prototype.filter(|_| !own) {
+            self.setter(parent, key);
         }
     }
 }

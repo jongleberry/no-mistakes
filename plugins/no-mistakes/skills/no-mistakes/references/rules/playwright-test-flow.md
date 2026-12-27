@@ -219,8 +219,12 @@ A literal console format string can change what runs. For example,
 escaped `%%j` does not consume an argument. Resolving an object with a
 `then` method in `Promise.all` can also run code without an explicit call.
 Freezing that object preserves its method. Even an unformatted log
-can run a custom inspection hook. Similarly, `Array.from` can read
-length and indexed getters when its input has no iterator.
+can run a custom inspection hook. A successful `console.assert` still
+evaluates its arguments but skips message formatting. `Array.from`
+uses an iterator when present. Its fallback reads length and in-range
+indexes. Numeric conversion of an array first converts its elements to
+strings. A write can reach an inherited setter unless an own property
+shadows it.
 Returning a callback from a simple synchronous factory leaves it
 deferred until a caller invokes it.
 A computed key can name `then`, and `String.raw` can read getters on

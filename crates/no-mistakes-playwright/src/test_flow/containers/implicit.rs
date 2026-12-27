@@ -150,6 +150,7 @@ fn maybe_then<'ast>(syntax: &Syntax<'_, 'ast>, key: &oxc_ast::ast::PropertyKey<'
 }
 
 use oxc_span::GetSpan;
+mod array_like;
 mod inputs;
 mod inspection;
 pub(in crate::test_flow) use inputs::loop_source;

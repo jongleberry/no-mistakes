@@ -45,20 +45,6 @@ impl<'ast> References<'_, '_, 'ast> {
         }
     }
 
-    // Array.from falls back to reading length and indexed properties.
-    pub(in crate::test_flow::containers) fn array_like(&mut self, input: &Expression<'ast>) {
-        self.literal_member(input.get_inner_expression(), None, false);
-        if let Expression::ObjectExpression(object) = input.get_inner_expression() {
-            for item in &object.properties {
-                if let ObjectPropertyKind::ObjectProperty(field) = item {
-                    if field.key.is_specific_static_name("length") {
-                        self.coerce(&field.value);
-                    }
-                }
-            }
-        }
-    }
-
     // Node inspection can run a custom hook even without format placeholders.
     pub(in crate::test_flow::containers::implicit) fn custom_inspection(
         &self,

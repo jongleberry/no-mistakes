@@ -125,6 +125,13 @@ pub(crate) fn note_export_default<'a>(
 ) {
     match &decl.declaration {
         ExportDefaultDeclarationKind::FunctionDeclaration(func) => {
+            // Outside an inline processor, job_frame only follows a parameter
+            // named job. Silence about another parameter proves nothing.
+            visitor.facts.tracked_default_job =
+                func.body.is_some()
+                    && func.params.items.first().is_some_and(|param| {
+                        binding_name(&param.pattern).as_deref() == Some("job")
+                    });
             crate::job_options::note_factory_default_function(visitor, func);
             visitor.facts.exported_values.insert("default".to_string());
         }

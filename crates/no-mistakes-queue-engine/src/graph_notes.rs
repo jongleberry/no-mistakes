@@ -64,7 +64,7 @@ pub fn diagnostics<S: crate::TestScopeMatcher>(
         workers
             .iter()
             .filter(|w| crate::file_scope::worker_in_scope(root, w, test_scope))
-            .filter_map(|w| unresolved_worker(root, w)),
+            .filter_map(|w| unresolved_worker(root, w, facts)),
     );
     dedup_sorted(out)
 }
@@ -79,11 +79,22 @@ fn unresolved_producer(root: &Path, producer: &InternalProducer) -> Option<Diagn
     })
 }
 
-fn unresolved_worker(root: &Path, worker: &InternalWorker) -> Option<Diagnostic> {
+fn unresolved_worker(
+    root: &Path,
+    worker: &InternalWorker,
+    facts: &HashMap<PathBuf, FileFacts>,
+) -> Option<Diagnostic> {
     let message = if worker.queue.is_none() {
         "dynamic or unresolved queue worker"
     } else if worker.site.processor_specifier.is_some() && worker.site.processor_file.is_none() {
         "cannot resolve queue worker processor"
+    } else if worker.site.jobs.is_empty()
+        && worker.site.processor_file.as_ref().is_some_and(|file| {
+            let processor = &facts[file];
+            !processor.tracked_default_job || processor.referenced_jobs_dynamic
+        })
+    {
+        "cannot determine job dispatch in queue worker processor"
     } else {
         return None;
     };

@@ -38,7 +38,11 @@ pub(super) fn index_workers<'a, 'b>(
         let (Some(queue), Some(file)) = (&worker.queue, &worker.site.processor_file) else {
             continue;
         };
-        if worker.site.jobs.is_empty() && !facts[file].referenced_jobs_dynamic {
+        let processor = &facts[file];
+        if worker.site.jobs.is_empty()
+            && processor.tracked_default_job
+            && !processor.referenced_jobs_dynamic
+        {
             by_queue.entry(queue).or_default().push(worker);
         }
     }

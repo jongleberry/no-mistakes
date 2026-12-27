@@ -139,6 +139,8 @@ pub struct FileFacts {
     pub referenced_jobs: Vec<String>,
     /// A job-name use outside a literal comparison or switch label keeps imported processors open.
     pub referenced_jobs_dynamic: bool,
+    /// The default function's input was covered by the job-name visitor.
+    pub tracked_default_job: bool,
     pub checks: Vec<LocalCheck>,
     pub job_id_sites: Vec<(JobIdQueue, LocalCheck)>,
     /// Same-file `const` integers seen while extracting this file.

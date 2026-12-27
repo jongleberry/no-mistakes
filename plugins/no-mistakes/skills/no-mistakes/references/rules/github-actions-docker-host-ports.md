@@ -16,10 +16,12 @@ with that option enabled. Findings from multiline matrix expressions point
 to the opening `${{` so line suppressions apply there. A separate command
 after `}};` belongs to the closing line.
 
-With workspace checks off, the shell diagnostic recognizes a complete
-dot-access matrix expression at the start of a script operand. Bracket
-access, unquoted `eval` operands split across words, and expressions after
-a command such as `cd app &&` can go undetected.
+In a shell script or an `eval` operand, any part of a command name can
+come from the matrix. The rule recognizes dot and bracket access, including
+`eval ${{ matrix['command'] }}`, and combined names such as
+`bash -c 'cd app && ${{ matrix.tool }}/bin/start'`. In
+`sh -c 'echo ${{ matrix.command }}'`, the command is `echo`, so the
+matrix argument alone triggers no Docker diagnostic.
 
 ## Why and when
 

@@ -18,6 +18,11 @@ const directives: ForbiddenLintSuppressionDirective[] = [
   "swiftlint:disable:this",
   "swiftlint:disable:next",
   "swiftlint:disable:previous",
+  "noqa",
+  "ruff: noqa",
+  "type: ignore",
+  "nolint",
+  "lint:ignore",
 ];
 const options: ForbiddenLintSuppressionsOptions = {
   files: ["src/**/*.tsx"],

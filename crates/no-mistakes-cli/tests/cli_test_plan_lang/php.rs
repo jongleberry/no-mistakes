@@ -152,3 +152,71 @@ fn php_call_sites_follow_resolved_names() {
         assert_eq!(callers, expected, "{output}");
     }
 }
+
+#[test]
+fn php_namespace_keyword_is_case_insensitive() {
+    let root = fixture("issue-10124");
+    for caller in ["src/Lower.php", "src/Upper.php", "src/Mixed.php"] {
+        assert_eq!(
+            paths(&root, DEFAULT, "dependencies", caller),
+            ["src/Foo.php"],
+            "{caller}"
+        );
+    }
+    assert_eq!(
+        paths(&root, DEFAULT, "dependencies", "tests/MockTest.php"),
+        ["src/Foo.php", "tests/Base.php"]
+    );
+}
+
+#[test]
+fn php_call_sites_choose_the_app_per_class() {
+    let root = fixture("issue-10124");
+    let shared = "shared/Both.php";
+    let expected = ["src/Caller.php", "src/Imports.php", "tests/CallerTest.php"];
+    let local = [
+        "src/Caller.php",
+        "src/Imports.php",
+        "src/Lower.php",
+        "src/Mixed.php",
+        "src/Upper.php",
+        "tests/CallerTest.php",
+        "tests/MockTest.php",
+    ];
+    for (file, name, callers) in [
+        (shared, "Foo", &[][..]),
+        (shared, "Bar", &expected[..]),
+        ("src/Foo.php", "Foo", &local[..]),
+    ] {
+        let args = ["call-sites", file, name, "--format", "json"];
+        let result: Value = serde_json::from_str(&query(&root, DEFAULT, &args)).unwrap();
+        let actual: Vec<_> = result["callSites"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .map(|site| site["file"].as_str().unwrap())
+            .collect();
+        assert_eq!(actual, callers, "{result}");
+    }
+    assert_eq!(
+        paths(&root, DEFAULT, "dependencies", "src/Imports.php"),
+        [shared, "src/Foo.php"]
+    );
+    let dependents = paths(&root, DEFAULT, "dependents", shared);
+    for caller in expected {
+        assert!(
+            dependents.iter().any(|path| path == caller),
+            "{dependents:?}"
+        );
+    }
+    let args = [
+        "tests",
+        "plan",
+        "php",
+        "--format",
+        "paths",
+        "--changed-file",
+        shared,
+    ];
+    assert_eq!(query(&root, DEFAULT, &args).trim(), "tests/CallerTest.php");
+}

@@ -1,0 +1,107 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "iterators": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": "src/shop/drained.py",
+          "import": "delay",
+          "line": 10,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(jobs)",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "line": 25,
+          "message": "Cannot finish checking Celery enqueues because nested helper expansion reached its limit. Simplify the helper call chain or check the remaining calls manually.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "batch()",
+          "target": "unanalyzable"
+        },
+        {
+          "file": "src/shop/rebound.py",
+          "import": "delay",
+          "line": 13,
+          "message": "Cannot verify whether this generator publishes a Celery task before commit. Consume it after the transaction or make iteration explicit.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(alias)",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": "src/shop/drained.py",
+          "import": "delay",
+          "line": 11,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(fresh)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/keyword.py",
+          "import": "delay",
+          "line": 7,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(enumerate(iterable=(send_receipt.delay(i) for i in items)))",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/keyword.py",
+          "import": "delay",
+          "line": 8,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(enumerate(send_receipt.delay(i) for i in items))",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 34,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(1)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/limit.py",
+          "import": "delay",
+          "line": 40,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "send_receipt.delay(2)",
+          "target": "send_receipt"
+        },
+        {
+          "file": "src/shop/rebound.py",
+          "import": "delay",
+          "line": 14,
+          "message": "Celery task `send_receipt` may run before the transaction commits. Enqueue after commit or use a transactional outbox.",
+          "rule": "queue-no-enqueue-in-transaction",
+          "sourceLine": "list(fresh)",
+          "target": "send_receipt"
+        }
+      ],
+      "skills": [
+        {
+          "name": "queue-rules",
+          "rules": [
+            "queue-no-enqueue-in-transaction"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

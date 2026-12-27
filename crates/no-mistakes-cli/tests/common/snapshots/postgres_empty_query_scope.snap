@@ -150,7 +150,8 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "react": [],
       "rules": [],
       "warnings": [
-        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations"
+        "Skipped postgres-explicit-columns: PostgreSQL evidence is unavailable; supply --connection-env (connectionEnv in the Node API), or set schemaCatalogPath and include the relevant migrations",
+        "postgres-explicit-columns: include [\"queries/helper.ts\"] matches no supported source files. Check the paths and the languages supported by postgres-explicit-columns."
       ]
     }
   },

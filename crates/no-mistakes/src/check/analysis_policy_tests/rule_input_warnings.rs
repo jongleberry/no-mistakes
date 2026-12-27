@@ -60,3 +60,33 @@ fn inferred_project_globs_use_the_prepared_root() {
     let report = check("inferred.yml", &[]);
     assert!(report.warnings.is_empty(), "{:?}", report.warnings);
 }
+
+#[test]
+fn skipped_directories_follow_the_individual_rule_scope() {
+    let report = check("skipped.yml", &[]);
+    assert!(!has_failures(&report));
+    assert_eq!(report.warnings.len(), 2, "{:?}", report.warnings);
+    for rule in ["test-no-skips", "postgres-sql-statement-policy"] {
+        assert!(report.warnings.iter().any(|w| w.starts_with(rule)));
+    }
+}
+
+#[test]
+fn sql_inputs_require_an_active_scan() {
+    let report = check("scan-options.yml", &[]);
+    assert!(!has_failures(&report));
+    let names: Vec<_> = report
+        .warnings
+        .iter()
+        .map(|w| w.split(':').next().unwrap())
+        .collect();
+    assert_eq!(
+        names,
+        [
+            "rollback-executors-only",
+            "rollback-sql-only",
+            "statements-sql-only",
+            "lock-sql-only",
+        ]
+    );
+}

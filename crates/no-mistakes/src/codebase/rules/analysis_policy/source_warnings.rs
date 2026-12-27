@@ -3,7 +3,7 @@ use crate::codebase::{
     config::InferredRoots,
     postgres,
     rules::{
-        complexity, crap, duplication, forbidden_lint_suppressions as lint,
+        self, complexity, crap, duplication, forbidden_lint_suppressions as lint,
         path_filter::RulePathFilter, test_no_duplicate_bodies as bodies, test_no_skips,
         RuleGlobFilter,
     },
@@ -88,18 +88,35 @@ impl Selector<'_> {
     ) -> Result<bool> {
         if rule.rule == lint::RULE_ID {
             let options = rule.try_rule_options()?;
-            return Ok(!lint::selection::application_files(
+            return Ok(!lint::application_files_with_inferred(
                 root, config, rule, &options, files, inferred,
             )?
             .is_empty());
         }
         let filter = RulePathFilter::new_with_inferred(root, config, rule, inferred)?;
-        let any = |supports: fn(&Path) -> bool| {
-            files
-                .iter()
-                .any(|path| supports(path) && filter.is_match(path))
-        };
         let id = rule.rule.as_str();
+        // Native skip checks and filesystem SQL scans narrow discovery to
+        // their roots and skipped directories. Graph rules use the path filter.
+        let scoped = id == test_no_skips::RULE_ID
+            || (postgres::PREPARED_EMBEDDED_SQL_RULE_IDS.contains(&id)
+                && !matches!(
+                    id,
+                    "postgres-no-mutable-sql-registry" | "postgres-no-unbounded-sql-identifier"
+                ));
+        let scope = scoped.then(|| {
+            (
+                rules::target_roots_with_inferred(root, config, rule, inferred),
+                rules::skip_dir_set(config),
+            )
+        });
+        let admitted = |path: &Path| {
+            filter.is_match(path)
+                && scope.as_ref().is_none_or(|(roots, skip)| {
+                    rules::file_allowed_by_roots_and_skip(root, skip, path, roots)
+                })
+        };
+        let any =
+            |supports: fn(&Path) -> bool| files.iter().any(|path| supports(path) && admitted(path));
         match id {
             complexity::RULE_ID | crap::RULE_ID => Ok(any(complexity::is_supported_source)),
             duplication::RULE_ID => Ok(any(|path| {
@@ -119,13 +136,10 @@ impl Selector<'_> {
                 let excludes = patterns(rule, "exclude")?.unwrap_or_default();
                 let options = RuleGlobFilter::new(id, includes, &excludes)?;
                 let supports = postgres::source_matcher(config, rule)?;
-                Ok(files
-                    .iter()
-                    .filter(|path| filter.is_match(path))
-                    .any(|path| {
-                        let relative = relative_slash_path(root, path);
-                        options.includes(&relative) && supports(path, &relative)
-                    }))
+                Ok(files.iter().filter(|path| admitted(path)).any(|path| {
+                    let relative = relative_slash_path(root, path);
+                    options.includes(&relative) && supports(path, &relative)
+                }))
             }
         }
     }

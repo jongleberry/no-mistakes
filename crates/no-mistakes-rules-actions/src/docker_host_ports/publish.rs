@@ -22,19 +22,23 @@ pub(super) fn publish_hits(script: &str) -> Vec<Hit> {
 }
 
 pub(super) fn publish_scan(script: &str) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
+    scan(script, false)
+}
+
+pub(super) fn scan(script: &str, workspace_user: bool) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
     let (mut hits, mut unknown) = (Vec::new(), Vec::new());
     for command in commands(script) {
         if command.dynamic {
             continue;
         }
-        let (cmd_hits, cmd_unknown) = command_hits(&command.words);
+        let (cmd_hits, cmd_unknown) = command_hits(&command.words, workspace_user);
         hits.extend(cmd_hits);
         unknown.extend(cmd_unknown);
     }
     (hits, unknown)
 }
 
-fn command_hits(words: &[Word]) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
+fn command_hits(words: &[Word], workspace_user: bool) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
     let index = match lead::skip_prefix(words) {
         lead::PrefixResult::NoCommand => return (Vec::new(), Vec::new()),
         lead::PrefixResult::Unread {
@@ -58,9 +62,15 @@ fn command_hits(words: &[Word]) -> (Vec<Hit>, Vec<UnanalyzableHit>) {
         lead::PrefixResult::Unread { .. } => return (Vec::new(), Vec::new()),
         lead::PrefixResult::Command { index, .. } => index,
     };
+    // Workspace analysis already reports opaque shell operands.
+    if !workspace_user {
+        if let Some(hit) = wrappers::matrix_script(words, index) {
+            return (Vec::new(), vec![hit]);
+        }
+    }
     if let Some(operand) = wrappers::shell_operand(words, index) {
         let base = operand.line.saturating_sub(1);
-        let (mut hits, mut unknown) = publish_scan(&operand.text);
+        let (mut hits, mut unknown) = scan(&operand.text, workspace_user);
         hits.iter_mut().for_each(|h| h.line += base);
         unknown.iter_mut().for_each(|u| u.line += base);
         return (hits, unknown);

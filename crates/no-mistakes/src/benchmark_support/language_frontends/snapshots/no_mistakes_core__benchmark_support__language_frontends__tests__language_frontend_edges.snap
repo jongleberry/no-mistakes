@@ -301,6 +301,7 @@ php-laravel/routes/web.php	php-laravel/app/Contracts/Mailer.php	PhpUse
 php-laravel/routes/web.php	php-laravel/app/Http/Controllers/PhotoCommentController.php	RouteRef
 php-laravel/routes/web.php	php-laravel/app/Http/Controllers/PingController.php	PhpUse
 php-laravel/routes/web.php	php-laravel/app/Http/Controllers/PingController.php	RouteRef
+php-laravel/routes/web.php	php-laravel/app/Http/Controllers/UserController.php	PhpReference
 php-laravel/routes/web.php	php-laravel/app/Http/Controllers/UserController.php	PhpUse
 php-laravel/routes/web.php	php-laravel/app/Http/Controllers/UserController.php	RouteRef
 php-laravel/routes/web.php	php-laravel/app/Jobs/SomeJob.php	PhpUse

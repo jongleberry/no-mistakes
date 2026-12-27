@@ -24,7 +24,8 @@ pub(crate) struct Urls {
 struct Reader<'a> {
     source: &'a str,
     newlines: Vec<usize>,
-    routers: BTreeMap<&'a str, Vec<&'a ExprCall>>,
+    routers: BTreeMap<&'a str, usize>,
+    registrations: BTreeMap<usize, Vec<&'a ExprCall>>,
     lists: BTreeMap<&'a str, Urls>,
     identities: BTreeMap<&'a str, usize>,
     held: BTreeMap<usize, Urls>,
@@ -76,6 +77,7 @@ impl Reader<'_> {
             Expr::Attribute(a) if a.attr.as_str() == "urls" => {
                 let Some(calls) = name(&a.value)
                     .and_then(|key| self.routers.get(key))
+                    .and_then(|id| self.registrations.get(id))
                     .cloned()
                 else {
                     return self.gap(expr);
@@ -125,6 +127,9 @@ impl Reader<'_> {
             "re_path" => simple(raw.strip_prefix('^')?.strip_suffix('$')?)?,
             _ => return None,
         };
+        if segment.split('/').any(lists::unsupported_segment) {
+            return None;
+        }
         let path = format!("{prefix}{segment}");
         let handler = args.get(1)?;
         if let Expr::Call(include) = handler {

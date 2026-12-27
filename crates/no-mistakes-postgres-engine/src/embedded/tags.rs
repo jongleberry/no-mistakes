@@ -36,6 +36,16 @@ impl SqlTagNames {
         }
         self.imported.insert(name);
     }
+    // A namespace identifies possible fragment sources, never a trusted tag.
+    pub(crate) fn record_namespace(&mut self, local: &str, source: &str, tags: &[TrustedSqlTag]) {
+        for tag in tags {
+            if !tag.module.is_empty() && from_configured_module(source, &tag.module) {
+                let root = tag.name.split('.').next().unwrap_or_default();
+                self.member_roots.insert(format!("{local}.{root}"));
+            }
+        }
+    }
+
     pub(crate) fn insert_template_strings(&mut self, name: String) {
         self.template_strings.insert(name.clone());
         self.insert_imported(name);

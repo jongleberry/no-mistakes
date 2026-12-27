@@ -13,7 +13,7 @@ pub(super) fn collect_changed_imports<'ast>(
         }
     };
     for (&symbol, origin) in collector.bindings.other_imports() {
-        if collector.is_symbol_changed(symbol) {
+        if collector.is_imported_list_changed(symbol) {
             push(origin.clone());
         }
     }
@@ -29,7 +29,7 @@ pub(super) fn collect_changed_imports<'ast>(
             if ident
                 .symbol_id
                 .get()
-                .is_none_or(|s| !collector.is_symbol_changed(s))
+                .is_none_or(|s| !collector.is_imported_list_changed(s))
             {
                 continue;
             }

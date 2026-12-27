@@ -13,6 +13,9 @@ pub(crate) struct Variant {
     labels: Vec<(std::ops::RangeInclusive<usize>, String)>,
     // Each inserted newline continues the same source line as its interpolation.
     inserted: Vec<usize>,
+    // Rendered end line and byte offset of each consumed source newline.
+    // Text after a command separator belongs to the closing source line.
+    consumed: Vec<(usize, usize)>,
 }
 
 impl Variant {
@@ -28,12 +31,13 @@ impl Variant {
     }
 
     pub(crate) fn remap(&self, step: Option<&StepRun>, script: &str) -> Option<StepRun> {
-        let step = step.filter(|_| !self.inserted.is_empty())?;
+        let step = step.filter(|_| !self.inserted.is_empty() || !self.consumed.is_empty())?;
         let lines = script
             .lines()
             .enumerate()
             .map(|(index, _)| {
                 let original = index - self.inserted.partition_point(|line| *line <= index);
+                let original = original + self.consumed.partition_point(|(line, _)| *line < index);
                 step.lines
                     .get(original)
                     .map(|(line, _)| (*line, String::new()))
@@ -104,6 +108,7 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
         let mut script = String::new();
         let mut labels = Vec::new();
         let mut inserted = Vec::new();
+        let mut consumed = Vec::new();
         let mut breaks = Vec::new();
         let mut line = 0;
         for part in &parts {
@@ -111,11 +116,14 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                 Segment::Break => breaks.push((script.len(), line, labels.len())),
                 // Actions renders absent properties as empty. Defined arguments
                 // stay dynamic, even when the executable comes from the matrix.
-                Segment::Argument(_, path)
+                Segment::Argument(original, path)
                     if matches!(
                         super::render::lookup_path(&row, path, &mut budget),
                         Ok(None)
-                    ) => {}
+                    ) =>
+                {
+                    consumed.extend(original.matches('\n').map(|_| (line, script.len())));
+                }
                 Segment::Literal(text) | Segment::Argument(text, _) => {
                     if budget.examine(text.len()).is_err() {
                         return false;
@@ -148,6 +156,7 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                         inserted.push(line);
                     }
                     script.push_str(&text);
+                    consumed.extend(original.matches('\n').map(|_| (line, script.len())));
                     labels.push((
                         first..=line + 1,
                         format!(" (matrix.{}={text:?})", path.join(".")),
@@ -158,7 +167,13 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
         if labels.is_empty() {
             complete = false;
         } else if seen.insert(script.clone()) {
-            segments::separate(&mut script, breaks, &mut labels, &mut inserted);
+            segments::separate(
+                &mut script,
+                breaks,
+                &mut labels,
+                &mut inserted,
+                &mut consumed,
+            );
             out.push((
                 RunScript {
                     script,
@@ -168,6 +183,7 @@ fn expand(job: &Mapping, body: &RunScript, out: &mut Vec<(RunScript, Variant)>) 
                     multiple: false,
                     labels,
                     inserted,
+                    consumed,
                 },
             ));
         }

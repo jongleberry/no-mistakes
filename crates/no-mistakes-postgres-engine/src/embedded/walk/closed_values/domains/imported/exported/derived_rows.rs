@@ -24,7 +24,10 @@ pub(super) fn closed(
                 if matches!(member.property.name.as_str(), "map" | "flatMap" | "filter")))
     });
     derived.then(|| {
-        let mut domains = Domains::default();
+        let mut domains = Domains {
+            reassigned: super::super::super::assigned::Assigned::collect(program, None),
+            ..Domains::default()
+        };
         close_module(program, source, &mut domains);
         domains
     })

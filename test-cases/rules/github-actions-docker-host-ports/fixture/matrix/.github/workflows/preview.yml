@@ -1,0 +1,17 @@
+name: Preview
+on:
+  workflow_dispatch:
+    inputs:
+      matrix:
+        required: true
+        type: string
+        default: '{"command":["docker run -p 8080:80 nginx"]}'
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: ${{ fromJSON(inputs.matrix) }}
+    steps:
+      - run: bash -c '${{ matrix.command }}'
+      - run: ${{ matrix.command }}
+      - run: bash -c 'echo ${{ matrix.command }}'

@@ -161,3 +161,25 @@ pub use resolved::resolve_config;
 
 #[cfg(test)]
 mod tests;
+
+/// A sibling repository can be analyzed only from a shared root. Check both
+/// lexical parents and existing symlinks, including parents of missing files.
+pub(crate) fn require_in_root(root: &Path, path: &Path, setting: &str) -> Result<()> {
+    use crate::codebase::ts_resolver::normalize_path;
+    let root = normalize_path(root);
+    let target = normalize_path(&resolve(&root, path));
+    let canonical = root.canonicalize().unwrap_or_else(|_| root.clone());
+    let outside = !target.starts_with(&root)
+        || target
+            .ancestors()
+            .find_map(|dir| dir.canonicalize().ok())
+            .is_some_and(|dir| !dir.starts_with(&canonical));
+    if outside {
+        anyhow::bail!(
+            "{setting} `{}` is outside --root `{}`. Run from a common parent and list each repository relative to it.",
+            path.display(),
+            root.display()
+        );
+    }
+    Ok(())
+}

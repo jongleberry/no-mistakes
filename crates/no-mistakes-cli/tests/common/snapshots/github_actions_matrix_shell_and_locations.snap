@@ -1,0 +1,443 @@
+---
+source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
+---
+{
+  "defaults": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 15,
+          "message": ".github/workflows/preview.yml:15: job `preview` step 1 passes a dynamic script to `bash -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash -c '${{ matrix.command }}'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 16,
+          "message": ".github/workflows/preview.yml:16: job `preview` step 2 invokes dynamic command `${{ matrix.command }}`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 17,
+          "message": ".github/workflows/preview.yml:17: job `preview` step 3 passes a dynamic script to `bash -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash -c 'echo ${{ matrix.command }}'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 12,
+          "message": ".github/workflows/closing.yml:12: job `smoke` step 1 (matrix.command=\"docker run -p 7070:80 nginx\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 14,
+          "message": ".github/workflows/closing.yml:14: job `smoke` step 1 pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "}}; docker run -p 8080:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 14,
+          "message": ".github/workflows/closing.yml:14: job `smoke` step 1 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "}}; docker run -p 8080:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 17,
+          "message": ".github/workflows/closing.yml:17: job `smoke` step 2 (matrix.command=\"docker run -p 7070:80 nginx\") pins host port `7070` in `7070:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 19,
+          "message": ".github/workflows/closing.yml:19: job `smoke` step 2 pins host port `9090` in `9090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "}} && docker run -p 9090:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 19,
+          "message": ".github/workflows/closing.yml:19: job `smoke` step 2 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "}} && docker run -p 9090:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 15,
+          "message": ".github/workflows/preview.yml:15: job `preview` step 1 passes a matrix command to a shell, so published host ports cannot be checked. Run a literal Docker command and pass matrix values as arguments.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: bash -c '${{ matrix.command }}'",
+          "target": "preview"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"docker run -p 8080:80 nginx\") pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"docker run -p 8080:80 nginx\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") pins host port `9090` in `9090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 19,
+          "message": ".github/workflows/smoke.yml:19: job `smoke` step 1 pins host port `7070` in `7070:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -p 7070:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 19,
+          "message": ".github/workflows/smoke.yml:19: job `smoke` step 1 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "docker run -p 7070:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 23,
+          "message": ".github/workflows/smoke.yml:23: job `smoke` step 2 (matrix.command=\"docker run -p 8080:80 nginx\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 23,
+          "message": ".github/workflows/smoke.yml:23: job `smoke` step 2 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 26,
+          "message": ".github/workflows/smoke.yml:26: job `smoke` step 2 pins host port `6060` in `6060:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -p 6060:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 26,
+          "message": ".github/workflows/smoke.yml:26: job `smoke` step 2 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "docker run -p 6060:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 30,
+          "message": ".github/workflows/smoke.yml:30: job `smoke` step 3 (matrix.command=\"docker run -p 8080:80 nginx\") pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 30,
+          "message": ".github/workflows/smoke.yml:30: job `smoke` step 3 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") pins host port `9090` in `9090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 33,
+          "message": ".github/workflows/smoke.yml:33: job `smoke` step 3 pins host port `5050` in `5050:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -p 5050:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 33,
+          "message": ".github/workflows/smoke.yml:33: job `smoke` step 3 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "docker run -p 5050:80 nginx",
+          "target": "docker run"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports",
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  },
+  "workspace": {
+    "exitCode": 1,
+    "report": {
+      "advisories": [
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 15,
+          "message": ".github/workflows/preview.yml:15: job `preview` step 1 passes a dynamic script to `bash -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash -c '${{ matrix.command }}'",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 16,
+          "message": ".github/workflows/preview.yml:16: job `preview` step 2 invokes dynamic command `${{ matrix.command }}`, which cannot be statically checked against configured command policies. Call the command directly with a literal name.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "unanalyzable"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 17,
+          "message": ".github/workflows/preview.yml:17: job `preview` step 3 passes a dynamic script to `bash -c`, which cannot be statically checked against configured command policies. Inline the literal command or run it directly.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "- run: bash -c 'echo ${{ matrix.command }}'",
+          "target": "unanalyzable"
+        }
+      ],
+      "codebase": [],
+      "integration": [],
+      "queues": [],
+      "react": [],
+      "rules": [
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 12,
+          "message": ".github/workflows/closing.yml:12: job `smoke` step 1 (matrix.command=\"docker run -p 7070:80 nginx\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 14,
+          "message": ".github/workflows/closing.yml:14: job `smoke` step 1 pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "}}; docker run -p 8080:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 14,
+          "message": ".github/workflows/closing.yml:14: job `smoke` step 1 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "}}; docker run -p 8080:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 17,
+          "message": ".github/workflows/closing.yml:17: job `smoke` step 2 (matrix.command=\"docker run -p 7070:80 nginx\") pins host port `7070` in `7070:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 19,
+          "message": ".github/workflows/closing.yml:19: job `smoke` step 2 pins host port `9090` in `9090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "}} && docker run -p 9090:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/closing.yml",
+          "line": 19,
+          "message": ".github/workflows/closing.yml:19: job `smoke` step 2 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "}} && docker run -p 9090:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 15,
+          "message": ".github/workflows/preview.yml:15: job `preview` step 1 passes a dynamic or unsupported script to a shell or `eval`, so a Docker workspace bind mount cannot be ruled out. Inline the literal command or run it directly.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: bash -c '${{ matrix.command }}'",
+          "target": "preview"
+        },
+        {
+          "file": ".github/workflows/preview.yml",
+          "line": 16,
+          "message": ".github/workflows/preview.yml:16: job `preview` step 2 invokes a dynamic command, so a Docker workspace bind mount cannot be ruled out. Call Docker directly with a literal command name.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "- run: ${{ matrix.command }}",
+          "target": "preview"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"docker run -p 8080:80 nginx\") pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"docker run -p 8080:80 nginx\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") pins host port `9090` in `9090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 16,
+          "message": ".github/workflows/smoke.yml:16: job `smoke` step 1 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 19,
+          "message": ".github/workflows/smoke.yml:19: job `smoke` step 1 pins host port `7070` in `7070:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -p 7070:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 19,
+          "message": ".github/workflows/smoke.yml:19: job `smoke` step 1 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "docker run -p 7070:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 23,
+          "message": ".github/workflows/smoke.yml:23: job `smoke` step 2 (matrix.command=\"docker run -p 8080:80 nginx\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 23,
+          "message": ".github/workflows/smoke.yml:23: job `smoke` step 2 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "${{",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 26,
+          "message": ".github/workflows/smoke.yml:26: job `smoke` step 2 pins host port `6060` in `6060:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -p 6060:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 26,
+          "message": ".github/workflows/smoke.yml:26: job `smoke` step 2 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "docker run -p 6060:80 nginx",
+          "target": "docker run"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 30,
+          "message": ".github/workflows/smoke.yml:30: job `smoke` step 3 (matrix.command=\"docker run -p 8080:80 nginx\") pins host port `8080` in `8080:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 30,
+          "message": ".github/workflows/smoke.yml:30: job `smoke` step 3 (matrix.command=\"echo starting/ndocker run -p 9090:80 nginx/n\") pins host port `9090` in `9090:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "${{",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 33,
+          "message": ".github/workflows/smoke.yml:33: job `smoke` step 3 pins host port `5050` in `5050:80`. Hosted and shared runners collide when a publish mapping fixes the host port. Publish a Docker-allocated port (`127.0.0.1::5432`, `::5432`, `0:5432`, or the container port only). A variable host port is not judged.",
+          "rule": "github-actions-docker-host-ports",
+          "sourceLine": "docker run -p 5050:80 nginx",
+          "target": "smoke"
+        },
+        {
+          "file": ".github/workflows/smoke.yml",
+          "line": 33,
+          "message": ".github/workflows/smoke.yml:33: job `smoke` step 3 runs `docker run` without any of `--rm`. Remove the container after the smoke test.",
+          "rule": "github-actions-run-command-policy",
+          "sourceLine": "docker run -p 5050:80 nginx",
+          "target": "docker run"
+        }
+      ],
+      "skills": [
+        {
+          "name": "github-actions-rules",
+          "rules": [
+            "github-actions-docker-host-ports",
+            "github-actions-run-command-policy"
+          ]
+        }
+      ],
+      "warnings": []
+    }
+  }
+}

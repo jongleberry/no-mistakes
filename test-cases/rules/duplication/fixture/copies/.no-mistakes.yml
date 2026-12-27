@@ -1,0 +1,3 @@
+version: 2
+rules:
+  - { rule: duplication, scope: repository, include: ["**/*.go"] }

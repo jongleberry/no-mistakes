@@ -147,6 +147,7 @@ fn standard_relationship_edges() -> std::collections::HashSet<EdgeKind> {
         EdgeKind::RubyRequire,
         EdgeKind::RubyReference,
         EdgeKind::PhpUse,
+        EdgeKind::PhpReference,
         EdgeKind::PhpPackage,
         EdgeKind::JavaImport,
         EdgeKind::JavaReference,

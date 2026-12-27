@@ -1,3 +1,15 @@
+struct Router {
+    receiver: String,
+    wildcard: Option<(String, Vec<String>)>,
+}
+
+fn local_router(receiver: &str) -> bool {
+    matches!(
+        receiver,
+        "<router>" | "flask.current_app" | "flask" | "fastapi"
+    )
+}
+
 // A view may import an app constructed in another module. Follow only
 // resolved bindings. A same-named declaration cannot establish a route.
 fn imported_router<'a>(
@@ -5,17 +17,24 @@ fn imported_router<'a>(
     names: &'a BTreeMap<PathBuf, Names>,
     modules: &'a Modules,
     mut source: &'a Path,
-    mut receiver: &'a str,
+    router: &'a Router,
 ) -> Option<()> {
+    let mut receiver = router.receiver.as_str();
+    if let Some((local, stars)) = &router.wildcard {
+        if let Some((provider, scope)) = star_alias(modules, names, source, local, stars)? {
+            source = provider;
+            receiver = scope.aliases.get(local)?;
+        }
+    }
     let mut seen = BTreeSet::new();
-    while receiver != "<router>" {
+    while !local_router(receiver) {
         let (module, object) = receiver.rsplit_once('.')?;
         let provider = imported_file(facts, modules, names, source, module)?;
         if !seen.insert((provider, object)) {
             return None;
         }
         let scope = names.get(provider)?;
-        let start = *scope.bound.get(object)?;
+        let start = scope.bound.get(object).copied().unwrap_or_default();
         let (owner, visible) =
             star_alias(modules, names, provider, object, scope.stars.get(start..)?)?
                 .unwrap_or((provider, scope));

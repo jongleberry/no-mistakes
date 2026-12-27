@@ -12,7 +12,7 @@ mod exports;
 pub(super) struct Names {
     pub(super) targets: BTreeSet<StringTarget>,
     pub(super) routes: Vec<super::super::http_evidence::NativeRouteFact>,
-    imported_routes: Vec<(String, super::super::http_evidence::NativeRouteFact)>,
+    imported_routes: Vec<(Router, super::super::http_evidence::NativeRouteFact)>,
     gaps: BTreeSet<StringTarget>,
     enqueues: BTreeMap<usize, (String, usize, bool)>,
     workers: BTreeMap<usize, (String, usize)>,

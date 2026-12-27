@@ -241,3 +241,20 @@ fn skips_only_credential_hosts() {
         ]
     );
 }
+
+#[test]
+fn skips_only_credential_hosts_and_preserves_usernames() {
+    let hits = findings("credentials", "login.txt");
+    let addresses: Vec<_> = hits
+        .iter()
+        .filter_map(|hit| hit.import.as_deref())
+        .collect();
+    assert_eq!(
+        addresses,
+        [
+            "contact@example.com",
+            "same@example.com",
+            "encoded%40example.com"
+        ]
+    );
+}

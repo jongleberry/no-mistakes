@@ -46,13 +46,16 @@ pub fn scan_email_lines(
     let mut findings = Vec::new();
     for (index, line) in content.lines().enumerate() {
         let decoded = encoding::decode(line);
-        let mut previous_end = 0;
+        let mut hosts = url_hosts(&decoded.text).peekable();
         for found in opts.email.find_iter(&decoded.text) {
-            let prefix = &decoded.text[previous_end..found.end()];
-            previous_end = found.end();
+            while hosts.next_if(|&start| start <= found.start()).is_some() {}
             let matched = decoded.original(line, found.range());
             let domain = email_domain(found.as_str());
-            if !opts.banned_domains.contains(&domain) || is_url_host(prefix, found.as_str()) {
+            if !opts.banned_domains.contains(&domain)
+                || hosts
+                    .peek()
+                    .is_some_and(|&start| start < found.end() && found.as_str().contains('@'))
+            {
                 continue;
             }
             let mut allowed_matches = opts.allowed.iter().map(|allowed| allowed.is_match(matched));
@@ -104,30 +107,23 @@ fn contains_any_ascii_ignore_case(haystack: &[u8], needles: &[Box<[u8]>]) -> boo
     })
 }
 
-// Parse only through this match so another address on the line stays independent.
-fn is_url_host(prefix: &str, matched: &str) -> bool {
-    let Some((_, host)) = matched.split_once('@') else {
-        return false;
-    };
-    let token = prefix
-        .rsplit(|c: char| c.is_whitespace() || matches!(c, '"' | '\'' | '`' | '<' | '>'))
-        .next()
-        .unwrap_or_default();
-    let Some((before, authority)) = token.rsplit_once("://") else {
-        return false;
-    };
-    if authority.contains(['/', '?', '#', '\\']) {
-        return false;
-    }
-    let scheme = before
-        .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
-        .next()
-        .unwrap_or_default();
-    let candidate = &token[before.len() - scheme.len()..];
-    url::Url::parse(candidate).is_ok_and(|url| {
-        url.scheme() != "mailto"
-            && url
-                .host_str()
-                .is_some_and(|name| name.eq_ignore_ascii_case(host))
+// Match the final userinfo separator in the complete authority. An earlier
+// address may itself be the username, even when it has the same domain.
+fn url_hosts(line: &str) -> impl Iterator<Item = usize> + '_ {
+    line.match_indices("://").filter_map(|(colon, _)| {
+        let scheme = line[..colon]
+            .rsplit(|c: char| !c.is_ascii_alphanumeric() && !matches!(c, '+' | '-' | '.'))
+            .next()?;
+        let start = colon + 3;
+        let authority = line[start..]
+            .split(|c: char| {
+                c.is_whitespace()
+                    || matches!(c, '/' | '?' | '#' | '\\' | '"' | '\'' | '`' | '<' | '>')
+            })
+            .next()?;
+        let separator = authority.rfind('@')?;
+        let candidate = &line[colon - scheme.len()..start + authority.len()];
+        let url = url::Url::parse(candidate).ok()?;
+        (url.scheme() != "mailto" && url.has_host()).then_some(start + separator + 1)
     })
 }

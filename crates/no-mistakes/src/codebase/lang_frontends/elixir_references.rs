@@ -24,10 +24,41 @@ fn is_module_use(node: Node<'_>, source: &str) -> bool {
 // Keep a stack per name so a nested alias does not leak into the next test.
 type Prefixes = FxHashMap<String, Vec<(usize, String)>>;
 
+fn bind(path: String, renamed: Option<&str>, end: usize, prefixes: &mut Prefixes) {
+    let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(&path));
+    prefixes
+        .entry(short.to_owned())
+        .or_default()
+        .push((end, path));
+}
+
+fn bind_group(group: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes) {
+    let (Some(base), Some(members)) = (
+        group.child_by_field_name("left"),
+        group.child_by_field_name("right"),
+    ) else {
+        return;
+    };
+    if base.kind() != "alias" || members.kind() != "tuple" || group.has_error() {
+        return;
+    }
+    // Evaluate the base once, before a group member can shadow it.
+    let base = expand(&source[base.byte_range()], base.start_byte(), prefixes);
+    for member in members.named_children(&mut members.walk()) {
+        if member.kind() == "alias" {
+            let suffix: String = source[member.byte_range()].split_whitespace().collect();
+            bind(format!("{base}.{suffix}"), None, end, prefixes);
+        }
+    }
+}
+
 fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes) {
     let Some(args) = child_of_kind(call, "arguments") else {
         return;
     };
+    if let Some(group) = child_of_kind(args, "dot") {
+        return bind_group(group, source, end, prefixes);
+    }
     let Some(module) = child_of_kind(args, "alias") else {
         return;
     };
@@ -42,11 +73,7 @@ fn bind_prefix(call: Node<'_>, source: &str, end: usize, prefixes: &mut Prefixes
                 .then(|| &source[value.byte_range()])
         })
     });
-    let short = renamed.unwrap_or_else(|| path.rsplit('.').next().unwrap_or(&path));
-    prefixes
-        .entry(short.to_owned())
-        .or_default()
-        .push((end, path));
+    bind(path, renamed, end, prefixes);
 }
 
 fn expand(name: &str, position: usize, prefixes: &mut Prefixes) -> String {

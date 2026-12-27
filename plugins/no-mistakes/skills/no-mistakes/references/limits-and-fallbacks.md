@@ -199,7 +199,8 @@ or `alias Company.Store, as: Shop` redirects the reference within its
 block. A branch-local alias ends before the next branch. Use
 `Elixir.Shop.Price` to bypass local aliases and name `Shop.Price` directly.
 A later alias can use an earlier alias as its target. Parentheses preserve
-the surrounding scope. Check grouped prefix aliases separately.
+the surrounding scope. In a group such as `alias Company.{Shop, Warehouse}`,
+each member binds its own prefix in the same scope.
 
 A Rust method call (`store.read()`) does not always lead to the file that holds
 the `impl` block, and neither does a name inside most macro arguments. Before

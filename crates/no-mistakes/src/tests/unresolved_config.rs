@@ -2,7 +2,6 @@ use super::{prepared_plan::PreparedTestPlanRequest, PlanArgs, TestFramework, Tes
 use crate::config::v2::schema::UnresolvedTestConfig;
 use anyhow::Result;
 use no_mistakes::codebase::ts_resolver::TsConfigDiagnosticKind;
-use no_mistakes_invocation::RepoPath;
 use std::collections::BTreeSet;
 
 pub(super) fn warning_type(kind: TsConfigDiagnosticKind) -> &'static str {
@@ -166,27 +165,24 @@ pub(crate) fn package_warnings(
     let mut warnings = Vec::new();
     for file in files {
         let path = crate::config::resolve(root, std::path::Path::new(file));
-        let mut cargo = None;
-        if file.ends_with(".rs") {
-            let packages = &config.tests.rust.packages;
-            if discovers_cargo
-                && packages.is_empty()
-                && sources
-                    .inventory()
-                    .id_for_path(&RepoPath::resolve_os_path(root, "Cargo.toml"))
-                    .is_some()
-            {
-                continue;
-            }
-            if !packages.is_empty() {
-                if let Some(request) = prepared {
-                    cargo = Some(request.graph()?.rust_test_facts());
-                }
-            }
-        }
-        if let Some(message) =
-            crate::codebase::lang_frontends::package_scope::gap(root, config, &path, sources, cargo)
+        let cargo = if file.ends_with(".rs")
+            && (!config.tests.rust.packages.is_empty() || discovers_cargo)
         {
+            prepared
+                .map(|request| request.graph())
+                .transpose()?
+                .map(|graph| graph.rust_test_facts())
+        } else {
+            None
+        };
+        if let Some(message) = crate::codebase::lang_frontends::package_scope::gap(
+            root,
+            config,
+            &path,
+            sources,
+            cargo,
+            &[],
+        ) {
             warnings.push(Warning {
                 r#type: warning_type(TsConfigDiagnosticKind::UnconfiguredLanguage).into(),
                 file: file.clone(),

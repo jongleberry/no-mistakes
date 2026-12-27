@@ -113,3 +113,61 @@ fn rust_scope_tracks_workspace_members_and_active_discovery() {
         }
     }
 }
+
+#[test]
+fn unconfigured_language_follows_the_active_graph_and_cargo_owners() {
+    let root = fixture("issue-10078");
+    let check = |config, args: &[&str], setting: Option<&str>| {
+        let report = query(&root, config, args);
+        assert_eq!(
+            report.matches("unconfigured-language").count(),
+            usize::from(setting.is_some()),
+            "{report}"
+        );
+        if let Some(setting) = setting {
+            assert!(report.contains(setting), "{report}");
+        }
+    };
+    for (file, gap) in [
+        ("excluded/src/lib.rs", Some("tests.rust.packages")),
+        ("enabled/src/lib.rs", None),
+    ] {
+        check(DEFAULT, &["dependents", file, "--format", "json"], gap);
+    }
+    // Cargo also discovers the excluded crate through its own manifest.
+    for (file, gap) in [
+        ("loose.rs", Some("tests.rust.packages")),
+        ("enabled/src/lib.rs", None),
+        ("excluded/src/lib.rs", None),
+    ] {
+        check(
+            "automatic.yml",
+            &[
+                "tests",
+                "plan",
+                "cargo",
+                "--changed-file",
+                file,
+                "--format",
+                "json",
+            ],
+            gap,
+        );
+    }
+    for (file, gap) in [
+        ("excluded/other.py", Some("tests.python.packages")),
+        ("enabled/helper.py", None),
+    ] {
+        check(
+            DEFAULT,
+            &[
+                "impacted-checks",
+                "--generic-only",
+                file,
+                "--format",
+                "json",
+            ],
+            gap,
+        );
+    }
+}

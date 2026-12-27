@@ -8,6 +8,7 @@ pub(crate) fn gap(
     file: &Path,
     sources: &crate::codebase::ts_source::SourceStore,
     cargo: Option<&crate::codebase::dependencies::graph::rust_test_facts::RustTestFacts>,
+    excluded: &[std::path::PathBuf],
 ) -> Option<String> {
     let tests = &config.tests;
     let (setting, entries) = match file.extension()?.to_str()? {
@@ -23,8 +24,27 @@ pub(crate) fn gap(
         _ => return None,
     };
     let roots = super::configured_roots(root, entries);
-    let covered = if let Some(cargo) = cargo {
-        if let Some(owners) = cargo.owners_of(file) {
+    let covered = if setting == "rust.packages" && excluded.iter().any(|dir| file.starts_with(dir))
+    {
+        false
+    } else if let Some(cargo) = cargo {
+        // Explicit Cargo discovery can select standalone crates too. A root
+        // manifest alone says nothing about an unowned source file.
+        if roots.is_empty() {
+            sources
+                .inventory()
+                .id_for_path(&no_mistakes_invocation::RepoPath::resolve_os_path(
+                    root,
+                    "Cargo.toml",
+                ))
+                .is_some()
+                && (cargo.owner(file).is_some()
+                    || cargo
+                        .owners_of(file)
+                        .is_some_and(|owners| !owners.is_empty()))
+        } else if cargo.excluded_dirs.iter().any(|dir| file.starts_with(dir)) {
+            false
+        } else if let Some(owners) = cargo.owners_of(file) {
             owners
                 .iter()
                 .any(|owner| roots.iter().any(|dir| owner.starts_with(dir)))

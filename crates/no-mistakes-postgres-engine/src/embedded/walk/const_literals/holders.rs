@@ -1,7 +1,7 @@
 //! The classified contents of `const` object and array variables handed to
 //! helpers, per scope.
 
-use super::{BindingState, HashMap, HashSet, LiteralObjects};
+use super::{BindingState, HashMap, LiteralObjects};
 use crate::embedded::helpers::SiteArg;
 
 impl LiteralObjects {

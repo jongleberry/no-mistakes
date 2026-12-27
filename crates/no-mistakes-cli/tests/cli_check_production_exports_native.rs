@@ -366,6 +366,10 @@ fn production_exports_rust_module_reexport_check_json_snapshot() {
     );
     assert_saved_fixture(
         "production_exports_rust_module_reexport",
-        &[("rust_module_reexport", root.clone(), root.join("default.yml"))],
+        &[(
+            "rust_module_reexport",
+            root.clone(),
+            root.join("default.yml"),
+        )],
     );
 }

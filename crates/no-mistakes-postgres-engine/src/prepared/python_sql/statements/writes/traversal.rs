@@ -23,11 +23,12 @@ impl<'a> Visitor<'a> for Writes<'a> {
         }
         if let Stmt::Import(import) = stmt {
             for alias in &import.names {
-                if alias.asname.is_none()
-                    && names::alias_name(alias) == "django"
-                    && alias.name.as_str() != "django.db"
-                {
-                    self.django_sibling = true;
+                if alias.asname.is_none() {
+                    let root = names::alias_name(alias);
+                    self.packages.entry(root).or_insert(alias.start().to_u32());
+                    if let Some(end) = self.guard {
+                        self.ends.insert(root, end);
+                    }
                 } else {
                     self.visit_alias(alias);
                 }

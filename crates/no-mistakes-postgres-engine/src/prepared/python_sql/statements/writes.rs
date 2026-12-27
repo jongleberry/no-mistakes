@@ -14,8 +14,7 @@ pub(super) struct Writes<'a> {
     nonlocals: BTreeSet<&'a str>,
     mutations: Vec<&'a Expr>,
     nested: bool,
-    django_sibling: bool,
-    only_django_siblings: bool,
+    packages: BTreeMap<&'a str, u32>,
     guard: Option<u32>,
     imports: Scope,
     ends: BTreeMap<&'a str, u32>,
@@ -25,19 +24,16 @@ impl<'a> Writes<'a> {
     pub(super) fn collect(body: &'a [Stmt]) -> Self {
         let mut writes = Self::default();
         writes.visit_body(body);
-        // Sibling imports make django local, but do not compete with django.db.
-        if writes.django_sibling {
-            writes.only_django_siblings = !writes.bound.contains("django");
-            if matches!(
-                writes.imports.get("django"),
-                Some((names::Binding::DjangoPackage, _))
-            ) {
-                writes.bound.insert("django");
+        // A plain import binds its root package. Any other write to that
+        // name prevents treating all local bindings as the same object.
+        writes.packages.retain(|root, _| {
+            if writes.bound.insert(root) {
+                true
             } else {
-                // An alias such as `import django.db as django` binds the module.
-                writes.bind("django");
+                writes.repeated.insert(root);
+                false
             }
-        }
+        });
         for target in &writes.mutations {
             names::hide_target(&mut writes.imports, target);
         }
@@ -49,12 +45,23 @@ impl<'a> Writes<'a> {
 
     fn bind(&mut self, name: &'a str) {
         if !self.bound.insert(name) {
+            self.packages.remove(name);
             self.repeated.insert(name);
         }
     }
 
     pub(super) fn exclude_locals(&self, local: &mut Scope, module: &Scope) {
-        local.retain(|name, _| {
+        local.retain(|name, (binding, start)| {
+            if let Some(&first) = self
+                .packages
+                .get(name.as_str())
+                .filter(|_| names::same_package(name, *binding))
+            {
+                // The package already has its loaded submodules, but a local
+                // read before the first import still raises UnboundLocalError.
+                *start = first;
+                return true;
+            }
             !self.bound.contains(name.as_str()) || self.nonlocals.contains(name.as_str())
         });
         for &name in &self.globals {
@@ -99,13 +106,10 @@ impl<'a> Writes<'a> {
                 }
             }
         }
-        // A sibling rebinds the same package on the next iteration, but
-        // can replace a module imported under the name django.
         names.retain(|name, (binding, _)| {
             !self.bound.contains(name.as_str())
-                || (self.only_django_siblings
-                    && name == "django"
-                    && matches!(binding, names::Binding::DjangoPackage))
+                || (self.packages.contains_key(name.as_str())
+                    && names::same_package(name, *binding))
         });
     }
 

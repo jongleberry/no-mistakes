@@ -15,6 +15,15 @@ pub(super) enum Binding {
     Transaction,
 }
 
+pub(super) fn same_package(root: &str, binding: Binding) -> bool {
+    matches!(
+        (root, binding),
+        ("django", Binding::DjangoPackage)
+            | ("psycopg", Binding::Module(Driver::Psycopg))
+            | ("psycopg2", Binding::Module(Driver::Psycopg2))
+    )
+}
+
 fn module_driver(module: &str) -> Option<Driver> {
     match module {
         "psycopg" => Some(Driver::Psycopg),
@@ -105,8 +114,9 @@ fn bind_imports(
         // and its position so an intervening import also survives a branch join.
         if !from_import
             && alias.asname.is_none()
-            && local == "django"
-            && matches!(names.get(local), Some((Binding::DjangoPackage, _)))
+            && names
+                .get(local)
+                .is_some_and(|&(kind, _)| same_package(local, kind))
         {
             continue;
         }
@@ -139,7 +149,9 @@ fn bind_imports(
 
 pub(super) fn resolve(expression: &Expr, names: &Scope) -> Option<Binding> {
     match expression {
-        Expr::Name(name) => names.get(name.id.as_str()).map(|&(kind, _)| kind),
+        Expr::Name(name) => names
+            .get(name.id.as_str())
+            .and_then(|&(kind, start)| (name.start().to_u32() >= start).then_some(kind)),
         Expr::Attribute(attr) => match (resolve(&attr.value, names)?, attr.attr.as_str()) {
             (Binding::DjangoPackage, "db") => Some(Binding::Module(Driver::Django)),
             (Binding::Module(Driver::Django), "connection") => {

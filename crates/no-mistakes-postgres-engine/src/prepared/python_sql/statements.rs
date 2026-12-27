@@ -92,8 +92,10 @@ impl<'ast> Visitor<'ast> for BindingVisitor<'_, '_, 'ast> {
             // Methods close over the surrounding lexical scope, never class attributes.
             Stmt::ClassDef(_) => {
                 let outer = self.class_outer.unwrap_or(self.names);
+                let mut class = outer.clone();
+                names::retain_factories(&mut class);
                 self.collector
-                    .block(body, &mut Scope::new(), Some(outer), self.deferred);
+                    .block(body, &mut class, Some(outer), self.deferred);
             }
             Stmt::With(_) => {
                 self.collector

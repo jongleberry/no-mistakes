@@ -179,3 +179,33 @@ fn grouping_parameters_map_inserted_comma_before_retrying_the_file() {
     assert_eq!(comma.span.start.column, 35);
     assert_eq!(comma.span.start, comma.span.end);
 }
+
+#[test]
+fn python_package_roots() {
+    let fixture = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/rules/postgres-no-offset/fixture/python-package-roots/app");
+    let all = &[6, 12, 17, 23, 29, 35, 41, 49][..];
+    for (case, expected) in [
+        ("sibling", all),
+        ("root", all),
+        ("same", all),
+        ("alias", all),
+        ("direct", all),
+        ("module", all),
+        ("psycopg", all),
+        ("psycopg2", all),
+        ("local", &[5, 12, 18, 25, 32, 39]),
+        ("other", &[]),
+        ("foreign", &[]),
+        ("collision", &[]),
+        ("missing", &[]),
+        ("shadows", &[]),
+        ("sqlalchemy", &[]),
+    ] {
+        let source = std::fs::read_to_string(fixture.join(format!("{case}.py"))).unwrap();
+        let (calls, _) = extract(&source, false).unwrap();
+        let mut lines: Vec<_> = calls.iter().map(|entry| entry.call.line).collect();
+        lines.sort_unstable();
+        assert_eq!(lines, expected, "{case}");
+    }
+}

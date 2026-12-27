@@ -25,7 +25,7 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
     source: &str,
     path: &Path,
     resolver: &dyn ImportResolution,
-) -> Result<(Vec<Options>, Option<UnresolvedSite>)> {
+) -> Result<(Vec<Options>, Option<UnresolvedSite>, bool)> {
     let mut options = project_options_inner(program, object, source, path, resolver)?;
     let mut specific = None;
     let mut generic = false;
@@ -46,8 +46,12 @@ pub(in crate::integration_tests::test_config::playwright) fn resolve(
     } else {
         specific
     };
+    let declared_empty = options
+        .iter()
+        .any(|option| matches!(option.list_entry, Entry::Empty));
     options.retain(|option| matches!(option.list_entry, Entry::Project));
-    Ok((options, unresolved))
+    let empty = declared_empty && options.is_empty();
+    Ok((options, unresolved, empty))
 }
 
 pub(in crate::integration_tests::test_config::playwright) fn array_options(

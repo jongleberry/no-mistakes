@@ -50,16 +50,23 @@ pub(super) fn effective(
     let mut include = test_match
         .or_else(|| root.test_match.clone())
         .unwrap_or_else(super::projects::default_test_match);
-    if ownership {
-        // Discovery may widen a match, but prefix_globs stripping "./"
-        // must not turn a nonmatching include into proof.
-        include.globs.retain(|glob| !glob.starts_with("./"));
-    }
-    let ignore = Patterns::project_ignore(
+    let mut ignore = Patterns::project_ignore(
         root.test_ignore.clone(),
         test_ignore,
         directory_unknown || ownership,
     );
+    if ownership {
+        // Playwright prepends **/ before matching either string pattern.
+        // Add it inside testDir, before materializing regex hits as literals.
+        for patterns in [&mut include, &mut ignore] {
+            patterns.globs.retain(|glob| !glob.starts_with("./"));
+            for glob in &mut patterns.globs {
+                if !glob.starts_with("**/") {
+                    glob.insert_str(0, "**/");
+                }
+            }
+        }
+    }
     (include, ignore)
 }
 

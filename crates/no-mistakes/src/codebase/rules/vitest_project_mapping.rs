@@ -64,6 +64,16 @@ pub(crate) fn check_with_files_and_catalog(
             Ownership::Confirmed => {}
             Ownership::Excluded => confirmed.push(finding),
             Ownership::Possible => {
+                // Return disabled findings to normal suppression accounting.
+                let sources = snapshot.source_store_for(root);
+                if sources
+                    .suppressions_for_path(&path)
+                    .and_then(|index| index.matching(RULE_ID, finding.line.try_into().ok(), true))
+                    .is_some()
+                {
+                    confirmed.push(finding);
+                    continue;
+                }
                 let message = "Cannot determine whether Playwright selects this file. Use static projects, testDir, testMatch and testIgnore settings.".to_string();
                 if let Some(session) = session {
                     session.record_check_failure(CheckFailure {

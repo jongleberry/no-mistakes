@@ -78,7 +78,7 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
     };
     let (root_options, unproved_binding, uncertain) =
         project_arrays::root_options(program, root_object, source, path, resolver)?;
-    let (project_options, unresolved) =
+    let (project_options, unresolved, empty) =
         project_arrays::resolve(program, root_object, source, path, resolver)?;
     if let Some((line, cause)) = unresolved {
         crate::integration_tests::runner_config::record_unresolved_projects(path, line, cause);
@@ -93,6 +93,10 @@ pub(in crate::integration_tests) fn parse_program_with_resolver(
                 return Ok(parsed);
             }
         }
+    }
+    // Playwright supplies a default project only for an absent list.
+    if ownership && empty {
+        return Ok(parsed);
     }
     let merge = |project, known: bool| {
         patterns::merge_project(
@@ -156,7 +160,8 @@ pub(crate) fn graph_project_options(
     resolver: &dyn ImportResolution,
     recover_root: bool,
 ) -> Result<GraphProjectOptions> {
-    let (projects, unresolved) = project_arrays::resolve(program, object, source, path, resolver)?;
+    let (projects, unresolved, _) =
+        project_arrays::resolve(program, object, source, path, resolver)?;
     for project in projects.iter().filter(|p| !p.directory_unknown) {
         project.validate_directory()?;
     }

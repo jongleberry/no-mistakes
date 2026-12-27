@@ -27,7 +27,7 @@ Playwright selects or that import the default or named `test` function
 from `@playwright/test`, including a local alias. When selection is incomplete,
 make the Playwright project list and its settings static so the rule can
 determine ownership. Check project overrides before relying on a root
-`testIgnore` pattern.
+`testIgnore` pattern. An explicit `projects: []` selects no files.
 
 For Vitest configs that build `test.projects` through runtime-only helper calls,
 declare project ownership explicitly and opt the rule into those declarations:

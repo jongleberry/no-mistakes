@@ -92,6 +92,16 @@ fn vitest_mapping_distinguishes_playwright_globs_and_unknown_selection() {
         "vitest_project_mapping_playwright_patterns",
         &[
             case(
+                "empty",
+                "test-cases/rules/vitest-project-mapping/playwright-empty",
+                ".no-mistakes.yml",
+            ),
+            case(
+                "prefix",
+                "test-cases/rules/vitest-project-mapping/playwright-prefix",
+                ".no-mistakes.yml",
+            ),
+            case(
                 "globs",
                 "test-cases/rules/vitest-project-mapping/playwright-globs",
                 ".no-mistakes.yml",

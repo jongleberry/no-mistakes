@@ -227,3 +227,145 @@ fn autoload_graph_reports_missing_links_and_plans_possible_clients() {
     );
     assert_eq!(plan["fallback_triggered"], false);
 }
+
+#[test]
+fn fastify_omissions_reach_url_graph_and_test_queries() {
+    let root = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../test-cases/codebase-analysis/fastify-omissions/fixture");
+    let query = |args: &[&str]| {
+        let mut command = args.to_vec();
+        command.extend(["--root", root.to_str().unwrap()]);
+        let output = run(&command);
+        let warnings = String::from_utf8_lossy(&output.stderr).into_owned();
+        let value: serde_json::Value = serde_json::from_slice(&output.stdout).unwrap();
+        (output.status, value, warnings)
+    };
+    let handlers = [
+        "backend/receiver.ts",
+        "backend/dynamic/plugin.ts",
+        "backend/routes/deferred-verb.ts",
+        "backend/imported.ts",
+        "backend/inline.ts",
+        "backend/bound.ts",
+        "backend/object.ts",
+        "backend/verb.ts",
+        "backend/plugin.ts",
+        "backend/nested/status.ts",
+        "backend/routes/indexed/loaded.ts",
+        "backend/routes/opaque/maybe.ts",
+        "backend/routes/deferred.ts",
+        "backend/routes/direct.ts",
+        "backend/routes/object.ts",
+        "backend/routes/verb.ts",
+        "backend/routes/wrapped.ts",
+        "backend/routes/encapsulated.ts",
+        "backend/routes/unknown.ts",
+        "backend/routes/scope.ts",
+    ];
+    let (status, deps, _) = query(&[
+        "dependencies",
+        "src/client.ts",
+        "--relationship",
+        "route",
+        "--format",
+        "json",
+    ]);
+    assert!(status.success());
+    assert_eq!(deps["files"], serde_json::json!([]));
+    let candidates: std::collections::BTreeSet<_> = deps["diagnostics"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .flat_map(|d| d["candidates"].as_array().unwrap())
+        .map(|v| v.as_str().unwrap())
+        .collect();
+    assert!(!candidates.contains("backend/routes/indexed/unused.ts"));
+    assert!(!candidates.contains("backend/routes/disabled.ts"));
+    for selector in [vec![], vec!["/status"]] {
+        let mut args = vec!["server", "--json", "routes"];
+        args.extend(selector);
+        let (status, routes, warnings) = query(&args);
+        assert!(status.success(), "{warnings}");
+        assert_eq!(routes, serde_json::json!([]));
+        for handler in handlers {
+            assert!(warnings.contains(handler), "{handler}: {warnings}");
+        }
+    }
+    for handler in handlers {
+        assert!(candidates.contains(handler), "{handler}: {deps}");
+        let (status, reverse, _) = query(&[
+            "dependents",
+            handler,
+            "--relationship",
+            "route",
+            "--format",
+            "json",
+        ]);
+        assert!(status.success());
+        assert_eq!(reverse["files"], serde_json::json!([]));
+        assert!(
+            reverse["diagnostics"]
+                .as_array()
+                .unwrap()
+                .iter()
+                .any(|d| d["kind"] == "omitted-server-route"
+                    && d["candidates"]
+                        .as_array()
+                        .unwrap()
+                        .iter()
+                        .any(|p| p == handler)),
+            "{handler}: {reverse}"
+        );
+        let (status, plan, _) = query(&[
+            "tests",
+            "plan",
+            "vitest",
+            "--changed-file",
+            handler,
+            "--format",
+            "json",
+        ]);
+        assert!(status.success());
+        assert_eq!(
+            plan["selected_tests"][0]["test_file"], "src/client.test.ts",
+            "{handler}: {plan}"
+        );
+        assert_eq!(
+            plan["warnings"][0]["type"], "omitted-server-route",
+            "{handler}: {plan}"
+        );
+        assert_eq!(plan["fallback_triggered"], false);
+    }
+}
+
+#[test]
+fn imported_plugins_keep_outer_and_encapsulated_prefixes() {
+    let root = server_fixture("fastify-imported");
+    for (filter, expected) in [
+        (
+            "**/*.ts",
+            vec!["/api/health", "/api/private/orders", "/public/status"],
+        ),
+        ("child.ts", vec!["/api/private/orders"]),
+    ] {
+        let output = run(&[
+            "server",
+            "--root",
+            root.to_str().unwrap(),
+            "--filter",
+            filter,
+            "--json",
+            "routes",
+        ]);
+        let warnings = String::from_utf8_lossy(&output.stderr);
+        assert!(output.status.success(), "{warnings}");
+        assert!(!warnings.contains("Fastify"), "{warnings}");
+        let routes: Vec<serde_json::Value> = serde_json::from_slice(&output.stdout).unwrap();
+        let mut paths: Vec<_> = routes
+            .iter()
+            .map(|r| r["route"].as_str().unwrap())
+            .collect();
+        paths.sort_unstable();
+        assert_eq!(paths, expected);
+    }
+}

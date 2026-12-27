@@ -1,29 +1,70 @@
-use super::FileFacts;
+use super::{plugins::Registration, FileFacts, ImportResolution};
 use crate::server_routes::{normalize::join_paths_for_matching, Framework};
-use no_mistakes_ts_analysis::server_routes_extract::model::RegisterCallback;
+use no_mistakes_ts_analysis::server_routes_extract::model::{RegisterCallback, UNRESOLVED_ROUTE};
 use std::collections::{HashMap, HashSet};
 use std::path::PathBuf;
 
-/// Only an exported receiver under a known autoload directory provides
-/// cross-file evidence that a parameter's register call belongs to Fastify.
-pub(super) fn resolve(files: &mut HashMap<PathBuf, FileFacts>) {
-    let directories: HashSet<_> = files
-        .values()
-        .flat_map(|file| file.autoloads.iter().filter_map(|load| load.dir.clone()))
-        .collect();
+/// A parameter alone does not establish Fastify ownership. Confirm it using
+/// the same registration and module evidence for every projection.
+pub(super) fn resolve(
+    files: &mut HashMap<PathBuf, FileFacts>,
+    resolver: &dyn ImportResolution,
+) -> Vec<Registration> {
+    let mut owned = autoloaded(files);
+    let registrations = super::plugins::registrations(files, resolver, &mut owned);
     for (path, file) in files {
-        if file.register_callbacks.is_empty() {
+        if file.register_callbacks.is_empty() && file.plugin_routes.is_empty() {
             continue;
         }
-        let receiver = file.plugin_receiver.clone().filter(|_| {
-            path.ancestors()
-                .skip(1)
-                .any(|dir| directories.contains(dir))
-        });
+        let receiver = file
+            .plugin_receiver
+            .clone()
+            .filter(|_| owned.contains(path));
+        for (parent, line, site) in std::mem::take(&mut file.plugin_routes) {
+            if receiver.as_ref() == Some(&parent) {
+                if let Some(mut site) = site {
+                    site.framework = Framework::Fastify;
+                    file.routes.push(site);
+                } else {
+                    file.diagnostics.push((line, UNRESOLVED_ROUTE.into()));
+                }
+            }
+        }
         for callback in std::mem::take(&mut file.register_callbacks) {
             apply(file, callback, receiver.as_deref());
         }
     }
+    registrations
+}
+
+fn autoloaded(files: &HashMap<PathBuf, FileFacts>) -> HashSet<PathBuf> {
+    let mut directories = HashSet::new();
+    let mut opaque = HashMap::<_, HashSet<_>>::new();
+    for (path, file) in files.iter() {
+        for load in &file.autoloads {
+            if let Some(dir) = &load.dir {
+                directories.insert(dir.clone());
+            } else if let Some(base) = path.parent() {
+                opaque
+                    .entry(base.to_owned())
+                    .or_default()
+                    .insert(path.clone());
+            }
+        }
+    }
+    files
+        .iter()
+        .filter(|(path, file)| {
+            file.plugin_receiver.is_some()
+                && path.ancestors().skip(1).any(|dir| {
+                    directories.contains(dir)
+                        || opaque
+                            .get(dir)
+                            .is_some_and(|hosts| hosts.len() > 1 || !hosts.contains(*path))
+                })
+        })
+        .map(|(path, _)| path.clone())
+        .collect()
 }
 
 fn apply(file: &mut FileFacts, callback: RegisterCallback, receiver: Option<&str>) {
@@ -89,7 +130,10 @@ pub(super) fn affected_files(
     path: &std::path::Path,
     message: &str,
 ) -> std::collections::BTreeSet<String> {
-    if message == no_mistakes_ts_analysis::server_routes_extract::model::UNRESOLVED_ROUTE {
+    if matches!(
+        message,
+        UNRESOLVED_ROUTE | "Cannot resolve Fastify plugin receiver"
+    ) {
         [super::relative_string(root, path)].into()
     } else {
         Default::default()

@@ -7,10 +7,15 @@ use prefix::{directory_prefix, is_hook, plugin_enabled};
 use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 
+pub(in crate::server_routes) struct Modules<'a> {
+    pub paths: &'a [PathBuf],
+    pub lookup: &'a dyn crate::codebase::dependencies::graph::TsFactLookup,
+}
+
 pub(super) fn resolve(
     root: &Path,
     facts: &HashMap<PathBuf, FileFacts>,
-    modules: Option<&crate::codebase::ts_source::facts::TsFactMap>,
+    modules: Option<Modules<'_>>,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
     mounts: &mut Vec<ResolvedMount>,
     diagnostics: &mut Vec<Diagnostic>,
@@ -60,13 +65,7 @@ pub(super) fn resolve(
                 .filter(|_| !skipped && enabled.is_some())
                 .and_then(|opts| directory_prefix(relative?, opts, child));
 
-            let bindings: HashSet<_> = child
-                .routes
-                .iter()
-                .map(|site| &site.binding)
-                .chain(child.autoloads.iter().map(|nested| &nested.parent))
-                .collect();
-            for binding in bindings {
+            for binding in super::plugins::bindings(child) {
                 if child.bindings.get(binding).is_some_and(|b| {
                     !matches!(b.framework, Framework::Heuristic | Framework::Fastify)
                 }) {
@@ -119,17 +118,19 @@ pub(super) fn resolve(
 fn sibling_loads<'a>(
     candidates: &Candidates<'_>,
     indexed: &HashSet<&Path>,
-    modules: Option<&'a crate::codebase::ts_source::facts::TsFactMap>,
+    modules: Option<Modules<'a>>,
     resolver: &dyn crate::codebase::ts_resolver::ImportResolution,
 ) -> (HashSet<PathBuf>, HashSet<&'a Path>) {
     // Keep evidence from loading files outside the route filter.
     // Use the session's runtime imports, including side effects and re-exports.
     let mut imported = HashSet::new();
     let mut opaque = HashSet::new();
-    if candidates.values().flatten().any(|(path, child, folder)| {
-        indexed.contains(folder) && !is_index(path) && !child.routes.is_empty()
+    if candidates.values().flatten().any(|(path, _, folder)| {
+        indexed.contains(folder) && !is_index(path)
     }) {
-        for (path, file) in modules.into_iter().flat_map(|map| map.iter()) {
+        for (path, file) in modules.into_iter().flat_map(|m| m.paths.iter().filter_map(move |p| {
+            m.lookup.get_ts_facts(p).map(|file| (p, file))
+        })) {
             use crate::codebase::dependencies::extract::ImportKind;
             // The server extractor also records TypeScript import-equals bindings.
             let mut sources = HashSet::new();
@@ -173,7 +174,7 @@ fn group_candidates<'a>(
         if is_index(path) {
             indexed.insert(folder);
         }
-        if child.routes.is_empty() && child.autoloads.is_empty() {
+        if child.routes.is_empty() && child.autoloads.is_empty() && child.plugin_mounts.is_empty() {
             continue;
         }
         for ancestor in folder.ancestors() {

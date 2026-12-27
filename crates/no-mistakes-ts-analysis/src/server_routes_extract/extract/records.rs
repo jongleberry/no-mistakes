@@ -49,6 +49,19 @@ impl ServerRouteVisitor<'_> {
             return;
         }
         let mut paths = self.route_args(&call.arguments, framework == Framework::KoaRouter);
+        if paths.is_empty() && call.arguments.len() >= 2 {
+            if framework == Framework::Fastify {
+                self.warn_route(
+                    call.span.start,
+                    crate::server_routes_extract::model::UNRESOLVED_ROUTE,
+                );
+                return;
+            }
+            if framework == Framework::Heuristic {
+                let receiver = self.const_strings.receiver(&binding).to_owned();
+                self.pending_route(call, &receiver, None);
+            }
+        }
         // A saved app.route(path) takes a handler alone. Its path comes
         // from the binding, whereas a lookup supplies the key directly.
         if method == "get"

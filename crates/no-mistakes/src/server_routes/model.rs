@@ -103,6 +103,7 @@ pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
         evidence_only: true,
         register_callbacks: routes.register_callbacks.clone(),
         autoloads: routes.autoloads.clone(),
+        plugin_mounts: routes.plugin_mounts.clone(),
         plugin_scope: routes.plugin_scope,
         plugin_enabled: routes.plugin_enabled.clone(),
         plugin_name: routes.plugin_name.clone(),

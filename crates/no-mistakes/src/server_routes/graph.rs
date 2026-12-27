@@ -79,7 +79,7 @@ fn analyze_project_with_prepared_inner<T>(
     filters: &[String],
     builder: impl FnOnce(
         &PreparedServerAnalysis,
-        &HashMap<PathBuf, FileFacts>,
+        &mut HashMap<PathBuf, FileFacts>,
         &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
         &[PathBuf],
     ) -> T,
@@ -121,6 +121,7 @@ fn analyze_project_with_prepared_inner<T>(
                 } else if autoload::is_index(path)
                     || !routes.hono_exports.is_empty()
                     || !routes.autoloads.is_empty()
+                    || !routes.plugin_mounts.is_empty()
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
@@ -132,7 +133,6 @@ fn analyze_project_with_prepared_inner<T>(
             }
         }
     }
-    callbacks::resolve(&mut facts);
     let mut native_calls = HashMap::new();
     crate::server_routes::lang::merge_language_route_facts_with_calls(
         prepared,
@@ -141,10 +141,11 @@ fn analyze_project_with_prepared_inner<T>(
         filter.as_ref(),
     );
     crate::server_routes::remix::merge_remix_route_facts(prepared, &mut facts, filter.as_ref());
-    Ok(builder(prepared, &facts, &native_calls, &client_paths))
+    Ok(builder(prepared, &mut facts, &native_calls, &client_paths))
 }
 
 mod callbacks;
+mod plugins;
 include!("graph_route_defs.rs");
 
 include!("graph_report.rs");

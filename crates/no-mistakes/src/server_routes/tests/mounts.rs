@@ -176,7 +176,7 @@ fn report_builder_includes_diagnostics_and_dynamic_summary() {
     };
     let resolver = crate::codebase::ts_resolver::ImportResolver::new(&tsconfig);
     let report =
-        graph::build_report_with_resolver(&root, &HashMap::from([(file, facts)]), None, &resolver);
+        graph::build_report_with_resolver(&root, &mut HashMap::from([(file, facts)]), None, &resolver);
     assert_eq!(report.diagnostics[0].file, "api.ts");
     assert_eq!(report.diagnostics[0].line, 3);
     assert_eq!(report.summary.dynamic_routes, 1);

@@ -3,7 +3,7 @@ mod autoload;
 
 fn build_report_with_session(
     prepared: &PreparedServerAnalysis,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[PathBuf],
 ) -> ProjectReport {
@@ -13,6 +13,7 @@ fn build_report_with_session(
         &prepared.root,
         facts,
         native_calls,
+        Some(autoload::Modules { paths: &prepared.source_files, lookup: &prepared.facts }),
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -24,17 +25,17 @@ fn build_report_with_session(
 
 pub(super) fn build_report_with_resolver(
     root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
-    client_inputs: Option<ClientRelationshipInputs<'_>>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
+    modules: Option<autoload::Modules<'_>>,
     resolver: &dyn ImportResolution,
 ) -> ProjectReport {
     let empty = HashMap::new();
-    build_report_and_relationships(root, facts, &empty, client_inputs, resolver).0
+    build_report_and_relationships(root, facts, &empty, modules, None, resolver).0
 }
 
 pub(super) fn build_prepared_report(
     prepared: &PreparedServerAnalysis,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
     client_paths: &[PathBuf],
 ) -> PreparedProjectReport {
@@ -44,6 +45,7 @@ pub(super) fn build_prepared_report(
         &prepared.root,
         facts,
         native_calls,
+        Some(autoload::Modules { paths: &prepared.source_files, lookup: &prepared.facts }),
         Some(ClientRelationshipInputs {
             source_paths: client_paths,
             facts: &prepared.facts,
@@ -64,11 +66,13 @@ pub(super) fn build_prepared_report(
 
 fn build_report_and_relationships(
     root: &Path,
-    facts: &HashMap<PathBuf, FileFacts>,
+    facts: &mut HashMap<PathBuf, FileFacts>,
     native_calls: &HashMap<PathBuf, Vec<crate::codebase::lang_frontends::NativeHttpCallFact>>,
+    modules: Option<autoload::Modules<'_>>,
     client_inputs: Option<ClientRelationshipInputs<'_>>,
     resolver: &dyn ImportResolution,
 ) -> (ProjectReport, Vec<RelationshipEdge>) {
+    let plugins = callbacks::resolve(facts, resolver);
     let mut routes = Vec::new();
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
@@ -82,11 +86,11 @@ fn build_report_and_relationships(
             message: message.into(),
         });
     });
-    autoload::resolve(
-        root, facts, client_inputs.as_ref().map(|inputs| inputs.facts),
-        resolver, &mut mounts, &mut diagnostics,
-    );
-    for (path, file_facts) in facts {
+    let start = mounts.len();
+    autoload::resolve(root, facts, modules, resolver, &mut mounts, &mut diagnostics);
+    plugins::mount(root, facts, plugins, &mut mounts, &mut diagnostics);
+    plugins::propagate(root, &mounts[start..], &mut diagnostics);
+    for (path, file_facts) in facts.iter() {
         diagnostics.extend(callbacks::omissions(file_facts, root, path));
         diagnostics.extend(
             file_facts

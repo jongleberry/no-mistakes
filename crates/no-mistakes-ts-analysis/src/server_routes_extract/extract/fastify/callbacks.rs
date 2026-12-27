@@ -1,7 +1,9 @@
-use super::{route_options, ServerRouteVisitor};
-use crate::server_routes_extract::model::RegisterCallback;
+use super::{join_paths_for_matching, plugin_prefix, route_options, ServerRouteVisitor};
+use crate::server_routes_extract::model::{
+    Binding, Framework, PluginMount, RegisterCallback, RouteSite,
+};
 use crate::text::line_number;
-use oxc_ast::ast::CallExpression;
+use oxc_ast::ast::{Argument, CallExpression, Expression};
 use oxc_ast_visit::walk;
 
 impl<'a> ServerRouteVisitor<'a> {
@@ -15,6 +17,7 @@ impl<'a> ServerRouteVisitor<'a> {
         prefix: Option<String>,
     ) {
         let start = self.facts.routes.len();
+        let first_plugin = self.facts.plugin_mounts.len();
         let outer = self.pending_register.replace(Box::new(RegisterCallback {
             parent,
             child,
@@ -29,6 +32,12 @@ impl<'a> ServerRouteVisitor<'a> {
         walk::walk_call_expression(self, call);
         let mut callback = std::mem::replace(&mut self.pending_register, outer)
             .expect("register callback restored after walking nested calls");
+        self.mount_plugins(
+            first_plugin,
+            &callback.child,
+            &callback.parent,
+            callback.prefix.as_deref(),
+        );
         callback.loads.end = self.facts.autoloads.len();
         callback.routes = self
             .facts
@@ -43,23 +52,116 @@ impl<'a> ServerRouteVisitor<'a> {
     }
 
     pub(super) fn pending_object_route(&mut self, call: &CallExpression<'_>, parent: &str) {
-        if self
-            .pending_register
-            .as_ref()
-            .is_none_or(|c| c.child != parent)
-        {
-            return;
-        }
         let route =
             route_options(call).map(|(method, url)| self.route_site(call, parent, &method, &url));
-        if let Some(callback) = &mut self.pending_register {
+        self.pending_route(call, parent, route);
+    }
+
+    pub(in crate::server_routes_extract::extract) fn pending_route(
+        &mut self,
+        call: &CallExpression<'_>,
+        parent: &str,
+        route: Option<RouteSite>,
+    ) {
+        let line = line_number(self.source, call.span.start);
+        if let Some(callback) = self.pending_register.as_mut().filter(|c| c.child == parent) {
             if let Some(site) = route {
                 callback.object_routes.push(site);
             } else {
                 callback.diagnostics.push((
-                    line_number(self.source, call.span.start),
+                    line,
                     crate::server_routes_extract::model::UNRESOLVED_ROUTE.into(),
                 ));
+            }
+        } else if self.const_strings.is_receiver(parent) {
+            self.facts
+                .plugin_routes
+                .push((parent.to_owned(), line, route));
+        }
+    }
+
+    pub(super) fn register_plugin(
+        &mut self,
+        call: &CallExpression<'_>,
+        parent: String,
+        bound: bool,
+    ) {
+        let source = match call.arguments.first().and_then(Argument::as_expression) {
+            Some(Expression::Identifier(id)) => self
+                .facts
+                .imports
+                .iter()
+                .find(|i| i.local == id.name.as_str())
+                .map(|i| i.source.clone()),
+            Some(Expression::ImportExpression(import)) => super::const_string(&import.source),
+            Some(expr) => {
+                super::super::commonjs::server_module_from_require(expr).map(|s| s.into_owned())
+            }
+            None => None,
+        };
+        if let Some(source) = source {
+            self.facts.plugin_mounts.push(PluginMount {
+                bound,
+                source,
+                parent,
+                prefix: plugin_prefix(call),
+                outer: Some(String::new()),
+                line: line_number(self.source, call.span.start),
+            });
+        } else if bound {
+            self.warn_route(call.span.start, "Cannot resolve Fastify plugin receiver");
+        }
+    }
+
+    pub(super) fn bound_callback(
+        &mut self,
+        call: &CallExpression<'a>,
+        parent: String,
+        name: String,
+        path: Option<String>,
+    ) {
+        let old = self
+            .facts
+            .bindings
+            .insert(name.clone(), Binding::new(Framework::Fastify, None));
+        let start = self.facts.routes.len();
+        let first_plugin = self.facts.plugin_mounts.len();
+        let first_load = self.facts.autoloads.len();
+        walk::walk_call_expression(self, call);
+        for load in &mut self.facts.autoloads[first_load..] {
+            load.mount_under(&name, &parent, path.as_deref());
+        }
+        self.mount_plugins(first_plugin, &name, &parent, path.as_deref());
+        self.facts.bindings.remove(&name);
+        if let Some(old) = old {
+            self.facts.bindings.insert(name.clone(), old);
+        }
+        let Some(path) = path else {
+            self.facts
+                .routes
+                .extract_if(start.., |site| site.binding == name)
+                .for_each(drop);
+            self.facts
+                .register_omissions
+                .push(crate::text::line_number(self.source, call.span.start));
+            return;
+        };
+        for site in &mut self.facts.routes[start..] {
+            if site.binding == name {
+                site.raw_path = join_paths_for_matching(&path, &site.raw_path);
+                site.path.clone_from(&site.raw_path);
+                site.binding.clone_from(&parent);
+            }
+        }
+    }
+
+    fn mount_plugins(&mut self, first_plugin: usize, name: &str, parent: &str, path: Option<&str>) {
+        for plugin in &mut self.facts.plugin_mounts[first_plugin..] {
+            if plugin.parent == name {
+                plugin.parent = parent.to_owned();
+                plugin.outer = path
+                    .zip(plugin.outer.as_ref())
+                    .map(|(path, outer)| join_paths_for_matching(path, outer));
             }
         }
     }

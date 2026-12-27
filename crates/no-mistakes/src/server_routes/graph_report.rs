@@ -97,6 +97,7 @@ fn build_report_and_relationships(
         resolver, &mut mounts, &mut diagnostics,
     );
     for (path, file_facts) in facts {
+        diagnostics.extend(callbacks::omissions(file_facts, root, path));
         diagnostics.extend(
             file_facts
                 .diagnostics

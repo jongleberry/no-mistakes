@@ -82,6 +82,7 @@ pub(crate) fn run(args: ServerArgs) -> Result<ExitCode> {
                 analyze_project_with_prepared(&prepared, &args.common.filters)
             })?;
             let files = report.resolve_roots(&root, files)?;
+            report.warn_routes(&root, &files);
             print_routes(&report, &files, format)?;
         }
         ServerCommand::Edges { roots } => {

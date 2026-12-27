@@ -9,7 +9,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
     session: &crate::codebase::analysis_session::AnalysisSession,
 ) -> Vec<ServerRoute> {
     let root = root.canonicalize().unwrap_or(root.to_path_buf());
-    let facts = route_files
+    let mut facts = route_files
         .iter()
         .filter_map(|path| {
             prepared
@@ -19,6 +19,7 @@ pub(crate) fn routes_from_prepared_facts_with_catalog(
                 .map(|facts| (path.clone(), facts))
         })
         .collect::<HashMap<_, _>>();
+    callbacks::resolve(&mut facts);
     let visible = facts.keys().cloned().collect::<crate::fx::PathSet>();
     if let Some(catalog) = tsconfig_catalog {
         let resolver = ScopedImportResolver::new_in_session(catalog, &visible, session);

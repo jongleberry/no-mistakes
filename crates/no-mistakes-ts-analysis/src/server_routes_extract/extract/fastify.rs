@@ -1,4 +1,5 @@
 mod autoload;
+mod callbacks;
 mod metadata;
 use super::{
     const_string,
@@ -71,6 +72,10 @@ impl<'a> ServerRouteVisitor<'a> {
             return true;
         }
         let binding = self.facts.bindings.get(&parent);
+        if binding.is_none() && member.property.name == "route" {
+            self.pending_object_route(call, &parent);
+            return false;
+        }
         let callback = self.const_strings.is_receiver(&parent)
             && member.property.name == "register"
             && matches!(
@@ -112,42 +117,49 @@ impl<'a> ServerRouteVisitor<'a> {
                         &prefix,
                     )
                 });
-                let old = self
-                    .facts
-                    .bindings
-                    .insert(name.clone(), Binding::new(Framework::Fastify, None));
-                let start = self.facts.routes.len();
-                let first_load = self.facts.autoloads.len();
-                walk::walk_call_expression(self, call);
-                for load in &mut self.facts.autoloads[first_load..] {
-                    if load.parent == name {
-                        load.parent.clone_from(&parent);
-                        if let (Some(path), Some(opts)) = (&path, &mut load.options) {
-                            opts.outer = join_paths_for_matching(path, &opts.outer);
-                        } else {
-                            load.options = None;
-                        }
-                    }
-                }
-                self.facts.bindings.remove(&name);
-                if let Some(old) = old {
-                    self.facts.bindings.insert(name.clone(), old);
-                }
-                let Some(path) = path else {
-                    self.facts.routes.truncate(start);
-                    self.warn_route(call.span.start, "Cannot resolve Fastify register prefix");
+                if binding.is_none() {
+                    self.pending_callback(call, parent, name, path);
                     return true;
-                };
-                for site in &mut self.facts.routes[start..] {
-                    if site.binding == name {
-                        site.raw_path = join_paths_for_matching(&path, &site.raw_path);
-                        site.path.clone_from(&site.raw_path);
-                        site.binding.clone_from(&parent);
-                    }
                 }
+                self.bound_callback(call, parent, name, path);
                 true
             }
             _ => false,
+        }
+    }
+
+    fn bound_callback(
+        &mut self,
+        call: &CallExpression<'a>,
+        parent: String,
+        name: String,
+        path: Option<String>,
+    ) {
+        let old = self
+            .facts
+            .bindings
+            .insert(name.clone(), Binding::new(Framework::Fastify, None));
+        let start = self.facts.routes.len();
+        let first_load = self.facts.autoloads.len();
+        walk::walk_call_expression(self, call);
+        for load in &mut self.facts.autoloads[first_load..] {
+            load.mount_under(&name, &parent, path.as_deref());
+        }
+        self.facts.bindings.remove(&name);
+        if let Some(old) = old {
+            self.facts.bindings.insert(name.clone(), old);
+        }
+        let Some(path) = path else {
+            self.facts.routes.truncate(start);
+            self.warn_route(call.span.start, "Cannot resolve Fastify register prefix");
+            return;
+        };
+        for site in &mut self.facts.routes[start..] {
+            if site.binding == name {
+                site.raw_path = join_paths_for_matching(&path, &site.raw_path);
+                site.path.clone_from(&site.raw_path);
+                site.binding.clone_from(&parent);
+            }
         }
     }
 }

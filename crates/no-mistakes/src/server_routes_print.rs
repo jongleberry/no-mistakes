@@ -1,5 +1,4 @@
 fn print_routes(report: &ProjectReport, files: &[String], format: Format) -> Result<()> {
-    report.warn_diagnostics(files);
     let routes = report.routes_named(files);
     match format {
         Format::Json => print_json(&routes),

@@ -58,8 +58,23 @@ pub struct CommonJsMount {
     pub line: usize,
 }
 
+#[derive(Debug, Clone)]
+pub struct RegisterCallback {
+    pub parent: String,
+    pub child: String,
+    pub prefix: Option<String>,
+    pub line: usize,
+    pub routes: Vec<RouteSite>,
+    pub object_routes: Vec<RouteSite>,
+    pub diagnostics: Vec<(usize, String)>,
+    pub nested: Vec<RegisterCallback>,
+    pub loads: std::ops::Range<usize>,
+}
+
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub register_omissions: Vec<usize>,
+    pub register_callbacks: Vec<RegisterCallback>,
     pub plugin_scope: PluginScope,
     pub plugin_enabled: HashMap<Option<String>, Option<bool>>,
     pub plugin_name: Option<String>,
@@ -159,4 +174,18 @@ pub enum PluginScope {
     Encapsulated,
     Parent,
     Unknown,
+}
+
+impl Autoload {
+    pub fn mount_under(&mut self, child: &str, parent: &str, prefix: Option<&str>) {
+        if self.parent != child {
+            return;
+        }
+        self.parent = parent.to_owned();
+        if let (Some(path), Some(opts)) = (prefix, &mut self.options) {
+            opts.outer = super::normalize::join_paths_for_matching(path, &opts.outer);
+        } else {
+            self.options = None;
+        }
+    }
 }

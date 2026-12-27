@@ -59,6 +59,7 @@ impl<'a> ServerRouteVisitor<'a> {
             path,
             source,
             facts: FileFacts::default(),
+            pending_register: None,
             direct_statements: HashSet::new(),
             const_strings: ConstStringScopes::new(program),
             express_names: HashSet::new(),

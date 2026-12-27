@@ -30,9 +30,26 @@ pub struct ProjectReport {
 
 impl ProjectReport {
     pub fn warn_diagnostics(&self, files: &[String]) {
-        let filters: std::collections::HashSet<_> = files.iter().map(String::as_str).collect();
+        self.warn_selected(files, false);
+    }
+
+    pub fn warn_routes(&self, root: &std::path::Path, files: &[String]) {
+        // Absolute files retain their original spelling alongside the relative one.
+        let has_url = files.iter().any(|name| {
+            let path = std::path::Path::new(name);
+            name.starts_with('/')
+                && (!path.starts_with(root)
+                    || path.extension().is_none()
+                    || self.routes.iter().any(|route| route.route == *name))
+        });
+        self.warn_selected(files, has_url);
+    }
+
+    fn warn_selected(&self, files: &[String], has_url: bool) {
+        let filters: HashSet<_> = files.iter().map(String::as_str).collect();
         for diagnostic in &self.diagnostics {
             if filters.is_empty()
+                || (has_url && !diagnostic.affected_files.is_empty())
                 || filters.contains(diagnostic.file.as_str())
                 || diagnostic
                     .affected_files
@@ -84,6 +101,7 @@ impl ProjectReport {
 pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
     FileFacts {
         evidence_only: true,
+        register_callbacks: routes.register_callbacks.clone(),
         autoloads: routes.autoloads.clone(),
         plugin_scope: routes.plugin_scope,
         plugin_enabled: routes.plugin_enabled.clone(),

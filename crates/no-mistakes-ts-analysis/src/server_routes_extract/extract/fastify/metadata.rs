@@ -75,12 +75,7 @@ impl ServerRouteVisitor<'_> {
         let owner = match object {
             Expression::Identifier(id) if id.name == "exports" => None,
             Expression::Identifier(id) => Some(id.name.as_str()),
-            Expression::StaticMemberExpression(member)
-                if member.property.name == "exports"
-                    && matches!(&member.object, Expression::Identifier(id) if id.name == "module") =>
-            {
-                None
-            }
+            expr if expr.is_specific_member_access("module", "exports") => None,
             _ => return,
         };
         self.plugin_option(owner, &key, &expr.right);

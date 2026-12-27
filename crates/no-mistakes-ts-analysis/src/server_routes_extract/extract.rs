@@ -50,6 +50,7 @@ pub(super) struct ServerRouteVisitor<'a> {
     pub(super) path: &'a Path,
     pub(super) source: &'a str,
     pub(super) facts: FileFacts,
+    pending_register: Option<Box<super::model::RegisterCallback>>,
     direct_statements: HashSet<oxc_span::Span>,
     const_strings: const_strings::ConstStringScopes,
     pub(super) express_names: HashSet<String>,

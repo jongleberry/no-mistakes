@@ -91,7 +91,9 @@ pub(super) fn resolve(
                 });
             }
         }
-        if !affected_files.is_empty() || load.dir.is_none() || load.options.is_none() {
+        if !affected_files.is_empty()
+            || (!facts[source].evidence_only && (load.dir.is_none() || load.options.is_none()))
+        {
             let mut message = String::from("Cannot resolve Fastify autoload prefix. Use a static directory and literal prefix options.");
             if !affected_files.is_empty() {
                 message.push_str(" Omitted files: ");

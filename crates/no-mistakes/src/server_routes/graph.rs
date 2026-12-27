@@ -132,6 +132,7 @@ fn analyze_project_with_prepared_inner<T>(
             }
         }
     }
+    callbacks::resolve(&mut facts);
     let mut native_calls = HashMap::new();
     crate::server_routes::lang::merge_language_route_facts_with_calls(
         prepared,
@@ -143,6 +144,7 @@ fn analyze_project_with_prepared_inner<T>(
     Ok(builder(prepared, &facts, &native_calls, &client_paths))
 }
 
+mod callbacks;
 include!("graph_route_defs.rs");
 
 include!("graph_report.rs");

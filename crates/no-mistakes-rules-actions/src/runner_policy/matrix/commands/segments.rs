@@ -10,6 +10,34 @@ pub(super) enum Segment<'a> {
 /// Mask expressions with single words of equal byte length so the shell parser
 /// can distinguish executable names from arguments without interpreting Actions.
 pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
+    segments_with(script, parse_matrix_path)
+}
+
+/// Shell operands can reference a matrix key even when the job cannot be expanded.
+pub(crate) fn has_matrix_command(script: &str) -> bool {
+    segments_with(script, |expr| {
+        parse_matrix_path(expr).or_else(|| {
+            let (context, key) = expr.split_once('[')?;
+            let key = key
+                .strip_suffix(']')?
+                .trim()
+                .strip_prefix('\'')?
+                .strip_suffix('\'')?;
+            (context.trim_end().eq_ignore_ascii_case("matrix") && !key.contains('\''))
+                .then(|| vec![key])
+        })
+    })
+    .is_some_and(|parts| {
+        parts
+            .iter()
+            .any(|part| matches!(part, Segment::MatrixPath(..)))
+    })
+}
+
+fn segments_with<'a>(
+    script: &'a str,
+    path_for: impl Fn(&'a str) -> Option<Vec<&'a str>>,
+) -> Option<Vec<Segment<'a>>> {
     let mut expressions = Vec::new();
     let mut masked = script.as_bytes().to_vec();
     let mut offset = 0;
@@ -19,7 +47,7 @@ pub(super) fn segments(script: &str) -> Option<Vec<Segment<'_>>> {
         let end = interpolated_expression_end(inner)?;
         offset = start + 3 + end + 2;
         masked[start..offset].fill(b'x');
-        if let Some(path) = parse_matrix_path(inner[..end].trim()) {
+        if let Some(path) = path_for(inner[..end].trim()) {
             expressions.push((start..offset, path));
         }
     }

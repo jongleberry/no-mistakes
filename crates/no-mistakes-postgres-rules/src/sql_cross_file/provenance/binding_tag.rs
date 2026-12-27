@@ -48,7 +48,8 @@ pub fn is_parameterized_tag(
                     || ts
                         .value_flow
                         .tagged_templates
-                        .contains_key(&(value_call.offset, value_call.end))
+                        .get(&(value_call.offset, value_call.end))
+                        .is_some_and(|info| suffix.is_empty() || info.member_unchanged)
                         && import.kind == ImportedBindingKind::Named
                         && tags.iter().any(|tag| {
                             !tag.module.is_empty()

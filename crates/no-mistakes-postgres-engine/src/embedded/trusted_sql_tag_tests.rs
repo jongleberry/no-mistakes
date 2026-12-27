@@ -152,3 +152,11 @@ fn member_replacement_invalidates_annotation_paths() {
         assert_eq!(facts.trusts_loop_tag(&format!("tag.{name}")), trusted);
     }
 }
+
+#[test]
+fn unlisted_siblings_can_splice_sql_without_becoming_trusted_tags() {
+    use EmbeddedSqlKind::{Dynamic, Inline};
+    let calls = calls("member-siblings.ts", &tags("@example/db", "sql.unsafe"));
+    let kinds: Vec<_> = calls.iter().map(|call| call.kind).collect();
+    assert_eq!(kinds, [Dynamic, Dynamic, Dynamic, Dynamic, Inline]);
+}

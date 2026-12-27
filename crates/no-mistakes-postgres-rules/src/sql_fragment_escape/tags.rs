@@ -51,7 +51,8 @@ fn trusted_tag_call(ts: TagFacts<'_>, tags: &[TrustedSqlTag], call: &ValueCall) 
         && ts
             .value_flow
             .tagged_templates
-            .contains_key(&(call.offset, call.end))
+            .get(&(call.offset, call.end))
+            .is_some_and(|info| !path.contains('.') || info.member_unchanged)
         && binding_is_tag(ts, tags, path)
 }
 

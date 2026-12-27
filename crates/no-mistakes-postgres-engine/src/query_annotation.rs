@@ -155,3 +155,25 @@ pub type FailedSqlSources = std::collections::BTreeSet<std::path::PathBuf>;
 
 #[cfg(test)]
 mod test_observer;
+
+/// Share the same write proof with consumers that only receive value flow.
+pub fn mark_member_tags(
+    program: &oxc_ast::ast::Program<'_>,
+    flow: &mut no_mistakes_ts_facts::extract::ValueFlowFacts,
+) {
+    if flow.tagged_templates.is_empty() {
+        return;
+    }
+    let mut writes = None;
+    for call in &flow.calls {
+        if !call.source_callee.contains('.') {
+            continue;
+        }
+        if let Some(info) = flow.tagged_templates.get_mut(&(call.offset, call.end)) {
+            info.member_unchanged = crate::embedded::tags::unchanged(
+                &call.source_callee,
+                writes.get_or_insert_with(|| trust::tag_writes(program)),
+            );
+        }
+    }
+}

@@ -21,6 +21,7 @@ pub struct SqlTagNames {
     /// Default imports from `sql-template-strings`, or configured named
     /// `trustedSqlTags` imports, under the file's local names.
     imported: HashSet<String>,
+    member_roots: HashSet<String>,
     shadows_string: bool,
     raw: HashSet<String>,
     template_strings: HashSet<String>,
@@ -30,6 +31,9 @@ pub struct SqlTagNames {
 impl SqlTagNames {
     pub(crate) fn insert_imported(&mut self, name: String) {
         self.shadows_string |= name == "String" || name.starts_with("String.");
+        if let Some((root, _)) = name.split_once('.') {
+            self.member_roots.insert(root.to_owned());
+        }
         self.imported.insert(name);
     }
     pub(crate) fn insert_template_strings(&mut self, name: String) {
@@ -92,10 +96,9 @@ impl SqlTagNames {
 /// other than a configured SQL tag, such as a parameter that rebinds an
 /// imported tag. Spelling alone never trusts a caller-controlled function.
 ///
-/// A tagged template is trusted only when the tag identifier is recorded in
-/// `imported_sql_tags`: a default import from `sql-template-strings`, a
-/// named `sql` import from that module whose local name is still `sql`, or a
-/// `trustedSqlTags` import. An identifier merely spelled `sql` is unknown.
+/// Trust requires the exact local identifier or static member path recorded
+/// for an imported tag. A named import may be renamed locally. Configuring
+/// a member does not trust its root or sibling members as tags.
 /// Its template stays unanalyzable and the call remains a candidate.
 /// A configured tag parameterizes interpolated values instead of splicing
 /// them into the text. Nothing else — `String.raw` included — offers that

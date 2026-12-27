@@ -1,4 +1,4 @@
-use super::{is_sql_tag, SqlTagNames};
+use super::SqlTagNames;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{
     ArrayExpressionElement, CallExpression, Expression, ObjectPropertyKind, TemplateLiteral,
@@ -96,6 +96,26 @@ pub(in crate::embedded) fn is_sql_fragment(
     })
 }
 
+// Sibling methods can splice SQL even when only one member is a trusted tag.
+fn fragment_source(
+    mut expr: &Expression<'_>,
+    is_shadowed: &mut impl FnMut(&str) -> bool,
+    tags: &SqlTagNames,
+) -> bool {
+    loop {
+        match unwrap_ts_wrappers(expr) {
+            Expression::Identifier(id) => {
+                let name = id.name.as_str();
+                return (tags.contains(name) || tags.member_roots.contains(name))
+                    && !is_shadowed(name);
+            }
+            Expression::StaticMemberExpression(member) => expr = &member.object,
+            Expression::ComputedMemberExpression(member) => expr = &member.object,
+            _ => return false,
+        }
+    }
+}
+
 fn yields_fragment(
     expr: &Expression<'_>,
     is_shadowed: &mut impl FnMut(&str) -> bool,
@@ -103,19 +123,20 @@ fn yields_fragment(
     bound_fragment: &mut impl FnMut(&Read<'_, '_>) -> bool,
 ) -> bool {
     match unwrap_ts_wrappers(expr) {
-        Expression::TaggedTemplateExpression(tagged) => is_sql_tag(&tagged.tag, is_shadowed, tags),
+        Expression::TaggedTemplateExpression(tagged) => {
+            fragment_source(&tagged.tag, is_shadowed, tags)
+        }
         Expression::CallExpression(call) => match unwrap_ts_wrappers(&call.callee) {
             Expression::StaticMemberExpression(member) => {
-                is_sql_tag(&call.callee, is_shadowed, tags)
-                    || is_sql_tag(&member.object, is_shadowed, tags)
+                fragment_source(&member.object, is_shadowed, tags)
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
             Expression::ComputedMemberExpression(member) => {
-                is_sql_tag(&member.object, is_shadowed, tags)
+                fragment_source(&member.object, is_shadowed, tags)
                     || yields_fragment(&member.object, is_shadowed, tags, bound_fragment)
             }
             callee => {
-                is_sql_tag(callee, is_shadowed, tags)
+                fragment_source(callee, is_shadowed, tags)
                     || Read::of(expr).is_some_and(|read| bound_fragment(&read))
             }
         },

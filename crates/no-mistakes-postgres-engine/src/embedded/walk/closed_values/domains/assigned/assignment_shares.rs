@@ -139,11 +139,12 @@ fn note_array_target_shares(
     pattern: &ArrayAssignmentTarget<'_>,
     array: &ArrayExpression<'_>,
 ) {
+    let sources = super::array_shares::ArraySources::build(array);
     for (index, element) in pattern.elements.iter().enumerate() {
         let Some(element) = element.as_assignment_target_maybe_default() else {
             continue;
         };
-        let shared = super::array_shares::positional_sources(array, index);
+        let shared = sources.positional(array, index);
         if let Some(local) = target_identifier(element) {
             for source in shared {
                 scan.note_share(local, &source);
@@ -153,6 +154,6 @@ fn note_array_target_shares(
         }
     }
     let Some(rest) = &pattern.rest else { return };
-    let shared = super::array_shares::rest_sources(array, pattern.elements.len());
+    let shared = sources.rest(array, pattern.elements.len());
     share_target_names(scan, &rest.target, &shared);
 }

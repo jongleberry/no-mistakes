@@ -1,80 +1,74 @@
 //! The sharing answers for one inline object literal, built once: every
 //! destructured position's keyed lookup reuses the direct index and the
-//! suffix overrides instead of rescanning the property vector per binding.
+//! positional override lists instead of rescanning the property vector
+//! per binding.
 
 use super::shares::collect_shared;
 use crate::fx::FxHashMap;
 use oxc_ast::ast::{ObjectExpression, ObjectPropertyKind as Property};
+use std::collections::HashSet;
 
 /// Keyed source answers for one object literal: the last direct property
-/// of each key indexed with its value's sources, and the union of spread
-/// and unresolved-computed sources from each position on — a computed key
-/// the analysis cannot read may supply or overwrite exactly as a spread
-/// does. Building once keeps many bindings over many properties linear
-/// rather than scanning the vector backward per key.
+/// of each key indexed with its value's sources, and each position's own
+/// spread or unresolved-computed sources — a computed key the analysis
+/// cannot read may supply or overwrite exactly as a spread does. The
+/// union a binding needs is materialized per query rather than per
+/// position, so building stays linear in the literal's sources even when
+/// few positions are ever destructured.
 pub(super) struct KeyedIndex {
     direct: FxHashMap<String, (usize, Vec<String>)>,
-    override_from: Vec<Vec<String>>,
+    positional: Vec<Vec<String>>,
 }
 
 impl KeyedIndex {
     pub(super) fn build(object: &ObjectExpression<'_>) -> Self {
-        let len = object.properties.len();
         let mut direct: FxHashMap<String, (usize, Vec<String>)> = FxHashMap::default();
-        let mut override_from: Vec<Vec<String>> = vec![Vec::new(); len + 1];
+        let mut positional: Vec<Vec<String>> = Vec::with_capacity(object.properties.len());
         for (pos, candidate) in object.properties.iter().enumerate() {
-            if let Property::ObjectProperty(property) = candidate {
-                if let Some(key) = no_mistakes_ts_facts::ast::property_key_name(&property.key) {
-                    let mut shared = Vec::new();
-                    collect_shared(&property.value, &mut shared);
-                    direct.insert(key.into_owned(), (pos, shared));
-                }
-            }
-        }
-        for pos in (0..len).rev() {
-            let mut acc = override_from[pos + 1].clone();
-            let candidate = &object.properties[pos];
-            let sources = match candidate {
-                Property::SpreadProperty(spread) => Some(&spread.argument),
-                Property::ObjectProperty(property)
-                    if no_mistakes_ts_facts::ast::property_key_name(&property.key).is_none() =>
-                {
-                    Some(&property.value)
-                }
-                _ => None,
-            };
-            if let Some(value) = sources {
-                let mut shared = Vec::new();
-                collect_shared(value, &mut shared);
-                for source in shared {
-                    if !acc.contains(&source) {
-                        acc.push(source);
+            let mut override_sources = Vec::new();
+            match candidate {
+                Property::ObjectProperty(property) => {
+                    match no_mistakes_ts_facts::ast::property_key_name(&property.key) {
+                        Some(key) => {
+                            let mut shared = Vec::new();
+                            collect_shared(&property.value, &mut shared);
+                            direct.insert(key.into_owned(), (pos, shared));
+                        }
+                        None => collect_shared(&property.value, &mut override_sources),
                     }
                 }
+                Property::SpreadProperty(spread) => {
+                    collect_shared(&spread.argument, &mut override_sources);
+                }
+                Property::MethodProperty(_) => {}
             }
-            override_from[pos] = acc;
+            positional.push(override_sources);
         }
-        Self {
-            direct,
-            override_from,
-        }
+        Self { direct, positional }
     }
 
     /// Everything a keyed position may hold: the last direct property's
     /// sources joined by whatever a spread or computed key after it may
     /// override with — every one of them when no direct property exists.
     pub(super) fn sources(&self, key: &str) -> Vec<String> {
-        let mut shared = Vec::new();
+        let mut shared: Vec<String> = Vec::new();
+        let mut seen: HashSet<&str> = HashSet::new();
         let after = match self.direct.get(key) {
             Some((pos, direct)) => {
-                shared.extend(direct.iter().cloned());
+                for source in direct {
+                    if seen.insert(source.as_str()) {
+                        shared.push(source.clone());
+                    }
+                }
                 pos + 1
             }
             None => 0,
         };
-        for source in &self.override_from[after] {
-            if !shared.contains(source) {
-                shared.push(source.clone());
+        for sources in self.positional.iter().skip(after) {
+            for source in sources {
+                if seen.insert(source.as_str()) {
+                    shared.push(source.clone());
+                }
             }
         }
         shared

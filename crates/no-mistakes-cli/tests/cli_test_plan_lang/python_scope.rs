@@ -162,7 +162,7 @@ fn python_case_helpers_and_inherited_methods() {
         ]);
         assert_eq!(commands, format!("pytest {file}\n"));
     }
-    for file in ["tests/base.py", "tests/test_setup.py", "tests/fakes.py", "tests/empty.py", "tests/qualified.py"] {
+    for file in ["tests/base.py", "tests/test_setup.py", "tests/fakes.py", "tests/empty.py", "tests/empty_absolute.py", "tests/qualified.py"] {
         let report: Value = serde_json::from_str(&super::query(&root, DEFAULT, &[
             "tests", "targets", "python", file, "--format", "json",
         ])).unwrap();

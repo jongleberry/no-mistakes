@@ -56,6 +56,7 @@ impl Bases {
             if modules
                 .get(init.parent()?.file_name()?)
                 .is_some_and(|paths| paths.contains(&init))
+                && could_shadow(sources, &init, module.rsplit('.').next()?)
             {
                 return None;
             }
@@ -139,4 +140,42 @@ impl Bases {
         }
         false
     }
+}
+
+// Inspect bindings only. Package dependency traversal belongs to the import
+// resolver. Unknown executable statements keep the subclass in the plan.
+fn could_shadow(sources: &SourceStore, init: &Path, member: &str) -> bool {
+    let Ok(text) = read_frontend_source(init, sources) else {
+        return true;
+    };
+    let Ok(tree) = sources.python_module(init, &text) else {
+        return true;
+    };
+    tree.body.iter().any(|stmt| match stmt {
+        Stmt::Pass(_) => false,
+        Stmt::Expr(expr) => !expr.value.is_string_literal_expr(),
+        Stmt::Import(import) => import.names.iter().any(|alias| {
+            let root = alias.name.split('.').next().unwrap_or_default();
+            alias.asname.as_ref().map_or(root, |id| id.as_str()) == member
+        }),
+        Stmt::ImportFrom(import) => import.names.iter().any(|alias| {
+            let binding = alias.asname.as_ref().unwrap_or(&alias.name).as_str();
+            binding == "*"
+                || (binding == member
+                    && !(import.level == 1
+                        && import.module.is_none()
+                        && alias.name.as_str() == member))
+        }),
+        Stmt::FunctionDef(f) => {
+            f.name.as_str() == member
+                || f.name.as_str() == "__getattr__"
+                || !f.decorator_list.is_empty()
+        }
+        Stmt::ClassDef(c) => c.name.as_str() == member || !c.decorator_list.is_empty(),
+        Stmt::Assign(assign) if assign.value.is_literal_expr() => assign
+            .targets
+            .iter()
+            .any(|t| !matches!(t, ruff_python_ast::Expr::Name(name) if name.id.as_str() != member)),
+        _ => true,
+    })
 }

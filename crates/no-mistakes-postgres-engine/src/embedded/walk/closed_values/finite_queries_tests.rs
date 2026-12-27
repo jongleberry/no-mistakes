@@ -90,3 +90,51 @@ fn finite_queries_preserve_import_order_and_subsets() {
         ]
     );
 }
+
+#[test]
+fn finite_queries_filter_lookup_rows_before_projection() {
+    use crate::embedded::{ImportKind, ImportRequest, ImportedLiterals};
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../../fixtures/postgres/issue-9767-guards/demo.mts");
+    let source = std::fs::read_to_string(&path).unwrap();
+    let mut facts = extract_embedded_sql_from_source(
+        &path,
+        &source,
+        &EmbeddedSqlOptions::configured("db", &[]),
+    );
+    let mut imports = ImportedLiterals::default();
+    imports.insert_rows(
+        &ImportRequest {
+            specifier: "../issue-9767/data.mts".into(),
+            imported: "lookup".into(),
+            local: "lookup".into(),
+            kind: ImportKind::Lookup,
+        },
+        [("b", "blue"), ("r", "red")]
+            .into_iter()
+            .map(|(k, table)| {
+                [
+                    ("".into(), k.into()),
+                    ("label".into(), k.into()),
+                    ("table".into(), table.into()),
+                ]
+                .into()
+            })
+            .collect(),
+    );
+    assert_eq!(facts.calls.len(), 2);
+    for (call, expected) in facts
+        .calls
+        .iter_mut()
+        .zip(["SELECT r FROM red FOR UPDATE", "SELECT b FROM blue"])
+    {
+        call.resolve_imports(&imports);
+        assert_eq!(
+            call.variants
+                .iter()
+                .map(|v| v.sql_text.as_str())
+                .collect::<Vec<_>>(),
+            [expected]
+        );
+    }
+}

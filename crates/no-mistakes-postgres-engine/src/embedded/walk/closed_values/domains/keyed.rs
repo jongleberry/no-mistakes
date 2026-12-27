@@ -123,13 +123,27 @@ impl ScopeVisitor<'_> {
 pub(super) fn project(
     rows: &[std::collections::BTreeMap<String, String>],
     find: &Find,
+    guards: &[super::DomainGuard],
 ) -> Option<Vec<String>> {
-    find.keys
+    let ordered = find
+        .keys
         .as_ref()?
         .iter()
-        .map(|key| {
-            let row = rows.iter().find(|row| row.get("") == Some(key))?;
-            row.get(&find.projection).cloned()
-        })
-        .collect()
+        .map(|key| rows.iter().find(|row| row.get("") == Some(key)))
+        .collect::<Option<Vec<_>>>()?;
+    project_rows(&ordered, guards, &find.projection)
+}
+
+/// One field of each row the guards leave, or `None` when a row lacks it.
+pub(super) fn project_rows(
+    rows: &[&std::collections::BTreeMap<String, String>],
+    guards: &[super::DomainGuard],
+    field: &str,
+) -> Option<Vec<String>> {
+    super::column::survivors(rows, |row| {
+        guards.iter().all(|g| g.accepts(row.get(&g.key)))
+    })
+    .into_iter()
+    .map(|row| row.get(field).cloned())
+    .collect()
 }

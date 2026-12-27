@@ -37,7 +37,7 @@ impl List {
             if self.records.is_empty() {
                 let rows = imports.finds.get(&self.name)?;
                 if self.kind == ImportKind::Lookup {
-                    return super::keyed::project(rows, find);
+                    return super::keyed::project(rows, find, &self.guards);
                 }
                 return find.resolve(rows, &self.guards);
             }

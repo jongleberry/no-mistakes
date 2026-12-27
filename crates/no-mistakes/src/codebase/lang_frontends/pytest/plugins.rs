@@ -7,15 +7,10 @@ use std::path::PathBuf;
 pub(super) fn declared(module: &ModModule) -> BTreeSet<String> {
     let mut names = BTreeSet::new();
     for stmt in &module.body {
-        let Stmt::Assign(assign) = stmt else { continue };
-        if !assign
-            .targets
-            .iter()
-            .any(|t| matches!(t, Expr::Name(n) if n.id.as_str() == "pytest_plugins"))
-        {
+        let Some(value) = declaration(stmt) else {
             continue;
-        }
-        let items = match assign.value.as_ref() {
+        };
+        let items = match value {
             Expr::List(list) => list.elts.as_slice(),
             Expr::Tuple(tuple) => tuple.elts.as_slice(),
             value => std::slice::from_ref(value),
@@ -33,6 +28,19 @@ pub(super) fn declared(module: &ModModule) -> BTreeSet<String> {
         }
     }
     names
+}
+
+fn declaration(stmt: &Stmt) -> Option<&Expr> {
+    let plugins =
+        |target: &Expr| matches!(target, Expr::Name(n) if n.id.as_str() == "pytest_plugins");
+    match stmt {
+        Stmt::Assign(a) if a.targets.iter().any(plugins) => Some(&a.value),
+        Stmt::AnnAssign(a) if plugins(&a.target) => a.value.as_deref(),
+        Stmt::AugAssign(a) if plugins(&a.target) && a.op == ruff_python_ast::Operator::Add => {
+            Some(&a.value)
+        }
+        _ => None,
+    }
 }
 
 pub(super) fn collection_files(facts: &LangFactMap, files: &Files) -> BTreeSet<PathBuf> {

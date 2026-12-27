@@ -1,1 +1,1 @@
-pytest_plugins = ["shop.plugin"]
+pytest_plugins: list[str] = ["shop.plugin"]

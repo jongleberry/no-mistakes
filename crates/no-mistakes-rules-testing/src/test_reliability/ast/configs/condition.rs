@@ -153,16 +153,14 @@ impl<'ast> Collector<'_, 'ast> {
             self.comparable_member(expr, depth)
                 .is_some_and(|key| is_independent_root(&key))
         };
-        if is_env(left) {
-            !is_env(right)
-                && (self.is_supported_runtime_condition(right, depth + 1)
-                    || self.is_string_literal_iter_binding(right))
-        } else if is_env(right) {
-            self.is_supported_runtime_condition(left, depth + 1)
-                || self.is_string_literal_iter_binding(left)
-        } else {
-            false
-        }
+        let other = match (is_env(left), is_env(right)) {
+            (true, false) => right,
+            (false, true) => left,
+            _ => return false,
+        };
+        !self.is_known_boolean(other, depth + 1)
+            && (self.is_supported_runtime_condition(other, depth + 1)
+                || self.is_string_literal_iter_binding(other))
     }
 
     fn is_immutable_symbol(&self, symbol: SymbolId) -> bool {

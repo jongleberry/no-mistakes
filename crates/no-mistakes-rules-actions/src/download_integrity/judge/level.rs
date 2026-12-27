@@ -61,7 +61,9 @@ impl Walk<'_> {
         };
         let binding = OnceCell::new();
         let mut commands = parsed.commands.into_iter().peekable();
+        let mut redirected = false;
         while let Some(mut command) = commands.next() {
+            redirected |= super::curl::redirects_shell(&command);
             // The shell runs a command's substitutions before the command.
             let next = commands.peek().map(|next| next.anchor);
             // A check reads what its substitutions print, so a list downloaded
@@ -117,6 +119,7 @@ impl Walk<'_> {
             if name == "curl"
                 && scope.depth == 0
                 && !command.pipes_to_next
+                && !redirected
                 && !command.redirected_output
                 && options::dynamic_option(&name, args).is_none()
                 && !candidates.iter().any(|operand| dynamic(operand.text))

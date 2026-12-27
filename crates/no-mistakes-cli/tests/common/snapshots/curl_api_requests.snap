@@ -13,6 +13,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "rules": [
         {
           "file": ".github/actions/records/action.yml",
+          "line": 14,
+          "message": ".github/actions/records/action.yml:14: job `composite` step 2 downloads `https://api.example.com/download` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --proxy-user -demo:example https://api.example.com/download",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 16,
+          "message": ".github/actions/records/action.yml:16: job `composite` step 2 downloads `https://api.example.com/file` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --remote-name -X POST https://api.example.com/file",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 18,
+          "message": ".github/actions/records/action.yml:18: job `composite` step 2 downloads `https://api.example.com/build` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X POST https://api.example.com/build",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
           "line": 6,
           "message": ".github/actions/records/action.yml:6: job `composite` step 1 downloads `https://api.example.com/artifact` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
@@ -64,6 +88,30 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
       "queues": [],
       "react": [],
       "rules": [
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 14,
+          "message": ".github/actions/records/action.yml:14: job `composite` step 2 downloads `https://api.example.com/download` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --proxy-user -demo:example https://api.example.com/download",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 16,
+          "message": ".github/actions/records/action.yml:16: job `composite` step 2 downloads `https://api.example.com/file` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --remote-name -X POST https://api.example.com/file",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 18,
+          "message": ".github/actions/records/action.yml:18: job `composite` step 2 downloads `https://api.example.com/build` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X POST https://api.example.com/build",
+          "target": "composite"
+        },
         {
           "file": ".github/actions/records/action.yml",
           "line": 6,

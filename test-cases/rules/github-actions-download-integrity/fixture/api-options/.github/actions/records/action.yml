@@ -9,3 +9,10 @@ runs:
         curl --output=record.json --request POST https://api.example.com/copy
         curl -sSfL -X POST --header 'Accept: application/json' https://api.example.com/update
       shell: bash
+    - shell: bash
+      run: |
+        curl --proxy-user -demo:example https://api.example.com/download
+        curl --silent --show-error --retry 3 --json @payload.json https://api.example.com/records
+        curl --remote-name -X POST https://api.example.com/file
+        exec > result.json
+        curl -X POST https://api.example.com/build

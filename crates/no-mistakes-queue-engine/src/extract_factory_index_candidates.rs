@@ -110,3 +110,35 @@ fn processor_names(expr: &Expression<'_>, names: &mut Vec<(u32, String)>) {
         names.push((id.span.start, id.name.to_string()));
     }
 }
+
+/// Resolve names in the initializer's scope, even if the worker shadows them.
+pub(super) struct Choice {
+    pub scope: usize,
+    pub names: Vec<(u32, String)>,
+    pub inline: Vec<oxc_span::Span>,
+}
+
+impl Choice {
+    pub fn new(scope: usize, expr: &Expression<'_>) -> Self {
+        let mut choice = Self {
+            scope,
+            names: Vec::new(),
+            inline: Vec::new(),
+        };
+        choice.collect(expr);
+        choice
+    }
+
+    fn collect(&mut self, expr: &Expression<'_>) {
+        use oxc_span::GetSpan;
+        if let Some(pair) = crate::extract_visitor::arms(expr) {
+            for arm in pair {
+                self.collect(arm);
+            }
+        } else if expr.get_inner_expression().is_function() {
+            self.inline.push(expr.get_inner_expression().span());
+        } else {
+            processor_names(expr, &mut self.names);
+        }
+    }
+}

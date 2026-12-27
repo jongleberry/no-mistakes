@@ -15,11 +15,13 @@ known fields such as `job.data`, passing the name directly to `console.log`,
 or returning the name directly (including an arrow expression) does not
 filter jobs.
 
-When a worker chooses between processors with `?:`, `||` or `??`, each
-readable arm contributes its literal links. Only filters in every arm can
-exclude other names. For example, `flag ? emailOnly : allJobs` keeps the
-email link. An invoice producer can still match if `allJobs` accepts any
-job or its body is unavailable. If both arms filter, `queues check` can
+When a worker chooses between processors with `?:`, `||` or `??`, directly
+or through a `const`, each arm contributes its own targets. For example,
+with `flag ? emailOnly : allJobs`, email reaches both processor files and
+invoice reaches only the unfiltered `allJobs` file. Local functions and
+inline arrows target the registration file. An unreadable arm produces a
+warning and no inferred edges. It keeps the check open for other names.
+If both arms filter, `queues check` can
 report producers outside their combined set of names. This also applies
 when a processor starts with a guard such as
 `if (job.name !== EMAIL) return` and `EMAIL` resolves to an imported

@@ -38,16 +38,18 @@ pub(super) fn index_workers<'a, 'b>(
         let Some(queue) = &worker.queue else {
             continue;
         };
-        if accepts_every_job(worker, facts) {
+        if !worker.alternative_targets.all.is_empty() || accepts_every_job(worker, facts) {
             by_queue.entry(queue).or_default().push(worker);
         }
     }
     for job in jobs {
         if let Some(processors) = by_queue.get(&queue_key(job)) {
-            index
-                .entry(job.clone())
-                .or_default()
-                .extend(processors.iter().copied());
+            index.entry(job.clone()).or_default().extend(
+                processors
+                    .iter()
+                    .copied()
+                    .filter(|worker| !worker.site.jobs.contains(&job.job)),
+            );
         }
     }
     index

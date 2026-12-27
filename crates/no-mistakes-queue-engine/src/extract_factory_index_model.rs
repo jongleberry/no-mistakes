@@ -13,6 +13,7 @@ use candidates::Candidate;
 pub(super) enum Binding {
     Other,
     Callable(Span),
+    Choice(usize),
     Factory(usize),
     Constructor,
 }
@@ -27,6 +28,7 @@ pub(super) struct Index {
     pub immutable: bool,
     pub writes: Vec<(usize, String)>,
     workers: Vec<Candidate>,
+    choices: Vec<candidates::Choice>,
 }
 
 impl Index {
@@ -60,9 +62,24 @@ impl Index {
                 },
             };
             for (reference, name) in args.get(processor).into_iter().flatten() {
-                if let Binding::Callable(span) = self.lookup(*scope, name) {
-                    bodies.insert(*reference, span.start);
+                let mut record = |reference, span: Span| {
+                    bodies.insert(reference, span.start);
                     spans.push((span.start, span.end, *start));
+                };
+                match self.lookup(*scope, name) {
+                    Binding::Callable(span) => record(*reference, span),
+                    Binding::Choice(index) => {
+                        let choice = &self.choices[index];
+                        for (at, local) in &choice.names {
+                            if let Binding::Callable(span) = self.lookup(choice.scope, local) {
+                                record(*at, span);
+                            }
+                        }
+                        for &span in &choice.inline {
+                            record(span.start, span);
+                        }
+                    }
+                    _ => {}
                 }
             }
         }
@@ -144,6 +161,11 @@ impl Index {
         let init = init.get_inner_expression();
         if let Some(symbol) = id.symbol_id.get() {
             values.insert(symbol, init);
+        }
+        if crate::extract_visitor::arms(init).is_some() {
+            self.insert(id.name.as_str(), Binding::Choice(self.choices.len()));
+            self.choices.push(candidates::Choice::new(self.scope, init));
+            return;
         }
         let span = match init {
             Expression::ArrowFunctionExpression(func) => func.span,

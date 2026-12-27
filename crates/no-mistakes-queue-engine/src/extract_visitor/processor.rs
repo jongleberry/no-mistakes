@@ -12,7 +12,7 @@ mod wrappers;
 pub(crate) use wrappers::ProcessorBindings;
 
 impl<'a> QueueVisitor<'a> {
-    /// Reads the processor argument. The boolean marks a body in this file.
+    /// Reads the processor argument. The boolean marks a local callable or a choice, including imported arms.
     pub(crate) fn processor_module(
         &mut self,
         arg: &Argument<'a>,

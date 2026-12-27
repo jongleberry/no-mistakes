@@ -1,29 +1,31 @@
 use crate::extract::{FileFacts, WorkerSite};
 use crate::facts::ProcessorModule;
+use crate::graph_model::ProcessorTargets;
 use no_mistakes_ts_analysis::ts_resolver::ImportResolverFacade;
 use std::collections::HashMap;
 use std::path::PathBuf;
 
 /// Keep one worker registration, with a separate edge destination for
-/// each processor that actually supplied a literal job.
+/// each processor that handles a job.
 pub(super) fn resolve<R: ImportResolverFacade>(
     site: &mut WorkerSite,
     alternatives: Option<&[ProcessorModule]>,
     facts: &HashMap<PathBuf, FileFacts>,
     resolver: &R,
     remapper: &dyn crate::PathRemapper,
-) -> HashMap<String, Vec<PathBuf>> {
+) -> ProcessorTargets {
     let importer = &site.file;
     let resolve_file = |module: &ProcessorModule| {
         resolver
             .resolve(&module.source, importer)
             .and_then(|path| remapper.remap(&path))
     };
-    let mut targets = HashMap::<String, Vec<PathBuf>>::new();
+    let mut result = ProcessorTargets::default();
+    let targets = &mut result.literal;
     let Some(modules) = alternatives else {
         site.processor_file = site.processor_specifier.as_ref().and_then(resolve_file);
         adopt_processor_jobs(site, facts);
-        return targets;
+        return result;
     };
     for job in &site.jobs {
         targets
@@ -42,11 +44,16 @@ pub(super) fn resolve<R: ImportResolverFacade>(
             continue;
         }
         site.dispatch_read = true;
-        site.dispatch_uncertain |= module.uncertain_dispatch(processor);
+        let uncertain = module.uncertain_dispatch(processor);
+        site.dispatch_uncertain |= uncertain;
         if processor.referenced_jobs.is_empty() {
             site.wildcard = true;
-            site.dispatch_uncertain |=
-                !module.selects_default(processor) || !processor.tracked_default_job;
+            if module.selects_default(processor) && processor.tracked_default_job && !uncertain {
+                result.all.push(file);
+            } else {
+                site.dispatch_uncertain = true;
+            }
+            continue;
         }
         for job in &processor.referenced_jobs {
             targets.entry(job.clone()).or_default().push(file.clone());
@@ -59,7 +66,9 @@ pub(super) fn resolve<R: ImportResolverFacade>(
         files.sort();
         files.dedup();
     }
-    targets
+    result.all.sort();
+    result.all.dedup();
+    result
 }
 
 fn adopt_processor_jobs(site: &mut WorkerSite, facts: &HashMap<PathBuf, FileFacts>) {

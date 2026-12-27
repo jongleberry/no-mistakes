@@ -49,13 +49,16 @@ impl InternalProducer {
 }
 
 impl InternalWorker {
-    pub(super) fn processor_targets(&self, job: &str) -> &[std::path::PathBuf] {
-        self.alternative_targets
+    pub(super) fn processor_targets(&self, job: &str) -> impl Iterator<Item = &std::path::PathBuf> {
+        let targets = &self.alternative_targets;
+        let literal = targets
+            .literal
             .get(job)
             .map(Vec::as_slice)
-            .unwrap_or_else(|| {
-                std::slice::from_ref(self.site.processor_file.as_ref().unwrap_or(&self.site.file))
-            })
+            .unwrap_or_default();
+        let single = (targets.all.is_empty() && targets.literal.is_empty())
+            .then_some(self.site.processor_file.as_ref().unwrap_or(&self.site.file));
+        literal.iter().chain(&targets.all).chain(single)
     }
 
     pub(super) fn job_keys(&self) -> Vec<(JobKey, &Self)> {

@@ -15,6 +15,8 @@ pub(crate) struct WorkerOwners {
     pub(super) alternatives: FxHashMap<u32, Vec<u32>>,
     pub(super) imported: FxHashMap<u32, Vec<ProcessorModule>>,
     pub(super) unread: FxHashSet<u32>,
+    entered: FxHashSet<u32>,
+    uncertain_bodies: FxHashSet<u32>,
     filtered: FxHashSet<u32>,
     pub(crate) literal_depth: Option<usize>,
     pub(super) discarded_callbacks: FxHashSet<u32>,
@@ -30,6 +32,7 @@ pub(crate) struct WorkerOwners {
 
 impl WorkerOwners {
     pub(crate) fn enter(&mut self, body: u32, starts: Vec<u32>) {
+        self.entered.insert(body);
         self.read.extend(&starts);
         self.stack.push((body, starts));
     }
@@ -72,7 +75,8 @@ impl WorkerOwners {
     }
 
     pub(crate) fn note_dynamic(&mut self) {
-        if let Some((_, owners)) = self.stack.last() {
+        if let Some((body, owners)) = self.stack.last() {
+            self.uncertain_bodies.insert(*body);
             self.dynamic.extend(owners);
         }
     }
@@ -134,10 +138,15 @@ impl WorkerOwners {
             worker.dispatch_uncertain = self.dynamic.contains(start) || self.unread.contains(start);
             // The union of literal matches is exhaustive only when each
             // possible local body contributed its own filter.
-            let open = self
-                .alternatives
-                .get(start)
-                .is_some_and(|bodies| bodies.iter().any(|body| !self.filtered.contains(body)));
+            let mut open = false;
+            for body in self.alternatives.get(start).into_iter().flatten() {
+                if !self.entered.contains(body) {
+                    worker.dispatch_uncertain = true;
+                } else if !self.filtered.contains(body) && !self.uncertain_bodies.contains(body) {
+                    facts.local_all_jobs.insert(index);
+                    open = true;
+                }
+            }
             let imported = self.imported.remove(start);
             // Resolving a pending name must not close another arm's fallback.
             worker.dynamic_dispatch = worker.dispatch_uncertain || open;

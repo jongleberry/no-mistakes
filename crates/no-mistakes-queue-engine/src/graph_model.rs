@@ -105,11 +105,17 @@ pub struct InternalProducer {
     pub library: Option<crate::extract_model::QueueLibrary>,
 }
 
+#[derive(Debug, Clone, Default)]
+pub struct ProcessorTargets {
+    pub literal: std::collections::HashMap<String, Vec<PathBuf>>,
+    pub all: Vec<PathBuf>,
+}
+
 #[derive(Debug, Clone)]
 pub struct InternalWorker {
     pub site: crate::extract::WorkerSite,
     pub queue: Option<QueueKey>,
-    pub alternative_targets: std::collections::HashMap<String, Vec<PathBuf>>,
+    pub alternative_targets: ProcessorTargets,
     pub reachable_files: HashSet<PathBuf>,
 }
 

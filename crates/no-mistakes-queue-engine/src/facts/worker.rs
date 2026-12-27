@@ -71,11 +71,11 @@ pub struct WorkerSite {
     pub processor_file: Option<PathBuf>,
     pub sweep_calls: Vec<SweepCall>, // Direct single-flight calls of dispatch cases.
     pub wildcard: bool,
-    /// The processor body is in this file, either inline or through a local callable.
+    /// A local callable or a choice of processors, possibly all imported.
     pub local_processor: bool,
-    /// The walk entered this worker's processor body in this file.
+    /// At least one local or imported processor body was read.
     pub dispatch_read: bool,
-    /// The processor was read, but whether it dispatches by job name is unknown.
+    /// A processor is unreadable, unresolved, or has uncertain job dispatch.
     pub dispatch_uncertain: bool,
     pub class_worker: bool, // `extends Worker` or `@Processor`.
 }

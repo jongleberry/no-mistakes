@@ -51,13 +51,16 @@ pub(super) fn resolve_workers<R: ImportResolverFacade>(
                 })
             });
             let mut site = site.clone();
-            let alternative_targets = processor::resolve(
+            let mut alternative_targets = processor::resolve(
                 &mut site,
                 file.processor_alternatives.get(&index).map(Vec::as_slice),
                 facts,
                 resolver,
                 remapper,
             );
+            if file.local_all_jobs.contains(&index) {
+                alternative_targets.all.push(path.clone());
+            }
             resolve_sweep_modules(root, path, &mut site, facts, resolver, remapper);
             let reachable_files =
                 if queue.is_none() && site.queue_name.is_none() && site.queue_name_import.is_none()

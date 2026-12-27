@@ -7,6 +7,8 @@ tests:
   playwright:
     configs:
       - echo.config.ts
+      - aviary.config.ts
+      - overlay.config.ts
       - positive.config.ts
       - inspect-positive.config.ts
       - amend.config.ts

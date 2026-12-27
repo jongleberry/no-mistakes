@@ -11,6 +11,7 @@ use std::{
 
 mod bind;
 mod cache;
+mod django;
 mod findings;
 mod gaps;
 mod project;
@@ -146,6 +147,7 @@ pub fn catalog_checks(input: CatalogCheckInputs<'_>) -> Result<Option<CatalogChe
             &mut reports,
         )?;
     }
+    django::explain_skips(&input, &mut reports);
     let (warnings, errors) = reports.finish();
     if !changed && warnings.is_empty() && errors.is_empty() {
         return Ok(None);

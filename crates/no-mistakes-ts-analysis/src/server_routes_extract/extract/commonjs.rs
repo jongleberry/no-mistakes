@@ -124,6 +124,14 @@ impl super::ServerRouteVisitor<'_> {
         };
     }
 
+    // A function export can wrap a router. Classify it after visiting the
+    // entire file, before a parent-only query drops the child registrations.
+    pub(super) fn classify_commonjs_middleware(&mut self) {
+        self.facts.commonjs_middleware &= self.facts.routes.is_empty()
+            && self.facts.mounts.is_empty()
+            && self.facts.commonjs_mounts.is_empty();
+    }
+
     pub(super) fn record_inline_require(&mut self, call: &oxc_ast::ast::CallExpression<'_>) {
         let Expression::StaticMemberExpression(member) = &call.callee else {
             return;
@@ -156,11 +164,7 @@ impl super::ServerRouteVisitor<'_> {
                 Argument::FunctionExpression(_) | Argument::ArrowFunctionExpression(_) => {
                     Some(String::new())
                 }
-                Argument::Identifier(id)
-                    if self
-                        .named_handler_query_params
-                        .contains_key(id.name.as_str()) =>
-                {
+                Argument::Identifier(id) if self.const_strings.is_handler(id.name.as_str()) => {
                     Some(String::new())
                 }
                 _ => self.literal_arg(first),

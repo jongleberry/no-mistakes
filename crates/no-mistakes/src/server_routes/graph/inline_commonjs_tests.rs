@@ -27,17 +27,19 @@ fn inline_commonjs_router_preserves_identifier_ancestors() {
 
 #[test]
 fn inline_commonjs_router_keeps_the_selected_child_prefix_warning() {
-    let root = fixture("inline-prefix");
-    let all = analyze_project(&root, None, &[]).unwrap();
-    let selected = analyze_project(&root, None, &["goods.js".into()]).unwrap();
-    assert_eq!(all.diagnostics.len(), 1);
-    let warning = &all.diagnostics[0];
-    assert_eq!(warning.file, "shop.js");
-    assert_eq!(warning.line, 4);
-    assert_eq!(warning.message, "Cannot resolve CommonJS mount prefix");
-    assert_eq!(selected.diagnostics, all.diagnostics);
-    assert_eq!(selected.routes, all.routes);
-    assert_eq!(selected.routes[0].route, "/bolts");
+    for (case, line) in [("inline-prefix", 4), ("inline-reassigned", 5)] {
+        let root = fixture(case);
+        let all = analyze_project(&root, None, &[]).unwrap();
+        let selected = analyze_project(&root, None, &["goods.js".into()]).unwrap();
+        assert_eq!(all.diagnostics.len(), 1);
+        let warning = &all.diagnostics[0];
+        assert_eq!(warning.file, "shop.js");
+        assert_eq!(warning.line, line);
+        assert_eq!(warning.message, "Cannot resolve CommonJS mount prefix");
+        assert_eq!(selected.diagnostics, all.diagnostics);
+        assert_eq!(selected.routes, all.routes);
+        assert_eq!(selected.routes[0].route, "/bolts");
+    }
 }
 
 #[test]
@@ -50,4 +52,30 @@ fn inline_commonjs_router_skips_required_middleware_functions() {
     let parent = analyze_project(&root, None, &["shop.js".into()]).unwrap();
     assert!(parent.routes.is_empty());
     assert_eq!(parent.diagnostics, all.diagnostics);
+}
+
+#[test]
+fn inline_commonjs_router_warns_for_a_function_wrapping_a_router() {
+    let root = fixture("inline-wrapper");
+    let all = analyze_project(&root, None, &[]).unwrap();
+    assert_eq!(all.routes.len(), 1);
+    assert_eq!(all.routes[0].route, "/bolts");
+    assert_eq!(all.diagnostics.len(), 1);
+    let warning = &all.diagnostics[0];
+    assert_eq!(warning.file, "shop.js");
+    assert_eq!(warning.line, 3);
+    assert_eq!(warning.message, "Cannot resolve CommonJS router export");
+    for file in ["shop.js", "goods.js"] {
+        let selected = analyze_project(&root, None, &[file.into()]).unwrap();
+        assert_eq!(selected.diagnostics, all.diagnostics, "{file}");
+    }
+}
+
+#[test]
+fn inline_commonjs_router_warns_for_a_dynamic_source_after_middleware() {
+    let report = analyze_project(&fixture("inline-source"), None, &[]).unwrap();
+    assert_eq!(report.diagnostics.len(), 1);
+    let warning = &report.diagnostics[0];
+    assert_eq!(warning.line, 5);
+    assert_eq!(warning.message, "Cannot resolve CommonJS mount source");
 }

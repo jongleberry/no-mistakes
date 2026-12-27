@@ -33,9 +33,12 @@ Node API: `serverRouteEdges(options)`.
 
 For a top-level `app.use("/market", auth, require("./goods"), require("./tools"))`,
 check that each router module assigns its router directly to `module.exports`.
-A separate middleware module can export a function directly.
+A separate middleware module can export a function directly. If the module
+registers routes or mounts, export the router itself instead of a wrapper.
+For `Cannot resolve CommonJS mount source`, pass a literal local module
+path to `require`, including when it follows middleware.
 Both routers inherit the first argument. A local function passed first as
 middleware adds no prefix. Use `server routes --filter goods.js` to check
-one child, including ancestors mounted by name. If the parent reports
+one child, including same-file ancestors mounted by name. If the parent reports
 `Cannot resolve CommonJS mount prefix`, check the runtime prefix before
 using the local path. Use a literal or a constant string for a static path.

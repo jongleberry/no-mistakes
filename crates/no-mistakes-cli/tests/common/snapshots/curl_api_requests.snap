@@ -53,6 +53,62 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
         },
         {
           "file": ".github/actions/records/action.yml",
+          "line": 29,
+          "message": ".github/actions/records/action.yml:29: job `composite` step 5 downloads `https://api.example.com/heredoc` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X POST https://api.example.com/heredoc -d @- <<EOF > response.json",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 34,
+          "message": ".github/actions/records/action.yml:34: job `composite` step 5 downloads `https://api.example.com/last` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "true && curl -d x https://api.example.com/last > response.json",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 35,
+          "message": ".github/actions/records/action.yml:35: job `composite` step 5 downloads `https://api.example.com/group` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "{ curl -d x https://api.example.com/group; } > response.json",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 38,
+          "message": ".github/actions/records/action.yml:38: job `composite` step 6 downloads `https://api.example.com/separate` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X \"$METHOD\" https://api.example.com/separate",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 39,
+          "message": ".github/actions/records/action.yml:39: job `composite` step 6 downloads `https://api.example.com/attached` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X\"$METHOD\" https://api.example.com/attached",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 40,
+          "message": ".github/actions/records/action.yml:40: job `composite` step 6 downloads `https://api.example.com/long` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --request \"$METHOD\" https://api.example.com/long",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 41,
+          "message": ".github/actions/records/action.yml:41: job `composite` step 6 downloads `https://api.example.com/equals` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --request=\"$METHOD\" https://api.example.com/equals",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
           "line": 6,
           "message": ".github/actions/records/action.yml:6: job `composite` step 1 downloads `https://api.example.com/artifact` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
@@ -142,6 +198,62 @@ source: crates/no-mistakes-cli/tests/common/check_json_snapshot.rs
           "message": ".github/actions/records/action.yml:25: job `composite` step 4 downloads `https://example.com/artifact` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
           "rule": "github-actions-download-integrity",
           "sourceLine": "curl -T payload.bin https://example.com/upload https://example.com/artifact",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 29,
+          "message": ".github/actions/records/action.yml:29: job `composite` step 5 downloads `https://api.example.com/heredoc` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X POST https://api.example.com/heredoc -d @- <<EOF > response.json",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 34,
+          "message": ".github/actions/records/action.yml:34: job `composite` step 5 downloads `https://api.example.com/last` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "true && curl -d x https://api.example.com/last > response.json",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 35,
+          "message": ".github/actions/records/action.yml:35: job `composite` step 5 downloads `https://api.example.com/group` with `curl` and does not verify the bytes in this step. An http(s) download can change between runs. Verify it here with `sha256sum -c` or `shasum -a 256 -c` against a downloaded checksum file, use a trusted host, or add `# integrity-check: skip reason=<slug>`.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "{ curl -d x https://api.example.com/group; } > response.json",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 38,
+          "message": ".github/actions/records/action.yml:38: job `composite` step 6 download URL or argument shape `$METHOD` is unanalyzable at effort low; inline a literal HTTP(S) URL in the `curl` argument, use literal option names, and quote output or header values instead of allowing assignments, expansions, or command substitutions to change argument positions.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X \"$METHOD\" https://api.example.com/separate",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 39,
+          "message": ".github/actions/records/action.yml:39: job `composite` step 6 download URL or argument shape `-X$METHOD` is unanalyzable at effort low; inline a literal HTTP(S) URL in the `curl` argument, use literal option names, and quote output or header values instead of allowing assignments, expansions, or command substitutions to change argument positions.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl -X\"$METHOD\" https://api.example.com/attached",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 40,
+          "message": ".github/actions/records/action.yml:40: job `composite` step 6 download URL or argument shape `$METHOD` is unanalyzable at effort low; inline a literal HTTP(S) URL in the `curl` argument, use literal option names, and quote output or header values instead of allowing assignments, expansions, or command substitutions to change argument positions.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --request \"$METHOD\" https://api.example.com/long",
+          "target": "composite"
+        },
+        {
+          "file": ".github/actions/records/action.yml",
+          "line": 41,
+          "message": ".github/actions/records/action.yml:41: job `composite` step 6 download URL or argument shape `--request=$METHOD` is unanalyzable at effort low; inline a literal HTTP(S) URL in the `curl` argument, use literal option names, and quote output or header values instead of allowing assignments, expansions, or command substitutions to change argument positions.",
+          "rule": "github-actions-download-integrity",
+          "sourceLine": "curl --request=\"$METHOD\" https://api.example.com/equals",
           "target": "composite"
         },
         {

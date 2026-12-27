@@ -24,3 +24,18 @@ runs:
       run: |
         curl -T payload.bin https://example.com/upload https://example.com/artifact
         curl --upload-file payload.bin --url https://example.com/upload
+    - shell: bash
+      run: |
+        curl -X POST https://api.example.com/heredoc -d @- <<EOF > response.json
+        {"a":1}
+        EOF
+        curl -d x https://api.example.com/success && echo ok >> "$GITHUB_OUTPUT"
+        curl -d x https://api.example.com/failure || echo failed >&2
+        true && curl -d x https://api.example.com/last > response.json
+        { curl -d x https://api.example.com/group; } > response.json
+    - shell: bash
+      run: |
+        curl -X "$METHOD" https://api.example.com/separate
+        curl -X"$METHOD" https://api.example.com/attached
+        curl --request "$METHOD" https://api.example.com/long
+        curl --request="$METHOD" https://api.example.com/equals

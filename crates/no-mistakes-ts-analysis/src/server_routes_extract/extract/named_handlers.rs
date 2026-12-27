@@ -30,20 +30,20 @@ impl<'a> ServerRouteVisitor<'a> {
             }
             self.collect_named_handler_bodies(statement, &mut handlers);
         }
+        self.index_plugins(program, handlers.iter().map(|(name, h)| (name, h.params)));
         self.compute_named_handler_query_params(&handlers);
         oxc_ast_visit::Visit::visit_program(self, program);
         if self.facts.plugin_name.is_none() {
             self.facts.plugin_name = self.facts.exports.get("default").cloned();
         }
         self.resolve_plugin_exports(program);
-        if self.facts.plugin_receiver.is_none() {
-            self.facts.plugin_receiver = self
-                .facts
-                .plugin_name
-                .as_ref()
-                .and_then(|name| handlers.get(name))
-                .and_then(|handler| handler.params.items.first())
-                .and_then(|param| binding_name(&param.pattern));
+        if let Some(key) = self
+            .facts
+            .plugin_name
+            .as_ref()
+            .and_then(|n| self.facts.plugin_functions.get(n))
+        {
+            self.facts.plugin_receiver = Some(key.clone());
         }
     }
 

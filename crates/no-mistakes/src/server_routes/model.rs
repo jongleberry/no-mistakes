@@ -49,7 +49,10 @@ impl ProjectReport {
         let filters: HashSet<_> = files.iter().map(String::as_str).collect();
         for diagnostic in &self.diagnostics {
             if filters.is_empty()
-                || (has_url && !diagnostic.affected_files.is_empty())
+                || (has_url
+                    && (!diagnostic.affected_files.is_empty()
+                        || diagnostic.message
+                            == crate::server_routes::types::Diagnostic::UNKNOWN_AUTOLOAD))
                 || filters.contains(diagnostic.file.as_str())
                 || diagnostic
                     .affected_files
@@ -101,6 +104,8 @@ impl ProjectReport {
 pub(super) fn mount_evidence(routes: &FileFacts) -> FileFacts {
     FileFacts {
         evidence_only: true,
+        plugin_functions: routes.plugin_functions.clone(),
+        plugin_stars: routes.plugin_stars.clone(),
         register_callbacks: routes.register_callbacks.clone(),
         autoloads: routes.autoloads.clone(),
         plugin_mounts: routes.plugin_mounts.clone(),

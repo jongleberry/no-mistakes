@@ -122,6 +122,7 @@ fn analyze_project_with_prepared_inner<T>(
                     || !routes.hono_exports.is_empty()
                     || !routes.autoloads.is_empty()
                     || !routes.plugin_mounts.is_empty()
+                    || !routes.plugin_stars.is_empty()
                     || !routes.reexports.is_empty()
                     || !routes.exports.is_empty()
                     || !routes.hono_mount_lines.is_empty()
@@ -145,6 +146,7 @@ fn analyze_project_with_prepared_inner<T>(
 }
 
 mod callbacks;
+mod plugin_exports;
 mod plugins;
 include!("graph_route_defs.rs");
 

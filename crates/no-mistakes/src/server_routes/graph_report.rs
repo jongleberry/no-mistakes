@@ -76,7 +76,7 @@ fn build_report_and_relationships(
     let mut relationships = Vec::new();
     let mut diagnostics = Vec::new();
     let plugins = callbacks::resolve(facts, resolver, |source, plugin| {
-        diagnostics.push(plugins::unresolved(root, modules.as_ref(), resolver, source, plugin));
+        diagnostics.push(plugin_exports::unresolved(root, modules.as_ref(), resolver, source, plugin));
     });
     let mut imports = super::hono_imports::ImportIndex::default();
     let mut mounts = resolve_mounts_with_resolver(facts, &mut imports, resolver, |path, line, message| {

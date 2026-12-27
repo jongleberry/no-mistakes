@@ -16,7 +16,8 @@ impl<'a> ServerRouteVisitor<'a> {
         }
         if let Some(source) = commonjs_source {
             self.record_commonjs_module(name, source);
-            self.commonjs_plugins.insert(name.into(), source.into());
+            self.commonjs_plugins
+                .insert(name.into(), (source.into(), "default".into()));
         }
         if let Some(binding) = self.binding_from_expr(init) {
             if binding.framework == Framework::Express {
@@ -33,17 +34,15 @@ impl<'a> ServerRouteVisitor<'a> {
     ) {
         use oxc_ast::ast::ExportDefaultDeclarationKind as DefaultExport;
         let params = match &export.declaration {
-            DefaultExport::FunctionDeclaration(f) => Some(&f.params),
-            DefaultExport::ArrowFunctionExpression(f) => Some(&f.params),
+            DefaultExport::FunctionDeclaration(f) => Some(f.params.as_ref()),
+            DefaultExport::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
             _ => None,
         };
         self.facts.plugin_name = match &export.declaration {
             DefaultExport::FunctionDeclaration(f) => f.id.as_ref().map(|id| id.name.to_string()),
             _ => default_export_name(&export.declaration),
         };
-        self.facts.plugin_receiver = params
-            .and_then(|p| p.items.first())
-            .and_then(|p| binding_name(&p.pattern));
+        self.facts.plugin_receiver = params.and_then(super::fastify::receiver);
         self.hono_default(&export.declaration);
         let local =
             default_export_name(&export.declaration).unwrap_or_else(|| "default".to_string());
@@ -68,6 +67,7 @@ impl<'a> ServerRouteVisitor<'a> {
             const_strings: ConstStringScopes::new(program),
             express_names: HashSet::new(),
             commonjs_plugins: HashMap::new(),
+            plugin_params: HashMap::new(),
             fastify_names: HashSet::new(),
             hono: Default::default(),
             hono_names: HashSet::new(),

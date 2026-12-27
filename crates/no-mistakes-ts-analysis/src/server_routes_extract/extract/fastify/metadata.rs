@@ -1,5 +1,4 @@
 use super::{const_string, option, ServerRouteVisitor};
-use crate::server_routes_extract::model::PluginScope;
 use oxc_ast::ast::{Argument, Expression};
 
 impl ServerRouteVisitor<'_> {
@@ -63,14 +62,17 @@ impl ServerRouteVisitor<'_> {
                 self.facts.plugin_name = Some(id.name.to_string());
             }
             let params = match &expr.right {
-                Expression::FunctionExpression(f) => Some(&f.params),
-                Expression::ArrowFunctionExpression(f) => Some(&f.params),
+                Expression::FunctionExpression(f) => Some(f.params.as_ref()),
+                Expression::ArrowFunctionExpression(f) => Some(f.params.as_ref()),
                 _ => None,
             };
-            self.facts.plugin_receiver = params
-                .and_then(|p| p.items.first())
-                .and_then(|p| super::binding_name(&p.pattern));
+            self.facts.plugin_receiver = params.and_then(super::receiver);
             self.plugin_wrapper(&expr.right);
+        }
+        if matches!(object, Expression::Identifier(id) if id.name == "exports")
+            || object.is_specific_member_access("module", "exports")
+        {
+            self.commonjs_function(&key, &expr.right);
         }
         let owner = match object {
             Expression::Identifier(id) if id.name == "exports" => None,
@@ -134,11 +136,16 @@ impl ServerRouteVisitor<'_> {
 impl ServerRouteVisitor<'_> {
     pub(super) fn is_plugin_wrapper(&self, callee: &Expression<'_>) -> bool {
         match callee {
-            Expression::Identifier(id) => self
-                .facts
-                .imports
-                .iter()
-                .any(|i| i.source == "fastify-plugin" && i.local == id.name.as_str()),
+            Expression::Identifier(id) => {
+                self.commonjs_plugins
+                    .get(id.name.as_str())
+                    .is_some_and(|(s, _)| s == "fastify-plugin")
+                    || self
+                        .facts
+                        .imports
+                        .iter()
+                        .any(|i| i.source == "fastify-plugin" && i.local == id.name.as_str())
+            }
             callee => {
                 super::super::commonjs::server_module_from_require(callee).as_deref()
                     == Some("fastify-plugin")
@@ -156,18 +163,10 @@ impl ServerRouteVisitor<'_> {
         if !self.is_plugin_wrapper(&call.callee) {
             return;
         }
-        self.facts.plugin_scope = match call.arguments.get(1) {
-            None | Some(Argument::StringLiteral(_)) => PluginScope::Parent,
-            Some(Argument::ObjectExpression(obj)) => match option(obj, "encapsulate") {
-                Ok(Some(Expression::BooleanLiteral(b))) if b.value => PluginScope::Encapsulated,
-                Ok(None | Some(Expression::BooleanLiteral(_))) => PluginScope::Parent,
-                _ => PluginScope::Unknown,
-            },
-            _ => PluginScope::Unknown,
-        };
+        self.facts.plugin_scope = super::functions::scope(call);
         let params = match call.arguments.first() {
-            Some(Argument::ArrowFunctionExpression(f)) => Some(&f.params),
-            Some(Argument::FunctionExpression(f)) => Some(&f.params),
+            Some(Argument::ArrowFunctionExpression(f)) => Some(f.params.as_ref()),
+            Some(Argument::FunctionExpression(f)) => Some(f.params.as_ref()),
             Some(Argument::Identifier(id)) => {
                 // fastify-plugin returns the same function. Keep properties set
                 // through the exported alias when resolving its inner handler.

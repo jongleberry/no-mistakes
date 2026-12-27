@@ -81,38 +81,30 @@ impl<'a> ServerRouteVisitor<'a> {
         }
     }
 
-    fn plugin_source(&self, expr: &Expression<'_>) -> Option<String> {
-        match expr {
-            Expression::Identifier(id) => self
-                .facts
-                .imports
-                .iter()
-                .find(|i| i.local == id.name.as_str())
-                .map(|i| i.source.clone())
-                .or_else(|| self.commonjs_plugins.get(id.name.as_str()).cloned()),
-            Expression::ImportExpression(import) => super::const_string(&import.source),
-            Expression::StaticMemberExpression(member) => self.plugin_source(&member.object),
-            Expression::CallExpression(call) if self.is_plugin_wrapper(&call.callee) => {
-                self.plugin_source(call.arguments.first()?.as_expression()?)
-            }
-            _ => super::super::commonjs::server_module_from_require(expr).map(|s| s.into_owned()),
-        }
-    }
-
     pub(super) fn register_plugin(
         &mut self,
         call: &CallExpression<'_>,
         parent: String,
         bound: bool,
     ) {
+        let mut wrapper = None;
         let source = call
             .arguments
             .first()
             .and_then(Argument::as_expression)
-            .and_then(|expr| self.plugin_source(expr));
-        if let Some(source) = source {
+            .and_then(|expr| match expr {
+                Expression::CallExpression(w) if self.is_plugin_wrapper(&w.callee) => {
+                    wrapper = Some(super::functions::scope(w));
+                    self.plugin_source(w.arguments.first()?.as_expression()?)
+                }
+                _ => self.plugin_source(expr),
+            });
+        if let Some((source, imported)) = source {
             self.facts.plugin_mounts.push(PluginMount {
                 bound,
+                imported,
+                wrapper,
+                loader: self.loader(call, &parent),
                 source,
                 parent,
                 prefix: plugin_prefix(call),
@@ -167,6 +159,7 @@ impl<'a> ServerRouteVisitor<'a> {
     fn mount_plugins(&mut self, first_plugin: usize, name: &str, parent: &str, path: Option<&str>) {
         for plugin in &mut self.facts.plugin_mounts[first_plugin..] {
             if plugin.parent == name {
+                plugin.loader.mount_under(name, parent, path);
                 plugin.parent = parent.to_owned();
                 plugin.outer = path
                     .zip(plugin.outer.as_ref())

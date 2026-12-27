@@ -23,6 +23,11 @@ impl ServerRouteVisitor<'_> {
         if !loader {
             return false;
         }
+        self.facts.autoloads.push(self.loader(call, parent));
+        true
+    }
+
+    pub(super) fn loader(&self, call: &CallExpression<'_>, parent: &str) -> Autoload {
         let obj = match call.arguments.get(1) {
             Some(Argument::ObjectExpression(obj)) => Some(obj.as_ref()),
             _ => None,
@@ -33,13 +38,12 @@ impl ServerRouteVisitor<'_> {
             .and_then(|expr| self.directory(expr));
         let options = obj.and_then(directory_options);
         let line = crate::text::line_number(self.source, call.span.start);
-        self.facts.autoloads.push(Autoload {
+        Autoload {
             parent: parent.to_owned(),
             line,
             dir,
             options,
-        });
-        true
+        }
     }
 
     fn directory(&self, expr: &Expression<'_>) -> Option<PathBuf> {

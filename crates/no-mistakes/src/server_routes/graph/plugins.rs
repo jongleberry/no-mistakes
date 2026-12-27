@@ -1,4 +1,4 @@
-use super::{relative_string, Diagnostic, FileFacts, ImportResolution, Severity};
+use super::{relative_string, Diagnostic, FileFacts, Severity};
 use crate::server_routes::{mounts::ResolvedMount, normalize::join_paths_for_matching};
 use no_mistakes_ts_analysis::server_routes_extract::model::{
     PluginMount, PluginScope, UNRESOLVED_RECEIVER, UNRESOLVED_REGISTER,
@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 
 pub(super) struct Registration {
     pub source: PathBuf,
-    pub target: PathBuf,
+    pub target: super::plugin_exports::Target,
     pub plugin: PluginMount,
 }
 
@@ -16,70 +16,44 @@ pub(super) struct Registration {
 // ownership of its deferred registrations, even when imports form cycles.
 pub(super) fn registrations(
     files: &HashMap<PathBuf, FileFacts>,
-    resolver: &dyn ImportResolution,
-    owned: &mut HashSet<PathBuf>,
+    mut targets: HashMap<(PathBuf, usize), super::plugin_exports::Target>,
+    owned: &mut HashSet<(PathBuf, String)>,
     mut unresolved: impl FnMut(&Path, &PluginMount),
 ) -> Vec<Registration> {
     let mut pending = Vec::new();
     for (path, file) in files {
-        for plugin in &file.plugin_mounts {
-            if plugin.bound
-                || (owned.contains(path) && file.plugin_receiver.as_ref() == Some(&plugin.parent))
-            {
-                pending.push((path, plugin));
+        for (i, plugin) in file.plugin_mounts.iter().enumerate() {
+            if plugin.bound || owned.contains(&(path.clone(), plugin.parent.clone())) {
+                pending.push((path, i));
             }
         }
     }
     let mut registrations = Vec::new();
-    while let Some((source, plugin)) = pending.pop() {
-        let Some((target, file)) = resolver
-            .resolve(&plugin.source, source)
-            .and_then(|path| files.get_key_value(&path))
-        else {
-            if plugin.bound && !files[source].evidence_only {
+    while let Some((source, i)) = pending.pop() {
+        let plugin = &files[source].plugin_mounts[i];
+        let Some(target) = targets.remove(&(source.clone(), i)) else {
+            if !files[source].evidence_only {
                 unresolved(source, plugin);
             }
             continue;
         };
-        registrations.push(Registration {
-            source: source.clone(),
-            target: target.clone(),
-            plugin: plugin.clone(),
-        });
-        if owned.insert(target.clone()) {
-            for nested in &file.plugin_mounts {
-                if !nested.bound && file.plugin_receiver.as_ref() == Some(&nested.parent) {
-                    pending.push((target, nested));
+        let (path, file) = files.get_key_value(&target.path).unwrap();
+        if let Some(receiver) = &target.receiver {
+            if owned.insert((path.clone(), receiver.clone())) {
+                for (j, nested) in file.plugin_mounts.iter().enumerate() {
+                    if !nested.bound && &nested.parent == receiver {
+                        pending.push((path, j));
+                    }
                 }
             }
         }
+        registrations.push(Registration {
+            source: source.clone(),
+            target,
+            plugin: plugin.clone(),
+        });
     }
     registrations
-}
-
-pub(super) fn unresolved(
-    root: &Path,
-    modules: Option<&super::autoload::Modules<'_>>,
-    resolver: &dyn ImportResolution,
-    source: &Path,
-    plugin: &PluginMount,
-) -> Diagnostic {
-    let spec = plugin.source.as_str();
-    let local = spec.starts_with(['.', '/', '#'])
-        || resolver.matches_paths_alias(spec, source)
-        || modules.is_some_and(|m| {
-            m.session
-                .workspace(root)
-                .recognizes_specifier_from(spec, source)
-        });
-    let file = relative_string(root, source);
-    Diagnostic {
-        severity: Severity::Warning,
-        affected_files: local.then(|| file.clone()).into_iter().collect(),
-        file,
-        line: plugin.line,
-        message: UNRESOLVED_RECEIVER.into(),
-    }
 }
 
 pub(super) fn mount(
@@ -95,6 +69,11 @@ pub(super) fn mount(
         plugin,
     } in registrations
     {
+        let super::plugin_exports::Target {
+            path: target,
+            receiver,
+            scope,
+        } = target;
         // An index may load siblings indirectly. Autoload already withholds
         // their local paths and records the loader as the omission source.
         if !plugin.bound
@@ -107,10 +86,14 @@ pub(super) fn mount(
             continue;
         }
         let child = &facts[&target];
-        if child.evidence_only && child.autoloads.is_empty() {
+        if child.evidence_only
+            && child.autoloads.is_empty()
+            && child.plugin_mounts.is_empty()
+            && receiver.is_some()
+        {
             continue;
         }
-        let prefix = match child.plugin_scope {
+        let prefix = match scope {
             PluginScope::Parent => plugin.outer,
             PluginScope::Encapsulated => plugin
                 .outer
@@ -118,12 +101,17 @@ pub(super) fn mount(
                 .map(|(outer, path)| join_paths_for_matching(&outer, &path)),
             PluginScope::Unknown => None,
         };
-        let mut omitted = false;
+        let mut omitted = receiver.is_none();
         for binding in bindings(child) {
-            let prefix = prefix
-                .clone()
-                .filter(|_| child.plugin_receiver.as_ref() == Some(binding));
-            omitted |= prefix.is_none();
+            let selected = receiver.as_ref() == Some(binding);
+            if target == source && !selected {
+                continue;
+            }
+            let prefix = prefix.clone().filter(|_| selected);
+            omitted |= prefix.is_none()
+                && (selected
+                    || (child.plugin_receiver.as_ref() != Some(binding)
+                        && !child.plugin_functions.values().any(|key| key == binding)));
             mounts.push(ResolvedMount {
                 parent_file: source.clone(),
                 parent: plugin.parent.clone(),
@@ -139,7 +127,14 @@ pub(super) fn mount(
                 severity: Severity::Warning,
                 file: relative_string(root, &source),
                 line: plugin.line,
-                message: format!("{UNRESOLVED_REGISTER}. Omitted files: {file}"),
+                message: format!(
+                    "{}. Omitted files: {file}",
+                    if receiver.is_none() {
+                        UNRESOLVED_RECEIVER
+                    } else {
+                        UNRESOLVED_REGISTER
+                    }
+                ),
                 affected_files: [file].into(),
             });
         }

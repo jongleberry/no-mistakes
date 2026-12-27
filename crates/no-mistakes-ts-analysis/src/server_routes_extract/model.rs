@@ -65,6 +65,9 @@ pub struct CommonJsMount {
 #[derive(Debug, Clone)]
 pub struct PluginMount {
     pub bound: bool,
+    pub imported: String,
+    pub wrapper: Option<PluginScope>,
+    pub loader: Autoload,
     pub parent: String,
     pub source: String,
     pub prefix: Option<String>,
@@ -87,6 +90,8 @@ pub struct RegisterCallback {
 
 #[derive(Debug, Default, Clone)]
 pub struct FileFacts {
+    pub plugin_functions: HashMap<String, String>,
+    pub plugin_stars: Vec<String>,
     pub plugin_mounts: Vec<PluginMount>,
     pub plugin_routes: Vec<(String, usize, Option<RouteSite>)>,
     pub register_callbacks: Vec<RegisterCallback>,

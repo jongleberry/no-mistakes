@@ -1,5 +1,6 @@
 mod autoload;
 mod callbacks;
+mod functions;
 mod metadata;
 use super::{
     const_string,
@@ -137,4 +138,12 @@ fn route_options(call: &CallExpression<'_>) -> Option<(String, String)> {
     let method = const_string(option(obj, "method").ok()??)?.to_ascii_lowercase();
     let url = const_string(option(obj, "url").ok()??)?;
     VERBS.contains(&method.as_str()).then_some((method, url))
+}
+
+// A function with no parameters is traceable but has no receiver to mount.
+pub(super) fn receiver(params: &oxc_ast::ast::FormalParameters<'_>) -> Option<String> {
+    match params.items.first() {
+        Some(param) => binding_name(&param.pattern),
+        None => Some(format!("plugin@{}", params.span.start)),
+    }
 }

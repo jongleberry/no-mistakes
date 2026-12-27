@@ -123,6 +123,8 @@ impl ServerRouteVisitor<'_> {
                 continue;
             };
             for local in binding_names(&prop.value) {
+                self.commonjs_plugins
+                    .insert(local.clone(), (source.into(), key.to_string()));
                 if commonjs_property_is_framework(source, key.as_ref()) {
                     self.record_commonjs_module(&local, source);
                 }

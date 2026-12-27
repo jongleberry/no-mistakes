@@ -16,18 +16,16 @@ pub(super) fn resolve(
         &no_mistakes_ts_analysis::server_routes_extract::model::PluginMount,
     ),
 ) -> Vec<Registration> {
+    let targets = super::plugin_exports::resolve(files, resolver);
     let mut owned = autoloaded(files);
-    let registrations = super::plugins::registrations(files, resolver, &mut owned, unresolved);
+    let registrations = super::plugins::registrations(files, targets, &mut owned, unresolved);
     for (path, file) in files {
         if file.register_callbacks.is_empty() && file.plugin_routes.is_empty() {
             continue;
         }
-        let receiver = file
-            .plugin_receiver
-            .clone()
-            .filter(|_| owned.contains(path));
+        let owns = |parent: &String| owned.contains(&(path.clone(), parent.clone()));
         for (parent, line, site) in std::mem::take(&mut file.plugin_routes) {
-            if receiver.as_ref() == Some(&parent) {
+            if owns(&parent) {
                 if let Some(mut site) = site {
                     site.framework = Framework::Fastify;
                     file.routes.push(site);
@@ -37,13 +35,14 @@ pub(super) fn resolve(
             }
         }
         for callback in std::mem::take(&mut file.register_callbacks) {
+            let receiver = owns(&callback.parent).then(|| callback.parent.clone());
             apply(file, callback, receiver.as_deref());
         }
     }
     registrations
 }
 
-fn autoloaded(files: &HashMap<PathBuf, FileFacts>) -> HashSet<PathBuf> {
+fn autoloaded(files: &HashMap<PathBuf, FileFacts>) -> HashSet<(PathBuf, String)> {
     let mut directories = HashSet::new();
     let mut opaque = HashMap::<_, HashSet<_>>::new();
     for (path, file) in files {
@@ -69,7 +68,7 @@ fn autoloaded(files: &HashMap<PathBuf, FileFacts>) -> HashSet<PathBuf> {
                             .is_some_and(|hosts| hosts.len() > 1 || !hosts.contains(*path))
                 })
         })
-        .map(|(path, _)| path.clone())
+        .map(|(path, file)| (path.clone(), file.plugin_receiver.clone().unwrap()))
         .collect()
 }
 

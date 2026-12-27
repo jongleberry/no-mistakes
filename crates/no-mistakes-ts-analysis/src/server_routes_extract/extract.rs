@@ -34,7 +34,6 @@ use std::path::Path;
 pub(super) const VERBS: &[&str] = &[
     "get", "post", "put", "patch", "delete", "del", "head", "options", "all",
 ];
-
 pub fn extract_program(
     path: &Path,
     source: &str,
@@ -55,7 +54,8 @@ pub(super) struct ServerRouteVisitor<'a> {
     direct_statements: HashSet<oxc_span::Span>,
     const_strings: const_strings::ConstStringScopes,
     pub(super) express_names: HashSet<String>,
-    commonjs_plugins: HashMap<String, String>,
+    commonjs_plugins: HashMap<String, (String, String)>,
+    plugin_params: HashMap<u32, String>,
     pub(super) fastify_names: HashSet<String>,
     pub(super) hono_names: HashSet<String>,
     pub(super) koa_router_names: HashSet<String>,
@@ -154,11 +154,11 @@ impl<'a> Visit<'a> for ServerRouteVisitor<'a> {
     }
 
     fn visit_function(&mut self, func: &Function<'a>, flags: oxc_semantic::ScopeFlags) {
-        self.visit_factory_function(func, flags);
+        self.visit_plugin(&func.params, |v| v.visit_factory_function(func, flags));
     }
 
     fn visit_arrow_function_expression(&mut self, arrow: &ArrowFunctionExpression<'a>) {
-        self.visit_bun_arrow(arrow);
+        self.visit_plugin(&arrow.params, |v| v.visit_bun_arrow(arrow));
     }
 
     fn visit_catch_clause(&mut self, clause: &CatchClause<'a>) {

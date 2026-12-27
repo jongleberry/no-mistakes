@@ -1,8 +1,7 @@
 //! Resolves absolute Python imports that a repository-relative module name misses.
 //!
 //! `shop.pricing` can live in `src/shop/pricing.py`, in a service folder, or in
-//! another configured package. Python searches import roots, so this derives the
-//! roots of each configured package and looks the written name up in them.
+//! another configured package. Search the import roots of each package.
 
 use super::super::facts::LangFactMap;
 use crate::fx::{FxHashMap, FxHashSet};
@@ -15,23 +14,30 @@ mod gaps;
 mod initializers;
 use gaps::{ambiguous, missing_root, module_files, unconfigured, Holders};
 
-struct Package {
-    name: String,
+pub(super) struct Package {
+    pub(super) name: String,
     dir: PathBuf,
     /// Import roots. The flag marks a root whose own `.py` files are top-level
     /// modules. Elsewhere `import redis` beside a `redis.py` means the library.
     roots: Vec<(PathBuf, bool)>,
 }
 
-pub(super) fn resolve(
+pub(super) struct Resolution<'a> {
+    pub(super) modules: super::names::Modules,
+    pub(super) gaps: Vec<(PathBuf, String)>,
+    pub(super) packages: Vec<Package>,
+    pub(super) active: super::names::Receivers<'a>,
+}
+
+pub(super) fn resolve<'a>(
     root: &Path,
     all_files: &[PathBuf],
     (roots, names): (&[PathBuf], &[String]),
     absolute: &FxHashSet<String>,
-    bindings: &BTreeMap<PathBuf, super::Names>,
+    bindings: &'a BTreeMap<PathBuf, super::Names>,
     facts: &mut LangFactMap,
     inventory: &[PathBuf],
-) -> Vec<(PathBuf, String)> {
+) -> Resolution<'a> {
     let regular: FxHashSet<&Path> = all_files
         .iter()
         .filter(|path| path.ends_with("__init__.py"))
@@ -139,12 +145,16 @@ pub(super) fn resolve(
         }
     }
     initializers::link(facts, &resolved, &calls, &packages, inventory);
-    let mut gaps: Vec<_> = gaps
+    let gaps = gaps
         .into_iter()
         .map(|(message, file)| (file, message))
         .collect();
-    super::names::link(facts, bindings, &resolved, &active, &mut gaps);
-    gaps
+    Resolution {
+        modules: resolved,
+        gaps,
+        packages,
+        active,
+    }
 }
 
 include!("python_packages.rs");

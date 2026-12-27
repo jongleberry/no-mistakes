@@ -69,7 +69,6 @@ impl SegmentMatcher {
                 self.matches_optional(reference, rest)
             }
             (["**"], _) => true,
-
             (["*"], [segment]) => {
                 is_dynamic_definition_segment(segment) || segment.starts_with("<path:")
             }
@@ -88,20 +87,12 @@ impl SegmentMatcher {
                 reference.iter().all(|part| !part.is_empty())
             }
             ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-                if def_head.starts_with(':') && !ref_head.is_empty() =>
-            {
-                self.matches(ref_rest, def_rest)
-            }
-            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..])
-                if *ref_head == "*" && is_dynamic_definition_segment(def_head) =>
+                if single_segment_matches(ref_head, def_head) =>
             {
                 self.matches(ref_rest, def_rest)
             }
             ([ref_head, ref_rest @ ..], ["*", def_rest @ ..]) if !ref_head.is_empty() => {
                 def_rest.is_empty() || self.matches(ref_rest, def_rest)
-            }
-            ([ref_head, ref_rest @ ..], [def_head, def_rest @ ..]) if ref_head == def_head => {
-                self.matches(ref_rest, def_rest)
             }
             (reference, [segment, rest @ ..]) if segment.contains('<') => {
                 self.converter(reference, segment, rest)
@@ -170,6 +161,12 @@ impl SegmentMatcher {
         }
         matched
     }
+}
+
+fn single_segment_matches(reference: &str, defined: &str) -> bool {
+    reference == defined
+        || (defined.starts_with(':') && !reference.is_empty())
+        || (reference == "*" && is_dynamic_definition_segment(defined))
 }
 
 fn is_optional(segment: &str) -> bool {

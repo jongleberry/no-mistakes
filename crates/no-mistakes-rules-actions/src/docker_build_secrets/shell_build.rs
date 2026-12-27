@@ -136,25 +136,23 @@ fn first_error_row(node: Node<'_>, source: &str) -> Option<usize> {
 // Tree-sitter splits 10#$1 into an ERROR containing just "10#" and a
 // separate parameter expansion. Keep walking the expansion and its siblings.
 fn arithmetic_base(node: Node<'_>, source: &str) -> bool {
-    let Some(base) = source[node.byte_range()].strip_suffix('#') else {
-        return false;
-    };
-    if !matches!(base.parse::<u8>(), Ok(2..=64)) || !source[node.end_byte()..].starts_with('$') {
+    let base = source[node.byte_range()].strip_suffix('#');
+    if !matches!(base.and_then(|n| n.parse::<u8>().ok()), Some(2..=64))
+        || !source[node.end_byte()..].starts_with('$')
+    {
         return false;
     }
-    let mut parent = node.parent();
-    while let Some(ancestor) = parent {
-        match ancestor.kind() {
-            "arithmetic_expansion" => return true,
-            "compound_statement" => return source[ancestor.byte_range()].starts_with("(("),
+    let enclosing = std::iter::successors(node.parent(), Node::parent).find(|node| {
+        !matches!(
+            node.kind(),
             "binary_expression"
-            | "unary_expression"
-            | "parenthesized_expression"
-            | "ternary_expression" => {
-                parent = ancestor.parent();
-            }
-            _ => return false,
-        }
-    }
-    false
+                | "unary_expression"
+                | "parenthesized_expression"
+                | "ternary_expression"
+        )
+    });
+    enclosing.is_some_and(|node| {
+        node.kind() == "arithmetic_expansion"
+            || (node.kind() == "compound_statement" && source[node.byte_range()].starts_with("(("))
+    })
 }

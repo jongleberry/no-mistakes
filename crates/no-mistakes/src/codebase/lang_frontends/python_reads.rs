@@ -59,6 +59,7 @@ impl<'a> Reads<'_, 'a> {
 impl<'a> Visitor<'a> for Reads<'_, 'a> {
     fn visit_stmt(&mut self, stmt: &'a Stmt) {
         match stmt {
+            Stmt::If(branch) => self.conditional(branch),
             // Annotation-only names in modules and classes keep their runtime
             // value. Inside a function the same syntax declares a local.
             Stmt::AnnAssign(a)
@@ -168,3 +169,4 @@ impl<'a> Visitor<'a> for Reads<'_, 'a> {
 }
 
 include!("python_read_paths.rs");
+include!("python_read_branches.rs");

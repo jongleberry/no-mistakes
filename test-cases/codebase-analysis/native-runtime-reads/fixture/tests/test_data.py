@@ -14,3 +14,15 @@ def test_data():
 def annotated_local():
     open: object
     return open(Path(__file__).parent / "unused.txt")
+
+
+def conditional_reader(flag):
+    from pathlib import Path
+
+    if flag:
+        Path = object
+    elif flag is None:
+        Path = str
+    else:
+        return (Path(__file__).parent / "branch.txt").read_text()
+    return Path(__file__).with_name("unused.txt").read_text()

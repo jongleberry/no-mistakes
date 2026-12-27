@@ -51,6 +51,7 @@ fn reads_trace_to_tests_through_imports_and_literal_directories() {
         ("go", "a/entries/item.txt", "a/other_test.go"),
         ("python", "shop/sql/report.sql", "tests/test_report.py"),
         ("python", "tests/data.json", "tests/test_data.py"),
+        ("python", "tests/branch.txt", "tests/test_data.py"),
         ("python", "tests/other.txt", "tests/test_open.py"),
         ("python", "tests/raw.txt", "tests/test_open.py"),
     ] {

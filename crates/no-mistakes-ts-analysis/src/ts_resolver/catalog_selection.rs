@@ -1,5 +1,4 @@
 type ReportAmbiguity<'a> = &'a dyn Fn(&Path, &[usize]);
-
 impl TsConfigCatalog {
     fn module_at(&self, selection: Option<usize>) -> Option<&str> {
         selection.and_then(|index| self.configs[index].module.as_deref())
@@ -25,8 +24,7 @@ impl TsConfigCatalog {
         if let Some(selected) = self.selections.get(&importing_file) {
             return *selected;
         }
-        // An ambiguity belongs to the caller's report. A silent ownership
-        // probe must never suppress a later diagnostic for the same path.
+        // A silent ownership probe must never suppress a later ambiguity.
         let reported = std::cell::Cell::new(false);
         let selected = self.select_uncached(&importing_file, &|file, candidates| {
             reported.set(true);
@@ -39,6 +37,8 @@ impl TsConfigCatalog {
     }
 
     fn select_uncached(&self, importing_file: &Path, ambiguous: ReportAmbiguity<'_>) -> Option<usize> {
+        #[cfg(test)]
+        catalog_diagnostics_tests::SELECTIONS.with(|count| count.set(count.get() + 1));
         let applicable = self.applicable_configs(importing_file);
         let contested = std::cell::RefCell::new(Vec::new());
         let selected = self.deepest_unique(importing_file, &applicable, &|_, candidates| {

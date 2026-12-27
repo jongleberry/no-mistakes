@@ -133,18 +133,24 @@ fn the_problems_behind_some_files_do_not_depend_on_what_was_read_before() {
     assert!(kinds.contains(&InvalidConfig), "{kinds:?}");
 }
 
+thread_local! {
+    pub(super) static SELECTIONS: std::cell::Cell<usize> = const { std::cell::Cell::new(0) };
+}
+
 #[test]
 fn repeated_owner_queries_reuse_only_unambiguous_selections() {
     let root = fixture("scan-overlap");
     let catalog = covering(&root, &[]);
     let web = root.join("web/src/a.ts");
     let lib = root.join("lib/src/b.ts");
+    let outside = fixture("solution-undecided-root").join("src/a.test.ts");
+    SELECTIONS.set(0);
     let owner = catalog.silent_selection(&web).unwrap();
-    assert_eq!(
-        catalog.selections.get(&web).map(|entry| *entry),
-        Some(Some(owner))
-    );
     assert_eq!(catalog.selection(&web), Some(owner));
+    assert_eq!(SELECTIONS.get(), 1);
+    assert_eq!(catalog.silent_selection(&outside), None);
+    assert_eq!(catalog.selection(&outside), None);
+    assert_eq!(SELECTIONS.get(), 2);
 
     // The fallback owner is usable, but the competing aliases still matter.
     assert!(catalog.silent_selection(&lib).is_some());

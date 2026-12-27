@@ -385,3 +385,10 @@ fn factory_calls_follow_the_exported_binding_without_conflating_instances() {
         .collect();
     assert_eq!(sites, [("page.ts", 3), ("styles.ts", 8)]);
 }
+
+#[test]
+fn a_factory_results_own_call_method_is_not_a_direct_invocation() {
+    let root = fixture_root("factory-call-sites");
+    let report = compute(&args(root, "client.ts", "client")).unwrap();
+    assert!(report.call_sites.is_empty());
+}

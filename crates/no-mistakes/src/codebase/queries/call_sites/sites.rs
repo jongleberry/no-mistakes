@@ -99,25 +99,30 @@ fn sites_for_file(
             }
         }
     }
-    // Value flow and the graph share normalized names (including call/apply).
-    // Match the raw argument shapes by the complete expression span.
-    let spans: crate::fx::FxHashSet<_> = facts
+    // Only graph-proven targets may use normalized call/apply names. A
+    // factory can return an object with its own method of the same name.
+    let spans: crate::fx::FxHashMap<_, _> = facts
         .value_flow
         .calls
         .iter()
-        .filter(|call| {
-            invocations.contains(&(call.offset, call.source_callee.as_str()))
-                || (!call.bound
-                    && value.is_some_and(|target| {
-                        calls_factory_result(&imports, path, &call.callee, target)
-                    }))
+        .filter_map(|call| {
+            let span = (call.offset, call.end);
+            if invocations.contains(&(call.offset, call.source_callee.as_str())) {
+                return Some((span, None));
+            }
+            let target = value?;
+            (!call.bound && calls_factory_result(&imports, path, &call.callee, target))
+                .then_some((span, Some(call.source_callee.as_str())))
         })
-        .map(|call| (call.offset, call.end))
         .collect();
     facts
         .call_sites
         .iter()
-        .filter(|raw| spans.contains(&(raw.offset, raw.end)))
+        .filter(|raw| {
+            spans
+                .get(&(raw.offset, raw.end))
+                .is_some_and(|required| required.is_none_or(|name| name == raw.callee))
+        })
         .map(|raw| CallSite {
             file: rel_str(path, root),
             line: raw.line,

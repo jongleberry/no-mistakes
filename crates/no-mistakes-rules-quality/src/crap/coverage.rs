@@ -7,6 +7,7 @@ use std::collections::BTreeSet;
 /// Merged LCOV evidence for scoring spans.
 pub struct LineCoverage {
     report: CoverageReport,
+    pub(super) no_usable_input: bool,
     unusable: BTreeSet<String>,
     has_unattributed_diagnostics: bool,
     unattributable_records: bool,
@@ -17,6 +18,7 @@ impl LineCoverage {
     pub fn new(root: &str) -> Self {
         Self {
             report: CoverageReport::new(),
+            no_usable_input: false,
             unusable: BTreeSet::new(),
             has_unattributed_diagnostics: false,
             unattributable_records: false,
@@ -30,26 +32,50 @@ impl LineCoverage {
         inputs: impl IntoIterator<Item = Option<impl AsRef<[u8]>>>,
     ) -> Self {
         let mut coverage = Self::new(root);
+        let mut failed = false;
+        let mut usable = false;
         for input in inputs {
             let Some(input) = input else {
-                return Self::unavailable(root);
+                failed = true;
+                continue;
             };
-            coverage.add_lcov(input.as_ref());
+            usable |= coverage.merge_lcov(input.as_ref());
         }
+        // Keep the established all-shards scoring policy even when a readable
+        // shard precedes or follows a missing one.
+        if failed {
+            coverage = Self::unavailable(root);
+        }
+        coverage.no_usable_input = !usable;
         coverage
     }
 
     pub fn add_lcov(&mut self, source: &[u8]) {
+        self.merge_lcov(source);
+    }
+
+    fn merge_lcov(&mut self, source: &[u8]) -> bool {
         let parsed = parse_lcov_bytes(source, &self.options);
+        let mut invalid = BTreeSet::new();
+        let mut attributed = true;
         for diagnostic in parsed.diagnostics {
             self.unattributable_records |= diagnostic.kind == ParseDiagnosticKind::InvalidPath;
             if let Some(path) = diagnostic.record_path {
-                self.unusable.insert(path);
+                invalid.insert(path);
             } else {
-                self.has_unattributed_diagnostics = true;
+                attributed = false;
             }
         }
+        let usable = attributed
+            && parsed
+                .report
+                .files
+                .iter()
+                .any(|(path, data)| !data.lines.is_empty() && !invalid.contains(path));
+        self.unusable.extend(invalid);
+        self.has_unattributed_diagnostics |= !attributed;
         merge_into(&mut self.report, &parsed.report);
+        usable
     }
 
     /// Coverage for a report that could not be read: nothing in it is evidence about any function.

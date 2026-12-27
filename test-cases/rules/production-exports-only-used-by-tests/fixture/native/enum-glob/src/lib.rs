@@ -1,4 +1,4 @@
-use self::{Mode::*, Tone::*};
+use self::Tone::*;
 
 pub enum Mode {
     Light,
@@ -11,6 +11,7 @@ enum Tone {
 }
 
 pub fn label(dark: bool) -> &'static str {
+    use self::Mode::*;
     let mode = if dark { Dark } else { Light };
     let tone = match mode {
         Light => Warm,
@@ -20,4 +21,17 @@ pub fn label(dark: bool) -> &'static str {
         Warm => "sun",
         Cool => "moon",
     }
+}
+
+pub struct Light;
+pub struct Control;
+
+enum Alternative {
+    Control,
+}
+
+fn conditional() {
+    #[cfg(unix)]
+    use self::Alternative::*;
+    let _ = Control;
 }

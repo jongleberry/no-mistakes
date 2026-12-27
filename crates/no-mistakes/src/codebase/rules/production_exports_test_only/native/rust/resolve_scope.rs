@@ -84,10 +84,7 @@ impl FileScopes {
                         if idx.decls.get(&owner).is_some_and(|(_, decl)| decl.ns.contains(RustNs::TYPE)) {
                             on_use(&owner, &cur_mod, is_test, idx);
                         }
-                        // Variants can be pattern values but have no standalone export key.
-                        let mut exports = ModuleExports::default();
-                        for variant in variants { exports.external_names.insert(variant.clone(), true); }
-                        Some(exports)
+                        Some(ModuleExports { variants: variants.clone(), ..ModuleExports::default() })
                     });
                 if let Some(exports) = exports {
                     scopes.globs.entry((u.mod_path.clone(), u.scope.clone())).or_default().push((is_test, u.is_cfg_gated, exports));

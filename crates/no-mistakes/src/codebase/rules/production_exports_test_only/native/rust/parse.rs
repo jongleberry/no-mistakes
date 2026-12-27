@@ -8,6 +8,7 @@ use crate::codebase::ts_source::SourceStore;
 use std::collections::HashMap;
 use std::path::Path;
 use syn::{Item, Visibility};
+type VariantNamespaces = HashMap<String, RustNs>;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) enum RustVisibility {
@@ -84,7 +85,7 @@ pub(super) struct RustItemBinding {
 #[derive(Default)]
 pub(super) struct ParsedRustFile {
     pub(super) decls: Vec<RustDecl>,
-    pub(super) enum_variants: HashMap<(Vec<String>, String), Vec<String>>,
+    pub(super) enum_variants: HashMap<(Vec<String>, String), VariantNamespaces>,
     pub(super) mod_decls: Vec<RustModDecl>,
     pub(super) uses: Vec<RustUse>,
     pub(super) path_refs: Vec<RustPathRef>,
@@ -130,7 +131,9 @@ fn collect_items(
             Item::Enum(it) if !item_test => {
                 // Private enums also supply variants to local glob imports.
                 if !item_cfg {
-                    let variants = it.variants.iter().map(|v| v.ident.to_string()).collect();
+                    let variants = it.variants.iter()
+                        .filter(|v| !super::parse_attrs::has_cfg_test(&v.attrs) && !super::parse_attrs::has_non_test_cfg(&v.attrs))
+                        .map(|v| (v.ident.to_string(), struct_ns(&v.fields))).collect();
                     out.enum_variants.insert((mod_path.clone(), it.ident.to_string()), variants);
                 }
                 record_decl(mod_path, &it.ident, &it.vis, &it.attrs, (false, RustNs::TYPE, false, item_cfg), out);

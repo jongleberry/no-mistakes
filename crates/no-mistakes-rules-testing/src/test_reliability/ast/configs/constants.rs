@@ -43,6 +43,13 @@ impl<'ast> Collector<'_, 'ast> {
         })
     }
 
+    pub(super) fn with_post_writes<R>(&self, f: impl FnOnce() -> R) -> R {
+        let prev = self.read_constants.include_post_writes.replace(true);
+        let result = f();
+        self.read_constants.include_post_writes.set(prev);
+        result
+    }
+
     /// Reads `source` once. `circle` stands for it where it is made from itself.
     pub(super) fn once<T>(
         &self,
@@ -52,7 +59,11 @@ impl<'ast> Collector<'_, 'ast> {
         read: impl FnOnce() -> Configs<'ast>,
     ) -> Configs<'ast> {
         let known = &self.read_constants.configs;
-        let key = (std::ptr::from_ref(source).addr(), runner == Runner::Vitest);
+        let key = (
+            std::ptr::from_ref(source).addr(),
+            runner == Runner::Vitest,
+            self.read_constants.include_post_writes.get(),
+        );
         if let Some(known) = known.borrow().get(&key) {
             return known.clone();
         }

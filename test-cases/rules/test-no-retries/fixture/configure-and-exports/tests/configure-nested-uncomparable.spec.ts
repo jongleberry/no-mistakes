@@ -94,3 +94,19 @@ const iterOpts = {
 };
 const _iterCopy = [...iterOpts];
 test.describe.configure(iterOpts);
+
+test.describe("early-exit", () => {
+  if (!ci) return;
+  test.describe.configure({ mode: ci ? "parallel" : "serial" });
+});
+
+const setterOpts = { retries: 2 };
+Object.assign(
+  {
+    set options(o: { retries: number }) {
+      o.retries = 0;
+    },
+  },
+  { options: setterOpts },
+);
+test.describe.configure(setterOpts);

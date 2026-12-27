@@ -77,6 +77,46 @@ impl Collector<'_, '_> {
         }
     }
 
+    pub(in super::super::super) fn is_array_receiver_expr(
+        &self,
+        root: &Expression<'_>,
+        path: &MemberPath<'_>,
+    ) -> bool {
+        let root = unwrap_ts_wrappers(root);
+        if path.depth() == 1 {
+            return matches!(root, Expression::ArrayExpression(_));
+        }
+        let (2, Some(target), Expression::ObjectExpression(obj)) =
+            (path.depth(), path.first_property(), root)
+        else {
+            return false;
+        };
+        let mut found = None;
+        for entry in &obj.properties {
+            let ObjectPropertyKind::ObjectProperty(prop) = entry else {
+                return false;
+            };
+            let Some(key) = property_key_name(&prop.key).filter(|k| k != "__proto__") else {
+                return false;
+            };
+            if key == target {
+                found = Some(prop);
+            }
+        }
+        found
+            .is_some_and(|p| matches!(unwrap_ts_wrappers(&p.value), Expression::ArrayExpression(_)))
+    }
+
+    pub(in super::super::super) fn is_array_receiver_symbol(
+        &self,
+        symbol: SymbolId,
+        path: &MemberPath<'_>,
+    ) -> bool {
+        self.bindings
+            .any_var_initializer(symbol)
+            .is_some_and(|init| self.is_array_receiver_expr(init, path))
+    }
+
     pub(in super::super::super) fn is_unmutated_array_symbol(&self, symbol: SymbolId) -> bool {
         self.read_constants.check_primitive_member(
             symbol,

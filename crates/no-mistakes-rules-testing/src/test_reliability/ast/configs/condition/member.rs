@@ -1,9 +1,14 @@
 use super::super::super::Collector;
+use super::super::changes::call_arg_position;
+use super::super::member_path::{is_transparent_wrapper, MemberPath};
 use super::key::MAX_CONDITION_DEPTH;
 use super::relation::{ConditionKey, MemberRoot};
 use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{BindingPattern, Expression, IdentifierReference};
+use oxc_ast::AstKind;
+use oxc_span::GetSpan;
+use oxc_syntax::operator::UnaryOperator;
 use rustc_hash::FxHashMap;
 
 impl<'ast> Collector<'_, 'ast> {
@@ -83,6 +88,54 @@ impl<'ast> Collector<'_, 'ast> {
         }
     }
 
+    fn has_process_write(&self) -> bool {
+        *self.read_constants.process_mutated.get_or_init(|| {
+            let scope = self.bindings.semantic.scoping();
+            let nodes = self.bindings.semantic.nodes();
+            let Some(refs) = scope.root_unresolved_references().get("process") else {
+                return false;
+            };
+            refs.iter().any(|&ref_id| {
+                let node_id = scope.get_reference(ref_id).node_id();
+                let mut span = nodes.kind(node_id).span();
+                let mut path = MemberPath::new();
+                for parent in nodes.ancestor_kinds(node_id) {
+                    if is_transparent_wrapper(parent) || path.step(parent, span) {
+                        span = parent.span();
+                        continue;
+                    }
+                    if path.has_member() && path.first_property() != Some("env") {
+                        return false;
+                    }
+                    return match parent {
+                        AstKind::AssignmentExpression(set) if set.left.span() == span => true,
+                        AstKind::UpdateExpression(_) => true,
+                        AstKind::UnaryExpression(u) => u.operator == UnaryOperator::Delete,
+                        AstKind::CallExpression(call) if self.mutates_first_arg(call, span) => true,
+                        AstKind::VariableDeclarator(decl)
+                            if path.depth() <= 1
+                                && decl.init.as_ref().is_some_and(|i| i.span() == span) =>
+                        {
+                            !matches!(decl.id, BindingPattern::ObjectPattern(_))
+                                && decl
+                                    .id
+                                    .get_binding_identifiers()
+                                    .into_iter()
+                                    .filter_map(|id| id.symbol_id.get())
+                                    .any(|sym| self.is_symbol_changed(sym))
+                        }
+                        AstKind::CallExpression(call) if path.depth() <= 1 => {
+                            call_arg_position(&call.arguments, span).is_some()
+                                && !self.is_readonly_call(call, false)
+                        }
+                        _ => false,
+                    };
+                }
+                false
+            })
+        })
+    }
+
     fn resolve_symbol_root(
         &self,
         ident: &IdentifierReference<'ast>,
@@ -90,10 +143,11 @@ impl<'ast> Collector<'_, 'ast> {
         depth: usize,
     ) -> Option<ConditionKey> {
         let Some(sym) = self.bindings.symbol(ident) else {
-            return (ident.name == "process" && !props.is_empty()).then(|| {
-                props.reverse();
-                ConditionKey::Member(MemberRoot::Process, props)
-            });
+            return (ident.name == "process" && !props.is_empty() && !self.has_process_write())
+                .then(|| {
+                    props.reverse();
+                    ConditionKey::Member(MemberRoot::Process, props)
+                });
         };
         if !self.is_immutable_symbol(sym) || self.is_symbol_changed(sym) {
             return None;

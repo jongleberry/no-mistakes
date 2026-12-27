@@ -13,6 +13,7 @@ struct ScannedSymbol<'ast> {
     own_any_write: bool,
     own_real_write: bool,
     opaque_before: Option<u32>,
+    earliest_write: Option<u32>,
     direct_writes: Vec<(u32, &'ast str)>,
     guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
     neighbors: Vec<SymbolId>,
@@ -41,6 +42,7 @@ impl<'ast> Collector<'_, 'ast> {
         let symbol_scope = scope.symbol_scope_id(symbol);
         let (mut own_any_write, mut own_real_write) = (false, false);
         let mut opaque_before: Option<u32> = None;
+        let mut earliest_write: Option<u32> = None;
         let mut direct_map: FxHashMap<&'ast str, u32> = FxHashMap::default();
         let mut guarded_map: FxHashMap<&'ast str, Vec<(u32, Choice<'ast>)>> = FxHashMap::default();
         let mut neighbors = Vec::new();
@@ -63,6 +65,7 @@ impl<'ast> Collector<'_, 'ast> {
                 own_any_write = true;
                 own_real_write |= !matches!(effect, WriteEffect::ArraySpread);
                 let bound = if unconditional { write_end } else { 0 };
+                earliest_write = Some(earliest_write.map_or(bound, |prev| prev.min(bound)));
                 match effect {
                     WriteEffect::Opaque | WriteEffect::ArraySpread => {
                         opaque_before = Some(opaque_before.map_or(bound, |prev| prev.min(bound)));
@@ -115,6 +118,7 @@ impl<'ast> Collector<'_, 'ast> {
             own_any_write,
             own_real_write,
             opaque_before,
+            earliest_write,
             direct_writes: direct_map
                 .into_iter()
                 .map(|(prop, end)| (end, prop))
@@ -182,6 +186,7 @@ impl<'ast> Collector<'_, 'ast> {
                     non_spread_write,
                     alias_mutated,
                     opaque_before: info.opaque_before,
+                    earliest_write: info.earliest_write,
                     direct_writes: info.direct_writes,
                     guarded_writes: info.guarded_writes,
                 },

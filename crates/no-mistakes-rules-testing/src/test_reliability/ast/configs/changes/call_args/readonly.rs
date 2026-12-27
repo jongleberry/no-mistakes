@@ -1,7 +1,8 @@
 use super::super::super::super::Collector;
 use super::super::super::member_path::MemberPath;
+use no_mistakes_ts_facts::ast::property_key_name;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Argument, CallExpression, Expression};
+use oxc_ast::ast::{Argument, CallExpression, Expression, ObjectPropertyKind};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::{BinaryOperator, UnaryOperator};
@@ -81,6 +82,20 @@ fn is_readonly_global_method(object: &str, name: &str, allow_console: bool) -> b
     }
 }
 
+fn is_plain_assign_target(expr: &Expression<'_>) -> bool {
+    matches!(
+        unwrap_ts_wrappers(expr),
+        Expression::ObjectExpression(obj)
+            if obj.properties.iter().all(|entry| {
+                matches!(
+                    entry,
+                    ObjectPropertyKind::ObjectProperty(prop)
+                        if property_key_name(&prop.key).is_some_and(|k| k != "__proto__")
+                )
+            })
+    )
+}
+
 impl<'ast> Collector<'_, 'ast> {
     pub(in super::super) fn is_definitely_primitive(&self, expr: &Expression<'_>) -> bool {
         match unwrap_ts_wrappers(expr) {
@@ -138,15 +153,7 @@ impl<'ast> Collector<'_, 'ast> {
                     .arguments
                     .first()
                     .and_then(Argument::as_expression)
-                    .is_some_and(|e| {
-                        matches!(unwrap_ts_wrappers(e), Expression::ObjectExpression(_))
-                    }))
-    }
-
-    pub(in super::super) fn is_array_symbol(&self, symbol: oxc_semantic::SymbolId) -> bool {
-        self.bindings
-            .any_var_initializer(symbol)
-            .is_some_and(|init| matches!(unwrap_ts_wrappers(init), Expression::ArrayExpression(_)))
+                    .is_some_and(is_plain_assign_target))
     }
 
     /// Whether `call` is an unbound `Object.*` or `Reflect.*` mutator with the

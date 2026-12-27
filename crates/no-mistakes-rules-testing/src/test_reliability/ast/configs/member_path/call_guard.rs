@@ -1,9 +1,7 @@
 use super::super::super::Collector;
 use super::super::choices::{Choice, Choices};
-use super::guard::{expr_guard, if_guard};
+use super::guard::{expr_guard, has_prior_exit, passthrough_stmt_span, stmt_guard};
 use super::is_transparent_wrapper;
-use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{ArrayExpressionElement, Expression};
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
@@ -51,40 +49,6 @@ fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
         AstKind::AssignmentExpression(a) if !a.operator.is_logical() => ExprStep::Pass(a.span),
         _ => ExprStep::Uncertain,
     }
-}
-
-fn stmt_guard(parent: AstKind<'_>, child: Span) -> Option<(Option<Choice<'_>>, Span)> {
-    match parent {
-        AstKind::IfStatement(s) => if_guard(s, child).map(|c| (Some(c), s.span)),
-        AstKind::WhileStatement(s) if s.body.span() == child => {
-            Some((Some(Choice::new(&s.test, true)), s.span))
-        }
-        AstKind::ForStatement(s) if s.body.span() == child => {
-            Some((s.test.as_ref().map(|t| Choice::new(t, true)), s.span))
-        }
-        _ => None,
-    }
-}
-
-fn is_non_empty_array(expr: &Expression<'_>) -> bool {
-    matches!(unwrap_ts_wrappers(expr), Expression::ArrayExpression(arr)
-        if arr.elements.iter().any(|el| !matches!(el, ArrayExpressionElement::SpreadElement(_))))
-}
-
-fn passthrough_stmt_span(parent: AstKind<'_>, child: Span) -> Option<Span> {
-    let ok = match parent {
-        AstKind::BlockStatement(_) | AstKind::SwitchStatement(_) => true,
-        AstKind::DoWhileStatement(s) => s.body.span() == child,
-        AstKind::ForOfStatement(s) => s.body.span() == child && is_non_empty_array(&s.right),
-        AstKind::LabeledStatement(s) => s.body.span() == child,
-        AstKind::TryStatement(s) => {
-            s.block.span == child
-                || s.handler.as_ref().is_some_and(|h| h.span == child)
-                || s.finalizer.as_ref().is_some_and(|f| f.span == child)
-        }
-        _ => false,
-    };
-    ok.then_some(parent.span())
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -179,11 +143,24 @@ impl<'ast> Collector<'_, 'ast> {
                 || matches!(parent, AstKind::ForOfStatement(s) if s.body.span() == child_span)
             {
                 (uncertain, child_span) = (true, parent.span());
-            } else if matches!(parent, AstKind::FunctionBody(_)) {
+            } else if let AstKind::BlockStatement(b) = parent {
+                if has_prior_exit(&b.body, child_span) {
+                    uncertain = true;
+                }
+                child_span = b.span;
+            } else if let AstKind::FunctionBody(b) = parent {
+                if has_prior_exit(&b.statements, child_span) {
+                    uncertain = true;
+                }
                 let Some(span) = self.enclosing_describe_call(&mut parents) else {
                     break;
                 };
                 (seen_expr_stmt, child_span) = (false, span);
+            } else if let AstKind::Program(p) = parent {
+                if has_prior_exit(&p.body, child_span) {
+                    uncertain = true;
+                }
+                break;
             } else {
                 break;
             }

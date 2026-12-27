@@ -10,6 +10,7 @@ pub(in super::super) struct SymbolWrites<'ast> {
     pub(in super::super) non_spread_write: bool,
     pub(in super::super) alias_mutated: bool,
     pub(in super::super) opaque_before: Option<u32>,
+    pub(in super::super) earliest_write: Option<u32>,
     pub(in super::super) direct_writes: Vec<(u32, &'ast str)>,
     pub(in super::super) guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
 }
@@ -37,12 +38,14 @@ pub(in super::super) enum ConstWrites<'ast> {
 /// scans across conditions and repeated constant arguments.
 #[derive(Default)]
 pub(in super::super::super) struct ReadConstants<'ast> {
-    pub(super) configs: RefCell<FxHashMap<(usize, bool), Configs<'ast>>>,
+    pub(super) configs: RefCell<FxHashMap<(usize, bool, bool), Configs<'ast>>>,
     immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
     primitive_members: RefCell<FxHashMap<SymbolId, PrimitiveMembers>>,
     destructured_members: RefCell<FxHashMap<usize, FxHashMap<SymbolId, String>>>,
     unmutated_string_arrays: RefCell<FxHashMap<SymbolId, bool>>,
+    pub(in super::super) include_post_writes: Cell<bool>,
+    pub(in super::super) process_mutated: OnceCell<bool>,
     pub(in super::super) top_level_returns: OnceCell<Vec<u32>>,
     pub(in super::super) non_direct_cjs_exports: OnceCell<bool>,
     pub(in super::super::super) write_scans: Cell<usize>,

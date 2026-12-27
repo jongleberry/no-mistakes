@@ -21,7 +21,7 @@ impl<'ast> Collector<'_, 'ast> {
     pub(super) fn is_changed(&self, name: &IdentifierReference<'ast>) -> bool {
         self.bindings
             .symbol(name)
-            .is_some_and(|symbol| self.is_symbol_changed(symbol))
+            .is_some_and(|s| self.is_symbol_changed(s))
     }
 
     pub(super) fn is_symbol_changed(&self, symbol: SymbolId) -> bool {
@@ -40,7 +40,11 @@ impl<'ast> Collector<'_, 'ast> {
         let Some(symbol) = self.bindings.symbol(name) else {
             return ConstWrites::None;
         };
-        let pos = name.span.start;
+        let pos = if self.read_constants.include_post_writes.get() {
+            u32::MAX
+        } else {
+            name.span.start
+        };
         self.ensure_symbol_writes(symbol);
         self.read_constants.with_symbol_writes(symbol, |writes| {
             let Some(writes) = writes.filter(|w| w.any_write) else {
@@ -49,18 +53,21 @@ impl<'ast> Collector<'_, 'ast> {
             if writes.alias_mutated || writes.opaque_before.is_some_and(|end| end <= pos) {
                 return ConstWrites::OpaqueMutation;
             }
+            if writes.earliest_write.is_none_or(|end| end > pos) {
+                return ConstWrites::None;
+            }
             let (d, g) = (&writes.direct_writes, &writes.guarded_writes);
-            let invalidated: Vec<_> = d.iter().filter(|w| w.0 <= pos).map(|w| w.1).collect();
-            let guarded: Vec<_> = g
+            let inv: Vec<_> = d.iter().filter(|w| w.0 <= pos).map(|w| w.1).collect();
+            let grd: Vec<_> = g
                 .iter()
                 .filter(|w| w.0 <= pos)
                 .map(|w| (w.1, w.2))
                 .collect();
             self.read_constants
-                .record_write_effects(invalidated.len() + guarded.len());
+                .record_write_effects(inv.len() + grd.len());
             ConstWrites::Direct {
-                invalidated,
-                guarded,
+                invalidated: inv,
+                guarded: grd,
             }
         })
     }
@@ -94,10 +101,8 @@ impl<'ast> Collector<'_, 'ast> {
         is_primitive: bool,
     ) -> Option<(u32, bool, WriteEffect<'ast>)> {
         let nodes = self.bindings.semantic.nodes();
-        let mut span = nodes.kind(reference).span();
-        let mut path = MemberPath::new();
-        let (mut wrapped, mut in_container) = (false, false);
-        let mut saw_array_spread: Option<Span> = None;
+        let (mut span, mut path) = (nodes.kind(reference).span(), MemberPath::new());
+        let (mut wrapped, mut in_container, mut saw_array_spread) = (false, false, None::<Span>);
         let mut parents = nodes.ancestor_kinds(reference).peekable();
         while let Some(parent) = parents.next() {
             if is_transparent_wrapper(parent) || (!in_container && path.step(parent, span)) {
@@ -134,8 +139,7 @@ impl<'ast> Collector<'_, 'ast> {
             if is_primitive || self.is_provably_primitive_member(symbol, &path) {
                 return saw_array_spread.map(|s| (s.end, false, WriteEffect::ArraySpread));
             }
-            let write_span = parent.span();
-            let rest: Vec<_> = parents.collect();
+            let (write_span, rest) = (parent.span(), parents.collect::<Vec<_>>());
             let plain = self.is_plain_primitive_symbol(symbol);
             if self.is_safe_escape_parent(
                 parent,
@@ -177,7 +181,7 @@ impl<'ast> Collector<'_, 'ast> {
                 Some((unary.span, wrapped, false, false))
             }
             AstKind::CallExpression(call) if call.callee.span() == span => {
-                if path.is_mutating_call() && (path.depth() > 1 || self.is_array_symbol(symbol)) {
+                if path.is_mutating_call() && self.is_array_receiver_symbol(symbol, path) {
                     Some((call.span, wrapped, true, false))
                 } else if !is_primitive && path.has_member() {
                     Some((call.span, true, false, path.depth() == 1))

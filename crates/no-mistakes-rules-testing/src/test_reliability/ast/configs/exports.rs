@@ -65,15 +65,21 @@ impl<'ast> Collector<'_, 'ast> {
         export: Option<&Export<'ast>>,
         runner: Runner,
     ) -> Configs<'ast> {
+        self.with_post_writes(|| self.read_exported_configs(export, runner))
+    }
+
+    fn read_exported_configs(
+        &self,
+        export: Option<&Export<'ast>>,
+        runner: Runner,
+    ) -> Configs<'ast> {
         match export {
             Some(Export::Value(expression)) => self.configs(expression, runner),
             Some(Export::CommonJs(export_span, expression)) => {
                 let configs = self.configs(expression, runner);
                 let resolved = self.resolve_const(expression);
-                let is_array =
-                    matches!(unwrap_ts_wrappers(resolved), Expression::ArrayExpression(_));
                 let plain_prim = self.is_plain_primitive_expr(resolved, 0);
-                let writes = self.commonjs_export_writes(*export_span, is_array, plain_prim);
+                let writes = self.commonjs_export_writes(*export_span, resolved, plain_prim);
                 match writes
                     .iter()
                     .map(|write| write.span)
@@ -141,9 +147,9 @@ impl<'ast> Collector<'_, 'ast> {
             }
             _ => return None,
         };
-        let mut projects = ProjectList::read(self, list, Runner::Vitest);
+        let mut projects = self.with_post_writes(|| ProjectList::read(self, list, Runner::Vitest));
         if let Some(Export::CommonJs(export_span, _)) = export {
-            let writes = self.commonjs_export_writes(*export_span, true, false);
+            let writes = self.commonjs_export_writes(*export_span, value, false);
             if let Some(span) = writes
                 .iter()
                 .map(|write| write.span)

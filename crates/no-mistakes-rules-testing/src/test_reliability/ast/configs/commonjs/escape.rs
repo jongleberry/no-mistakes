@@ -4,7 +4,7 @@ use super::super::changes::{
     is_statement_parent,
 };
 use super::super::member_path::MemberPath;
-use oxc_ast::ast::{AssignmentTarget, BindingPattern};
+use oxc_ast::ast::{AssignmentTarget, BindingPattern, Expression};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 use oxc_syntax::operator::UnaryOperator;
@@ -35,7 +35,7 @@ pub(super) struct CommonJsCtx<'a, 'ast> {
     pub(super) span: Span,
     pub(super) path: &'a MemberPath<'ast>,
     pub(super) chosen_span: Span,
-    pub(super) chosen_is_array: bool,
+    pub(super) chosen_expr: &'ast Expression<'ast>,
     pub(super) chosen_plain_primitive: bool,
     pub(super) wrapped: bool,
 }
@@ -95,7 +95,7 @@ impl<'ast> Collector<'_, 'ast> {
             ),
             AstKind::CallExpression(call) if call.callee.span() == ctx.span => {
                 let target = if ctx.path.is_mutating_call()
-                    && (!ctx.path.is_additive_call() || ctx.path.depth() > 1 || ctx.chosen_is_array)
+                    && self.is_array_receiver_expr(ctx.chosen_expr, ctx.path)
                 {
                     CommonJsTarget::new(call.span, ctx.wrapped, true, false)
                 } else {

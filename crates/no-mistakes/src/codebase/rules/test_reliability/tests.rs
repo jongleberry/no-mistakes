@@ -474,6 +474,8 @@ fn nested_conditional_configure_options_carry_branch_choices_and_route_uncompara
         (uncomp.to_string(), 78, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
         (uncomp.to_string(), 86, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
         (uncomp.to_string(), 96, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
+        (uncomp.to_string(), 100, PLAYWRIGHT_NO_SERIAL.to_string(), Some("unanalyzable".to_string())),
+        (uncomp.to_string(), 112, TEST_NO_RETRIES.to_string(), Some("unanalyzable".to_string())),
     ];
     let (rep_f, rep_a) = run("configs/configure-and-exports.yml");
     let mut rep_exp = ordinary.clone();

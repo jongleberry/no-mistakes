@@ -101,6 +101,9 @@ fn primitive_member_properties_are_indexed_once_per_symbol() {
         ("const opts = { retries: 2, [Symbol.iterator]() { this.retries = 0; return [this][Symbol.iterator](); } }; const c = [...opts]; test.describe.configure(opts);", (false, true)),
         ("const opts = { retries: 2, [Symbol.iterator]() { this.retries = 0; return [this][Symbol.iterator](); } }; const [a] = opts; test.describe.configure(opts);", (false, true)),
         ("const opts = { retries: 2, [Symbol.iterator]() { this.retries = 0; return [this][Symbol.iterator](); } }; fn(...opts); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; Object.assign({ set options(o: any) { o.retries = 0; } }, { options: opts }); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; Object.assign({ __proto__: {} }, { options: opts }); test.describe.configure(opts);", (false, true)),
+        ("const opts = { retries: 2 }; test.describe.configure(opts); opts.retries = 0;", (true, false)),
     ] {
         assert_eq!(retry_flags(body), want, "{body}");
     }
@@ -108,24 +111,20 @@ fn primitive_member_properties_are_indexed_once_per_symbol() {
         playwright_config: true,
         ..Default::default()
     };
-    for src in [
-        "module.exports = { retries: 2, toString() { this.retries = 0; return \"x\"; } }; console.log(\"%s\", module.exports);",
-        "module.exports = { retries: 2 }; module.exports.toString = function () { this.retries = 0; return \"x\"; }; console.log(\"%s\", module.exports);",
-    ] {
-        assert_eq!(retry_flags_for(src, "playwright.config.cjs", cjs_pw), (false, true), "{src}");
-    }
     let vitest_cfg = SourceDemand {
         vitest_config: true,
         ..Default::default()
     };
-    assert_eq!(
-        retry_flags_for(
-            "const config = { test: { projects: [{ test: { retry: 2 } }] } }; config.test.projects = []; export default config;",
-            "vitest.config.ts",
-            vitest_cfg,
-        ),
-        (false, true),
-    );
+    for (src, file, demand) in [
+        ("module.exports = { retries: 2, toString() { this.retries = 0; return \"x\"; } }; console.log(\"%s\", module.exports);", "playwright.config.cjs", cjs_pw),
+        ("module.exports = { retries: 2 }; module.exports.toString = function () { this.retries = 0; return \"x\"; }; console.log(\"%s\", module.exports);", "playwright.config.cjs", cjs_pw),
+        ("const config = { test: { projects: [{ test: { retry: 2 } }] } }; config.test.projects = []; export default config;", "vitest.config.ts", vitest_cfg),
+        ("const cfg = { test: { retry: 2, push() { this.retry = 0; } } }; cfg.test.push(); export default cfg;", "vitest.config.ts", vitest_cfg),
+        ("module.exports = { test: { retry: 2, push() { this.retry = 0; } } }; module.exports.test.push();", "vitest.config.cjs", vitest_cfg),
+        ("const cfg = { retries: 2 }; export default cfg; cfg.retries = 0;", "playwright.config.ts", cjs_pw),
+    ] {
+        assert_eq!(retry_flags_for(src, file, demand), (false, true), "{src}");
+    }
 }
 
 #[test]
@@ -155,6 +154,9 @@ fn loop_and_switch_guards_suppress_unreachable_branches_and_fail_closed() {
         ("const ci = Boolean(process.env.CI); if (ci) test.describe(\"g\", () => test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }));", (false, false)),
         ("const ci = Boolean(process.env.CI); if (ci) { Boolean(test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", (false, false)),
         ("const ci = Boolean(process.env.CI); declare const a: any; if (ci) { a?.b(test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" })); }", (false, true)),
+        ("const ci = Boolean(process.env.CI); test.describe(\"g\", () => { if (!ci) return; test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" }); });", (false, true)),
+        ("process.env.CI = \"1\"; const ci = Boolean(process.env.CI); process.env.CI = \"\"; if (ci) test.describe.configure({ mode: process.env.CI ? \"parallel\" : \"serial\" });", (false, true)),
+        ("process.env.CI = \"1\"; const ci = Boolean(process.env.CI); process.env.CI = \"\"; if (ci) test.describe.configure({ mode: ci ? \"parallel\" : \"serial\" });", (false, false)),
     ] {
         assert_eq!(serial_flags(body), want, "{body}");
     }

@@ -3,7 +3,8 @@ use super::changes::{
     classify_write_effect, is_commonjs_escaped_member, is_readonly_condition_parent, WriteEffect,
 };
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
-use oxc_ast::ast::Statement;
+use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
+use oxc_ast::ast::{Expression, Statement};
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
@@ -70,7 +71,7 @@ impl<'ast> Collector<'_, 'ast> {
     pub(super) fn commonjs_export_writes(
         &self,
         chosen_span: Span,
-        chosen_is_array: bool,
+        chosen_expr: &'ast Expression<'ast>,
         chosen_plain_primitive: bool,
     ) -> Vec<CommonJsWrite<'ast>> {
         let scope = self.bindings.semantic.scoping();
@@ -84,7 +85,7 @@ impl<'ast> Collector<'_, 'ast> {
             if let Some(write) = self.commonjs_write(
                 node_id,
                 chosen_span,
-                chosen_is_array,
+                chosen_expr,
                 chosen_plain_primitive,
                 last_return,
                 &mut saw_console,
@@ -105,7 +106,7 @@ impl<'ast> Collector<'_, 'ast> {
         &self,
         reference: NodeId,
         chosen_span: Span,
-        chosen_is_array: bool,
+        chosen_expr: &'ast Expression<'ast>,
         chosen_plain_primitive: bool,
         last_return: Option<u32>,
         saw_console: &mut Option<Span>,
@@ -126,6 +127,10 @@ impl<'ast> Collector<'_, 'ast> {
             }
             ExportsRoot::Other => return None,
         };
+        let is_arr = matches!(
+            unwrap_ts_wrappers(chosen_expr),
+            Expression::ArrayExpression(_)
+        );
         let (mut span, mut path) = (exports_span, MemberPath::new());
         let (mut wrapped, mut in_container) = (false, false);
         while let Some(parent) = parents.next() {
@@ -135,8 +140,7 @@ impl<'ast> Collector<'_, 'ast> {
             }
             if is_commonjs_escaped_member(&path) {
                 let gp = parents.peek().copied();
-                if let Some(container) = self.value_wrapper_kind(parent, gp, span, chosen_is_array)
-                {
+                if let Some(container) = self.value_wrapper_kind(parent, gp, span, is_arr) {
                     (wrapped, in_container, span) = (true, in_container | container, parent.span());
                     continue;
                 }
@@ -146,7 +150,7 @@ impl<'ast> Collector<'_, 'ast> {
                 span,
                 path: &path,
                 chosen_span,
-                chosen_is_array,
+                chosen_expr,
                 chosen_plain_primitive,
                 wrapped,
             };

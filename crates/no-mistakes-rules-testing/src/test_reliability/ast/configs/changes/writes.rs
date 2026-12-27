@@ -1,12 +1,14 @@
 use super::super::super::Collector;
 use super::super::choices::Choice;
-use super::super::constants::SymbolWrites;
-use super::super::member_path::AliasTargets;
+use super::super::member_path::{AliasTargets, WriteNode};
 use super::WriteEffect;
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::Expression;
 use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
+
+mod tarjan;
+use tarjan::WriteSearch;
 
 const MAX_GUARDED_PER_PROP: usize = 16;
 
@@ -17,15 +19,7 @@ struct ScannedSymbol<'ast> {
     earliest_write: Option<u32>,
     direct_writes: Vec<(u32, &'ast str)>,
     guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
-    neighbors: Vec<SymbolId>,
-}
-
-#[derive(Default)]
-struct WriteSearch<'ast> {
-    next_index: usize,
-    indices: FxHashMap<SymbolId, usize>,
-    stack: Vec<SymbolId>,
-    scanned: FxHashMap<SymbolId, ScannedSymbol<'ast>>,
+    neighbors: Vec<WriteNode>,
 }
 
 impl<'ast> Collector<'_, 'ast> {
@@ -34,7 +28,7 @@ impl<'ast> Collector<'_, 'ast> {
             return;
         }
         let mut state = WriteSearch::default();
-        self.tarjan_writes(symbol, &mut state);
+        self.tarjan_writes(WriteNode::Symbol(symbol), &mut state);
     }
 
     fn scan_symbol(&self, symbol: SymbolId) -> ScannedSymbol<'ast> {
@@ -108,7 +102,7 @@ impl<'ast> Collector<'_, 'ast> {
             .map(unwrap_ts_wrappers)
         {
             if let Some(src_sym) = self.bindings.symbol(src) {
-                targets.push(src_sym);
+                targets.push(WriteNode::Symbol(src_sym));
             }
         }
         let guarded_writes = guarded_map
@@ -126,72 +120,6 @@ impl<'ast> Collector<'_, 'ast> {
                 .collect(),
             guarded_writes,
             neighbors: targets.into_vec(),
-        }
-    }
-
-    fn tarjan_writes(&self, symbol: SymbolId, state: &mut WriteSearch<'ast>) -> usize {
-        let index = state.next_index;
-        state.next_index += 1;
-        state.indices.insert(symbol, index);
-        state.stack.push(symbol);
-        let mut lowlink = index;
-        let scanned = self.scan_symbol(symbol);
-        for &next in &scanned.neighbors {
-            if self.read_constants.has_symbol_writes(next) {
-                continue;
-            }
-            if let Some(&next_index) = state.indices.get(&next) {
-                lowlink = lowlink.min(next_index);
-            } else {
-                lowlink = lowlink.min(self.tarjan_writes(next, state));
-            }
-        }
-        state.scanned.insert(symbol, scanned);
-        if lowlink == index {
-            self.finalize_scc(symbol, state);
-        }
-        lowlink
-    }
-
-    fn finalize_scc(&self, root: SymbolId, state: &mut WriteSearch<'ast>) {
-        let mut component = Vec::new();
-        while let Some(member) = state.stack.pop() {
-            if let Some(info) = state.scanned.remove(&member) {
-                component.push((member, info));
-            }
-            if member == root {
-                break;
-            }
-        }
-        let (mut ext_mutated, mut ext_real) = (false, false);
-        for (_, info) in &component {
-            for &next in &info.neighbors {
-                let (any, real) = self.read_constants.with_symbol_writes(next, |w| {
-                    w.map_or((false, false), |w| (w.any_write, w.non_spread_write))
-                });
-                ext_mutated |= any;
-                ext_real |= real;
-            }
-        }
-        let mutated_count = component.iter().filter(|(_, i)| i.own_any_write).count();
-        let real_count = component.iter().filter(|(_, i)| i.own_real_write).count();
-        for (member, info) in component {
-            let alias_mutated = ext_mutated || mutated_count > usize::from(info.own_any_write);
-            let any_write = info.own_any_write || alias_mutated;
-            let non_spread_write =
-                info.own_real_write || ext_real || real_count > usize::from(info.own_real_write);
-            self.read_constants.insert_symbol_writes(
-                member,
-                SymbolWrites {
-                    any_write,
-                    non_spread_write,
-                    alias_mutated,
-                    opaque_before: info.opaque_before,
-                    earliest_write: info.earliest_write,
-                    direct_writes: info.direct_writes,
-                    guarded_writes: info.guarded_writes,
-                },
-            );
         }
     }
 }

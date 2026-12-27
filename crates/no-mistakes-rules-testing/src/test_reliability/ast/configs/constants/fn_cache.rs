@@ -23,6 +23,7 @@ pub(in super::super::super) struct FnCache<'ast> {
     nested_arrays_by_expr: RefCell<FxHashMap<usize, NestedArrays>>,
     entries_props: RefCell<FxHashMap<(usize, usize), FxHashMap<String, ConfigProperty<'ast>>>>,
     enclosing_choices: RefCell<FxHashMap<NodeId, Choices<'ast>>>,
+    decl_writes: RefCell<FxHashMap<NodeId, (bool, bool)>>,
     pub(in super::super) plain_cjs_exports: OnceCell<bool>,
     pub(in super::super) import_meta_mutated: OnceCell<bool>,
     pub(in super::super::super) external_fn_ref_visits: Cell<usize>,
@@ -54,6 +55,22 @@ impl<'ast> FnCache<'ast> {
 
     pub(in super::super) fn record_call_guard_ancestor_step(&self) {
         bump(&self.call_guard_ancestor_steps);
+    }
+
+    pub(in super::super) fn has_decl_writes(&self, decl_id: NodeId) -> bool {
+        self.decl_writes.borrow().contains_key(&decl_id)
+    }
+
+    pub(in super::super) fn get_decl_writes(&self, decl_id: NodeId) -> (bool, bool) {
+        self.decl_writes
+            .borrow()
+            .get(&decl_id)
+            .copied()
+            .unwrap_or((false, false))
+    }
+
+    pub(in super::super) fn insert_decl_writes(&self, decl_id: NodeId, flags: (bool, bool)) {
+        self.decl_writes.borrow_mut().insert(decl_id, flags);
     }
 
     pub(in super::super) fn cached_external_callback_fn(

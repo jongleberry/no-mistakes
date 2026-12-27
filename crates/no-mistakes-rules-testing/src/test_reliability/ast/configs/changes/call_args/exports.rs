@@ -115,6 +115,7 @@ impl Collector<'_, '_> {
         let nodes = self.bindings.semantic.nodes();
         let decl_span = nodes.kind(scope.symbol_declaration(symbol)).span();
         let node_id = scope.get_reference(ref_id).node_id();
+        let ref_span = nodes.kind(node_id).span();
         nodes
             .ancestor_kinds(node_id)
             .take_while(|parent| !parent.span().contains_inclusive(decl_span))
@@ -128,6 +129,14 @@ impl Collector<'_, '_> {
                         | AstKind::ForOfStatement(_)
                         | AstKind::WhileStatement(_)
                         | AstKind::DoWhileStatement(_)
+                ) || matches!(
+                    parent,
+                    AstKind::PropertyDefinition(p)
+                        if !p.r#static && p.value.as_ref().is_some_and(|v| v.span().contains_inclusive(ref_span))
+                ) || matches!(
+                    parent,
+                    AstKind::AccessorProperty(p)
+                        if !p.r#static && p.value.as_ref().is_some_and(|v| v.span().contains_inclusive(ref_span))
                 )
             })
     }

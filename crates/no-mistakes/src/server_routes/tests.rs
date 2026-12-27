@@ -6,8 +6,8 @@ use crate::server_routes::model::{FileFacts, ImportBinding, RouteSite};
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 
-mod extra;
 mod express;
+mod extra;
 
 pub(super) fn fixture(name: &str) -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR"))

@@ -104,7 +104,7 @@ impl<'ast> Collector<'_, 'ast> {
                         span = parent.span();
                         continue;
                     }
-                    if path.has_member() && path.first_property() != Some("env") {
+                    if path.has_member() && path.first_property().is_some_and(|p| p != "env") {
                         return false;
                     }
                     return match parent {

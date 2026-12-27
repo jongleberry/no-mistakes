@@ -5,8 +5,9 @@ use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
 use oxc_ast::ast::{Expression, IdentifierReference};
 
 mod cache;
+mod types;
 pub(in super::super) use cache::ReadConstants;
-pub(super) use cache::{ConstWrites, PrimitiveMembers, SymbolWrites};
+pub(super) use types::{ConstWrites, NestedArrays, PrimitiveMembers, SymbolWrites};
 
 impl<'ast> Collector<'_, 'ast> {
     /// Every configuration that `expression` can evaluate to.

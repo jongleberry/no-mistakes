@@ -1,37 +1,8 @@
-use super::super::choices::Choice;
 use super::super::combinations::Configs;
+use super::types::{NestedArrays, PrimitiveMembers, SymbolWrites};
 use oxc_semantic::SymbolId;
 use rustc_hash::FxHashMap;
 use std::cell::{Cell, OnceCell, RefCell};
-
-#[derive(Default)]
-pub(in super::super) struct SymbolWrites<'ast> {
-    pub(in super::super) any_write: bool,
-    pub(in super::super) non_spread_write: bool,
-    pub(in super::super) alias_mutated: bool,
-    pub(in super::super) opaque_before: Option<u32>,
-    pub(in super::super) earliest_write: Option<u32>,
-    pub(in super::super) direct_writes: Vec<(u32, &'ast str)>,
-    pub(in super::super) guarded_writes: Vec<(u32, &'ast str, Choice<'ast>)>,
-}
-
-pub(in super::super) enum PrimitiveMembers {
-    None,
-    ArrayLength,
-    Object {
-        props: FxHashMap<String, bool>,
-        plain_primitive: bool,
-    },
-}
-
-pub(in super::super) enum ConstWrites<'ast> {
-    None,
-    Direct {
-        invalidated: Vec<&'ast str>,
-        guarded: Vec<(&'ast str, Choice<'ast>)>,
-    },
-    OpaqueMutation,
-}
 
 /// Memoized config reads and per-symbol immutability/write summaries for one
 /// file. Reusing them avoids exponential config walks and repeated reference
@@ -42,6 +13,7 @@ pub(in super::super::super) struct ReadConstants<'ast> {
     immutable_symbols: RefCell<FxHashMap<SymbolId, bool>>,
     symbol_writes: RefCell<FxHashMap<SymbolId, SymbolWrites<'ast>>>,
     primitive_members: RefCell<FxHashMap<SymbolId, PrimitiveMembers>>,
+    nested_arrays: RefCell<FxHashMap<SymbolId, NestedArrays>>,
     destructured_members: RefCell<FxHashMap<usize, FxHashMap<SymbolId, String>>>,
     unmutated_string_arrays: RefCell<FxHashMap<SymbolId, bool>>,
     first_exit_in_body: RefCell<FxHashMap<usize, Option<u32>>>,
@@ -54,6 +26,7 @@ pub(in super::super::super) struct ReadConstants<'ast> {
     pub(in super::super::super) export_ref_scans: Cell<usize>,
     pub(in super::super::super) write_effects_applied: Cell<usize>,
     pub(in super::super::super) primitive_prop_visits: Cell<usize>,
+    pub(in super::super::super) array_prop_visits: Cell<usize>,
     pub(in super::super::super) destructured_prop_visits: Cell<usize>,
     pub(in super::super::super) exit_stmt_visits: Cell<usize>,
 }
@@ -120,6 +93,23 @@ impl<'ast> ReadConstants<'ast> {
     pub(in super::super) fn record_primitive_prop_visit(&self) {
         self.primitive_prop_visits
             .set(self.primitive_prop_visits.get() + 1);
+    }
+
+    pub(in super::super) fn check_nested_array(
+        &self,
+        symbol: SymbolId,
+        build: impl FnOnce() -> NestedArrays,
+        check: impl FnOnce(&NestedArrays) -> bool,
+    ) -> bool {
+        if !self.nested_arrays.borrow().contains_key(&symbol) {
+            let arrays = build();
+            self.nested_arrays.borrow_mut().insert(symbol, arrays);
+        }
+        self.nested_arrays.borrow().get(&symbol).is_some_and(check)
+    }
+
+    pub(in super::super) fn record_array_prop_visit(&self) {
+        self.array_prop_visits.set(self.array_prop_visits.get() + 1);
     }
 
     pub(in super::super) fn lookup_destructured_member(

@@ -184,7 +184,7 @@ impl<'ast> Collector<'_, 'ast> {
                 if path.is_mutating_call() && self.is_array_receiver_symbol(symbol, path) {
                     Some((call.span, wrapped, true, false))
                 } else if !is_primitive && path.has_member() {
-                    Some((call.span, true, false, path.depth() == 1))
+                    Some((call.span, true, false, true))
                 } else {
                     None
                 }

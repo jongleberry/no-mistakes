@@ -13,6 +13,12 @@ enum ExprStep<'ast> {
     Uncertain,
 }
 
+enum FnBoundary {
+    Continue(Span),
+    Uncertain,
+    Stop,
+}
+
 fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
     if let Some(choice) = expr_guard(parent, child) {
         return ExprStep::Guard(choice, parent.span());
@@ -54,33 +60,44 @@ fn step_expr(parent: AstKind<'_>, child: Span) -> ExprStep<'_> {
 impl<'ast> Collector<'_, 'ast> {
     fn enclosing_describe_after_fn(
         &self,
+        fn_span: Span,
         parents: &mut impl Iterator<Item = AstKind<'ast>>,
-    ) -> Option<Span> {
+    ) -> FnBoundary {
+        let mut span = fn_span;
         for parent in parents {
             if is_transparent_wrapper(parent) {
+                span = parent.span();
                 continue;
             }
             return match parent {
-                AstKind::CallExpression(call) => (self.bindings.call(&call.callee).is_some()
-                    || self.is_test_call(call))
-                .then_some(call.span),
-                _ => None,
+                AstKind::CallExpression(call) => {
+                    if (!call.optional && call.callee.span() == span)
+                        || self.bindings.call(&call.callee).is_some()
+                        || self.is_test_call(call)
+                    {
+                        FnBoundary::Continue(call.span)
+                    } else if call.optional && call.callee.span() == span {
+                        FnBoundary::Uncertain
+                    } else {
+                        FnBoundary::Stop
+                    }
+                }
+                _ => FnBoundary::Stop,
             };
         }
-        None
+        FnBoundary::Stop
     }
 
     fn enclosing_describe_call(
         &self,
         parents: &mut impl Iterator<Item = AstKind<'ast>>,
-    ) -> Option<Span> {
-        if !matches!(
-            parents.next(),
-            Some(AstKind::ArrowFunctionExpression(_) | AstKind::Function(_))
-        ) {
-            return None;
+    ) -> FnBoundary {
+        match parents.next() {
+            Some(fn_kind @ (AstKind::ArrowFunctionExpression(_) | AstKind::Function(_))) => {
+                self.enclosing_describe_after_fn(fn_kind.span(), parents)
+            }
+            _ => FnBoundary::Stop,
         }
-        self.enclosing_describe_after_fn(parents)
     }
 
     pub(in super::super::super) fn call_enclosing_choices(
@@ -102,22 +119,23 @@ impl<'ast> Collector<'_, 'ast> {
                 continue;
             }
             if !seen_expr_stmt {
-                match parent {
+                let boundary = match parent {
                     AstKind::ArrowFunctionExpression(a) if a.is_expression() => {
-                        let Some(span) = self.enclosing_describe_after_fn(&mut parents) else {
-                            break;
-                        };
-                        child_span = span;
-                        continue;
+                        Some(self.enclosing_describe_after_fn(a.span, &mut parents))
                     }
-                    AstKind::FunctionBody(_) => {
-                        let Some(span) = self.enclosing_describe_call(&mut parents) else {
+                    AstKind::FunctionBody(_) => Some(self.enclosing_describe_call(&mut parents)),
+                    _ => None,
+                };
+                if let Some(b) = boundary {
+                    match b {
+                        FnBoundary::Continue(span) => child_span = span,
+                        FnBoundary::Uncertain => {
+                            uncertain = true;
                             break;
-                        };
-                        child_span = span;
-                        continue;
+                        }
+                        FnBoundary::Stop => break,
                     }
-                    _ => {}
+                    continue;
                 }
                 match step_expr(parent, child_span) {
                     ExprStep::Stmt(span) => (seen_expr_stmt, child_span) = (true, span),
@@ -152,10 +170,14 @@ impl<'ast> Collector<'_, 'ast> {
                 if has_prior_exit(&self.read_constants, &b.statements, child_span) {
                     uncertain = true;
                 }
-                let Some(span) = self.enclosing_describe_call(&mut parents) else {
-                    break;
-                };
-                (seen_expr_stmt, child_span) = (false, span);
+                match self.enclosing_describe_call(&mut parents) {
+                    FnBoundary::Continue(span) => (seen_expr_stmt, child_span) = (false, span),
+                    FnBoundary::Uncertain => {
+                        uncertain = true;
+                        break;
+                    }
+                    FnBoundary::Stop => break,
+                }
             } else if let AstKind::Program(p) = parent {
                 if has_prior_exit(&self.read_constants, &p.body, child_span) {
                     uncertain = true;

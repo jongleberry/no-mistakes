@@ -4,6 +4,7 @@ use oxc_ast::ast::{Argument, AssignmentTarget, BindingPattern};
 use oxc_ast::AstKind;
 use oxc_span::{GetSpan, Span};
 
+mod arrays;
 mod exports;
 mod primitive;
 mod readonly;

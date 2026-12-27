@@ -4,12 +4,13 @@ use super::changes::{
 };
 use super::member_path::{is_transparent_wrapper, write_guard, MemberPath, WriteGuard};
 use no_mistakes_ts_facts::syntax_helpers::unwrap_ts_wrappers;
-use oxc_ast::ast::{Expression, Statement};
+use oxc_ast::ast::Expression;
 use oxc_ast::AstKind;
 use oxc_semantic::NodeId;
 use oxc_span::{GetSpan, Span};
 
 mod escape;
+mod returns;
 
 pub(super) struct CommonJsWrite<'ast> {
     pub(super) span: Span,
@@ -51,15 +52,14 @@ fn is_exports_member(parent: AstKind<'_>, span: Span) -> bool {
 impl<'ast> Collector<'_, 'ast> {
     fn last_top_level_return(&self, chosen_start: u32) -> Option<u32> {
         let returns = self.read_constants.top_level_returns.get_or_init(|| {
-            self.bindings
-                .program
-                .body
-                .iter()
-                .filter_map(|stmt| {
-                    self.read_constants.record_return_scan();
-                    matches!(stmt, Statement::ReturnStatement(_)).then(|| stmt.span().start)
-                })
-                .collect()
+            let mut out = Vec::new();
+            returns::collect_module_returns(
+                &self.bindings.program.body,
+                &mut out,
+                &self.read_constants,
+            );
+            out.sort_unstable();
+            out
         });
         let idx = returns.partition_point(|&start| start <= chosen_start);
         idx.checked_sub(1).map(|i| returns[i])

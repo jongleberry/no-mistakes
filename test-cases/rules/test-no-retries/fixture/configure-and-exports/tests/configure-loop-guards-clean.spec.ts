@@ -48,3 +48,7 @@ if (ci) {
 if (ci) {
   Boolean(test.describe.configure({ mode: ci ? "parallel" : "serial" }));
 }
+
+if (ci) {
+  (() => test.describe.configure({ mode: ci ? "parallel" : "serial" }))();
+}

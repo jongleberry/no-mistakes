@@ -30,6 +30,7 @@ import type {
   ReactAnalyzeOptions,
   ReactCheckOptions,
   ReactUsagesOptions,
+  ServerContractsOptions,
   ServerRouteEdgesOptions,
   ServerRouteListOptions,
   ServerRouteRelatedOptions,
@@ -114,8 +115,9 @@ export type AnalyzeProjectReportRequest =
   | ({ type: "queueCheck"; id?: string } & BatchedQueueCheckOptions)
   | ({ type: "queueRelated"; id?: string } & BatchedQueueRelatedOptions)
   | ({ type: "serverRoutes"; id?: string } & BatchedProjectOptions)
+  | ({ type: "serverContracts"; id?: string } & BatchedRootTsConfigOptions<ServerContractsOptions>)
   | ({
-      type: "serverRouteList" | "serverContracts";
+      type: "serverRouteList";
       id?: string;
     } & BatchedRootTsConfigOptions<ServerRouteListOptions>)
   | ({

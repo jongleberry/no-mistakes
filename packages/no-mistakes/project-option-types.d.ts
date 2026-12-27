@@ -42,20 +42,27 @@ export interface QueueCheckOptions extends ProjectOptions {
   includeDiagnostics?: boolean;
 }
 
+/** Include the server analysis warnings alongside the selected rows. */
+export interface ServerRouteDiagnosticsOptions {
+  includeDiagnostics?: boolean;
+}
+
 /** Options for `serverRouteList()`. */
-export type ServerRouteListOptions = ProjectFilesOptions;
+export type ServerRouteListOptions = ProjectFilesOptions & ServerRouteDiagnosticsOptions;
 
 /** Options for `serverContracts()`. */
 export type ServerContractsOptions = ProjectFilesOptions;
 
 /** Options for `serverRouteEdges()`. */
-export interface ServerRouteEdgesOptions extends ProjectFilesOptions {
+export interface ServerRouteEdgesOptions
+  extends ProjectFilesOptions, ServerRouteDiagnosticsOptions {
   /** Defaults to 1 with `files` or `roots`, and to every edge without them. */
   depth?: number;
 }
 
 /** Options for `serverRouteRelated()`. */
-export type ServerRouteRelatedOptions = ProjectOptions & { direction?: TraversalDirection } & (
+export type ServerRouteRelatedOptions = ProjectOptions &
+  ServerRouteDiagnosticsOptions & { direction?: TraversalDirection } & (
     | { files: string[]; roots?: string[] }
     | { files?: string[]; roots: string[] }
   );

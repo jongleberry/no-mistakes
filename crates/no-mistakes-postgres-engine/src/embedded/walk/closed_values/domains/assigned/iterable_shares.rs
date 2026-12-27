@@ -36,6 +36,10 @@ impl Assigned {
                     }
                 },
             );
+            // A member target stores the element into its receiver exactly
+            // as a destructuring assignment does, so the receiver roots
+            // share what the iterable holds too.
+            super::member_targets::note_member_target_shares(self, target, &shared);
         }
     }
 
